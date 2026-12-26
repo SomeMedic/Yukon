@@ -14,6 +14,16 @@ Start with the [first release checklist](ROADMAP.md), [documentation map](DOCUME
 
 The [Yukon design guide](spec/design-system/README.md) defines the approved Lagoon, Carbon and Canoe layouts in light and dark. The guide includes 19 desktop scenarios and one phone New Tab scenario. These are implementation targets. For controls you can use today, see [Appearance](apps/docs/docs/appearance.mdx).
 
+## Build Yukon on macOS
+
+From the repository root on an Apple Silicon Mac with Xcode, Metal, Python 3, Node.js 24 and the pinned Rust toolchain, run
+
+```sh
+make
+```
+
+The target builds YukonCore from the pinned sources, compiles Rust and GPUI, embeds the framework and checks the ad hoc signature. The output is `build/Yukon.app`. A subsequent `make` reuses a matching local engine. Use `make check-build` for the preflight or `make YUKON_BUILD_DIR=/Volumes/SSD/Yukon` for a separate build volume. See the [build guide](spec/engine/build.md#one-command-on-apple-silicon) for disk budgets, output checks and the current verification status.
+
 ## Development
 
 Use the Rust version in [rust-toolchain.toml](rust-toolchain.toml) and Node.js 24. Check the desktop app and run the focused tests from the repository root.
@@ -28,7 +38,7 @@ node scripts/check-yukon-brand.mjs
 On macOS, you can build the shell with a mock engine to work on the interface.
 
 ```sh
-scripts/build-gpui-macos.sh --no-framework --out build
+scripts/build-gpui-macos.sh --no-framework --out build/preview
 ```
 
 Browsing real sites requires a matching YukonCore build. The [engine sources and patches](engine/) use the Yukon identifiers. The inherited automation is stored in [workflow templates](.github/workflow-templates/) pending setup of the fork’s own build and signing infrastructure. Some engineering notes describe the original build environment.

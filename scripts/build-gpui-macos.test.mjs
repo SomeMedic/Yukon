@@ -474,7 +474,9 @@ test("the release's ubo-seed job checks out every local file it runs, down to th
 });
 
 test("no workflow or action hands the uBlock Origin seed across operating systems through actions/cache (#13004)", () => {
-  const files = [".github/workflows", ".github/actions"].flatMap((dir) =>
+  const dirs = [".github/workflow-templates", ".github/actions"];
+  if (existsSync(join(root, ".github/workflows"))) dirs.push(".github/workflows");
+  const files = dirs.flatMap((dir) =>
     readdirSync(join(root, dir), { recursive: true }).filter((file) => /\.ya?ml$/.test(file)).map((file) => join(root, dir, file)),
   );
   for (const file of files) {

@@ -31,15 +31,27 @@ cargo check --locked -p yukon-app --features bin --bin yukon
 
 The last command checks the desktop application. It does not create an installer.
 
+## Build the full browser on Apple Silicon
+
+Install Xcode with the macOS SDK and Metal compiler, Python 3, Node.js 24 and the pinned Rust toolchain. Open the repository root and run
+
+```sh
+make
+```
+
+The first run needs network access and reserves an 80 GiB free-space budget for compiling Chromium, YukonCore and the app. The command places the locally signed app in `build/Yukon.app` with `build/Yukon-build.json` alongside it. Run `make` again after updating your checkout. A matching cached engine can be reused.
+
+Use `make check-build` to check prerequisites without compiling. To put the source tree, build outputs and app on a dedicated external disk, use `make YUKON_BUILD_DIR=/Volumes/SSD/Yukon`. Read the [macOS build guide](https://github.com/SomeMedic/Yukon/blob/main/spec/engine/build.md#one-command-on-apple-silicon) for the validation status.
+
 ## Preview the interface on macOS
 
 Run this command from the repository root.
 
 ```sh
-scripts/build-gpui-macos.sh --no-framework --out build
+scripts/build-gpui-macos.sh --no-framework --out build/preview
 ```
 
-Open the resulting application in `build/`. The `--no-framework` flag selects the mock engine. Use this build to try the [sidebar](/sidebar-and-tabs), [command bar](/command-bar) and [appearance settings](/appearance).
+Open the resulting application in `build/preview/`. The `--no-framework` flag selects the mock engine. Use this build to try the [sidebar](/sidebar-and-tabs), [command bar](/command-bar) and [appearance settings](/appearance).
 
 ## Other platforms
 
