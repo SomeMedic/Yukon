@@ -10,7 +10,7 @@ Yukon is a development fork. It has its own application identifiers, profile dir
 
 ## Documentation
 
-Start with the [documentation map](DOCUMENTATION.md), [user guide](apps/docs/docs/index.mdx) or [contributor guide](CONTRIBUTING.md). See [security reporting](SECURITY.md) for private reports.
+Start with the [first release checklist](ROADMAP.md), [documentation map](DOCUMENTATION.md), [user guide](apps/docs/docs/index.mdx) or [contributor guide](CONTRIBUTING.md). See [security reporting](SECURITY.md) for private reports.
 
 The [Yukon design guide](spec/design-system/README.md) defines the approved Lagoon, Carbon and Canoe layouts in light and dark. The guide includes 19 desktop scenarios and one phone New Tab scenario. These are implementation targets. For controls you can use today, see [Appearance](apps/docs/docs/appearance.mdx).
 

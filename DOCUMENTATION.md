@@ -6,6 +6,7 @@ Start with the [source checkout](README.md) or the [user guide](apps/docs/docs/i
 
 | Question | Start here |
 | --- | --- |
+| What comes next? | [First personal release checklist in Russian](ROADMAP.md) |
 | What can I use today? | [Build and update](apps/docs/docs/install.mdx) · [Current appearance settings](apps/docs/docs/appearance.mdx) · [Troubleshooting](apps/docs/docs/troubleshooting.mdx) |
 | What should the new interface look like? | [Yukon design guide 1.0 in Russian](spec/design-system/README.md) · [All 120 frame records](spec/design-system/reference.json) · [Verify the originals](spec/design-system/VERIFY.md) |
 | How do I contribute? | [Contributing](CONTRIBUTING.md) · [Architecture](.agents/guides/architecture.md) · [Verification](.agents/guides/verification.md) |
