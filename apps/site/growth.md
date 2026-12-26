@@ -1,8 +1,16 @@
-# Growth log
+# Upstream website experiments
 
-A running log of what we change on yukon.invalid (netnyahoo.com before the rename) to get more Mac downloads, and what happened. Newest entry
-at the bottom. Events live in `apps/site/src/scripts/analytics.ts`; since 2026-09-30 they go to our own
-ClickHouse (see **Telemetry** below; before that, PostHog Cloud EU, whose history was copied over).
+This archive preserves the upstream project’s observations, experiment results and original chronology.
+The figures describe its visitors, downloads and releases. They do not measure Yukon adoption.
+References to “we”, deployed services, credentials and commands below describe the original team’s setup.
+Some filenames, client labels and identifiers use the fork’s naming. `yukon.invalid` is an inert placeholder
+in the diagrams and examples. The former domain appears in historical referral data.
+
+The [Yukon static site](README.md) builds locally and links to the source repository. Yukon has no
+published downloads, update feed, hosted website or production analytics dashboard.
+
+The original site recorded events in `apps/site/src/scripts/analytics.ts`. On 2026-09-30 the upstream
+team moved the history from PostHog Cloud EU to its own ClickHouse instance.
 
 ## Baseline — 2026-09-29
 
@@ -25,7 +33,7 @@ further down.
 Shipped (site only, not yet deployed):
 
 - **Phones and tablets:** every Download button (header, hero, menu, closing, release notes) reads
-  "Send to my Mac". It opens the share sheet with `https://netnyahoo.com/?ref=share`; with no share sheet, or
+  "Send to my Mac". It opens the share sheet with the original site URL and `?ref=share`; with no share sheet, or
   when it's dismissed, it copies the link and says "Link copied" (if the browser refuses the clipboard after a
   dismissed sheet, the button becomes "Copy link" for one more tap). A "Mac only" line sits under the buttons.
   Event: `send_to_mac_clicked { location, method: share|copy, outcome: shared|copied|blocked|failed, share? }`.
@@ -95,9 +103,9 @@ A download isn't an install. What we can count without breaking the privacy prom
 takes effect with the first release after 0.2.13):
 
 - **Downloads:** GitHub's `download_count` for each release's DMG. Sparkle updates are the zip's count.
-- **Update checks:** builds after 0.2.13 poll `https://netnyahoo.com/appcast.xml` (0.2.32 and earlier) or `https://yukon.invalid/appcast.xml` (`SUFeedURL`). nginx
-  (`infra/site/nginx.conf`) answers every request with a 302 to
-  `https://github.com/SomeMedic/Yukon/releases/latest/download/appcast.xml` and, beside it, mirrors a
+- **Update checks:** builds after 0.2.13 polled `/appcast.xml` (`SUFeedURL`), using the former site domain
+  through 0.2.32. The upstream nginx configuration (`infra/site/nginx.conf`) returned a 302 to the latest
+  release’s `appcast.xml` on GitHub and mirrored a
   telemetry event `update_check { version, first }` with the day as its timestamp. Only requests whose
   User-Agent is the app's Sparkle (`Yukon/<version> Sparkle/…`) count. Nothing else is passed on: no IP
   (so no country), no headers, no cookie, a fixed `distinct_id` (`update-check`). The redirect never waits on
@@ -139,9 +147,8 @@ GROUP BY day, version ORDER BY day DESC, version
 
 ## Telemetry (since 2026-09-30)
 
-Site analytics, session replays, the app's opt-in telemetry and the update-check count are first-party:
-they go to yukon.invalid and are stored on our own servers (Hexclave, same project as the site). No third
-party sees them, and the site loads no third-party script.
+The upstream team stored site analytics, session replays, opt-in app telemetry and update checks
+in its own Hexclave project. The diagram uses an inert hostname to illustrate the original routing.
 
 ```
 browser / app ──POST──▶ yukon.invalid/otel/v1/logs ──▶ otel-collector ──▶ ph-clickhouse  (telemetry.otel_logs)
@@ -390,7 +397,7 @@ The 2026-09-30 switch's checklist; the Before column is history.
 | Visitors and sessions | PostHog ids | same ids reused (posthog-js's stored id), first-party session id | local run |
 | `download-band` experiment | PostHog flag 293364 | first-party bucketing with PostHog's hash; `$feature_flag_called` + `$experiment_exposure` | 1,318/1,318 exposures reproduce |
 | Support chat ("Write to the office") | PostHog conversations | removed 2026-10-14; the footer keeps "Report a bug" (GitHub issues) | — |
-| App opt-in telemetry | PostHog `/batch/`, `/i/v1/logs` | OTLP to yukon.invalid (netnyahoo.com before the rename) | Node harness against the live endpoint |
+| App opt-in telemetry | PostHog `/batch/`, `/i/v1/logs` | OTLP to the upstream site | Node harness against the live endpoint |
 | Update checks | nginx → PostHog | nginx → collector | live |
 | History (2026-09-29 → switch) | PostHog Cloud | `telemetry.posthog_events`: 76,700 events received by Cloud until 2026-09-30 14:31 UTC, equal to Cloud's count | totals, per-event counts and stats numbers vs Cloud |
 | Stats | PostHog MCP / HogQL | ClickHouse SQL (`.claude/skills/stats/queries.md`) | same numbers as Cloud for the migrated window |

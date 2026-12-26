@@ -1,6 +1,8 @@
 # Out-of-process engine: `yukon-shell` and `yukon-engine` as two processes
 
-Status: RFC, phase 1 landed (`crates/yukon-engine-ipc`). Issue: #12430. Yukon 2.0 points #1, #2, #30, #31.
+This inherited RFC records phase 1 in `crates/yukon-engine-ipc` (issue #12430, original 2.0 plan items
+#1, #2, #30 and #31). The two-process architecture is a proposal. For the current Yukon host contract,
+see the [engine API](api.md#process-model).
 
 ## Why
 

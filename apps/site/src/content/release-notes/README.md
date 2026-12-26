@@ -1,5 +1,7 @@
 # Release notes
 
+This format belongs to the [historical archive](../README.md). Distribution steps below describe the inherited publishing tools. The current Yukon site excludes these collections and the fork has no official update feed.
+
 One Markdown file per version: `apps/site/src/content/release-notes/<version>.md`, where `<version>` is the app's
 `MARKETING_VERSION` exactly (`0.1.4.md`). Write it before running `scripts/release.sh`, which refuses
 to build without it. The same file ends up in three places:

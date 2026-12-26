@@ -1,12 +1,18 @@
-# Native iPhone app
+# Yukon for iPhone
 
 Rules and map for `apps/iphone`, `packages/mobile-core` and the `yukon-mobile*` crates. The root `AGENTS.md` still
 applies (no comments in code, no attribution, issues first).
 
 ## What this is
 
-This SwiftUI app is the one `ios-release.yml` ships, in place of the older Expo app. The native Android app in
-`apps/android` shares its Rust core. Use UIKit for features such as WKWebView hosting that need it.
+Yukon's SwiftUI app shares its Rust core with the native Android app in `apps/android`. Use UIKit for features
+such as WKWebView hosting that need it. Build locally with the isolated identity. Release and CI workflows in
+`.github/workflow-templates` are inactive in this development fork.
+
+The [Yukon design guide](../../spec/design-system/README.md) sets the target for the new tab in `YukonStart`.
+Use the 402 × 874 phone reference for Lagoon, Carbon or Canoe in the resolved light or dark appearance.
+System, Light and Dark are independent of theme. These are planned designs. The module map below describes
+the current implementation.
 
 Logic shared with the Mac lives in Rust and reaches Swift through UniFFI. UniFFI is pinned to `=0.33.0` and uses proc
 macros. The app links a single Rust static library: `yukon-mobile`, which also re-exports the `packages/core-rs` C
@@ -32,7 +38,7 @@ errors, iOS 26 minimum, iPhone only.
 - `YukonUI/`: a local Swift package with one module per feature. It builds for iOS and macOS, so most tests run with
   `swift test`.
   - `YukonDesign`: tokens, glass, motion, haptics, components, the cross-module contracts in `Contracts/` and
-    `Identity/AppIdentity.swift`. It follows the desktop design system from #9328: 12 `SemanticColor` roles with
+    `Identity/AppIdentity.swift`. Its current token set includes 12 `SemanticColor` roles with
     `SemanticPair` contrast floors, five `CornerTier`s, a `TextRole` scale (`.textRole(_:)`), `YukonButtonStyle`
     kinds and a shared `.loading(_:)` busy state. `DesignTokenGuardTests` rejects raw colors and token radii outside
     `YukonDesign`, and ratchets raw `.system(size:)` fonts and hand-built controls (`onTapGesture`, plain button
@@ -139,7 +145,7 @@ Storage
 - While `stopping.json` (stopped devices still to retire) is there but can't be read, new entries go to `stopping-2.json`. The
   unread file is never written, moved or deleted, and the next save joins both once they can be read.
 - Lists of old sync devices are newest first and `SyncStopping.unique` keeps the first 16, so the oldest are forgotten.
-  Only `retire.json` is oldest first on disk, as released builds write it.
+  Only `retire.json` is oldest first on disk, to match the legacy format.
 - Password filling follows the same rule (`EnclavePresenceKeys.problem`): only a key or sealed phrase that can never work
   again is `keyLost`, which tells people to connect again. An unknown error is `failed`, so the next fill tries again.
 - A locked store waits for protected data. A damaged store is set aside once (`CoreClient.setAsideAndReopen`) and
@@ -158,13 +164,13 @@ App identity
   | `replacement` | `com.yukon.browser.ios` | `group.com.yukon.browser.ios` | `yukon` | Yukon |
   | `fixture` | `com.shivamhwp.yukonupgrade` | `group.com.shivamhwp.yukonupgrade` | `yukonupgrade` | Yukon Upgrade |
 
-- Isolated is the default for Xcode, CI and every command in this file. It installs beside Expo and cannot see the
+- Isolated is the default for Xcode, the CI templates and local builds. It installs beside Expo and cannot see the
   Expo container.
-- Replacement is opt-in only: pass `YUKON_IDENTITY=replacement` to `xcodebuild`. It matches the shipping Expo app
-  the shipping identity: bundle ids `com.yukon.browser.ios` plus `.share`, `.open` and `.widgets`, products `Yukon.app`,
+- Replacement is opt-in only: pass `YUKON_IDENTITY=replacement` to `xcodebuild`. The replacement
+  identity uses bundle ids `com.yukon.browser.ios` plus `.share`, `.open` and `.widgets`, products `Yukon.app`,
   `YukonShare.appex`, `YukonOpen.appex` and `YukonWidgets.appex`, team `U5L5T3NGVV`, app group
   `group.com.yukon.browser.ios`, `yukon://` links, the `com.yukon.browser.ios.sync` task and the
-  `com.yukon.browser.ios.{in-app-logins,chatgpt,control.*}` names. Installing it over Expo keeps Expo's data
+  `com.yukon.browser.ios.{in-app-logins,chatgpt,control.*}` names. Installing it over a matching Expo build keeps its data
   container, app group and keychain, so the legacy import and pairing migration run for real. Never install it
   on a phone that holds someone's real Expo data until rollback is proven.
 - Fixture uses its own ids and Expo's file layout. `scripts/seed-upgrade-fixture.sh seed` installs a fixture build on
@@ -358,20 +364,21 @@ Security (every external input is untrusted)
 
 ## Release
 
-The native app ships to the shipping Expo app's App Store record and replaces it in place, so a release build is
-always the replacement identity.
+The release scripts assume a replacement build with the same signing identity and App Store record as a
+legacy Expo build. The inherited settings do not establish access to an App Store record for this fork.
+For local release validation, `--unsigned` skips signing and upload.
 
-- `Config/release-contract.json` is what existing users depend on: team, bundle ids, products, app group, URL
+- `Config/release-contract.json` pins the migration contract including team, bundle ids, products, app group, URL
   scheme, display names, extension points, background task ids and modes, alternate icon names, widget and control
   kinds, purpose strings and the keys Apple refuses in a default browser. `retiredFromExpo` lists what the native app
   drops on purpose.
-- `scripts/release-parity.test.mjs` (Conventions CI, Linux, no Xcode) resolves the generated project's Release
+- `scripts/release-parity.test.mjs` (Conventions template, Linux, no Xcode) resolves the generated project's Release
   settings and plists under `YUKON_IDENTITY=replacement` and holds them to the contract. While the legacy iOS project
   exists it holds the Expo project to the same contract, and checks that purpose strings, extension `NSExtension`
   dictionaries, export options and `release-ios` arguments match Expo's. Change the contract only with the owner's
   agreement: a changed bundle id, app group, scheme, icon name or widget kind strands existing users' data, links,
   icons or placed widgets.
-- `spec/feature-matrix.json` and `scripts/parity-check.mjs` (Conventions CI) track Desktop ↔ iPhone ↔ Android feature,
+- `spec/feature-matrix.json` and `scripts/parity-check.mjs` (Conventions template) track Desktop ↔ iPhone ↔ Android feature,
   setting, and command parity. When adding or wiring a mobile setting or capability through `crates/yukon-mobile`,
   update its status in `spec/feature-matrix.json` and run `node scripts/parity-check.mjs`.
 - `scripts/release-ios <build> [--version] [--unsigned | --no-upload | --development [--lab]] [--no-default-browser]`
@@ -386,10 +393,9 @@ always the replacement identity.
   `crates/yukon-app/resources/ubol-webkit.sh` (the Mac app's converter) and copies the `.rules` files of the lists it
   enables by default plus `annoyances-cookies`. A Release build fails without them, a Debug build warns, and without
   the folder Block Ads falls back to the few dozen hosts in `BuiltInBlockRules.swift`.
-- `ios-release.yml` archives only this app: its `app` input takes `native` and nothing else. `release.yml` passes only
-  `mode`.
-- Both apps ship under one App Store record, so their release inputs live here and both `release-ios` scripts read
-  them: `scripts/asc.mjs` (App Store Connect: next build, wait, public link, testers, certificates, preflight, listing,
+- The `ios-release.yml` template accepts only the `native` app. The `release.yml` template passes only `mode`.
+- The native and historical Expo release scripts were designed to share one record. Both read these inputs from
+  this directory: `scripts/asc.mjs` (App Store Connect: next build, wait, public link, testers, certificates, preflight, listing,
   App Review) and its test, `scripts/check-privacy-keys`, `Config/release-version`, `Config/first-iphone-only-build`,
   `Config/TestFlight-WhatToTest.txt` and `store/`.
 - `asc.mjs preflight`, `listing` and `app-store` take `--app native | expo` (default `native`, via `SHIPPING_APP`).

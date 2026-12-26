@@ -1,5 +1,7 @@
 # Git, Worktrees, PRs, and Review Loop
 
+Yukon keeps the [automation definitions](../../.github/workflow-templates/) as inactive templates. Automated checks, bot responses and review queues below describe their configured behavior. Record unavailable checks in the review. Owner approval and evidence rules still apply.
+
 ## Opt-In Local Guards
 
 They are for a Mac that runs many agents, and do nothing in a clone that hasn't turned them on. CI judges everything else.

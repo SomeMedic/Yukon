@@ -1,9 +1,9 @@
 # J1 launch: the critical path
 
-Where a launch of 0.2.27 (`dist/0.2.27/export/Yukon.app`) spends its time, from the process starting to the
-window with its content, the command bar usable and the restored tab painted, and what to cut. Measured 2026-10-06
-by the sprint's launch agent; companion to [sprint-baseline.md](sprint-baseline.md) (the journey numbers) and
-[sprint.md](sprint.md).
+This profile traces upstream 0.2.27 (shown as `dist/0.2.27/export/Yukon.app` in the renamed examples),
+from process start to the first usable command bar and the restored tab’s first paint. The measurements
+were taken on 2026-10-06 during the [upstream sprint](sprint.md). See the [baseline](sprint-baseline.md)
+for the complete journey timings.
 
 ## Headline
 

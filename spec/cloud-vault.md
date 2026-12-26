@@ -1,14 +1,17 @@
 # Cloud Vault: a zero-knowledge password manager on Plugins v3
 
 Cloud Vault is an opt-in Plugins v3 plugin (`extras/plugins/cloud-vault/`) and its sync service
-(`apps/vault/`, deployed from `infra/vault/` on Hexclave). It stores logins, verification codes, cards,
+([`apps/vault/`](../apps/vault/README.md), with a Hexclave deployment template in `infra/vault/`). It stores logins, verification codes, cards,
 addresses, secure notes and passkey records, encrypts them on the device with a key derived from the master
 password, and syncs only ciphertext. This spec records what came before, the threat model, the cryptography,
 the sync protocol, the session flow, how the plugin uses Plugins v3, and the deployment.
 
+Yukon hosts no vault or account service. Use your own server for sync and create accounts on that server.
+Replace the inert `vault.yukon.invalid` placeholder in the client and deployment configuration with your origin.
+
 ## 1. What came before
 
-### Luke's password-manager work (`SomeMedic/Yukon` #1111, #2971–#2982)
+### Luke's password-manager work (upstream #1111, #2971–#2982)
 
 None of it is on `main`. #1111 and every part of the 16-part stack (#2971–#2982, and the later #4045–#4048)
 closed unmerged; `docs/password-managers.md` (1,310 lines, at #2982's head) is the fullest record.
@@ -34,7 +37,7 @@ loopback); match tiers exact › same host › `www` › registrable domain, nev
 lock wipes captured logins; clipboard copies expire; a reply that doesn't parse is an error, never an empty
 vault; the server's copy can be stale or hostile, so merges are by stamp, never blind replaces.
 
-### The Apple Passwords plugin (`SomeMedic/Yukon-plugins@apple-passwords`, `apple-passwords-restore`)
+### The Apple Passwords plugin (upstream branches `apple-passwords` and `apple-passwords-restore`)
 
 A manifest 1 plugin made only of `plugin.json` and a README: `"passwordManager": {"fill": "system", "fields":
 ["login","oneTimeCode"], "verificationCodeSetup": "system", "passkeys": "system"}`. Yukon drew the key in the
@@ -231,7 +234,7 @@ Every item row on the server is `(user_id, item_id, kind, version, revision, del
 
 | Capability | Why |
 | --- | --- |
-| `net` | Talk to the Cloud Vault server (vault.yukon.invalid or a self-hosted one) |
+| `net` | Talk to the configured Cloud Vault server |
 | `secrets` | Keep the session token in the keychain |
 | `clipboard` | Copy passwords and codes, and clear them after 30 s if still there |
 | `tabs` | Know the active tab's URL to rank and gate fills |
@@ -299,13 +302,13 @@ the image carries a `HEALTHCHECK` on `/healthz`. Two instances give rolling depl
 `VAULT_VERIFICATION_WEBHOOK_TOKEN` must exist in the Hexclave project before the first `infra/vault/deploy.sh`;
 the deploy workflow does not deploy this service, so going live stays a deliberate step.
 
-Production always requires email verification: `yukon-vault` sets `VAULT_REQUIRE_EMAIL_VERIFICATION=1` and reads
+The deployment template requires email verification. `yukon-vault` sets `VAULT_REQUIRE_EMAIL_VERIFICATION=1` and reads
 the mail relay from the `VAULT_VERIFICATION_WEBHOOK` (an HTTPS endpoint) and `VAULT_VERIFICATION_WEBHOOK_TOKEN`
 (32+ characters) secrets. Run the SMTP relay as a private Hexclave service (or use the mail provider's HTTPS send
 API) that accepts `POST {to, subject, text}` with that bearer token and holds the SMTP credentials itself. The
 deploy fails closed twice: Hexclave refuses to deploy while a `secret()` has no value, and the service refuses to
 start with verification on and no webhook, so links can't silently go nowhere and nobody can claim an address
-they don't control. `infra/vault/test/deploy.test.mjs` (run by `deploy.sh build` and CI) feeds the deploy file's
+they don't control. `infra/vault/test/deploy.test.mjs` (run by `deploy.sh build`) feeds the deploy file's
 environment through the service's own `readConfig`.
 
 ## 8. Not yet

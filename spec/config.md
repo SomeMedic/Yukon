@@ -1,6 +1,8 @@
 # Config files
 
-Yukon can be set up from plain files, dotfiles style, and from the `yukon` command (`spec/cli.md`). Closes #716.
+Configure Yukon with plain files or a compatible [`yukon` command](cli.md).
+This page describes the settings and theme files the browser reads today. Lagoon, Carbon and Canoe
+are [approved designs](design-system/README.md). They are not bundled theme presets yet.
 
 ## Where
 
@@ -16,8 +18,8 @@ the CLI theme choice and its sibling `themes/` folder. An explicit GPUI choice, 
 An explicit data directory keeps its own `config/` folder.
 
 [shared_table.json](../crates/yukon-app/src/plugins/folders/shared_table.json) is the one list of cases for this rule.
-The app's test beside it reads it. The `yukon` command tests against a copy of the file in SomeMedic/Yukon-plugins
-(#15845); released commands up to 0.12.1 still use the nested folder. Change the rule there first, then in both programs.
+The app's test beside it reads it. Older CLI versions through 0.12.1 use the nested folder.
+Change the rule in the shared table first, then keep the app and the separate CLI consistent.
 
 `hooks.json` on Linux is the first one found in: `${XDG_CONFIG_HOME:-~/.config}/yukon/`, the nested `config/` folder
 above, `~/.config/yukon/`. The app logs when it leaves another one unused. No other file has this fallback: settings
@@ -225,7 +227,7 @@ and `compact`. Compact shows the search field and can also show pinned tab rows.
 ### Press motion and folder style
 
 `settings.pressMotion`, `settings.folderStyle` and `settings.liveFolderIcon` bring back how 0.2.47-nightly.6 felt and looked. They have no
-Settings row: plugins (github.com/SomeMedic/Yukon-plugins, `nightly6-feel`) and people write them here.
+Settings row. You or a plugin can set them here.
 
 ```json
 "pressMotion": "bounce", "folderStyle": "neutral", "liveFolderIcon": "service"
@@ -365,7 +367,7 @@ Sizes and corner radii, in points.
 | `hide` | a list of parts (below) | `[]` | hides those parts of the sidebar |
 | `addressField` | `"top"` or `"bottom"` | `"top"` | where the sidebar address field sits, when the address bar is in the sidebar. At the bottom (or hidden), ⌘L and a click on the field open the command bar centred |
 | `newTab` | `"top"` or `"bottom"` | none: Settings › Tabs decides | the New Tab row at the top or bottom of the tab list; set, it wins over Settings › Tabs while the theme is active |
-| `spaceTint` | `"soft"` or `"full"` | `"soft"` | how strongly a Space's custom color covers the window. `"full"` lets the intensity slider reach the solid color, as in Arc. Text still adapts to the color as drawn, and Spaces with a preset color stay as they are |
+| `spaceTint` | `"soft"` or `"full"` | `"soft"` | how strongly a Space's custom color covers the window. `"full"` lets the intensity slider reach the solid color. Text still adapts to the color as drawn, and Spaces with a preset color stay as they are |
 | `library` | `"off"` or `"swipe"` | `"off"` | `"swipe"` adds a Library page before the first Space in a sidebar with vertical tabs: swipe back past that Space, or turn a sideways wheel. It lists the window's recent downloads, and each finished file can be opened or dragged into a page or another app. Picking a tab or a Space leaves it. Private windows have none |
 
 The parts `hide` takes, all in the sidebar: `pinned` (the top apps grid, with its drop slots: tabs can't be dragged

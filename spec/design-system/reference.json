@@ -1,0 +1,1999 @@
+{
+  "revision": "yukon-1.0",
+  "approval": "visual-baseline",
+  "baseCommit": "09bf23d7ba826f8be89f83eb8d9c5397fb3c3389",
+  "unit": "logical point",
+  "colorSpace": "sRGB",
+  "scale": 2,
+  "logo": "08.2",
+  "gallery": "Yukon-Themes.html",
+  "archives": {
+    "Yukon-Themes-Source.zip": {
+      "bytes": 19857390,
+      "sha256": "e25fd67fcdfec3b4b9a0517e70487c497998c8d8479ac1a49ed50c18ddcc9dca"
+    },
+    "Yukon-Lagoon.zip": {
+      "bytes": 129922552,
+      "sha256": "0c8fa29a59787ba9abd48808b053601428afb16b132cdf35272a7d05b2433613"
+    },
+    "Yukon-Carbon.zip": {
+      "bytes": 117101493,
+      "sha256": "a384b45ae36a60e9897fb333a443052f0da1a7a73bf57d31baafb48878863b80"
+    },
+    "Yukon-Canoe.zip": {
+      "bytes": 127298771,
+      "sha256": "afc815434a3fc18f74dca3f064922936c448657b1b1e4bb475f5a85da396f9d4"
+    }
+  },
+  "sources": {
+    "Art.swift": "5a8d6c04d369148efa53c1b8cb102670453bf430cd3586144b76af5751b6edab",
+    "Canoe.swift": "e680be432417d4217bcac3f57430b4b4abb5d4ac6bce14a301f091c96a269bd5",
+    "Carbon.swift": "e538b83d9fa3f056587407af5e41fafde4d73004e27438c29e903cf67520bec1",
+    "Collections.swift": "cae2021376d85a21247300fe934fb9447c252ff73e8fa9a3254b99ff76b8fc4f",
+    "Interactions.swift": "920535e521e7052ad77f83de8c23df6ba8e1cc23249fa041d3e99844f5c7e34a",
+    "Lagoon.swift": "57d41ccbddcf40e04e750179e7571805df21c79d0a2648ca4e9ae18877ed1bbf",
+    "Library.swift": "707d385c537b708be0f1498fc8d65051cd85e07bf69d42d03ea4d450fac9e441",
+    "Media.swift": "2dc7fa67b7cec0c0b642801403a378428f1e76961d08c7872e2f7d691a5ea1cd",
+    "Pages.swift": "5ac1e00925f65557b397da3f5f496b0f9f98b198d46e1fc72aeb97ee08215996",
+    "Responsive.swift": "2acff7654b798579548c13f356fd7d61f676d54428c0d46d6d70a3a728299059",
+    "Settings.swift": "6787d1163c274e9aeb5c667ca4aa7e034713824e7b62690ae621313715799f30",
+    "Shooting.swift": "dc3da69049d705eef6b1587041329d6c7134a8cbe01c91d7d5d05d5f77cba37f",
+    "assets/calendar.png": "79f82220dbb213d0ccce4eda35fbca48a76cb09b1b92eb934666963dee9c7f46",
+    "assets/drive.png": "4e5b9646d96d3ec7151759760a6abdaa267629605cc160764833903edb7be984",
+    "assets/figma.png": "832620e6046cdd215f18596905d70ec0f9ab25d200c06da015825e9ed15e8339",
+    "assets/github.png": "be66169090c04c309ba3e560ea8c528d7cf3268e6bf54f3d2eac311b12c85b93",
+    "assets/gmail.png": "e7e1d7a393e1a822e73b2a726753b800c34df50ccbd4f9e5887f31baf5f1c076",
+    "assets/google.png": "c04e33487f3fee790e583e3ed3673527470e0807fa634a2995c55d00fce0b48d",
+    "assets/house.png": "c06ab6608c87b621f8c08b64fb69527d3cc1b83dd58a7a0de96fe539ea93807c",
+    "assets/ink.png": "067345185b13b7c48a3893f48dc1f36b975f99bf93f3b37ed61bcaf26b0f08c7",
+    "assets/linear.png": "4196025016299eda5e1f40637f3ee9f6fae511c99f4caa99407cd9e61e08d895",
+    "assets/mark.png": "628c6a40709944214ac92a5a39be9011f0ae65b6944b36978140098685504bc6",
+    "assets/mark.svg": "fc27bab2f4e0a135e0652c292d394d0b56f77abf510b71094eb9e884a7bcc19c",
+    "assets/nocturne.png": "1a020372f21d15259baa194ed7641e5581927528f91460e657e29005cbc67408",
+    "assets/notion.png": "d1275fe2d069e34a78eb55ad4ecbe06d0068470d622696c5ef469f741d52f903",
+    "assets/paddle.png": "08aad251810c2788278ae9f5af757e371b2fdb424ee2c9f7d8b4e229a5559cdc",
+    "assets/range.jpg": "7c65bebbd98d91bbbf9bbe67b1bd0fe44a264569a68fd492f72901f88d131c1c",
+    "assets/silk.png": "0ebb8b636aff1f9c0465a775c35f957940e85276c2b36cb166c2f769afd00cd4",
+    "assets/slack.png": "6f4128f6d433cba028e4eb5aa758d48cbbd1d2cd7263522032ac70509aed4fc5",
+    "assets/spotify.png": "ceb5d33ce8351d4e1df5e9674501656b1223c192260616367c62ee2088b1cb8f",
+    "assets/tide.png": "5f9b6d7248a45a97204123c310ea3b2e8d0097c1818c2368dc4e1eebf1873b95",
+    "assets/twilight.png": "aba80ffb43895ec8205563189fce389369dd65c2d8fed527b5b784cdcc4debf3",
+    "assets/wild.png": "78bda79caa1cb116f4bf52c5ef640467253dc7d0ea9f9acc0b9a4bdecf2db492",
+    "assets/youtube.png": "25bdfe25a88b805e6c48d0e126b0864cbc470f37b7142a3e9a263386ab12b8f1",
+    "scenes.json": "fb4cfa4bace1e8386db4a6ff9f2a6fbdefda9c7362aa722cc98a63074030069f"
+  },
+  "themes": {
+    "lagoon": {
+      "title": "Lagoon",
+      "archive": "Yukon-Lagoon.zip",
+      "navigation": "labeled-sidebar",
+      "wallpapers": {
+        "light": "tide.png",
+        "dark": "twilight.png"
+      },
+      "palette": {
+        "paint": {
+          "light": "#006BE2",
+          "dark": "#74BFFF"
+        },
+        "onPaint": {
+          "light": "#FFFFFF",
+          "dark": "#0C1423"
+        },
+        "txtColor": {
+          "light": "#101114",
+          "dark": "#FAFAFA"
+        },
+        "less": {
+          "light": "#62656E",
+          "dark": "#ADB3BF"
+        },
+        "surface": {
+          "light": "#F9FAFC",
+          "dark": "#131B27"
+        },
+        "panel": {
+          "light": "#FFFFFF",
+          "dark": "#232E3C"
+        },
+        "chrome": {
+          "light": "#EDEDF2",
+          "dark": "#121214"
+        },
+        "defect": {
+          "light": "#C83A36",
+          "dark": "#FF958B"
+        },
+        "ok": {
+          "light": "#187052",
+          "dark": "#8DDFBA"
+        },
+        "activeFill": {
+          "light": {
+            "role": "paint",
+            "alpha": 0.105
+          },
+          "dark": {
+            "role": "paint",
+            "alpha": 0.18
+          }
+        },
+        "hair": {
+          "light": {
+            "hex": "#000000",
+            "alpha": 0.12
+          },
+          "dark": {
+            "hex": "#FFFFFF",
+            "alpha": 0.14
+          }
+        }
+      },
+      "metrics": {
+        "pageInsetsLtrb": [
+          273,
+          68,
+          15,
+          15
+        ],
+        "pageRadius": 22,
+        "panelRadius": 21,
+        "tileRadius": 14,
+        "homeSearchSize": [
+          614,
+          62
+        ],
+        "homeSearchType": 19,
+        "suggestionPanelWidth": 684,
+        "suggestionPanelRadius": 30,
+        "resultHeight": 50,
+        "narrowPageXYWH": [
+          12,
+          62,
+          700,
+          842
+        ]
+      }
+    },
+    "carbon": {
+      "title": "Carbon",
+      "archive": "Yukon-Carbon.zip",
+      "navigation": "icon-rail",
+      "wallpapers": {
+        "light": "silk.png",
+        "dark": "ink.png"
+      },
+      "palette": {
+        "paint": {
+          "light": "#564F9E",
+          "dark": "#C5BEF9"
+        },
+        "onPaint": {
+          "light": "#FFFFFF",
+          "dark": "#0C1423"
+        },
+        "txtColor": {
+          "light": "#101114",
+          "dark": "#FAFAFA"
+        },
+        "less": {
+          "light": "#62656E",
+          "dark": "#ADB3BF"
+        },
+        "surface": {
+          "light": "#F8F8FA",
+          "dark": "#0B0B0D"
+        },
+        "panel": {
+          "light": "#FFFFFF",
+          "dark": "#1B1B1E"
+        },
+        "chrome": {
+          "light": "#EDEDF2",
+          "dark": "#121214"
+        },
+        "defect": {
+          "light": "#C83A36",
+          "dark": "#FF958B"
+        },
+        "ok": {
+          "light": "#187052",
+          "dark": "#8DDFBA"
+        },
+        "activeFill": {
+          "light": {
+            "role": "paint",
+            "alpha": 0.105
+          },
+          "dark": {
+            "role": "paint",
+            "alpha": 0.18
+          }
+        },
+        "hair": {
+          "light": {
+            "hex": "#000000",
+            "alpha": 0.12
+          },
+          "dark": {
+            "hex": "#FFFFFF",
+            "alpha": 0.14
+          }
+        }
+      },
+      "metrics": {
+        "pageInsetsLtrb": [
+          66,
+          58,
+          10,
+          10
+        ],
+        "pageRadius": 12,
+        "panelRadius": 10,
+        "tileRadius": 7,
+        "homeSearchSize": [
+          564,
+          57
+        ],
+        "homeSearchType": 17,
+        "suggestionPanelWidth": 638,
+        "suggestionPanelRadius": 17,
+        "resultHeight": 45,
+        "narrowPageXYWH": [
+          55,
+          62,
+          659,
+          842
+        ]
+      }
+    },
+    "canoe": {
+      "title": "Canoe",
+      "archive": "Yukon-Canoe.zip",
+      "navigation": "bottom-shelf",
+      "wallpapers": {
+        "light": "paddle.png",
+        "dark": "nocturne.png"
+      },
+      "palette": {
+        "paint": {
+          "light": "#C7371C",
+          "dark": "#FFAF69"
+        },
+        "onPaint": {
+          "light": "#FFFFFF",
+          "dark": "#0C1423"
+        },
+        "txtColor": {
+          "light": "#192832",
+          "dark": "#FFEBC4"
+        },
+        "less": {
+          "light": "#72604C",
+          "dark": "#C4BFD1"
+        },
+        "surface": {
+          "light": "#FFFAF0",
+          "dark": "#101A31"
+        },
+        "panel": {
+          "light": "#FFF6E5",
+          "dark": "#1B2B47"
+        },
+        "chrome": {
+          "light": "#FFF6E5",
+          "dark": "#0A1429"
+        },
+        "defect": {
+          "light": "#C83A36",
+          "dark": "#FF958B"
+        },
+        "ok": {
+          "light": "#187052",
+          "dark": "#8DDFBA"
+        },
+        "activeFill": {
+          "light": "#F9DFBE",
+          "dark": "#3E4666"
+        },
+        "hair": {
+          "light": {
+            "hex": "#192832",
+            "alpha": 0.21
+          },
+          "dark": {
+            "hex": "#FFFFFF",
+            "alpha": 0.14
+          }
+        }
+      },
+      "metrics": {
+        "pageInsetsLtrb": [
+          12,
+          54,
+          12,
+          79
+        ],
+        "pageRadius": 13,
+        "panelRadius": 15,
+        "tileRadius": 11,
+        "homeSearchSize": [
+          540,
+          60
+        ],
+        "homeSearchType": 18,
+        "suggestionPanelWidth": 704,
+        "suggestionPanelRadius": 23,
+        "resultHeight": 50,
+        "narrowPageXYWH": [
+          12,
+          62,
+          700,
+          785
+        ]
+      }
+    }
+  },
+  "scenes": [
+    {
+      "no": "01",
+      "id": "home",
+      "title": "Новая вкладка",
+      "group": "Вкладки и поиск",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Lagoon.swift + Carbon.swift + Canoe.swift",
+      "fixture": "Окно с пятью вкладками. В фокусе новая вкладка. В Carbon на часах 09:41, в списке три недавние страницы.",
+      "acceptance": "В Lagoon видны шесть плиток, в Carbon три строки, в Canoe четыре ссылки. Сверить знак 08.2, кадрирование фона и позицию поиска.",
+      "sheet": "screens/01-home.webp",
+      "sheetSha256": "7142a1160dfff811f3b56b7cd2a93ed750e7c0411db88bb0aac63b47c12170eb",
+      "frames": [
+        {
+          "id": "lagoon-light-home",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/01-home.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "2028fd5ad45967a5a9cb8a75883e9aade75cb2132e6ce29a7fe189d14e3be7d0"
+        },
+        {
+          "id": "lagoon-dark-home",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/01-home.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "720befa375bfeb6e3342a9e83d6fcda5e1f0852a6d2436470f19ec7dba9da06d"
+        },
+        {
+          "id": "carbon-light-home",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/01-home.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "d5a2ce8b38b6d500d2f5bf9d82dfb573ae872dd1d86cf2f23ec3c31c76ea0d74"
+        },
+        {
+          "id": "carbon-dark-home",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/01-home.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "b429ae213a1dc3a59ce7a3d09c492372c26bc84d0f774954291b424c871bb707"
+        },
+        {
+          "id": "canoe-light-home",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/01-home.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "1d337f0dd5ceb509e1b10c3c40e5ac00f536c1d566cd5cd8a87655a976894f87"
+        },
+        {
+          "id": "canoe-dark-home",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/01-home.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "5cec1dc0786d3224e051b78676a4cef0c423eea92f184abddaf7afd1b909dd0d"
+        }
+      ]
+    },
+    {
+      "no": "02",
+      "id": "page",
+      "title": "Открытый сайт",
+      "group": "Вкладки и поиск",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Pages.swift",
+      "fixture": "Открыта статья «Дом у озера» на forma.design. Страница светлая во всех шести кадрах.",
+      "acceptance": "Сверить прямоугольник страницы, положение адреса и заголовка. Фон сайта не получает принудительную тонировку.",
+      "sheet": "screens/02-page.webp",
+      "sheetSha256": "59fb5096fa1aab50e446580474228fa38a1e60fbbb7261058844ed003c2e136f",
+      "frames": [
+        {
+          "id": "lagoon-light-page",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/02-page.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "62e5d2d2d9c0fabac9e480df26a5ad193b2aa7a1ab3dc0402a389c679e688c4e"
+        },
+        {
+          "id": "lagoon-dark-page",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/02-page.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "d2ae9b61e18e1acc79bf55c223a2badb850294ff50b324c39c9a1ffa919fda7f"
+        },
+        {
+          "id": "carbon-light-page",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/02-page.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "f88227c84d55826dce3bea3ab2c381ebc67a9d6654b1a396820c5422d588a4dd"
+        },
+        {
+          "id": "carbon-dark-page",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/02-page.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "008c2979d048d6a776c24b9f43575edbb57e56a1eaf47bed64809421b48b2fff"
+        },
+        {
+          "id": "canoe-light-page",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/02-page.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "71301705e6c0965b04dff4610b9391677c72402b2f321fe5ed6c17ad8a31e91f"
+        },
+        {
+          "id": "canoe-dark-page",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/02-page.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "625332fc045ce838db4128f263857c4bbd72a6c18da09bad1376531ee55b1aec"
+        }
+      ]
+    },
+    {
+      "no": "03",
+      "id": "search",
+      "title": "Поиск и команды",
+      "group": "Вкладки и поиск",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Pages.swift",
+      "fixture": "Введено «yukon». Видны поиск в сети, две открытые вкладки, закладка и запись истории.",
+      "acceptance": "Lagoon открывает подсказки сверху, Carbon по центру со смещением, Canoe над нижним полем. При отмене восстанавливаются адрес и фокус.",
+      "sheet": "screens/03-search.webp",
+      "sheetSha256": "0fe74c0e6583ad68ad2751e010a39aaf3f98861a64be95c625d323c3470e4945",
+      "frames": [
+        {
+          "id": "lagoon-light-search",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/03-search.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "ce2d576ec8b4e658b48a38be1d4f0b5d81ebb14a1d82a98cf489422c9ebb185c"
+        },
+        {
+          "id": "lagoon-dark-search",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/03-search.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "e4498e7f25dccb585d9c1d26ee3a7c0342fe3f4d820ff44494fba452efa7df12"
+        },
+        {
+          "id": "carbon-light-search",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/03-search.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "2de7170fdca35b2f9016d24440eeb9cf92a4422822fbdeee6c90cf03e2499406"
+        },
+        {
+          "id": "carbon-dark-search",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/03-search.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "c5f6800de49311d61239bf206d86c09a1e817f1cb822898a593a345cc396993d"
+        },
+        {
+          "id": "canoe-light-search",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/03-search.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "9e4e5c4d7253d5f63667c9abb9c3dab6d23b1bf45ee046d88d0aa042d4f53306"
+        },
+        {
+          "id": "canoe-dark-search",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/03-search.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "8919ae57c21e8d6421286059bb33e0539f9e9e67969760eb554db3384107ee4e"
+        }
+      ]
+    },
+    {
+      "no": "04",
+      "id": "tabs",
+      "title": "Обзор вкладок",
+      "group": "Вкладки и поиск",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Collections.swift",
+      "fixture": "Открыты пять вкладок, звучит четвёртая, выбрана пятая. Видны поиск и способ открыть следующую.",
+      "acceptance": "Lagoon и Canoe показывают сетку 3 × 2 с последней ячейкой «Открыть вкладку». В Carbon пять строк высотой 83 с превью 96 × 55.",
+      "sheet": "screens/04-tabs.webp",
+      "sheetSha256": "d4ab8482e8781020c1f67dff7b4c4afb324df8d3614f6b0c2a22c2f1da6aa670",
+      "frames": [
+        {
+          "id": "lagoon-light-tabs",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/04-tabs.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "8aea5df8187a9c15a9b4c8a9cc7651afe9dddef7a79ff8cf8dc482054039509f"
+        },
+        {
+          "id": "lagoon-dark-tabs",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/04-tabs.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "713753214697a0a0ac4e14b205d18ce59b698c12b388a556ac7c11af45687f84"
+        },
+        {
+          "id": "carbon-light-tabs",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/04-tabs.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "bbd37175572ce5c1136fdd965c1b94db4eb1b79f50495fb5a1822024b12e7e17"
+        },
+        {
+          "id": "carbon-dark-tabs",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/04-tabs.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "1b9588c686e341a34de4034a4858db38ce548d4b92274d2bba41196fafb12eee"
+        },
+        {
+          "id": "canoe-light-tabs",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/04-tabs.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "ce3759aa452f0c0c8eeffe46897dab46e53ca78465d8a65b49ded6af2fc5153f"
+        },
+        {
+          "id": "canoe-dark-tabs",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/04-tabs.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "c6927f9632b18310064f826f3500f29d2c01c837710aa560f80fb05b7c4102f3"
+        }
+      ]
+    },
+    {
+      "no": "05",
+      "id": "split",
+      "title": "Две страницы",
+      "group": "Вкладки и поиск",
+      "viewport": [
+        1680,
+        936
+      ],
+      "referenceSource": "Media.swift",
+      "fixture": "Слева forma.design, справа outside.travel. Левая половина активна. У каждой свой заголовок.",
+      "acceptance": "Между страницами 20, полоса заголовка 45, обводка активной страницы 2. Изменение ширины сохраняет привязку адреса, фокуса и действий к своей половине.",
+      "sheet": "screens/05-split.webp",
+      "sheetSha256": "949cb673f128647ce609332f4c8fa07b30ee27e18f6fe44091f26859c883636b",
+      "frames": [
+        {
+          "id": "lagoon-light-split",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/05-split.png",
+          "pixels": [
+            3360,
+            1872
+          ],
+          "sha256": "bb5b7b11167532b79490d3b08d6e20bc213dc7d17d12ece97ff3d95d55f6f064"
+        },
+        {
+          "id": "lagoon-dark-split",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/05-split.png",
+          "pixels": [
+            3360,
+            1872
+          ],
+          "sha256": "98eef157a6c0bd00f01ca38ed782a7e4d7d8ace507d4f14027956ed95738432a"
+        },
+        {
+          "id": "carbon-light-split",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/05-split.png",
+          "pixels": [
+            3360,
+            1872
+          ],
+          "sha256": "b371114b6ba7ed4f330ba747b540877ec520c10403f6eff7e518748d10df0da3"
+        },
+        {
+          "id": "carbon-dark-split",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/05-split.png",
+          "pixels": [
+            3360,
+            1872
+          ],
+          "sha256": "f0a9407c62593d91ca8c9b4d327df6dcd45b9c6cf6f6fc6001f6bf099b2407aa"
+        },
+        {
+          "id": "canoe-light-split",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/05-split.png",
+          "pixels": [
+            3360,
+            1872
+          ],
+          "sha256": "5d537f516eeb933c359314926d45670df99bdbc59f7bf13c10325ee17da37234"
+        },
+        {
+          "id": "canoe-dark-split",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/05-split.png",
+          "pixels": [
+            3360,
+            1872
+          ],
+          "sha256": "45cab44ebb6d90ea1fdb89ba127b9cb8b25b3b75f31935f2c99c81f84c7bdf00"
+        }
+      ]
+    },
+    {
+      "no": "06",
+      "id": "reader",
+      "title": "Режим чтения",
+      "group": "Содержимое",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Media.swift",
+      "fixture": "«Тропами Юкона», Georgia, 20 пт, интервал 1,5. Справа открыто меню чтения.",
+      "acceptance": "Читаемая колонка шириной до 709. Настройки шириной 224 не перекрывают текст. Цвет меняется только в режиме чтения.",
+      "sheet": "screens/06-reader.webp",
+      "sheetSha256": "375f4ea92f26607bfef40621d074fe4ee228a37b42286a53f37b143aa921f15f",
+      "frames": [
+        {
+          "id": "lagoon-light-reader",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/06-reader.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "1045f684edfeb5f3195e7f2eed72e4a1d4fa69514df023521516bf4e3fd3ba53"
+        },
+        {
+          "id": "lagoon-dark-reader",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/06-reader.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "0a2d224d68d5cbfff2024227c4b1145e7b97bb25b8aad8f9fe6112c9f30d64cc"
+        },
+        {
+          "id": "carbon-light-reader",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/06-reader.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "1f900b869d509a06b26b3110326e849a666219640180966b99e448ce4c9f6549"
+        },
+        {
+          "id": "carbon-dark-reader",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/06-reader.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "67d62f59ffea8ad9524b3708bce9ad19c30637b2e16a5a594c27e3c98b1264ee"
+        },
+        {
+          "id": "canoe-light-reader",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/06-reader.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "3d1106953da7a5b290f98f670a9f935907f268f63b5c91849c2a8347a23d800f"
+        },
+        {
+          "id": "canoe-dark-reader",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/06-reader.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "9e270f71096807d9aed1975e594ea5c90958d2474149af5616e015b94f0c1d9d"
+        }
+      ]
+    },
+    {
+      "no": "07",
+      "id": "film",
+      "title": "Видео",
+      "group": "Содержимое",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Media.swift",
+      "fixture": "«В пути». Видео на паузе в 12:38 из 30:31, панель управления видна.",
+      "acceptance": "Сверить границу видео и доступность управления на светлых и тёмных участках. Переключение темы сохраняет позицию и состояние воспроизведения.",
+      "sheet": "screens/07-film.webp",
+      "sheetSha256": "a8a4196a299c3c820389189bb85f8f0cb19260c8307d503659f6cc369ace9d0d",
+      "frames": [
+        {
+          "id": "lagoon-light-film",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/07-film.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "79f4b1291a55bd7dd836d74255d74a37b278700182d4f28325a8943a888c3225"
+        },
+        {
+          "id": "lagoon-dark-film",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/07-film.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "725c6436d48f43d4c1c65e95a164920418098e17057662cd98c3167e53bb31b8"
+        },
+        {
+          "id": "carbon-light-film",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/07-film.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "9a3c0e5b93dd5b40d240b971d6a863f0adc62ef2a6ff5b35400245b3a151508a"
+        },
+        {
+          "id": "carbon-dark-film",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/07-film.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "591d4ffd00ed5749c98858a52ff606399c0223c15ee1cbed7ab3a6cbabf65ff0"
+        },
+        {
+          "id": "canoe-light-film",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/07-film.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "6195638030fa39bfcc07e5c0ae994df5cf99dae44307a7c8b8b3be2c42087dab"
+        },
+        {
+          "id": "canoe-dark-film",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/07-film.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "5c6a66a86da300ef1e0299951efe49636fed8808b6508af505c090abff7e7ff0"
+        }
+      ]
+    },
+    {
+      "no": "08",
+      "id": "pdf",
+      "title": "PDF",
+      "group": "Содержимое",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Media.swift",
+      "fixture": "Открыт Yukon Atlas.pdf, страница 2 из 8, масштаб 110 %. Слева три миниатюры.",
+      "acceptance": "Панель команд высотой 53, полоса миниатюр шириной 173. Второй лист выделен. Белая бумага и цвета иллюстраций сохраняются.",
+      "sheet": "screens/08-pdf.webp",
+      "sheetSha256": "80524faf36db3f49a88563a4a9954ce57fce805b3595467453bc6387f55fdeee",
+      "frames": [
+        {
+          "id": "lagoon-light-pdf",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/08-pdf.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "7be16e10f267bad61375911bf9225124dbf81d6ae46e237c0a55ba5dd986aad2"
+        },
+        {
+          "id": "lagoon-dark-pdf",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/08-pdf.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "9544428df99469521cc562a1f97ad06a79de771655be35e07fd172556405dfe6"
+        },
+        {
+          "id": "carbon-light-pdf",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/08-pdf.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "43f67cc8975abe51a9445835c2c61fe3d21ec0304337d98d40cd775554d96f3a"
+        },
+        {
+          "id": "carbon-dark-pdf",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/08-pdf.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "7e099503da1d29a947ab032810be2220448190e105d42fa32fd12e035e82fa66"
+        },
+        {
+          "id": "canoe-light-pdf",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/08-pdf.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "48241043790256b821ebed4caea3b5b9c6fb558e3eb0ce4ca903be3ce286a8c7"
+        },
+        {
+          "id": "canoe-dark-pdf",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/08-pdf.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "4632454da6f044b593c69efc572a908cb10f56e62a868466b747dd78002761b0"
+        }
+      ]
+    },
+    {
+      "no": "09",
+      "id": "bookmarks",
+      "title": "Закладки",
+      "group": "Библиотека",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Library.swift",
+      "fixture": "Открыта папка «Поездка». В сетке шесть сохранённых страниц с обложками.",
+      "acceptance": "Три колонки с промежутками 20, высота фото 151. Проверить выделение папки, названия, домены, меню каждой строки и переключатель вида.",
+      "sheet": "screens/09-bookmarks.webp",
+      "sheetSha256": "0193b65be936e763e4cd137331b7e75be9aae8d2f5d3e7177c246202f4840761",
+      "frames": [
+        {
+          "id": "lagoon-light-bookmarks",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/09-bookmarks.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "209eaf37860b5e5a103f34bc468a056e8fc32c451ae41edb1117bbe0e33bc28f"
+        },
+        {
+          "id": "lagoon-dark-bookmarks",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/09-bookmarks.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "ce55580e71bab834637c60887a760ae5e2e8f82382cdec13badfd72a9f3afa91"
+        },
+        {
+          "id": "carbon-light-bookmarks",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/09-bookmarks.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "4f52fa3ce66ebcf9b1a6d410b20ff6d747a22730d350b863de86b476db4af0e5"
+        },
+        {
+          "id": "carbon-dark-bookmarks",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/09-bookmarks.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "2e0c3c44824d6d052d92a7e1ac417a045c52d4c3587ce0f64a0cf46ed89b1b94"
+        },
+        {
+          "id": "canoe-light-bookmarks",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/09-bookmarks.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "c4c956efb92c64ba043c8676e0e2201d034d31e4325d2495bb8a04f292825e06"
+        },
+        {
+          "id": "canoe-dark-bookmarks",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/09-bookmarks.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "5f050d9b6435fb3d7e50aeefb030092410302d2a54c67a4b1f23290366b59cb2"
+        }
+      ]
+    },
+    {
+      "no": "10",
+      "id": "history",
+      "title": "История",
+      "group": "Библиотека",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Library.swift",
+      "fixture": "Пять посещений сегодня, три вчера. Отмечены вторая и четвёртая записи за сегодня.",
+      "acceptance": "Панель действий высотой 45, строки по 49. Цвет, флажки и счётчик подтверждают одно выделение. Удаление затрагивает только выбранное.",
+      "sheet": "screens/10-history.webp",
+      "sheetSha256": "46a8f76aa9fffc06698752b062cd6d7a17f62ca6ad2430baa5110db01b63d347",
+      "frames": [
+        {
+          "id": "lagoon-light-history",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/10-history.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "124eb5235bf8ff2a8c78f589bbe3e8389cc4c69803fa371cfd405f7ab71f9fa5"
+        },
+        {
+          "id": "lagoon-dark-history",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/10-history.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "05fd8f8394618031b61b3fbe1903aa1ceed70b96f22f080fae45923bc6934429"
+        },
+        {
+          "id": "carbon-light-history",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/10-history.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "007a5f3161bd49da8544e7ebb69d3963732cf4d1a69533efe8eec27b957b0c1f"
+        },
+        {
+          "id": "carbon-dark-history",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/10-history.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "a9e2b53140bcf623ea0e2225a33b4a23dc09b7a0be399d8ef101f40da595e58f"
+        },
+        {
+          "id": "canoe-light-history",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/10-history.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "d672fc368e363a7170e9329b068154bb736233b7f2595042112b98c88edb7c1d"
+        },
+        {
+          "id": "canoe-dark-history",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/10-history.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "e18d53b5748d1e037a7479f9fc1d5924751d6b4f9dcc5360604f891bdfce2c81"
+        }
+      ]
+    },
+    {
+      "no": "11",
+      "id": "downloads",
+      "title": "Загрузки",
+      "group": "Библиотека",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Library.swift",
+      "fixture": "Загрузка трейлера, архив на паузе и три завершённых файла. Видны размер, ход и действия.",
+      "acceptance": "Активные строки высотой 101, завершённые 77. Проверить две длины прогресса, паузу, продолжение и поиск файла в папке.",
+      "sheet": "screens/11-downloads.webp",
+      "sheetSha256": "c17d7aa47efaba07bb8d246b43b94821413f167b283b97217fd579109abe7415",
+      "frames": [
+        {
+          "id": "lagoon-light-downloads",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/11-downloads.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "71f96b1155ca7c1239d17facc9b2f3d2d170a18ddcc1e801e2035e405689194d"
+        },
+        {
+          "id": "lagoon-dark-downloads",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/11-downloads.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "fa4647f5ac89351d157bedcb3f1a2435a5238af0417cffc2d2e6a8fe675d3a4e"
+        },
+        {
+          "id": "carbon-light-downloads",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/11-downloads.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "081f8dd274a661c7ef3af32a709c8a4ac5976f2b99c7217981574df5d0331d1c"
+        },
+        {
+          "id": "carbon-dark-downloads",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/11-downloads.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "e92746fb8a21cff4ae567a95f6c2a155cc8fe3599e89c5d147b2a3d4fd7a1c95"
+        },
+        {
+          "id": "canoe-light-downloads",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/11-downloads.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "3869a62b3617dd9439641baacb88b7215dae547531fa3855231912a8a424ff09"
+        },
+        {
+          "id": "canoe-dark-downloads",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/11-downloads.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "aa7fa01ed92389c565a197808ec0a03470c45a49eb72f750c5e04d6b2751b338"
+        }
+      ]
+    },
+    {
+      "no": "12",
+      "id": "private",
+      "title": "Приватное окно",
+      "group": "Приватность и доступ",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Responsive.swift",
+      "fixture": "Отдельное приватное окно с масками и описанием того, что останется после закрытия.",
+      "acceptance": "Показать явный признак приватности и отдельный поиск. Недавние страницы обычного профиля скрыты. Перед выпуском сверить текст с реальными гарантиями режима.",
+      "sheet": "screens/12-private.webp",
+      "sheetSha256": "1128ead3aa324b7451a1ecda9d782dcc5575686661b67995301483c9ac1d01be",
+      "frames": [
+        {
+          "id": "lagoon-light-private",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/12-private.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "d956ac9ed7e673066e4964d8f358bc684e0f725c491545c607ebb592f3ecc0ef"
+        },
+        {
+          "id": "lagoon-dark-private",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/12-private.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "eb0131dd4ca357a3bc923041a900c276013ae86dc28126b284f55e25462bdbff"
+        },
+        {
+          "id": "carbon-light-private",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/12-private.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "f67297e82043a96a1f2dbd5c894c7dd1c3576cc7cbdc649b22668661e5404db4"
+        },
+        {
+          "id": "carbon-dark-private",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/12-private.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "586f79e255c3fbf29a2f714283fcc72d1b09affa7fe1a4c3b0bb19cccdfdc96f"
+        },
+        {
+          "id": "canoe-light-private",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/12-private.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "726f819c1c20be480a5c53a2629d5e8bf0a474c3919112b9eec3b748ffbfc91b"
+        },
+        {
+          "id": "canoe-dark-private",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/12-private.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "368780abf04484f99c2f27a9de06c27503ea2ebadd5319c1c5227da3e2f89c90"
+        }
+      ]
+    },
+    {
+      "no": "13",
+      "id": "site",
+      "title": "Настройки сайта",
+      "group": "Приватность и доступ",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Interactions.swift",
+      "fixture": "На странице дома открыты разрешения forma.design. Звук включён, камера и микрофон по запросу, уведомления запрещены.",
+      "acceptance": "Ширина меню 385. Домен, состояние соединения и четыре строки разрешений читаются вместе. У Canoe меню над нижней панелью.",
+      "sheet": "screens/13-site.webp",
+      "sheetSha256": "2dbb2e156f112b6bc6779f0e51437edffb531be0c49b5de65a52cc3a47d218f8",
+      "frames": [
+        {
+          "id": "lagoon-light-site",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/13-site.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "a4009f83f4a8abc09cf749b91c76c48e12b6740dfe6a81c4b0c5154ddedd47ad"
+        },
+        {
+          "id": "lagoon-dark-site",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/13-site.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "a7a6a475bdc74f57f0b6676f1383a81889f7f2c5a6bd86d7b44e1499e1c2bee3"
+        },
+        {
+          "id": "carbon-light-site",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/13-site.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "f49303ca085d880f8f16d450515691e73faeba9716c608e840de83436b0a68a9"
+        },
+        {
+          "id": "carbon-dark-site",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/13-site.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "b6f850f234fa268d59d2ffcbeeaa78e3e0c8e6f23bf8e0018cd6264c2b94e2c5"
+        },
+        {
+          "id": "canoe-light-site",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/13-site.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "c0c7e97b7dfbc0b3135bf0429c5d92f42a6fdf0e26f48e9101ad3bdd2b94bf87"
+        },
+        {
+          "id": "canoe-dark-site",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/13-site.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "a91200f33e9c87800c6e1c524a1662b4514fdc89291f1a7e4d3d6ab08920e1dd"
+        }
+      ]
+    },
+    {
+      "no": "14",
+      "id": "allow",
+      "title": "Запрос доступа",
+      "group": "Приватность и доступ",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Interactions.swift",
+      "fixture": "Карта maps.example запрашивает геопозицию. Флажок «Запомнить выбор для этого сайта» снят.",
+      "acceptance": "Ширина диалога 457. Всегда различимы источник, вид доступа, срок действия и оба решения. Не менять разрешение автоматически.",
+      "sheet": "screens/14-allow.webp",
+      "sheetSha256": "4b1b08bc3785130d374f73cc50d0c2a470099f0d35728c0c7e3b724591b4abaa",
+      "frames": [
+        {
+          "id": "lagoon-light-allow",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/14-allow.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "c2a584ab708860bfc8f152d16986a5469983b93c844e582559bfd2c8d40fd4db"
+        },
+        {
+          "id": "lagoon-dark-allow",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/14-allow.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "410182bb24f8db645badda4de0812d95e9d28652e17e2b27f4599e49dfb96e5f"
+        },
+        {
+          "id": "carbon-light-allow",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/14-allow.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "31f72561ee31b2fe02a74d99213aab89a67281560ee677f1ac4e942a5b6cb4dd"
+        },
+        {
+          "id": "carbon-dark-allow",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/14-allow.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "d030fce6a3e2279895973879a9e643abbf28683238e126f35884fdfaf93cfc7c"
+        },
+        {
+          "id": "canoe-light-allow",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/14-allow.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "b648449ecbbfaf75bb6ca19533547fcd2aa66f4a520d0830a752329ba8be6e6e"
+        },
+        {
+          "id": "canoe-dark-allow",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/14-allow.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "711ea6038a4da206dcb90fa608cc8b6f950bd5716a74a30122992ee55cef5e0f"
+        }
+      ]
+    },
+    {
+      "no": "15",
+      "id": "offline",
+      "title": "Нет сети",
+      "group": "Приватность и доступ",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Interactions.swift",
+      "fixture": "Страница forma.design недоступна. Показаны «К загрузкам», «Обновить» и «Подробнее».",
+      "acceptance": "Сверить пустое пространство вокруг отключённой сети и порядок действий. Повторная попытка относится к исходному адресу.",
+      "sheet": "screens/15-offline.webp",
+      "sheetSha256": "958ded49aebb198ec6b731de62d57b89f0d282333c68152f1703d1b1685f6a87",
+      "frames": [
+        {
+          "id": "lagoon-light-offline",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/15-offline.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "45ae5d345c1bce468d00c614fa9dab5dfa01fc7ae11d2131bfbfbab03196f5d3"
+        },
+        {
+          "id": "lagoon-dark-offline",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/15-offline.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "ca1a6852a6173fbf1faf8deadd8c613a31e5cb3fe2f38436d73bd27f6513e71e"
+        },
+        {
+          "id": "carbon-light-offline",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/15-offline.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "91798b86e926f6c92274a812af7f2b65f0935ecd4e535388591a0c12189be559"
+        },
+        {
+          "id": "carbon-dark-offline",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/15-offline.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "eaefcae992aabbe3b2bd4c8658869dd4ec0719e8fd8525bf2670bb223d9859dd"
+        },
+        {
+          "id": "canoe-light-offline",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/15-offline.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "6ec2d33187a356d683d71a8e8681b334a8b2b618a9111f8dbb15ecfc2785b8ba"
+        },
+        {
+          "id": "canoe-dark-offline",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/15-offline.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "5c9d9c717c6e88e2ba002c0f1ba10e717fcb662f1fc6c9e6608d4eccfd5d805d"
+        }
+      ]
+    },
+    {
+      "no": "16",
+      "id": "extension",
+      "title": "Расширение",
+      "group": "Приватность и доступ",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Interactions.swift",
+      "fixture": "Открыта карточка расширения «Полка», поверх неё запрос установки с двумя правами доступа.",
+      "acceptance": "Ширина диалога 457. Источник, название и оба запрошенных права доступны до подтверждения. Переносы не должны скрывать действия.",
+      "sheet": "screens/16-extension.webp",
+      "sheetSha256": "bf5479f702ebbf752f3286f290dd8384d1f15fd63eb50ea9dd23ac99489c8ab6",
+      "frames": [
+        {
+          "id": "lagoon-light-extension",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/16-extension.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "a842de3c23bc4a4e204f43c0d08e999dfc21722175cd3a98ab461b2824bdae60"
+        },
+        {
+          "id": "lagoon-dark-extension",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/16-extension.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "a83c496e93a3b7170daea2b730c39d1998a602d4ab005e4d8397bf0084c192b6"
+        },
+        {
+          "id": "carbon-light-extension",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/16-extension.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "3076a895990dc29d27b5937465dca2d5ccafe337a5339fcc55b351d16f86c9cb"
+        },
+        {
+          "id": "carbon-dark-extension",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/16-extension.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "f36db48b97d3ddab500d8996ca63afc2330359d1261b4b2304c9596cda9672e5"
+        },
+        {
+          "id": "canoe-light-extension",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/16-extension.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "5fe40130bea7229763a656ecf7263c1146caf66619a82f2e0de712f902c642b4"
+        },
+        {
+          "id": "canoe-dark-extension",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/16-extension.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "c72a3b598a350ea07e3aa4d995c5fe62d46611ed93731375007695e050e0bdd3"
+        }
+      ]
+    },
+    {
+      "no": "17",
+      "id": "profiles",
+      "title": "Профили",
+      "group": "Персонализация",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Interactions.swift",
+      "fixture": "Активно «Личное» с пятью вкладками, в профиле «Работа» их двенадцать. Доступен вход гостем.",
+      "acceptance": "Ширина меню 320. Проверить его привязку, отметку активного профиля, числа вкладок и пункт добавления. Не смешивать данные профилей.",
+      "sheet": "screens/17-profiles.webp",
+      "sheetSha256": "480684c246804e88c878baba550c8953cd544c88e8451b8403f84c1a0a46883b",
+      "frames": [
+        {
+          "id": "lagoon-light-profiles",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/17-profiles.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "84618e320ec99860f39dcc4e0cd0bebc8ffd9aeb92ee58299c4f23e0a88e44bd"
+        },
+        {
+          "id": "lagoon-dark-profiles",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/17-profiles.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "3798cd18bca2b5440b4322749aa9d28eeda7992aa37b0cb458dc589147dc3443"
+        },
+        {
+          "id": "carbon-light-profiles",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/17-profiles.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "0810e525ae47522fa7e6d58eb2ca730e50fb9137870642b4ac1c4c07c39db6ac"
+        },
+        {
+          "id": "carbon-dark-profiles",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/17-profiles.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "c9ec3f98dd9e32cad13d2f48da4ed1eccfbeb08388ef36471d51b8cb13a39144"
+        },
+        {
+          "id": "canoe-light-profiles",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/17-profiles.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "71977de4b25dff68773197882e2d90bc2b09c4672adb2555d5fd85a23e8d8eae"
+        },
+        {
+          "id": "canoe-dark-profiles",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/17-profiles.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "5b66135f38b42c045c31ff4c4f4dfc9199ba8ceda8622ecc1340fe40726ca6be"
+        }
+      ]
+    },
+    {
+      "no": "18",
+      "id": "settings",
+      "title": "Оформление",
+      "group": "Персонализация",
+      "viewport": [
+        1360,
+        852
+      ],
+      "referenceSource": "Settings.swift",
+      "fixture": "Открыто «Оформление». Выбраны тема кадра и явная цветовая схема. Значок звука включён, скрытие при прокрутке выключено.",
+      "acceptance": "Карточки идут в порядке Lagoon, Carbon, Canoe. Выбранная отмечена рамкой 2,5 и галочкой. Схема переключается отдельно. Виден фактический вариант панели.",
+      "sheet": "screens/18-settings.webp",
+      "sheetSha256": "5800614357d01e0041a0e05c892279c2248bd3efc5d424fcb92b58ad3f3341da",
+      "frames": [
+        {
+          "id": "lagoon-light-settings",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/18-settings.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "9dc450aa322e8d2976a4dd72fe394a9c063a52c45fac1cccf480b86815633e3c"
+        },
+        {
+          "id": "lagoon-dark-settings",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/18-settings.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "4df5854ff2d7e9e036265f32cb96b5568c490f32d68093b978782a8395e77f8d"
+        },
+        {
+          "id": "carbon-light-settings",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/18-settings.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "eadb2d058c3652b98c6eaa638fd03bb5d182085714dd1c4643a969d4ea16a931"
+        },
+        {
+          "id": "carbon-dark-settings",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/18-settings.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "8331c387e6c6499af93b8fe077ff0828c00fba0a9b10975cabb515bb3be15c40"
+        },
+        {
+          "id": "canoe-light-settings",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/18-settings.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "c941ffd05e19a447d0564d873ce74fe694569ce8b42f87761cca851465eef14d"
+        },
+        {
+          "id": "canoe-dark-settings",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/18-settings.png",
+          "pixels": [
+            2720,
+            1704
+          ],
+          "sha256": "929149934c1c994a38244b463ef0e63a422451a633a089cc45534e4f3522f1b3"
+        }
+      ]
+    },
+    {
+      "no": "19",
+      "id": "narrow",
+      "title": "Узкое окно",
+      "group": "Размер окна",
+      "viewport": [
+        724,
+        916
+      ],
+      "referenceSource": "Responsive.swift",
+      "fixture": "«Дом у озера» в узком окне. В кадре видны верхняя полоса, полный заголовок и сведения о проекте.",
+      "acceptance": "Lagoon сворачивает колонку в кнопку, Carbon сужает полосу до 55, Canoe сохраняет адрес внизу. Область сайта не выходит за рамку.",
+      "sheet": "screens/19-narrow.webp",
+      "sheetSha256": "9f5b337b9bac6f1c0a59b33edd82a0534c30996f069d04e7c942b914a6fb7e0f",
+      "frames": [
+        {
+          "id": "lagoon-light-narrow",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/19-narrow.png",
+          "pixels": [
+            1448,
+            1832
+          ],
+          "sha256": "ddb2197896c7f0b91aff3eea0f1bc7552717616b9c2a9d1ae5fac6bc0611ea47"
+        },
+        {
+          "id": "lagoon-dark-narrow",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/19-narrow.png",
+          "pixels": [
+            1448,
+            1832
+          ],
+          "sha256": "65fb070b17e3236b2820d963821f92c3bd74896fc8ef188f218cc85ac4613e32"
+        },
+        {
+          "id": "carbon-light-narrow",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/19-narrow.png",
+          "pixels": [
+            1448,
+            1832
+          ],
+          "sha256": "3271f4c356ae6ce04e3a195344af5ac40bbca6df4c562ee4dc1bfc4353448ccb"
+        },
+        {
+          "id": "carbon-dark-narrow",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/19-narrow.png",
+          "pixels": [
+            1448,
+            1832
+          ],
+          "sha256": "6d9bb1d9354611c6315dbaace34babdaede52ff34ce1acbd20f6bdf9e5bc576b"
+        },
+        {
+          "id": "canoe-light-narrow",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/19-narrow.png",
+          "pixels": [
+            1448,
+            1832
+          ],
+          "sha256": "406011fd8c595bf2a8df96a9974e09a83160de23ac57000eeda63cb598722b0b"
+        },
+        {
+          "id": "canoe-dark-narrow",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/19-narrow.png",
+          "pixels": [
+            1448,
+            1832
+          ],
+          "sha256": "818c49bf6c614f8132609cb6f2ddd443a860236b940ea2dde63846bcf6d60f3d"
+        }
+      ]
+    },
+    {
+      "no": "20",
+      "id": "phone",
+      "title": "Телефон",
+      "group": "Размер окна",
+      "viewport": [
+        402,
+        874
+      ],
+      "referenceSource": "Responsive.swift",
+      "fixture": "Новая вкладка на телефоне. Время 9:41, пять вкладок. Виден нижний ряд команд и безопасный отступ.",
+      "acceptance": "Lagoon показывает четыре избранных сайта на воде, Carbon сохраняет часы и недавние страницы, Canoe удерживает диск и лодку. Панель 362 × 59. Проверить безопасные зоны.",
+      "sheet": "screens/20-phone.webp",
+      "sheetSha256": "a8af2cdd7bb698ef1a7c8af3c677ee01fb9e8f0e0c332dc10a5c74d1737842b0",
+      "frames": [
+        {
+          "id": "lagoon-light-phone",
+          "theme": "lagoon",
+          "tone": "light",
+          "path": "Lagoon/light/20-phone.png",
+          "pixels": [
+            804,
+            1748
+          ],
+          "sha256": "3638b30b086cc8444c45ecbcd8ff2a2671705714e78a9f3c9c4b28c71aca06b7"
+        },
+        {
+          "id": "lagoon-dark-phone",
+          "theme": "lagoon",
+          "tone": "dark",
+          "path": "Lagoon/dark/20-phone.png",
+          "pixels": [
+            804,
+            1748
+          ],
+          "sha256": "56bd3df91110ccf84a999e4763280874863bbda4cd0dcb84b47db4fd00f1f918"
+        },
+        {
+          "id": "carbon-light-phone",
+          "theme": "carbon",
+          "tone": "light",
+          "path": "Carbon/light/20-phone.png",
+          "pixels": [
+            804,
+            1748
+          ],
+          "sha256": "60f32d05d4397e8f02a0a5e9896641157fe919516fd4110fa200bdab47e3e3b1"
+        },
+        {
+          "id": "carbon-dark-phone",
+          "theme": "carbon",
+          "tone": "dark",
+          "path": "Carbon/dark/20-phone.png",
+          "pixels": [
+            804,
+            1748
+          ],
+          "sha256": "c169ee04e0c550781666c5fc8723bbe3f63c0dfadccee2f7e3a66ed73d0b7f6c"
+        },
+        {
+          "id": "canoe-light-phone",
+          "theme": "canoe",
+          "tone": "light",
+          "path": "Canoe/light/20-phone.png",
+          "pixels": [
+            804,
+            1748
+          ],
+          "sha256": "e2781bab54a0bca1383deb591683001ecb08712d3b27951a0da6bcd852282b16"
+        },
+        {
+          "id": "canoe-dark-phone",
+          "theme": "canoe",
+          "tone": "dark",
+          "path": "Canoe/dark/20-phone.png",
+          "pixels": [
+            804,
+            1748
+          ],
+          "sha256": "bc3ec33a2122f973ccc76ee29b53f5c4d28bac042a6e30ef6e2a431ea307dff4"
+        }
+      ]
+    }
+  ]
+}

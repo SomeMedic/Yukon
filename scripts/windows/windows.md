@@ -1,17 +1,22 @@
 # Yukon on Windows
 
-Windows comes before Linux, and both share one codebase with the Mac: no fork. The Windows work lives on its
-branch (PR #1116) until the owner merges it. This file is
-the plan and the state of the port. The request is issue #351.
+Yukon's desktop UI is written in Rust and GPUI. For the current Windows port, start with the
+[engine build](../../spec/engine/build-windows.md), the [GPUI engine API](../../spec/engine/api.md)
+and the [Yukon design guide](../../spec/design-system/README.md). The approved Lagoon, Carbon and
+Canoe designs are implementation targets.
+
+This development fork distributes source only. The following porting record began with issue #351
+and PR #1116. Issue numbers, early TypeScript and WebUI designs, version numbers and release tests
+describe the inherited project. Installer and update examples assume infrastructure that is inactive here.
 
 ## What is shared
 
 | Layer | Shared | Language |
 | --- | --- | --- |
-| UI and app logic (`apps/browser/src`, `packages/core`) | Yes | TypeScript |
+| Current UI and app logic (`crates/yukon-app`, `crates/yukon-app-host`) | Yes | Rust and GPUI |
 | Browser logic (YukonCore's shared core, `engine/chromium`) | Yes | C++ |
 | Chromium and the patches that apply on every OS | Yes | C++ |
-| The `ac_*` C API between the UI and the core | Yes | C |
+| `YukonEngineApi` between GPUI and the engine on Windows and Linux | Windows and Linux | C ABI |
 | OS calls: windows, menus, secrets, glass, shaders | No, one per OS | Mac: Swift and Objective-C. Windows: C++ |
 | The Mac-specific engine patches | No, each gets a Windows version | C++ |
 
@@ -19,15 +24,14 @@ Logic is written once. Only code that calls the OS is written per platform.
 
 ## Status (#5416)
 
-Windows ships the GPUI app: `make-installer.ps1` and `smoke-gpui.ps1` refuse a folder without `YukonApp.dll`, so no
+Windows packaging requires the GPUI app. `make-installer.ps1` and `smoke-gpui.ps1` refuse a folder without `YukonApp.dll`, so no
 installed build opens the WebUI shell on its own. The WebUI shell this document describes (Chromium's
 `chrome.exe` as `Yukon.exe`, serving the shared desktop UI from `apps/desktop` at `chrome://yukon/`) was removed with
 its packaging, installer, `windows-alpha` feed and `windows.yml`; the last tree that had them is `da91d83d26`. The
-Windows engine still builds (x64 on CI's engine workflows, ARM64 on `mini`, `spec/engine/build-windows.md`) from
-`scripts/windows/engine/`, and its native layer, the WebUI host included, stays until the GPUI port decides what it
-keeps (#5077, Stage B1). The GPUI app still calls three functions of that layer from `tab_calls.cc`:
-`ExecuteExtensionAction`, `ExtensionActionStatesOf` and `ExtensionSidePanelUrl` in `webui/webui_extensions.cc`. CI does
-not run the shell's own `tests/webui_*_test.cc`; `scripts/ci/test-files-run.test.mjs` lists them, so take them off that
+Windows engine builds from `scripts/windows/engine/`. The port retained parts of the native WebUI host
+for GPUI integration (#5077, Stage B1). The GPUI app still calls three functions of that layer from `tab_calls.cc`:
+`ExecuteExtensionAction`, `ExtensionActionStatesOf` and `ExtensionSidePanelUrl` in `webui/webui_extensions.cc`. The CI templates omit
+the shell's own `tests/webui_*_test.cc`; `scripts/ci/test-files-run.test.mjs` lists them, so take them off that
 list when they go. `scripts/windows/engine/inputs` contains the icon and `EngineApi.h` used by the Windows build and engine key.
 `yukon-sync-vectors` keeps the legacy Windows wordlist as a test fixture.
 
@@ -47,8 +51,8 @@ mistaken for another device's file.
 
 ## Updates (GPUI)
 
-An installed GPUI build (`unins000.exe` beside `Yukon.exe`, and an `Yukon.build.json` naming this CPU's `gpui` shell)
-updates itself (`crates/yukon-app/src/windows_updates.rs`, the Windows `UpdateInstaller` adapter of the shared desktop
+With a configured feed, an installed GPUI build (`unins000.exe` beside `Yukon.exe` and a
+`Yukon.build.json` naming this CPU's `gpui` shell) can update itself (`crates/yukon-app/src/windows_updates.rs`, the Windows `UpdateInstaller` adapter of the shared desktop
 lifecycle in `updater/desktop/lifecycle.rs`, wired into `updater/mod.rs` as the Windows platform); a folder
 build or a scratch data folder shows "Updates aren't set up for this build". It checks on the GPUI app's own cadence
 (`update_cadence.rs`) and on Check Now, Update or a channel switch: it reads one signed envelope,
@@ -91,6 +95,10 @@ workflow's `windows-sign` job signs the feed and `publish.sh` uploads it (the re
 `windows_update_checks`, `_check_failures`, `_downloads`, `_download_failures`, `_installs` and `_install_failures`.
 
 ## The engine in the app
+
+The porting notes from here onward document the former WebUI and React Native hosts, related tests,
+and their packaging assumptions. For a new GPUI build, follow the [Windows engine guide](../../spec/engine/build-windows.md)
+and use the [current entry points](../../spec/engine/api.md#process-model).
 
 The engine is Chromium's own browser, built for Windows with our patches (`spec/engine/build-windows.md`). The product
 is one folder: Chromium's launcher as `Yukon.exe`, `chrome.dll` and the engine's files, the shared desktop UI as
@@ -140,7 +148,7 @@ The bullets below that name the React Native app describe what it did, for an up
 - `//yukon/win` (`scripts/windows/engine/src/yukon/win`, copied into the tree by `series_win.py`) is the engine's side.
   It starts Chromium with no window of its own, turns the launch variables into switches as the Mac's launcher does
   (`YUKON_DATA_DIR` keeps Chromium's data in `<dir>\Chromium`; `YUKON_REMOTE_DEBUGGING_PORT`, `YUKON_TEST` and
-  `YUKON_TRACE` only count in a test instance, see Test instances; a remote debugging switch or an Yukon test switch on
+  `YUKON_TRACE` only count in a test instance, see Test instances; a remote debugging switch or a Yukon test switch on
   the command line is dropped), loads the app's library once the browser has started, and hands it the API in
   `EngineApi.h`: `hostCall(verb, json, window)`, `engineCall(name, profile, json)`, one event sink and
   `testGateRefusal()`, the engine's test-instance decision. Chromium's message loop offers each message to the app first, except messages for Chromium's own windows.
@@ -340,7 +348,7 @@ The bullets below that name the React Native app describe what it did, for an up
   http and https is `YukonHTM` and that ProgID opens this Yukon.exe. The choice is what the shell resolves
   (`AssocQueryString`), then the registry: Windows 11 builds since 2025 write it to `UserChoiceLatest\ProgId` and
   leave the old `UserChoice` on the previous browser, so reading `UserChoice` alone says Edge after the user chose Yukon;
-  `YukonSystem.defaultBrowserState` returns the parts. Settings › General reads it again whenever an Yukon window
+  `YukonSystem.defaultBrowserState` returns the parts. Settings › General reads it again whenever a Yukon window
   becomes active (React Native for Windows' AppState never changes in this app). With `PLATFORM_FEATURES.setsDefaultBrowser`
   off, onboarding's row says "Yes, in Windows Settings", Settings' button says "Choose in Windows Settings…", the
   7-day trial isn't offered (it starts when Yukon becomes the default, which only Windows Settings decides, so the app
@@ -698,6 +706,6 @@ links) and the `ac_linux_content_hooks.h` header
 5. C++ versions of what is still drawn flat or missing: shaders with Direct3D, dragging files out of the app, swipe
    gestures. Import from another browser is done for bookmarks, history, open tabs, favicons, Chromium passwords and
    cookies, and HTML and CSV files; what is left is listed under Import from another browser.
-6. An installer exists (`scripts/windows/make-installer.ps1`, Inno Setup, per user, no admin prompt; CI builds
-   `Yukon-Setup-<cpu>.exe` and installs and uninstalls it), every release ships them and refreshes the feed, and the
-   app updates itself from it (Updates, below). Left: signing both.
+6. `scripts/windows/make-installer.ps1` uses Inno Setup to create a per-user installer without an admin prompt.
+   The workflow templates cover installing and uninstalling `Yukon-Setup-<cpu>.exe`. Distribution would also need
+   signing and an update feed.

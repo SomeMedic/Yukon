@@ -1,8 +1,12 @@
 # Yukon for Android
 
-The native app uses Compose, WebView and the Rust mobile core. The default build installs as Yukon Rust
-(`com.shivamhwp.yukonrust`), beside the released app. `android-release.yml` ships this app as
-`com.yukon.browser.android`, in place of the older Expo app.
+Yukon uses Compose, WebView and the shared Rust mobile core. The default build installs as Yukon Rust
+(`com.shivamhwp.yukonrust`). Its application ID keeps it separate from the replacement target
+(`com.yukon.browser.android`). This development fork provides source only.
+
+The [Yukon design guide](../../spec/design-system/README.md) includes a 402 × 874 new-tab reference for each
+of Lagoon, Carbon and Canoe in light and dark appearances. System, Light and Dark form a separate setting.
+The references describe the planned interface. The current Compose implementation uses the palettes below.
 
 ## Build
 
@@ -22,13 +26,13 @@ Tests of Kotlin shared from `packages/phone/android` stay in `packages/phone/and
 `packages/phone/android/test-modules.json` says which module compiles each one: `app`, `engine`, or `uncompiled` when no
 module compiles its subject. A test goes with the module that lists its subject. `engineSupport` names main sources only
 the engine's tests need. Run one class with `./gradlew :engine:testDebugUnitTest --tests '*LoginStoreTest'`.
-`scripts/ci/mobile-tests-run.test.mjs` fails when CI runs a Kotlin or Swift test file nowhere, and `boundaries.test.mjs`
-fails when a boundary row cites a test CI doesn't run. Robolectric uses the Android images named in
+`scripts/ci/mobile-tests-run.test.mjs` checks CI template coverage for Kotlin and Swift test files.
+`boundaries.test.mjs` checks that each boundary cites a test in that plan. Robolectric uses the Android images named in
 `apps/android/build.gradle.kts`, so a new `@Config(sdk = ...)` level needs its image added there.
 
 ## Test an upgrade
 
-Use a disposable profile. Install an Expo development build as `com.yukon.browser.android.dev`, create
+Use a disposable profile and a matching legacy Expo development build. Install it as `com.yukon.browser.android.dev`, create
 tabs, history and settings, then build with `-PyukonUpgradeTarget=dev` and install the APK as an update.
 That build signs with the public Android debug key in `packages/phone/android/debug.keystore`, the same key
 as the Expo development build, so Android accepts the update. Default and store builds don't use it.
@@ -143,7 +147,8 @@ Two distribution targets share `com.yukon.browser.android` and disable debug bui
 Both need `-PyukonVersionName`, `-PyukonVersionCode`, `-PyukonCommit`, the Phonon directory and matching ABIs. For
 Drive use `YUKON_GOOGLE_DRIVE_ANDROID_CLIENT_ID`.
 
-Releases go through the Android Release workflow (or the paired Mobile Release workflow for iOS + Android in parallel):
+The Android Release and paired Mobile Release workflows are inactive templates in `.github/workflow-templates`.
+Their modes describe what a configured release pipeline would build.
 
 - `mode: dry-run` / `draft` builds, signs (`sign-release-apk`), checks (`--updater required` on draft) and attaches
   `Yukon-<version>.apk`, `.apk.txt` and `.apk.sha256` to a draft prerelease `android-v<version>`.
@@ -152,10 +157,9 @@ Releases go through the Android Release workflow (or the paired Mobile Release w
   artifact.
 - `scripts/release-plan` turns the version into the versionName and versionCode with
   `apps/android/scripts/android-version.ts` and refuses any version at or below a published `android-v` tag.
-- Publishing the draft points yukon.invalid at it: `android-site.yml` starts a site deploy from `main`, and every site
-  deploy from CI runs `site-version.mjs --published`, which picks the newest published stable `android-v` release
-  whose APK is uploaded. GitHub runs the workflow from the release's own commit, so for a tag older than
-  `android-site.yml`, or after deleting or unpublishing a release, run `gh workflow run deploy.yml -f service=site`.
+- The `android-site.yml` template assumes a configured release site. Its version selection
+  (`site-version.mjs --published`) requires a published stable `android-v` release with an uploaded APK.
+  This fork has no hosted APK feed.
 
 To build and check a release locally, start from a clean checkout of the commit:
 
@@ -171,7 +175,7 @@ disposable profile before publishing an update.
 
 ## In-app updates
 
-Store builds update themselves the way the Expo app does. A build checks GitHub for a newer `android-v` release
+With a configured release feed, a store build checks GitHub for a newer `android-v` release
 when its `yukon_release_version` string is stamped and it isn't a debug build. A stable install only takes stable
 releases. Settings › About shows the update. Tapping Download hands the APK to DownloadManager. Before installing,
 Yukon checks the APK against the release's `.sha256` file and GitHub's digest, then asks Android's installer to

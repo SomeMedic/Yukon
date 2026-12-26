@@ -1,6 +1,8 @@
 # Shared design tokens
 
-Edit [tokens.json](tokens.json), run `node scripts/generate-design-tokens.mjs` from the repo root, then run `node --test scripts/design-tokens-check.test.mjs`. Commit the outputs with the source. Conventions CI verifies every byte. For a read-only check, run `node scripts/design-tokens-check.mjs`.
+These files generate the shared values in the current build. The [Yukon 1.0 reference](../design-system/README.md) defines the target palettes, geometry and exceptions. Introduce shared roles through the generator with each implementation change. The reference manifest is a visual test fixture.
+
+Edit [tokens.json](tokens.json), run `node scripts/generate-design-tokens.mjs` from the repo root, then run `node --test scripts/design-tokens-check.test.mjs`. Commit the outputs with the source. The conventions template includes the same byte comparison. For a read-only check, run `node scripts/design-tokens-check.mjs`.
 
 | Platform | Shared spacing | Light and dark sRGB colors |
 | --- | --- | --- |

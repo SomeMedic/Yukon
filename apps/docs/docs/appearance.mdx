@@ -1,6 +1,6 @@
 ---
 title: "Appearance"
-description: "Change Yukon's theme, profile colors, app icon, toolbar and sidebar look."
+description: "Adjust your current window and profile colors, and preview the planned Lagoon, Carbon and Canoe layouts."
 date: "2026-12-01"
 category: "Personalize"
 categoryOrder: 2
@@ -9,9 +9,21 @@ order: 1
 ---
 # Appearance
 
-Make Yukon look the way you like, from light or dark mode to each profile's colors.
+In the current desktop build, **Settings › Appearance** changes the window, toolbar and color mode. **Settings › Profiles** changes the colors of individual profiles. To move your tabs, open **Settings › Tabs › Layout**.
 
-Most options are in **Settings › Appearance**. Profile colors are in **Settings › Profiles**.
+## Approved themes
+
+The next Yukon interface has three approved layouts. These layouts are planned for a future build. Current builds use the controls described below, including **Glass** and **Classic** on supported systems.
+
+| Theme | Where to look |
+|---|---|
+| **Lagoon** | A translucent glass sidebar keeps tab names visible beside their icons. |
+| **Carbon** | A narrow rail of icons runs down the left edge, leaving more room for the page. |
+| **Canoe** | The address field and navigation controls sit together on a shelf along the bottom. |
+
+Each layout will have a separate **System**, **Light** or **Dark** setting. For example, you will be able to use Carbon in light mode or keep Canoe in sync with your system.
+
+The [Yukon design guide](https://github.com/SomeMedic/Yukon/blob/main/spec/design-system/README.md) covers 19 desktop scenes and the [phone New Tab design](/phone). The instructions below describe the controls available in the current interface.
 
 ## Light, dark or automatic
 
@@ -48,11 +60,11 @@ These options are in **Settings › Appearance › Look**:
 
 | Option | What it does |
 |---|---|
-| **Interface style** | **Glass** uses Liquid Glass. **Classic** is flat, like Dia. Shown on macOS 26 and later. |
+| **Interface style** | **Glass** uses Liquid Glass. **Classic** uses flat surfaces. Shown on macOS 26 and later. |
 | **Glass tint** | How much the profile color tints the glass. Only with Glass. |
-| **Outlines around tiles and fields** | Off is flatter, like Arc. |
+| **Outlines around tiles and fields** | Turn this off to remove the outlines. |
 | **Extend website color into tab bar** | Colors the toolbar like the top of the page: its header at the top, a header that stays put while you scroll, otherwise the page's background. Text and icons take a shade of the same color. |
-| **Glow around the selected tab** | Full (Dia's look), Soft or Off. |
+| **Glow around the selected tab** | Full, Soft or Off. |
 | **Selected Top App** | How the selected pinned tile looks: Ring, Fill only or Outline only. |
 | **App Icon** | The icon shown in the Dock and the app switcher on Mac, and on Yukon's windows and the taskbar on Windows and Linux. |
 
@@ -78,7 +90,7 @@ In **Settings › Appearance › Toolbar**:
 - **Shrink toolbar while scrolling** reduces the toolbar to a strip as you scroll down.
 - **Show full address** keeps the path visible without hovering.
 - **Compact toolbar**: a shorter toolbar, so pages get more room.
-- **⌘L opens the command bar**: **At the address**, like Chrome, or **In the center**, floating over the page like Arc.
+- **⌘L opens the command bar**: **At the address** or **In the center** over the page.
 - **Address bar buttons**: **Always show**, or **Show on hover** to hide them until you point at the address bar.
 - **Minimalism mode**: just tabs and the page, no toolbar. Press <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>M</kbd> to toggle it.
 - **Minimalism tiles**: show **Letters** or **Site Logos** on Top Apps. With Letters, right-click a tile to change its letters.
@@ -90,14 +102,14 @@ In **Settings › Appearance › Page frame**:
 
 - **Frame around the page**: how wide the border around the page is. 0 is borderless.
 - **In full screen**: **Keep frame**, **Remove**, or **Remove when tabs are hidden**.
-- **Tab corners**: how round tab corners are. 10 pt matches Dia.
+- **Tab corners**: how round tab corners are.
 
 ## Sidebar and tabs layout
 
 Where your tabs live is set in **Settings › Tabs › Layout**:
 
 - **Tab layout**: in the sidebar or across the top.
-- **Sidebar position**: left, like Dia, or right, like Arc.
+- **Sidebar position**: left or right.
 - **Auto-hide tabs**: tabs slide away until you point at the edge of the window.
 
 <Callout type="info">

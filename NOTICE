@@ -20,17 +20,17 @@ Ardia builds on and ships third-party software under its own licenses, including
   describes; Ardia's changes to it are the patches in engine/patches
 - ungoogled-chromium (BSD-3-Clause), part of Helium's series, and three of its patches carried in engine/patches
 - Chromium Embedded Framework (BSD-3-Clause): a few of its patches to Chromium
-- uBlock Origin (GPL-3.0), bundled as a separate extension with the small patches in packages/ardiacore/scripts/ubo.sh
+- uBlock Origin (GPL-3.0), bundled as a separate extension with the small patches in packages/yukoncore/scripts/ubo.sh
 - Sparkle (MIT)
 - Phosphor Icons (MIT, see third_party/phosphor-icons/LICENSE), https://phosphoricons.com: the Developer Mode bar's
-  icons in crates/ardia-ui/assets/developer-bar
+  icons in crates/yukon-ui/assets/developer-bar
 - Google Material Icons (Apache-2.0, see LICENSE.Apache-2.0), https://github.com/google/material-design-icons:
   the Refresh icon used for pull to refresh on Android
 - The !bang list by Kagi Search and imput (MIT, see third_party/bangs/LICENSE), from Helium's
   services.helium.imput.net/bangs.json: a snapshot in packages/core/src/bangList.json
 - liquid-dom by Andras Prifer (MIT, see third_party/liquid-dom/LICENSE), https://github.com/AndrewPrifer/liquid-dom:
   Android's Liquid Glass lens and rim light are a port of its glass shader's height profile, refraction
-  and specular math (packages/phone/android/src/main/java/com/ardia/phone/LiquidGlass.kt)
+  and specular math (packages/phone/android/src/main/java/com/yukon/phone/LiquidGlass.kt)
 - liquid-glass by Bilal Abdullah Gürşen (MIT, see third_party/liquid-glass/LICENSE), https://github.com/bilalgursen/liquid-glass:
   its shared WebGL2 glass engine and DOM snapshot, vendored from commit 6b3913ff171ad592a4d8c8b8a9d72fb64647c305 with a
   leading `// @ts-nocheck` and Ardia's patches (listeners released on WebGL context loss and once no glass is left, no
@@ -47,7 +47,7 @@ Ardia builds on and ships third-party software under its own licenses, including
   https://github.com/gradium-ai/xn-ptts: the iPhone's Talk to Me voice, downloaded from
   https://github.com/ardia-browser/ardia-voices when Talk to Me is turned on. The iPhone app links ptts' compiled core,
   PhononCore.xcframework; the licence of each Rust crate it is built from is in
-  apps/iphone/ArdiaUI/Sources/ArdiaSettings/Resources/PhononCrateNotices.json, written by
+  apps/iphone/YukonUI/Sources/YukonSettings/Resources/PhononCrateNotices.json, written by
   scripts/phonon/phonon-notices-ios and shown in the app under Settings › About Ardia › Open Source Licenses ›
   Talk to Me's Engine. The Android app carries ptts' C library,
   libptts_ffi.so, built from source by scripts/phonon/build-phonon-android; the licence of each Rust crate linked

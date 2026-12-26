@@ -1,5 +1,7 @@
 # Releasing
 
+This reference records the inherited release infrastructure. The current fork ships source. Treat `.invalid` URLs, channel examples, service accounts, runner names and old version numbers as historical context. See the [release archive](../../apps/site/src/content/README.md).
+
 Releases are GitHub releases of `SomeMedic/Yukon`, tagged `v<version>`, on two channels: **stable** (`0.2.37`, a full
 release) and **nightly** (`0.2.37-nightly.1`, a GitHub prerelease: one fix, shipped the day it's made; "Channels" below).
 Since the Release workflow (`.github/workflow-templates/release.yml`, "CI releases" below) a release is built and published in

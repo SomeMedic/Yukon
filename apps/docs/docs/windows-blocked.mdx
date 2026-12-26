@@ -1,6 +1,6 @@
 ---
 title: "Windows blocked Yukon"
-description: "Why Windows can stop Yukon from starting or installing (errors 4551, 1260 and 577), and what you can do."
+description: "Record Windows errors such as 4551, 1260 or 577 and check which local build failed."
 date: "2026-12-22"
 category: "Help"
 categoryOrder: 6
@@ -9,34 +9,16 @@ order: 2
 ---
 # Windows blocked Yukon
 
-If Yukon can't start, install or update and Windows gives error **4551** or **1260**, a security policy on your PC blocked it. **Installing Yukon again won't help**, even if an older Yukon's message suggests it.
+If Windows stops a local build of Yukon from opening, save the complete message, including the file path and error number. The fork does not publish a signed Windows installer or a replacement download.
 
-These errors are blocks too:
+## Check the build
 
-- **786:** a security policy, like 1260.
-- **4556**, **4557**, **4558**, **4580** and **4582:** the file's reputation.
-- **4559** and **4581:** Windows couldn't finish checking the file. Check your internet connection and try again later.
+1. Note whether Windows stopped the main executable, a library or an installation step. Include the exact error code, such as **4551**, **1260** or **577**.
+2. Check the revision and target architecture against the [Windows build notes](https://github.com/SomeMedic/Yukon/blob/main/scripts/windows/windows.md). For a browser build, confirm that the app and YukonCore came from matching revisions.
+3. If the message names a policy on a managed PC, give the message and build details to your administrator. Keep the policy enabled.
 
-Error **577** is different: a damaged or incomplete file causes it too. Install the latest version from [yukon.invalid/downloads](https://yukon.invalid/downloads/) once. If the error comes back, a policy blocked Yukon, and the rest of this page applies.
+## Record what happened
 
-## Why it happens
+From your checkout, use `git rev-parse --short HEAD` to identify the revision. Record the Windows version, the build step that succeeded last and whether Windows displayed a policy or signature warning. Remove personal details from any paths you share.
 
-Yukon for Windows isn't signed yet. A signature is how Windows checks who made an app, and some PCs block apps without one:
-
-- **Smart App Control** in Windows 11 blocks unsigned apps that Microsoft doesn't know well enough.
-- **A policy set by your organization** can allow only approved apps on a work or school PC.
-
-Each Yukon update is a new file to Windows, so an update can be blocked even if the version before it worked.
-
-## What you can do
-
-- **On a work or school PC:** ask your IT team whether they can allow Yukon. Give them the error number.
-- **On your own PC with Smart App Control:** Microsoft offers no way to allow a single app, so Yukon can't run there until it's signed. Follow [issue #12533](https://github.com/SomeMedic/Yukon/issues/12533) for news.
-
-We don't recommend turning off Windows security features to run Yukon.
-
-Your bookmarks, history and passwords stay on your PC while Yukon is blocked.
-
-## A different error number?
-
-Install the latest version from [yukon.invalid/downloads](https://yukon.invalid/downloads/). If Yukon still can't start, [open an issue](https://github.com/SomeMedic/Yukon/issues) with the full message.
+See [Troubleshooting](/troubleshooting#report-a-problem) for the details to include in a report.

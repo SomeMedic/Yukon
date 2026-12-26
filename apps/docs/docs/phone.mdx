@@ -1,6 +1,6 @@
 ---
 title: "Yukon on your phone"
-description: "Get Yukon on iPhone and Android, sync it with your computer, and use its phone-only features."
+description: "Pair local iPhone and Android builds with your computer and check which phone features are available."
 date: "2026-12-01"
 category: "Sync and Phone"
 categoryOrder: 3
@@ -9,18 +9,15 @@ order: 1
 ---
 # Yukon on your phone
 
-Take your tabs with you: Yukon runs on iPhone and Android, and both apps sync with Yukon on your computer.
+Yukon has separate [iPhone](https://github.com/SomeMedic/Yukon/tree/main/apps/iphone) and [Android](https://github.com/SomeMedic/Yukon/tree/main/apps/android) sources. The fork does not publish a TestFlight invitation or a signed APK. The steps below assume you already have compatible local builds on both devices.
 
-## Get the app
+## The phone design
 
-<Tabs>
-  <TabContent title="iPhone and iPad">
-    Yukon for iPhone is in beta on TestFlight. Open [yukon.invalid/downloads](https://yukon.invalid/downloads) on your iPhone and tap **Join TestFlight**. On an iPad it runs as the iPhone app.
-  </TabContent>
-  <TabContent title="Android">
-    Yukon for Android is a signed APK from our GitHub releases, so you don't need the Play Store. Open [yukon.invalid/downloads](https://yukon.invalid/downloads) on your phone and download the APK.
-  </TabContent>
-</Tabs>
+The approved [design guide](https://github.com/SomeMedic/Yukon/blob/main/spec/design-system/README.md) includes a mobile New Tab screen. It is a design target. The [three desktop layouts](/appearance#approved-themes) describe the desktop experience.
+
+## Before you pair
+
+Set up [Sync](/sync) on your computer and check that both devices can reach the same folder. Use iCloud Drive for the iPhone steps below. Android requires a separate app to copy changes in both directions. Keep the pairing code and recovery phrase private.
 
 ## Pair your iPhone with your Mac
 
@@ -61,7 +58,7 @@ The Android app joins the same end-to-end encrypted [sync](/sync). It reads and 
   Yukon doesn't copy that folder between your devices. Another app has to do it, in both directions, for example Syncthing. iCloud Drive isn't available on Android, so use a folder that such an app can copy.
 </Callout>
 
-We tested these steps with Yukon on Linux. Older versions of the app say "Mac" where these steps say "Computer".
+Some builds label the computer as **Mac**.
 
 <Steps>
   <Step title="Get the folder onto your phone">
@@ -89,18 +86,18 @@ Changes show up after the other app has copied the folder, so they can take a mo
 
 ## Browse for Me
 
-Ask a question and get one answer written from several web pages, with the sources cited.
+If your build includes this experimental feature, you can ask a question and get an answer with sources. Available models and sign-in options depend on your device and build.
 
 - Type a search of three letters or more and tap the **Browse for Me** row under it. Voice search also has a **Browse for Me** button once it hears you.
 - Yukon searches DuckDuckGo, reads the top five pages without your cookies or logins, and writes the answer on your phone: with Apple Intelligence on iPhone, or Gemini Nano on Android phones that support it.
-- On a phone without an on-device model, Browse for Me needs your ChatGPT plan: the page asks you to **Continue with ChatGPT** instead of answering.
+- If your device has no supported model, check whether your build offers **Continue with ChatGPT**.
 - Nothing from Browse for Me is saved to your history.
 
-**Use your ChatGPT plan.** If you have ChatGPT Plus or Pro, you can choose **Continue with ChatGPT**. Your search and the text of the pages it read then go straight from your phone to OpenAI, and count toward your ChatGPT limits. To stop, disconnect ChatGPT in **Settings › Experimental › Browse for Me**.
+**Use your ChatGPT plan.** If available, choose **Continue with ChatGPT**. Your search and the text of the pages it read then go straight from your phone to OpenAI, and count toward your ChatGPT limits. To stop, disconnect ChatGPT in **Settings › Experimental › Browse for Me**.
 
 ### Talk to Me (iPhone)
 
-Talk to Me reads Browse for Me's answers aloud. Turn it on in **Settings › Experimental › Browse for Me › Talk to Me**. It downloads a voice once, then speaks on your iPhone and sends nothing anywhere.
+Talk to Me reads Browse for Me's answers aloud. Turn it on in **Settings › Experimental › Browse for Me › Talk to Me**. It downloads a voice, then reads the answer on your iPhone.
 
 Nothing reads on its own: tap the speaker button at the end of an answer, or raise the phone to your ear. It's English only for now.
 
@@ -121,8 +118,8 @@ The summary is written on your phone: with Apple Intelligence on iPhone (an iPho
 
 ## Privacy on your phone
 
-- Your tabs, history and settings stay on your phone, and in your sync folder if you pair with a Mac.
-- The phone apps send us nothing unless you turn on **Share anonymous usage stats** in Settings, and then only counts and timings.
+- Your tabs, history and settings stay on your phone, and in your sync folder if you pair with a computer.
+- Check **Share anonymous usage stats** in Settings to see whether your build offers diagnostics sharing.
 - Voice search uses your phone's own speech recognition, which may send what you say to Apple or Google.
 - Gemini Nano runs on the phone, but Google's ML Kit, which Yukon uses to reach it, reports anonymous API usage to Google.
 

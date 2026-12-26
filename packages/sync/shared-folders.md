@@ -6,7 +6,8 @@ Each link is a standard `.webloc` file, so anyone the directory is shared with c
 without Yukon. iCloud Drive carries the directory between people the way it carries any folder: no CloudKit
 container, no entitlement, no server. Dropbox, a NAS or any folder that syncs work the same way.
 
-Arc had shared folders; Dia has none, so this is an Yukon extra (`spec/dia-parity.md` › 3).
+Use a shared folder to give other people a list of links. For encrypted sync between your own
+devices, see [Yukon Sync](sync.md).
 
 ## What the user sees
 

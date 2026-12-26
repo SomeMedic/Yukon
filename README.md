@@ -8,6 +8,12 @@
 
 Yukon is a development fork. It has its own application identifiers, profile directories, command-line tool and internal addresses such as `yukon://settings`. This repository currently distributes source code. There is no official Yukon installer or update feed.
 
+## Documentation
+
+Start with the [documentation map](DOCUMENTATION.md), [user guide](apps/docs/docs/index.mdx) or [contributor guide](CONTRIBUTING.md). See [security reporting](SECURITY.md) for private reports.
+
+The [Yukon design guide](spec/design-system/README.md) defines the approved Lagoon, Carbon and Canoe layouts in light and dark. The guide includes 19 desktop scenarios and one phone New Tab scenario. These are implementation targets. For controls you can use today, see [Appearance](apps/docs/docs/appearance.mdx).
+
 ## Development
 
 Use the Rust version in [rust-toolchain.toml](rust-toolchain.toml) and Node.js 24. Check the desktop app and run the focused tests from the repository root.

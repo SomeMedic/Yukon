@@ -1,9 +1,14 @@
 # Yukon on NixOS
 
-The user guide lives at [yukon.invalid/docs/linux#nixos](https://yukon.invalid/docs/linux#nixos). This page adds
-runtime details and maintainer notes.
+This flake repackages prebuilt Linux tarballs. It cannot compile Yukon or Chromium from source.
+The [Yukon development fork](../README.md#development) does not publish these tarballs.
+Start with the [Linux guide](../apps/docs/docs/linux.mdx) for source builds.
 
-On x86_64 or ARM64 (`aarch64`) Linux with flakes enabled, try the latest packaged stable release:
+## Testing packaged builds
+
+The commands below require an x86_64 or ARM64 (`aarch64`) Linux host with flakes enabled and a release
+whose tarball and checksum match the pin for your architecture. Once those artifacts are available, test
+the stable package with the following commands.
 
 ```sh
 nix run github:SomeMedic/Yukon
@@ -18,7 +23,7 @@ nix run github:SomeMedic/Yukon#nightly
 nix build github:SomeMedic/Yukon#nightly
 ```
 
-From a checkout, use `nix run .` or `nix run .#nightly`. Each package uses its official
+From a checkout, use `nix run .` or `nix run .#nightly`. Each package expects a matching
 Linux tarball, including the GPUI host, Chromium, uBlock Origin and CLI.
 Building it does not compile Chromium or require a checkout of the engine.
 
@@ -77,8 +82,8 @@ It leaves your default browser unchanged.
 
 Nix installs the browser and CLI together. The default and `#yukon` outputs
 use the [stable pin](stable.json). The `#nightly` output uses the
-[nightly pin](nightly.json). Yukon may announce a release before its pin advances.
-The channel in Settings controls update notifications. To change the installed
+[nightly pin](nightly.json). The channel in Settings controls update notifications
+when an update feed is configured. To change the installed
 channel, change the Nix output and restart Yukon after rebuilding.
 
 - For NixOS or Home Manager, run `nix flake update yukon` in your configuration
@@ -87,7 +92,7 @@ channel, change the Nix output and restart Yukon after rebuilding.
 - If you use `nix run`, quit Yukon and run `nix run --refresh github:SomeMedic/Yukon`
   for Stable or `nix run --refresh github:SomeMedic/Yukon#nightly` for Nightly.
 
-For maintainers, the post-publish command
+For maintainers of a configured release pipeline, the post-publish command
 `.agents/skills/release/scripts/site-version.mjs <version>` updates
 the matching channel's pin from the SHA-256 of the published Linux x64 and ARM64
 tarballs. A release without the x64 tarball leaves the pin unchanged, and one without

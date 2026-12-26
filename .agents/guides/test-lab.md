@@ -1,5 +1,7 @@
 # Multi-OS Test Lab (Apple Silicon Macs)
 
+The lab hosts, device names, images and runner capacity below document an earlier environment. Check the local prerequisites before using a recipe. A source checkout does not include the lab.
+
 Optional local verification on always-on Apple Silicon Macs: a macOS hidden instance (arm64, and x86_64 under Rosetta 2), an Ubuntu 24.04 Tart VM that runs the Linux x64 build under Rosetta on X11 and native Wayland, and a Windows 11 ARM64 QEMU VM. CI stays the gate; the lab is for reproducing a platform bug on real installs before or after a PR.
 
 Scripts live in `scripts/test-lab/`. Each one runs on this Mac (`local`) or on a lab Mac named by an ssh alias (`--host <mac-mini-host>`, or `YUKON_LAB_HOST`). They copy this checkout's `scripts/` to the lab Mac for each run, so they always test your branch's scripts, never an older checkout. Keep host names, users, and addresses in your own `~/.ssh/config`, never in the repo.

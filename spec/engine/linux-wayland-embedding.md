@@ -1,6 +1,8 @@
 # Linux GPUI: native Wayland page embedding
 
-Status: design A, implemented (#6716, milestone L5 of #5077). Pinned to Chromium 158.0.8127.88.
+This note records the original implementation of design A (#6716, milestone L5 of #5077) against
+Chromium 158.0.8127.88. Use the [Linux build instructions](../../scripts/linux/linux-port.md#building-on-linux)
+for the pins in your Yukon checkout.
 
 ## Before native Wayland embedding
 

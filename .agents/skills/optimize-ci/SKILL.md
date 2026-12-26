@@ -5,6 +5,8 @@ description: Measure Yukon's GitHub Actions latency, cache health, and Blacksmit
 
 # Optimize Yukon CI
 
+The [Yukon workflow templates](../../../.github/workflow-templates/) are inactive. The analysis below requires an actual run history. Inherited runs and costs do not measure this fork.
+
 Measure first from live GitHub Actions data, target the largest dollar and critical-path bottlenecks, and land verified changes without weakening security, vouch gates, cache trust, or test coverage.
 
 ## Step 1: Measure live usage, cost, and bottlenecks

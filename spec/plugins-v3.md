@@ -61,7 +61,9 @@ Window Overrides, Extensions & Page Scripts, WebView Origins, Secrets & Clipboar
 Windows and, for Command Line, Yukon control), and is never empty: a plugin that declares nothing
 says it has no special access. Installing an official plugin turns it on.
 
-Official plugins follow Yukon's pinned catalog (`apps/browser/official-plugins.json`). When Yukon
+“Official” identifies entries in the pinned catalog (`apps/browser/official-plugins.json`).
+The source checkout includes no hosted plugin store or release service. The following update flow requires
+a build with the corresponding artifacts available. When Yukon
 launches with a newer pin for an official plugin you installed, it updates it in the background:
 the download must match the pinned SHA-256 before the copy is swapped in, an enabled plugin stops,
 restarts on the new version and relinks its programs, and a turned-off one updates in place and

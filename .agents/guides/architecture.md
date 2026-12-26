@@ -1,10 +1,12 @@
 # Architecture and Code Map
 
-Yukon is a desktop and mobile browser aiming for full feature and visual parity with Dia (The Browser Company) with Arc's sidebar layout, built on Chrome's own framework (`Chromium Framework.framework`, Chromium + Helium + Yukon's patch series).
+Yukon is a desktop and mobile browser. The desktop shell uses Rust and GPUI with YukonCore, a patched Chromium engine. The native phone clients share a Rust core. See the [documentation map](../../DOCUMENTATION.md) for platform builds and the [Yukon design guide](../../spec/design-system/README.md) for the approved next interface. The code map below describes the existing checkout.
+
+The current fork distributes source. Hosted services and automated releases in the inherited notes require separate infrastructure. Historical issue numbers belong to the source project.
 
 ## Stack
 
-- **macOS desktop app (`crates/`)**: Rust + GPUI (Zed's GPUI tracked directly in-tree under `third_party/gpui`). Public Linux and Windows GPUI builds are tracked in #5416.
+- **macOS desktop app (`crates/`)**: Rust + GPUI (Zed's GPUI tracked directly in-tree under `third_party/gpui`). For local ports see [Linux](../../scripts/linux/linux-port.md) and [Windows](../../scripts/windows/windows.md).
   - `yukon-app`: `yukon` binary, boot, windows, control socket (`control_protocol.rs`), plugins, sync integration, import, Sparkle updates, WebKit tab coordination and host adapters (`src/webkit`).
   - `yukon-webkit`: native WebKit views, delegates, page scripts, content rules, site data and plugin bridge. Use `cargo test -p yukon-webkit --locked` for the standalone suite. Coordinator and UI integration tests stay in `yukon-app`. WebKit parses a whole content rule list on the main thread of the process that hands it over, so Yukon starts its own binary as `yukon-content-rules` (`content_rules/mac/helper.rs`), which compiles the lists into the shared store, and only looks them up. It compiles in the app only when that helper can't start.
   - `yukon-sync` runs the desktop sync engine, adapters, vault, Drive transport and durable store. The app supplies `host::MainThread` and the platform `keys::KeyStore`. Run `cargo test -p yukon-sync --locked` for the standalone suite and the `sync_engine::` tests in `yukon-app` for coordinator, key store and cleanup integration.
@@ -20,7 +22,7 @@ Yukon is a desktop and mobile browser aiming for full feature and visual parity 
 - **YukonCore (`engine/`)**: Chromium framework with Yukon's native layer linked in. Chromium owns the process (`NSApp` is `BrowserCrApplication`) and the app runs inside its run loop. Passwords, autofill, extensions, zoom, and search engines call Chrome's services directly through `//chrome/browser/yukon` (`engine/chromium`), exported as plain C (`ac_*`); YukonCore's window/tab layer is `//yukon/core` (`engine/yukoncore`). Never script `chrome://` pages.
 - **Shared cores**: `packages/core` (the bang and TLD lists the Rust omnibox embeds, plus the small TS helpers the site, dashboard and release scripts import), `packages/sync`, and `packages/core-rs` (Rust cores for sync, import, update, migration linked by GPUI and phone).
 - **Mobile (`apps/iphone`, `apps/android`, `packages/phone`)**: native SwiftUI iPhone app and native Compose Android app backed by the shared Rust core (`crates/yukon-mobile`). See `apps/iphone/AGENTS.md` and `apps/android/README.md`.
-- **Site, docs, dashboard, videos**: `apps/site` (yukon.invalid, Astro), `apps/docs` (yukon.invalid/docs, Doccupine), `apps/dashboard` (telemetry and triage), `apps/videos` (Remotion), `infra/` (deploy configs), `extras/` (Raycast extension).
+- **Site, docs, dashboard, videos**: `apps/site` (static Astro source), `apps/docs` (local Doccupine help), `apps/dashboard` (telemetry and triage), `apps/videos` (Remotion), `infra/` (deploy configs), `extras/` (Raycast extension).
 - **CLI**: the `yukon` command lives in `SomeMedic/Yukon-plugins` (`plugins/cli`), pinned in `apps/browser/official-plugins.json` as the Command Line plugin.
 - **Patched npm dependencies**: live in `patches/` (`patchedDependencies` in `pnpm-workspace.yaml`). To edit one: `pnpm patch <pkg>@<version> --edit-dir <scratch>`, edit, then `scripts/agent/locked pod -- pnpm patch-commit <scratch>` and inspect the diff (drop bogus `deleted file` entries if pnpm emits them, then reinstall under the same lock).
 
@@ -35,7 +37,7 @@ Engine files live in `engine/yukoncore/src/yukon/core` (desktop calls through `c
 | Tab activation | `yukoncore_window.mm` `-activateTab:`, `ac_window_host_tabs.mm` `ActiveTabChanged` | `crates/yukon-app/src/coordinator.rs`, `crates/yukon-engine/src/commands.rs` |
 | Focus guard (hidden instances) | `ac_window_host.mm` (`WindowHost` activation) | `crates/yukon-app/src/cli/mod.rs`, `crates/yukon-app/src/boot.rs` |
 | Fullscreen | `ac_browser_window_exclusive_access.mm` (`ExclusiveAccessContext`), `ac_window_host_tabs.mm` `FullscreenChanged` | `crates/yukon-app/src/acted_full_screen.rs`, `crates/yukon-app/src/full_screen_menu_bar/mod.rs` |
-| Picture in Picture | `ac_picture_in_picture.mm`; background instances hide in-process PiP windows with `ac_invisible_window.mm`, whose `alphaValue` KVO pin unregisters on `NSWindowWillCloseNotification`; Dia controls in `engine/chromium/.../yukon/pip/`; auto-PiP hook in `engine/yukoncore/apply.sh` | `crates/yukon-app/src/media/pip.rs`, `crates/yukon-app/src/pip_activation.rs`, `crates/yukon-engine/src/macos/pip/YukonPiPController.mm` |
+| Picture in Picture | `ac_picture_in_picture.mm`; background instances hide in-process PiP windows with `ac_invisible_window.mm`, whose `alphaValue` KVO pin unregisters on `NSWindowWillCloseNotification`; PiP controls in `engine/chromium/.../yukon/pip/`; auto-PiP hook in `engine/yukoncore/apply.sh` | `crates/yukon-app/src/media/pip.rs`, `crates/yukon-app/src/pip_activation.rs`, `crates/yukon-engine/src/macos/pip/YukonPiPController.mm` |
 | Passwords and autofill | `ac_password_prompt.mm`, `ac_browser_window.h` (`ACAutofillBubbleHandler`), `ac_autofill_trigger.mm` | `crates/yukon-app/src/prompts.rs`, `crates/yukon-app/src/webkit/autofill.rs` |
 | Screen and tab sharing | `yukoncore_tab_media.mm` (`TabSharingDelegateFor`), `ac_desktop_capture.mm` | `crates/yukon-app/src/screen_share.rs`, `crates/yukon-app/src/screen_share/bar.rs`, `crates/yukon-app/src/screen_share/popups.rs` |
 | Restore and discard | `engine/chromium/.../ac_tab_restore.cc`, `ac_tab_restore_history.cc` | `crates/yukon-app/src/tab_lifecycle.rs`, `crates/yukon-app/src/window_frames.rs` |
@@ -112,7 +114,7 @@ Old cases are held in `tools/lint-rules/ratchet.txt` (`native`: needs the OS, `h
 
 - **AI only through the plugin**: the base browser has no AI feature and runs no AI code. AI ships as a first-party Plugins v3 plugin (#2462, #2463), off until enabled, and anything it needs becomes a public extension point. Phone exceptions (Browse for Me and Pinch to Summarize) are documented in the phone docs.
 - **AI plugin UX**: reuse T3 Code's chat UX (timeline, streaming markdown, reasoning, work log, composer, copy, tables) with Yukon's Liquid Glass styling — only user messages and the composer use Liquid Glass; AI answers and the timeline run full width with no background; composer tab chips have equal top/left inset; the send button sits concentric inside the capsule end cap.
-- **Tab and sidebar UX (overrides legacy/Dia where they differ)**:
+- **Tab and sidebar behavior to preserve across themes**:
   - Long-hovering a dragged tab over another tab opens split view; its first menu option creates a tab group (toggleable in Settings). The hover timer starts immediately on hover and does not reset when the cursor stops.
   - In split view, dragging a tab reorders it or moves it to the other pane.
   - Pressing `Cmd+1`..`Cmd+N` twice on the active tab resets it (keyboard equivalent of double-clicking a pinned/bookmarked tab).

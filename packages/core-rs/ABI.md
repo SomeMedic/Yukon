@@ -226,7 +226,7 @@ attempts whose `Bookmarks` file failed, so their ratio to the sum of `_rust` and
 Mac's Swift caller, the Windows TypeScript and the Linux C++ answer differently today, so each host switch states which
 inputs change. Since the Mac switched, its only difference is the oversized `Bookmarks` file, which it reports as
 `unreadable`. `tests/import-bookmarks/test_import_bookmarks.py` runs the Swift caller (linked against
-`libyukon_apple`) and the TypeScript parser against their recorded answers in CI on macOS; the Linux answers are read
+`libyukon_apple`) and the TypeScript parser against their recorded answers on macOS. The test reads the Linux answers
 from its source. Rust:
 
 - parses RFC 8259 JSON as UTF-8 after one optional UTF-8 BOM (a second one is unreadable), with at most 200 nested arrays and objects, like

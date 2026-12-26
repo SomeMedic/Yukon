@@ -1,7 +1,11 @@
 # Feedback and telemetry
 
-How Yukon (app and CLI) knows who hit a problem, what they saw, and whether the fix held. This is the
-contract the app, the CLI, the feedback service and the dashboard build against. Change it here first.
+This contract defines how the app and CLI identify an installation, record a problem and send reports
+to a configured feedback service. Change it here first.
+
+Yukon runs no public feedback service, telemetry collector, dashboard or donation campaign.
+Use [local mode](#local-mode) to test a report. See the [endpoint inventory](privacy.md) for network
+conditions and the [telemetry schema](../telemetry/README.md) for event fields.
 
 ## Identity
 
@@ -66,7 +70,7 @@ contract the app, the CLI, the feedback service and the dashboard build against.
   page address and diagnostics never go to GitHub. The form says so.
 - Issue labels follow the repo's rule: `feedback` on every report, plus `bug` for bug and slow,
   `enhancement` for idea, and nothing more for other.
-- Without `GITHUB_ISSUES_TOKEN` it skips the issue and still stores the report. Production runs that way for now. To turn issues on, create the Hexclave secret `FEEDBACK_GITHUB_ISSUES_TOKEN` (fine-grained, Issues read and write on `SomeMedic/Yukon`), add `GITHUB_ISSUES_TOKEN: secret(SECRETS.feedbackGithubIssuesToken)` back to `infra/feedback/hexclave.deploy.ts`, create the `feedback` label, and redeploy with `infra/feedback/deploy.sh`.
+- Without `GITHUB_ISSUES_TOKEN` it skips the issue and still stores the report. To turn issues on, create the Hexclave secret `FEEDBACK_GITHUB_ISSUES_TOKEN` (fine-grained, Issues read and write on `SomeMedic/Yukon`), add `GITHUB_ISSUES_TOKEN: secret(SECRETS.feedbackGithubIssuesToken)` back to `infra/feedback/hexclave.deploy.ts`, create the `feedback` label, and redeploy with `infra/feedback/deploy.sh`.
 - Kept forever for now, like all telemetry.
 - Storage: `yukon-feedback-objects` has a 10 GB volume of 18 volumes of 512 MB (so the largest file, 100 MB, fits
   and the volumes can't outgrow the disk), and no expiry. Reports were first kept on `ph-objects`, the
@@ -86,7 +90,7 @@ contract the app, the CLI, the feedback service and the dashboard build against.
 
 The same service answers two donation routes, both off until the Hexclave secret `DONATE_STRIPE_KEY` is set.
 It is a Stripe restricted key that needs **Checkout Sessions: Write**, **Subscriptions: Read** and
-**Prices: Read** (the live key has all three).
+**Prices: Read**.
 
 - `POST /api/donate/monthly` turns a typed monthly amount into a subscription Checkout Session and 303s to it.
   Every monthly checkout, from the custom route and the four monthly Payment Links, asks for an optional
@@ -95,7 +99,7 @@ It is a Stripe restricted key that needs **Checkout Sessions: Write**, **Subscri
   with `no-store`. It starts from active subscriptions on the donation product, reads each one's checkout once
   for its name and fetches a price only when its default currency isn't the subscription's. A list is
   published only from a refresh that read every page and every lookup it needed; it is kept 10 minutes. A
-  refresh that fails or hasn't finished within 3 seconds answers 503, and yukon.invalid then shows company sponsors
+  refresh that fails or hasn't finished within 3 seconds answers 503, and the site template then shows company sponsors
   only. A failed refresh isn't retried for a minute. Names that look like a link, an email, an IP address or
   carry 5 or more digits are dropped, and a subscription with metadata `yukon_sponsor=hide` is left off.
 
@@ -107,7 +111,7 @@ YUKON_FEEDBACK_URL=http://127.0.0.1:4319                          # in the app's
 ```
 
 - `YUKON_FEEDBACK_URL` is an origin, without a path: clients POST to `$YUKON_FEEDBACK_URL/api/feedback`.
-  Unset, it is `https://yukon.invalid`. Local mode serves the same paths as production.
+  The default `https://yukon.invalid` is an inert placeholder. Local mode serves the same paths as production.
 - Options: `--port <n>` (default `$PORT`, else 4319), `--host <addr>` (default 127.0.0.1), `--rate-limits` (off
   in local mode). `FEEDBACK_UPLOAD_SECRET` is optional there; without it a secret is made once and kept in
   `<dir>/.upload-secret`, so tokens survive a restart. `--help` lists the production env.

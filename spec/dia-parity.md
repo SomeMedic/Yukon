@@ -1,5 +1,7 @@
 # Dia feature parity
 
+This is the inherited feature comparison. Status markers, releases and issue numbers describe the original project at the dates below. They do not establish the current Yukon backlog or release status. See the [Yukon design guide](design-system/README.md).
+
 Dia = installed build **1.49.1 (87398), Chromium 153** plus the public changelog up to **v1.50.0 (2026‑09‑24)**;
 visual rows re-checked against **1.50.1 (87750)** (`spec/dia-spec.md` › "1.50 Sunglow").
 Yukon = this working tree on **2026‑09‑25, after the Chrome migration**: then our patched Chrome-style CEF

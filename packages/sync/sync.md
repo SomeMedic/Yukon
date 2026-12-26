@@ -8,9 +8,8 @@ under it, with no CloudKit container and no entitlement). Dropbox, a NAS or a US
 the same way. A Mac that turned sync on before the rename keeps `Netnyahoo Sync`, and one setting up after it is
 offered that folder while it holds the data (`SyncModule.defaultFolder`).
 
-The UX follows Dia's sync (Settings › Account › Sync in Dia 1.50.1; its strings are quoted from
-its binary below). Dia's data sits on its servers and devices pair with a 6-character code; here
-the folder takes the servers' place and devices pair by entering the recovery phrase.
+To pair another Mac, choose the same folder and enter your recovery phrase. For a folder of links
+that other people can read in Finder, use [shared folders](shared-folders.md).
 
 Code:
 - `packages/sync/ios/Core`: plain Swift, also built by `packages/sync/Package.swift`.
@@ -74,7 +73,7 @@ a record whose deletion was already applied (see Compaction). They can't forge, 
 within a file, or move data between profiles.
 
 Not protected against:
-- Someone with the phrase. The phrase is the key, like Dia's.
+- Someone with the phrase. The phrase is the key.
 - Someone with the unlocked Mac. They have the data in the clear anyway.
 - A compromised Yukon binary.
 
@@ -530,8 +529,8 @@ Profiles).
 
 ### All open tabs
 
-A profile can sync every open tab, not just its pinned ones, Arc-style: Settings › General › Sync › All Open Tabs, one switch per
-synced profile, or Settings › Profiles › the profile › Sync All Open Tabs. The switch is `Profile.syncTabs` and syncs as
+Use Settings › General › Sync › All Open Tabs to sync every open tab. Each synced profile has its own switch,
+also available in Settings › Profiles › the profile › Sync All Open Tabs. The switch is `Profile.syncTabs` and syncs as
 `ptab:`. Tab sync runs for a profile when it syncs on this Mac, its switch is on and What Syncs › Open Tabs is on here.
 It covers profiles that share another's data (tabs are each profile's own).
 - **What goes.** The profile's regular tabs in its main windows (not pinned, not in a pinned group, not a peek, not a
@@ -709,10 +708,10 @@ Saved passwords are Chrome's (its password manager).
   (`apps/phone/ARCHITECTURE.md` › Passwords on iPhone). This never writes a password back to the synced records.
 - **Cadence.** Passwords are read at most every 30 s (and at once with Sync Now; pressed while a cycle runs, the cycle after it reads them).
 
-## UX (from Dia's binary)
+## Yukon sync settings
 
-Settings › General › Sync. Dia puts sync in Account › Sync, with the section icon
-`arrow.triangle.2.circlepath`.
+Open Settings › General › Sync. Historical comparisons in this section refer to Dia 1.50.1
+and quote that version’s interface strings.
 
 - **Off.** The row reads "Sync · Off", with **Turn On Sync** and **Enter Recovery Phrase…**. If
   the folder already has sync data, the primary button is **Enter Recovery Phrase…**, next to
@@ -876,7 +875,7 @@ bookmark, settings, profile or group edit, and on Sync Now. A cycle:
   random-nonce sets, both `windows-interop` vaults and `sealed-0.2.32.b64`, and checks every platform's wordlist copy.
   `tests/phrase-cases.json` and `tests/password-read-cases.json` freeze how each platform reads unusual phrases and
   sealed passwords today (Rust follows Swift, including Foundation's lenient base64 and its dropped leading U+FEFF);
-  `tests/linux-sync/test_linux_sync.py` runs Linux's `ac_linux_sync_keys.cc`, linked to the core, against the same vectors and cases. The Rust workflow (`.github/workflow-templates/rust.yml`) runs all of it on
+  `tests/linux-sync/test_linux_sync.py` runs Linux's `ac_linux_sync_keys.cc`, linked to the core, against the same vectors and cases. The inactive [Rust workflow template](../../.github/workflow-templates/rust.yml) lists jobs for
   macOS, Linux and Windows.
 - `pnpm --filter @yukon/browser test` runs `src/state/sync/adapters.test.mjs` (4 tests against the real
   store: delete versus add, concurrent moves that would make a cycle, parked pinned tabs, passwords

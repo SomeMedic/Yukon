@@ -1,5 +1,7 @@
 # CI runners
 
+This is a capacity plan from the source project. The [workflow templates](../../.github/workflow-templates/) are inactive in Yukon. Runner pools, limits, prices and timings below are historical assumptions.
+
 Short jobs run on GitHub, heavy jobs run on Blacksmith. GitHub's runners are free for this public repository, but every
 pull request, bot, release and agent run in the org shares one cap on jobs at once, and only five of them can be Macs.
 Blacksmith has no cap. So a job that compiles, runs a test suite or takes much over a minute goes on Blacksmith, even

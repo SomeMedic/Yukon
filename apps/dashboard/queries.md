@@ -1,5 +1,9 @@
 # Dashboard: ClickHouse queries and the admin MCP
 
+These queries target a dashboard you run with your own ClickHouse instance. Yukon provides no hosted admin
+endpoint or dataset. Set `DASHBOARD_URL` or `MCP_ALLOWED_ORIGINS` for your deployment. The default
+`https://dash.yukon.invalid` is an inert placeholder.
+
 ## Reading telemetry fast and correctly
 
 Dashboard sections read `telemetry.otel_logs` directly instead of the `telemetry.events` view. The view converts `Timestamp`, runs `FINAL` and casts the whole `LogAttributes` map, which defeats partition and primary-key pruning.

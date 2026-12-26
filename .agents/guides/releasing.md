@@ -1,5 +1,7 @@
 # Releasing and Post-Release Checks
 
+Yukon currently distributes [source](../../README.md). The release procedures below describe inactive templates. There is no official update feed, installer or automatic publishing job. Placeholder addresses cannot deliver artifacts.
+
 Never cut or publish a nightly or stable release unless explicitly requested. Scheduled and background jobs open a PR and stop there for review.
 
 ## Two Channels: Nightly and Stable

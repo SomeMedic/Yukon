@@ -1,5 +1,7 @@
 # Yukon artwork
 
+Use mark 08.2 across Lagoon, Carbon and Canoe. The [design guide](../../../spec/design-system/README.md) shows placement on desktop and phone in both appearances. The application tile and the in-window mark serve different roles.
+
 [Design 08.2](source/Yukon-08-02.png) is the original transparent mountain and river mark. [App icon](source/app-icon.png) is the raster application tile. The [vector](source/app-icon.svg) provides the matching simplified silhouette for scalable artwork.
 
 - Desktop icons and theme variants live in [the application resources](../../../crates/yukon-app/resources/).

@@ -1,5 +1,7 @@
 # Desktop design system research
 
+This audit describes the earlier component library. Use it to locate existing controls and migration work. The approved layouts and colors now have a separate visual reference. See the [Yukon design guide](../design-system/README.md).
+
 13 December 2026 · Yukon desktop at `e597190f6f` · macOS GPUI
 
 ## What already exists

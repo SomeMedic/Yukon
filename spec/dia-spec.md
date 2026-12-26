@@ -1,5 +1,7 @@
 # Dia reference spec
 
+The measurements below document an earlier comparison browser. Keep them for regression research. They are not current Yukon dimensions. See the [Yukon design guide](design-system/README.md).
+
 Measured from Dia 1.49.1 on this machine. Sources: asset-catalog color tokens (`assetutil --info`),
 disassembled Metal (`metal-objdump`), 2× screen captures, and a 60 fps recording of the New Tab intro.
 Units are points unless noted. "Dark" is the dark appearance with the user's plum theme.

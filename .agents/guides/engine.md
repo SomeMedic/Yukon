@@ -1,5 +1,7 @@
 # Engine CI, Seeds, and Publishing Guide
 
+This is the inherited YukonCore build and publishing procedure. The [workflow templates](../../.github/workflow-templates/) are inactive. For a local framework start with [the engine build](../../spec/engine/build.md).
+
 YukonCore (`engine/`) builds, seeds, packages, and publishes all six desktop engine targets (`mac-arm64`, `mac-x64`, `linux-x64`, `linux-arm64`, `win-x64`, `win-arm64`) on Blacksmith Engine CI (`.github/workflow-templates/engine-ci.yml` and `.github/workflow-templates/engine-seed.yml`; full architecture in `spec/engine/ci.md`). Local GPUI builds and releases fetch the published engines from `packages/yukoncore/prebuilt-engines*.tsv` and `scripts/windows/engine/prebuilt.json`, so no local Chromium checkout is needed.
 
 ## Engine Changes and CI Workflow
@@ -44,7 +46,7 @@ Engine CI's builders are the only Chromium trees. Local GPUI builds and releases
 
 ## Custom PGO profiles
 
-Engine PGO (`.github/workflow-templates/engine-pgo.yml`) trains a candidate on Linux x64 on the first of each month. Dispatch it for any of the six desktop platforms. Choose an Yukon ref with a completed Engine seed for the target. The `chromium_ref` input accepts `pinned`, a four-part version, its `refs/tags/` name, or the full Chromium commit. The checkout, seed generation and Chromium HEAD must agree. To change Chromium, select the Yukon ref carrying that version's Helium pins and patch series.
+Engine PGO (`.github/workflow-templates/engine-pgo.yml`) trains a candidate on Linux x64 on the first of each month. Dispatch it for any of the six desktop platforms. Choose a Yukon ref with a completed Engine seed for the target. The `chromium_ref` input accepts `pinned`, a four-part version, its `refs/tags/` name, or the full Chromium commit. The checkout, seed generation and Chromium HEAD must agree. To change Chromium, select the Yukon ref carrying that version's Helium pins and patch series.
 
 The workflow restores the normal builder's tree without saving it, runs `tree.sh instrument` in `out/PGO_Instrument`, and transfers only the phase-one browser runtime to the target OS. Windows uses the test marker only in that unpacked copy. Intel Mac runs use Rosetta on Apple Silicon. The trainer drives the Yukon-patched Chromium binary headlessly against pinned local WebKit suites and the seeded four-tab browsing trace. It uses disposable profiles and the same sandbox settings as the desktop trainer so renderer processes can write LLVM counters. Keep training on isolated CI runners with local content. Scores from an instrumented build cannot measure release performance.
 

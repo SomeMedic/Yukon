@@ -2,8 +2,9 @@
 
 These tests guard the places where data the user didn't type reaches a privileged part of the browser: a page's
 messages and events, values a page returns from evaluated script, other devices' sync records, links from other apps,
-plugin calls and the control socket. They run in the normal checks (`pnpm run test:root`, the packages'
-portable tests and CI on every pull request) and add about 9 seconds. [Outbound secrets](#outbound-secrets) covers
+plugin calls and the control socket. Run `pnpm run test:root` and the packages'
+portable tests locally. The [workflow templates](../../.github/workflow-templates/) are inactive.
+The upstream suite added about 9 seconds to those checks. [Outbound secrets](#outbound-secrets) covers
 the reverse: secrets Yukon holds never leaving through telemetry, logs, sync files or the control socket.
 
 0.2.48 fixed a picked selector with a line break in it, which the content blocker stored as an extra filter line. The
@@ -21,10 +22,9 @@ wrong for an awkward one fails here and not in a release.
 | Real browser | `apps/browser/src/state/site/elementPicker.test.mjs`, `packages/yukoncore/tests/page-script-synthetic-input.test.mjs` | Headless Chromium. Every element the real picker picks on a varied page (ids, test ids, classes, custom and non-ASCII tag names, tables, deep paths) saves; the picker refuses a planted picker object and ignores synthetic input; a page that rewrites the helpers the picker calls still gets only inert rules saved. The real `page_script.js`, with the screen-share picker shim on, sends no gesture-gated message (new-tab link notes, Peek, link drops, screen share) or Hide Element message for dispatched events, scripted clicks, `window.open` or `getDisplayMedia` without activation, or the old Hide Element event; the same harness sees a real click, a real share request and a real link drag get through |
 
 `scripts/lib/test-chromium.mjs` finds the browser: `YUKON_TEST_CHROMIUM`, a headless shell in Playwright's cache, or the
-system Chrome GitHub's Linux runners ship. It needs no npm package. `scripts/lib/ublock-pinned.mjs` keeps only the uBlock zip in its cache (CI caches
-the same zip), checks its SHA-256 on every run, unpacks it into a fresh temporary folder that the test removes when it
+system Chrome on a Linux runner. It needs no npm package. `scripts/lib/ublock-pinned.mjs` keeps only the uBlock zip in its cache, checks its SHA-256 on every run, unpacks it into a fresh temporary folder that the test removes when it
 ends, and retries a download that fails on the network. Locally, a missing browser or no network skips those cases. A
-checksum mismatch, a broken archive or an import error fails everywhere, and in CI everything fails.
+checksum mismatch, a broken archive or an import error fails everywhere, and CI mode also treats missing prerequisites as failures.
 
 ## What the table detects
 

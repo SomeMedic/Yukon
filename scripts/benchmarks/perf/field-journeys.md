@@ -1,5 +1,9 @@
 # Field journeys (real-user timing)
 
+These queries describe the [upstream sprint](sprint.md) and require a populated ClickHouse instance.
+Yukon hosts no telemetry dataset. See the [reporting contract](../../../spec/feedback.md) for client
+behavior and the [schema](../../../telemetry/README.md) for event fields.
+
 What the app measures on users' Macs for the four sprint journeys ([sprint.md](sprint.md)), and the ClickHouse queries
 that read them per release. Only with diagnostics sharing on (Settings › Privacy & Security); with it off nothing is
 timed, no event monitor runs and pages aren't asked for paint times. Turning it off stops every open page's reporting at

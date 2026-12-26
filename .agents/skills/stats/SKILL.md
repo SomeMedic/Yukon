@@ -5,6 +5,8 @@ description: Yukon's numbers in one short report — users and installs, site tr
 
 # Yukon stats
 
+This is the reporting procedure for the inherited services. The source checkout provides no hosted analytics or release channel. Report missing data as unavailable. Historical figures belong to the source project.
+
 The owner wants the numbers fast: one command, then the reply. Don't read other files first.
 
 ```sh

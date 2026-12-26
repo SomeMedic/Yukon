@@ -1,19 +1,18 @@
 # Yukon on Linux
 
-The Linux port runs the same browser UI as the Mac app on the same Chromium and Helium pins
-(`engine/patches/build/env.sh`, `engine/patches/build/helium-pins.ini`). It targets x86-64 and arm64 Linux on Wayland,
-with Hyprland and Omarchy as the main desktop; X11 also works. It answers upstream issue #1, "Linux Support".
+Yukon uses the shared Rust and GPUI desktop app on Linux. Chromium loads `libyukon_app.so`
+and exposes the [YukonEngineApi](../../spec/engine/api.md) bridge. The port targets x86-64 and
+ARM64 Linux. See the [Wayland embedding notes](../../spec/engine/linux-wayland-embedding.md)
+for the transition from X11 hosting.
 
-On the Mac, YukonCore is a framework that the React Native app hosts. On Linux there is no React Native: Chromium's own
-`chrome` executable is the app. It serves Yukon's UI from `chrome://yukon/` inside each browser window and hands the
-UI one privileged bridge, `window.__yukonHost`. YukonCore is linked into `chrome`; there is no separate
-`libyukoncore.so`.
+For development, start with [building on Linux](#building-on-linux), [packaging](#packaging-and-installing)
+and the [Linux guide](../../apps/docs/docs/linux.mdx). The [Yukon design guide](../../spec/design-system/README.md)
+defines the planned Lagoon, Carbon and Canoe interfaces. Historical shell descriptions below explain
+migration and platform behavior.
 
-**Status (#5416).** No Linux app ships until Linux runs on the GPUI app. The web UI this document describes
-(`apps/desktop`, the shell served from `chrome://yukon/`) was removed; the last tree that had it is `da91d83d26`. The
-engine layer (`engine/yukoncore-linux`, the Linux patches) still builds on CI, and the sections on the shell stay as
-the record of what the engine host serves until the GPUI port decides what it keeps. CI is in
-[linux-ci.md](linux-ci.md).
+This source-only fork has no release feed, signing service or package repositories. [Linux CI](linux-ci.md)
+describes inactive templates. Issue numbers, version examples and past test results refer to inherited work.
+Any `yukon.invalid` host in a protocol or test example is an inert placeholder.
 
 ## Where things live
 
@@ -23,7 +22,7 @@ the record of what the engine host serves until the GPUI port decides what it ke
 | `engine/chromium/src/chrome/browser/yukon` | The shared engine services (`ac_*`), the `yukon` command's token server (`ac_cli_control.cc`, `ac_cli_token_policy*`) included. Linux-only parts are `ac_reauth_linux.*`, `pip/ac_pip_linux.cc` and `pip/ac_pip_hyprland.*`, behind `is_linux` in `BUILD.gn`. |
 | `engine/patches/chromium-linux-*.patch` | Chromium hooks the Linux host needs. They are selected with `linux` in `engine/patches/series`. |
 | `scripts/linux` | Build, package, install, engine publish and fetch, smoke gate, CI checks, the polkit policy and the Arch `PKGBUILD`. |
-| `.github/workflow-templates/linux.yml` | The Linux workflow ([linux-ci.md](linux-ci.md)). |
+| `.github/workflow-templates/linux.yml` | The Linux workflow template ([linux-ci.md](linux-ci.md)). |
 
 ### Data folders of the GPUI app
 
@@ -73,6 +72,11 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   - Counts: `linux_webui_imports`, `linux_webui_import_failures`.
 
 ## Architecture
+
+The current GPUI app loads inside Chromium. The sections below record how the previous WebUI worked,
+including the privileged `window.__yukonHost` bridge. The shell served from `chrome://yukon/` and its
+`apps/desktop` sources were removed after `da91d83d26` (#5416). References to a React Native Mac host
+describe the same period. For new interfaces, use GPUI and the current engine bridge.
 
 ### The shell and its bridge
 
@@ -175,7 +179,7 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   swatches, preview and colour pad) is drawn by the shell (`shims/shaders.tsx`, `shims/web/gl/themeSwatch.ts`): the
   same 17 Oklab samples and start and end points as `ArcGradientLayer`, the third colour's overlay, the hue pad, and
   `GrainLayer`'s four tiles from the same generator.
-- **Onboarding meadow.** `Meadow` (the intro's scene) runs yukon.invalid's own meadow (`apps/site/src/scripts/meadow`,
+- **Onboarding meadow.** `Meadow` (the intro's scene) used the site's meadow (`apps/site/src/scripts/meadow`,
   the source the Mac's `ios/Meadow/index.html` is built from) straight in the shell, since the shell CSP allows no
   frames (`shims/web/gl/meadow.ts`, imported as `@yukon-site/meadow/*` and compiled by `vite.config.ts` without the
   site's Astro tsconfig). It loads as its own chunk when the intro mounts, shows the Mac's dawn poster for the window's
@@ -573,10 +577,12 @@ fake device, "Yukon Test Sink", and records routes without sending anything anyw
 
 ## Building on Linux
 
-x64 Linux engine builds and development run in **`msi`'s WSL 2 Ubuntu**. For ARM64 Linux builds use
-`AC_TARGET_CPU=arm64`. To use a prebuilt engine on an aarch64 machine, run
-`packages/yukoncore/scripts/fetch-engine.sh --arch linux-arm64`. The package and release commands
-default to x64, so pass `--cpu arm64` explicitly. See [Linux CI](linux-ci.md) for the release gates.
+Build on a Linux host with `AC_TARGET_CPU=x64` or `AC_TARGET_CPU=arm64`. The package and release
+commands default to x64, so pass `--cpu arm64` explicitly for ARM64. A fetch with
+`packages/yukoncore/scripts/fetch-engine.sh --arch linux-arm64` requires a matching published artifact.
+
+Check the Helium tags against `engine/patches/build/helium-pins.ini` before running the example below.
+Its clone commands record the tags used during the port. Use the tags for your checkout.
 
 Use a dedicated build root, apart from any Mac Chromium tree. `01-sync.sh` is for a fresh tree and refuses to run
 when an output directory exists; after that, builds are incremental.
@@ -634,8 +640,9 @@ python3 engine/patches/series.py files --platform linux
 
 ## Installing on Linux
 
-Every release with Linux on it, nightlies included, has these assets for x86-64 on its GitHub release page, each with
-a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
+Build the [local package](#packaging-and-installing) first. The following examples use the x86-64
+filenames from the packaging tests. Substitute your own artifact path and version. For a build with a
+separate checksum, `sha256sum -c <asset>.sha256` checks the file.
 
 - **Debian 13, Ubuntu 24.04 and later: the `.deb`.**
 
@@ -647,9 +654,16 @@ a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
   `chrome-sandbox` setuid root, installs the AppArmor profile Chromium's sandbox needs on Ubuntu, and registers Yukon
   as an `x-www-browser` alternative. A newer `.deb` installs over an older one, and a nightly's version
   (`0.2.47~nightly.3`) sorts before its stable, so `apt install` of the stable upgrades it. `sudo apt remove yukon`
-  removes it and `sudo apt purge yukon` leaves nothing behind outside your home folder, where your profile
-  (`~/.config/yukon`) and the `yukon` command, if you turned it on (`~/.local/share/yukon`), stay.
-- **Fedora, RHEL-family and openSUSE: Yukon's rpm repository.** Add the repository and install from it, so dnf or
+  removes it. `sudo apt purge yukon` leaves user data intact. See [GPUI data folders](#data-folders-of-the-gpui-app)
+  for the current profile and earlier WebUI files.
+- **Fedora, RHEL-family and openSUSE.** The RPM package includes repository definitions. Test installation
+  only in the isolated, signed repository fixture described under [packaging](#packaging-and-installing).
+  The fork has no public repository or signing key to import.
+
+  <details>
+  <summary>Inherited RPM test sequence for a private fixture</summary>
+
+  The following commands require the test server's private DNS and certificate authority. In that fixture, dnf or
   zypper checks the package's signature and the repository's. On Fedora 41 and later (dnf5), then on the RHEL 9 family
   (dnf4, with `dnf-plugins-core`), then on openSUSE:
 
@@ -690,6 +704,9 @@ a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
   dialog then points to the release page instead of dnf or zypper. `sudo dnf remove yukon`
   or `sudo zypper remove yukon` leaves nothing behind outside your home folder but an imported key, which stays in
   rpm's keyring, and a repository file you edited, which rpm keeps as `yukon.repo.rpmsave`.
+
+  </details>
+
 - **Immutable distributions and any distribution with Flatpak: the `.flatpak`.**
 
   ```bash
@@ -699,12 +716,21 @@ a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
 
   It is `dev.yukon.Yukon` on Flathub's `org.freedesktop.Platform` runtime and Chromium base app, which flatpak
   fetches from Flathub on the first install. Chromium's sandbox runs through zypak, so it needs neither user
-  namespaces nor a setuid helper. Your profile lives in `~/.var/app/dev.yukon.Yukon`. Updates are the same command
-  with the new release's `.flatpak`; Yukon says when one is out. Yukon isn't on Flathub yet: the submission is ready
-  ([flathub.md](flathub.md)), and once it is live, `flatpak install flathub dev.yukon.Yukon` installs it and `flatpak update`
-  keeps it current. `flatpak uninstall --delete-data dev.yukon.Yukon` removes it and its data. What works differently
+  namespaces nor a setuid helper. Your profile lives in `~/.var/app/dev.yukon.Yukon`. Install a new local bundle
+  with the same command. [Flathub submission](flathub.md) describes a possible distribution channel.
+  `flatpak uninstall --delete-data dev.yukon.Yukon` removes the app and its data. What works differently
   in the sandbox is under Packaging and installing › Flatpak.
-- **Arch Linux (x86_64)**. The stable and nightly repositories both provide `yukon-bin`. An existing
+- **Arch Linux (x86_64)**. A local `yukon-bin` source package needs a PKGBUILD pointing at a matching
+  tarball with a verified SHA-256 digest. The fork has no stable or nightly pacman server.
+
+  <details>
+  <summary>Historical pacman repository test sequence</summary>
+
+  These commands and the fingerprint below record an earlier deployment. The host is a placeholder.
+  Never enroll the historical key on your system or treat it as a Yukon trust anchor. Only reproduce
+  repository enrollment in a disposable test environment with an independently verified fixture key.
+
+  The original stable and nightly repositories both provided `yukon-bin`. An existing
   installation from a release's PKGBUILD upgrades in place. Choose one repository. Nightly also receives
   newer stable builds. Pacman uses this choice independently of the browser's update setting.
 
@@ -747,8 +773,9 @@ a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
   To leave the repository, remove its section, then remove the key with
   `sudo pacman-key --delete A7B4D2851BB44561DD10C03B484742F0A39B0332` if no other channel uses it.
 
-  To install a specific release manually, download its Arch source package. The PKGBUILD pins the tarball's
-  SHA-256 digest.
+  </details>
+
+  To test a local source package, unpack it and inspect the PKGBUILD before installing.
 
   ```bash
   tar xf yukon-bin-<version>.src.tar.gz
@@ -777,11 +804,8 @@ a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
   to remove it delete `<prefix>/lib/yukon`, `<prefix>/bin/yukon`, the desktop entry, the icon,
   `/usr/share/polkit-1/actions/dev.yukon.linux.policy` and, on Ubuntu, `/etc/apparmor.d/yukon`.
 
-The `.deb`, a tarball installed with `install.sh` and the AppImage update themselves from each release's signed
-self-update manifest (`lib/yukon/yukon-update`, under Packaging and installing). `yukon-bin` updates through pacman after
-repository enrollment or by building the next Arch source package, the `.rpm` through dnf or zypper from Yukon's repository (`dnf upgrade`,
-`zypper update`) and the Flatpak by installing the new `.flatpak`: Yukon tells you about a new release and leaves
-installing it to you.
+For a local development installation, rebuild and replace the package yourself. The
+[updater notes](#updates-and-kill-switches) describe the behavior with a configured, signed feed.
 
 ## Packaging and installing
 
@@ -826,9 +850,9 @@ python3 scripts/linux/package.py \
 - **AppImage.** AppImage's static type 2 runtime and `mksquashfs` (zstd) from a toolset pinned by SHA-256, cached in
   `~/.cache/yukon-appimage`. It carries no setuid helper and needs user namespaces. Where they're restricted
   (Ubuntu 24.04 and later) it refuses to start. Its `share/polkit-1/actions/dev.yukon.linux.policy` contains only
-  the reauthentication action. The AppImage never installs it. On polkit 126 or later an administrator can
-  [install it under `/etc`](../../apps/docs/docs/linux.mdx#use-polkit-for-appimage-password-prompts) when
-  the login-password fallback is unavailable.
+  the reauthentication action. The AppImage never installs it. If the login-password fallback is unavailable,
+  [check the registered action](../../apps/docs/docs/linux.mdx#check-password-prompts). On polkit 126 or later
+  an administrator can install the policy under `/etc`.
 
 That makes a dev package. A release adds `--version <version>` and `--cli <yukon-cli-<version>-linux-x64.tar.gz>`, the
 pinned `linux-x64-standalone` command renamed for this version (`scripts/release/official-plugins.py linux-cli <version>
@@ -866,8 +890,8 @@ command ([linux-ci.md](linux-ci.md) › Linux releases).
     (`scripts/linux/update-verify.sh` builds it for `x86_64-unknown-linux-musl` or `aarch64-unknown-linux-musl`; a package without it reports
     `unsupported noVerifier` and never updates itself), and `lib/yukon/linux-update.pem` (0644), the Ed25519 public
     key the manifests are signed for;
-  - `lib/yukon/cli/` (with `--cli`): `yukon-cli-install.sh` (`apps/cli/install.sh`, the pinned installer from
-    SomeMedic/Yukon-plugins; `scripts/release/official-plugins.py check` holds it to the pin, mode 0755),
+  - `lib/yukon/cli/` (with `--cli`): `yukon-cli-install.sh` (`apps/cli/install.sh`, the pinned installer that
+    `scripts/release/official-plugins.py check` validates, mode 0755),
     `yukon-cli-<version>-linux-x64.tar.gz` and `yukon-cli.sha256` (the digest is its first token), the `yukon`
     command's installer, tarball and pinned digest. When the CLI is turned on, the browser installs from these files
     with `yukon-cli-install.sh --version <VERSION> --sha256 <digest>` and `YUKON_CLI_URL=file://…`;
@@ -981,11 +1005,11 @@ command ([linux-ci.md](linux-ci.md) › Linux releases).
     (`scripts/linux/rpm/yukon-zypper.repo`), both `%config(noreplace)`, subscribe the system to
     `https://yukon.invalid/rpm/stable/` with `gpgcheck` and `repo_gpgcheck` on and `gpgkey=https://yukon.invalid/rpm/yukon.asc`.
     Two files because dnf5's `config-manager addrepo` refuses zypper's `autorefresh`, and zypper refreshes a
-    repository on its own only with it; the dnf one adds `skip_if_unavailable=1`, so yukon.invalid being down never fails a
+    repository on its own only with it; the dnf one adds `skip_if_unavailable=1`, so an unavailable repository never fails a
     system update. The package co-owns `/etc/yum.repos.d`, `/etc/zypp` and `/etc/zypp/repos.d`, so removing it from a
     Fedora system leaves no `/etc/zypp`. The key is fetched over HTTPS, not a `file://` path in the package, so the
     file served at `https://yukon.invalid/rpm/yukon.repo` is the packaged one byte for byte (an install over a repository
-    added by hand writes no `.rpmnew`), and the key can change with a release. The site serves both files and the key
+    added by hand writes no `.rpmnew`), and the key can change with a release. The site template serves both files and the key
     from `apps/site/public/rpm`, which `test_linux_distro_packages.py` keeps identical to `scripts/linux/rpm`.
 
   **Signing and the repository.** The `.rpm` `release.sh` builds is unsigned. `scripts/linux/rpm/sign-release.sh --dir
@@ -1239,7 +1263,7 @@ caller: sync keys, sealing and opening files and passwords, and the recovery phr
   the checkout that the GN arg `yukon_core_rs_checkout` names. Without that arg they aren't defined. The first build
   of the targets took 1,083 steps and 57 s on a warm 16-core Boat VM.
 
-  `AC_REPO` must be the absolute path of an Yukon checkout on the builder at the commit being built. On the Boat
+  `AC_REPO` must be the absolute path of a Yukon checkout on the builder at the commit being built. On the Boat
   builder that's `/home/user/yukon`.
 
   ```bash
@@ -1265,6 +1289,9 @@ caller: sync keys, sealing and opening files and passwords, and the recovery phr
   - The tests read fixtures from a checkout, so editing a fixture never moves the engine key.
 
 ### Updates and kill switches
+
+These are release and test contracts. This fork has no hosted feed. For local tests, use an isolated
+profile and the test feed described below. Keep signature verification enabled.
 
 - **GPUI app (#7143, #4078).** The GPUI app's updater (`crates/yukon-app/src/updater/mod.rs`) runs on Linux through the shared
   desktop shell (`updater/desktop/mod.rs`, backed by `linux_update_kind.rs` and `linux_updates.rs`) in place of Sparkle, shared with Windows.
@@ -1321,9 +1348,9 @@ caller: sync keys, sealing and opening files and passwords, and the recovery phr
     - The [Nix flake](../../nix/README.md#updates-and-checks) packages Stable by default and Nightly through
       `#nightly`. The alert names the output for the offered version. The helper reports
       `managed` for `kind` and refuses installation. Update the flake input and rebuild once the pin advances.
-    - Arch opens the [pacman guide](https://yukon.invalid/docs/linux#arch-linux). Both repository and manual
-      `yukon-bin` installs have the same marker, so the guide covers setup, system updates and manual builds.
-      On aarch64 the alert points straight to manual builds because the repositories serve only x86_64.
+    - The Arch updater expects a pacman guide. Both repository and manual `yukon-bin` installs have
+      the same marker. On aarch64 the alert points straight to manual builds. See the
+      [local installation notes](#installing-on-linux) for the fork.
     - `.rpm`: for a stable release, `sudo dnf upgrade yukon` when `/etc/yum.repos.d/yukon.repo` has the repository
       enabled and `sudo zypper update yukon` when `/etc/zypp/repos.d/yukon.repo` does (the `.rpm` installs both; enabled
       means an `[yukon]` section whose `enabled` isn't `0`, `false`, `no` or `off`), each named only for its own file and only where that command is installed (`/usr/bin/dnf`, `/usr/bin/zypper`);
@@ -1871,15 +1898,15 @@ longer reached from the GPUI app.
     (`ac_linux_app_host.cc`) answers `g_yukon_linux_tab_shown` from what it last showed (`ShownByHost`), departs a
     tab it hides or replaces once its page is hidden (`DepartWhenLinuxPageHidden`), and returns it when shown
     again. Closing or detaching a window never departs. With no in-window player in the GPUI app, the video opens in
-    Chromium's real, Dia-styled PiP window.
-- **Automatic PiP plays inside the window.** When a playing tab goes to the background (a tab switch, Ctrl+T, a new
+    Chromium's separate PiP window with Yukon's overlay controls.
+- **Automatic PiP in the historical WebUI.** When a playing tab goes to the background (a tab switch, Ctrl+T, a new
   tab), its video keeps playing in a floating player drawn inside Yukon's window, over the content card. It never
   maps a toplevel: a Wayland compositor focuses every new toplevel and gives clients no portable way to refuse, so
   Chromium's inactive PiP window used to take the keyboard from the new tab's field. X11 plays it the same way.
   - Engine (`ac_linux_pip_player.{h,cc}`, hooks in `chromium-linux-pip-in-window.patch`): every video PiP window on
     Linux is a `Player`, the controller's `VideoOverlayWindow`. Each session start decides where it plays: in the
-    window when the request is automatic (the auto-PiP hook records the intent), otherwise in Chromium's real,
-    Dia-styled window (a page's own PiP button, Yukon's PiP command, site controls). The video is a `PlayerView`
+    window when the request is automatic (the auto-PiP hook records the intent), otherwise in Chromium's separate
+    PiP window (a page's own PiP button, Yukon's PiP command, site controls). The video is a `PlayerView`
     (`LAYER_SURFACE`, 6 pt corners) above the page views and below the shell; it takes no input, and the host keeps
     its rectangle out of the shell's page pass-through.
   - An automatic request with nowhere to play (the window hidden or minimized, its shell not attached, a site set to
@@ -1891,12 +1918,12 @@ longer reached from the GPUI app.
     so on Wayland it takes focus as any new window does there. Not yet run against a real Meet call.
   - A PiP that opens reports `fullScreenSpaces: false` and `leftTab` (its tab wasn't shown), so the shared
     `pip_shown` count, which needs `fullScreenSpaces`, now counts Linux too, with `left_tab`.
-  - Shell (`InWindowPlayer.tsx`, `pipPlayer.ts`, `pipGeometry.ts`): Dia's PiP controls and timings (the hover scrim,
+  - Shell (`InWindowPlayer.tsx`, `pipPlayer.ts`, `pipGeometry.ts`): the WebUI's PiP controls (the hover scrim,
     back to tab, close, play/pause, ±10 s, the progress bar), plus a pop-out button. A click that travels under
     3 px on the video's left or right side skips back or ahead 10 s through the same `seekBy` command, as on the Mac;
     the play button's column (40 px either side of the centre) does nothing, and each click of a double click skips
     again (`usage_counts.pip_click_skips_back` and `pip_click_skips_ahead`). Drags move it inside the
-    content card, a fling throws it to a corner with Dia's spring, the edges resize it at the video's aspect, and
+    content card, a fling snaps it to a corner with a spring animation, the edges resize it at the video's aspect, and
     its corner, offset and width are remembered in `pip-player.json`. Its messages carry the player's generation, so
     a late reply can't move or close a newer player.
   - Layering, bottom to top: the page, the player's video, the base shell UI clipped around the player, then the
@@ -1941,7 +1968,7 @@ longer reached from the GPUI app.
   them as before (`hostCast.ts`). Neither has run against a real capture on Linux yet.
 - **Casting.** Chromium's media router finds Cast devices over mDNS (DIAL discovery is off in Helium). Its device
   picker is Yukon's own, as on the Mac: `ac_linux_cast.cc` fills `chromium-cast-dialog-hook.patch`'s two hooks, so a
-  cast request from a tab an Yukon window holds (Cast in the menu, a page's `PresentationRequest.start()`, a video's
+  cast request from a tab a Yukon window holds (Cast in the menu, a page's `PresentationRequest.start()`, a video's
   remote playback) keeps Chromium's `MediaRouterUI` and its fullscreen blocker and sends `media.castDialog` (id, open,
   header, sinks with their state, modes and route, `tabId`) to the window holding the tab. The host serves the six
   calls: `media.showCastDialog {tabId}`, `media.startCasting {id, sink, mode}`, `media.stopCasting {id, route}`,
@@ -2154,8 +2181,7 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
   Extensions menu button on hover (`sidebar/empty_field.rs`). With it in the toolbar, the New Tab toolbar shows both
   at its trailing end beside the pinned extensions (`content/toolbar/new_tab.rs`): the first pinned extension keeps
   its slot, then the menu, then the other pinned ones, then Bookmarks, and in a private window the Incognito cue
-  keeps `FIELD_MIN_WIDTH` before toolbar plugins or a pending update take room. The Mac keeps Dia's rule and shows
-  neither.
+  keeps `FIELD_MIN_WIDTH` before toolbar plugins or a pending update take room. On macOS both actions are available in the menu bar.
 - **Search providers.** Chromium allows `chrome_settings_overrides` only on Windows and macOS.
   `chromium-linux-settings-overrides.patch` adds Linux, so an extension's `search_provider` reaches `search.engines`
   and can become the default, as on macOS. The key's `homepage` and `startup_pages` stay off on Linux.
@@ -2679,7 +2705,7 @@ Mac leaves `source` out too when it doesn't know.
   as on the Mac.
 - **`--incognito` and `--new-window` (GPUI app).** The app library adds `--no-startup-window`, so Chromium opens no
   window of its own for either switch. At launch the app reads them from its launch arguments (`take_launch` in
-  `crates/yukon-app/src/launch_open.rs`): a cold `--incognito` launch shows only an Yukon private window
+  `crates/yukon-app/src/launch_open.rs`): a cold `--incognito` launch shows only a Yukon private window
   holding all the launch's links, which never reach a regular window or Little Yukon. The session loads, saves and syncs
   as usual, but its regular windows are held (`crates/yukon-app/src/held_windows.rs`): no native window, no page and no
   auto clean-up until something asks for a regular window. `--new-window` with links
@@ -2760,7 +2786,7 @@ prerequisite for naming the Linux executable `yukon`.
   would otherwise leave its live link older than its claim, and a launch that takes the profile lock only after the
   singleton, in the restart grace, linked `SingletonLock` before writing its claim. The holder's age is the time since
   that write (`LockFileAge`, by `CLOCK_REALTIME`; a write time in the future keeps the full wait). A settled holder
-  (an Yukon restarting, or one that lost its singleton links) gets no wait, so those paths are unchanged.
+  (a Yukon restarting, or one that lost its singleton links) gets no wait, so those paths are unchanged.
 - **The profile guard** (`GuardProfile`, advisory, in every mode). Right after the locks, `ClaimYukonEngine` reads
   `<user data dir>/SingletonLock` as Chromium's `ParseLockPath` does (`host-pid`, split at the last `-`), and when that
   names no such owner, the `yukon-profile-owner` record described below. When it names this host and a live process
@@ -2831,7 +2857,7 @@ prerequisite for naming the Linux executable `yukon`.
   grace; one that outlives it leaves the relaunch refused with `quit before it took this launch. Open Yukon again.` The
   patch never calls `Cleanup` again: upstream's `Cleanup` unlinks whatever lock and socket are at those paths, which may
   by then be another launch's.
-- **An Yukon from before both locks** (a browser from before the rename, still running as `/usr/lib/yukon/chrome
+- **A Yukon from before both locks** (a browser from before the rename, still running as `/usr/lib/yukon/chrome
   (deleted)`, say) holds neither lock, so once its `SingletonSocket` is gone nothing above stops a `--headless` or
   `--yukon-shell=webui` launch, or one with another `--data-dir`, from taking the free locks and the stolen singleton
   and opening the profile beside it. So after the singleton, in every mode, a launch whose guard saw an owner checks
@@ -2842,7 +2868,7 @@ prerequisite for naming the Linux executable `yukon`.
   line above, naming that pid. Once the locks are settled and this launch holds them, it drops an owner it saw before
   the singleton that has gone since (one that exited during the grace no longer refuses any launch mode), and it also
   reads the owner again (`OwnerCheck::current`: `SingletonLock`, then the record below), so a launch that saw no owner
-  before the singleton, or one that has gone, still finds an Yukon recorded meanwhile. Every release of a singleton
+  before the singleton, or one that has gone, still finds a Yukon recorded meanwhile. Every release of a singleton
   taken from such an owner while this launch holds the profile lock (so the owner holds no lock and is that Yukon from
   before the locks, never a newer launch passing through), or has none because the file system has no `flock` (where the
   record is all that protects the profile; such a launch only gets here when the guard's connection was answered and the
@@ -3055,7 +3081,7 @@ Both are ports of the Mac's native code (`YukonWebView+Peek.mm`, `YukonWebView+T
   (`ac_desktop_page_keys.h`), which closes Peek and a Little Yukon window while the page has focus. Chromium still
   gets the key afterwards (it stops a loading page). An Escape that leaves full screen or a page that handles Escape
   never gets here. Advertised as `tab.unhandledEscape`.
-- **App activation.** When an Yukon window loses activation and no other Yukon window (a Settings or Import window
+- **App activation.** When a Yukon window loses activation and no other Yukon window (a Settings or Import window
   included) has it 150 ms later, every window's shell gets `YukonShell` `onAppEvent` `{type: "resignActive"}`, as
   the Mac sends from `didResignActive` (`AppActivation`, `ac_linux_app_activation.h`). A switch between Yukon
   windows sends nothing, and neither does a window closing while another takes over. While a native dialog of
@@ -3308,7 +3334,7 @@ These were open at the time of the PR.
   from an empty desktop drop.
 - **Wayland focus.** A keyboard switch right after a window maps can be undone. A quit within about 200 ms of moving
   a fullscreen window to another output can save the old output.
-- **Closing the last window during a download** shows Chromium's own download dialog, not an Yukon dialog.
+- **Closing the last window during a download** shows Chromium's own download dialog, not a Yukon dialog.
 - **Window menu.** It has no Arrange in Front, Keep on Top or Profiles submenu.
 - **GPUI app on Linux.** The sidebar is opaque and lacks compositor blur. The About item and a full
   app menu are missing, the portal's accent color isn't followed, and Alt+1 to 9 switch profiles where Chrome
@@ -3343,7 +3369,7 @@ These were open at the time of the PR.
   session without the stamp counts as version 9, the last one Linux's own shape checks cover. A migration that changes
   something is saved at launch against what was on disk. A session from a newer build is left as it is, and its stamp
   is written down to this build's on the next save; as on the Mac, downgrades aren't supported.
-- **Default browser.** An Yukon that isn't installed where the desktop looks (an extracted folder, a prefix outside
+- **Default browser.** A Yukon that isn't installed where the desktop looks (an extracted folder, a prefix outside
   `XDG_DATA_DIRS`) still shows the default browser controls, and they answer false; the reason is only in the log.
   `xdg-settings` is the only backend: a desktop without it can't be asked or set. On a desktop it has no backend for,
   `BROWSER` is left out of the call, so apps that read `BROWSER` themselves (Python's `webbrowser`, `gh`, git) keep

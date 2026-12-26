@@ -1,4 +1,4 @@
 [
-  { "title": "yukon.invalid", "url": "https://yukon.invalid", "icon": "arrow-left" },
-  { "title": "GitHub", "url": "https://github.com/SomeMedic/Yukon", "icon": "git-branch" }
+  { "title": "Yukon source", "url": "https://github.com/SomeMedic/Yukon", "icon": "git-branch" },
+  { "title": "Design guide", "url": "https://github.com/SomeMedic/Yukon/blob/main/spec/design-system/README.md", "icon": "palette" }
 ]

@@ -1,6 +1,7 @@
-# Speed ideas not taken (yet)
+# Deferred performance experiments
 
-Each one says what it would gain, why it isn't in, and what has to happen first.
+These ideas came from the [upstream speed sprint](sprint.md). Each entry describes the expected
+benefit and what blocked the experiment at the time. Yukon has no schedule for these proposals.
 
 ## Command bar preconnect and prerender (J4, a page typed often)
 

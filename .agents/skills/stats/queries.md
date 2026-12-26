@@ -1,5 +1,7 @@
 # Stats queries (ClickHouse)
 
+These example queries use the inherited schema. Yukon has no configured public analytics service. Table and hostname examples describe the old environment.
+
 Run with `node scripts/telemetry-sql.mjs "<query>; <query>; …"` (read-only user from `~/.config/yukon/telemetry.env`).
 Put every query you need in one call, separated by `;` (or pipe them on stdin): they run 4 at a time and print
 in order under `== n` headers. Each request costs about 0.35 s of network on top of the query, so one call with

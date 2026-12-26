@@ -1,5 +1,7 @@
 # Yukon design system migration playbook
 
+Use the [Yukon migration sequence](../../../../spec/design-system/README.md) for new layouts. The examples below cover existing controls. Recheck their geometry, input and focus in all six variants of the affected scene.
+
 Prioritize visible flows by frequency and shared implementation. Treat the examples below as inspection points. Check the current call sites before changing a component.
 
 ## Site Controls and Downloads

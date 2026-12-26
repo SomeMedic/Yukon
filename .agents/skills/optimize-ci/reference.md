@@ -1,5 +1,7 @@
 # CI Optimization Reference
 
+The following runner names, costs and measurements refer to the source project. The [Yukon workflow templates](../../../.github/workflow-templates/) are currently inactive.
+
 ## Runner pricing & specs
 
 Blacksmith bills per started minute (`ceil(seconds / 60)`), with a 3,000 base-unit/month free tier (`$12/mo`; 1 base unit = 2-vCPU Linux x64 = `$0.004/min`).

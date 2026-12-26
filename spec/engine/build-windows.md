@@ -1,11 +1,14 @@
 # Building the engine for Windows
 
-The Windows engine is the same tree as the Mac's (`spec/engine/build.md`): **Chromium 159.0.8154.112**, **Helium**
-0.23.4 (helium-chromium) with **helium-windows** 0.23.4.1 in place of helium-macos, then our patch series. Both CPUs
-build, seed and publish on Blacksmith Engine CI ([engine-ci.md](ci.md)): **x64** is cross-built on the Linux runner
-([On a Linux host](#on-a-linux-host)), Chromium's supported host for Windows cross builds (`docs/win_cross.md` in the
-tree), and **ARM64** on the arm64 macOS runner, because x86_64 hosts build V8's `mksnapshot` under the arm64 simulator
-and its snapshots crash. No build machine of our own holds a Windows tree.
+Build the Windows YukonCore engine from the [shared Chromium tree](build.md) with the Windows patch series.
+The documented pins are **Chromium 159.0.8154.112**, **Helium** 0.23.4 (helium-chromium) and **helium-windows**
+0.23.4.1. Check the pins in your checkout before preparing the tree.
+
+The [Engine CI templates](ci.md) describe an **x64** cross-build [on Linux](#on-a-linux-host)
+(`docs/win_cross.md` in Chromium) and an **ARM64** build on an arm64 Mac. The latter avoids the snapshot
+crash observed when x86_64 hosts ran V8's `mksnapshot` under the arm64 simulator. Hosted builds and engine
+publication are inactive in this fork. References to runner state, released engines and measurements below
+record the inherited setup.
 
 The scripts are in `scripts/windows/engine/`, not next to the Mac ones: nothing for Windows may live under `engine/`,
 because `engine/engine-key.sh` hashes what is under `engine/` into the keys the Mac and Linux prebuilt engines are
@@ -215,7 +218,7 @@ must not be published, and the repo is public.
 ## Helium for Windows
 
 helium-windows 0.23.4.1 (`a2c0cdd`) is Helium's Windows packaging for 0.23.4; its `helium-chromium` submodule is exactly
-the 0.23.4 tag we pin (`e90dedf`). No Windows engine has been built from it yet: the prebuilt in `prebuilt.json` is still Chromium 159.0.8154.107 (its `source` pins Helium 0.23.3, and the release source archive follows it). `prebuilt.json`'s `chromium` may lag the pins like this, never lead them (`upstream-pins.mjs --check`). The weekly Upstream pins workflow reports that lag as the Windows published engine behind ([engine-build.md](build.md#tracking-upstream)). Under 0.21.1.1 (`d6806de`) the submodule sat one commit past the tag (`42da6c5`, only `devutils/set_quilt_vars`), so
+the 0.23.4 tag we pin (`e90dedf`). At the time of that pin update, the inherited `prebuilt.json` recorded Chromium 159.0.8154.107 (its `source` pins Helium 0.23.3, and the release source archive follows it). `prebuilt.json`'s `chromium` may lag the pins like this, never lead them (`upstream-pins.mjs --check`). The weekly Upstream pins template reports that lag as the Windows published engine behind ([engine-build.md](build.md#tracking-upstream)). Under 0.21.1.1 (`d6806de`) the submodule sat one commit past the tag (`42da6c5`, only `devutils/set_quilt_vars`), so
 the patches are the same. `helium-pins.ini` pins both. Since 0.23 the Windows patches are in helium-chromium's own
 series, which every platform applies whole (as Helium does), and helium-windows' series keeps only four WinSparkle
 patches and a clang backport. The Windows patches are:

@@ -1,6 +1,9 @@
 # Dashboard: Settings
 
-`/settings` in the dashboard (`apps/dashboard`) shows which settings opted-in users change, from the app's `settings_snapshot` event. The app sends it from 0.2.43-nightly.8, only with "Share anonymous crash reports and usage stats" on, at most once per UTC day per install.
+On a configured dashboard, `/settings` aggregates the app's `settings_snapshot` events. Yukon provides no
+hosted dashboard. For local testing, use the sample data procedure below.
+
+The event was introduced upstream in 0.2.43-nightly.8. The app sends it only with "Share anonymous crash reports and usage stats" on, at most once per UTC day per install.
 
 ## The event
 
@@ -21,7 +24,7 @@ Server code: `apps/dashboard/src/server/sections/settings.ts` (`settingsSql` bui
 
 ## Checking the SQL locally
 
-Nothing reads production for this. Run a throwaway `clickhouse server` with a `telemetry.events` MergeTree table that has the view's columns (`event`, `distinct_id`, `timestamp`, `properties`, `source`, `lib`, `app_version`, …), insert a few fake installs, then start the dashboard against it:
+Run a throwaway `clickhouse server` with a `telemetry.events` MergeTree table that has the view's columns (`event`, `distinct_id`, `timestamp`, `properties`, `source`, `lib`, `app_version`, …), insert a few fake installs, then start the dashboard against it:
 
 ```
 PORT=4417 DASHBOARD_DEV_BYPASS_AUTH=1 CLICKHOUSE_URL=http://127.0.0.1:18123/ CLICKHOUSE_USER=reader CLICKHOUSE_PASSWORD=<fixture> pnpm -C apps/dashboard dev

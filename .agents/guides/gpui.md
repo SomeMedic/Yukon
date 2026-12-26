@@ -1,5 +1,7 @@
 # GPUI Engineering Guide
 
+The [automation templates](../../.github/workflow-templates/) are inactive. Commands that offload work need a configured runner. Record which platform checks actually ran.
+
 Hard-won rules and pitfalls for the Rust/GPUI desktop app in `crates/` and `third_party/gpui`.
 
 ## Fast Checks and Push Requirements
@@ -14,10 +16,10 @@ Hard-won rules and pitfalls for the Rust/GPUI desktop app in `crates/` and `thir
 - **Design-system ratchet**: `node scripts/gpui-invariants.test.mjs` counts, per file in `crates/yukon-ui/src` outside `primitives/` and tests, raw `.rounded(px(<number>))` radii, `radius::badge()` on a clickable chain, hand-written `.hover`/`.active`/`.group_hover` fills with `.bg(...)`, and raw `px(<number>)` padding, margin and gap. `scripts/gpui-design-baseline.json` holds the allowed counts: a count above it fails and names the primitive or token to use, and a count below it fails until the baseline is lowered. After removing hand-built styling (or merging branches that did), run `node scripts/gpui-invariants.test.mjs --update-design-baseline` and commit the JSON; never raise a count to land new hand-built styling, move the look into a primitive instead. The ast-grep side (`scripts/lint-patterns.sh`) fails new raw colours (`no-raw-color-literal`, and `no-raw-color-const` for a `u32` hex colour const), inline `BoxShadow` (`no-raw-box-shadow`), numeric radii in `.rounded*` or `Corners::all` (`no-raw-rounded-literal`, including a literal of 4 or more inside the radius arithmetic), any number inside `text_size(px(..))` (`no-raw-text-size`), and a styled clickable `div()` (`no-local-control`); existing hits sit in `tools/lint-rules/allow.txt` or `pending.txt`, and both lists only shrink.
 - **Two apps on one profile**: running legacy React Native Yukon and GPUI Yukon simultaneously on the same profile is unsupported; keep ownership-first boot and bounded drain/`_exit`.
 
-## Parity Rule
+## Yukon visual and interaction checks
 
-- Match Dia and the legacy app (`git show mac-rn-final:<path>` for legacy reference) in look, copy, controls, native AppKit behavior (real `NSMenu` pop-ups, positions, animations), and edge cases.
-- Judge parity from **code as well as captures**: read the reference implementation down to the bottom, cover every setting branch, and cite old and new `file:line`.
+- Match the corresponding [Yukon reference](../../spec/design-system/README.md) for layout, type, materials and state. Verify Lagoon, Carbon and Canoe in both appearances. Preserve native AppKit behavior, including real `NSMenu` pop-ups, positioning, animations and edge cases.
+- Judge behavior from **code as well as captures**. Read the current implementation end to end, cover every setting branch, and cite old and new `file:line`.
 - "Matches the old app" is never a reason to keep a visible bug: fix real bugs minimally and list deliberate differences.
 - Check every layout and mode (vertical/horizontal tabs, docked/floating sidebar, minimalism on/off, light/dark, nested groups) — default-only is never a pass.
 

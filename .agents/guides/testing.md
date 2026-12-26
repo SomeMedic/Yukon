@@ -1,5 +1,7 @@
 # Testing
 
+Use the commands that match your local checkout and available toolchains. Runner, deployment and nightly examples below refer to the [CI templates](../../.github/workflow-templates/). Record the commit and engine type with the results.
+
 `pnpm test` at the root runs every workspace package's tests through Turbo, then the root's own `node --test` (`test:root`
 in `package.json`) over `extras/raycast-yukon/src/scripts.test.ts`, `scripts/**/*.test.mjs`, `engine/*.test.mjs`,
 `packages/yukoncore/tests/*.test.mjs`, `apps/site/src/**/*.test.ts`, `apps/docs/scripts/*.test.mjs` and

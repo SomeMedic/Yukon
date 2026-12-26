@@ -13,8 +13,8 @@ mismatched engine.
 - No `respondsToSelector` guards for YukonCore's API, no optional `?.()` native calls, no always-true `isAvailable`
   checks, no metadata probes, no aliases for old names, no duplicate overloads. Keep `respondsToSelector` only for
   private AppKit or Chromium classes looked up at runtime.
-- What stays: versioned on-disk data migrations (Netnyahoo → Yukon included), the versioned sync payload (a nightly Mac
-  syncs with a stable Mac a version behind). The Mac app and its engine bridge build together (`crates/yukon-engine`), so
+- What stays: versioned on-disk data migrations (Netnyahoo → Yukon included), the versioned sync payload (a newer Mac build
+  syncs with an older build a version behind). The Mac app and its engine bridge build together (`crates/yukon-engine`), so
   there is no app/engine version skew to guard; the desktop hosts check theirs through `NATIVE_API_VERSION`.
 
 ## Folders and import direction
@@ -188,7 +188,7 @@ any other read in those files still counts:
 | `YUKON_CORE_DUMPS` | `full` | Linux only: page, GPU and helper processes keep their memory in the system's core dumps ([linux-port.md](../../scripts/linux/linux-port.md#telemetry), Core dumps) |
 | `YUKON_TRACE` | `pip,visibility,…` | Trace logging per area |
 | `YUKON_TEST` | `keychain=file,reauth=granted,…` | All test fakes and fixtures |
-| `YUKON_FEEDBACK_URL` | URL | Where Report a Problem sends (`https://yukon.invalid/api/feedback` otherwise); the `yukon` CLI reads the same variable (`spec/feedback.md`) |
+| `YUKON_FEEDBACK_URL` | URL | Override for Report a Problem and the `yukon` CLI. The default `.invalid` address is a placeholder. See [feedback](../../spec/feedback.md). |
 
 - `YUKON_TEST` and `YUKON_TRACE` work only in a test instance (not signed for distribution, a scratch data dir, the
   mock keychain); a release build ignores them and logs that once. CDP, argv and extra switches reach Chrome only with
@@ -202,9 +202,7 @@ any other read in those files still counts:
 
 ## The check
 
-`apps/browser/src/conventions.test.mjs` runs via `node apps/browser/src/conventions.test.mjs` in
-`.github/workflow-templates/conventions.yml` on every pull request and push to `main` (plain `node`, no install, no paths
-filter), alongside `scripts/gpui-invariants.test.mjs` for GPUI/Rust invariants. Every rule above `comments` covers
+Run `node apps/browser/src/conventions.test.mjs` locally alongside `node --test scripts/gpui-invariants.test.mjs` for GPUI/Rust invariants. The inherited `.github/workflow-templates/conventions.yml` defines these checks but is inactive in this fork. Every rule above `comments` covers
 `apps/browser/src`, `packages/*/{src,ios}` and `engine/{yukoncore,chromium}/src`. `comments`, `bare-sleep`, `bash-rc`,
 `exit-output`, `mkdir-lock`, `mktemp-cd` and `expiring-skip` cover every file git tracks in a language the scanners read
 (`apps/browser/scripts/conventions/scanners.mjs` and `apps/browser/scripts/conventions/houseRules.mjs`): JS/TS (and
@@ -260,7 +258,7 @@ A test that is skipped or marked `todo` whatever the machine, a quarantined case
 owner and a date, in this form:
 
 - A test's reason: `@<github login> until <YYYY-MM-DD>: <why, with the issue>`. In `node:test`, the options form
-  `test("…", { todo: "@mantrakp04 until 2027-01-31: C5 open, #3569" }, fn)` (also `skip:`, quoted or not, or a
+  `test("…", { todo: "@example until 2027-01-31: pending fixture, #123" }, fn)` (also `skip:`, quoted or not, or a
   `const` holding the string; only the options object passed straight to `test`, `it`, `describe`, `suite` or
   `context` counts); `skip()`, `todo()` and `only()` imported from `node:test`, `test.skip(`,
   `test.todo(`, `describe.skip(` and `skip: true` have no place for it and count. Python `@unittest.skip("…")`,
@@ -276,4 +274,4 @@ A missing owner or date counts against the baseline like any rule. A claimed dat
 warns, so the calendar never breaks an unrelated pull request: the check prints a `::warning` annotation for it (a
 diagnostic under `node apps/browser/src/conventions.test.mjs`) and passes. Fix the case, or move the date with the
 owner's OK. `--expired` runs only this part (`--summary <file>` appends a Markdown list), and
-`.github/workflow-templates/expiring-skips.yml` runs it every Monday and shows the lapsed dates in the run's summary.
+`.github/workflow-templates/expiring-skips.yml` describes the optional weekly report.

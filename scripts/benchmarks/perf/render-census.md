@@ -1,7 +1,8 @@
 # Render census
 
-What each journey interaction costs React and the store, per action, on 0.2.27's Release app with a bundle of the
-current tree. The idea is the claude.ai team's "React hook census" (6,900 hooks and 900 store subscriptions
+This census measured React and store work per action in the upstream 0.2.27 release with the source
+bundle at the time of the [sprint](sprint.md). Its counts describe the older React Native desktop UI.
+Yukon’s GPUI shell requires fresh measurements. The idea is the claude.ai team's "React hook census" (6,900 hooks and 900 store subscriptions
 re-rendering on every keystroke): count what runs, find what didn't have to, fix it, count again.
 
 Tool: `apps/browser/scripts/perf/census.mjs` (scenarios `cen*` in `bench-app.js`, counters in `src/state/app/perfProbe.ts`).

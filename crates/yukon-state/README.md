@@ -8,7 +8,7 @@ RUSTC_WRAPPER='' cargo kani -p yukon-state -Z stubbing --target-dir "$CARGO_TARG
 RUSTFLAGS='--edition=2024 -Copt-level=1' kani --target-dir "$CARGO_TARGET_DIR" --output-format terse crates/yukon-state/proofs/unload.rs
 ```
 
-The Cargo command runs 31 harnesses. CI runs them in two parts, `state-windows` and `state` (`scripts/ci/kani-suites.json`). Append `--harness pair_shares` to select one. Keep unwinding assertions enabled. For a failing assertion, append `-Z concrete-playback --concrete-playback print` and check the input against native Rust.
+The Cargo command runs 31 harnesses. The [suite configuration](../../scripts/ci/kani-suites.json) groups them into `state-windows` and `state`. Append `--harness pair_shares` to select one. Keep unwinding assertions enabled. For a failing assertion, append `-Z concrete-playback --concrete-playback print` and check the input against native Rust.
 
 - `cargo test -p yukon-state --lib pin_handoff` checks, for every mix of matching and foreign tokens, that a completed pin transfer clears only its own pending request, selection and bridge. It also checks all 560 interleavings of two transfers with a selection change and return, including stale selection notifications. For the greyed picture in the window without the page, it runs every six-step order of moving the page, loading, answering or losing a capture, and looking again, with a check after every step or after every second one: a picture never outlives its stay in a window, half a page never counts as the whole one, and a window without its picture has asked for it.
 - Sidebar checks vary all surviving subsets of three selected rows. Window adoption checks all three-position orders of unsuitable, fallback and matching windows.

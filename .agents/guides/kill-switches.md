@@ -1,5 +1,7 @@
 # Kill switches
 
+Addresses under `.invalid` are placeholders. Yukon has no public switch service. This document preserves the design history and local behavior of the safeguards.
+
 **Remote back-out is not currently wired in the GPUI desktop app.** The legacy React Native desktop switch registry that fetched and applied `apps/site/public/switches.json` (`https://yukon.invalid/switches.json`) was removed with that app (git history keeps it on `release/legacy-desktop`). No GPUI crate consumes `YukonShell.fetchKillSwitches` or `switches-cache.json`, and engine `SwitchOn` / `SwitchOverride` (`engine/yukoncore/src/yukon/core/ac_launch_switches.cc`, `engine/yukoncore-linux/src/yukon/core/ac_launch_switches_linux.cc`) reads only launch-time `--yukon-switches` / `YUKON_SWITCHES` overrides, never the site file. Deploying `false` to `apps/site/public/switches.json` therefore does **not** disable a switch in the current desktop app until a GPUI consumer is implemented and wired up.
 
 ## Rules

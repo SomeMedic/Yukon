@@ -1,5 +1,7 @@
 # Landing pull requests
 
+The [Land rules](../../AGENTS.md) still describe review requirements. This document explains the corresponding inactive workflow templates. A missing result is not a passing check.
+
 The Land gate decides on GitHub's servers whether a PR can go in, and the PR's agent merges it by hand once the gate
 is green. Auto-merge stays off for this repository (owner's decision, 2026-12-04, #6510). Nobody runs a merge queue on
 a Mac, keeps a hold list, or polls GitHub to see whether a PR can go in. The original design is in #5613.

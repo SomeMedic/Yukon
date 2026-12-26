@@ -1,114 +1,63 @@
 ---
-title: "Install and update"
-description: "Download Yukon for Mac, Linux or Windows, and choose how it updates."
+title: "Build and update"
+description: "Check the source, build the macOS interface, and learn when you need YukonCore for browsing."
 date: "2026-12-13"
 category: "Getting Started"
 categoryOrder: 0
 categoryIcon: "rocket"
 order: 1
 ---
-# Install and update
+# Build and update
 
-Download Yukon from [yukon.invalid](https://yukon.invalid/downloads/), install it, and choose whether you get updates from the Stable or Nightly channel.
+Yukon is in development. The [repository](https://github.com/SomeMedic/Yukon) provides source code. There is no official installer, package channel or automatic update feed.
 
-## Install Yukon
+## Choose a build
 
-<Tabs>
-  <TabContent title="macOS" icon="apple">
-    **You need:** a Mac with Apple Silicon (M1 or later) running macOS 14 Sonoma or later.
-
-    <Steps>
-      <Step title="Download">
-        Get the DMG from [yukon.invalid/downloads](https://yukon.invalid/downloads/).
-      </Step>
-      <Step title="Install">
-        Open the DMG and drag Yukon into your Applications folder.
-      </Step>
-      <Step title="Open Yukon">
-        Start Yukon from Applications. Setup walks you through your layout, look and search engine, and offers to import from your old browser.
-      </Step>
-    </Steps>
-
-    Prefer Homebrew? Run:
-
-    ```bash
-    brew install yukon-browser/tap/yukon
-    ```
-
-    For the Nightly build, use `brew install yukon-browser/tap/yukon@nightly` instead.
-
-    Yukon is signed and notarized by Apple.
-  </TabContent>
-  <TabContent title="Linux" icon="terminal">
-    Yukon runs on Wayland or X11. Check that your release has a package for your CPU.
-
-    On **[Arch Linux and Omarchy](/linux#arch-linux)** (x86-64), we recommend Yukon's signed pacman repository. Choose Stable or Nightly and get `yukon-bin` with your system updates.
-
-    For [Arch Linux ARM](/linux#manual-arch-installs), use the manual package instead.
-
-    - [Debian and Ubuntu](/linux#debian-and-ubuntu)
-    - [Fedora and openSUSE](/linux#fedora-and-opensuse)
-    - [Flatpak](/linux#flatpak)
-    - [AppImage and tarball](/linux#appimage-and-tarball)
-  </TabContent>
-  <TabContent title="Windows" icon="monitor">
-    **You need:** Windows 10 or 11, on x64 or Arm64.
-
-    <Steps>
-      <Step title="Download">
-        Get `Yukon-Setup-x64.exe` or `Yukon-Setup-arm64.exe` from [yukon.invalid/downloads](https://yukon.invalid/downloads/).
-      </Step>
-      <Step title="Run the installer">
-        The installer is per user, so it doesn't need an administrator. The installer isn't signed yet, so SmartScreen asks first: choose **More info**, then **Run anyway**. If Windows blocks it without that choice, see [Windows blocked Yukon](/windows-blocked). For error 577, install the latest version once more first; if it comes back, a policy blocked it.
-      </Step>
-    </Steps>
-
-    <Callout type="note">
-      Yukon for Windows is an early (alpha) build. Expect rough edges.
-    </Callout>
-  </TabContent>
-</Tabs>
-
-## Updates
-
-<Tabs>
-  <TabContent title="macOS" icon="apple">
-    Yukon checks for updates on its own. To check now, choose **Yukon › Check for Updates…**.
-
-    In **Settings › General › Updates** you can:
-
-    - Turn **Install updates automatically** on or off. With it on, updates install the next time Yukon restarts.
-    - See your version and check for updates.
-
-    After an update, Yukon opens the release notes in a new tab. You can find them again in **Help › Release Notes**.
-  </TabContent>
-  <TabContent title="Linux" icon="terminal">
-    - **`.deb`, tarball and AppImage:** Yukon updates itself. With **Settings › General › Updates › Download updates automatically** on, updates download in the background, and the **Update** button installs them (asking for your password on a `.deb` or tarball) and restarts Yukon.
-    - **Arch and Omarchy** get updates through [pacman](/linux#arch-linux) once you add the repository.
-    - **[RPM](/linux#fedora-and-opensuse) and [Flatpak](/linux#flatpak)** users get a notification when a new release is out. Follow the instructions for your package.
-  </TabContent>
-  <TabContent title="Windows" icon="monitor">
-    Yukon updates itself.
-  </TabContent>
-</Tabs>
-
-## Stable or Nightly
-
-Yukon has two update channels. Pick one in **Settings › General › Updates › Update channel**. On Arch and Omarchy, this setting controls notifications. Choose the [pacman repository](/linux#choose-a-channel) to change which builds you install.
-
-| Channel | What you get |
+| Goal | What you need |
 |---|---|
-| **Stable** | Fully tested releases. The right choice for most people. |
-| **Nightly** | Fixes and new features first, with less testing. Nightly users get Stable releases too. |
+| Check the desktop code | The Rust toolchain and desktop build dependencies for your platform. |
+| Try the interface on macOS | A local app bundle with the mock engine. You can inspect the controls, but websites will not load. |
+| Browse the web | A desktop build with a matching [YukonCore engine](https://github.com/SomeMedic/Yukon/tree/main/engine). |
 
-On Windows, every build is a Nightly for now.
+## Get the source
 
-<Callout type="warning">
-  To go back from Nightly to Stable, wait until Stable catches up. An older Chromium can't open profiles a newer one has used.
+Install Git, Node.js 24 and the version of Rust specified in [rust-toolchain.toml](https://github.com/SomeMedic/Yukon/blob/main/rust-toolchain.toml). Then open a terminal and run the following commands.
 
-  With pacman, replace the Nightly section with the Stable section and update your system. For self-updating installs, quit Yukon and install the latest stable release from yukon.invalid. Then set **Update channel** back to **Stable**.
-</Callout>
+```sh
+git clone https://github.com/SomeMedic/Yukon.git
+cd Yukon
+cargo check --locked -p yukon-app --features bin --bin yukon
+```
+
+The last command checks the desktop application. It does not create an installer.
+
+## Preview the interface on macOS
+
+Run this command from the repository root.
+
+```sh
+scripts/build-gpui-macos.sh --no-framework --out build
+```
+
+Open the resulting application in `build/`. The `--no-framework` flag selects the mock engine. Use this build to try the [sidebar](/sidebar-and-tabs), [command bar](/command-bar) and [appearance settings](/appearance).
+
+## Other platforms
+
+- For Linux, start with [Linux source builds](/linux).
+- For Windows, read the [Windows build notes](https://github.com/SomeMedic/Yukon/blob/main/scripts/windows/windows.md). If Windows blocks a local build, see [Windows blocked Yukon](/windows-blocked).
+- For iPhone and Android sources and pairing instructions, see [Yukon on your phone](/phone).
+
+## Update a local build
+
+Quit Yukon and back up [your profile and settings](/troubleshooting#where-yukon-keeps-your-data). In a clean checkout of `main`, run the following commands and repeat the build steps for your platform.
+
+```sh
+git pull --ff-only
+cargo check --locked -p yukon-app --features bin --bin yukon
+```
+
+If you use a full browser build, check whether the revision requires a newer YukonCore before reopening your profile. A profile written by a newer Chromium version may be incompatible with an older build.
 
 ## Make Yukon your default browser
 
-Open **Settings › General › Default browser** and choose to make Yukon your default. You can also do this during setup.
+Once you have a registered desktop build that can load websites, open **Settings › General › Default browser**. Leave your current browser as the default while testing the mock engine.

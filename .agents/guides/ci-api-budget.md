@@ -1,5 +1,7 @@
 # CI's GitHub API budget
 
+This analysis applies to the [inherited workflow templates](../../.github/workflow-templates/). The historical budgets and measurements below do not describe current Yukon usage.
+
 Every workflow here calls the API with the repo's `GITHUB_TOKEN`, an installation token of the GitHub Actions app.
 Every workflow in the repo shares its budget of 1,000 REST requests an hour, plus a separate GraphQL points budget.
 No workflow uses a GitHub App token of its own. When the budget runs out, every bot fails with

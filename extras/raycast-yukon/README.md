@@ -1,7 +1,7 @@
 # Yukon for Raycast
 
-Search your open Yukon tabs and profiles from Raycast and switch to one, and open new tabs and
-windows, like Dia's Raycast extension.
+Use Raycast to switch between Yukon tabs and profiles or open a new tab, window or private window.
+This development extension requires a running macOS build with the Yukon AppleScript dictionary.
 
 **Search Tabs** lists every window's tabs (sidebar order, front window first), with the page's
 favicon, its host, a pin for pinned tabs, "Current" for the tab the front window shows and the
@@ -67,6 +67,6 @@ and how it reads the answer.
 - New Window runs `make new window`, with `{active profile:(profile id "…")}` for a profile or
   `{incognito:true}`, then `activate`.
 
-The scripts address the app by bundle id (`com.yukon.browser`). Search Tabs' scripts were checked
-against a running Yukon with the app's DEV AppleScript runner (`ac.shell.devRunAppleScript`, the
+The scripts address the app by bundle id (`com.yukon.browser`). The upstream Search Tabs checks used
+the app's DEV AppleScript runner (`ac.shell.devRunAppleScript`, the
 same text with `tell current application`), which avoids macOS's Automation prompt.

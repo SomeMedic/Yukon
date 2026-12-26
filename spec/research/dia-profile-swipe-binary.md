@@ -1,5 +1,7 @@
 # Dia profile swipe: binary comparison
 
+Historical comparison of profile gestures. Use the measurements for behavior research. Verify the new profile surface against scene 17. See the [Yukon design guide](../design-system/README.md).
+
 Inspected the installed `/Applications/Dia.app/Contents/MacOS/Dia` on 2026-09-30:
 Dia **1.50.1**, arm64 UUID **C3CA2D1A-50CB-32CE-B0F6-17C7DE74D134**.
 This is static analysis of the app bundle; no launch, interaction, or user-profile access.

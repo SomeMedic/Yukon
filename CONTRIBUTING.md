@@ -1,52 +1,16 @@
 # Contributing to Yukon
 
-Yukon is a macOS browser with Dia's polish and Arc's sidebar, running on Chrome's own framework (Chromium 157). Two
-people run it, with a lot of help from coding agents, and ship nightlies most days. We take bug fixes and features
-from anyone. This page is the rules, and what the owner keeps asking for in review, written down so you don't have to
-learn it there.
+Yukon is a source distribution with a Rust and GPUI desktop shell, YukonCore and native phone clients. Start with the [documentation map](DOCUMENTATION.md) and the [architecture guide](.agents/guides/architecture.md). The [workflow templates](.github/workflow-templates/) preserve the build and review procedures. This fork has no active release pipeline or nightly channel.
 
-## Who can send what
+## Scope
 
-We are short of review time, not of ideas or code. Reviewing a pull request takes longer than writing one, so how
-much you can have open at once depends on who you are.
+Describe the problem, affected platforms and intended behavior before changing code. Check for an existing issue or patch before opening another one. Keep bug fixes reproducible and feature changes focused. Preserve existing commands, profile compatibility, main controls and security prompts. [Project rules](AGENTS.md) cover approval of changed shortcuts, primary buttons and the sidebar.
 
-| You are | You can send | Limits |
-| --- | --- | --- |
-| Anyone | Bug reports, feature requests, bug fixes and features | 3 claimed issues and 3 open PRs; CI waits for a maintainer |
-| On the vouched list, `.github/VOUCHED.td` | The same | None; CI runs by itself |
-| The team, `.github/TEAM.td` | Feature PRs and bug fixes | None |
-| Mobile releasers, `.github/MOBILE_RELEASERS.td` | Mobile releases (iOS and Android) | None |
-| Owner, `.github/OWNER.td` | Everything, including cutting desktop releases | None |
+The [design guide](spec/design-system/README.md) is the visual reference for Lagoon, Carbon and Canoe. Compare a proposed UI change with the same scene in both appearances and keep the corresponding feature available in every layout. The older [feature comparison](spec/dia-parity.md) records past research.
 
-A crash, a regression, and something that shipped and behaves wrong are bugs. A new setting, a new shortcut, a
-restyle, a new platform, and a Dia feature Yukon doesn't have yet are features. Both start as an issue: use the bug
-report or feature request form. If you only have a rough idea and want to talk it through first, post it in
-[Ideas](https://github.com/SomeMedic/Yukon/discussions/categories/ideas).
-
-The best help often isn't a pull request:
-
-- **Duplicates.** Comment on the issue or pull request with a link to the original.
-- **Fixed bugs.** If an open issue no longer happens on the latest nightly, say so and give the version.
-- **A pull request that already covers your bug.** Test it and comment with what you saw. That beats a second one.
-
-Nothing is closed for breaking a rule on this page. The pull request gets a label and waits. A pull request that
-follows every rule can still wait or be declined: we don't owe a review or a merge. These rules apply to pull
-requests opened from 14 November 2026; earlier ones are looked at one by one.
-
-## What we will and won't take
-
-Yukon copies Dia's look and behaviour on purpose, and uses Arc's layout for the sidebar. A change that makes it
-behave more like Dia is almost always welcome. A change that restyles it to taste is not, unless the owner asked.
-
-Out of scope:
-
-- **AI features in the base browser.** AI ships only as a first-party Plugins v3 plugin (#2462, #2463), off
-  until the user enables it. Dia's AI rows in `spec/dia-parity.md` stay ⏸ until the plugin ships them.
-- **Accounts or sign-in of our own.** Sync goes through the user's iCloud Drive and nothing else.
-- **Telemetry that carries browsing data.** Crash reports are opt-in and never include sites or searches.
-
-`spec/dia-parity.md` is the checklist of what's done and what isn't. If you want something to do, pick from there,
-open or claim its issue, and update its row in the same PR.
+- Keep optional AI integrations in opt-in plugins, outside the base browser.
+- Preserve the existing user-controlled sync model. Do not introduce a new Yukon account requirement.
+- Keep browsing data out of telemetry and use synthetic profiles for reproductions. Follow the [privacy specification](spec/privacy.md).
 
 ## Getting it running
 
@@ -71,8 +35,8 @@ or `postcard` (release notes). The ask never shows beside the other two, so each
 
 Open Design System at `yukon://design-system` in Yukon Dev or use the `components` preview above.
 Open `yukon://design-system#foundations` for Typography. The old `#tokens` link opens it too.
-The eight Foundations sections are Typography, Colors, Spacing & Layout, Shape, Elevation,
-Materials, Motion and Iconography. Try `#shape`, `#spacing-layout` and `#iconography`.
+The nine Foundations sections are Typography, Colors, Spacing & Layout, Shape, Elevation,
+Materials, Motion, Iconography and Calibration. Try `#shape`, `#spacing-layout` and `#iconography`.
 The previous radius, borders, spacing, layout and glyphs links still work.
 
 See Patterns → Settings for grouped controls. Use `list::group_header`, `list::group` and
@@ -134,11 +98,11 @@ Use `progress_bar` for determinate progress and `spinner` for indeterminate work
    corner radii, arbitrary type measurements and styled clickable div chains in feature code.
    Existing findings remain warnings until migrated. Local comparisons use the merge base
    with `origin/main` (or `HEAD` when the remote is absent) and include untracked files.
-   CI checks against the PR base. Set `YUKON_DESIGN_BASE` to an explicit base for a stack.
+   The CI template compares against the PR base. Set `YUKON_DESIGN_BASE` to an explicit base for a stack.
 3. Record the same interaction before and after migration in a hidden scratch instance.
    Include keyboard focus, disabled and loading states where applicable. Check light and
    dark appearances, contrast and reduced motion. Attach video to the PR before landing.
-   The Land gate checks for visual evidence. Reviewers verify that it covers the change.
+   Follow the visual evidence rules in `AGENTS.md`. Reviewers verify that the video covers the change.
 
 The gallery uses local example state. Select menus open over their triggers. The two raw
 glass experiments are developer diagnostics at `yukon://design-system#glass-playground`.
@@ -160,48 +124,40 @@ reset on restart. A failed build leaves the previous window running. Ctrl-C stop
 This preview is for layout and interaction work. Use the full app for page content, plugins,
 system integrations, persistence and performance measurements.
 
-### Full app
+### macOS app
 
-You need a Mac on macOS 14 or later, Xcode 26+ and the Rust toolchain pinned in `rust-toolchain.toml` (rustup
-installs it on the first build). Node 24 and pnpm 12 run the scripts.
+Use the pinned Rust toolchain in `rust-toolchain.toml`, Xcode 26 or later and Node.js 24. For shell work, build with the mock engine. This path does not load websites.
 
 ```sh
-scripts/build-gpui-macos.sh --out build
-open -g -n --env YUKON_BACKGROUND=1 --env YUKON_DATA_DIR=/tmp/yukon-dev build/Yukon.app
+scripts/build-gpui-macos.sh --no-framework --out build
 ```
 
-You don't need to build Chromium. The app's build downloads the prebuilt engine that matches your checkout's macOS
-engine key (`engine/engine-key.sh --platform macos`) from `packages/yukoncore/prebuilt-engines*.tsv`. To change the
-engine, change `engine/` in your branch and let Engine CI build it (`.agents/guides/engine.md`).
+For real pages, first provide a compatible YukonCore build. Follow [the engine build guide](spec/engine/build.md) and confirm the local framework matches the checkout before building the full app. The inherited engine tables do not guarantee a downloadable framework. The [Windows](scripts/windows/windows.md) and [Linux](scripts/linux/linux-port.md) notes cover their platform requirements.
 
-Every test instance gets a throwaway `YUKON_DATA_DIR`, so it never touches the Yukon you browse with, and
-`YUKON_BACKGROUND=1` keeps it from popping up over your work.
+Use an isolated directory for each test instance. Keep launches in the background and follow the [verification guide](.agents/guides/verification.md) for scenarios that require foreground interaction.
 
-Where things live:
+### Repository map
 
 | Path | What |
 | --- | --- |
 | `crates/` | The GPUI desktop app |
 | `apps/browser` | Repo conventions, security boundary table, and official plugins pin |
-| `packages/yukoncore` | Prebuilt engine index, fetch/strip scripts, and engine fixtures |
+| `packages/yukoncore` | Engine manifests, fetch/strip scripts, and engine fixtures |
 | `packages/core` | Omnibox parsing and suggestions, pure TypeScript with tests |
 | `packages/core-rs`, `packages/sync` | Shared Rust cores, iCloud sync |
 | `engine/` | Our patches to Chromium and our Chrome-side code |
-| `apps/site` | yukon.invalid (Astro) |
+| `apps/site` | Static Yukon site (Astro) |
 | `infra/<service>` | Deploy setups, one folder per service |
 
 `.agents/guides/architecture.md` explains the architecture in depth. It's written for agents and is just as useful to people.
 
 ## What a good change looks like
 
-### It matches Dia, measured
+### Match the approved scene
 
-"Looks close" isn't a match. Compare against a Dia capture of the same state with the same crop, and give the
-numbers: sizes, spacing, colours, and for motion, timing in frames. Record both browsers and step through at 30 fps.
-A bug fixed at 24 fps has come back more than once because the glitch lived between frames. `spec/dia-spec.md` holds
-the values already measured from Dia.
+Use the scene number, theme, color scheme, crop and logical window size from [the reference set](spec/design-system/README.md). Check the full-resolution PNG against the running window. Include the measured spacing, bounds, fonts and colors in the review. Record transitions at a consistent frame rate and inspect intermediate frames. A static frame cannot settle timing, focus, drag targets or keyboard behavior.
 
-Parity covers behaviour too. Most bugs the owner reports are UX that any browser user expects without thinking:
+Keep these interaction checks in the review.
 
 - Dismissing something never pauses playback, opens a window, or drags you to another tab. Closing the mini player
   must not bring the browser forward.
@@ -213,7 +169,7 @@ Parity covers behaviour too. Most bugs the owner reports are UX that any browser
 - Hover never moves anything.
 - Motion animates. Sidebars slide, the toolbar eases away, the command bar grows out of the URL field. Nothing snaps
   into place or flickers, traffic lights included.
-- Shortcuts match Chrome and Dia, in every focus. On a trackpad ⌘-scroll scrolls; with a mouse it zooms. That one
+- Check Yukon shortcuts in every focus context. On a trackpad ⌘-scroll scrolls; with a mouse it zooms. That one
   has regressed twice.
 - Check every layout you touched: address bar in the sidebar, address bar on top, horizontal tabs. Several bugs only
   showed up in one of them.
@@ -233,7 +189,7 @@ layer, not adding a guard. Prefer the change that removes code. Reject complexit
 
 ### It's fast, and stays fast
 
-Performance is judged against the previous stable release: same or better, measured interleaved on a quiet machine
+Compare the branch and its base commit on the same quiet machine, alternating runs
 (`scripts/benchmarks/perf/README.md`). Every cache, prefetch or cut request ships with a staleness test. Create something, reload,
 and it's there. Delete it, and it's gone. Fewer requests isn't a goal by itself, and a metric that hasn't been shown
 to follow real wall-clock time doesn't count as proof.
@@ -257,8 +213,7 @@ Tests run the real production code. A copy of the logic inside a test proves not
 Run what covers your change, once before and once after, then the checks next to it. You don't need the full suite
 for a small fix.
 
-Building or running the app locally is not required before you open a PR. If you have limited compute, or don't have
-the full Xcode or Rust toolchain, push the fix and let CI run the build and the checks; its results are on the PR.
+Include the checks you actually ran and any missing platform coverage. Document any missing toolchain or framework. The inactive workflow templates do not run tests for your branch.
 
 ```sh
 pnpm typecheck
@@ -278,8 +233,7 @@ a PR use neutral pages, never someone's feed or personal data.
 Chromium builds are incremental. Never run `gn clean` or `gclient sync` on a tree you care about, and don't delete
 `out/`: a full rebuild costs about five hours. Patches go in `engine/patches/` in the order `engine/patches/series`
 gives, and our Chrome-side code lives in `engine/chromium` and `engine/yukoncore`. `spec/engine/build.md` covers
-both. A PR that changes `engine/` means the next release publishes a new prebuilt engine, so say so in the
-description.
+both. Identify changed engine inputs and any required rebuild in the pull request. Publishing a new engine is a separate operation.
 
 Security-sensitive code gets extra care. Passwords and card numbers stay on their native path and never go through
 the generic JS-to-engine call. Anything that weakens a Chrome security UI (the full-screen exit notice, permission
@@ -287,112 +241,23 @@ prompts, re-auth) needs a strong reason in the PR.
 
 ## Reporting a bug
 
-Use the bug report form; blank issues are off. The form adds the `bug` label. Something Yukon doesn't do yet goes in
-the feature request form instead, which adds `enhancement`: say what you want, why it helps, and show how Dia or Arc
-does it if they do. A maintainer swaps the label when a report lands in the wrong form.
-
-The fastest bug to fix is one with a screen recording. Include:
-
-- the version and channel (Settings › General; stable or nightly),
-- your layout: sidebar or top address bar, sidebar or horizontal tabs,
-- how many profiles and windows you have open,
-- the steps, and how often it happens if it's only sometimes,
-- the same steps recorded in Dia, if Dia behaves differently,
-- the crash report from `~/Library/Logs/DiagnosticReports`, if it crashed.
-
-## Claiming an issue
-
-One person works on an issue at a time, so two people don't build the same thing. Before you start, look at the issue's
-assignee and its linked pull requests. If either is someone else, the issue is taken: pick another one, or ask on
-it. [This search](https://github.com/SomeMedic/Yukon/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr)
-lists the free ones.
-
-- **Take it.** Comment `/take` and you're assigned; or open a pull request, a draft is fine, with `Closes #<issue>`.
-  Anyone can take any open issue, bug or feature. From outside the vouched list you can be assigned 3 at a time.
-- **Give it back.** Comment `/drop` when you stop, and close your pull request if you opened one: an open pull
-  request holds the issue for as long as it stays open. A claim with no pull request lapses by itself after 5 quiet
-  days: no comment from you, no pull request of yours closed in that time.
-- **Who holds it.** The assignee, or else the author of the earliest open pull request that closes it.
-- **When it's taken.** A pull request for an issue someone else holds gets `already-claimed` and waits. Nothing is
-  closed for it. When two people collide, a maintainer settles it by assigning the issue, and the assignee wins.
-
-This covers pull requests opened from 12:00 UTC on 16 November 2026. Earlier ones still count as holding their
-issue.
+Use a small example and a temporary profile. Record the checkout commit, OS, hardware, build type, engine, steps, expected result and actual result. For an interface issue add the window size, scaling, layout and appearance. Remove account names, cookies, history, personal URLs and tokens from attachments. For vulnerabilities follow [SECURITY.md](SECURITY.md).
 
 ## Pull requests
 
-- **Issue first.** Every PR closes an issue. Open one (or find the existing one) with the bug report or feature
-  request form before you open the PR, then put `Closes #<issue>` in the PR description. A PR with no linked issue fails the
-  "Land gate" check and won't be reviewed. Take the issue first ([Claiming an issue](#claiming-an-issue)): one
-  person's PRs may close the same issue, but a PR for an issue someone else holds gets `already-claimed`. GitHub
-  links an issue only for a PR into `main`; for a PR stacked on another PR's branch the check reads
-  `Closes #<issue>` from the description itself.
-- **Bug fixes and features.** Anyone can send either. A feature still has to fit
-  [What we will and won't take](#what-we-will-and-wont-take): it makes Yukon behave more like Dia, or Arc for the
-  sidebar, and puts no AI in the base browser.
-- **One problem per PR.** Fix one problem and include everything that fix needs: code, tests, docs. Cleanup,
-  refactors and a second fix go in their own PRs. Describe the change the way a user would notice it ("dragging a
-  tab onto another groups them").
-- **Show that it works.** Under Verification, say how you reproduced the bug and what you saw after the fix, with
-  screenshots, or a video when the change is about motion or timing, ideally next to Dia's. Upload them to the PR;
-  don't commit them. "Tests pass" is not evidence. A change with nothing to see still has something to show: the
-  failing check before and the passing one after. You don't need a local build to open the PR: push it, let CI
-  build and test it (once a maintainer starts it, if you aren't vouched), and add screenshots or a video once you
-  or a maintainer can build it.
-- **Handle the review bots.** CodeRabbit reviews every PR and must finish cleanly on your latest push with all of its threads resolved before it can land (a clean Codex review on the head is also accepted); Greptile may comment too. Fix or answer each comment and resolve its thread.
-- **`ready` and `incomplete`.** A PR is `ready` when it has a screenshot or video, no open bot threads, no conflicts
-  with `main` and no failed check (the Land gate doesn't count: it only says whether a maintainer can land the PR).
-  Otherwise it is `incomplete`. The labels update on every push and once a day;
-  comment `/recheck` to update them now. We look at `ready` PRs first.
-- **3 open PRs per person**, unless you're vouched. A fourth gets `over-limit` and waits until one of your earlier
-  ones is merged or closed.
-- **Keep it mergeable.** `main` moves fast and the owner commits straight to it. A PR that conflicts gets
-  `needs-rebase`; rebase and it comes off.
-- **Quiet PRs close.** An `incomplete`, `needs-rebase` or `vouch:unvouched` PR from outside the team with no push,
-  comment or review for 7 days gets a note saying what's missing and the `stale` label; after 7 more quiet days it
-  closes. Any push or comment takes the label off, and commenting on a PR it closed reopens it. `ready`, `pinned`
-  and `keep-open` PRs are never touched.
-- **Getting vouched.** Maintainers vouch for contributors with [vouch](https://github.com/mitchellh/vouch). The list
-  is `.github/VOUCHED.td`; collaborators and bots always count as vouched. Being vouched means your builds run
-  without a maintainer and the 3-at-a-time limits are off, so it follows a few good pull requests, not a first one. A maintainer comments `vouch` on your issue or
-  pull request (`vouch @you` on someone else's), which adds you to the list until a maintainer removes you. Until
-  then your PR carries `vouch:unvouched`, and every CI check (builds, tests and lint) and CodeRabbit wait until a
-  maintainer vouches for you or starts them with the `run-ci` label; you don't need to push again.
-- **Denouncing is for spam and abuse.** A maintainer does it by hand. No automation denounces anyone, and breaking a
-  rule on this page never does. Apart from quiet PRs closing, it is the only thing that closes pull requests and
-  issues automatically.
-- Commit messages carry the why, since the code doesn't have comments. Look at `git log` for the style: a short
-  subject saying what changed for the user, then a plain paragraph.
-- Sometimes the owner lands your work in a different shape, or pulls part of a PR into their own commit. When that
-  happens you stay on it as a `Co-authored-by:` trailer, and the release notes item ends with "Thanks, @you" linked
-  to your PR.
-
-Releases, the site deploy and anything posted publicly are the owner's job. Don't bump versions or touch the appcast
-in a PR.
+- Keep each pull request about one problem. Reference a relevant Yukon issue when one exists. Avoid copying issue numbers from archived reports.
+- Include tests and update the relevant [help page](apps/docs/README.md) and specification in the same change. Use the [pull request template](.github/pull_request_template.md).
+- For user-visible changes provide real before and after video. Follow the human review, owner approval and landing requirements in [AGENTS.md](AGENTS.md) and the [review guide](.agents/guides/git-and-prs.md). Approval of a visual reference does not approve a particular patch.
+- Report what passed, what failed and what remains unverified. Address review findings before asking to merge. Where a required automation is unavailable, flag that gap to the maintainer.
 
 ## Writing
 
-Copy in the app, on the site and in release notes is short, plain and a little funny. Internet slang is fine.
-Corporate-cute lines aren't. "Sign-up not included" got cut for being cringe, and so did the "no account" and
-"no sign-up" tags and the price badge. Say what the thing does with a number or a mechanism. Release notes
-follow `apps/site/src/content/release-notes/README.md`. The site has to look right on a phone.
+Use the names and commands shown in the current build. Keep target behavior in the design guide until the implementation is verified. Distinguish local examples, available services and [historical release notes](apps/site/src/content/README.md).
 
 ## Working with a coding agent
 
-Plenty of Yukon was written by agents, so using one is fine. Point it at `AGENTS.md` and `.agents/guides/architecture.md`
-first. Those files hold the owner's standing rules (hidden test instances, no focus stealing, isolated builds, the
-no-comments rule), and they're why a change goes in without a long back-and-forth. Your own instructions to the agent
-come first: if you tell it to skip local builds, it pushes and lets CI check the change, and it never needs a full
-local app build or the full toolchain to open a PR. If you want a second opinion on risky logic (races, object
-lifetimes, security, migrations, sync), ask for one with the provider and model of your choice, and reproduce each
-finding before acting on it; an agent doesn't start another provider's model unless you ask. The local
-multi-agent guards (`scripts/agent/guard-git`, `scripts/agent/guard-kill` and a pre-push hook) are off unless you
-turn them on with `scripts/agent/guard-launch --enable`. Check the agent's diff yourself before you open the PR. You're the one
-answering for it. End the PR description with the model and harness that did the work.
+Read `AGENTS.md` and the relevant area guide first. Preserve user data and work in progress, keep test instances isolated and inspect the final diff. List the model and harness at the end of the pull request description.
 
 ## License
 
-Yukon's own files are Apache-2.0, and Yukon as distributed is GPL-3.0 (see NOTICE). Before your first pull request
-is merged you sign the [Contributor License Agreement](CLA.md): you keep the copyright in your work and license it to
-the project, including the right to relicense it, commercially as well. The CLA bot asks on your pull request, and
-signing is one comment.
+Review [NOTICE](NOTICE), the [source license](LICENSE.Apache-2.0), the [distribution license](LICENSE) and the preserved [Contributor License Agreement](CLA.md). Ask the maintainer about any required agreement before contributing. The repository contains no active signing workflow.

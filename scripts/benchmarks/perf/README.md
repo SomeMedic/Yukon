@@ -1,8 +1,19 @@
 # Performance benchmarks
 
-How to measure Yukon and gate a release on it. Every script prints its flags with `--help`, and its header
-documents the same flags, so you don't need to read the rest of a script to run it. Results from past
-comparisons: [0.2.19 → 0.2.20](0.2.19-to-0.2.20.md), [0.2.22 → 0.2.23](0.2.22-to-0.2.23.md), [0.2.23 → 0.2.24](0.2.23-to-0.2.24.md), [0.2.24 → 0.2.25](0.2.24-to-0.2.25.md), [0.2.25 → 0.2.26](0.2.25-to-0.2.26.md), [0.2.26 → 0.2.27](0.2.26-to-0.2.27.md).
+Use the desktop harnesses to compare local Yukon builds. Each script documents its options in its
+header and with `--help`. Record the commit, engine, hardware and test conditions with each result.
+
+Yukon has no published stable or nightly builds, hosted benchmark lab or active release workflow.
+For local comparisons, supply your own builds. The release procedures, machine names, CI runs,
+issue numbers and measured results below come from the upstream project. App labels and example
+paths use Yukon naming for this checkout.
+
+## Archived upstream comparisons
+
+- [0.2.48 → 0.2.49](0.2.48-to-0.2.49.md) covers the engine update and idle wakeups.
+- [0.2.50 → 0.2.51](0.2.50-to-0.2.51.md) compares the React Native and GPUI desktop apps.
+- [0.2.51 → 0.2.52](0.2.51-to-0.2.52.md) compares two GPUI builds.
+- [Cross-browser results](vs-browsers.md) and [Speedometer 3.1](speedometer.md) document their own methods.
 
 ## Core Browser Vitals
 
@@ -130,7 +141,7 @@ Eleven pairs passed the capture checks and 7 shared the URLhaus mirror, encoding
 
 In three interleaved pairs, the ledger measured 51,335 and 50,968 gzip response bytes for two commit-pinned versions of Cargo.lock. Every pair showed the same 367-byte difference at the document level. The pinned document in the baseline is 210,767 bytes after decoding and 51,335 bytes in the captured gzip response. Use NetLog response counts for a document-sized change. For whole-startup IP bytes, report the run-to-run spread and compare the matched pairs. A difference inside the measured spread needs more repetitions or a quieter workload before calling it a regression.
 
-The archived yukon.invalid runs are the first live startup snapshot. They used driver commit `249943899569ab9826dbbeea893dc67a60166ce5`. The packet counting rules are the same as in the pinned baseline. The newer driver adds stricter failure reporting and teardown.
+The first startup snapshot used the upstream website as it was served at the time. They used driver commit `249943899569ab9826dbbeea893dc67a60166ce5`. The packet counting rules are the same as in the pinned baseline. The newer driver adds stricter failure reporting and teardown.
 
 ### Replay the evidence
 
@@ -158,6 +169,9 @@ node yukon-byte-ledger-proof/verify-byte-ledger.mjs scripts/benchmarks/desktop/b
 ```
 
 ## Gating a release
+
+For Yukon, pass `--control` with a compatible local build to `stable-gate.sh`. Automatic selection
+requires published releases. The inherited release procedure below assumes those exist.
 
 The previous stable release is the control and the new release candidate is the candidate. The gate passes when every
 row is the same or better. Only stable releases are gated, and only against stable: a nightly is never a control, so
@@ -348,8 +362,9 @@ new window, idle CPU and wakeups at 1 and 20 tabs, memory. Not on 0.2.17 (kept i
 
 ## The quick nightly gate
 
-Every nightly is timed against the previous published nightly before it publishes, in about 15 minutes on mini
-(`.claude/skills/release/SKILL.md` › The nightly loop):
+The upstream team timed each nightly against the previous published nightly before publication. A run
+took about 15 minutes on `mini`. The first invocation below required their release environment.
+The second shows the benchmark script for a local app or archive.
 
 ```sh
 .claude/skills/release/scripts/nightly-gate.sh <version> <dry-run id>          # from the release Mac: CI's candidate

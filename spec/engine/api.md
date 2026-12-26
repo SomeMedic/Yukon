@@ -79,7 +79,7 @@ exports live in `crates/yukon-app-host` (#5494), a cdylib over `yukon-app`, whic
   Linux, a Win32 message loop with `YukonAppPreTranslateMessage` on Windows) and checks a window attaches, a `bridge`
   `openUrls` event opens a tab with `tab.create` and `tab.show` in that window, closing that last window detaches it
   without quitting, and stop leaves no calls behind
-  (`scripts/gpui-checks.sh apphost`, the GPUI workflow's attached jobs).
+  (`scripts/gpui-checks.sh apphost`, the attached jobs in the GPUI workflow template).
 
 ### Calling convention
 

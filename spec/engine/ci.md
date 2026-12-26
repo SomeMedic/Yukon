@@ -1,8 +1,14 @@
-# Engine CI
+# Engine CI templates
 
-A change to what an engine is built from builds that engine incrementally on Blacksmith in minutes instead of a
-2.5–5 hour local build. PR builds produce an engine that vouched contributors and maintainers can download. On `main`,
-the same jobs publish the prebuilt engine, so neither releases nor updates wait on one person's Mac.
+The [workflow templates](../../.github/workflow-templates) describe how to build YukonCore incrementally
+on Blacksmith and separate pull request artifacts from release engines. They are inactive in this fork.
+Runner labels, cache sizes, timings and provisioning steps describe the inherited configuration.
+`SomeMedic/Yukon-engines` is a proposed private artifact repository. No account access, stored engines
+or invitations are implied.
+
+For a local build, use the [macOS](build.md#rebuilding), [Linux](../../scripts/linux/linux-port.md#building-on-linux)
+or [Windows](build-windows.md) instructions. [Desktop checks](../../README.md#development) can run without
+downloading a prebuilt engine.
 
 | Platform | Runner | Where the built tree lives between runs |
 |---|---|---|
@@ -130,6 +136,9 @@ release isn't its table row. The full design, including the weekly clean-rebuild
 
 ## Contributors
 
+These examples require an active pipeline, a completed build and access to the configured artifact
+repository. The PR and run IDs illustrate the command syntax.
+
 ```
 gh auth login                                        # once; accept the invitation to SomeMedic/Yukon-engines
 scripts/engine/fetch-ci-engine.sh --pr 1234          # this machine's platform, into ~/.cache/yukon/ci-engines
@@ -177,8 +186,8 @@ checkout's macOS engine key.
 
 ## One-time setup
 
-In order. The PR that added this lists the same steps. Until step 13, only Engine CI's own unit tests run on their own:
-pull request builds, the store, `/engine` and the scheduled access sync wait for the repository variable `ENGINE_CI_ENABLED`,
+These provisioning steps describe a future deployment. Repository variables alone cannot activate the templates.
+With the workflows installed, only Engine CI's own unit tests run automatically until step 13. Pull request builds, the store, `/engine` and the scheduled access sync wait for the repository variable `ENGINE_CI_ENABLED`,
 and main's own builds and publishing run when either `ENGINE_CI_ENABLED` or `ENGINE_MAIN_PUBLISH` is `true`.
 
 1. **Create the private repo.** Create `SomeMedic/Yukon-engines` as a private repo with one commit (a README; a release

@@ -1,11 +1,13 @@
 # The `yukon` command
 
-The `yukon` command drives a running Yukon from the terminal. It is its own project now: source, tests, CI, version
-and releases live in github.com/SomeMedic/Yukon-plugins (`plugins/cli`), and its manual is
-[plugins/cli/docs/cli.md](https://github.com/SomeMedic/Yukon-plugins/blob/main/plugins/cli/docs/cli.md) there. This page
-is what Yukon does for it: how it ships, how it's installed, and the contract the two keep.
+A compatible `yukon` command drives the running browser through the [control socket](control-socket.md).
+See [automation](automation.md) for commands, subscriptions and hooks.
 
-## How Yukon ships it
+This repository contains the browser side of the protocol and the packaging scripts. The CLI implementation
+is separate. Yukon currently publishes no installer, plugin binaries or standalone CLI releases.
+The steps below apply to builds that include compatible CLI artifacts.
+
+## Packaging the command
 
 - **The pin.** `apps/browser/official-plugins.json` names each official plugin Yukon bundles: its version, the GitHub
   release it comes from and the SHA-256 of each artifact (`macos-arm64`, `linux-x64`, `linux-arm64`, `windows-x64` and
@@ -13,13 +15,14 @@ is what Yukon does for it: how it ships, how it's installed, and the contract th
   refuses. `scripts/release/official-plugins.py pin cli <version>` writes the hashes of a published release, and
   `check` (in the tests) holds the file well formed and `apps/cli/install.sh` equal to the pinned installer. The app's
   official catalogue (`state/plugins/official.ts`) is held equal to it by a test.
-- **macOS.** The Release workflow's `build` job, which holds no secrets, fetches the pinned folder, checks its SHA-256 and
+- **macOS.** The [release workflow template](../.github/workflow-templates/) uses a `build` job without secrets.
+  It fetches the pinned folder, checks its SHA-256 and
   unpacks it (`official-plugins.py bundle`: files and folders only, its `plugin.json` must be the pinned name and
   version). The `sign` job signs its Mach-Os inside out with the app's Developer ID and hardened runtime, writes each
   plugin's payload digest into `Info.plist` (`YukonBuiltInPlugins`) and the program registry its manifests' `claim`s and
   the pin's `legacyInstall` make (`YukonProgramRegistry`, `spec/plugins-v3.md`), then signs the app; `verify.sh`
   recomputes both on the signed app and checks every Mach-O's signature and runtime flag. The plugins repo never needs the
-  signing identity. The release no longer publishes an `yukon-cli-*.tar.gz` of its own.
+  signing identity. The macOS template omits the standalone `yukon-cli-*.tar.gz`.
 - **Linux** has no plugins yet, so the package carries the command for its installer: `official-plugins.py linux-cli
   <app version>` fetches the pinned linux-x64 tarball, checks it, and renames it `yukon-cli-<app version>-linux-x64.tar.gz`
   with that top folder, the name the Linux engine's installer (`ac_linux_cli.cc`) expects; `scripts/linux/package.py`
@@ -36,7 +39,7 @@ is what Yukon does for it: how it ships, how it's installed, and the contract th
   packages. It is a copy of the pinned release's `install.sh`, and `scripts/release/official-plugins.py check` fails
   when it isn't.
 
-## Installing it
+## Installing it in a prepared build
 
 On macOS it's the **Command Line** plugin (`spec/plugins-v3.md`): a
 fresh profile is offered it in Settings › Plugins and onboarding; Install downloads the pinned archive, and turning **Enabled** on in Settings › Plugins activates it.
@@ -240,7 +243,7 @@ While `cliControl` is on, `yukon` reaches Yukon two ways (`spec/automation.md`, 
 - **Control protocol.** `hello` carries a protocol number both ways. Yukon answers with `protocol` (today 4) and
   `minClientProtocol`, and refuses a `hello` that names an older `protocol` with `unsupported_protocol` ("… update the
   command"); a `hello` with no `protocol` is taken as the current one, as every command before this change sent none.
-  The command sends its `protocol` and refuses an Yukon whose `protocol` is under its `MIN_APP_PROTOCOL` ("… update
+  The command sends its `protocol` and refuses a Yukon whose `protocol` is under its `MIN_APP_PROTOCOL` ("… update
   Yukon"), before it sends anything else. A side raises its minimum only when it needs the other's newer behaviour, so a
   newer command against an older Yukon, or the reverse, either works or says which one to update. `yukon --version`
   reports the command's own version.

@@ -1,7 +1,7 @@
 {
   "name": "Yukon",
-  "description": "Help for Yukon, the free Arc alternative on Chromium with Dia's polish.",
+  "description": "Help for Yukon development builds, from organizing your tabs to using the command line.",
   "icon": "/favicon.ico",
   "image": "/og.png",
-  "url": "https://yukon.invalid/docs"
+  "url": "http://localhost:3000"
 }

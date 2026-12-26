@@ -1,5 +1,8 @@
 # Plugin theme tokens
 
+These tokens are the current plugin API. The [Yukon design guide](design-system/README.md) describes the
+planned Lagoon, Carbon and Canoe themes. Their names do not select built-in presets in this API.
+
 Request `theme` and `uiOverrides` in the plugin’s `capabilities`. Enable the plugin in Settings → Plugins. Each entry in `contributes.themes` takes an `id`, a `name`, optional `sites`, and the same fields as the object passed to `apply`.
 
 ```ts

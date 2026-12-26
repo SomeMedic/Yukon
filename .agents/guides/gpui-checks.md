@@ -1,5 +1,7 @@
 # GPUI fast checks
 
+For the [Yukon interface](../../spec/design-system/README.md), run local checks against the base commit. Examples involving automated builds refer to inactive templates.
+
 Three layers find slow or broken GPUI code without running the app or the test suites. `scripts/check-fast.sh` runs
 the first two in about a minute on a warm target dir; the third runs inside debug builds.
 

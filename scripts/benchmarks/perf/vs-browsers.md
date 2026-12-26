@@ -1,9 +1,12 @@
-# Yukon against Dia, Helium and Chrome
+# Archived comparison with Dia, Helium and Chrome
 
-A cross-browser benchmark for yukon.invalid on the release gate's rows (docs/perf/0.2.36-to-0.2.37.md) that can be
-measured the same way in any Chromium browser. Harness: `apps/browser/scripts/perf/xbench.mjs` (`--help`). Results:
-`apps/site/src/data/bench.json` (written by `xbench.mjs report`).
-Speedometer 3.1, which xbench doesn't run, has its own harness and write-up: [speedometer.md](speedometer.md).
+The upstream site compared its 0.2.37 build with other Chromium browsers using metrics from the
+0.2.36 → 0.2.37 release gate. The `Yukon` column and paths carry the fork’s naming. The results
+predate the fork and do not measure a Yukon build.
+
+The original harness was `apps/browser/scripts/perf/xbench.mjs` (`--help`). Its `xbench.mjs report`
+command wrote `apps/site/src/data/bench.json`. The [Speedometer 3.1 comparison](speedometer.md) used
+a separate harness.
 
 ## Results (2026-10-16)
 

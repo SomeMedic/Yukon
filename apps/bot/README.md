@@ -1,6 +1,8 @@
 # Yukon Discord Support Bot (`apps/bot`)
 
-Customer-facing Discord support bot for Yukon powered by Vercel AI SDK, `gpt-6-luna`, current Yukon source and GitHub, and OpenTelemetry analytics.
+This optional bot answers questions using the Yukon source and GitHub through the Vercel AI SDK.
+Yukon runs no public support bot. Supply your own Discord application, server and inference credentials.
+OpenTelemetry export is optional.
 
 ## Inference modes
 
@@ -33,9 +35,13 @@ The bot prewarms a shallow bare cache at startup. Source lookups refresh it from
 
 ## Release status
 
-The bot edits one status embed per release run in Discord's `#release` channel. The embed shows a progress bar, public stage labels, and a timestamp. A published macOS release links to the public release notes. Android draft builds and iOS uploads or review submissions get their own completion labels.
+Yukon stores its release definitions as [inactive workflow templates](../../.github/workflow-templates/).
+Set `RELEASE_STATUS_ENABLED=false` for local development. The inherited channel ID is not a Yukon channel.
+For an installation with active release jobs, set `RELEASE_CHANNEL_ID` to a channel on your own server.
 
-- `RELEASE_CHANNEL_ID` defaults to `1577688638186065930`. Give the bot **View Channel**, **Read Message History**, **Send Messages**, and **Embed Links** in that channel.
+When tracking is enabled, the bot edits one status embed per release run in Discord's `#release` channel. The embed shows a progress bar, public stage labels, and a timestamp. A published macOS release links to the public release notes. Android draft builds and iOS uploads or review submissions get their own completion labels.
+
+- `RELEASE_CHANNEL_ID` defaults to `1577688638186065930`. Give the bot **View Channel**, **Read Message History**, **Send Messages**, and **Embed Links** in your chosen channel.
 - Set `RELEASE_CHANNEL_ID` to an empty string or `RELEASE_STATUS_ENABLED=false` to disable tracking.
 - Set `GITHUB_TOKEN` to an optional token with read access to Actions for `SomeMedic/Yukon`. Authenticated polling runs every minute when idle and every 20 seconds during a release. Anonymous idle polls wait at least five minutes and can wait longer because of rate-limit pacing or backoff; active polls dynamically budget across all workflow and job requests to stay within GitHub's 60 requests/hour unauthenticated quota.
 

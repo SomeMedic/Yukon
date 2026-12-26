@@ -1,9 +1,11 @@
 ---
 name: release
-description: Cut and ship an Yukon release end to end, stable or nightly — write the Dia-style release notes from git log, bump the version, build/sign/package with scripts/release.sh, smoke-test the build in a hidden instance, publish the GitHub release (a prerelease for a nightly) + Sparkle appcast, and deploy yukon.invalid with the release-notes entry, the new download link and the landing page's claims and screenshots brought up to date. Use this whenever the user asks to ship, release, cut/push a new version, a nightly or an update, publish a build, "ship it as a nightly", "get this to me", bump the version, or write release notes for Yukon — even if they only say "ship it", "nightly" or "new release" after a batch of fixes.
+description: Cut and ship a Yukon release end to end, stable or nightly — write the Yukon release notes from git log, bump the version, build/sign/package with scripts/release.sh, smoke-test the build in a hidden instance, publish the GitHub release (a prerelease for a nightly) + Sparkle appcast, and deploy yukon.invalid with the release-notes entry, the new download link and the landing page's claims and screenshots brought up to date. Use this whenever the user asks to ship, release, cut/push a new version, a nightly or an update, publish a build, "ship it as a nightly", "get this to me", bump the version, or write release notes for Yukon — even if they only say "ship it", "nightly" or "new release" after a batch of fixes.
 ---
 
 # Releasing Yukon
+
+Yukon currently distributes [source code](../../../README.md). This procedure documents the inherited toolchain. The publication workflows are inactive and the fork has no live update feed. The archive describes the [historical release format](../../../apps/site/src/content/release-notes/README.md).
 
 The Mac app on both channels, nightly and stable, is the GPUI app (`crates/yukon-app`), released from `main`. The
 React Native app, its smoke test, JS ratchet and perf gate live only on the `release/legacy-desktop` branch (the
@@ -466,7 +468,7 @@ netnyahoo.com/appcast.xml and later ones yukon.invalid/appcast.xml, both served 
 Info.plist, so it checks what this build will poll; the copies from before the rename poll the other host
 (`curl -sI https://netnyahoo.com/appcast.xml` must redirect to the same file).
 
-### 5b. Staged rollout (an YukonCore-sized or risky release)
+### 5b. Staged rollout (a YukonCore-sized or risky release)
 
 Three steps, in this order. Nothing here publishes by itself; each needs the owner's go-ahead (the first is the standing
 rule that a release which changes the engine or something users would notice publishes only after the owner has tested
@@ -674,8 +676,8 @@ first.
 
 ### 6b. The before-and-after film (every release, nightlies included)
 
-Start every nightly and stable film from the approved launch style in [the video design guide](../../../apps/videos/DESIGN.md#approved-launch-style).
-Review the [nightly.6 reference](../../../apps/site/public/release-videos/fixes-0251n6.mp4) before planning the shot.
+Start every nightly and stable film from the approved launch style in [the video design guide](../../../apps/videos/DESIGN.md#film-style).
+The historical nightly.6 recording is absent from this checkout. Review the [Yukon visual guide](../../../spec/design-system/README.md) and the current build when planning a shot.
 Keep one real browser window in the default plum glass theme against a painted landscape. Move continuously
 between wide and detail views. Deliver a 4K60 master. Extend the shared system for new treatments and run
 `pnpm -C apps/videos typecheck`. Show the same action on the previous release and then the current one at matching

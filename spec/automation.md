@@ -1,8 +1,8 @@
 # Automation: commands and events
 
-The `yukon` command can run Yukon's commands and react to what happens in the browser: tabs opening, pages loading,
-windows taking focus. Hooks run outside the app as ordinary programs, so nothing third-party runs in Yukon's process.
-Issue #717. Config files and themes are `spec/config.md`; page scripting over CDP is `spec/cli.md`.
+A compatible [`yukon` command](cli.md) can run browser commands and react to tabs opening, pages loading
+and windows taking focus. Hooks run outside Yukon as ordinary programs. See [config files and themes](config.md)
+and the [control socket](control-socket.md) for setup and the wire protocol.
 
 ## The control socket
 
@@ -635,7 +635,7 @@ checks the server's uid, and exits 2 with one line when Yukon isn't running, con
   and `yukon groups [create|update|rename|move|ungroup|close|delete] …` each send one `apply` operation; `yukon groups`
   alone lists the groups. `yukon apply [FILE|-]` sends a batch (a JSON list or `{"ops": [...]}`). Exit 1 for a
   refusal, a bad request or a stopped batch (with how many operations ran), 2 when Yukon can't be reached or the
-  connection dropped after sending (it may or may not have run; never retried); an Yukon without protocol 3 gets
+  connection dropped after sending (it may or may not have run; never retried); a Yukon without protocol 3 gets
   "update Yukon".
 - `yukon events [EVENT…] [--json] [--full-urls] [--idle DURATION]` streams events (default all but the named-only
   ones) until interrupted; `--json` prints the raw lines. Event names are checked against the table above (a typo
@@ -702,7 +702,7 @@ checks the server's uid, and exits 2 with one line when Yukon isn't running, con
   (`"HH:MM"`, local time or `timezone`, an IANA name; optional `days`, from `mon` to `sun`), `every` (a duration,
   at least `1m`), or `omnibox` (`{"title", "keyword"}` or `{"title", "global": true}`, with `run`).
 - Actions: `run` (a non-empty list; a string is refused, with the `["/bin/sh", "-c", "…"]` form suggested; `timeout`
-  in seconds, more than 0 and at most 86400, for event and scheduled hooks only), `command` (an Yukon command id,
+  in seconds, more than 0 and at most 86400, for event and scheduled hooks only), `command` (a Yukon command id,
   optional `arg` a variant; no process is spawned: the runner sends `run` targeting the event's window, and its tab
   when the command acts on a page; `app.launched` targets `focusedWindowId`; a schedule targets the last focused
   window), or a decide answer: `rewrite` (1 to 50 `{"match", "to"}`) or `cancel: true` for `tab.opening`; `route`
@@ -760,4 +760,4 @@ The app side is Rust tests beside the code and in `crates/yukon-app/tests/integr
 their runner and hooks with control off; `control_methods.rs` for `run` and which commands it refuses;
 `automation_rules.rs` (in `yukon-state` and `yukon-app`) for hooks.json, approvals and links that wait for them;
 `apply_moves.rs`, `apply_closes.rs` and `socket_methods.rs` for the tab and group operations over the socket. The CLI's
-own tests are with it, in github.com/SomeMedic/Yukon-plugins.
+own tests live with its separate implementation.

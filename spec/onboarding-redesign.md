@@ -1,5 +1,7 @@
 # Onboarding redesign: "Arc brain or Dia brain?"
 
+This proposal records an earlier onboarding decision. The 120 approved frames leave first-run setup and the initial theme open. Keep these choices separate from the current user guide. See the [Yukon design guide](design-system/README.md).
+
 Approved by the owner on 2026-10-24, with one addition: every option is animated, so you see what it does
 instead of reading about it.
 

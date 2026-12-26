@@ -1,6 +1,10 @@
-# Linux CI
+# Linux CI templates
 
-The Linux engine builds in the engine workflows. The Linux engine fixture workflow exercises its native host and build fixtures.
+Yukon's [workflow templates](../../.github/workflow-templates) are inactive. This document describes the
+runner setup, tests and publishing contracts they would use. Job names, prior timings and release examples
+come from the inherited build system. They do not indicate an available runner, signing service, package
+repository or prebuilt engine. Start with the [local build](linux-port.md#building-on-linux) or
+[desktop checks](../../README.md#development). See [Engine CI](../../spec/engine/ci.md) for shared jobs.
 
 ## GPUI test runners
 
@@ -58,7 +62,7 @@ Linux CI follows the Mac's prebuilt-engine model. Chromium is compiled only on a
 | [`.github/actions/linux-setup`](../../.github/actions/linux-setup/action.yml) | Ubuntu packages for the fixtures (clang, dbus, NSS tools, gnome-keyring, PyGObject), Node 24, pnpm and `pnpm install --frozen-lockfile`. Packages go through [`scripts/linux/apt-install.sh`](apt-install.sh): no Recommends, and the package lists and `.deb`s a run fetched are kept in the actions cache (one entry per job and package list, renewed weekly), so a run installs them without the Ubuntu mirror and updates the lists only when they no longer suffice. Node and pnpm setup overlap apt on the sync shard. Workspace installation and sandbox setup wait for apt. Pull requests and exact cache hits skip repacking the cache |
 | [`scripts/engine/linux-fixtures.sh`](../engine/linux-fixtures.sh) | Runs the bootstrap test and the Python engine suites. `--shard I/N` selects a subset, and the suites and fixture modules share one `--jobs` pool, longest estimated task first. Split import tests by class because each class compiles a private binary. Keep the single Zen class intact. Shared desktop operations and the CLI sanitizer scenarios use a private directory per method, so each method can run separately. When updating weights, use the task timings in the fixture logs from a full matrix run. A Chromium-side test that compiles C++ scenarios under ASan/UBSan builds them through [`sanitized_scenarios.py`](../../engine/chromium/src/chrome/browser/yukon/tests/sanitized_scenarios.py): one object per source in parallel, each with its own 180 s budget, at `-O0` unless the scenario binary's runtime needs `-O1`, so no single serial `-O2` compile of many sources outruns its budget while it shares the runner with every other fixture module |
 | [`scripts/linux/publish-engine.sh`](publish-engine.sh) | Builder side: stages, strips and archives an engine from a Chromium out dir; `--upload` publishes it and adds its table row |
-| [`packages/yukoncore/prebuilt-engines-linux.tsv`](../../packages/yukoncore/prebuilt-engines-linux.tsv) | `key<TAB>tag<TAB>sha256` for each Linux engine published in SomeMedic/Yukon, and a fourth field, the key it was published under, when that engine's sources are this key's (rows carried over when the key changed) |
+| [`packages/yukoncore/prebuilt-engines-linux.tsv`](../../packages/yukoncore/prebuilt-engines-linux.tsv) | `key<TAB>tag<TAB>sha256` for each recorded Linux engine, and a fourth field, the key it was published under, when that engine's sources are this key's (rows carried over when the key changed) |
 | `packages/yukoncore/scripts/fetch-engine.sh --arch linux-x86_64` | Dispatches to [`scripts/linux/fetch-engine.sh`](fetch-engine.sh); the Mac path is unchanged |
 | [`scripts/linux/runtime_files.py`](runtime_files.py) | The one runtime allowlist used by publishing, fetching and packaging, and the safe archive unpacker |
 | [`scripts/linux/smoke.mjs`](smoke.mjs) | Strict smoke gate for a packaged tarball |
@@ -108,10 +112,10 @@ Linux CI follows the Mac's prebuilt-engine model. Chromium is compiled only on a
 - **Archive.** `YukonCore-<key12>-linux-x64.tar.xz` holds one directory, `yukoncore-linux-x64/`. It contains the
   allowlisted runtime files and a `manifest.json` (format 2): engine key, source commit, Chromium version, `args.gn` hash,
   chrome hash and build ID, and build and packaging times.
-- **Where it's published.** It is attached to the `engine-<key12>` prerelease in SomeMedic/Yukon, with a `.sha256`
-  beside it; the Mac engine of the same key lives on the same prerelease. The scripts and workflows default to
-  SomeMedic/Yukon; `YUKONCORE_PREBUILT_REPO` (an environment variable, or a repository variable for the workflows)
-  points them elsewhere. The engines published earlier on the contributor fork aren't used.
+- **Publication target.** The template expects an `engine-<key12>` prerelease and a `.sha256` beside the engine.
+  A Mac engine of the same key can share the prerelease. The default target is `SomeMedic/Yukon`.
+  `YUKONCORE_PREBUILT_REPO` (an environment variable, or a repository variable for the workflows)
+  selects another repository. Check that the expected tag and checksums exist before attempting a fetch.
 - **What it ships.** The allowlist ships only what Chromium loads at runtime. It leaves out `.so.TOC` files, the mock
   Vulkan driver, the Vulkan validation layer and `locales/*.pak.info`.
 - **Stripping.** The publisher strips a staging copy. `chrome` shrinks from about 535 MB to about 300 MB, and the
@@ -473,7 +477,7 @@ never ships an unsigned `.rpm`. An `.rpm` that `linux` already dropped leaves th
 tags; `publish.sh` runs it again to collect the uploads and attaches them to the GitHub release it creates.
 `release-assets.sh` refuses a Linux folder whose provenance names an inexact engine or uncommitted changes, and an
 `.rpm` whose sha256 isn't the one on the `rpm signed` line. A stable also ships the `yukon-rpm-repodata-*` files
-(`https://yukon.invalid/rpm/stable/` redirects to the latest stable release's), checked by `scripts/linux/rpm/repodata.py`
+(the site template redirects `/rpm/stable/` to the latest stable release's metadata), checked by `scripts/linux/rpm/repodata.py`
 against the checksums `repomd.xml` lists and against the signed `.rpm`'s sha256 and version, with `repomd.xml` and
 `.asc` the pair on the `rpm repo` line and, where gpg is installed, verified again against
 `scripts/linux/rpm/yukon.asc`. A nightly's `.rpm` is signed but its metadata isn't attached, since `releases/latest`
@@ -490,7 +494,7 @@ stable's hashed metadata files (not its `repomd.xml` or `.asc`) beside its own: 
 `repomd.xml` just before `releases/latest` moved still finds the `<hash>-primary.xml.gz` it names. The `repomd.xml`
 and `.asc` pair can still straddle the move for the seconds it takes, and then the signature doesn't match; dnf and
 zypper skip the repository and get it right on their next refresh. Any check failing leaves the previous files behind
-with a warning, never stopping the release: with no repository of its own, `https://yukon.invalid/rpm/stable/` is then
+with a warning. Without previously published metadata, the site template's `/rpm/stable/` route is then
 empty until a stable ships a signed `.rpm`, which dnf skips and zypper warns about.
 
 A dry run publishes nothing. When the `linux` job fails, usually because the release's engine key has no published
@@ -501,17 +505,18 @@ the `yukon-rpm-repodata-*` files with `--clobber`, replacing the repository `pub
 
 ### The rpm signing key
 
-The `.rpm` and its repository are signed with one RSA 4096 OpenPGP key. To make the first one:
+The template assumes a project-controlled package host, signing environment and RSA 4096 OpenPGP key.
+The following provisioning steps apply only to an authorized deployment. They are not needed to build locally.
 
 1. run `scripts/linux/rpm/new-signing-key.sh`: it makes the key in a throwaway GNUPGHOME, writes the public key to
    `scripts/linux/rpm/yukon.asc` and `apps/site/public/rpm/yukon.asc`, and the private key to a new 0600 file whose
    path it prints. It never uploads anything;
 2. `gh secret set LINUX_RPM_GPG_PRIVATE_KEY -R SomeMedic/Yukon < <that file>`, then delete the file;
-3. commit both public key files and deploy the site (`infra/site/deploy.sh`), so `https://yukon.invalid/rpm/yukon.asc`
+3. commit both public key files and deploy the site (`infra/site/deploy.sh`), so `/rpm/yukon.asc`
    serves the key dnf and zypper import.
 
-Replacing it never adds or removes a URL: `https://yukon.invalid/rpm/yukon.asc` serves every key that has ever signed
-for Yukon, in one armored file, and every `gpgkey` any client was given keeps resolving. dnf5, dnf4 and zypper import
+The rotation procedure keeps `/rpm/yukon.asc` stable. It serves every signing key used by the repository
+in one armored file, and every `gpgkey` any client was given keeps resolving. dnf5, dnf4 and zypper import
 whichever key in that file signed what they fetch, and `rpm --import` of it imports all of them; checked in Fedora 43,
 AlmaLinux 9 and Tumbleweed containers on 2026-11-30, for a fresh install with package and `repomd.xml` signed by the
 old or by the new key, and for a system that installed from the old key alone and then upgraded once the file held
@@ -560,7 +565,7 @@ latest signed stable Linux release. This adds assets to the existing release wit
 The `engine-publish` environment allows only the `main` branch. Its separate `ARCH_SIGNING_SUBKEY` and
 `ARCH_SIGNING_PASSPHRASE` secrets hold an armored `gpg --export-secret-subkeys` and its passphrase.
 Keep the certification key and revocation certificate outside CI. Before the signing subkey expires,
-extend or replace it with the certification key, deploy the updated [public key](../../apps/site/public/arch/yukon.asc),
+extend or replace it with the certification key, deploy the updated public key at the configured Arch key endpoint,
 have users refresh it after checking the fingerprint, and update the environment secrets before signing again.
 
 The Arch PR test builds tiny packages with disposable keys and checks upgrades, channel ordering and tampering.
@@ -569,9 +574,9 @@ using `scripts/linux/arch/test-repo.sh`. The test changes the container's pacman
 
 ### The AUR
 
-Every release carries `yukon-bin-<version>.src.tar.gz`, so Arch users can `makepkg -si` from the release page without
-the AUR ([linux-port.md](linux-port.md#installing-on-linux)). `yukon-bin` isn't on the AUR yet; once it is, it follows
-stable releases only.
+The release template can generate `yukon-bin-<version>.src.tar.gz` for local testing with `makepkg -si`
+([installation notes](linux-port.md#installing-on-linux)). A future AUR deployment would track stable
+releases only and requires a maintainer account and an available package name.
 
 After a stable release publishes, the `aur` job moves `yukon-bin` on the AUR to it: `scripts/linux/arch/publish-aur.sh
 <version> --sha256 <the tarball's digest>`, which checks the published tarball against that digest before it pushes,
@@ -598,8 +603,8 @@ hand. The one-time setup is in [releasing.md](../../.agents/guides/releasing-ref
   `--no-sandbox`.
 - **For users.** Users on Ubuntu 24.04 hit the same restriction. `sudo ./yukon/install.sh` installs and loads an
   AppArmor profile for the installed `yukon`, as Chrome's `.deb` does ([linux-port.md](linux-port.md) › Packaging
-  and installing). An extracted tarball run in place says how to fix it and exits; an AppImage runs without the
-  sandbox there and says so.
+  and installing). If the launcher cannot start the sandbox, a new browser process refuses to run.
+  See the [launcher checks](linux-port.md#packaging-and-installing) for details.
 
 ## Triggers and gating
 

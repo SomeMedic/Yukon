@@ -1,6 +1,8 @@
 # Yukon Docs
 
-The user documentation for Yukon, built with [Doccupine](https://doccupine.com). You write MDX in `docs/`, and Doccupine generates a Next.js site from it.
+This is the end-user guide for [Yukon](../../README.md). It covers source builds, browsing, configuration and the CLI. [Doccupine](https://doccupine.com) generates a local Next.js site from the MDX files in `docs/`.
+
+Start with [Welcome to Yukon](docs/index.mdx) or [Build and update](docs/install.mdx). Keep planned interface changes in [Appearance](docs/appearance.mdx) aligned with the [design guide](../../spec/design-system/README.md). Describe the controls in the current build separately.
 
 Only the sources are committed. The generated site (`nextjs-app/`) is rebuilt from them every time and is ignored by Git.
 
@@ -9,32 +11,32 @@ Only the sources are committed. The generated site (`nextjs-app/`) is rebuilt fr
 | Path              | What it is                                                        |
 | ----------------- | ----------------------------------------------------------------- |
 | `docs/`           | The pages, one `.mdx` file each. `docs/cli/` is the Command Line section. |
-| `config.json`     | Site name, description, favicon, share image and public URL.      |
-| `theme.json`      | Colors and logo, matched to yukon.invalid.                            |
+| `config.json`     | Site name, description, favicon, share image and local URL.      |
+| `theme.json`      | Colors and logo for the help site.                            |
 | `fonts.json`      | The Allo font, served from `public/fonts/`.                       |
 | `links.json`      | Header links.                                                     |
-| `doccupine.json`  | Doccupine settings: source folder, output folder, port, npm.      |
-| `icon.png`        | The favicon (same as yukon.invalid).                                  |
+| `doccupine.json`  | Source folder, output folder, port and package manager.      |
+| `icon.png`        | The Yukon favicon.                                  |
 | `apple-icon.png`  | The icon iPhones show when the site is added to the home screen.  |
 | `public/`         | Logos, font, fallback `favicon.ico` and share image, copied into the site. |
 
 ## Run it locally
 
-You need Node.js 22.12 or newer.
+Use Node.js 24 from the repository root.
 
 ```bash
 cd apps/docs
-npm install
+npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. The site reloads when you save a page.
+Open [the local site](http://localhost:3000). The site reloads when you save a page.
 
-This folder has its own `package-lock.json` and isn't part of the pnpm workspace, so use npm here, not pnpm.
+This folder has its own `package-lock.json` and uses npm independently of the pnpm workspace.
 
 ## Write a page
 
-Add an `.mdx` file to `docs/` with frontmatter:
+Add an `.mdx` file to `docs/` with the following frontmatter.
 
 ```yaml
 ---
@@ -48,13 +50,23 @@ order: 2
 ---
 ```
 
-`category` and `categoryOrder` place the page in the sidebar, and `order` sorts it within its category. Icons are [Lucide](https://lucide.dev/icons) names. Built-in components such as `Callout`, `Steps`, `Tabs`, `Cards` and `Accordion` work without imports; see the [Doccupine docs](https://docs.doccupine.com) for each one.
+`category` and `categoryOrder` place the page in the sidebar, and `order` sorts it within its category. Icons are [Lucide](https://lucide.dev/icons) names. Built-in components such as `Callout`, `Steps`, `Tabs`, `Cards` and `Accordion` work without imports. See the [Doccupine docs](https://docs.doccupine.com) for each one.
 
-## Deploy on Hexclave
+## Verify changes
 
-The docs app deploys as a private Hexclave service (`yukon-docs` in `infra/docs/`) and is served at `https://yukon.invalid/docs` through `infra/site/nginx.conf`.
+From `apps/docs`, run the subpath tests and preview the pages you changed. Check navigation, code samples, and links to other sections.
 
-`.github/workflow-templates/deploy.yml` builds and deploys it on pushes to `main` touching `apps/docs/**` or `infra/docs/**`. To build the image contents locally (this needs Docker) and check what Hexclave would receive, run these commands from the repository root.
+```bash
+node --test scripts/prepare-subpath.test.mjs
+```
+
+With the repository's pinned TypeScript dependency available, run `node --test apps/docs/scripts/*.test.mjs` from the repository root. This also checks the CLI examples and the Command Line version against [the plugin manifest](../browser/official-plugins.json).
+
+## Hosting and packaging
+
+Yukon has no public help domain or active deployment workflow. The URL in `config.json` is for local previews. The [deployment templates](../../.github/workflow-templates/) and [container files](../../infra/docs/) describe an optional server build. Pushing changes to `main` does not publish this site.
+
+To check the package locally with Docker, run these commands from the repository root.
 
 ```bash
 npm ci --prefix infra/hexclave-cli --ignore-scripts --no-audit --no-fund
@@ -62,9 +74,4 @@ infra/docs/deploy.sh build
 node infra/hexclave-cli/check-uploads.mjs
 ```
 
-`deploy.sh build` runs the Dockerfile's build stage and writes its output to `infra/docs/app.tar`. Hexclave gets only that file and the Dockerfile, and unpacks it into the runtime image. It's a tar because Hexclave drops every `node_modules` folder and symlink from an upload. `.gitignore` leaves `app.tar` out and `.dockerignore` puts it back, so keep both entries.
-
-- `infra/docs/Dockerfile` installs Doccupine (`0.1.6`), generates `nextjs-app/`, runs `scripts/prepare-subpath.mjs /docs` to configure Next.js `basePath: "/docs"` and `output: "standalone"` and to prefix root links in the `.md` mirrors, `llms-full.txt` and the MCP corpus with `/docs`, and builds the Next.js server.
-- `config.json` keeps `"url": "https://yukon.invalid/docs"` so the sitemap, `robots.txt`, `llms.txt`, and `.well-known/mcp.json` point at `/docs`.
-- To update Doccupine, change the version in `package.json`, run `npm install`, run `node --test scripts/prepare-subpath.test.mjs`, check the site locally, and commit both files.
-- Building and checking the archive locally requires no secrets. CI gives the Hexclave key only to the deploy step.
+The container build generates `nextjs-app/` and runs `scripts/prepare-subpath.mjs /docs` for a standalone server mounted under `/docs`. The local build produces `infra/docs/app.tar`. Before configuring a public server, set the final site URL in `config.json` and check the generated sitemap, metadata, Markdown links and MCP endpoints against the chosen mount path.

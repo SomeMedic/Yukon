@@ -1,5 +1,9 @@
 # Cloud Vault service
 
+Run this service locally or on your own infrastructure. Yukon provides no hosted vault or account service.
+Accounts belong to the server you configure. For a deployment, replace the inert `vault.yukon.invalid`
+placeholder with your own origin in `BETTER_AUTH_URL` and the plugin settings.
+
 The zero-knowledge sync server behind the [Cloud Vault plugin](../../extras/plugins/cloud-vault/README.md):
 Elysia routes, Better Auth sessions and PostgreSQL. It stores only ciphertext; the design is in
 [`spec/cloud-vault.md`](../../spec/cloud-vault.md).
@@ -70,7 +74,7 @@ the server end to end, then scan every stored row for plaintext. No external dat
 
 `infra/vault/hexclave.deploy.ts` declares the `vault` deployment group: `yukon-vault` (serverless, public,
 2 to 4 instances, built from this folder's `Dockerfile`) and `yukon-vault-db` (Postgres 17 with a 10 GB
-volume, private). Production sets `VAULT_REQUIRE_EMAIL_VERIFICATION=1`, so before the first deploy add four
+volume, private). The template sets `VAULT_REQUIRE_EMAIL_VERIFICATION=1`, so before the first deploy add four
 secrets to the Hexclave project:
 
 | Secret | Value |
@@ -85,4 +89,4 @@ on and no webhook, so production can't come up letting anyone claim an email; se
 
 Then `infra/vault/deploy.sh build` tests and stages the app and checks the deploy file's environment against
 the service's config (`infra/vault/test/deploy.test.mjs`), and `infra/vault/deploy.sh deploy` ships it.
-The Deploy workflow doesn't deploy this group, so every release of the service is a deliberate step.
+The [workflow templates](../../.github/workflow-templates/) are inactive. Deployment is manual.

@@ -1,6 +1,8 @@
-# Speedometer 3.1: Yukon against Chrome and Helium
+# Speedometer 3.1 comparison with Chrome and Helium
 
-Harness: `scripts/benchmarks/desktop/speedometer.mjs` (`--help`). Issue: #8733.
+The scores and engine experiments below come from upstream issue #8733. The `Yukon` label identifies
+the browser under test in the renamed harness. Measure a local build with
+`scripts/benchmarks/desktop/speedometer.mjs` (`--help`) before quoting any score for Yukon.
 
 ## Method
 
@@ -333,7 +335,7 @@ YukonCore's script readiness waits. It deserves its own page-load measurement.
   `disable_fieldtrial_testing_config=true` in both, no field trial seed for any fresh profile.
   `enable_swiftshader=false` only drops the software GL fallback.
 
-## Testing an Yukon-trained PGO profile
+## Testing a Yukon-trained PGO profile
 
 Yukon's engine is built with Google's stock profile (`checkout_pgo_profiles` in `01-sync.sh`,
 `chrome_pgo_phase=2`). Helium trains its own (`imputnet/helium` `devutils/pgo/`: an instrumented
@@ -451,7 +453,7 @@ it. Until then `Release_GN_arm64` keeps Google's profile.
 
 ### Desktop release configuration (Chromium 159.0.8154.107)
 
-Engine CI runs [the platform GN writers](../../engine/ci/tree.sh#L226-L239) before building. The
+The upstream engine job ran [the platform GN writers](../../engine/ci/tree.sh#L226-L239) before building. The
 [shared arguments](../../../engine/patches/build/gn_defines.sh) and [Windows overlay](../../windows/engine/gn_defines.sh)
 set `is_official_build=true`, `chrome_pgo_phase=2`, `is_debug=false`, `is_component_build=false` and
 `dcheck_always_on=false` for all six desktop targets. Both sync scripts request Google's profiles.

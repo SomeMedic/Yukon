@@ -1,4 +1,4 @@
-# Speed sprint (October 2026)
+# Upstream speed sprint (October 2026)
 
 Modeled on claude.dev's "How we made claude.ai 3x faster in two weeks": pick the journeys people spend their time in,
 measure each from the user's action to the rendered result, give every slow stretch a number Claude can drive down,
@@ -6,7 +6,7 @@ prove the number tracks what users feel, then lock the win in with a ratchet.
 
 ## Journeys
 
-Chosen from the field telemetry (30 days, opt-in sharing, small n): launches, command bar opens and suggestions, tab use
+Chosen from the upstream project’s field telemetry (30 days, opt-in sharing, small n): launches, command bar opens and suggestions, tab use
 (158 tabs opened in usage_counts) and profile switches dominate.
 
 | | Journey | Starts | Ends | Field today | Lab today |

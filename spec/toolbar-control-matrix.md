@@ -1,5 +1,7 @@
 # Top tab strip spacing
 
+These measurements cover the existing top strip. Check the destination theme independently, especially the bottom address field in Canoe. See the [Yukon design guide](design-system/README.md).
+
 The trailing controls share the centerline of the 42 pt strip. Each cell gives the gap above and below the control in points. A dash means the control is absent. The 8 pt horizontal inset starts after any reserved space for window controls.
 
 | Profile | Downloads | Update | Profile gaps | Downloads gaps | Update gaps |

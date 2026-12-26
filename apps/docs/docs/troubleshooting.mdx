@@ -9,35 +9,23 @@ order: 1
 ---
 # Troubleshooting
 
-Something not working? Start here, and tell us if it's still broken.
+If no websites load, first check how your copy of Yukon was built. The macOS `--no-framework` preview only displays the browser interface. [Build with a matching YukonCore engine](/install#choose-a-build) to browse the web.
 
 ## Report a problem
 
-The fastest way to get a bug fixed is to report it from inside Yukon.
+The source build has no configured Yukon feedback service. If you see **Help › Report a Problem…**, keep a local copy of the steps you took.
 
 <Steps>
-  <Step title="Open the report form">
-    Choose **Help › Report a Problem…** or press <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>I</kbd>.
+  <Step title="Describe the problem">
+    Record your operating system, the source revision (`git rev-parse --short HEAD` in your checkout), your engine and the steps to reproduce the problem. Include what you expected and what happened.
   </Step>
-  <Step title="Describe it">
-    Pick the kind of problem, give it a title and say what happened.
+  <Step title="Check diagnostics">
+    Use **Help › Copy Diagnostics** for setup details or **Help › Copy Last Freeze** if the browser stopped responding. Review the text and any screenshots for private information. See [Privacy](/privacy).
   </Step>
-  <Step title="Show us (optional)">
-    Record the problem: the recording shows only Yukon's windows, lasts up to 60 seconds, and blacks out web pages unless you choose **Include web pages**. You can watch it before sending, and choose what else to attach.
-  </Step>
-  <Step title="Send">
-    You get a reference (like FB-1234) you can mention if you follow up.
+  <Step title="Choose where to report it">
+    Check [SomeMedic/Yukon](https://github.com/SomeMedic/Yukon) for an available issue tracker. For sensitive reports, follow the [security policy](https://github.com/SomeMedic/Yukon/blob/main/SECURITY.md) and keep the details out of public issues.
   </Step>
 </Steps>
-
-On Linux and Windows builds that can't send the report directly, Yukon opens our GitHub bug form with the details filled in instead.
-
-The **Help** menu also has:
-
-- **Copy Diagnostics**: copies details about your setup to paste into a bug report.
-- **Copy Last Freeze**: copies details about the last time Yukon froze.
-
-You can also file an issue on [GitHub](https://github.com/SomeMedic/Yukon/issues). See [Privacy](/privacy) for what a report contains.
 
 ## Common problems
 
@@ -54,8 +42,7 @@ You can also file an issue on [GitHub](https://github.com/SomeMedic/Yukon/issues
 </Accordion>
 
 <Accordion title="Yukon can't start on Windows, and the message says error 4551, 1260 or 577">
-  - **4551 or 1260:** Windows blocked Yukon because of a security policy on your PC, such as Smart App Control. Installing Yukon again won't help.
-  - **577:** install the latest version from [yukon.invalid/downloads](https://yukon.invalid/downloads/) once. If the error comes back, a policy blocked Yukon.
+  Record the exact code, file path and Windows message. Check the application and engine revisions before trying another build.
 
   See [Windows blocked Yukon](/windows-blocked) for what you can do.
 </Accordion>
@@ -81,18 +68,12 @@ You can also file an issue on [GitHub](https://github.com/SomeMedic/Yukon/issues
 </Accordion>
 
 <Accordion title="I went back to an older version and my profiles won't open">
-  Each version of Yukon runs a specific version of Chromium, and an older Chromium can't open profiles a newer one has used. Install the latest version again. Don't run two different copies of Yukon at the same time.
+  Each version of Yukon runs a specific version of Chromium, and an older Chromium can't open profiles a newer one has used. Reopen the profile with the compatible build that last used it. Don't run two different copies of Yukon at the same time.
 </Accordion>
 
 ## Updates
 
-Yukon updates itself. In **Settings › General › Updates**:
-
-- **Install updates automatically** installs updates the next time you restart. On Linux, **Download updates automatically** downloads them for a `.deb`, tarball or AppImage, and **Update** installs them; other installs are told about new releases.
-- **Update channel**: **Stable**, or **Nightly** to get fixes first.
-- **Version** shows what you're running.
-
-On the Mac, you can also check now with **Yukon › Check for Updates…**.
+Look under **Settings › General › Updates › Version** to identify your build. This fork supplies no update feed for the channel selectors. Follow [Update a local build](/install#update-a-local-build) to refresh your source checkout and rebuild.
 
 ## Where Yukon keeps your data
 
@@ -109,14 +90,14 @@ On the Mac, you can also check now with **Yukon › Check for Updates…**.
   </TabContent>
   <TabContent title="Linux">
     - Profiles, tabs, history, cookies and settings: `~/.local/share/yukon-gpui`
-    - Config files and themes: `~/.config/yukon`. If you've used a version before 0.2.50, your history, cookies and passwords are in here too.
+    - Config files and themes: `~/.config/yukon`.
     - Sync: the folder you chose
 
     If you've set `XDG_DATA_HOME` or `XDG_CONFIG_HOME`, Yukon uses those instead of `~/.local/share` and `~/.config`.
   </TabContent>
-  <TabContent title="Flatpak">
+  <TabContent title="Local Flatpak build">
     - Profiles, tabs, history, cookies and settings: `~/.var/app/dev.yukon.Yukon/data/yukon-gpui`
-    - Config files and themes: `~/.var/app/dev.yukon.Yukon/config/yukon`. If you've used a version before 0.2.50, your history, cookies and passwords are in here too.
+    - Config files and themes: `~/.var/app/dev.yukon.Yukon/config/yukon`.
     - Sync: the folder you chose
   </TabContent>
 </Tabs>
@@ -162,7 +143,7 @@ Try the gentlest fix first.
          mv "${XDG_CONFIG_HOME:-$HOME/.config}/yukon" "${XDG_CONFIG_HOME:-$HOME/.config}/yukon-old-$(date +%Y%m%d-%H%M%S)"
          ```
        </TabContent>
-       <TabContent title="Flatpak">
+       <TabContent title="Local Flatpak build">
          ```bash
          mv ~/.var/app/dev.yukon.Yukon/data/yukon-gpui ~/.var/app/dev.yukon.Yukon/data/yukon-gpui-old-$(date +%Y%m%d-%H%M%S)
          mv ~/.var/app/dev.yukon.Yukon/config/yukon ~/.var/app/dev.yukon.Yukon/config/yukon-old-$(date +%Y%m%d-%H%M%S)

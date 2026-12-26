@@ -1,8 +1,11 @@
 # Dashboard: Triage
 
+Yukon provides the dashboard source without hosted accounts, a live triage queue or a release archive.
+This page describes how the views work with your own configured services and data.
+
 `/triage` in the dashboard (`apps/dashboard`) shows the feedback-triage data that `yukon-db` mirrors into the `sandbox` database on the telemetry ClickHouse: requests, the reply queue, people, releases and GitHub issues. It sits behind the same Hexclave sign-in and admin gate as every other page: a verified primary email and `is_admin: true` in the user's client read-only metadata.
 
-The dashboard's `/settings` page, which settings opted-in users change, is described in `apps/dashboard/settings.md`.
+The dashboard's `/settings` page, which settings opted-in users change, is described in [Dashboard settings](settings.md).
 
 The `/health` page's Protected video panel (`server/sections/protected-video.ts`, section `health.protectedVideo`) shows protected video in Chromium tabs (Yukon has no Widevine support; protected video plays in WebKit): the share of installs whose latest `settings_snapshot` reports `setting_widevine_installed = "true"`, then `usage_counts`' `drm_refusals` with its stages (`drm_refusals_access`, `drm_refusals_create_keys`, `drm_refusals_licence`, `drm_refusals_keystatus`), summed per app version. Refusals counted with no stage show as No stage. Left in Chromium is `drm_refusals_webkit_sites`, refusals on a site Yukon's settings open in WebKit (the streaming list or a WebKit rule, in Automatic), which means either a page missed its move to WebKit or a tab a page opened stayed in Chromium on purpose because its opener can still reach it through `window.opener` (`engine_site_moves_kept_for_opener` counts those); its sub-line is `drm_refusals_listed_sites`, refusals on a streaming-list site whatever the settings (both from 0.2.49). WebKit full screen is `webkit_fullscreens`, pages in WebKit tabs that went full screen, with `webkit_fullscreen_frames_kept` as its sub-line: sessions in which the tab laid out while WebKit's full-screen window held the page, so the tab left the page's size to WebKit instead of shrinking it back to the windowed size (#4260; sent by builds after 0.2.49-nightly.1, so older versions show full screens with none kept). It counts that layout, not a measured page size. Both have table columns, and a version shows when it has refusals or full screens. Kept should track Full screen, since the sidebar hides on entry; on a version that sends `webkit_fullscreen_frames_kept`, full screens with none kept mean that layout path in `WebKitTab.fillWithPage` stopped running. The same `setting_widevine_installed` also lists on `/settings` like any setting, with default `false`.
 
@@ -15,9 +18,9 @@ The dashboard's `reader` user only sees `telemetry.*`, so triage uses its own co
 | `TRIAGE_CLICKHOUSE_PASSWORD` | none | Password of the `sandbox` ClickHouse user. Without it the triage pages show "not configured" and nothing else breaks. |
 | `TRIAGE_CLICKHOUSE_USER` | `sandbox` | |
 | `TRIAGE_CLICKHOUSE_DATABASE` | `sandbox` | |
-| `TRIAGE_CLICKHOUSE_URL` | `CLICKHOUSE_URL`, else `http://$CLICKHOUSE_HOST:8123/` | Point at `https://netnyahoo.com/_ch/` for local dev. |
+| `TRIAGE_CLICKHOUSE_URL` | `CLICKHOUSE_URL`, else `http://$CLICKHOUSE_HOST:8123/` | For local development use your own ClickHouse instance, e.g. `http://127.0.0.1:8123/`. |
 
-In production `infra/dashboard/hexclave.deploy.ts` maps `TRIAGE_CLICKHOUSE_PASSWORD` to the Hexclave secret `DASHBOARD_TRIAGE_CLICKHOUSE_PASSWORD` (empty by default, so deploys never block on it). Set it once in the Hexclave dashboard under Project Settings > Secrets, then redeploy the dashboard (`Deploy` workflow, `service: dashboard`).
+The deployment template `infra/dashboard/hexclave.deploy.ts` maps `TRIAGE_CLICKHOUSE_PASSWORD` to the Hexclave secret `DASHBOARD_TRIAGE_CLICKHOUSE_PASSWORD` (empty by default, so deploys never block on it). If deploying on Hexclave, set it under Project Settings > Secrets before deploying the dashboard. The [workflow templates](../../.github/workflow-templates/) are inactive.
 
 Locally, put the vars in `~/.config/yukon/dashboard.env` or export them, with `DASHBOARD_DEV_BYPASS_AUTH=1` to skip sign-in.
 
@@ -57,7 +60,7 @@ Each waiting draft has **Snooze 1 day** next to Mark sent and Skip. Snooze never
 
 Each post renders with the dashboard's own post card (`components/triage/tweet-card.tsx`), not X's embed script or iframe: avatar, name, verified badge, handle, time, text with links, mentions and hashtags (`lib/tweet-text.ts`), photos and video previews, and the reply, repost, like, view and bookmark counts at sourcing time. Avatars and media load straight from X's image CDN with no referrer.
 
-Under the card is the release video for the feature the post is about, when one exists, linked at its timestamp (`https://yukon.invalid/release-videos/<id>.mp4#t=<seconds>`, a media fragment browsers seek to), with the chapter title, the release it shipped in and a note on how the timestamp was found.
+Under the card is the release video for the feature the post is about, when one exists, linked at its timestamp (`https://yukon.invalid/release-videos/<id>.mp4#t=<seconds>` is an inert placeholder showing the media fragment), with the chapter title, the release it shipped in and a note on how the timestamp was found.
 
 The data is `sandbox.yukon_leads`, mirrored by `ch_sync.py` from the `leads` table of the yukon-db SQLite database (one row per post: author, followers and avatar, text, entities and media as JSON, metrics, the matched feature, `reply_id`, and `video_url`, `video_t`, `video_chapter`, `video_release`, `video_note`). The dashboard reads it with the reply queue; before the first sync creates the table, Leads is empty and the queue works as before.
 

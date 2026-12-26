@@ -13,7 +13,7 @@ Yukon can be scripted from AppleScript, Raycast and your own programs, and it ca
 
 ## AppleScript
 
-Yukon has an AppleScript dictionary, like Chrome's and Dia's. Open it in Script Editor with **File › Open Dictionary…** and pick Yukon. It covers:
+Yukon has an AppleScript dictionary. Open it in Script Editor with **File › Open Dictionary…** and pick Yukon. It covers:
 
 - **windows**: `id`, `name`, `URL`, `active tab`, `active tab index` (settable), `active profile`, `incognito`, `minimized`, `zoomed`, and their tabs.
 - **tabs**: `id`, `title`, `URL` (settable, which loads the address), `loading`, `isPinned`, `isFocused`.
@@ -23,7 +23,7 @@ Yukon has an AppleScript dictionary, like Chrome's and Dia's. Open it in Script 
 ```applescript
 tell application "Yukon"
   make new window with properties {URL:"https://example.com"}
-  make new tab with properties {URL:"https://yukon.invalid"}
+  make new tab with properties {URL:"https://example.com"}
   set URL of active tab of front window to "https://example.com"
   get title of every tab of front window
   reload active tab of front window

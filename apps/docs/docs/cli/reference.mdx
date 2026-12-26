@@ -9,7 +9,7 @@ order: 7
 ---
 # Command reference
 
-This reference covers Command Line 0.11.0. Run `yukon --version` to check your installed version.
+This reference documents the Command Line 0.11.0 interface. Run `yukon --version` to identify your local CLI and check its help for differences.
 
 On Linux, the default config folder of this version is `~/.config/yukon/config`, not `~/.config/yukon`. See [Config and themes](/config#the-config-folder).
 
@@ -2154,7 +2154,7 @@ yukon skills install [--target TARGET] [--project] [--no-cua] [--replace] [--aut
 | `--target TARGET` | Which tool to install for; repeat for several (default: general). `yukon skills install --help` lists the targets and their folders |
 | `--project` | install into the current directory's project folders |
 | `--no-cua` | Don't install cua-driver's skill file next to it |
-| `--replace` | replace an yukon folder that yukon didn't install (only that folder) |
+| `--replace` | replace a `yukon` folder that the CLI did not install (only that folder) |
 | `--auto` | Install for every supported tool found on this computer (or general when none is), skipping folders yukon didn't write and copies you removed |
 
 ### yukon skills status
@@ -2201,7 +2201,7 @@ No options.
 
 ## yukon feedback
 
-Reports a problem or an idea to Yukon's developer: a confusing error, a missing command, something slow. It goes to the feedback service on yukon.invalid and opens a public GitHub issue with the title and description; files you attach stay private. Before it's sent, secrets, emails, URL logins and queries, card numbers and your user name in paths are removed. At most 20 a day; when it can't be sent, it's kept on this computer and the reason is printed.
+Prepares a problem report or suggestion. The fork has no configured feedback service. A failed submission can leave a copy on your computer. Check the command output and follow [Report a problem](/troubleshooting#report-a-problem) to share a reviewed report. Keep private data out of the text and attachments.
 
 ```text
 yukon feedback [--title TITLE] [--kind {bug,slow,idea,other}] [--attach FILE] [--command CMD] [--data-dir DATA_DIR] [text ...]

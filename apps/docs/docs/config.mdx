@@ -9,7 +9,7 @@ order: 3
 ---
 # Config and themes
 
-Yukon can be set up from plain files in a config folder, so you can keep your setup in a dotfiles repo.
+Yukon reads settings and custom themes from a config folder. These files let you reuse colors and preferences across local builds. The [approved layouts](/appearance#approved-themes) are planned interface changes. Adding a theme file alone will not enable them.
 
 ## The config folder
 
@@ -24,7 +24,7 @@ Yukon can be set up from plain files in a config folder, so you can keep your se
     %USERPROFILE%\.config\yukon\
     ```
   </TabContent>
-  <TabContent title="Flatpak">
+  <TabContent title="Local Flatpak build">
     ```bash
     ~/.var/app/dev.yukon.Yukon/config/yukon/
     ```
@@ -56,7 +56,7 @@ Yukon can be set up from plain files in a config folder, so you can keep your se
 Yukon never creates the folder. Create it yourself, or run `yukon config init`, which also writes a starter `config.json` and the schemas. `yukon config path` prints where it is. The folder and the files in it may be symlinks.
 
 <Callout type="warning">
-  **On Linux, Command Line 0.12.1 and older use another folder.** Their `yukon config` and `yukon plugins` commands work in `~/.config/yukon/config/`, and Yukon doesn't read settings or plugins from there. Until you have a newer version, edit `~/.config/yukon/config.json` yourself and put plugins into `~/.config/yukon/plugins/`. `yukon --version` shows your version.
+  Check `yukon config path` and `yukon --version` before editing files on Linux. Older CLI builds can use `~/.config/yukon/config/` while the app reads `~/.config/yukon/config.json` and `~/.config/yukon/plugins/`. If the paths differ, edit the files in the app's folder directly.
 </Callout>
 
 Yukon watches the folder: save a file and the change applies at once, with no restart.
@@ -190,7 +190,7 @@ yukon theme check
 
 ## Hooks
 
-Hooks run a program, run an Yukon command, or answer a question Yukon asks, when something happens in the browser. They live in `hooks.json` in the config folder:
+Hooks run a program, run a Yukon command, or answer a question Yukon asks, when something happens in the browser. They live in `hooks.json` in the config folder:
 
 ```json
 {
@@ -210,7 +210,7 @@ Hooks run a program, run an Yukon command, or answer a question Yukon asks, when
 Each hook has a unique `name`, one trigger and one action.
 
 - **Triggers**: `on` (one or more [events](/automation#react-to-events)), `at` (a time like `"09:55"`, with optional `days` and `timezone`), or `every` (a duration like `"30m"` or `"1h"`, at least `1m`).
-- **Actions**: `run` (a program and its arguments, as a list), `command` (an Yukon command id, run in the event's window), or an answer to a question:
+- **Actions**: `run` (a program and its arguments, as a list), `command` (a Yukon command id, run in the event's window), or an answer to a question:
   - `tab.opening`: `rewrite` the URL or `cancel` it.
   - `link.opening` (a link from another app): `route` it to a profile, or `drop` it.
   - `download.deciding`: save to a `folder`.

@@ -1,5 +1,7 @@
 # Naming crash and freeze frames
 
+Use the exact local binary and matching symbol files for a Yukon crash. The hosted symbol archive and release examples below describe the previous deployment. The fork has no public symbol server.
+
 Mac crashes (`$exception` from `native_crash` / `helper_crash`) and `app_freeze` events send their native frames as
 offsets: `Chromium Framework + 0x318e860`, `Yukon + 0x327180`. Each event also lists the UUID of every image it names
 (`crash_images`, `freeze_images`). The dashboard shows a function name instead of the offset wherever that build's

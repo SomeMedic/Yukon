@@ -1,5 +1,7 @@
 # Native profile paging — 0.2.18
 
+This engineering note covers profile navigation. Scene 17 defines the visual target for the chooser. Gesture behavior still needs a live-window test. See the [Yukon design guide](../design-system/README.md).
+
 0.2.17 moved settling to native Animated but still sent each drag event through JavaScript. The
 owner continued to report lag and missed reversals. 0.2.18 moves the gesture controller into AppKit;
 React continues to render the sidebar, top strip, dots and tint.

@@ -1,5 +1,7 @@
 # 1Password's ⌘\ shows nothing in Yukon and then stalls in every app
 
+This incident was reported against an inherited nightly. Confirm the affected build and bundle identifier in a fresh local profile before treating it as a current Yukon issue.
+
 Pressing 1Password's autofill shortcut (⌘\) with Yukon in front shows nothing and fills nothing. For the next 10–30 s the shortcut does nothing in any app, then it works again. Seen 2026-12-05 with 1Password 8.12.46 on macOS 27 and Yukon 0.2.51-nightly.1.
 
 ## Cause: a login linked to the Yukon app
@@ -11,7 +13,7 @@ How the link got there is unknown. A Quick Access fill into Yukon while it is on
 
 ## Fix for a user who hits it
 1. With Yukon in front, on a page you have no saved login for (https://example.com works; a site where you have a login on any subdomain doesn't), open Quick Access with its own shortcut (⌥⌘\ on macOS 27, ⇧⌘Space before). The linked login is among the ones it suggests.
-2. Open each suggested login in 1Password and choose Edit. The one with an Yukon entry is linked: remove that entry, keep its website, and save.
+2. Open each suggested login in 1Password and choose Edit. The one with a Yukon entry is linked: remove that entry, keep its website, and save.
 3. Press ⌘\ in Yukon again: Quick Access opens.
 
 ## Evidence

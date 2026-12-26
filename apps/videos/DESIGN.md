@@ -1,16 +1,26 @@
 # Yukon launch films
 
-## Approved launch style
+## Capturing Yukon
 
-Use the [nightly.6 comparison film](../site/public/release-videos/fixes-0251n6.mp4) as the visual reference for every Yukon demo, changelog and launch film. Review the tab switch at 4.8 seconds, shortcut at 6.2 seconds, hover at 7.9 seconds and still comparison at 10.2 seconds. The site copy is silent. Render the 4K60 master with sound using `pnpm -C apps/videos render:comparison`.
+Follow the [Yukon design guide](../../spec/design-system/README.md) for the intended browser appearance.
+Record only UI that the build actually renders. Lagoon, Carbon and Canoe are planned themes. Film each
+in light and dark modes once implemented, using the same page, viewport and interaction for both takes.
+Keep the recording’s build identifier with its footage.
 
-Start with a decision someone makes in Yukon and follow it through to the result. Frame one real browser window against an oil-painted landscape. Keep the default profile’s plum glass visible. Let the camera move from a wide view into a detail and back as the light changes around it. Leave out black stages, monitor hardware, title slides and overlines.
+## Film style
+
+The upstream nightly.6 comparison is a timing reference. Its published video has been retired.
+With the [required local recordings](README.md), render the 4K60 master with sound using
+`pnpm -C apps/videos render:comparison`. Review the tab switch at 4.8 seconds, shortcut at 6.2 seconds,
+hover at 7.9 seconds and still comparison at 10.2 seconds.
+
+Start with a decision someone makes in Yukon and follow it through to the result. Frame one real browser window against an oil-painted landscape. Keep the selected appearance visible. Let the camera move from a wide view into a detail and back as the light changes around it. Leave out black stages, monitor hardware, title slides and overlines.
 
 Vary the landscape, camera path and score to suit the feature. Carry forward the continuous window, glass cursor halo, soft focus glow and matched stills. Check new treatments against the reference at half size and add reusable improvements to the shared system.
 
 ## Capture
 
-Use the shared demo look in `scripts/fixes/demo-look.json` and `DEMO_SETTINGS` in `scripts/fixes/sessions-lib.mjs`. These are the default profile’s appearance values saved for isolated shoots. The dark appearance gives the sidebar its muted plum grain, translucent tiles and warm graphite edge. Use the sidebar address field and the top New Tab row. Older regression scenes with fixed coordinates retain their original toolbar geometry.
+Use the shared demo look in `scripts/fixes/demo-look.json` and `DEMO_SETTINGS` in `scripts/fixes/sessions-lib.mjs`. These inherited settings recreate the earlier demo profile for isolated shoots. Its dark appearance gives the sidebar its muted plum grain, translucent tiles and warm graphite edge. Use the sidebar address field and the top New Tab row. Older regression scenes with fixed coordinates retain their original toolbar geometry.
 
 Record a hidden scratch window at 2× with `scripts/demo-rec.swift`. Include the composited window for glass. A frame tap can lose the backdrop and leave the sidebar black. Inspect the first frame before continuing. Seed sample pages, tabs and folders. Never film personal data.
 
@@ -24,7 +34,7 @@ Track the recorded pointer hotspot in browser coordinates so the halo stays alig
 
 Keep the same window visible through all motion. Avoid scene cuts, title cards, wipes and synthetic clicks. Let brief sentence-case Allo captions occupy the space beside the window. Use Martian Mono for the release number.
 
-Check the latest published tag against the build in the recording. A pending release note can be ahead of the available build. In 0.2.51-nightly.6 the Work and Personal tabs share a URL and use separate container cookies. Switch at frames 201 and 297, hover Work from 394 to 535, then hover the address field from 626 to 713. The page and account names are fixtures. The glass, preview card and bookmark action come from the browser.
+Check captions against the recorded build and commit. A pending release note can be ahead of the available build. In the upstream 0.2.51-nightly.6 recording the Work and Personal tabs share a URL and use separate container cookies. Switch at frames 201 and 297, hover Work from 394 to 535, then hover the address field from 626 to 713. The page and account names are fixtures. The glass, preview card and bookmark action come from the browser.
 
 ## Sound and resolution
 

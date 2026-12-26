@@ -1,8 +1,10 @@
 # Speed sprint baseline: 0.2.27, per journey
 
-Lab numbers for the four journeys in [sprint.md](sprint.md), on the shipped 0.2.27 build
+Lab numbers for the four journeys in the [upstream sprint](sprint.md), on the upstream 0.2.27 release
 (`dist/0.2.27/export/Yukon.app`, commit dfff107f, NATIVE_API 8), 2026-10-06, hidden instances, display awake
 (`caffeinate -d`), perflab lock held for every timing run (released between rounds).
+
+Example paths use Yukon naming. No Yukon build was measured here.
 
 Cells are median, p75 (nearest rank), min–max, n. Phase rows are differences of samples taken in the same run.
 

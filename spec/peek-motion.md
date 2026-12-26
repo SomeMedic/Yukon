@@ -1,5 +1,7 @@
 # Peek motion: Genie in, Seamless after
 
+This motion study documents the existing interaction. The approved still frames do not prescribe timing or a new Peek animation. See the [Yukon design guide](design-system/README.md).
+
 The owner picked the hybrid from a prototype of three motions (2026-11-16): a Peek opens with a Genie warp out of the link it
 came from, and everything after that (pinch, settle, close, Open as Tab) is Seamless, one uniform scale of the page.
 A resting Peek lays its page out at the card's own size and draws it 1:1, like Arc and Dia (#3150); Open as Tab lays it
