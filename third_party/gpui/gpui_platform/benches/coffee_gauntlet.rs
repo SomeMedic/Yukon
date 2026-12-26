@@ -802,7 +802,7 @@ fn bench_text_and_hittest_micro() {
         weight: FontWeight::NORMAL,
         style: FontStyle::Normal,
     };
-    let sample = SharedString::from("Tab Row #0042 — ardia.dev/docs/performance");
+    let sample = SharedString::from("Tab Row #0042 — yukon.invalid/docs/performance");
     let run = TextRun {
         len: sample.len(),
         font: font.clone(),

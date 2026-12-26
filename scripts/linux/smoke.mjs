@@ -8,59 +8,59 @@ import { tmpdir } from "node:os";
 import { inflateSync } from "node:zlib";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { SHELL_PREFIX, closeAllApps, killAllAppsNow, launchArdia, launchArguments, launchEnvironment } from "./lib/ardia.mjs";
+import { SHELL_PREFIX, closeAllApps, killAllAppsNow, launchYukon, launchArguments, launchEnvironment } from "./lib/yukon.mjs";
 import { connectCdp, evaluate } from "./lib/cdp.mjs";
 import { errorText, js, nonce, until, withDeadline } from "./lib/util.mjs";
 import { selfieKeys } from "../ubo/seed.mjs";
 
-export const USAGE = `Usage: node scripts/linux/smoke.mjs --package <Ardia-*linux-<cpu>*.tar.xz|.deb|.rpm|.AppImage> --results <dir> [--cpu x64|arm64] [--timeout-ms N] [--keep] [--allow-old-engine]
+export const USAGE = `Usage: node scripts/linux/smoke.mjs --package <Yukon-*linux-<cpu>*.tar.xz|.deb|.rpm|.AppImage> --results <dir> [--cpu x64|arm64] [--timeout-ms N] [--keep] [--allow-old-engine]
 
-Strict smoke gate for a packaged Ardia Linux build. It extracts the tarball into
-a temporary folder, launches ardia/bin/ardia headless (ozone headless, SwiftShader,
-ARDIA_BACKGROUND=1, a throwaway profile and HOME, the sandbox on) without
---ardia-ui-dir, and checks:
+Strict smoke gate for a packaged Yukon Linux build. It extracts the tarball into
+a temporary folder, launches yukon/bin/yukon headless (ozone headless, SwiftShader,
+YUKON_BACKGROUND=1, a throwaway profile and HOME, the sandbox on) without
+--yukon-ui-dir, and checks:
 
-  ldd               lib/ardia/ardia has no unresolved libraries
-  shell-ui          chrome://ardia/ renders the bundled production UI from lib/ardia/ardia-ui
+  ldd               lib/yukon/yukon has no unresolved libraries
+  shell-ui          chrome://yukon/ renders the bundled production UI from lib/yukon/yukon-ui
   bootstrap         the native bootstrap reports appBuild "linux-host"
-  native-tab        a native tab loads a local HTTP fixture, visibly, without window.__ardiaHost
+  native-tab        a native tab loads a local HTTP fixture, visibly, without window.__yukonHost
   sandbox           every renderer runs under seccomp-bpf in its own namespaces, no --no-sandbox
   content-blocker   the packaged uBlock Origin and its Linux bridge are present and load, tuned to save its engine soon after launch,
                     and seeded with its saved engine so a new profile filters from its first page
   restart-restore   after a clean quit and relaunch on the same profile the fixture tab is restored
   staged-install    install.sh --destdir stages the launcher, desktop entries, runtime and polkit policy,
-                    and lib/ardia/VERSION and lib/ardia/cli when the package has them; for a .deb its
+                    and lib/yukon/VERSION and lib/yukon/cli when the package has them; for a .deb its
                     control file, maintainer scripts, setuid chrome-sandbox, policy and AppArmor profile;
                     for an .rpm its header, root-owned files, setuid chrome-sandbox, scriptlets, AppArmor
                     profile, a policy without the self-update action, since the package manager updates it,
                     and no requirement on a library it bundles or on the Qt its shims load only where installed;
                     for an AppImage its type 2 header, AppRun and no setuid helper
-  app-version       systemInfo.appVersion is lib/ardia/VERSION (skip: a package without VERSION)
-  cli-install       the bundled installer installs the bundled CLI into a scratch home, ardia --version
-                    prints its own version (the CLI is versioned apart from the app), and a second install is a no-op (skip: no lib/ardia/cli)
+  app-version       systemInfo.appVersion is lib/yukon/VERSION (skip: a package without VERSION)
+  cli-install       the bundled installer installs the bundled CLI into a scratch home, yukon --version
+                    prints its own version (the CLI is versioned apart from the app), and a second install is a no-op (skip: no lib/yukon/cli)
   cli-control       in an instance driven over --remote-debugging-pipe (the token server never starts
-                    with --remote-debugging-port), once settings.cliControl is on ardia windows works,
-                    ardia browse opens the fixture in a background tab and reads its title, and
-                    ardia windows lists that tab; ardia windows exits 2 once control is off again
-                    (skip: no lib/ardia/cli)
-  cli-scripts       in a pipe-driven instance with extensions on and control on, ardia scripts install
-                    loads a userscript that retitles the fixture page, ardia scripts list shows it as
-                    reported, the fixture opens retitled, and after ardia scripts uninstall it opens
-                    with its own title (skip: no lib/ardia/cli; old: no ArdiaUserScripts methods)
-  window-state      ArdiaShell.windowButtonLayout answers {layout: string|null, desktop: string},
-                    ArdiaShell.windowState for the shell's own window answers three booleans, and for
+                    with --remote-debugging-port), once settings.cliControl is on yukon windows works,
+                    yukon browse opens the fixture in a background tab and reads its title, and
+                    yukon windows lists that tab; yukon windows exits 2 once control is off again
+                    (skip: no lib/yukon/cli)
+  cli-scripts       in a pipe-driven instance with extensions on and control on, yukon scripts install
+                    loads a userscript that retitles the fixture page, yukon scripts list shows it as
+                    reported, the fixture opens retitled, and after yukon scripts uninstall it opens
+                    with its own title (skip: no lib/yukon/cli; old: no YukonUserScripts methods)
+  window-state      YukonShell.windowButtonLayout answers {layout: string|null, desktop: string},
+                    YukonShell.windowState for the shell's own window answers three booleans, and for
                     an unknown window fails with "No such native window" (old: neither call advertised)
-  sync-core         ArdiaSync.core answers "rust", and ArdiaSync.enterPhrase runs the Rust core: a valid
+  sync-core         YukonSync.core answers "rust", and YukonSync.enterPhrase runs the Rust core: a valid
                     phrase for a folder that doesn't exist answers noData, a broken checksum answers
                     checksum, and an unknown word answers unknownWord naming the word typed; nothing is
-                    saved (old: ArdiaSync.core not advertised)
+                    saved (old: YukonSync.core not advertised)
 
 It writes <results>/results.json ({ok, package, started, assertions[]}) and the
 launch logs to <results>, prints a table, and exits 0 only when every check ran
 and passed or was skipped. A check whose feature the engine's host predates
-(appVersion is Chromium's version; no engine.setCliControl, ArdiaCli.install or
-ArdiaAutomation.start capability; neither ArdiaShell.windowButtonLayout nor
-ArdiaShell.windowState; no ArdiaSync.core) reports "old": a failure, unless
+(appVersion is Chromium's version; no engine.setCliControl, YukonCli.install or
+YukonAutomation.start capability; neither YukonShell.windowButtonLayout nor
+YukonShell.windowState; no YukonSync.core) reports "old": a failure, unless
 --allow-old-engine accepts it, as CI and release.sh do for an engine that isn't
 the commit's own.
 
@@ -76,22 +76,22 @@ export const privateFolder = (path) => mkdir(path, { recursive: true, mode: 0o70
 export const ASSERTIONS = ["ldd", "shell-ui", "bootstrap", "native-tab", "sandbox", "content-blocker", "restart-restore", "staged-install", "app-version", "cli-install", "cli-control", "cli-scripts", "window-state", "sync-core"];
 const FORBIDDEN_SWITCHES = ["--no-sandbox", "--disable-seccomp-filter-sandbox", "--disable-namespace-sandbox", "--disable-setuid-sandbox", "--disable-gpu-sandbox", "--no-zygote-sandbox", "--single-process", "--in-process-gpu"];
 const TREE_FORBIDDEN_SWITCHES = ["--no-sandbox", "--disable-seccomp-filter-sandbox", "--disable-namespace-sandbox", "--disable-setuid-sandbox"];
-const WINDOW_DESKTOP_ENTRIES = ["ardia-little.desktop", "ardia-settings.desktop", "ardia-import.desktop"];
-const DESKTOP_ENTRIES = ["ardia.desktop", ...WINDOW_DESKTOP_ENTRIES];
+const WINDOW_DESKTOP_ENTRIES = ["yukon-little.desktop", "yukon-settings.desktop", "yukon-import.desktop"];
+const DESKTOP_ENTRIES = ["yukon.desktop", ...WINDOW_DESKTOP_ENTRIES];
 const STAGED_FILES = [
-  { path: "usr/bin/ardia", mode: 0o755 },
+  { path: "usr/bin/yukon", mode: 0o755 },
   ...DESKTOP_ENTRIES.map((name) => ({ path: `usr/share/applications/${name}`, mode: 0o644 })),
-  { path: "usr/lib/ardia/ardia", mode: 0o755 },
-  { path: "usr/lib/ardia/ardia-ui/index.html", mode: 0o644 },
-  { path: "usr/share/polkit-1/actions/dev.ardia.linux.policy", mode: 0o644 },
+  { path: "usr/lib/yukon/yukon", mode: 0o755 },
+  { path: "usr/lib/yukon/yukon-ui/index.html", mode: 0o644 },
+  { path: "usr/share/polkit-1/actions/dev.yukon.linux.policy", mode: 0o644 },
 ];
 const BLOCKER_FILES = ["manifest.json", "js/vapi.js", "js/vapi-common.js", "js/vapi-client.js"];
 const UBO_TUNING = { selfieDelayInSeconds: 3, autoUpdateDelayAfterLaunch: 600 };
-export const UBO_SEED = "ardia-seed/storage.json";
+export const UBO_SEED = "yukon-seed/storage.json";
 
 export function uboSeedProblems(seedText, start, storageSource) {
   const problems = [];
-  if (!start.includes("await ardiaSeedFromPackage();")) problems.push("js/start.js doesn't load the seed");
+  if (!start.includes("await yukonSeedFromPackage();")) problems.push("js/start.js doesn't load the seed");
   let storage = null;
   try {
     storage = JSON.parse(seedText ?? "").storage;
@@ -115,11 +115,11 @@ export function uboTuningProblems(background, tuning = UBO_TUNING) {
   });
 }
 export const VERSION_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$/;
-const CLI_CONTROL_CAPABILITIES = ["engine.setCliControl", "ArdiaCli.install", "ArdiaAutomation.start"];
-export const USER_SCRIPTS_CAPABILITIES = ["ArdiaUserScripts.watch", "ArdiaUserScripts.read", "ArdiaUserScripts.readStatus", "ArdiaUserScripts.writeStatus"];
-export const WINDOW_STATE_CAPABILITIES = ["ArdiaShell.windowButtonLayout", "ArdiaShell.windowState"];
+const CLI_CONTROL_CAPABILITIES = ["engine.setCliControl", "YukonCli.install", "YukonAutomation.start"];
+export const USER_SCRIPTS_CAPABILITIES = ["YukonUserScripts.watch", "YukonUserScripts.read", "YukonUserScripts.readStatus", "YukonUserScripts.writeStatus"];
+export const WINDOW_STATE_CAPABILITIES = ["YukonShell.windowButtonLayout", "YukonShell.windowState"];
 export const UNKNOWN_WINDOW_ERROR = "No such native window";
-export const SCRIPT_NAME = "Ardia smoke script";
+export const SCRIPT_NAME = "Yukon smoke script";
 export const SCRIPT_TITLE_PREFIX = "Scripted: ";
 export const PAGE_CONTENT_OPEN = "<<<UNTRUSTED_PAGE_CONTENT";
 export const PAGE_CONTENT_CLOSE = "<<<END_UNTRUSTED_PAGE_CONTENT";
@@ -135,14 +135,14 @@ export function pageAnswer(stdout) {
 export function userScriptSource() {
   return ["// ==UserScript==", `// @name        ${SCRIPT_NAME}`, "// @version     1.0.0", "// @match       http://127.0.0.1/smoke/*", "// @run-at      document-end", "// @grant       none", "// ==/UserScript==", "", `document.title = ${JSON.stringify(SCRIPT_TITLE_PREFIX)} + document.title;`, ""].join("\n");
 }
-export const CLI_INSTALLER = "ardia-cli-install.sh";
-const CLI_DIGEST = "ardia-cli.sha256";
+export const CLI_INSTALLER = "yukon-cli-install.sh";
+const CLI_DIGEST = "yukon-cli.sha256";
 const DEB_ARCH = { x64: "amd64", arm64: "arm64" };
 const RPM_ARCH = { x64: "x86_64", arm64: "aarch64" };
 export const packageCpu = (path) => (/-linux-arm64(?:[.-]|$)/.test(basename(path ?? "")) ? "arm64" : "x64");
-export const cliTarball = (version, cpu = "x64") => `ardia-cli-${version}-linux-${cpu}.tar.gz`;
-const CLI_VERSION_LINE = /^ardia [0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$/;
-const BRIDGE_DIR = new URL("../../engine/ardiacore-linux/content-blocker/", import.meta.url);
+export const cliTarball = (version, cpu = "x64") => `yukon-cli-${version}-linux-${cpu}.tar.gz`;
+const CLI_VERSION_LINE = /^yukon [0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$/;
+const BRIDGE_DIR = new URL("../../engine/yukoncore-linux/content-blocker/", import.meta.url);
 const DEFAULT_TIMEOUT_MS = 300000;
 
 export function packageFormat(path) {
@@ -166,16 +166,16 @@ export function debLayoutProblems(listing, fields, cpu = "x64") {
     else if (!check(entry)) problems.push(`${path} ${message} (${entry.mode} ${entry.owner})`);
   };
   for (const [path, entry] of entries) if (entry.owner !== "root/root") problems.push(`${path} is owned by ${entry.owner}, not root`);
-  expect("./usr/lib/ardia/ardia", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
-  expect("./usr/lib/ardia/chrome", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
-  expect("./usr/lib/ardia/ardia-launch", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
-  expect("./usr/bin/ardia", (e) => e.target === "../lib/ardia/ardia-launch", "is not a link to ../lib/ardia/ardia-launch");
-  expect("./usr/share/polkit-1/actions/dev.ardia.linux.policy", (e) => e.mode === "-rw-r--r--", "is not 0644");
-  expect("./usr/share/ardia/apparmor/ardia", (e) => e.mode === "-rw-r--r--", "is not 0644");
+  expect("./usr/lib/yukon/yukon", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
+  expect("./usr/lib/yukon/chrome", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
+  expect("./usr/lib/yukon/yukon-launch", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
+  expect("./usr/bin/yukon", (e) => e.target === "../lib/yukon/yukon-launch", "is not a link to ../lib/yukon/yukon-launch");
+  expect("./usr/share/polkit-1/actions/dev.yukon.linux.policy", (e) => e.mode === "-rw-r--r--", "is not 0644");
+  expect("./usr/share/yukon/apparmor/yukon", (e) => e.mode === "-rw-r--r--", "is not 0644");
   for (const name of DESKTOP_ENTRIES) expect(`./usr/share/applications/${name}`, (e) => e.mode === "-rw-r--r--", "is not 0644");
-  if (entries.has("./usr/lib/ardia/chrome-sandbox")) expect("./usr/lib/ardia/chrome-sandbox", (e) => e.mode === "-rwsr-xr-x", "is not setuid root 4755");
+  if (entries.has("./usr/lib/yukon/chrome-sandbox")) expect("./usr/lib/yukon/chrome-sandbox", (e) => e.mode === "-rwsr-xr-x", "is not setuid root 4755");
   const expectedArch = DEB_ARCH[cpu] ?? "amd64";
-  if (fields.Package !== "ardia") problems.push(`the package is called ${fields.Package}, not ardia`);
+  if (fields.Package !== "yukon") problems.push(`the package is called ${fields.Package}, not yukon`);
   if (fields.Architecture !== expectedArch) problems.push(`the architecture is ${fields.Architecture}, not ${expectedArch}`);
   return problems;
 }
@@ -193,23 +193,23 @@ export function rpmLayoutProblems(listing, fields, cpu = "x64") {
     else if (!check(entry)) problems.push(`${path} ${message} (${entry.mode} ${entry.owner})`);
   };
   for (const [path, entry] of entries) if (entry.owner !== "root/root") problems.push(`${path} is owned by ${entry.owner}, not root`);
-  expect("/usr/lib/ardia/ardia", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
-  expect("/usr/lib/ardia/chrome", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
-  expect("/usr/lib/ardia/ardia-launch", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
-  expect("/usr/lib/ardia/chrome-sandbox", (e) => e.mode === "-rwsr-xr-x", "is not setuid root 4755");
-  expect("/usr/bin/ardia", (e) => e.target === "../lib/ardia/ardia-launch", "is not a link to ../lib/ardia/ardia-launch");
-  expect("/usr/share/polkit-1/actions/dev.ardia.linux.policy", (e) => e.mode === "-rw-r--r--", "is not 0644");
-  expect("/usr/share/ardia/apparmor/ardia", (e) => e.mode === "-rw-r--r--", "is not 0644");
+  expect("/usr/lib/yukon/yukon", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
+  expect("/usr/lib/yukon/chrome", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
+  expect("/usr/lib/yukon/yukon-launch", (e) => e.mode === "-rwxr-xr-x", "is not 0755");
+  expect("/usr/lib/yukon/chrome-sandbox", (e) => e.mode === "-rwsr-xr-x", "is not setuid root 4755");
+  expect("/usr/bin/yukon", (e) => e.target === "../lib/yukon/yukon-launch", "is not a link to ../lib/yukon/yukon-launch");
+  expect("/usr/share/polkit-1/actions/dev.yukon.linux.policy", (e) => e.mode === "-rw-r--r--", "is not 0644");
+  expect("/usr/share/yukon/apparmor/yukon", (e) => e.mode === "-rw-r--r--", "is not 0644");
   for (const name of DESKTOP_ENTRIES) expect(`/usr/share/applications/${name}`, (e) => e.mode === "-rw-r--r--", "is not 0644");
-  expect("/usr/share/licenses/ardia/copyright", (e) => e.mode === "-rw-r--r--", "is not 0644");
+  expect("/usr/share/licenses/yukon/copyright", (e) => e.mode === "-rw-r--r--", "is not 0644");
   const expectedArch = RPM_ARCH[cpu] ?? "x86_64";
-  if (fields.name !== "ardia") problems.push(`the package is called ${fields.name}, not ardia`);
+  if (fields.name !== "yukon") problems.push(`the package is called ${fields.name}, not yukon`);
   if (fields.arch !== expectedArch) problems.push(`the architecture is ${fields.arch}, not ${expectedArch}`);
-  if (!/\/etc\/apparmor\.d\/ardia/.test(fields.scripts ?? "")) problems.push("the scriptlets never install the AppArmor profile");
+  if (!/\/etc\/apparmor\.d\/yukon/.test(fields.scripts ?? "")) problems.push("the scriptlets never install the AppArmor profile");
   const bundled = new Set(fields.bundled ?? []);
   for (const requirement of (fields.requires ?? "").split("\n").map((line) => line.trim()).filter(Boolean)) {
     const soname = requirement.split("(")[0];
-    if (/^libQt\d/.test(soname) || bundled.has(soname)) problems.push(`the .rpm requires ${requirement}, which Ardia bundles or loads only where it is installed`);
+    if (/^libQt\d/.test(soname) || bundled.has(soname)) problems.push(`the .rpm requires ${requirement}, which Yukon bundles or loads only where it is installed`);
   }
   return problems;
 }
@@ -252,11 +252,11 @@ export function forbiddenSwitches(args, names = FORBIDDEN_SWITCHES) {
 export function launchRefusal(args, env) {
   const refused = forbiddenSwitches(args);
   if (refused.length) return `refusing to launch with ${refused.join(" ")}`;
-  if (args.some((arg) => arg.startsWith("--ardia-ui-dir"))) return "refusing to launch with --ardia-ui-dir";
+  if (args.some((arg) => arg.startsWith("--yukon-ui-dir"))) return "refusing to launch with --yukon-ui-dir";
   if (!args.includes("--ozone-platform=headless") || args.some((arg) => arg.startsWith("--ozone-platform=") && arg !== "--ozone-platform=headless")) return "refusing to launch without --ozone-platform=headless";
-  if (env.ARDIA_BACKGROUND !== "1") return "refusing to launch without ARDIA_BACKGROUND=1";
+  if (env.YUKON_BACKGROUND !== "1") return "refusing to launch without YUKON_BACKGROUND=1";
   if (env.DISPLAY || env.WAYLAND_DISPLAY) return "refusing to launch with a DISPLAY or WAYLAND_DISPLAY";
-  if (env.ARDIA_SWITCHES) return "refusing to launch with ARDIA_SWITCHES";
+  if (env.YUKON_SWITCHES) return "refusing to launch with YUKON_SWITCHES";
   return null;
 }
 
@@ -346,15 +346,15 @@ export function modeProblems(entries) {
 
 export function packageStagedFiles({ version = null, cli = false, cpu = "x64" } = {}) {
   const files = [];
-  if (version) files.push({ path: "usr/lib/ardia/VERSION", mode: 0o644 });
-  if (cli && version) files.push({ path: `usr/lib/ardia/cli/${CLI_INSTALLER}`, mode: 0o755 }, { path: `usr/lib/ardia/cli/${cliTarball(version, cpu)}`, mode: 0o644 }, { path: `usr/lib/ardia/cli/${CLI_DIGEST}`, mode: 0o644 });
+  if (version) files.push({ path: "usr/lib/yukon/VERSION", mode: 0o644 });
+  if (cli && version) files.push({ path: `usr/lib/yukon/cli/${CLI_INSTALLER}`, mode: 0o755 }, { path: `usr/lib/yukon/cli/${cliTarball(version, cpu)}`, mode: 0o644 }, { path: `usr/lib/yukon/cli/${CLI_DIGEST}`, mode: 0o644 });
   return files;
 }
 
 export function appVersionVerdict(version, appVersion) {
   if (appVersion === version) return { status: "pass", message: `appVersion is ${version}` };
-  if (typeof appVersion === "string" && /^\d+\.\d+\.\d+\.\d+$/.test(appVersion)) return { status: "old", message: `the host reports Chromium's version ${appVersion} as appVersion, not lib/ardia/VERSION ${version}: the engine predates lib/ardia/VERSION` };
-  return { status: "fail", message: `appVersion is ${JSON.stringify(appVersion)}, not lib/ardia/VERSION ${version}` };
+  if (typeof appVersion === "string" && /^\d+\.\d+\.\d+\.\d+$/.test(appVersion)) return { status: "old", message: `the host reports Chromium's version ${appVersion} as appVersion, not lib/yukon/VERSION ${version}: the engine predates lib/yukon/VERSION` };
+  return { status: "fail", message: `appVersion is ${JSON.stringify(appVersion)}, not lib/yukon/VERSION ${version}` };
 }
 
 export function windowStateProblems(reply) {
@@ -386,13 +386,13 @@ export const SYNC_CORE_PHRASES = {
 };
 
 export function syncCoreVerdict(capabilities) {
-  if (!Array.isArray(capabilities) || !capabilities.includes("ArdiaSync.core")) return { status: "old", message: "the host doesn't advertise ArdiaSync.core: the engine predates the Rust sync core on Linux" };
-  return { status: "pass", message: "the host advertises ArdiaSync.core" };
+  if (!Array.isArray(capabilities) || !capabilities.includes("YukonSync.core")) return { status: "old", message: "the host doesn't advertise YukonSync.core: the engine predates the Rust sync core on Linux" };
+  return { status: "pass", message: "the host advertises YukonSync.core" };
 }
 
 export function syncCoreProblems(reply) {
   const problems = [];
-  if (reply?.core !== "rust") problems.push(`ArdiaSync.core answered ${JSON.stringify(reply?.core)}, not "rust"`);
+  if (reply?.core !== "rust") problems.push(`YukonSync.core answered ${JSON.stringify(reply?.core)}, not "rust"`);
   const expect = (name, want) => {
     const got = reply?.[name];
     if (!got || typeof got !== "object" || Object.entries(want).some(([key, value]) => got[key] !== value)) problems.push(`enterPhrase with the ${name} phrase answered ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
@@ -560,7 +560,7 @@ export function pngInk(buffer) {
 }
 
 export function fixturePage(token) {
-  return `<!doctype html><html><head><meta charset="utf-8"><title>Ardia smoke ${token}</title></head><body style="margin:0;background:#fff"><h1 id="smoke-marker" style="font:48px sans-serif;margin:40px">Ardia smoke ${token}</h1></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Yukon smoke ${token}</title></head><body style="margin:0;background:#fff"><h1 id="smoke-marker" style="font:48px sans-serif;margin:40px">Yukon smoke ${token}</h1></body></html>`;
 }
 
 function run(command, args, { timeout = 60000, env, cwd } = {}) {
@@ -655,7 +655,7 @@ class Smoke {
     const extraArgs = [];
     const refused = launchRefusal(launchArguments({ scratch: this.profile, extensions: true, extraArgs }), launchEnvironment({ scratch: this.profile }));
     if (refused) throw new Error(refused);
-    const app = await launchArdia({ executable: this.launcher, scratch: this.profile, extensions: true, extraArgs, label, startTimeout: 60000 });
+    const app = await launchYukon({ executable: this.launcher, scratch: this.profile, extensions: true, extraArgs, label, startTimeout: 60000 });
     this.apps.push(app);
     return app;
   }
@@ -666,7 +666,7 @@ class Smoke {
   }
 
   async extract() {
-    this.work = await mkdtemp(join(tmpdir(), "ardia-smoke-"));
+    this.work = await mkdtemp(join(tmpdir(), "yukon-smoke-"));
     const into = join(this.work, "package");
     await mkdir(into);
     this.format = this.options.format ?? packageFormat(this.packagePath);
@@ -679,11 +679,11 @@ class Smoke {
     }[this.format];
     const result = await unpack();
     if (result.code !== 0) throw new Error(`unpacking the ${this.format} package exited ${result.code}: ${result.stderr.slice(-400)}`);
-    this.root = { tar: join(into, "ardia"), deb: join(into, "usr"), rpm: join(into, "usr"), appimage: join(into, "squashfs-root") }[this.format];
-    this.launcher = { tar: join(this.root, "bin", "ardia"), deb: join(this.root, "bin", "ardia"), rpm: join(this.root, "bin", "ardia"), appimage: join(this.root, "AppRun") }[this.format];
-    this.runtime = join(this.root, "lib", "ardia");
-    this.chrome = join(this.runtime, "ardia");
-    for (const path of [this.launcher, this.chrome, join(this.runtime, "ardia-launch"), join(this.runtime, "ardia-ui", "index.html"), ...(this.format === "tar" ? [join(this.root, "install.sh")] : [])]) {
+    this.root = { tar: join(into, "yukon"), deb: join(into, "usr"), rpm: join(into, "usr"), appimage: join(into, "squashfs-root") }[this.format];
+    this.launcher = { tar: join(this.root, "bin", "yukon"), deb: join(this.root, "bin", "yukon"), rpm: join(this.root, "bin", "yukon"), appimage: join(this.root, "AppRun") }[this.format];
+    this.runtime = join(this.root, "lib", "yukon");
+    this.chrome = join(this.runtime, "yukon");
+    for (const path of [this.launcher, this.chrome, join(this.runtime, "yukon-launch"), join(this.runtime, "yukon-ui", "index.html"), ...(this.format === "tar" ? [join(this.root, "install.sh")] : [])]) {
       if (!(await fileInfo(path))?.isFile) throw new Error(`the package has no ${path.slice(into.length + 1)}`);
     }
     this.profile = join(this.work, "profile");
@@ -702,39 +702,39 @@ class Smoke {
   }
 
   async shellUi(shell) {
-    const index = await readFile(join(this.runtime, "ardia-ui", "index.html"), "utf8");
+    const index = await readFile(join(this.runtime, "yukon-ui", "index.html"), "utf8");
     const bundled = [...index.matchAll(/<script[^>]*type="module"[^>]*src="([^"]+)"/g)].map((m) => m[1]);
     if (!bundled.length) throw new Error("the packaged index.html has no module script");
-    const assets = new Set(await readdir(join(this.runtime, "ardia-ui", "assets")));
+    const assets = new Set(await readdir(join(this.runtime, "yukon-ui", "assets")));
     const page = await until(async () => {
-      const state = await shell.eval(`(() => { const root = document.getElementById("root"); return { href: location.href, readyState: document.readyState, rootChildren: root?.childElementCount ?? -1, rootText: (root?.innerText ?? "").trim().length, windowNode: !!document.querySelector("[data-ardia-linux-window]"), modules: [...document.querySelectorAll('script[type="module"]')].map((s) => s.getAttribute("src")), styles: [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute("href")), vite: !!document.querySelector('script[src*="@vite"]') || typeof globalThis.__vite_plugin_react_preamble_installed__ !== "undefined" }; })()`);
+      const state = await shell.eval(`(() => { const root = document.getElementById("root"); return { href: location.href, readyState: document.readyState, rootChildren: root?.childElementCount ?? -1, rootText: (root?.innerText ?? "").trim().length, windowNode: !!document.querySelector("[data-yukon-linux-window]"), modules: [...document.querySelectorAll('script[type="module"]')].map((s) => s.getAttribute("src")), styles: [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute("href")), vite: !!document.querySelector('script[src*="@vite"]') || typeof globalThis.__vite_plugin_react_preamble_installed__ !== "undefined" }; })()`);
       return state.readyState === "complete" && state.rootChildren > 0 ? state : false;
     }, { timeout: 30000, label: "the shell document to load with content in #root" });
     const problems = [];
-    if (!page.href.startsWith("chrome://ardia/")) problems.push(`the shell is at ${page.href}`);
+    if (!page.href.startsWith("chrome://yukon/")) problems.push(`the shell is at ${page.href}`);
     if (page.vite) problems.push("the shell loaded the Vite dev client");
-    if (!page.windowNode) problems.push("no [data-ardia-linux-window] node");
+    if (!page.windowNode) problems.push("no [data-yukon-linux-window] node");
     for (const src of bundled) if (!page.modules.includes(src)) problems.push(`the shell did not load the packaged module ${src} (it loaded ${page.modules.join(", ")})`);
-    for (const src of [...page.modules, ...page.styles]) if (src.startsWith("/assets/") && !assets.has(src.slice("/assets/".length))) problems.push(`${src} is not in lib/ardia/ardia-ui/assets`);
+    for (const src of [...page.modules, ...page.styles]) if (src.startsWith("/assets/") && !assets.has(src.slice("/assets/".length))) problems.push(`${src} is not in lib/yukon/yukon-ui/assets`);
     const served = [];
     await shell.session.send("Page.enable").catch(() => {});
     const { frameTree } = await shell.session.send("Page.getResourceTree");
     for (const src of [...new Set([...bundled, ...page.styles.filter((href) => href.startsWith("/assets/"))])]) {
       const url = new URL(src, page.href).href;
-      const packaged = await readFile(join(this.runtime, "ardia-ui", src.replace(/^\//, ""))).catch(() => null);
+      const packaged = await readFile(join(this.runtime, "yukon-ui", src.replace(/^\//, ""))).catch(() => null);
       const resource = await shell.session.send("Page.getResourceContent", { frameId: frameTree.frame.id, url }).catch((error) => ({ error: errorText(error) }));
       const content = resource.error ? null : Buffer.from(resource.content, resource.base64Encoded ? "base64" : "utf8");
       const same = Boolean(packaged && content && sha256(packaged) === sha256(content));
       served.push({ url, bytes: content?.length ?? null, packagedBytes: packaged?.length ?? null, same, error: resource.error ?? null });
-      if (!same) problems.push(`${url} as loaded is not byte for byte lib/ardia/ardia-ui${src}${resource.error ? ` (${resource.error})` : ""}`);
+      if (!same) problems.push(`${url} as loaded is not byte for byte lib/yukon/yukon-ui${src}${resource.error ? ` (${resource.error})` : ""}`);
     }
     if (problems.length) throw Object.assign(new Error(problems.join("; ")), { detail: page });
     return { href: page.href, rootChildren: page.rootChildren, rootText: page.rootText, modules: page.modules, served };
   }
 
   async bootstrap(shell) {
-    const info = await shell.eval(`(() => { const b = globalThis.__ardiaHost?.bootstrap; const s = b?.nativeModules?.ArdiaApp?.systemInfo; return s ? { appBuild: s.appBuild, appName: s.appName, appVersion: s.appVersion, bundleId: s.bundleId, osBuild: s.osBuild, arch: s.arch } : null; })()`);
-    if (!info) throw new Error("__ardiaHost.bootstrap.nativeModules.ArdiaApp.systemInfo is missing");
+    const info = await shell.eval(`(() => { const b = globalThis.__yukonHost?.bootstrap; const s = b?.nativeModules?.YukonApp?.systemInfo; return s ? { appBuild: s.appBuild, appName: s.appName, appVersion: s.appVersion, bundleId: s.bundleId, osBuild: s.osBuild, arch: s.arch } : null; })()`);
+    if (!info) throw new Error("__yukonHost.bootstrap.nativeModules.YukonApp.systemInfo is missing");
     if (info.appBuild !== "linux-host") throw Object.assign(new Error(`appBuild is ${JSON.stringify(info.appBuild)}, not "linux-host"`), { detail: info });
     return info;
   }
@@ -747,7 +747,7 @@ class Smoke {
     try {
       let last;
       const page = await until(async () => {
-        const state = last = await evaluate(session, `(() => { const n = document.getElementById("smoke-marker"); const r = n?.getBoundingClientRect(); const hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return { title: document.title, text: n?.innerText ?? null, host: typeof window.__ardiaHost, visibility: document.visibilityState, width: innerWidth, height: innerHeight, rect: r ? { width: r.width, height: r.height } : null, hit: hit === n || !!n?.contains(hit) }; })()`, { timeout: 5000, userGesture: false });
+        const state = last = await evaluate(session, `(() => { const n = document.getElementById("smoke-marker"); const r = n?.getBoundingClientRect(); const hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return { title: document.title, text: n?.innerText ?? null, host: typeof window.__yukonHost, visibility: document.visibilityState, width: innerWidth, height: innerHeight, rect: r ? { width: r.width, height: r.height } : null, hit: hit === n || !!n?.contains(hit) }; })()`, { timeout: 5000, userGesture: false });
         return state.text && state.hit ? state : false;
       }, { timeout: 20000, label: "the fixture to be visible in the tab" }).catch((error) => { throw Object.assign(new Error(`${error.message}; last ${JSON.stringify(last)}`), { detail: last }); });
       const problems = [];
@@ -764,8 +764,8 @@ class Smoke {
           problems.push(`the tab's screenshot could not be read: ${errorText(error)}`);
         }
       } else problems.push(`Page.captureScreenshot failed: ${shot.error}`);
-      if (page.text !== `Ardia smoke ${this.fixture.token}`) problems.push(`the marker reads ${JSON.stringify(page.text)}`);
-      if (page.host !== "undefined") problems.push(`typeof window.__ardiaHost is ${page.host} in the web page`);
+      if (page.text !== `Yukon smoke ${this.fixture.token}`) problems.push(`the marker reads ${JSON.stringify(page.text)}`);
+      if (page.host !== "undefined") problems.push(`typeof window.__yukonHost is ${page.host} in the web page`);
       if (!(page.rect?.width > 0 && page.rect?.height > 0)) problems.push(`the marker has no size: ${JSON.stringify(page.rect)}`);
       if (!this.fixture.requests.some((r) => r.url?.startsWith("/smoke"))) problems.push("the fixture server saw no request");
       if (problems.length) throw Object.assign(new Error(problems.join("; ")), { detail: page });
@@ -798,9 +798,9 @@ class Smoke {
       const shipped = await readFile(join(blocker, name)).catch(() => null);
       const source = await readFile(new URL(name, BRIDGE_DIR));
       if (!shipped) missing.push(name);
-      else if (!shipped.equals(source)) missing.push(`${name} (differs from engine/ardiacore-linux/content-blocker)`);
+      else if (!shipped.equals(source)) missing.push(`${name} (differs from engine/yukoncore-linux/content-blocker)`);
     }
-    if (missing.length) throw new Error(`lib/ardia/extensions/ublock lacks ${missing.join(", ")}`);
+    if (missing.length) throw new Error(`lib/yukon/extensions/ublock lacks ${missing.join(", ")}`);
     const manifest = JSON.parse(await readFile(join(blocker, "manifest.json"), "utf8"));
     if (typeof manifest.key !== "string" || manifest.manifest_version !== 2) throw new Error("the packaged manifest is not the keyed MV2 uBlock Origin build");
     const tuning = uboTuningProblems(await readFile(join(blocker, "js", "background.js"), "utf8").catch(() => ""));
@@ -824,14 +824,14 @@ class Smoke {
 
   async quit(app, shell) {
     await shell.command("quit");
-    await until(() => app.exited, { timeout: 30000, label: "Ardia to quit after the quit command" }).catch(async (error) => {
+    await until(() => app.exited, { timeout: 30000, label: "Yukon to quit after the quit command" }).catch(async (error) => {
       const log = await app.logText();
-      const prompt = log.split("\n").filter((line) => line.includes("[ardiacore] dialog (background run")).slice(-2);
+      const prompt = log.split("\n").filter((line) => line.includes("[yukoncore] dialog (background run")).slice(-2);
       throw new Error(`${error.message}${prompt.length ? `; ${prompt.join(" | ")}` : ""}`);
     });
     const code = app.exitCode;
     await this.stopApp(app);
-    if (code !== 0) throw new Error(`Ardia exited with ${code} after the quit command`);
+    if (code !== 0) throw new Error(`Yukon exited with ${code} after the quit command`);
     return code;
   }
 
@@ -849,7 +849,7 @@ class Smoke {
     } finally {
       await session.close().catch(() => {});
     }
-    if (text !== `Ardia smoke ${this.fixture.token}`) throw new Error(`the restored tab reads ${JSON.stringify(text)}`);
+    if (text !== `Yukon smoke ${this.fixture.token}`) throw new Error(`the restored tab reads ${JSON.stringify(text)}`);
     return { app, shell, detail: { exitCode, restoredTab: tab.id, sameTab: tab.id === first.tabId, text, reloaded: this.fixture.requests.length > before } };
   }
 
@@ -867,26 +867,26 @@ class Smoke {
     for (const { path, mode } of [...STAGED_FILES, ...packageStagedFiles({ version: this.version, cli: this.hasCli, cpu: this.cpu })]) entries.push({ path, expected: mode, actual: await fileInfo(join(stage, path)) });
     const problems = modeProblems(entries);
     if (this.version) {
-      const staged = (await readFile(join(stage, "usr/lib/ardia/VERSION"), "utf8").catch(() => "")).trim();
-      if (staged !== this.version) problems.push(`the staged lib/ardia/VERSION reads ${JSON.stringify(staged)}, not ${this.version}`);
+      const staged = (await readFile(join(stage, "usr/lib/yukon/VERSION"), "utf8").catch(() => "")).trim();
+      if (staged !== this.version) problems.push(`the staged lib/yukon/VERSION reads ${JSON.stringify(staged)}, not ${this.version}`);
     }
     if (this.hasCli && this.version) {
       const name = cliTarball(this.version, this.cpu);
-      const [staged, packaged] = await Promise.all([readFile(join(stage, "usr/lib/ardia/cli", name)).catch(() => null), readFile(join(this.cliDir, name)).catch(() => null)]);
+      const [staged, packaged] = await Promise.all([readFile(join(stage, "usr/lib/yukon/cli", name)).catch(() => null), readFile(join(this.cliDir, name)).catch(() => null)]);
       if (!staged || !packaged || !staged.equals(packaged)) problems.push(`the staged ${name} differs from the package's`);
     }
-    const launcher = await readFile(join(stage, "usr/bin/ardia"), "utf8").catch(() => "");
-    if (!launcher.includes('exec "/usr/lib/ardia/ardia-launch"')) problems.push(`the staged launcher does not exec /usr/lib/ardia/ardia-launch: ${JSON.stringify(launcher)}`);
+    const launcher = await readFile(join(stage, "usr/bin/yukon"), "utf8").catch(() => "");
+    if (!launcher.includes('exec "/usr/lib/yukon/yukon-launch"')) problems.push(`the staged launcher does not exec /usr/lib/yukon/yukon-launch: ${JSON.stringify(launcher)}`);
     for (const name of DESKTOP_ENTRIES) {
       const desktop = await readFile(join(stage, "usr/share/applications", name), "utf8").catch(() => "");
-      if (!/^Exec=\/usr\/bin\/ardia /m.test(desktop)) problems.push(`the staged ${name} does not run /usr/bin/ardia`);
+      if (!/^Exec=\/usr\/bin\/yukon /m.test(desktop)) problems.push(`the staged ${name} does not run /usr/bin/yukon`);
     }
-    const policy = await readFile(join(stage, "usr/share/polkit-1/actions/dev.ardia.linux.policy")).catch(() => null);
-    const packaged = await readFile(join(this.root, "share/polkit-1/actions/dev.ardia.linux.policy")).catch(() => null);
+    const policy = await readFile(join(stage, "usr/share/polkit-1/actions/dev.yukon.linux.policy")).catch(() => null);
+    const packaged = await readFile(join(this.root, "share/polkit-1/actions/dev.yukon.linux.policy")).catch(() => null);
     if (!policy || !packaged || !policy.equals(packaged)) problems.push("the staged polkit policy differs from the package's");
-    const chrome = await fileInfo(join(stage, "usr/lib/ardia/ardia"));
+    const chrome = await fileInfo(join(stage, "usr/lib/yukon/yukon"));
     const original = await fileInfo(this.chrome);
-    if (chrome && original && chrome.size !== original.size) problems.push("the staged ardia binary differs in size from the package's");
+    if (chrome && original && chrome.size !== original.size) problems.push("the staged yukon binary differs in size from the package's");
     const stray = (await readdir(stage)).filter((name) => name !== "usr");
     if (stray.length) problems.push(`install.sh staged outside usr/: ${stray.join(", ")}`);
     if (problems.length) throw Object.assign(new Error(problems.join("; ")), { detail: entries });
@@ -907,15 +907,15 @@ class Smoke {
       const info = await fileInfo(join(scripts, script));
       if (!info?.isFile || (info.mode & 0o777) !== 0o755) problems.push(`the .deb has no executable ${script}`);
     }
-    const policy = await readFile(join(this.root, "share/polkit-1/actions/dev.ardia.linux.policy")).catch(() => null);
-    const source = await readFile(new URL("./dev.ardia.linux.policy", import.meta.url)).catch(() => null);
-    if (!policy || !source || !policy.equals(source)) problems.push("the .deb's polkit policy differs from scripts/linux/dev.ardia.linux.policy");
+    const policy = await readFile(join(this.root, "share/polkit-1/actions/dev.yukon.linux.policy")).catch(() => null);
+    const source = await readFile(new URL("./dev.yukon.linux.policy", import.meta.url)).catch(() => null);
+    if (!policy || !source || !policy.equals(source)) problems.push("the .deb's polkit policy differs from scripts/linux/dev.yukon.linux.policy");
     for (const name of DESKTOP_ENTRIES) {
       const desktop = await readFile(join(this.root, "share/applications", name), "utf8").catch(() => "");
-      if (!/^Exec=\/usr\/bin\/ardia /m.test(desktop)) problems.push(`the .deb's ${name} does not run /usr/bin/ardia`);
+      if (!/^Exec=\/usr\/bin\/yukon /m.test(desktop)) problems.push(`the .deb's ${name} does not run /usr/bin/yukon`);
     }
     if (problems.length) throw new Error(problems.join("; "));
-    return { format: "deb", version: fields.Version, setuidHelper: listing.stdout.includes("./usr/lib/ardia/chrome-sandbox") };
+    return { format: "deb", version: fields.Version, setuidHelper: listing.stdout.includes("./usr/lib/yukon/chrome-sandbox") };
   }
 
   async rpmLayout() {
@@ -926,15 +926,15 @@ class Smoke {
     const scripts = await run("rpm", ["-qp", "--scripts", this.packagePath], { timeout: 60000 });
     const requires = await run("rpm", ["-qpR", this.packagePath], { timeout: 60000 });
     if (requires.code !== 0) throw new Error(`rpm -qpR exited ${requires.code}: ${requires.stderr.slice(-400)}`);
-    const bundled = (await readdir(join(this.root, "lib/ardia"))).filter((file) => /\.so(\.\d+)*$/.test(file));
+    const bundled = (await readdir(join(this.root, "lib/yukon"))).filter((file) => /\.so(\.\d+)*$/.test(file));
     const problems = rpmLayoutProblems(listing.stdout, { name, arch, scripts: scripts.stdout, requires: requires.stdout, bundled }, this.cpu);
     if (this.version && version !== this.version.replace("-", "~")) problems.push(`the .rpm version is ${version}, not ${this.version.replace("-", "~")}`);
-    const policy = await readFile(join(this.root, "share/polkit-1/actions/dev.ardia.linux.policy"), "utf8").catch(() => "");
-    if (!policy.includes("dev.ardia.linux.reauthenticate")) problems.push("the .rpm's polkit policy has no reauthenticate action");
-    if (policy.includes("dev.ardia.linux.update")) problems.push("the .rpm's polkit policy offers the self-update action, which rpm owns");
+    const policy = await readFile(join(this.root, "share/polkit-1/actions/dev.yukon.linux.policy"), "utf8").catch(() => "");
+    if (!policy.includes("dev.yukon.linux.reauthenticate")) problems.push("the .rpm's polkit policy has no reauthenticate action");
+    if (policy.includes("dev.yukon.linux.update")) problems.push("the .rpm's polkit policy offers the self-update action, which rpm owns");
     for (const name of DESKTOP_ENTRIES) {
       const desktop = await readFile(join(this.root, "share/applications", name), "utf8").catch(() => "");
-      if (!/^Exec=\/usr\/bin\/ardia /m.test(desktop)) problems.push(`the .rpm's ${name} does not run /usr/bin/ardia`);
+      if (!/^Exec=\/usr\/bin\/yukon /m.test(desktop)) problems.push(`the .rpm's ${name} does not run /usr/bin/yukon`);
     }
     if (problems.length) throw new Error(problems.join("; "));
     return { format: "rpm", version };
@@ -950,15 +950,15 @@ class Smoke {
       await handle.close();
     }
     if (!head.subarray(0, 4).equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46])) || !head.subarray(8, 11).equals(Buffer.from("AI\x02", "latin1"))) problems.push("the AppImage lacks the ELF and type 2 AppImage header");
-    if ((await readlink(this.launcher).catch(() => null)) !== "lib/ardia/ardia-launch") problems.push("AppRun is not a link to lib/ardia/ardia-launch");
+    if ((await readlink(this.launcher).catch(() => null)) !== "lib/yukon/yukon-launch") problems.push("AppRun is not a link to lib/yukon/yukon-launch");
     if (await fileInfo(join(this.runtime, "chrome-sandbox"))) problems.push("the AppImage carries chrome-sandbox, which can't be setuid there");
-    const desktop = await readFile(join(this.root, "ardia.desktop"), "utf8").catch(() => "");
+    const desktop = await readFile(join(this.root, "yukon.desktop"), "utf8").catch(() => "");
     if (!/^Exec=AppRun /m.test(desktop)) problems.push("the AppImage's desktop entry does not run AppRun");
     for (const name of WINDOW_DESKTOP_ENTRIES) {
       const hidden = await readFile(join(this.root, "share/applications", name), "utf8").catch(() => "");
       if (!/^Exec=AppRun /m.test(hidden)) problems.push(`the AppImage's ${name} does not run AppRun`);
     }
-    if (!(await fileInfo(join(this.root, "ardia.png")))?.isFile) problems.push("the AppImage has no ardia.png");
+    if (!(await fileInfo(join(this.root, "yukon.png")))?.isFile) problems.push("the AppImage has no yukon.png");
     if (problems.length) throw new Error(problems.join("; "));
     return { format: "appimage" };
   }
@@ -968,11 +968,11 @@ class Smoke {
     if (verdict.status === "old") throw outcome("old", verdict.message, { capabilities: this.capabilities?.length ?? null });
     if (verdict.status === "fail") throw new Error(verdict.message);
     const reply = await shell.eval(`(async () => {
-      const host = globalThis.__ardiaHost;
+      const host = globalThis.__yukonHost;
       const call = (method, args) => host.invoke(method, { args });
-      const layout = await call("ArdiaShell.windowButtonLayout", []);
-      const state = await call("ArdiaShell.windowState", [host.bootstrap.windowId]);
-      const unknown = await call("ArdiaShell.windowState", [${js(nonce("no-such-window"))}]).then((value) => ({ answered: value }), (error) => String(error?.message ?? error));
+      const layout = await call("YukonShell.windowButtonLayout", []);
+      const state = await call("YukonShell.windowState", [host.bootstrap.windowId]);
+      const unknown = await call("YukonShell.windowState", [${js(nonce("no-such-window"))}]).then((value) => ({ answered: value }), (error) => String(error?.message ?? error));
       return { windowId: host.bootstrap.windowId, layout, state, unknown };
     })()`);
     const problems = windowStateProblems(reply);
@@ -984,11 +984,11 @@ class Smoke {
     const verdict = syncCoreVerdict(this.capabilities);
     if (verdict.status === "old") throw outcome("old", verdict.message, { capabilities: this.capabilities?.length ?? null });
     const reply = await shell.eval(`(async () => {
-      const host = globalThis.__ardiaHost;
+      const host = globalThis.__yukonHost;
       const call = (method, args) => host.invoke(method, { args }).catch((error) => ({ thrown: String(error?.message ?? error) }));
-      const core = await call("ArdiaSync.core", []);
-      const claim = await call("ArdiaSync.claimAuthority", []);
-      const phrase = (text) => call("ArdiaSync.enterPhrase", [${js(SYNC_CORE_ACCOUNT)}, text, ${js(`/${nonce("no-sync-folder")}`)}]);
+      const core = await call("YukonSync.core", []);
+      const claim = await call("YukonSync.claimAuthority", []);
+      const phrase = (text) => call("YukonSync.enterPhrase", [${js(SYNC_CORE_ACCOUNT)}, text, ${js(`/${nonce("no-sync-folder")}`)}]);
       const phrases = ${js(SYNC_CORE_PHRASES)};
       return { core, claim, valid: await phrase(phrases.valid), checksum: await phrase(phrases.checksum), unknown: await phrase(phrases.unknown) };
     })()`);
@@ -998,9 +998,9 @@ class Smoke {
   }
 
   async appVersion(shell) {
-    if (!this.version) throw outcome("skip", "a dev package: no lib/ardia/VERSION");
-    if (!VERSION_PATTERN.test(this.version)) throw new Error(`lib/ardia/VERSION reads ${JSON.stringify(this.version)}, not a version`);
-    const appVersion = await shell.eval(`globalThis.__ardiaHost?.bootstrap?.nativeModules?.ArdiaApp?.systemInfo?.appVersion ?? null`);
+    if (!this.version) throw outcome("skip", "a dev package: no lib/yukon/VERSION");
+    if (!VERSION_PATTERN.test(this.version)) throw new Error(`lib/yukon/VERSION reads ${JSON.stringify(this.version)}, not a version`);
+    const appVersion = await shell.eval(`globalThis.__yukonHost?.bootstrap?.nativeModules?.YukonApp?.systemInfo?.appVersion ?? null`);
     const verdict = appVersionVerdict(this.version, appVersion);
     if (verdict.status === "pass") return { version: this.version, appVersion };
     throw outcome(verdict.status === "old" ? "old" : "fail", verdict.message, { version: this.version, appVersion });
@@ -1009,25 +1009,25 @@ class Smoke {
   cliEnvironment() {
     const home = join(this.work, "cli-home");
     const data = join(home, ".local", "share");
-    return { PATH: process.env.PATH ?? "/usr/bin:/bin", LANG: "C.UTF-8", SHELL: "/bin/sh", HOME: home, XDG_DATA_HOME: data, XDG_CONFIG_HOME: join(home, ".config"), XDG_CACHE_HOME: join(home, ".cache"), XDG_STATE_HOME: join(home, ".local", "state"), TMPDIR: this.work, ARDIA_CLI_HOME: join(data, "ardia", "cli"), ARDIA_CLI_BIN_DIR: join(home, ".local", "bin") };
+    return { PATH: process.env.PATH ?? "/usr/bin:/bin", LANG: "C.UTF-8", SHELL: "/bin/sh", HOME: home, XDG_DATA_HOME: data, XDG_CONFIG_HOME: join(home, ".config"), XDG_CACHE_HOME: join(home, ".cache"), XDG_STATE_HOME: join(home, ".local", "state"), TMPDIR: this.work, YUKON_CLI_HOME: join(data, "yukon", "cli"), YUKON_CLI_BIN_DIR: join(home, ".local", "bin") };
   }
 
-  async ardia(args, { timeout = 60000 } = {}) {
+  async yukon(args, { timeout = 60000 } = {}) {
     const result = await run(this.cliBin, args, { timeout, env: this.cliEnv, cwd: this.work });
-    this.cliLog.push(`$ ardia ${args.join(" ")}\n[exit ${result.code}]\n${result.stdout}${result.stderr}`);
+    this.cliLog.push(`$ yukon ${args.join(" ")}\n[exit ${result.code}]\n${result.stdout}${result.stderr}`);
     return result;
   }
 
   async cliInstall() {
-    if (!this.hasCli) throw outcome("skip", "no lib/ardia/cli in the package");
-    if (!this.version) throw new Error("the package has lib/ardia/cli but no lib/ardia/VERSION");
+    if (!this.hasCli) throw outcome("skip", "no lib/yukon/cli in the package");
+    if (!this.version) throw new Error("the package has lib/yukon/cli but no lib/yukon/VERSION");
     const name = cliTarball(this.version, this.cpu);
     const tarball = join(this.cliDir, name);
     const installer = join(this.cliDir, CLI_INSTALLER);
     const problems = modeProblems([
-      { path: `lib/ardia/cli/${CLI_INSTALLER}`, expected: 0o755, actual: await fileInfo(installer) },
-      { path: `lib/ardia/cli/${name}`, expected: 0o644, actual: await fileInfo(tarball) },
-      { path: `lib/ardia/cli/${CLI_DIGEST}`, expected: 0o644, actual: await fileInfo(join(this.cliDir, CLI_DIGEST)) },
+      { path: `lib/yukon/cli/${CLI_INSTALLER}`, expected: 0o755, actual: await fileInfo(installer) },
+      { path: `lib/yukon/cli/${name}`, expected: 0o644, actual: await fileInfo(tarball) },
+      { path: `lib/yukon/cli/${CLI_DIGEST}`, expected: 0o644, actual: await fileInfo(join(this.cliDir, CLI_DIGEST)) },
     ]);
     if (problems.length) throw new Error(problems.join("; "));
     const digest = (await readFile(join(this.cliDir, CLI_DIGEST), "utf8")).trim().split(/\s+/)[0];
@@ -1037,24 +1037,24 @@ class Smoke {
     this.cliLog = [];
     await mkdir(this.cliEnv.HOME, { recursive: true });
     const install = async () => {
-      const result = await run("/bin/sh", [installer, "--version", this.version, "--sha256", digest], { timeout: 120000, env: { ...this.cliEnv, ARDIA_CLI_URL: pathToFileURL(tarball).href }, cwd: this.work });
+      const result = await run("/bin/sh", [installer, "--version", this.version, "--sha256", digest], { timeout: 120000, env: { ...this.cliEnv, YUKON_CLI_URL: pathToFileURL(tarball).href }, cwd: this.work });
       this.cliLog.push(`$ /bin/sh ${CLI_INSTALLER} --version ${this.version} --sha256 ${digest}\n[exit ${result.code}]\n${result.stdout}${result.stderr}`);
       return result;
     };
-    const bin = join(this.cliEnv.ARDIA_CLI_BIN_DIR, "ardia");
+    const bin = join(this.cliEnv.YUKON_CLI_BIN_DIR, "yukon");
     try {
       const first = await install();
       const last = first.stdout.trim().split("\n").at(-1) ?? "";
       if (first.code !== 0 || last !== `installed ${bin}`) throw new Error(`the bundled installer exited ${first.code}: ${(first.stdout + first.stderr).trim().split("\n").slice(-3).join(" | ")}`);
-      const current = await readlink(join(this.cliEnv.ARDIA_CLI_HOME, "current")).catch(() => null);
-      if (current !== this.version) throw new Error(`${this.cliEnv.ARDIA_CLI_HOME}/current points at ${JSON.stringify(current)}, not ${this.version}`);
+      const current = await readlink(join(this.cliEnv.YUKON_CLI_HOME, "current")).catch(() => null);
+      if (current !== this.version) throw new Error(`${this.cliEnv.YUKON_CLI_HOME}/current points at ${JSON.stringify(current)}, not ${this.version}`);
       this.cliBin = bin;
-      const reported = await this.ardia(["--version"], { timeout: 30000 });
-      if (reported.code !== 0 || !CLI_VERSION_LINE.test(reported.stdout.trim())) throw new Error(`ardia --version exited ${reported.code} and printed ${JSON.stringify((reported.stdout + reported.stderr).trim())}, not "ardia <its own version>"`);
+      const reported = await this.yukon(["--version"], { timeout: 30000 });
+      if (reported.code !== 0 || !CLI_VERSION_LINE.test(reported.stdout.trim())) throw new Error(`yukon --version exited ${reported.code} and printed ${JSON.stringify((reported.stdout + reported.stderr).trim())}, not "yukon <its own version>"`);
       const second = await install();
       if (second.code !== 0 || (second.stdout.trim().split("\n").at(-1) ?? "") !== `installed ${bin}`) throw new Error(`the second install exited ${second.code}: ${(second.stdout + second.stderr).trim().split("\n").slice(-3).join(" | ")}`);
       if (installerRanAgain(second.stdout)) throw new Error(`the second install of the current version wasn't a no-op: ${second.stdout.trim().split("\n").join(" | ")}`);
-      return { version: this.version, digest, bin, cliHome: this.cliEnv.ARDIA_CLI_HOME, installSteps: first.stdout.trim().split("\n"), secondInstall: second.stdout.trim().split("\n") };
+      return { version: this.version, digest, bin, cliHome: this.cliEnv.YUKON_CLI_HOME, installSteps: first.stdout.trim().split("\n"), secondInstall: second.stdout.trim().split("\n") };
     } catch (error) {
       this.cliBin = null;
       throw error;
@@ -1081,14 +1081,14 @@ class Smoke {
     child.once("exit", (code, signal) => { instance.exited = code ?? signal; pipeChildren.delete(child); });
     child.once("error", (error) => { instance.exited = `spawn error ${error.message}`; pipeChildren.delete(child); });
     instance.abort = () => (instance.exited === null ? null : `the browser exited (${instance.exited})`);
-    instance.windows = () => this.ardia(["windows", "--data-dir", profile], { timeout: 30000 });
-    instance.setControl = (on) => instance.cdp.evaluate(instance.shell.sessionId, `(ardiaLinux.store.getState().updateSettings({ cliControl: ${on} }), ardiaLinux.store.getState().settings.cliControl)`);
+    instance.windows = () => this.yukon(["windows", "--data-dir", profile], { timeout: 30000 });
+    instance.setControl = (on) => instance.cdp.evaluate(instance.shell.sessionId, `(yukonLinux.store.getState().updateSettings({ cliControl: ${on} }), yukonLinux.store.getState().settings.cliControl)`);
     instance.shell = await until(async () => {
       const { targetInfos } = await instance.cdp.send("Target.getTargets");
       for (const target of targetInfos.filter((t) => t.type === "page" && t.url.startsWith(SHELL_PREFIX))) {
         const { sessionId } = await instance.cdp.send("Target.attachToTarget", { targetId: target.targetId, flatten: true });
-        const ready = await instance.cdp.evaluate(sessionId, `!!document.querySelector("[data-ardia-linux-window]") && !!globalThis.ardiaLinux?.store && !globalThis.__ardiaHost?.bootstrap?.utility`, 5000).catch(() => false);
-        if (ready) return { sessionId, windowId: await instance.cdp.evaluate(sessionId, "globalThis.__ardiaHost.bootstrap.windowId") };
+        const ready = await instance.cdp.evaluate(sessionId, `!!document.querySelector("[data-yukon-linux-window]") && !!globalThis.yukonLinux?.store && !globalThis.__yukonHost?.bootstrap?.utility`, 5000).catch(() => false);
+        if (ready) return { sessionId, windowId: await instance.cdp.evaluate(sessionId, "globalThis.__yukonHost.bootstrap.windowId") };
         await instance.cdp.send("Target.detachFromTarget", { sessionId }).catch(() => {});
       }
       return false;
@@ -1100,7 +1100,7 @@ class Smoke {
   }
 
   async stopPipeInstance(instance) {
-    if (instance.shell && instance.exited === null) await instance.cdp.evaluate(instance.shell.sessionId, `ardiaLinux.emitCommand(${js({ command: "quit", windowId: instance.shell.windowId })}), true`).catch(() => {});
+    if (instance.shell && instance.exited === null) await instance.cdp.evaluate(instance.shell.sessionId, `yukonLinux.emitCommand(${js({ command: "quit", windowId: instance.shell.windowId })}), true`).catch(() => {});
     if (instance.shell) await until(() => instance.exited !== null, { timeout: 20000, label: "the pipe instance to quit" }).catch(() => {});
     if (instance.exited === null) {
       try { process.kill(-instance.child.pid, "SIGKILL"); } catch {}
@@ -1110,7 +1110,7 @@ class Smoke {
   }
 
   async browse(profile, session, args, { timeout = 60000 } = {}) {
-    return this.ardia(["browse", "--data-dir", profile, "--session", session, ...args], { timeout });
+    return this.yukon(["browse", "--data-dir", profile, "--session", session, ...args], { timeout });
   }
 
   async closeBrowseSessions(profile, sessions) {
@@ -1118,36 +1118,36 @@ class Smoke {
   }
 
   async cliControl() {
-    if (!this.hasCli) throw outcome("skip", "no lib/ardia/cli in the package, so no ardia to drive it with");
+    if (!this.hasCli) throw outcome("skip", "no lib/yukon/cli in the package, so no yukon to drive it with");
     const signals = cliControlSupport(this.capabilities);
     if (!signals.length) throw outcome("old", `the host advertises none of ${CLI_CONTROL_CAPABILITIES.join(", ")}: the engine predates CLI control`, { capabilities: this.capabilities?.length ?? null });
-    if (!this.cliBin) throw new Error("cli-install didn't leave a working ardia to drive the instance with");
+    if (!this.cliBin) throw new Error("cli-install didn't leave a working yukon to drive the instance with");
     const steps = [];
     const brief = (result) => ({ code: result.code, out: (result.stdout + result.stderr).trim().slice(-300) });
     let instance = null;
-    const controlFiles = async () => instance ? Object.fromEntries(await Promise.all(["ArdiaControl.sock", "ArdiaControl.json", "Chromium/ArdiaControl.json"].map(async (name) => [name, Boolean(await stat(join(instance.profile, name)).catch(() => null))]))) : null;
+    const controlFiles = async () => instance ? Object.fromEntries(await Promise.all(["YukonControl.sock", "YukonControl.json", "Chromium/YukonControl.json"].map(async (name) => [name, Boolean(await stat(join(instance.profile, name)).catch(() => null))]))) : null;
     try {
       instance = await this.pipeInstance("cli-control");
       const { windows, setControl, abort, profile } = instance;
       const off = await windows();
       steps.push({ step: "windows while control is off", ...brief(off) });
-      if (off.code !== 2) throw new Error(`ardia windows exited ${off.code} before control was turned on, not 2`);
+      if (off.code !== 2) throw new Error(`yukon windows exited ${off.code} before control was turned on, not 2`);
       if ((await setControl(true)) !== true) throw new Error("settings.cliControl didn't turn on");
       let last = null;
-      await until(async () => (last = await windows()).code === 0, { timeout: 30000, interval: 500, label: "ardia windows to succeed once control is on", abort }).catch((error) => { throw new Error(`${error.message}; last ${JSON.stringify(last && brief(last))}`); });
+      await until(async () => (last = await windows()).code === 0, { timeout: 30000, interval: 500, label: "yukon windows to succeed once control is on", abort }).catch((error) => { throw new Error(`${error.message}; last ${JSON.stringify(last && brief(last))}`); });
       steps.push({ step: "windows once control is on", ...brief(last) });
-      const fixtureTitle = `Ardia smoke ${this.fixture.token}`;
+      const fixtureTitle = `Yukon smoke ${this.fixture.token}`;
       const opened = await this.browse(profile, "smoke", ["open", this.fixture.url]);
       steps.push({ step: "browse open", ...brief(opened) });
-      if (opened.code !== 0) throw new Error(`ardia browse open exited ${opened.code} and printed ${JSON.stringify(brief(opened).out)}`);
+      if (opened.code !== 0) throw new Error(`yukon browse open exited ${opened.code} and printed ${JSON.stringify(brief(opened).out)}`);
       const title = await this.browse(profile, "smoke", ["get", "title"]);
       steps.push({ step: "browse get title", ...brief(title) });
-      if (title.code !== 0 || !title.stdout.includes(fixtureTitle)) throw new Error(`ardia browse get title exited ${title.code} and printed ${JSON.stringify(brief(title).out)}, not the fixture's title`);
+      if (title.code !== 0 || !title.stdout.includes(fixtureTitle)) throw new Error(`yukon browse get title exited ${title.code} and printed ${JSON.stringify(brief(title).out)}, not the fixture's title`);
       const listed = await windows();
       steps.push({ step: "windows lists the browse tab", ...brief(listed) });
-      if (listed.code !== 0 || !listed.stdout.includes(fixtureTitle)) throw new Error(`ardia windows exited ${listed.code} and printed ${JSON.stringify(brief(listed).out)}, without the tab ardia browse opened`);
+      if (listed.code !== 0 || !listed.stdout.includes(fixtureTitle)) throw new Error(`yukon windows exited ${listed.code} and printed ${JSON.stringify(brief(listed).out)}, without the tab yukon browse opened`);
       if ((await setControl(false)) !== false) throw new Error("settings.cliControl didn't turn off");
-      await until(async () => (last = await windows()).code === 2, { timeout: 20000, interval: 500, label: "ardia windows to exit 2 once control is off", abort }).catch((error) => { throw new Error(`${error.message}; last ${JSON.stringify(last && brief(last))}`); });
+      await until(async () => (last = await windows()).code === 2, { timeout: 20000, interval: 500, label: "yukon windows to exit 2 once control is off", abort }).catch((error) => { throw new Error(`${error.message}; last ${JSON.stringify(last && brief(last))}`); });
       steps.push({ step: "windows once control is off again", ...brief(last) });
       return { signals, steps, controlFiles: await controlFiles() };
     } catch (error) {
@@ -1159,13 +1159,13 @@ class Smoke {
   }
 
   async cliScripts() {
-    if (!this.hasCli) throw outcome("skip", "no lib/ardia/cli in the package, so no ardia to install a script with");
+    if (!this.hasCli) throw outcome("skip", "no lib/yukon/cli in the package, so no yukon to install a script with");
     const missing = USER_SCRIPTS_CAPABILITIES.filter((name) => !(this.capabilities ?? []).includes(name));
     if (missing.length) throw outcome("old", `the host doesn't advertise ${missing.join(", ")}: the engine predates userscripts on Linux`, { capabilities: this.capabilities?.length ?? null });
-    if (!this.cliBin) throw new Error("cli-install didn't leave a working ardia to install a script with");
+    if (!this.cliBin) throw new Error("cli-install didn't leave a working yukon to install a script with");
     const steps = [];
     const brief = (result) => ({ code: result.code, out: (result.stdout + result.stderr).trim().slice(-400) });
-    const fixtureTitle = `Ardia smoke ${this.fixture.token}`;
+    const fixtureTitle = `Yukon smoke ${this.fixture.token}`;
     const scriptedTitle = `${SCRIPT_TITLE_PREFIX}${fixtureTitle}`;
     const script = join(this.work, "smoke.user.js");
     await writeFile(script, userScriptSource());
@@ -1175,27 +1175,27 @@ class Smoke {
       const { windows, setControl, abort, profile } = instance;
       if ((await setControl(true)) !== true) throw new Error("settings.cliControl didn't turn on");
       let last = null;
-      await until(async () => (last = await windows()).code === 0, { timeout: 30000, interval: 500, label: "ardia windows to succeed once control is on", abort }).catch((error) => { throw new Error(`${error.message}; last ${JSON.stringify(last && brief(last))}`); });
+      await until(async () => (last = await windows()).code === 0, { timeout: 30000, interval: 500, label: "yukon windows to succeed once control is on", abort }).catch((error) => { throw new Error(`${error.message}; last ${JSON.stringify(last && brief(last))}`); });
       const title = async (step) => {
         const opened = await this.browse(profile, "scripts", ["open", this.fixture.url]);
         steps.push({ step: `${step}: open`, ...brief(opened) });
-        if (opened.code !== 0) throw new Error(`ardia browse open exited ${opened.code}: ${brief(opened).out}`);
+        if (opened.code !== 0) throw new Error(`yukon browse open exited ${opened.code}: ${brief(opened).out}`);
         const result = await this.browse(profile, "scripts", ["get", "title"]);
         steps.push({ step, ...brief(result) });
-        if (result.code !== 0) throw new Error(`ardia browse get title exited ${result.code}: ${brief(result).out}`);
+        if (result.code !== 0) throw new Error(`yukon browse get title exited ${result.code}: ${brief(result).out}`);
         return pageAnswer(result.stdout);
       };
-      const install = await this.ardia(["scripts", "install", script, "--data-dir", profile], { timeout: 90000 });
+      const install = await this.yukon(["scripts", "install", script, "--data-dir", profile], { timeout: 90000 });
       steps.push({ step: "scripts install", ...brief(install) });
-      if (install.code !== 0 || !/: loaded$/m.test(install.stdout)) throw new Error(`ardia scripts install exited ${install.code} and printed ${JSON.stringify(brief(install).out)}, not a loaded profile`);
-      const listed = await this.ardia(["scripts", "list", "--data-dir", profile], { timeout: 30000 });
+      if (install.code !== 0 || !/: loaded$/m.test(install.stdout)) throw new Error(`yukon scripts install exited ${install.code} and printed ${JSON.stringify(brief(install).out)}, not a loaded profile`);
+      const listed = await this.yukon(["scripts", "list", "--data-dir", profile], { timeout: 30000 });
       steps.push({ step: "scripts list", ...brief(listed) });
-      if (listed.code !== 0 || !listed.stdout.includes(SCRIPT_NAME) || !/reported by Ardia/.test(listed.stdout)) throw new Error(`ardia scripts list exited ${listed.code} and printed ${JSON.stringify(brief(listed).out)}, not the reported script`);
+      if (listed.code !== 0 || !listed.stdout.includes(SCRIPT_NAME) || !/reported by Yukon/.test(listed.stdout)) throw new Error(`yukon scripts list exited ${listed.code} and printed ${JSON.stringify(brief(listed).out)}, not the reported script`);
       let seen = await title("title with the script installed");
       if (seen !== scriptedTitle) throw new Error(`the fixture's title reads ${JSON.stringify(seen)} with the script installed, not ${JSON.stringify(scriptedTitle)}`);
-      const removed = await this.ardia(["scripts", "uninstall", SCRIPT_NAME, "--data-dir", profile], { timeout: 90000 });
+      const removed = await this.yukon(["scripts", "uninstall", SCRIPT_NAME, "--data-dir", profile], { timeout: 90000 });
       steps.push({ step: "scripts uninstall", ...brief(removed) });
-      if (removed.code !== 0 || !/: removed$/m.test(removed.stdout)) throw new Error(`ardia scripts uninstall exited ${removed.code} and printed ${JSON.stringify(brief(removed).out)}, not a removed profile`);
+      if (removed.code !== 0 || !/: removed$/m.test(removed.stdout)) throw new Error(`yukon scripts uninstall exited ${removed.code} and printed ${JSON.stringify(brief(removed).out)}, not a removed profile`);
       seen = await title("title after the uninstall");
       if (seen !== fixtureTitle) throw new Error(`the fixture's title reads ${JSON.stringify(seen)} after the uninstall, not ${JSON.stringify(fixtureTitle)}`);
       const status = JSON.parse(await readFile(join(profile, "Scripts", "status.json"), "utf8"));
@@ -1235,10 +1235,10 @@ class Smoke {
       return this.shellUi(shell);
     }, { timeout: 120000 });
     if (!first) {
-      for (const name of [...ASSERTIONS.slice(2, 7), "app-version", "window-state", "sync-core"]) this.skip(name, `Ardia did not start: ${launched.detail.error}`);
+      for (const name of [...ASSERTIONS.slice(2, 7), "app-version", "window-state", "sync-core"]) this.skip(name, `Yukon did not start: ${launched.detail.error}`);
     } else {
       await this.record("bootstrap", () => this.bootstrap(first.shell));
-      this.capabilities = await first.shell.eval("globalThis.__ardiaHost?.bootstrap?.capabilities ?? []").catch(() => null);
+      this.capabilities = await first.shell.eval("globalThis.__yukonHost?.bootstrap?.capabilities ?? []").catch(() => null);
       await this.record("app-version", () => this.appVersion(first.shell));
       await this.record("window-state", () => this.windowState(first.shell));
       await this.record("sync-core", () => this.syncCore(first.shell));
@@ -1259,9 +1259,9 @@ class Smoke {
     }
     await this.record("staged-install", () => this.stagedInstall(), { timeout: 150000 });
     await this.record("cli-install", () => this.cliInstall(), { timeout: 240000 });
-    if (!first && this.hasCli) this.skip("cli-control", `Ardia did not start: ${launched.detail.error}`);
+    if (!first && this.hasCli) this.skip("cli-control", `Yukon did not start: ${launched.detail.error}`);
     else await this.record("cli-control", () => this.cliControl(), { timeout: 240000 });
-    if (!first && this.hasCli) this.skip("cli-scripts", `Ardia did not start: ${launched.detail.error}`);
+    if (!first && this.hasCli) this.skip("cli-scripts", `Yukon did not start: ${launched.detail.error}`);
     else await this.record("cli-scripts", () => this.cliScripts(), { timeout: 300000 });
   }
 

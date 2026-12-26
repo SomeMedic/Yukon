@@ -11,7 +11,7 @@ import { checksOf, earlierRuns, fingerprints, JOBS, MAX_AGE_MS, QUERY, record, r
 
 const YAML = requirePackage("yaml");
 const REPO = fileURLToPath(new URL("../../", import.meta.url));
-const { concurrency, jobs, name: WORKFLOW } = YAML.parse(readFileSync(join(REPO, ".github/workflows/windows.yml"), "utf8"));
+const { concurrency, jobs, name: WORKFLOW } = YAML.parse(readFileSync(join(REPO, ".github/workflow-templates/windows.yml"), "utf8"));
 const require = createRequire(import.meta.url);
 const gate = require("../../.github/land/gate.cjs");
 const vouch = require("../../.github/vouch/vouch.cjs");
@@ -238,12 +238,12 @@ test("vouch never re-runs a fork's run that reused every job, and still re-runs 
     const listJobsForWorkflowRun = () => {};
     const actions = {
       listJobsForWorkflowRun,
-      listWorkflowRuns: async ({ workflow_id }) => ({ data: { workflow_runs: workflow_id === "windows.yml" ? [{ id: 5, status: "completed", conclusion: "success", head_branch: "b", head_repository: { full_name: "fork/ardia" } }] : [] } }),
+      listWorkflowRuns: async ({ workflow_id }) => ({ data: { workflow_runs: workflow_id === "windows.yml" ? [{ id: 5, status: "completed", conclusion: "success", head_branch: "b", head_repository: { full_name: "fork/yukon" } }] : [] } }),
       reRunWorkflow: async ({ run_id }) => { reran.push(run_id); },
     };
     await vouch.run({
       github: { rest: { actions }, paginate: async () => checks.map(([name, conclusion]) => ({ name, conclusion })) },
-      context: { eventName: "pull_request_target", repo: { owner: "o", repo: "r" }, payload: { action: "labeled", label: { name: vouch.RUN_CI }, pull_request: { number: 7, state: "open", head: { sha: SHA, ref: "b", repo: { full_name: "fork/ardia" } } } } },
+      context: { eventName: "pull_request_target", repo: { owner: "o", repo: "r" }, payload: { action: "labeled", label: { name: vouch.RUN_CI }, pull_request: { number: 7, state: "open", head: { sha: SHA, ref: "b", repo: { full_name: "fork/yukon" } } } } },
       core: { info() {}, warning(message) { throw new Error(message); } }, files: { list: "", team: "" }, env: {}, settle: async () => {},
     });
     return reran;

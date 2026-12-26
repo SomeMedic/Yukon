@@ -65,7 +65,7 @@ export function decoyKdf(secret: string, email: string): Kdf {
 
 export function authConfig(options: AuthOptions) {
   return {
-    appName: "Ardia Cloud Vault",
+    appName: "Yukon Cloud Vault",
     database: options.database,
     secret: options.secret,
     baseURL: options.baseURL,

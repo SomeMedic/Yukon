@@ -11,7 +11,7 @@ import type { SectionData } from "@/server/sections";
 import type { InsightCardData } from "@/server/sections/insights";
 
 export const Route = createFileRoute("/_app/")({
-  head: () => ({ meta: [{ title: "Overview · Ardia" }] }),
+  head: () => ({ meta: [{ title: "Overview · Yukon" }] }),
   component: OverviewPage,
 });
 

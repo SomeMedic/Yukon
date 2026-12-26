@@ -21,9 +21,9 @@ import sys
 import tempfile
 import zipfile
 
-RUN_TXT = """Ardia's engine for Windows ({cpu})
+RUN_TXT = """Yukon's engine for Windows ({cpu})
 
-Chromium {chromium} with Helium {helium} and Ardia's patches, cross-built on {host} on {date}.
+Chromium {chromium} with Helium {helium} and Yukon's patches, cross-built on {host} on {date}.
 Official build (ThinLTO, PGO). Nothing in it is signed: Windows SmartScreen and Smart App Control may
 warn or block it, and there is no Authenticode signature to check.{emulated}
 
@@ -33,19 +33,19 @@ warn or block it, and there is no Authenticode signature to check.{emulated}
 3. Start it with a throwaway profile, from the folder that holds chrome-win:
 
    PowerShell:
-     .\\chrome-win\\chrome.exe --user-data-dir="$env:TEMP\\ardia-throwaway-profile" --no-first-run --no-default-browser-check
+     .\\chrome-win\\chrome.exe --user-data-dir="$env:TEMP\\yukon-throwaway-profile" --no-first-run --no-default-browser-check
 
    cmd.exe:
-     chrome-win\\chrome.exe --user-data-dir="%TEMP%\\ardia-throwaway-profile" --no-first-run --no-default-browser-check
+     chrome-win\\chrome.exe --user-data-dir="%TEMP%\\yukon-throwaway-profile" --no-first-run --no-default-browser-check
 
    For a log, add --enable-logging --v=1: it is written to chrome_debug.log in that profile folder.
-4. To throw the profile away, quit it and delete %TEMP%\\ardia-throwaway-profile.
+4. To throw the profile away, quit it and delete %TEMP%\\yukon-throwaway-profile.
 
-It installs nothing and registers nothing. The product name it shows is "Chromium"; Ardia's app is not in it.
+It installs nothing and registers nothing. The product name it shows is "Chromium"; Yukon's app is not in it.
 """
 
 SKIP_SUFFIXES = ('.pdb', '.lib', '.exp', '.ilk', '.info', '.runtime_deps')
-BUILD_STAMP = '.ardia-chrome-built.json'
+BUILD_STAMP = '.yukon-chrome-built.json'
 VALID_CPUS = ('x64', 'arm64')
 GN_KEY = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 GN_SCALAR_VALUE = re.compile(r'^(?:true|false|-?[0-9]+|"(?:[^"\\]|\\.)*")$')
@@ -169,7 +169,7 @@ def write_build_stamp(out_dir, cpu):
     tmp_path = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode='w', encoding='utf-8', dir=out_dir, prefix='.ardia-chrome-built.', delete=False
+            mode='w', encoding='utf-8', dir=out_dir, prefix='.yukon-chrome-built.', delete=False
         ) as f:
             tmp_path = f.name
             json.dump(payload, f, indent=2, sort_keys=True)

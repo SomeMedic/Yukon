@@ -43,14 +43,14 @@ let instance = null;
 try {
   instance = await launch(app, {
     data: docs, port, log: path.join(path.dirname(path.resolve(out)), "gpui.app.log"),
-    env: { HOME: home, CFFIXED_USER_HOME: home, ARDIA_DATA_DIR: null }, switches: "--disable-backgrounding-occluded-windows",
+    env: { HOME: home, CFFIXED_USER_HOME: home, YUKON_DATA_DIR: null }, switches: "--disable-backgrounding-occluded-windows",
   });
 } catch (e) {
-  line(false, "the GPUI app starts on the installed copy's folder, without ARDIA_DATA_DIR", e.message);
+  line(false, "the GPUI app starts on the installed copy's folder, without YUKON_DATA_DIR", e.message);
   fs.writeFileSync(out, JSON.stringify(report, null, 2));
   process.exit(1);
 }
-line(true, "the GPUI app starts on the installed copy's folder, without ARDIA_DATA_DIR", `pid ${instance.pid}`);
+line(true, "the GPUI app starts on the installed copy's folder, without YUKON_DATA_DIR", `pid ${instance.pid}`);
 const unconfirmed = await keychainProblem(instance);
 line(!unconfirmed, "the GPUI app uses the mock keychain", unconfirmed);
 if (unconfirmed) {

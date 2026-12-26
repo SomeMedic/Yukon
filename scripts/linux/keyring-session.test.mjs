@@ -53,7 +53,7 @@ test("keyring-session prints its usage for --help and refuses to run nothing", (
   assert.match(none.stderr, /^usage:/);
 });
 
-test("every workflow D-Bus session that runs Ardia unlocks a keyring first, so Secret Service lookups never wait on a prompt with no display (#12876)", () => {
+test("every workflow D-Bus session that runs Yukon unlocks a keyring first, so Secret Service lookups never wait on a prompt with no display (#12876)", () => {
   const workflows = join(ROOT, ".github/workflows");
   const bare = [];
   for (const name of readdirSync(workflows).filter((file) => /\.ya?ml$/.test(file))) {

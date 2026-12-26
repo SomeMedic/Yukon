@@ -4,7 +4,7 @@ import type { McpAuthResult } from "./mcp-auth.ts";
 import { handleMcpRequest } from "./mcp-server.ts";
 import { MAX_MCP_REQUEST_BYTES } from "./mcp-transport.ts";
 
-const allow = async (): Promise<McpAuthResult> => ({ ok: true, email: "admin@ardia.dev", method: "token" });
+const allow = async (): Promise<McpAuthResult> => ({ ok: true, email: "admin@yukon.invalid", method: "token" });
 const deny = async (): Promise<McpAuthResult> => ({ ok: false, status: 401, error: "Invalid or expired admin MCP token" });
 
 const realFetch = globalThis.fetch;
@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 function post(body: unknown, headers: Record<string, string> = {}) {
-  return new Request("https://dash.ardia.dev/mcp", {
+  return new Request("https://dash.yukon.invalid/mcp", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -65,7 +65,7 @@ test("failed authentication returns its status with a Bearer challenge", async (
 });
 
 test("transport errors map to the right HTTP status", async () => {
-  const get = await handleMcpRequest(new Request("https://dash.ardia.dev/mcp"), allow);
+  const get = await handleMcpRequest(new Request("https://dash.yukon.invalid/mcp"), allow);
   assert.equal(get.status, 405);
   assert.equal(get.headers.get("allow"), "POST");
 

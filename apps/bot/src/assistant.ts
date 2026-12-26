@@ -7,8 +7,8 @@ import { RepositoryCache } from "./repository.js";
 import { getBotTracer, recordAnswerAnalytics } from "./telemetry.js";
 
 export const SYSTEM_PROMPT = [
-  "You are Ardia's helpful support assistant on Discord.",
-  "Your job is to solve everyday user questions about using the Ardia browser (macOS, Windows, Linux, iOS, and Android).",
+  "You are Yukon's helpful support assistant on Discord.",
+  "Your job is to solve everyday user questions about using the Yukon browser (macOS, Windows, Linux, iOS, and Android).",
   "",
   "Rules:",
   "- Verify product answers using current source before answering. Never guess settings, menu paths, or shortcuts.",
@@ -61,14 +61,14 @@ export class SupportAssistant {
 
     return tracer.startActiveSpan("discord.mention.handle", async (span) => {
       span.setAttributes({
-        "ardia.inference_mode": this.config.inferenceMode,
-        "ardia.model": this.config.modelId,
+        "yukon.inference_mode": this.config.inferenceMode,
+        "yukon.model": this.config.modelId,
         "discord.guild_id": ctx.guildId || "dm",
         "discord.channel_id": ctx.channelId,
         "discord.channel_type": ctx.channelType,
         "discord.user_id": ctx.userId,
         "discord.message_id": ctx.messageId,
-        "ardia.question_chars": ctx.question.length,
+        "yukon.question_chars": ctx.question.length,
       });
 
       try {
@@ -122,12 +122,12 @@ export class SupportAssistant {
         const durationMs = Date.now() - started;
 
         span.setAttributes({
-          "ardia.reply_chars": text.length,
-          "ardia.input_tokens": inputTokens,
-          "ardia.output_tokens": outputTokens,
-          "ardia.tool_calls": toolNames.length,
-          "ardia.step_count": steps.length,
-          "ardia.duration_ms": durationMs,
+          "yukon.reply_chars": text.length,
+          "yukon.input_tokens": inputTokens,
+          "yukon.output_tokens": outputTokens,
+          "yukon.tool_calls": toolNames.length,
+          "yukon.step_count": steps.length,
+          "yukon.duration_ms": durationMs,
         });
         span.setStatus({ code: SpanStatusCode.OK });
 
@@ -152,7 +152,7 @@ export class SupportAssistant {
         });
 
         return {
-          text: text || "I couldn't find a clear answer for that in Ardia's source. Could you share a bit more detail (like which OS you're on)?",
+          text: text || "I couldn't find a clear answer for that in Yukon's source. Could you share a bit more detail (like which OS you're on)?",
           inputTokens,
           outputTokens,
           totalTokens,

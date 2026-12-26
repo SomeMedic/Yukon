@@ -3,7 +3,7 @@ with the legacy HMAC alone (an empty seed for this build, plus the machine's IOP
 Storage key arrives, with the encrypted hash. The machine id changes when a profile moves to another Mac (Migration
 Assistant, a Time Machine restore, a copied data directory), so every HMAC fails there and the first pass removed every
 installed extension from extensions.settings, and reset developer mode, pinned tabs and startup pages, for good, before
-the encrypted hash, which the migrated "Ardia Safe Storage" item still verifies, was read. In the field
+the encrypted hash, which the migrated "Yukon Safe Storage" item still verifies, was read. In the field
 (extensions_loaded, 14 days to 2026-11-26) every fresh drop checked was an install's first launch on different
 hardware (M4 to M6, M4 Pro to M5 Pro, M1 to M5, M2 to M6, M3 Max to M5 Max), not an app update.
 
@@ -11,7 +11,7 @@ The first pass can't wait for the key: the startup profile loads synchronously (
 CreateMode::kSynchronous), PrefService::InitFromStorage CHECKs that a synchronous read finishes synchronously, and the
 key arrives as a task posted to the same thread, or never while the Keychain is unreadable. So the first pass still
 resets whatever fails its HMAC before anything is published, and what it resets that carries an encrypted hash is set
-aside instead of lost, in the protected store's own file under ardia_awaiting_safe_storage (written by this filter,
+aside instead of lost, in the protected store's own file under yukon_awaiting_safe_storage (written by this filter,
 never seen by the PrefService), off prefs.tracked_preferences_reset. A record moves through three states:
 - pending: the value and its encrypted hash. The second pass decrypts the hash with the Safe Storage key and checks it
   against the value with Chrome's check. A key that is temporarily unavailable leaves it pending; a hash that doesn't
@@ -111,7 +111,7 @@ there.
  
  namespace {
  
-+constexpr char kAwaitingSafeStorageKey[] = "ardia_awaiting_safe_storage";
++constexpr char kAwaitingSafeStorageKey[] = "yukon_awaiting_safe_storage";
 +constexpr char kEncryptedHashSuffix[] = "_encrypted_hash";
 +constexpr char kProtectedHashesPath[] = "protection.macs.";
 +constexpr char kAwaitingValueKey[] = "value";

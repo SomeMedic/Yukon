@@ -2,7 +2,7 @@ import raw from "./computerUse.json";
 
 type RawCell = (typeof raw.cells)[number];
 type RawContender = (typeof raw.contenders)[number];
-type Side = "ardia" | "aside" | "opencode";
+type Side = "yukon" | "aside" | "opencode";
 
 export type Bar = { task: string; value: number; text: string; passes: number; runs: number; partial: boolean };
 export type Series = { side: Side; name: string; total: string; bars: (Bar | null)[] };
@@ -19,7 +19,7 @@ const SHORT: Record<string, string> = {
   multitab: "Multi-tab",
 };
 const SIDES: { side: Side; name: string }[] = [
-  { side: "ardia", name: "Ardia" },
+  { side: "yukon", name: "Yukon" },
   { side: "aside", name: "Aside" },
   { side: "opencode", name: "OpenCode" },
 ];
@@ -29,7 +29,7 @@ const contenders = raw.contenders as RawContender[];
 const cells = raw.cells as RawCell[];
 const cellOf = (task: string, contender: string) => cells.find((c) => c.task === task && c.contender === contender && c.runs > 0);
 const contenderOf = (side: Side, model: string) => contenders.find((c) => c.side === side && c.model === model);
-const agentOf = (model: string) => contenders.find((c) => c.side === "ardia" && c.model === model)?.agent ?? "";
+const agentOf = (model: string) => contenders.find((c) => c.side === "yukon" && c.model === model)?.agent ?? "";
 
 const millions = (t: number) => `${(t / 1e6).toFixed(2)}M`;
 const tokenTick = (t: number) => (t === 0 ? "0" : t >= 1e6 ? `${+(t / 1e6).toFixed(1)}M` : `${Math.round(t / 1000)}K`);
@@ -125,5 +125,5 @@ export const computerUse = {
     front: asideCells.reduce((n, c) => n + c.frontmost, 0),
     runs: asideCells.reduce((n, c) => n + c.runs, 0),
   },
-  source: "https://github.com/ardia-browser/plugins/tree/main/plugins/cli/bench",
+  source: "https://github.com/SomeMedic/Yukon-plugins/tree/main/plugins/cli/bench",
 };

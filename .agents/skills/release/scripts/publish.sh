@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: [ARDIA_ARCH=arm64|x86_64] publish.sh <version> [--dry-run] [--break-lock]  (x86_64 adds the Intel app's assets to the published v<version> and its appcast-x86_64.xml feed)"
+usage="usage: [YUKON_ARCH=arm64|x86_64] publish.sh <version> [--dry-run] [--break-lock]  (x86_64 adds the Intel app's assets to the published v<version> and its appcast-x86_64.xml feed)"
 version="${1:?$usage}"
 shift
 dry=0
@@ -24,12 +24,12 @@ trap 'exit 130' INT TERM HUP
 
 publish_arch() {
 arch="$(mac_arch)" || exit 1
-export ARDIA_ARCH="$arch"
+export YUKON_ARCH="$arch"
 stem="$(mac_asset_stem "$version" "$arch")"
 feed_name="$(mac_feed_name "$arch")"
 nightly_dmg_name="$(mac_nightly_dmg_name "$arch")"
 arch_hint=""
-[ "$arch" = arm64 ] || arch_hint="ARDIA_ARCH=$arch "
+[ "$arch" = arm64 ] || arch_hint="YUKON_ARCH=$arch "
 dist="${RELEASE_DIST:-$root/dist/$version$(mac_arch_suffix "$arch")}"
 die() { echo "error: $*" >&2; exit 1; }
 run() {
@@ -99,20 +99,20 @@ collect_linux_assets() {
     [ -d "$linux" ] || continue
     if [ "$cpu" = x64 ]; then pid=$x64_pid; else pid=$arm64_pid; fi
     wait "$pid" || die "the Linux build in $linux can't ship as $version (above)"
-    if [ "$cpu" = x64 ] && [ -d "$dist/linux-arm64" ] && tar -xOzf "$linux/ardia-bin-$version.src.tar.gz" ardia-bin/.SRCINFO | grep -Fx $'\tarch = aarch64' >/dev/null; then
+    if [ "$cpu" = x64 ] && [ -d "$dist/linux-arm64" ] && tar -xOzf "$linux/yukon-bin-$version.src.tar.gz" yukon-bin/.SRCINFO | grep -Fx $'\tarch = aarch64' >/dev/null; then
       combined_arch=1
     fi
     while IFS= read -r asset; do
       [ -n "$asset" ] || continue
       case "${asset##*/}" in
-        ardia-rpm-repodata-*) new_repodata+=("$asset") ;;
-        ardia-rpm-arm64-repodata-*) arm_repodata+=("$asset") ;;
-        ardia-bin-*-arm64.src.tar.gz*) [ "$combined_arch" = 0 ] || continue ;;
+        yukon-rpm-repodata-*) new_repodata+=("$asset") ;;
+        yukon-rpm-arm64-repodata-*) arm_repodata+=("$asset") ;;
+        yukon-bin-*-arm64.src.tar.gz*) [ "$combined_arch" = 0 ] || continue ;;
       esac
       assets+=("$asset")
     done < "$work/linux$suffix"
     echo "PASS  the Linux $cpu assets join the release"
-    linux_update="$linux/Ardia-$version-linux$suffix-update.txt"
+    linux_update="$linux/Yukon-$version-linux$suffix-update.txt"
     if [ -f "$linux_update" ] && [ -f "$linux_update.sig" ]; then
       assets+=("$linux_update" "$linux_update.sig")
       echo "PASS  the signed Linux $cpu self-update manifest joins the release"
@@ -127,26 +127,26 @@ if [ "$arch" != arm64 ]; then
 elif [ -d "$windows" ]; then
   windows_assets=()
   for cpu in x64 arm64; do
-    windows_setup="Ardia-$version-windows-$cpu-setup.exe"
+    windows_setup="Yukon-$version-windows-$cpu-setup.exe"
     for file in "$windows/$windows_setup" "$windows/$windows_setup.sha256"; do
       [ -f "$file" ] || die "$windows has no $(basename "$file") (the Release workflow's windows job makes them, or remove $windows to publish without Windows)"
     done
     windows_assets+=("$windows_setup")
-    windows_symbols="Ardia-$version-windows-$cpu-symbols.zip"
+    windows_symbols="Yukon-$version-windows-$cpu-symbols.zip"
     if [ -f "$windows/$windows_symbols" ] && [ -f "$windows/$windows_symbols.sha256" ]; then
       windows_assets+=("$windows_symbols")
     else
       echo "note: no $windows_symbols (and its .sha256) in $windows: Windows $cpu app frames in v$version stacks can't be symbolized"
     fi
   done
-  windows_source="Ardia-$version-windows-source.tar.xz"
+  windows_source="Yukon-$version-windows-source.tar.xz"
   for file in "$windows/$windows_source" "$windows/$windows_source.sha256"; do
     [ -f "$file" ] || die "$windows has no $(basename "$file"): the installers ship only beside their engine's source"
   done
   windows_assets+=("$windows_source")
-  stamped_version="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$windows/Ardia.build.json" 2>/dev/null)" \
-    || die "$windows has no readable Ardia.build.json"
-  [ "$stamped_version" = "$version" ] || die "the Windows installers in $windows are Ardia $stamped_version, not $version"
+  stamped_version="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$windows/Yukon.build.json" 2>/dev/null)" \
+    || die "$windows has no readable Yukon.build.json"
+  [ "$stamped_version" = "$version" ] || die "the Windows installers in $windows are Yukon $stamped_version, not $version"
   check_sha256() {
     if command -v sha256sum >/dev/null 2>&1; then
       sha256sum -c --quiet "$1"
@@ -211,8 +211,8 @@ check_intel_redirects() {
   intel_feed="$(mac_feed_name x86_64)"
   intel_dmg="$(mac_nightly_dmg_name x86_64)"
   feed_redirect="$LATEST_DOWNLOAD_URL/$intel_feed"
-  redirects=("https://ardia.dev/$intel_feed $feed_redirect")
-  [ "$channel" = nightly ] && redirects+=("https://ardia.dev/nightly-intel $REPO_URL/releases/download/nightly/$intel_dmg")
+  redirects=("https://yukon.invalid/$intel_feed $feed_redirect")
+  [ "$channel" = nightly ] && redirects+=("https://yukon.invalid/nightly-intel $REPO_URL/releases/download/nightly/$intel_dmg")
   for pair in "${redirects[@]}"; do
     read -r from to <<<"$pair"
     answer="$(curl -sS -o /dev/null --max-time 15 -w '%{http_code} %{redirect_url}' "$from" 2>/dev/null || true)"
@@ -407,11 +407,11 @@ if [ "$arch" != arm64 ]; then
   run gh release upload "v$version" -R "$REPO" --clobber "$merged"
 else
   if [ "$dry" = 1 ] || [ ${#assets[@]} -le 1 ]; then
-    run gh release create "v$version" -R "$REPO" "${release_flags[@]}" --verify-tag --title "Ardia $version" \
+    run gh release create "v$version" -R "$REPO" "${release_flags[@]}" --verify-tag --title "Yukon $version" \
       --notes-file "$dist/release-notes.md" "${assets[@]}"
   else
-    echo "+ gh release create v$version -R $REPO ${release_flags[*]} --verify-tag --title Ardia $version --notes-file $dist/release-notes.md ${assets[*]}"
-    gh release create "v$version" -R "$REPO" --draft "${release_flags[@]}" --verify-tag --title "Ardia $version" \
+    echo "+ gh release create v$version -R $REPO ${release_flags[*]} --verify-tag --title Yukon $version --notes-file $dist/release-notes.md ${assets[*]}"
+    gh release create "v$version" -R "$REPO" --draft "${release_flags[@]}" --verify-tag --title "Yukon $version" \
       --notes-file "$dist/release-notes.md"
     if [ -n "${PUBLISH_INTEL_DIST:-}" ]; then
       upload_intel_early &
@@ -422,7 +422,7 @@ else
   fi
 fi
 start_feed_checks() {
-  feed_urls=("$LATEST_DOWNLOAD_URL/$feed_name" "https://ardia.dev/$feed_name")
+  feed_urls=("$LATEST_DOWNLOAD_URL/$feed_name" "https://yukon.invalid/$feed_name")
   for idx in "${!feed_urls[@]}"; do
     url="${feed_urls[$idx]}"
     (
@@ -465,24 +465,24 @@ if [ "$channel" = nightly ] && [ "$arch" != arm64 ]; then
     wait "$dmg_pid"
   fi
 elif [ "$channel" = nightly ]; then
-  nightly_notes="The newest nightly, always as Ardia-Nightly.dmg (https://ardia.dev/nightly). Now $version: its notes and source are at $REPO_URL/releases/tag/v$version. Every nightly's notes: $RELEASE_NOTES_URL"
+  nightly_notes="The newest nightly, always as Yukon-Nightly.dmg (https://yukon.invalid/nightly). Now $version: its notes and source are at $REPO_URL/releases/tag/v$version. Every nightly's notes: $RELEASE_NOTES_URL"
   if ! gh release view nightly -R "$REPO" >/dev/null 2>&1; then
-    run gh release create nightly -R "$REPO" --prerelease --latest=false --title "Ardia Nightly" --notes "$nightly_notes"
+    run gh release create nightly -R "$REPO" --prerelease --latest=false --title "Yukon Nightly" --notes "$nightly_notes"
   fi
-  cp -c "$dmg" "$work/Ardia-Nightly.dmg" 2>/dev/null || cp "$dmg" "$work/Ardia-Nightly.dmg"
+  cp -c "$dmg" "$work/Yukon-Nightly.dmg" 2>/dev/null || cp "$dmg" "$work/Yukon-Nightly.dmg"
   if [ "$dry" = 1 ]; then
-    run gh release upload nightly -R "$REPO" --clobber "$work/Ardia-Nightly.dmg"
+    run gh release upload nightly -R "$REPO" --clobber "$work/Yukon-Nightly.dmg"
     run gh release edit nightly -R "$REPO" --notes "$nightly_notes"
     run gh release upload "$stable_tag" -R "$REPO" --clobber "$merged"
     if [ ${#windows_nightly_feed[@]} -gt 0 ]; then
       run gh release upload "$stable_tag" -R "$REPO" --clobber "${windows_nightly_feed[@]}"
     fi
   else
-    echo "+ gh release upload nightly -R $REPO --clobber $work/Ardia-Nightly.dmg"
+    echo "+ gh release upload nightly -R $REPO --clobber $work/Yukon-Nightly.dmg"
     echo "+ gh release edit nightly -R $REPO --notes $nightly_notes"
     echo "+ gh release upload $stable_tag -R $REPO --clobber $merged"
     nightly_pids=()
-    gh release upload nightly -R "$REPO" --clobber "$work/Ardia-Nightly.dmg" &
+    gh release upload nightly -R "$REPO" --clobber "$work/Yukon-Nightly.dmg" &
     nightly_pids+=("$!")
     gh release edit nightly -R "$REPO" --notes "$nightly_notes" &
     nightly_pids+=("$!")
@@ -519,7 +519,7 @@ if [ "$status" = 0 ] && [ "$arch" = arm64 ] && [ -n "${PUBLISH_INTEL_DIST:-}" ];
     trap 'exit 130' INT TERM HUP
     work="$work/intel"
     mkdir "$work"
-    export ARDIA_ARCH=x86_64 RELEASE_DIST="$PUBLISH_INTEL_DIST"
+    export YUKON_ARCH=x86_64 RELEASE_DIST="$PUBLISH_INTEL_DIST"
     publish_arch
   ) &
   intel_pid=$!
@@ -533,19 +533,19 @@ if [ "$channel" = nightly ] && [ "$arch" != arm64 ]; then
   size="$(curl -fsSLI --max-time 30 "$url" | awk 'tolower($1) == "content-length:" { n = $2 } END { print n + 0 }')"
   [ "$size" = "$(wc -c < "$dmg" | tr -d ' ')" ] && echo "PASS  $url is $version's $arch DMG" \
     || { echo "FAIL  $url is $version's $arch DMG (size $size, expected $(wc -c < "$dmg" | tr -d ' '))"; status=1; }
-  to="$(curl -s -o /dev/null --max-time 15 -w '%{redirect_url}' https://ardia.dev/nightly-intel || true)"
-  [ "$to" = "$url" ] && echo "PASS  https://ardia.dev/nightly-intel leads there" \
-    || { echo "FAIL  https://ardia.dev/nightly-intel leads there (goes to ${to:-nothing}: deploy the site, infra/site/nginx.conf)"; status=1; }
+  to="$(curl -s -o /dev/null --max-time 15 -w '%{redirect_url}' https://yukon.invalid/nightly-intel || true)"
+  [ "$to" = "$url" ] && echo "PASS  https://yukon.invalid/nightly-intel leads there" \
+    || { echo "FAIL  https://yukon.invalid/nightly-intel leads there (goes to ${to:-nothing}: deploy the site, infra/site/nginx.conf)"; status=1; }
 elif [ "$channel" = nightly ]; then
   url="$NIGHTLY_DMG_URL"
   size="$(curl -fsSLI --max-time 30 "$url" | awk 'tolower($1) == "content-length:" { n = $2 } END { print n + 0 }')"
   [ "$size" = "$(wc -c < "$dmg" | tr -d ' ')" ] && echo "PASS  $url is $version's DMG" \
     || { echo "FAIL  $url is $version's DMG (size $size, expected $(wc -c < "$dmg" | tr -d ' '))"; status=1; }
-  to="$(curl -s -o /dev/null --max-time 15 -w '%{redirect_url}' https://ardia.dev/nightly || true)"
-  legacy_nightly_dmg_url="https://github.com/mantrakp04/ardia/releases/download/nightly/Ardia-Nightly.dmg"
+  to="$(curl -s -o /dev/null --max-time 15 -w '%{redirect_url}' https://yukon.invalid/nightly || true)"
+  legacy_nightly_dmg_url="https://github.com/mantrakp04/yukon/releases/download/nightly/Yukon-Nightly.dmg"
   [ "$to" = "$legacy_nightly_dmg_url" ] && to="$(curl -s -o /dev/null --max-time 15 -w '%{redirect_url}' "$legacy_nightly_dmg_url" || true)"
-  [ "$to" = "$NIGHTLY_DMG_URL" ] && echo "PASS  https://ardia.dev/nightly leads there" \
-    || { echo "FAIL  https://ardia.dev/nightly leads there (goes to ${to:-nothing}: deploy the site, infra/site/nginx.conf)"; status=1; }
+  [ "$to" = "$NIGHTLY_DMG_URL" ] && echo "PASS  https://yukon.invalid/nightly leads there" \
+    || { echo "FAIL  https://yukon.invalid/nightly leads there (goes to ${to:-nothing}: deploy the site, infra/site/nginx.conf)"; status=1; }
 fi
 if [ -n "$intel_pid" ]; then
   intel_outcome=success

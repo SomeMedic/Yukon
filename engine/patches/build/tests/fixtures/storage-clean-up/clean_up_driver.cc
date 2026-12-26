@@ -21,8 +21,8 @@ void RunTasks() {
   }
 }
 
-std::string ScopeName(content::ArdiaContainerDeletion::Scope scope) {
-  using Scope = content::ArdiaContainerDeletion::Scope;
+std::string ScopeName(content::YukonContainerDeletion::Scope scope) {
+  using Scope = content::YukonContainerDeletion::Scope;
   return scope == Scope::kFolder ? "folder" : scope == Scope::kData ? "data" : "loaded-data";
 }
 
@@ -58,7 +58,7 @@ int main(int, char** argv) {
       fake::kept_by_disk.clear();
       fake::refused_by_disk.clear();
     } else if (verb == "use") {
-      std::cout << "use " << content::ArdiaUseContainer(&session->context, what) << "\n";
+      std::cout << "use " << content::YukonUseContainer(&session->context, what) << "\n";
     } else if (verb == "get" || verb == "write") {
       content::StoragePartitionImpl* partition = session->map.Get(config, true);
       CHECK(partition && partition->GetConfig() == config);
@@ -70,20 +70,20 @@ int main(int, char** argv) {
         std::cout << "get " << partition->GetPath().value().lexically_relative(root).string() << "\n";
       }
     } else if (verb == "start") {
-      const content::ArdiaContainerDeletion deletion = content::ArdiaStartContainerDeletion(&session->context, what);
+      const content::YukonContainerDeletion deletion = content::YukonStartContainerDeletion(&session->context, what);
       session->deletions[what] = deletion.id;
       std::cout << "start " << ScopeName(deletion.scope) << "\n";
     } else if (verb == "obliterate") {
       session->map.AsyncObliterate(what, base::DoNothing(), base::DoNothing());
     } else if (verb == "note") {
-      content::ArdiaNoteContainerDeletion(&session->context, what, session->deletions[what], base::DoNothing());
+      content::YukonNoteContainerDeletion(&session->context, what, session->deletions[what], base::DoNothing());
     } else if (verb == "clean") {
       session->map.GarbageCollect({}, base::DoNothing());
     } else if (verb == "run") {
       RunTasks();
     } else if (verb == "noted") {
       std::cout << "noted "
-                << content::ArdiaIsContainerNoted(session->context.GetPath().Append("Storage/ext").Append(what)) << "\n";
+                << content::YukonIsContainerNoted(session->context.GetPath().Append("Storage/ext").Append(what)) << "\n";
     } else if (verb == "looks") {
       std::cout << "looks " << std::exchange(fake::looks, 0) << "\n";
     } else {

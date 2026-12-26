@@ -11,7 +11,7 @@ import "../lib/scratch-git.mjs";
 const YAML = requirePackage("yaml");
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const script = join(root, "scripts/agent/film-linux-app");
-const job = YAML.parse(readFileSync(join(root, ".github/workflows/agent-check.yml"), "utf8")).jobs.run;
+const job = YAML.parse(readFileSync(join(root, ".github/workflow-templates/agent-check.yml"), "utf8")).jobs.run;
 const step = (name) => job.steps.find((candidate) => candidate.name === name);
 const SHA = "a".repeat(40);
 const OTHER = "b".repeat(40);
@@ -52,7 +52,7 @@ test("a kept build is named after its full commit and everything the build recip
 });
 
 test("only an unexpired build of main's workflow with the exact name is found, and a failed lookup finds nothing", () => {
-  const found = (change = {}, run = {}, path = ".github/workflows/agent-check.yml") => {
+  const found = (change = {}, run = {}, path = ".github/workflow-templates/agent-check.yml") => {
     const artifact = { name: "NAME", expired: false, expires_at: "2099-01-01T00:00:00Z", ...change, workflow_run: { id: 7, head_branch: "main", head_repository_id: 1, repository_id: 1, ...run } };
     return answer(`artifact = json.loads(${JSON.stringify(JSON.stringify(artifact))})
 artifact["name"] = artifact["name"].replace("NAME", film.name_of("${SHA}"))
@@ -66,8 +66,8 @@ print(json.dumps(film.find("${SHA}")))`);
   assert.equal(found({ expires_at: "2020-01-01T00:00:00Z" }), null);
   assert.equal(found({}, { head_branch: "agent-check/x" }), null);
   assert.equal(found({}, { head_repository_id: 2 }), null);
-  assert.equal(found({}, {}, ".github/workflows/agent-check.yml@refs/heads/main"), `7/${nameOf(SHA)}`);
-  assert.equal(found({}, {}, ".github/workflows/linux.yml"), null);
+  assert.equal(found({}, {}, ".github/workflow-templates/agent-check.yml@refs/heads/main"), `7/${nameOf(SHA)}`);
+  assert.equal(found({}, {}, ".github/workflow-templates/linux.yml"), null);
   for (const said of ['"no json"', '"{}"', '(_ for _ in ()).throw(film.Problem("offline"))']) {
     assert.equal(answer(`film.output = lambda *command: ${said}\nprint(json.dumps(film.find("${SHA}")))`), null, said);
   }
@@ -104,7 +104,7 @@ function lab(t) {
     });
   };
   const built = () => (existsSync(join(dir, "builds")) ? readFileSync(join(dir, "builds"), "utf8").trim().split("\n") : []);
-  const library = (out) => readFileSync(join(out, "libardia_app_host.so"), "utf8");
+  const library = (out) => readFileSync(join(out, "libyukon_app_host.so"), "utf8");
   return { dir, repo, base, next, head, run, built, library, out: join(dir, "out"), name: (sha) => nameOf(sha, file) };
 }
 
@@ -160,14 +160,14 @@ test("a kept build that is cut short, altered or filed under another name is bui
   const downloaded = keepFirst(films);
   const manifest = readFileSync(join(downloaded, "manifest.json"), "utf8");
   const damage = [
-    () => writeFileSync(join(downloaded, "libardia_app_host.so"), "bas"),
-    () => rmSync(join(downloaded, "libardia_app_host.so")),
+    () => writeFileSync(join(downloaded, "libyukon_app_host.so"), "bas"),
+    () => rmSync(join(downloaded, "libyukon_app_host.so")),
     () => writeFileSync(join(downloaded, "manifest.json"), "{"),
     () => writeFileSync(join(downloaded, "manifest.json"), manifest.replace(films.base, films.next)),
     () => rmSync(join(downloaded, "manifest.json")),
   ];
   damage.forEach((harm, index) => {
-    writeFileSync(join(downloaded, "libardia_app_host.so"), "base");
+    writeFileSync(join(downloaded, "libyukon_app_host.so"), "base");
     writeFileSync(join(downloaded, "manifest.json"), manifest);
     harm();
     const again = films.run(["before", "--before", films.base, "--out", films.out], { runner: `damaged-${index}` });

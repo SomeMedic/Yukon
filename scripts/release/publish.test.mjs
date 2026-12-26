@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const publish = join(root, ".claude/skills/release/scripts/publish.sh");
 const deadline = join(root, "scripts/agent/deadline");
-const releases = "https://github.com/ardia-browser/ardia/releases/download";
+const releases = "https://github.com/SomeMedic/Yukon/releases/download";
 const realGit = execFileSync("bash", ["-c", "command -v git"], { encoding: "utf8" }).trim();
 
 const gh = `#!/usr/bin/env bash
@@ -75,7 +75,7 @@ function item(version, build, channel, zip) {
 
 function feed(items) {
   return (
-    '<?xml version="1.0" standalone="yes"?>\n<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">\n    <channel>\n        <title>Ardia</title>\n' +
+    '<?xml version="1.0" standalone="yes"?>\n<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">\n    <channel>\n        <title>Yukon</title>\n' +
     items.join("") +
     "    </channel>\n</rss>\n"
   );
@@ -85,8 +85,8 @@ const nightlyVersion = "0.2.52-nightly.1";
 const version = nightlyVersion;
 const suffix = (arch) => (arch === "x86_64" ? "-x86_64" : "");
 const intelRedirects = [
-  "https://ardia.dev/appcast-x86_64.xml 302 https://github.com/ardia-browser/ardia/releases/latest/download/appcast-x86_64.xml",
-  "https://ardia.dev/nightly-intel 302 https://github.com/ardia-browser/ardia/releases/download/nightly/Ardia-Nightly-x86_64.dmg",
+  "https://yukon.invalid/appcast-x86_64.xml 302 https://github.com/SomeMedic/Yukon/releases/latest/download/appcast-x86_64.xml",
+  "https://yukon.invalid/nightly-intel 302 https://github.com/SomeMedic/Yukon/releases/download/nightly/Yukon-Nightly-x86_64.dmg",
 ];
 
 function setup(t, { arch, version = nightlyVersion, releasesWith = {}, latest = "v0.2.50", stables = ["v0.2.50", "v0.2.49"], redirects = intelRedirects }) {
@@ -109,7 +109,7 @@ function setup(t, { arch, version = nightlyVersion, releasesWith = {}, latest = 
     mkdirSync(join(state, "releases", tag), { recursive: true });
     for (const [name, content] of Object.entries(assets)) writeFileSync(join(state, "releases", tag, name), content);
   }
-  const stem = `Ardia-${version}${suffix(arch)}`;
+  const stem = `Yukon-${version}${suffix(arch)}`;
   for (const name of [`${stem}.dmg`, `${stem}.zip`, `${stem}-symbols.tar.xz`, `${stem}-uuids.txt`, "release-notes.md"]) writeFileSync(join(dist, name), "x");
   writeFileSync(join(dist, `appcast${suffix(arch)}.xml`), feed([item(version, 30, version.includes("-nightly.") ? "nightly" : null, `${stem}.zip`)]));
   const run = (extra = [], env = {}) => {
@@ -119,7 +119,7 @@ function setup(t, { arch, version = nightlyVersion, releasesWith = {}, latest = 
         ...process.env,
         STUB_STATE: state,
         RELEASE_DIST: dist,
-        ARDIA_ARCH: arch,
+        YUKON_ARCH: arch,
         PUBLISH_PACKAGES_CHECKED: "1",
         PUBLISH_TAP: "0",
         PUBLISH_LOCK: "publish-test-lock",
@@ -138,17 +138,17 @@ function setup(t, { arch, version = nightlyVersion, releasesWith = {}, latest = 
   return { run, dist, version, state };
 }
 
-const armFeed = feed([item("0.2.51-nightly.4", 29, "nightly", "Ardia-0.2.51-nightly.4.zip"), item("0.2.50", 28, null, "Ardia-0.2.50.zip")]);
+const armFeed = feed([item("0.2.51-nightly.4", 29, "nightly", "Yukon-0.2.51-nightly.4.zip"), item("0.2.50", 28, null, "Yukon-0.2.50.zip")]);
 
-test("publish.sh --dry-run of an Apple Silicon nightly makes the release, Ardia-Nightly.dmg and appcast.xml as before", (t) => {
+test("publish.sh --dry-run of an Apple Silicon nightly makes the release, Yukon-Nightly.dmg and appcast.xml as before", (t) => {
   const { run } = setup(t, { arch: "arm64", releasesWith: { "v0.2.50": { "appcast.xml": armFeed }, nightly: {} } });
   const result = run(["--dry-run"]);
   assert.equal(result.status, 0, result.err + result.out);
   assert.deepEqual(result.commands, [
-    `+ gh release create v${version} -R ardia-browser/ardia --prerelease --latest=false --verify-tag --title Ardia ${version} --notes-file <dist>/release-notes.md <dist>/Ardia-${version}.dmg <dist>/Ardia-${version}.zip <dist>/appcast.xml <dist>/Ardia-${version}-symbols.tar.xz <dist>/Ardia-${version}-uuids.txt`,
-    "+ gh release upload nightly -R ardia-browser/ardia --clobber <work>/Ardia-Nightly.dmg",
-    `+ gh release edit nightly -R ardia-browser/ardia --notes The newest nightly, always as Ardia-Nightly.dmg (https://ardia.dev/nightly). Now ${version}: its notes and source are at https://github.com/ardia-browser/ardia/releases/tag/v${version}. Every nightly's notes: https://ardia.dev/release-notes`,
-    "+ gh release upload v0.2.50 -R ardia-browser/ardia --clobber <work>/appcast.xml",
+    `+ gh release create v${version} -R SomeMedic/Yukon --prerelease --latest=false --verify-tag --title Yukon ${version} --notes-file <dist>/release-notes.md <dist>/Yukon-${version}.dmg <dist>/Yukon-${version}.zip <dist>/appcast.xml <dist>/Yukon-${version}-symbols.tar.xz <dist>/Yukon-${version}-uuids.txt`,
+    "+ gh release upload nightly -R SomeMedic/Yukon --clobber <work>/Yukon-Nightly.dmg",
+    `+ gh release edit nightly -R SomeMedic/Yukon --notes The newest nightly, always as Yukon-Nightly.dmg (https://yukon.invalid/nightly). Now ${version}: its notes and source are at https://github.com/SomeMedic/Yukon/releases/tag/v${version}. Every nightly's notes: https://github.com/SomeMedic/Yukon/releases`,
+    "+ gh release upload v0.2.50 -R SomeMedic/Yukon --clobber <work>/appcast.xml",
   ]);
   assert.match(result.out, /PASS {2}appcast for 0\.2\.52-nightly\.1 \(build 30, nightly\) merged onto the published feed \(2 nightly, 1 stable\)/);
   assert.doesNotMatch(result.out, /x86_64|appcast-x86_64/);
@@ -156,36 +156,36 @@ test("publish.sh --dry-run of an Apple Silicon nightly makes the release, Ardia-
 });
 
 test("the first Intel nightly starts appcast-x86_64.xml and joins the Apple Silicon release, without touching its assets", (t) => {
-  const { run } = setup(t, { arch: "x86_64", releasesWith: { "v0.2.50": { "appcast.xml": armFeed }, "v0.2.49": { "appcast.xml": armFeed }, [`v${version}`]: { [`Ardia-${version}.dmg`]: "x" }, nightly: { "Ardia-Nightly.dmg": "x" } } });
+  const { run } = setup(t, { arch: "x86_64", releasesWith: { "v0.2.50": { "appcast.xml": armFeed }, "v0.2.49": { "appcast.xml": armFeed }, [`v${version}`]: { [`Yukon-${version}.dmg`]: "x" }, nightly: { "Yukon-Nightly.dmg": "x" } } });
   const result = run(["--dry-run"]);
   assert.equal(result.status, 0, result.err + result.out);
   assert.match(result.out, /note: no stable release carries appcast-x86_64\.xml yet: 0\.2\.52-nightly\.1 starts the x86_64 feed/);
   assert.match(result.out, /PASS {2}v0\.2\.52-nightly\.1 is published, so the x86_64 assets join it/);
   assert.deepEqual(result.commands, [
-    `+ gh release upload v${version} -R ardia-browser/ardia <dist>/Ardia-${version}-x86_64.dmg <dist>/Ardia-${version}-x86_64.zip <dist>/Ardia-${version}-x86_64-symbols.tar.xz <dist>/Ardia-${version}-x86_64-uuids.txt`,
-    `+ gh release upload v${version} -R ardia-browser/ardia --clobber <work>/appcast-x86_64.xml`,
-    "+ gh release upload nightly -R ardia-browser/ardia --clobber <work>/Ardia-Nightly-x86_64.dmg",
-    "+ gh release upload v0.2.50 -R ardia-browser/ardia --clobber <work>/appcast-x86_64.xml",
+    `+ gh release upload v${version} -R SomeMedic/Yukon <dist>/Yukon-${version}-x86_64.dmg <dist>/Yukon-${version}-x86_64.zip <dist>/Yukon-${version}-x86_64-symbols.tar.xz <dist>/Yukon-${version}-x86_64-uuids.txt`,
+    `+ gh release upload v${version} -R SomeMedic/Yukon --clobber <work>/appcast-x86_64.xml`,
+    "+ gh release upload nightly -R SomeMedic/Yukon --clobber <work>/Yukon-Nightly-x86_64.dmg",
+    "+ gh release upload v0.2.50 -R SomeMedic/Yukon --clobber <work>/appcast-x86_64.xml",
   ]);
   assert.doesNotMatch(result.gh, /release download \S+ -R \S+ -p appcast\.xml/);
-  assert.match(result.out, /PASS {2}https:\/\/ardia\.dev\/appcast-x86_64\.xml redirects to https:\/\/github\.com\/ardia-browser\/ardia\/releases\/latest\/download\/appcast-x86_64\.xml/);
-  assert.match(result.out, /PASS {2}https:\/\/ardia\.dev\/nightly-intel redirects to https:\/\/github\.com\/ardia-browser\/ardia\/releases\/download\/nightly\/Ardia-Nightly-x86_64\.dmg/);
+  assert.match(result.out, /PASS {2}https:\/\/yukon\.invalid\/appcast-x86_64\.xml redirects to https:\/\/github\.com\/yukon-browser\/yukon\/releases\/latest\/download\/appcast-x86_64\.xml/);
+  assert.match(result.out, /PASS {2}https:\/\/yukon\.invalid\/nightly-intel redirects to https:\/\/github\.com\/yukon-browser\/yukon\/releases\/download\/nightly\/Yukon-Nightly-x86_64\.dmg/);
 });
 
 test("an Intel nightly merges onto the latest release's appcast-x86_64.xml and puts it back there", (t) => {
-  const intelFeed = feed([item("0.2.51-nightly.4", 29, "nightly", "Ardia-0.2.51-nightly.4-x86_64.zip")]);
+  const intelFeed = feed([item("0.2.51-nightly.4", 29, "nightly", "Yukon-0.2.51-nightly.4-x86_64.zip")]);
   const { run } = setup(t, { arch: "x86_64", releasesWith: { "v0.2.50": { "appcast.xml": armFeed, "appcast-x86_64.xml": intelFeed }, [`v${version}`]: {}, nightly: {} } });
   const result = run(["--dry-run"]);
   assert.equal(result.status, 0, result.err + result.out);
-  assert.match(result.gh, /gh release download v0\.2\.50 -R ardia-browser\/ardia -p appcast-x86_64\.xml/);
+  assert.match(result.gh, /gh release download v0\.2\.50 -R yukon-browser\/yukon -p appcast-x86_64\.xml/);
   assert.match(result.out, /merged onto the published feed \(2 nightly\)/);
   assert.doesNotMatch(result.out, /note: the latest release/);
-  assert.equal(result.commands.at(-1), "+ gh release upload v0.2.50 -R ardia-browser/ardia --clobber <work>/appcast-x86_64.xml");
+  assert.equal(result.commands.at(-1), "+ gh release upload v0.2.50 -R SomeMedic/Yukon --clobber <work>/appcast-x86_64.xml");
 });
 
 test("an Intel publish never falls back to an older stable's feed when the latest release lost appcast-x86_64.xml, unless PUBLISH_FEED_FROM names it", (t) => {
-  const intelFeed = feed([item("0.2.51-nightly.4", 29, "nightly", "Ardia-0.2.51-nightly.4-x86_64.zip")]);
-  const releasesWith = { "v0.2.50": { "appcast.xml": armFeed, "Ardia-0.2.50-x86_64.dmg": "x" }, "v0.2.49": { "appcast.xml": armFeed, "appcast-x86_64.xml": intelFeed }, [`v${version}`]: {}, nightly: {} };
+  const intelFeed = feed([item("0.2.51-nightly.4", 29, "nightly", "Yukon-0.2.51-nightly.4-x86_64.zip")]);
+  const releasesWith = { "v0.2.50": { "appcast.xml": armFeed, "Yukon-0.2.50-x86_64.dmg": "x" }, "v0.2.49": { "appcast.xml": armFeed, "appcast-x86_64.xml": intelFeed }, [`v${version}`]: {}, nightly: {} };
   const real = setup(t, { arch: "x86_64", releasesWith }).run([], realIntel);
   assert.notEqual(real.status, 0);
   assert.match(real.err, /the latest release v0\.2\.50 has no appcast-x86_64\.xml but the older v0\.2\.49 does, so merging onto v0\.2\.49's would drop every x86_64 update published since/);
@@ -197,7 +197,7 @@ test("an Intel publish never falls back to an older stable's feed when the lates
   const named = setup(t, { arch: "x86_64", releasesWith }).run(["--dry-run"], { PUBLISH_FEED_FROM: "v0.2.49" });
   assert.equal(named.status, 0, named.err + named.out);
   assert.doesNotMatch(named.out, /note: the latest release/);
-  assert.match(named.gh, /gh release download v0\.2\.49 -R ardia-browser\/ardia -p appcast-x86_64\.xml/);
+  assert.match(named.gh, /gh release download v0\.2\.49 -R yukon-browser\/yukon -p appcast-x86_64\.xml/);
 });
 
 test("an Intel publish that searched a full window of stable releases without the feed stops unless PUBLISH_NEW_FEED=1", (t) => {
@@ -208,7 +208,7 @@ test("an Intel publish that searched a full window of stable releases without th
   assert.deepEqual(full.commands, []);
   const started = setup(t, { arch: "x86_64", releasesWith }).run([], { ...realIntel, FEED_SEARCH_LIMIT: "2", PUBLISH_NEW_FEED: "1" });
   assert.match(started.out, /note: none of the newest 2 stable releases carries appcast-x86_64\.xml, and older ones weren't searched: 0\.2\.52-nightly\.1 starts the x86_64 feed/);
-  assert.equal(started.commands[0], `+ gh release upload v${version} -R ardia-browser/ardia <dist>/Ardia-${version}-x86_64.dmg <dist>/Ardia-${version}-x86_64.zip <dist>/Ardia-${version}-x86_64-symbols.tar.xz <dist>/Ardia-${version}-x86_64-uuids.txt`);
+  assert.equal(started.commands[0], `+ gh release upload v${version} -R SomeMedic/Yukon <dist>/Yukon-${version}-x86_64.dmg <dist>/Yukon-${version}-x86_64.zip <dist>/Yukon-${version}-x86_64-symbols.tar.xz <dist>/Yukon-${version}-x86_64-uuids.txt`);
   const room = setup(t, { arch: "x86_64", releasesWith }).run(["--dry-run"], { FEED_SEARCH_LIMIT: "3" });
   assert.match(room.out, /note: no stable release carries appcast-x86_64\.xml yet/);
 });
@@ -236,61 +236,61 @@ test("a real Intel publish refuses to run before the Apple Silicon release exist
 
 test("an Intel publish reads its own dist and names, and refuses an Apple Silicon one", (t) => {
   const { run, dist } = setup(t, { arch: "x86_64", releasesWith: { "v0.2.50": {} } });
-  rmSync(join(dist, `Ardia-${version}-x86_64.dmg`));
+  rmSync(join(dist, `Yukon-${version}-x86_64.dmg`));
   const result = run(["--dry-run"]);
   assert.notEqual(result.status, 0);
-  assert.match(result.err, new RegExp(`no \\S+/Ardia-${version.replaceAll(".", "\\.")}-x86_64\\.dmg \\(ARDIA_ARCH=x86_64 scripts/release\\.sh`));
+  assert.match(result.err, new RegExp(`no \\S+/Yukon-${version.replaceAll(".", "\\.")}-x86_64\\.dmg \\(YUKON_ARCH=x86_64 scripts/release\\.sh`));
   assert.equal(existsSync(join(dist, "appcast.xml")), false);
 });
 
 const realIntel = { STUB_TAG: "1", PUBLISH_LOCK: "" };
 
-test("a real Intel publish checks ardia.dev's redirects before it uploads anything, and stops when the site isn't deployed", (t) => {
+test("a real Intel publish checks yukon.invalid's redirects before it uploads anything, and stops when the site isn't deployed", (t) => {
   for (const missing of ["appcast-x86_64.xml", "nightly-intel"]) {
     const { run } = setup(t, {
       arch: "x86_64",
       releasesWith: { "v0.2.50": {}, "v0.2.49": {}, [`v${version}`]: {}, nightly: {} },
-      redirects: intelRedirects.filter((line) => !line.startsWith(`https://ardia.dev/${missing} `)),
+      redirects: intelRedirects.filter((line) => !line.startsWith(`https://yukon.invalid/${missing} `)),
     });
     const result = run([], realIntel);
     assert.notEqual(result.status, 0, missing);
-    assert.match(result.err, new RegExp(`https://ardia\\.dev/${missing.replaceAll(".", "\\.")} answers '404', not a redirect to \\S+: deploy the site`), missing);
+    assert.match(result.err, new RegExp(`https://yukon\\.invalid/${missing.replaceAll(".", "\\.")} answers '404', not a redirect to \\S+: deploy the site`), missing);
     assert.deepEqual(result.commands, [], missing);
     assert.doesNotMatch(result.gh, /release upload/, missing);
   }
   const { run } = setup(t, { arch: "x86_64", releasesWith: { "v0.2.50": {}, "v0.2.49": {}, [`v${version}`]: {}, nightly: {} }, redirects: [] });
   const dry = run(["--dry-run"]);
   assert.equal(dry.status, 0, dry.err + dry.out);
-  assert.match(dry.out, /note: https:\/\/ardia\.dev\/appcast-x86_64\.xml answers '404', not a redirect/);
+  assert.match(dry.out, /note: https:\/\/yukon\.invalid\/appcast-x86_64\.xml answers '404', not a redirect/);
 });
 
 test("a retried Intel publish skips the assets v<version> already has with the same SHA-256 and uploads only the rest", (t) => {
   const { run } = setup(t, {
     arch: "x86_64",
-    releasesWith: { "v0.2.50": {}, "v0.2.49": {}, [`v${version}`]: { [`Ardia-${version}.dmg`]: "arm", [`Ardia-${version}-x86_64.dmg`]: "x", [`Ardia-${version}-x86_64.zip`]: "x", "appcast-x86_64.xml": "old" }, nightly: {} },
+    releasesWith: { "v0.2.50": {}, "v0.2.49": {}, [`v${version}`]: { [`Yukon-${version}.dmg`]: "arm", [`Yukon-${version}-x86_64.dmg`]: "x", [`Yukon-${version}-x86_64.zip`]: "x", "appcast-x86_64.xml": "old" }, nightly: {} },
   });
   const result = run([], realIntel);
-  assert.match(result.out, new RegExp(`PASS {2}v${version.replaceAll(".", "\\.")} already has this Ardia-${version.replaceAll(".", "\\.")}-x86_64\\.dmg \\(same SHA-256\\)`));
+  assert.match(result.out, new RegExp(`PASS {2}v${version.replaceAll(".", "\\.")} already has this Yukon-${version.replaceAll(".", "\\.")}-x86_64\\.dmg \\(same SHA-256\\)`));
   assert.deepEqual(result.commands.slice(0, 2), [
-    `+ gh release upload v${version} -R ardia-browser/ardia <dist>/Ardia-${version}-x86_64-symbols.tar.xz <dist>/Ardia-${version}-x86_64-uuids.txt`,
-    `+ gh release upload v${version} -R ardia-browser/ardia --clobber <dist>/appcast-x86_64.xml`,
+    `+ gh release upload v${version} -R SomeMedic/Yukon <dist>/Yukon-${version}-x86_64-symbols.tar.xz <dist>/Yukon-${version}-x86_64-uuids.txt`,
+    `+ gh release upload v${version} -R SomeMedic/Yukon --clobber <dist>/appcast-x86_64.xml`,
   ]);
 });
 
 test("a retried Intel publish stops when v<version> already has a different asset of the same name", (t) => {
   const { run } = setup(t, {
     arch: "x86_64",
-    releasesWith: { "v0.2.50": {}, "v0.2.49": {}, [`v${version}`]: { [`Ardia-${version}-x86_64.zip`]: "another build" }, nightly: {} },
+    releasesWith: { "v0.2.50": {}, "v0.2.49": {}, [`v${version}`]: { [`Yukon-${version}-x86_64.zip`]: "another build" }, nightly: {} },
   });
   const result = run([], realIntel);
   assert.notEqual(result.status, 0);
-  assert.match(result.err, new RegExp(`v${version.replaceAll(".", "\\.")} already has a different Ardia-${version.replaceAll(".", "\\.")}-x86_64\\.zip`));
+  assert.match(result.err, new RegExp(`v${version.replaceAll(".", "\\.")} already has a different Yukon-${version.replaceAll(".", "\\.")}-x86_64\\.zip`));
   assert.deepEqual(result.commands, []);
 });
 
 test("an Apple Silicon stable carries the latest release's appcast-x86_64.xml into its own assets, and adds nothing when there is none", (t) => {
   const stable = "0.2.52";
-  const intelFeed = feed([item("0.2.51-nightly.4", 29, "nightly", "Ardia-0.2.51-nightly.4-x86_64.zip")]);
+  const intelFeed = feed([item("0.2.51-nightly.4", 29, "nightly", "Yukon-0.2.51-nightly.4-x86_64.zip")]);
   const create = (result) => result.commands.find((line) => line.startsWith(`+ gh release create v${stable} `));
 
   const carried = setup(t, { arch: "arm64", version: stable, releasesWith: { "v0.2.50": { "appcast.xml": armFeed, "appcast-x86_64.xml": intelFeed } } }).run(["--dry-run"]);
@@ -300,7 +300,7 @@ test("an Apple Silicon stable carries the latest release's appcast-x86_64.xml in
 
   const none = setup(t, { arch: "arm64", version: stable, releasesWith: { "v0.2.50": { "appcast.xml": armFeed } } }).run(["--dry-run"]);
   assert.equal(none.status, 0, none.err + none.out);
-  assert.equal(create(none), `+ gh release create v${stable} -R ardia-browser/ardia --latest --verify-tag --title Ardia ${stable} --notes-file <dist>/release-notes.md <dist>/Ardia-${stable}.dmg <dist>/Ardia-${stable}.zip <dist>/appcast.xml <dist>/Ardia-${stable}-symbols.tar.xz <dist>/Ardia-${stable}-uuids.txt`);
+  assert.equal(create(none), `+ gh release create v${stable} -R SomeMedic/Yukon --latest --verify-tag --title Yukon ${stable} --notes-file <dist>/release-notes.md <dist>/Yukon-${stable}.dmg <dist>/Yukon-${stable}.zip <dist>/appcast.xml <dist>/Yukon-${stable}-symbols.tar.xz <dist>/Yukon-${stable}-uuids.txt`);
   assert.doesNotMatch(none.out, /x86_64/);
   assert.deepEqual(none.commands.filter((line) => line !== create(none)), []);
 });
@@ -322,12 +322,12 @@ test("a retried Intel stable stops before uploading anything once a newer stable
 
   const current = setup(t, { arch: "x86_64", version: stable, latest: `v${stable}`, stables: [`v${stable}`, "v0.2.50"], releasesWith: { [`v${stable}`]: {}, "v0.2.50": {} } }).run(["--dry-run"]);
   assert.equal(current.status, 0, current.err + current.out);
-  assert.deepEqual(current.commands.at(-1), `+ gh release upload v${stable} -R ardia-browser/ardia --clobber <work>/appcast-x86_64.xml`);
+  assert.deepEqual(current.commands.at(-1), `+ gh release upload v${stable} -R SomeMedic/Yukon --clobber <work>/appcast-x86_64.xml`);
 });
 
 test("an Apple Silicon stable lists the latest release's assets once, for both feeds", (t) => {
   const stable = "0.2.52";
-  const listings = (result) => result.gh.split("\n").filter((line) => line.startsWith("gh release view v0.2.50 -R ardia-browser/ardia --json assets")).length;
+  const listings = (result) => result.gh.split("\n").filter((line) => line.startsWith("gh release view v0.2.50 -R SomeMedic/Yukon --json assets")).length;
   const none = setup(t, { arch: "arm64", version: stable, releasesWith: { "v0.2.50": { "appcast.xml": armFeed } } }).run(["--dry-run"]);
   assert.equal(none.status, 0, none.err + none.out);
   assert.equal(listings(none), 1, none.gh);
@@ -337,8 +337,8 @@ test("an Apple Silicon stable lists the latest release's assets once, for both f
 });
 
 test("an Intel publish takes the latest release's own appcast-x86_64.xml even when an older stable with one is listed first", (t) => {
-  const intelFeed = feed([item("0.2.51-nightly.4", 29, "nightly", "Ardia-0.2.51-nightly.4-x86_64.zip")]);
-  const olderFeed = feed([item("0.2.49", 27, null, "Ardia-0.2.49-x86_64.zip")]);
+  const intelFeed = feed([item("0.2.51-nightly.4", 29, "nightly", "Yukon-0.2.51-nightly.4-x86_64.zip")]);
+  const olderFeed = feed([item("0.2.49", 27, null, "Yukon-0.2.49-x86_64.zip")]);
   const { run } = setup(t, {
     arch: "x86_64",
     stables: ["v0.2.49", "v0.2.50"],
@@ -347,7 +347,7 @@ test("an Intel publish takes the latest release's own appcast-x86_64.xml even wh
   const result = run(["--dry-run"]);
   assert.equal(result.status, 0, result.err + result.out);
   assert.doesNotMatch(result.out, /note: the latest release/);
-  assert.match(result.gh, /gh release download v0\.2\.50 -R ardia-browser\/ardia -p appcast-x86_64\.xml/);
+  assert.match(result.gh, /gh release download v0\.2\.50 -R yukon-browser\/yukon -p appcast-x86_64\.xml/);
   assert.doesNotMatch(result.gh, /release list|release download v0\.2\.49/);
   assert.match(result.out, /merged onto the published feed \(2 nightly\)/);
 });
@@ -356,7 +356,7 @@ function publishBoth(t, failure = "") {
   const arm = setup(t, {
     arch: "arm64",
     releasesWith: {
-      "v0.2.50": { "appcast.xml": armFeed, "appcast-x86_64.xml": feed([item("0.2.50", 28, null, "Ardia-0.2.50-x86_64.zip")]) },
+      "v0.2.50": { "appcast.xml": armFeed, "appcast-x86_64.xml": feed([item("0.2.50", 28, null, "Yukon-0.2.50-x86_64.zip")]) },
       [`v${version}`]: {},
       nightly: {},
     },
@@ -375,7 +375,7 @@ await_marker() {
   stub("gh", gh.replace('  "release upload" |', `  "release upload")
     ${barrier}
     case "$tag/\${!#}" in
-      nightly/*/Ardia-Nightly.dmg)
+      nightly/*/Yukon-Nightly.dmg)
         arrive uploading
         await_marker polling
         [ "$FAIL" != upload ] || exit 1 ;;
@@ -394,11 +394,11 @@ case "$url" in
   */appcast.xml)
     arrive polling
     if [ "$FAIL" != upload ]; then await_marker intel; fi ;;
-  */nightly-intel) echo "${releases}/nightly/Ardia-Nightly-x86_64.dmg"; exit ;;
-  */nightly) echo "${releases}/nightly/Ardia-Nightly.dmg"; exit ;;
+  */nightly-intel) echo "${releases}/nightly/Yukon-Nightly-x86_64.dmg"; exit ;;
+  */nightly) echo "${releases}/nightly/Yukon-Nightly.dmg"; exit ;;
   *.dmg) echo "Content-Length: 1"; exit ;;
 esac
-if [ "$FAIL" = "$ARDIA_ARCH" ] && [[ "$url" = https://github.com/* ]]; then exit 22; fi
+if [ "$FAIL" = "$YUKON_ARCH" ] && [[ "$url" = https://github.com/* ]]; then exit 22; fi
 echo "<sparkle:shortVersionString>${version}</sparkle:shortVersionString>"
 `));
   stub("git", git.replace("push) exit 0", 'push) echo "${!#}" >> "$STUB_STATE/lock"; exit 0'));
@@ -429,9 +429,9 @@ for (const failure of ["", "arm64", "x86_64", "intel-upload", "upload"]) {
     for (const arch of ["arm64", "x86_64"]) {
       if (arch === "x86_64" && failure === "intel-upload") continue;
       const name = `appcast${suffix(arch)}.xml`;
-      const url = `https://github.com/ardia-browser/ardia/releases/latest/download/${name}`;
+      const url = `https://github.com/SomeMedic/Yukon/releases/latest/download/${name}`;
       assert.equal(result.calls.split(` ${url}\n`).length - 1, failure === arch ? 45 : 1, result.log);
-      assert.ok(result.log.includes(`PASS  https://ardia.dev/${name} lists ${version}`), result.log);
+      assert.ok(result.log.includes(`PASS  https://yukon.invalid/${name} lists ${version}`), result.log);
       assert.ok(result.log.includes(`${failure === arch ? "FAIL" : "PASS"}  ${url} lists ${version}`), result.log);
     }
     const early = result.gh.split("\n").filter((line) => /^gh release upload v\S+ .*-x86_64(\.dmg|\.zip|-symbols\.tar\.xz|-uuids\.txt)$/.test(line));
@@ -468,9 +468,9 @@ test("both Linux asset lists reach the release only after each checksum passes",
     const dir = join(dist, "linux" + suffix);
     mkdirSync(dir);
     writeFileSync(join(dir, "provenance.txt"), `engine key ${"a".repeat(40)} (exact)\nrpm dropped\ndeb dropped\nflatpak dropped\n`);
-    const tarball = `Ardia-${version}-linux-${cpu}.tar.xz`;
+    const tarball = `Yukon-${version}-linux-${cpu}.tar.xz`;
     tarballs.push(join(dir, tarball));
-    for (const name of [tarball, `Ardia-${version}-linux-${cpu}.AppImage`, `ardia-bin-${version}${suffix}.src.tar.gz`, `ardia-cli-${version}-linux-${cpu}.tar.gz`]) {
+    for (const name of [tarball, `Yukon-${version}-linux-${cpu}.AppImage`, `yukon-bin-${version}${suffix}.src.tar.gz`, `yukon-cli-${version}-linux-${cpu}.tar.gz`]) {
       writeFileSync(join(dir, name), "x");
       writeFileSync(join(dir, name + ".sha256"), hash + "  " + name + "\n");
     }

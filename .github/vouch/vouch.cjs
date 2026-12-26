@@ -619,8 +619,8 @@ query VouchRerunSuites($owner: String!, $repo: String!, $number: Int!) {
 }`;
 
 function workflowFileOf(filePath) {
-  if (!filePath || !filePath.startsWith(".github/workflows/")) return null;
-  const name = filePath.slice(".github/workflows/".length);
+  if (!filePath || !filePath.startsWith(".github/workflow-templates/")) return null;
+  const name = filePath.slice(".github/workflow-templates/".length);
   return name.includes("/") ? null : name;
 }
 

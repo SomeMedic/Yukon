@@ -1,5 +1,5 @@
-#ifndef ARDIA_TRIPWIRE_RECORDER_H
-#define ARDIA_TRIPWIRE_RECORDER_H
+#ifndef YUKON_TRIPWIRE_RECORDER_H
+#define YUKON_TRIPWIRE_RECORDER_H
 
 #include <stddef.h>
 #include <stdint.h>

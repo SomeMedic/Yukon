@@ -14,9 +14,9 @@ test("parseArgs takes --wayland", () => {
 });
 
 test("on X11 the launch pins the X11 platform and hides any Wayland session, including an inherited WAYLAND_SOCKET", () => {
-  const launch = displayLaunch({ xvfb: true, noSandbox: true }, "/opt/ardia/bin/ardia", { WAYLAND_DISPLAY: "wayland-0", WAYLAND_SOCKET: "5", DISPLAY: ":5", KEEP: "1" });
+  const launch = displayLaunch({ xvfb: true, noSandbox: true }, "/opt/yukon/bin/yukon", { WAYLAND_DISPLAY: "wayland-0", WAYLAND_SOCKET: "5", DISPLAY: ":5", KEEP: "1" });
   assert.equal(launch.command, "xvfb-run");
-  assert.deepEqual(launch.args, ["-a", "-s", "-screen 0 1280x1024x24", "/opt/ardia/bin/ardia", "--no-onboarding", "--ozone-platform=x11", "--no-sandbox"]);
+  assert.deepEqual(launch.args, ["-a", "-s", "-screen 0 1280x1024x24", "/opt/yukon/bin/yukon", "--no-onboarding", "--ozone-platform=x11", "--no-sandbox"]);
   assert.equal(launch.env.WAYLAND_DISPLAY, undefined);
   assert.equal("WAYLAND_SOCKET" in launch.env, false);
   assert.equal(launch.env.XDG_SESSION_TYPE, "x11");
@@ -26,15 +26,15 @@ test("on X11 the launch pins the X11 platform and hides any Wayland session, inc
 });
 
 test("on Wayland the launch has no X display or inherited WAYLAND_SOCKET and leaves the platform to the launcher", () => {
-  const launch = displayLaunch({ xvfb: true, wayland: { name: "wayland-1", runtimeDir: "/run/w" } }, "/opt/ardia/bin/ardia", { DISPLAY: ":5", WAYLAND_SOCKET: "3", ARDIA_OZONE_PLATFORM: "x11" });
-  assert.equal(launch.command, "/opt/ardia/bin/ardia");
+  const launch = displayLaunch({ xvfb: true, wayland: { name: "wayland-1", runtimeDir: "/run/w" } }, "/opt/yukon/bin/yukon", { DISPLAY: ":5", WAYLAND_SOCKET: "3", YUKON_OZONE_PLATFORM: "x11" });
+  assert.equal(launch.command, "/opt/yukon/bin/yukon");
   assert.deepEqual(launch.args, ["--no-onboarding"]);
   assert.equal(launch.env.WAYLAND_DISPLAY, "wayland-1");
   assert.equal(launch.env.XDG_RUNTIME_DIR, "/run/w");
   assert.equal(launch.env.XDG_SESSION_TYPE, "wayland");
   assert.equal("DISPLAY" in launch.env, false);
   assert.equal("WAYLAND_SOCKET" in launch.env, false);
-  assert.equal("ARDIA_OZONE_PLATFORM" in launch.env, false);
+  assert.equal("YUKON_OZONE_PLATFORM" in launch.env, false);
   assert.equal(launch.xvfb, false);
 });
 
@@ -191,7 +191,7 @@ test("the menu stage aims beside the page and measures how much of a box over th
 });
 
 test("the smoke page paints the colours and field the frame check looks for", () => {
-  assert.match(SMOKE_PAGE, /<title>Ardia GPUI Smoke<\/title>/);
+  assert.match(SMOKE_PAGE, /<title>Yukon GPUI Smoke<\/title>/);
   assert.match(SMOKE_PAGE, /background: rgb\(255, 0, 255\)/);
   assert.match(SMOKE_PAGE, new RegExp(`left: ${FIELD_BOX.x}px; top: ${FIELD_BOX.y}px; width: ${FIELD_BOX.width}px; height: ${FIELD_BOX.height}px`));
   for (const type of ["click", "input", "ready", "fullscreen", "pointer"]) assert.ok(SMOKE_PAGE.includes(`type: "${type}"`), type);
@@ -349,7 +349,7 @@ function procEntry(root, pid, { exe, args, maps }) {
 
 test("/proc maps prove the browser process loaded only the packaged libwayland-client", (t) => {
   const dir = makeTempDir(t);
-  const runtime = join(dir, "lib/ardia");
+  const runtime = join(dir, "lib/yukon");
   mkdirSync(runtime, { recursive: true });
   writeFileSync(join(runtime, "chrome"), "bin");
   writeFileSync(join(runtime, "libwayland-client.so.0"), "so");
@@ -382,7 +382,7 @@ test("/proc maps prove the browser process loaded only the packaged libwayland-c
 
 test("/proc maps match a packaged path with non-ASCII characters", (t) => {
   const dir = makeTempDir(t);
-  const runtime = join(dir, "Ardia Bücher [ß]/lib/ardia");
+  const runtime = join(dir, "Yukon Bücher [ß]/lib/yukon");
   mkdirSync(runtime, { recursive: true });
   writeFileSync(join(runtime, "chrome"), "bin");
   writeFileSync(join(runtime, "libwayland-client.so.0"), "so");
@@ -394,7 +394,7 @@ test("/proc maps match a packaged path with non-ASCII characters", (t) => {
   assert.deepEqual(browser.mapped, [packaged]);
 });
 
-test("the Wayland smoke runs Ardia on sway with no X display, sees its page drawn, clicks and types into it, and checks which libwayland it loaded", async (t) => {
+test("the Wayland smoke runs Yukon on sway with no X display, sees its page drawn, clicks and types into it, and checks which libwayland it loaded", async (t) => {
   const dir = makeTempDir(t);
   const out = join(dir, "out");
   const procRoot = join(dir, "proc");
@@ -414,7 +414,7 @@ test("the Wayland smoke runs Ardia on sway with no X display, sees its page draw
   assert.equal(seen.display, null);
   assert.equal(seen.session, "wayland");
   const probe = seen.args.find((arg) => arg.startsWith("--load-extension="))?.slice("--load-extension=".length);
-  assert.match(probe ?? "", /ardia-smoke-probe-/);
+  assert.match(probe ?? "", /yukon-smoke-probe-/);
   assert.deepEqual(seen.args, ["--no-onboarding", `--load-extension=${probe}`, LOAD_EXTENSION_SWITCH]);
   assert.equal(existsSync(probe), false, "the probe extension's folder is removed after the smoke");
   const sway = JSON.parse(readFileSync(join(dir, "sway.json"), "utf8"));
@@ -445,10 +445,10 @@ test("the Wayland smoke runs Ardia on sway with no X display, sees its page draw
   assert.deepEqual(wtype.args, ["-k", "Shift_L", "-s", "200", "-d", "30", TYPED_TEXT, "-"]);
   assert.equal(wtype.wayland, "wayland-1");
   const pointerLife = ["bind wl_seat v1", `bind ${VIRTUAL_POINTER_MANAGER} v1`, "create_virtual_pointer seat=wl_seat", "destroy virtual pointer"];
-  assert.deepEqual(readFileSync(join(dir, "wayland.log"), "utf8").trim().split("\n"), pointerLife, "one pointer serves every stage, so no later stage presses a pointer Ardia hasn't taken up yet");
+  assert.deepEqual(readFileSync(join(dir, "wayland.log"), "utf8").trim().split("\n"), pointerLife, "one pointer serves every stage, so no later stage presses a pointer Yukon hasn't taken up yet");
   const summary = readFileSync(join(out, "smoke-gpui.md"), "utf8");
   assert.match(summary, /PASS  headless sway serving wayland-1 on a 1280x1024 output \(HEADLESS-1\), with no X display/);
-  assert.match(summary, /PASS  chrome input: with no web page open, wtype typed Ctrl\+T into Ardia and it opened a tab \(0 -> 1\)/);
+  assert.match(summary, /PASS  chrome input: with no web page open, wtype typed Ctrl\+T into Yukon and it opened a tab \(0 -> 1\)/);
   assert.match(summary, /PASS  grim: the page's colour pattern fills its 1000x900 viewport at \(240,100\) on the 1280x1024 output, 100\.0% solid \(wayland-page\.png\)/);
   assert.match(summary, /PASS  pointer: swaymsg clicked the page's field at \(480,180\) through the seat's cursor and the page counted exactly 1 click/);
   assert.match(summary, /PASS  pointer: the page still counts exactly 1 click after the keyboard stage settled/);
@@ -466,7 +466,7 @@ test("the Wayland smoke runs Ardia on sway with no X display, sees its page draw
   assert.ok(existsSync(join(out, "wayland-sidebar-flat.png")) && existsSync(join(out, "wayland-sidebar-grain.png")));
   assert.match(summary, /PASS  extension: a click on Site Controls at \(1217,79\) opened the page menu on Wayland, listing the probe at \(1000,300\)/);
   assert.match(summary, /PASS  extension: clicking it opened its popup on Wayland, the 320x240 at \(900,110\) it draws once loaded, over the page/);
-  assert.match(summary, /PASS  extension: a click inside the popup reached it, a second one closed it with window\.close\(\), no click reached the page and Ardia keeps running/);
+  assert.match(summary, /PASS  extension: a click inside the popup reached it, a second one closed it with window\.close\(\), no click reached the page and Yukon keeps running/);
   assert.ok(["menu", "popup", "popup-click", "popup-closed"].every((shot) => existsSync(join(out, `wayland-extension-${shot}.png`))));
   assert.match(summary, /PASS  \/proc maps: the browser process \d+ maps only the packaged libwayland-client\.so\.0/);
   assert.match(summary, /PASS  pages ran natively on Wayland \(wayland-1\)/);
@@ -545,7 +545,7 @@ test("a refused full screen fails the Wayland smoke with the page's reason", asy
 });
 
 test("a page that leaves full screen as soon as it enters fails the Wayland smoke", async (t) => {
-  await failingWaylandSmoke(t, (dir) => ({ wtype: fakeWtype(dir, { fullScreen: "dropped" }) }), /full screen: Enter in the page's field called requestFullscreen\(\), and the page left full screen at once \(sway holds Ardia's window out of full screen \(fullscreen_mode 0\) at 1280x1024, focused; page events: viewport 1000x900 -> fullscreen true -> fullscreen false\)/);
+  await failingWaylandSmoke(t, (dir) => ({ wtype: fakeWtype(dir, { fullScreen: "dropped" }) }), /full screen: Enter in the page's field called requestFullscreen\(\), and the page left full screen at once \(sway holds Yukon's window out of full screen \(fullscreen_mode 0\) at 1280x1024, focused; page events: viewport 1000x900 -> fullscreen true -> fullscreen false\)/);
 });
 
 test("a full-screen page that stays at its windowed size fails the Wayland smoke", async (t) => {
@@ -553,7 +553,7 @@ test("a full-screen page that stays at its windowed size fails the Wayland smoke
 });
 
 test("a page that enters full screen and drops out before filling the output fails with the compositor's state and the page's event trail", async (t) => {
-  await failingWaylandSmoke(t, (dir) => ({ wtype: fakeWtype(dir, { fullScreen: "bounced" }), stageClock: bouncedClock(dir) }), /full screen: timed out after 2000 ms waiting for the full-screen page to fill the 1280x1024 output: the page is out of full screen and its viewport is 1000x900 \(sway holds Ardia's window out of full screen \(fullscreen_mode 0\) at 1280x1024, focused; page events: viewport 1000x900 -> fullscreen true@1200ms -> fullscreen false@1450ms\)/);
+  await failingWaylandSmoke(t, (dir) => ({ wtype: fakeWtype(dir, { fullScreen: "bounced" }), stageClock: bouncedClock(dir) }), /full screen: timed out after 2000 ms waiting for the full-screen page to fill the 1280x1024 output: the page is out of full screen and its viewport is 1000x900 \(sway holds Yukon's window out of full screen \(fullscreen_mode 0\) at 1280x1024, focused; page events: viewport 1000x900 -> fullscreen true@1200ms -> fullscreen false@1450ms\)/);
 });
 
 test("fullScreenTrail orders full-screen changes and viewports by the page's sequence", () => {
@@ -564,10 +564,10 @@ test("fullScreenTrail orders full-screen changes and viewports by the page's seq
   );
 });
 
-test("swayViewState reports Ardia's full-screen mode, size and focus from a sway tree", () => {
+test("swayViewState reports Yukon's full-screen mode, size and focus from a sway tree", () => {
   const tree = { type: "root", nodes: [{ type: "output", nodes: [{ type: "workspace", nodes: [
     { type: "con", app_id: "foot", pid: 9, fullscreen_mode: 1, focused: false, rect: { width: 10, height: 10 }, nodes: [] },
-    { type: "con", app_id: "ardia", pid: 42, fullscreen_mode: 0, focused: true, rect: { width: 1081, height: 965 }, nodes: [] },
+    { type: "con", app_id: "yukon", pid: 42, fullscreen_mode: 0, focused: true, rect: { width: 1081, height: 965 }, nodes: [] },
   ] }] }] };
   assert.deepEqual(swayViewState(tree), { fullscreen: 0, focused: true, width: 1081, height: 965 });
   assert.equal(swayViewState({ type: "root", nodes: [] }), null);
@@ -663,7 +663,7 @@ test("the grain stage measures a box inside the sidebar and tells grain from a f
 });
 
 test("an app that hears no input while no web page is open fails the Wayland smoke before any page opens", async (t) => {
-  const { dir } = await failingWaylandSmoke(t, deafChromeOptions, /chrome input: wtype typed Ctrl\+T into Ardia while no web page was open, but it still has 0 tab\(s\)/);
+  const { dir } = await failingWaylandSmoke(t, deafChromeOptions, /chrome input: wtype typed Ctrl\+T into Yukon while no web page was open, but it still has 0 tab\(s\)/);
   assert.equal(existsSync(join(dir, "page-origin")), false);
   assert.equal(existsSync(join(dir, "chrome-polled")), true);
   assert.equal(existsSync(join(dir, "idle-keyboard")), false);

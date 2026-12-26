@@ -177,7 +177,7 @@ func record(_ pid: Int32) async throws {
     let filter = SCContentFilter(desktopIndependentWindow: window)
     let stream = SCStream(filter: filter, configuration: config, delegate: nil)
     let samples = Samples()
-    try stream.addStreamOutput(samples, type: .screen, sampleHandlerQueue: DispatchQueue(label: "ardia-ux-sample"))
+    try stream.addStreamOutput(samples, type: .screen, sampleHandlerQueue: DispatchQueue(label: "yukon-ux-sample"))
     try await stream.startCapture()
     emit(["ready": true])
     _ = await Task.detached { readLine() }.value

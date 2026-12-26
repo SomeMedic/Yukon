@@ -13,10 +13,10 @@ const linux = process.platform === "linux" && spawnSync("sudo", ["-n", "true"]).
 const FAKE = String.raw`#!/usr/bin/env python3
 import glob, json, os, signal, socket, subprocess, sys, threading, time, urllib.request, uuid
 bug = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bug")).read()
-data = os.environ["ARDIA_DATA_DIR"]
+data = os.environ["YUKON_DATA_DIR"]
 if bug.startswith("plants-a-link ") and not os.path.lexists(os.environ["HOME"] + "/b"):
     os.symlink(bug.split()[1], os.environ["HOME"] + "/b")
-dumps = data + "/Chromium/Ardia Crash Reports"
+dumps = data + "/Chromium/Yukon Crash Reports"
 os.makedirs(dumps, exist_ok=True)
 page = "--type=renderer" in sys.argv
 def crash(number, _):
@@ -41,8 +41,8 @@ def send(event, **more):
     if state["sharing"] or bug == "sends-when-off" or event == "daily_active":
         attributes = [{"key": k, "value": {"stringValue": v}} for k, v in {"event": event, "uuid": str(uuid.uuid4()), **more}.items() if v]
         text = "SIGSEGV at 0x1234" if bug == "writes-beside-the-daily-count" and event == "daily_active" else event
-        body = {"resourceLogs": [{"scopeLogs": [{"scope": {"name": "ardia.analytics"}, "logRecords": [{"body": {"stringValue": text}, "attributes": attributes}]}]}]}
-        urllib.request.urlopen(urllib.request.Request(os.environ["ARDIA_TEST_TELEMETRY_ENDPOINT"], json.dumps(body).encode()))
+        body = {"resourceLogs": [{"scopeLogs": [{"scope": {"name": "yukon.analytics"}, "logRecords": [{"body": {"stringValue": text}, "attributes": attributes}]}]}]}
+        urllib.request.urlopen(urllib.request.Request(os.environ["YUKON_TEST_TELEMETRY_ENDPOINT"], json.dumps(body).encode()))
 os.makedirs(data + "/Telemetry/local", exist_ok=True)
 with open(data + "/Telemetry/local/today.jsonl", "a") as log:
     log.write(json.dumps({"at": 1, "sent": state["sharing"], "event": "app_launched"}, separators=(",", ":")) + "\n")
@@ -73,10 +73,10 @@ def control(server):
                 urllib.request.urlopen(asked["params"]["url"]).read()
                 pages.append((asked["params"]["url"], subprocess.Popen([sys.executable, os.path.abspath(__file__), "--type=renderer", asked["params"]["url"]])))
             client.sendall((json.dumps({"id": asked["id"], "result": {}}) + "\n").encode())
-if os.path.exists(data + "/ArdiaControl.sock"):
-    os.unlink(data + "/ArdiaControl.sock")
+if os.path.exists(data + "/YukonControl.sock"):
+    os.unlink(data + "/YukonControl.sock")
 server = socket.socket(socket.AF_UNIX)
-server.bind(data + "/ArdiaControl.sock")
+server.bind(data + "/YukonControl.sock")
 server.listen()
 threading.Thread(target=control, args=(server,), daemon=True).start()
 send("app_launched")
@@ -85,30 +85,30 @@ if bug != "forgets-the-daily-count":
     about = {"crash_signal": "SIGSEGV"} if bug == "tells-of-the-crash-in-the-daily-count" else {}
     send("daily_active", uuid=once, distinct_id=state["installId"] if bug == "names-the-install-in-the-daily-count" else str(uuid.uuid4()) if bug == "gives-the-daily-count-another-id" else once, **about)
 if bug == "sends-something-unreadable":
-    urllib.request.urlopen(urllib.request.Request(os.environ["ARDIA_TEST_TELEMETRY_ENDPOINT"], b"\x1f\x8bnot json"))
+    urllib.request.urlopen(urllib.request.Request(os.environ["YUKON_TEST_TELEMETRY_ENDPOINT"], b"\x1f\x8bnot json"))
 if bug == "uploads-elsewhere":
-    urllib.request.urlopen(urllib.request.Request(os.environ["ARDIA_TEST_TELEMETRY_ENDPOINT"].replace("/otel/v1/logs", "/upload"), b"{}"))
+    urllib.request.urlopen(urllib.request.Request(os.environ["YUKON_TEST_TELEMETRY_ENDPOINT"].replace("/otel/v1/logs", "/upload"), b"{}"))
 if bug == "sends-an-empty-envelope":
-    urllib.request.urlopen(urllib.request.Request(os.environ["ARDIA_TEST_TELEMETRY_ENDPOINT"], b'{"event": "app_launched"}'))
+    urllib.request.urlopen(urllib.request.Request(os.environ["YUKON_TEST_TELEMETRY_ENDPOINT"], b'{"event": "app_launched"}'))
 if bug == "asks-in-another-way":
     try:
-        urllib.request.urlopen(urllib.request.Request(os.environ["ARDIA_TEST_TELEMETRY_ENDPOINT"], method="HEAD"))
+        urllib.request.urlopen(urllib.request.Request(os.environ["YUKON_TEST_TELEMETRY_ENDPOINT"], method="HEAD"))
     except OSError:
         pass
 if bug == "says-a-wrong-length":
-    address = os.environ["ARDIA_TEST_TELEMETRY_ENDPOINT"].split("/")
+    address = os.environ["YUKON_TEST_TELEMETRY_ENDPOINT"].split("/")
     with socket.create_connection(tuple(address[2].split(":")), 5) as raw:
         raw.sendall(b"POST /otel/v1/logs HTTP/1.1\r\nHost: x\r\nContent-Length: many\r\nConnection: close\r\n\r\n")
         raw.recv(100)
 if bug == "asks-for-something-else":
-    urllib.request.urlopen(os.environ["ARDIA_TEST_TELEMETRY_ENDPOINT"].replace("/otel/v1/logs", "/hello")).read()
+    urllib.request.urlopen(os.environ["YUKON_TEST_TELEMETRY_ENDPOINT"].replace("/otel/v1/logs", "/hello")).read()
 try:
     socket.getaddrinfo("updates.example.com", 443)
 except OSError:
     pass
 if broken:
     os._exit(1)
-folders = [dumps] if bug != "reads-other-folders" else glob.glob(os.environ["HOME"] + "/*/Chromium/Ardia Crash Reports")
+folders = [dumps] if bug != "reads-other-folders" else glob.glob(os.environ["HOME"] + "/*/Chromium/Yukon Crash Reports")
 cursor = state["crashCursor"]
 for dump in [d for folder in folders for d in sorted(glob.glob(folder + "/*.dmp"))]:
     created = os.path.getmtime(dump) * 1000
@@ -116,13 +116,13 @@ for dump in [d for folder in folders for d in sorted(glob.glob(folder + "/*.dmp"
         continue
     cursor = max(cursor, created)
     process, name = os.path.basename(dump).split("-")[:2]
-    frames = [{"image_offset": "0x1"}, {}, {}] if bug == "names-no-image" else [{"module": "libardia app.so", "image_offset": f"0x{n}000", "in_app": True} for n in (1, 2, 3)]
+    frames = [{"image_offset": "0x1"}, {}, {}] if bug == "names-no-image" else [{"module": "libyukon app.so", "image_offset": f"0x{n}000", "in_app": True} for n in (1, 2, 3)]
     version = "0.0.1" if bug == "wrong-version" else "9.9.9"
     where = data if bug == "leaks-path" else ""
     again = {"uuid": str(uuid.uuid4())} if bug == "repeats-the-same-report" else {}
     for _ in range(2 if bug in ("sends-twice", "repeats-the-same-report") else 1):
         send("$exception", source="native_crash", crash_process=process, crash_signal=name, crashed_version=version, note=where,
-             crash_images=json.dumps([{"uuid": "ab" * 20} if bug == "names-no-image" else {"name": "libardia app.so", "uuid": "ab" * 20}]), **again, **{"$exception_list": "not json" if bug == "sends-broken-frames" else json.dumps([{"stacktrace": {"frames": frames}}])})
+             crash_images=json.dumps([{"uuid": "ab" * 20} if bug == "names-no-image" else {"name": "libyukon app.so", "uuid": "ab" * 20}]), **again, **{"$exception_list": "not json" if bug == "sends-broken-frames" else json.dumps([{"stacktrace": {"frames": frames}}])})
 if state["sharing"] and bug != "forgets" and cursor > state["crashCursor"]:
     state["crashCursor"] = cursor
     with open(data + "/telemetry.tmp", "w") as pending:
@@ -132,15 +132,15 @@ pause()
 `;
 
 function runFake(t, bug, cases, machine = null) {
-  const dir = mkdtempSync(join(tmpdir(), "ardia-crash-fake-"));
+  const dir = mkdtempSync(join(tmpdir(), "yukon-crash-fake-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const app = join(dir, "build/lib/ardia");
+  const app = join(dir, "build/lib/yukon");
   mkdirSync(app, { recursive: true });
-  writeFileSync(join(app, "ardia"), FAKE);
-  writeFileSync(join(app, "ardia-launch"), '#!/usr/bin/env bash\nexec "$(dirname "$0")/ardia" "$@"\n');
+  writeFileSync(join(app, "yukon"), FAKE);
+  writeFileSync(join(app, "yukon-launch"), '#!/usr/bin/env bash\nexec "$(dirname "$0")/yukon" "$@"\n');
   writeFileSync(join(app, "bug"), bug);
-  for (const name of ["ardia", "ardia-launch"]) chmodSync(join(app, name), 0o755);
-  const release = join(dir, `Ardia-9.9.9-linux-${process.arch}.tar.xz`);
+  for (const name of ["yukon", "yukon-launch"]) chmodSync(join(app, name), 0o755);
+  const release = join(dir, `Yukon-9.9.9-linux-${process.arch}.tar.xz`);
   assert.equal(spawnSync("tar", ["-cJf", release, "-C", join(dir, "build"), "."], { env: { ...process.env, XZ_OPT: "-0" } }).status, 0);
   writeFileSync(`${release}.sha256`, createHash("sha256").update(readFileSync(release)).digest("hex"));
   mkdirSync(join(dir, "bin"));
@@ -175,15 +175,15 @@ test("root never reads the settings the app can replace", () => {
 });
 
 test("interrupting the fake app during a cursor save leaves readable settings", { skip: process.platform !== "linux" }, (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "ardia-crash-save-"));
+  const dir = mkdtempSync(join(tmpdir(), "yukon-crash-save-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const settings = join(dir, "telemetry.json");
   const original = { sharing: true, installId: "test", crashCursor: 0 };
   writeFileSync(settings, JSON.stringify(original));
   writeFileSync(join(dir, "bug"), "none");
-  const dumps = join(dir, "Chromium/Ardia Crash Reports");
+  const dumps = join(dir, "Chromium/Yukon Crash Reports");
   mkdirSync(dumps, { recursive: true });
-  const app = join(dir, "ardia");
+  const app = join(dir, "yukon");
   writeFileSync(app, FAKE);
   const interrupt = `
 import json, os, runpy, socket, sys, time, urllib.request
@@ -194,7 +194,7 @@ json.dump = lambda *args: os._exit(31)
 runpy.run_path(sys.argv[1])
 `;
   const launch = () => spawnSync("python3", ["-c", interrupt, app], {
-    env: { PATH: process.env.PATH, HOME: dir, ARDIA_DATA_DIR: dir, ARDIA_TEST_TELEMETRY_ENDPOINT: "http://127.0.0.1/" },
+    env: { PATH: process.env.PATH, HOME: dir, YUKON_DATA_DIR: dir, YUKON_TEST_TELEMETRY_ENDPOINT: "http://127.0.0.1/" },
     encoding: "utf8",
     timeout: 10000,
   });
@@ -227,7 +227,7 @@ describe("with a made-up app", { concurrency: 4, skip: !linux }, () => {
   }
 
   test("an app that plants a link where its next folder goes gets nothing of root's", async (t) => {
-    const target = join("/var/tmp", `ardia-planted-${process.pid}`);
+    const target = join("/var/tmp", `yukon-planted-${process.pid}`);
     assert.equal(spawnSync("sudo", ["-n", "mkdir", "-m", "755", target]).status, 0);
     t.after(() => spawnSync("sudo", ["-n", "rm", "-r", target]));
     const { status, text } = await runFake(t, `plants-a-link ${target}`, "other");
@@ -269,7 +269,7 @@ describe("with a made-up app", { concurrency: 4, skip: !linux }, () => {
     test(`an app that ${bug.replaceAll("-", " ")} fails the ${name} case`, async (t) => {
       const { status, text, results } = await runFake(t, bug, name);
       assert.equal(status, 1, text);
-      assert.doesNotMatch(JSON.stringify(results), /\/var\/tmp\/ardia-crash-test|ardiacrash\d/);
+      assert.doesNotMatch(JSON.stringify(results), /\/var\/tmp\/yukon-crash-test|yukoncrash\d/);
       assert.match(text, problem);
     });
   }

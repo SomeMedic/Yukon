@@ -10,9 +10,9 @@ after(() => servers.forEach((s) => s.close()));
 
 async function service(donations, { rateLimits = false } = {}) {
   const handle = createService({
-    store: localStore("/tmp/ardia-donate-test"), events: localEvents("/tmp/ardia-donate-test"), issues: localIssues("/tmp/ardia-donate-test"),
-    secret: "x".repeat(40), publicUrl: () => "https://ardia.example", dashboardUrl: "https://dash.example", rateLimits, log: () => {},
-    donations, donateReturnUrl: "https://ardia.example",
+    store: localStore("/tmp/yukon-donate-test"), events: localEvents("/tmp/yukon-donate-test"), issues: localIssues("/tmp/yukon-donate-test"),
+    secret: "x".repeat(40), publicUrl: () => "https://yukon.example", dashboardUrl: "https://dash.example", rateLimits, log: () => {},
+    donations, donateReturnUrl: "https://yukon.example",
   });
   const server = createServer(handle);
   servers.push(server);
@@ -26,12 +26,12 @@ test("parseMonthlyDollars takes whole dollars from 1 to 10000 only", () => {
 });
 
 test("the session form bills the amount monthly on the donation product", () => {
-  const form = monthlySessionForm(25, { product: "prod_x", returnUrl: "https://ardia.example" });
+  const form = monthlySessionForm(25, { product: "prod_x", returnUrl: "https://yukon.example" });
   assert.equal(form.get("mode"), "subscription");
   assert.equal(form.get("line_items[0][price_data][unit_amount]"), "2500");
   assert.equal(form.get("line_items[0][price_data][recurring][interval]"), "month");
   assert.equal(form.get("line_items[0][price_data][product]"), "prod_x");
-  assert.equal(form.get("cancel_url"), "https://ardia.example/#donate");
+  assert.equal(form.get("cancel_url"), "https://yukon.example/#donate");
 });
 
 test("stripeDonations rejects a session without a Checkout URL", async () => {
@@ -45,7 +45,7 @@ test("stripeDonations rejects a session without a Checkout URL", async () => {
   assert.equal(await stripeDonations({ key: "rk_test_x", returnUrl: "https://a", fetchImpl: ok }).monthlyCheckoutUrl(5), "https://checkout.stripe.com/c/pay/cs_1");
 });
 
-const post = (url, body, origin = "https://ardia.example", ip = "203.0.113.1") =>
+const post = (url, body, origin = "https://yukon.example", ip = "203.0.113.1") =>
   fetch(`${url}/api/donate/monthly`, {
     method: "POST",
     redirect: "manual",
@@ -71,7 +71,7 @@ test("POST /api/donate/monthly redirects to Checkout, or back to the site for a 
   assert.equal(res.headers.get("location"), "https://checkout.stripe.com/c/pay/cs_2");
   res = await post(url, "amount=1e2");
   assert.equal(res.status, 303);
-  assert.equal(res.headers.get("location"), "https://ardia.example/#donate");
+  assert.equal(res.headers.get("location"), "https://yukon.example/#donate");
   assert.equal((await fetch(`${url}/api/donate/monthly?amount=5`, { redirect: "manual" })).status, 405);
   assert.deepEqual(asked, [42]);
 });
@@ -81,7 +81,7 @@ test("a cross-site or headerless request never reaches Stripe", async () => {
   const url = await service({ describe: () => "fake", monthlyCheckoutUrl: async (d) => (asked.push(d), "https://checkout.stripe.com/c/pay/cs_3") });
   assert.equal((await post(url, "amount=5", "https://evil.example")).status, 403);
   assert.equal((await post(url, "amount=5", null)).status, 403);
-  const json = await fetch(`${url}/api/donate/monthly`, { method: "POST", headers: { Origin: "https://ardia.example", "Content-Type": "application/json" }, body: "{}" });
+  const json = await fetch(`${url}/api/donate/monthly`, { method: "POST", headers: { Origin: "https://yukon.example", "Content-Type": "application/json" }, body: "{}" });
   assert.equal(json.status, 415);
   assert.deepEqual(asked, []);
 });

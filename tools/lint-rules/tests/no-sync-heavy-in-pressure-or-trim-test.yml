@@ -3,7 +3,7 @@ valid:
   - |
     pub fn trim_process_memory() {
         let _ = std::thread::Builder::new()
-            .name("ardia-memory-trim".into())
+            .name("yukon-memory-trim".into())
             .spawn(|| unsafe { libc::malloc_trim(0); });
     }
   - |

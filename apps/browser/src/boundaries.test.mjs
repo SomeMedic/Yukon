@@ -23,8 +23,8 @@ const matches = (text, pattern) => [...text.matchAll(pattern)].map((m) => m[1]);
 const count = (text, pattern) => [...text.matchAll(pattern)].length;
 const unique = (list) => [...new Set(list)].sort();
 
-const PAGE_SCRIPT = "crates/ardia-engine/src/page_script.js";
-const LINUX_PAGE_SCRIPT = "packages/ardiacore/ios/page_script.js";
+const PAGE_SCRIPT = "crates/yukon-engine/src/page_script.js";
+const LINUX_PAGE_SCRIPT = "packages/yukoncore/ios/page_script.js";
 const PAGE_SCRIPTS = [PAGE_SCRIPT, LINUX_PAGE_SCRIPT];
 
 const KIND = /^[A-Za-z0-9_.:-]+$/;
@@ -100,7 +100,7 @@ function analyzeRustFile(path, text) {
 const RUST_SOCKET_AREA = /^\s*area: "([^"\n]*)",/gm;
 const RUST_TABLE_METHOD = /(?:(?:^|\bSocketMethod\s*\{)\s*name:|\bmethod!\s*[{([])\s*"([^".\n]*)\.[^"\n]*",/gm;
 const RUST_TABLE_FILE = /\bSocketMethod\s*\{|\bmethod!\s*[{([]\s*"/;
-const RUST_TABLE_DIR = "crates/ardia-app/src/control_ops/";
+const RUST_TABLE_DIR = "crates/yukon-app/src/control_ops/";
 const ALL_RUST_FILES = walk(CRATES, (n) => n.endsWith(".rs"));
 const rustSources = (read) => {
   const testOnly = rustTestOnlyFiles(ALL_RUST_FILES, read);
@@ -142,7 +142,7 @@ function detectedEntries(read = readFromDisk) {
     for (const name of adapters) add("rust-sync-adapter", `${file}#${name}`);
   }
   const tables = rustFiles.filter((f) => f.startsWith(RUST_TABLE_DIR) && RUST_TABLE_FILE.test(read(f)));
-  const areas = [...matches(read(`${CRATES}/ardia-app/src/control_protocol.rs`), RUST_SOCKET_AREA), ...tables.flatMap((f) => matches(read(f), RUST_TABLE_METHOD))];
+  const areas = [...matches(read(`${CRATES}/yukon-app/src/control_protocol.rs`), RUST_SOCKET_AREA), ...tables.flatMap((f) => matches(read(f), RUST_TABLE_METHOD))];
   for (const area of unique(areas)) {
     if (KIND.test(area)) add("rust-socket-area", area, { count: areas.filter((a) => a === area).length });
     else outside.push(`a Rust socket method area: ${JSON.stringify(area)}`);
@@ -241,36 +241,36 @@ const PROMISED_FORMS = {
     { form: "one more send of a kind with a row", code: 'send("scroll", {});', changed: `page-script-message-count:${LINUX_PAGE_SCRIPT}` },
   ].map((f) => ({ ...f, file: LINUX_PAGE_SCRIPT })),
   "Rust (pattern)": [
-    { form: "a WebKit script message handler in a file with no row", file: "crates/ardia-app/src/ipc.rs", code: "#[unsafe(method(userContentController:didReceiveScriptMessage:))]", missing: "rust-webkit-handler:ardia-app/src/ipc.rs" },
-    { form: "a reply handler in a file with no row", file: "crates/ardia-app/src/ipc.rs", code: "#[unsafe(method(userContentController:didReceiveScriptMessage:replyHandler:))]", missing: "rust-webkit-handler:ardia-app/src/ipc.rs" },
-    { form: "a handler added at run time with sel!", file: "crates/ardia-app/src/ipc.rs", code: "let handler = sel!(userContentController:didReceiveScriptMessage:);", missing: "rust-webkit-handler:ardia-app/src/ipc.rs" },
-    { form: "whitespace inside the selector", file: "crates/ardia-app/src/ipc.rs", code: "#[unsafe(method( userContentController: didReceiveScriptMessage:))]", missing: "rust-webkit-handler:ardia-app/src/ipc.rs" },
-    { form: "a space before the selector's parenthesis in sel!", file: "crates/ardia-app/src/ipc.rs", code: "let handler = sel! (userContentController:didReceiveScriptMessage:);", missing: "rust-webkit-handler:ardia-app/src/ipc.rs" },
-    { form: "a handler declared with method_id", file: "crates/ardia-app/src/ipc.rs", code: "#[unsafe(method_id(userContentController:didReceiveScriptMessage:))]", missing: "rust-webkit-handler:ardia-app/src/ipc.rs" },
-    { form: "one more handler in a file with a row", file: "crates/ardia-webkit/src/page/macos/mod.rs", code: "#[unsafe(method(userContentController:didReceiveScriptMessage:))]", changed: "rust-webkit-handler:ardia-webkit/src/page/macos/mod.rs" },
-    { form: "a URL scheme handler", file: "crates/ardia-app/src/ipc.rs", code: "#[unsafe(method(webView:startURLSchemeTask:))]", missing: "rust-scheme-handler:ardia-app/src/ipc.rs" },
-    { form: "a URL scheme handler with whitespace in its selector", file: "crates/ardia-app/src/ipc.rs", code: "#[unsafe(method( webView : startURLSchemeTask: ))]", missing: "rust-scheme-handler:ardia-app/src/ipc.rs" },
-    { form: "a file drop from another app", file: "crates/ardia-ui/src/sidebar/footer.rs", code: "fn fixture() { div().on_drop(move |paths: &gpui::ExternalPaths, w, cx| {}); }", missing: "rust-external-drop:ardia-ui/src/sidebar/footer.rs" },
-    { form: "a link or text drop from another app", file: "crates/ardia-ui/src/sidebar/footer.rs", code: "fn fixture() { div().on_drop(move |items: &gpui::ExternalItems, w, cx| {}); }", missing: "rust-external-drop:ardia-ui/src/sidebar/footer.rs" },
-    { form: "one more drop in a file with a row", file: "crates/ardia-ui/src/window/file_drop.rs", code: "fn fixture(paths: &gpui::ExternalPaths) {}", changed: "rust-external-drop:ardia-ui/src/window/file_drop.rs" },
-    { form: "a sync adapter", file: "crates/ardia-sync/src/adapters/tabs.rs", code: "impl Adapter for FixtureAdapter {}", missing: "rust-sync-adapter:ardia-sync/src/adapters/tabs.rs#FixtureAdapter" },
-    { form: "an indented sync adapter inside a module", file: "crates/ardia-sync/src/adapters/tabs.rs", code: "mod fixture {\n    impl Adapter for IndentedAdapter {}\n}", missing: "rust-sync-adapter:ardia-sync/src/adapters/tabs.rs#IndentedAdapter" },
-    { form: "a trait-qualified sync adapter", file: "crates/ardia-sync/src/adapters/tabs.rs", code: "impl ardia_state::sync_engine::scope::Adapter for QualifiedAdapter {}", missing: "rust-sync-adapter:ardia-sync/src/adapters/tabs.rs#QualifiedAdapter" },
-    { form: "a generic sync adapter for a qualified type", file: "crates/ardia-sync/src/adapters/tabs.rs", code: "impl<T: Send> super::Adapter for crate::fixture::GenericAdapter<T> {}", missing: "rust-sync-adapter:ardia-sync/src/adapters/tabs.rs#GenericAdapter" },
-    { form: "nested generic bounds", file: "crates/ardia-sync/src/adapters/tabs.rs", code: "impl<A: Adapter<Item = Vec<Option<B>>>, B, F: Fn(A) -> B> Adapter for NestedAdapter<A, B, F> {}", missing: "rust-sync-adapter:ardia-sync/src/adapters/tabs.rs#NestedAdapter" },
-    { form: "generics over several lines", file: "crates/ardia-sync/src/adapters/tabs.rs", code: "impl<\n    A: Adapter,\n    B: Clone,\n> Adapter\n    for MultilineAdapter<A, B>\n{}", missing: "rust-sync-adapter:ardia-sync/src/adapters/tabs.rs#MultilineAdapter" },
-    { form: "an absolute trait path", file: "crates/ardia-sync/src/adapters/tabs.rs", code: "impl ::ardia_state::sync_engine::scope::Adapter for AbsoluteAdapter {}", missing: "rust-sync-adapter:ardia-sync/src/adapters/tabs.rs#AbsoluteAdapter" },
-    { form: "an impl of another trait named like Adapter doesn't count", file: "crates/ardia-sync/src/adapters/tabs.rs", code: "impl FixtureAdapterLike for Thing {}\nimpl Adapters for Other {}", unchanged: "rust-sync-adapter:ardia-sync/src/adapters/tabs.rs" },
-    { form: "an Adapter impl in a #[cfg(test)] module doesn't count", file: "crates/ardia-sync/src/adapters/tests_support.rs", code: "impl Adapter for TestOnlySupportAdapter {}", unchanged: "rust-sync-adapter:ardia-sync/src/adapters/tests_support.rs" },
-    { form: "an Adapter impl in a #[cfg(all(test, unix))] module doesn't count", file: "crates/ardia-sync/src/growth_invariants.rs", code: "impl Adapter for TestOnlyGrowthAdapter {}", unchanged: "rust-sync-adapter:ardia-sync/src/growth_invariants.rs" },
-    { form: "a socket method in an area with a row", file: "crates/ardia-app/src/control_protocol.rs", code: '    area: "tabs",', changed: "rust-socket-area:tabs" },
-    { form: "a socket method in a new area", file: "crates/ardia-app/src/control_protocol.rs", code: '    area: "fixture",', missing: "rust-socket-area:fixture" },
-    { form: "a socket area outside the grammar fails", file: "crates/ardia-app/src/control_protocol.rs", code: '    area: "has space",', outside: '"has space"' },
-    { form: "a table method in an area with a row", file: "crates/ardia-app/src/control_ops/splits.rs", code: '    name: "splits.fixture",', changed: "rust-socket-area:splits" },
-    { form: "a single inline table method", file: "crates/ardia-app/src/control_ops/favicons.rs", code: 'pub const MORE: &[SocketMethod] = &[SocketMethod { name: "favicons.fixture", ..BASE }];', changed: "rust-socket-area:favicons" },
-    { form: "a table method in a new area", file: "crates/ardia-app/src/control_ops/splits.rs", code: '    name: "fixture.list",', missing: "rust-socket-area:fixture" },
-    { form: "a method! macro entry in an area with a row", file: "crates/ardia-app/src/control_ops/handoff.rs", code: 'pub const MORE: &[SocketMethod] = &[method! {\n    "tabs.fixture", false, Now(fixture), "{}", "Fixture", json!({}),\n}];', changed: "rust-socket-area:tabs" },
-    { form: "a method! macro entry in a new area", file: "crates/ardia-app/src/control_ops/downloads.rs", code: 'pub const MORE: &[SocketMethod] = &[method!("fixture.list", false, Now(fixture), "{}", "Fixture", json!({}))];', missing: "rust-socket-area:fixture" },
+    { form: "a WebKit script message handler in a file with no row", file: "crates/yukon-app/src/ipc.rs", code: "#[unsafe(method(userContentController:didReceiveScriptMessage:))]", missing: "rust-webkit-handler:yukon-app/src/ipc.rs" },
+    { form: "a reply handler in a file with no row", file: "crates/yukon-app/src/ipc.rs", code: "#[unsafe(method(userContentController:didReceiveScriptMessage:replyHandler:))]", missing: "rust-webkit-handler:yukon-app/src/ipc.rs" },
+    { form: "a handler added at run time with sel!", file: "crates/yukon-app/src/ipc.rs", code: "let handler = sel!(userContentController:didReceiveScriptMessage:);", missing: "rust-webkit-handler:yukon-app/src/ipc.rs" },
+    { form: "whitespace inside the selector", file: "crates/yukon-app/src/ipc.rs", code: "#[unsafe(method( userContentController: didReceiveScriptMessage:))]", missing: "rust-webkit-handler:yukon-app/src/ipc.rs" },
+    { form: "a space before the selector's parenthesis in sel!", file: "crates/yukon-app/src/ipc.rs", code: "let handler = sel! (userContentController:didReceiveScriptMessage:);", missing: "rust-webkit-handler:yukon-app/src/ipc.rs" },
+    { form: "a handler declared with method_id", file: "crates/yukon-app/src/ipc.rs", code: "#[unsafe(method_id(userContentController:didReceiveScriptMessage:))]", missing: "rust-webkit-handler:yukon-app/src/ipc.rs" },
+    { form: "one more handler in a file with a row", file: "crates/yukon-webkit/src/page/macos/mod.rs", code: "#[unsafe(method(userContentController:didReceiveScriptMessage:))]", changed: "rust-webkit-handler:yukon-webkit/src/page/macos/mod.rs" },
+    { form: "a URL scheme handler", file: "crates/yukon-app/src/ipc.rs", code: "#[unsafe(method(webView:startURLSchemeTask:))]", missing: "rust-scheme-handler:yukon-app/src/ipc.rs" },
+    { form: "a URL scheme handler with whitespace in its selector", file: "crates/yukon-app/src/ipc.rs", code: "#[unsafe(method( webView : startURLSchemeTask: ))]", missing: "rust-scheme-handler:yukon-app/src/ipc.rs" },
+    { form: "a file drop from another app", file: "crates/yukon-ui/src/sidebar/footer.rs", code: "fn fixture() { div().on_drop(move |paths: &gpui::ExternalPaths, w, cx| {}); }", missing: "rust-external-drop:yukon-ui/src/sidebar/footer.rs" },
+    { form: "a link or text drop from another app", file: "crates/yukon-ui/src/sidebar/footer.rs", code: "fn fixture() { div().on_drop(move |items: &gpui::ExternalItems, w, cx| {}); }", missing: "rust-external-drop:yukon-ui/src/sidebar/footer.rs" },
+    { form: "one more drop in a file with a row", file: "crates/yukon-ui/src/window/file_drop.rs", code: "fn fixture(paths: &gpui::ExternalPaths) {}", changed: "rust-external-drop:yukon-ui/src/window/file_drop.rs" },
+    { form: "a sync adapter", file: "crates/yukon-sync/src/adapters/tabs.rs", code: "impl Adapter for FixtureAdapter {}", missing: "rust-sync-adapter:yukon-sync/src/adapters/tabs.rs#FixtureAdapter" },
+    { form: "an indented sync adapter inside a module", file: "crates/yukon-sync/src/adapters/tabs.rs", code: "mod fixture {\n    impl Adapter for IndentedAdapter {}\n}", missing: "rust-sync-adapter:yukon-sync/src/adapters/tabs.rs#IndentedAdapter" },
+    { form: "a trait-qualified sync adapter", file: "crates/yukon-sync/src/adapters/tabs.rs", code: "impl yukon_state::sync_engine::scope::Adapter for QualifiedAdapter {}", missing: "rust-sync-adapter:yukon-sync/src/adapters/tabs.rs#QualifiedAdapter" },
+    { form: "a generic sync adapter for a qualified type", file: "crates/yukon-sync/src/adapters/tabs.rs", code: "impl<T: Send> super::Adapter for crate::fixture::GenericAdapter<T> {}", missing: "rust-sync-adapter:yukon-sync/src/adapters/tabs.rs#GenericAdapter" },
+    { form: "nested generic bounds", file: "crates/yukon-sync/src/adapters/tabs.rs", code: "impl<A: Adapter<Item = Vec<Option<B>>>, B, F: Fn(A) -> B> Adapter for NestedAdapter<A, B, F> {}", missing: "rust-sync-adapter:yukon-sync/src/adapters/tabs.rs#NestedAdapter" },
+    { form: "generics over several lines", file: "crates/yukon-sync/src/adapters/tabs.rs", code: "impl<\n    A: Adapter,\n    B: Clone,\n> Adapter\n    for MultilineAdapter<A, B>\n{}", missing: "rust-sync-adapter:yukon-sync/src/adapters/tabs.rs#MultilineAdapter" },
+    { form: "an absolute trait path", file: "crates/yukon-sync/src/adapters/tabs.rs", code: "impl ::yukon_state::sync_engine::scope::Adapter for AbsoluteAdapter {}", missing: "rust-sync-adapter:yukon-sync/src/adapters/tabs.rs#AbsoluteAdapter" },
+    { form: "an impl of another trait named like Adapter doesn't count", file: "crates/yukon-sync/src/adapters/tabs.rs", code: "impl FixtureAdapterLike for Thing {}\nimpl Adapters for Other {}", unchanged: "rust-sync-adapter:yukon-sync/src/adapters/tabs.rs" },
+    { form: "an Adapter impl in a #[cfg(test)] module doesn't count", file: "crates/yukon-sync/src/adapters/tests_support.rs", code: "impl Adapter for TestOnlySupportAdapter {}", unchanged: "rust-sync-adapter:yukon-sync/src/adapters/tests_support.rs" },
+    { form: "an Adapter impl in a #[cfg(all(test, unix))] module doesn't count", file: "crates/yukon-sync/src/growth_invariants.rs", code: "impl Adapter for TestOnlyGrowthAdapter {}", unchanged: "rust-sync-adapter:yukon-sync/src/growth_invariants.rs" },
+    { form: "a socket method in an area with a row", file: "crates/yukon-app/src/control_protocol.rs", code: '    area: "tabs",', changed: "rust-socket-area:tabs" },
+    { form: "a socket method in a new area", file: "crates/yukon-app/src/control_protocol.rs", code: '    area: "fixture",', missing: "rust-socket-area:fixture" },
+    { form: "a socket area outside the grammar fails", file: "crates/yukon-app/src/control_protocol.rs", code: '    area: "has space",', outside: '"has space"' },
+    { form: "a table method in an area with a row", file: "crates/yukon-app/src/control_ops/splits.rs", code: '    name: "splits.fixture",', changed: "rust-socket-area:splits" },
+    { form: "a single inline table method", file: "crates/yukon-app/src/control_ops/favicons.rs", code: 'pub const MORE: &[SocketMethod] = &[SocketMethod { name: "favicons.fixture", ..BASE }];', changed: "rust-socket-area:favicons" },
+    { form: "a table method in a new area", file: "crates/yukon-app/src/control_ops/splits.rs", code: '    name: "fixture.list",', missing: "rust-socket-area:fixture" },
+    { form: "a method! macro entry in an area with a row", file: "crates/yukon-app/src/control_ops/handoff.rs", code: 'pub const MORE: &[SocketMethod] = &[method! {\n    "tabs.fixture", false, Now(fixture), "{}", "Fixture", json!({}),\n}];', changed: "rust-socket-area:tabs" },
+    { form: "a method! macro entry in a new area", file: "crates/yukon-app/src/control_ops/downloads.rs", code: 'pub const MORE: &[SocketMethod] = &[method!("fixture.list", false, Now(fixture), "{}", "Fixture", json!({}))];', missing: "rust-socket-area:fixture" },
   ],
 };
 
@@ -285,11 +285,11 @@ for (const [group, forms] of Object.entries(PROMISED_FORMS))
     }
   });
 
-const customEventsIn = (path, text) => (path.endsWith(".js") ? parsedListenerCalls(path, text).map((l) => l.name).filter(Boolean) : listenedEvents(text)).filter((event) => /[-:]|ardia/i.test(event) && !inventory.customEvents?.[event]);
+const customEventsIn = (path, text) => (path.endsWith(".js") ? parsedListenerCalls(path, text).map((l) => l.name).filter(Boolean) : listenedEvents(text)).filter((event) => /[-:]|yukon/i.test(event) && !inventory.customEvents?.[event]);
 
 test("no page script listens for a DOM event a page can name itself", () => {
   for (const f of PAGE_SCRIPTS) assert.deepEqual(customEventsIn(f, readFromDisk(f)), [], `${f}: a custom DOM event any page can dispatch needs a row in customEvents and a trusted-sender check`);
-  assert.deepEqual(customEventsIn("fixture.js", 'const { addEventListener: hear } = EventTarget.prototype; document.addEventListener("ardia-hide-element", f); apply(hear, document, ["ardia-pick", f]);'), ["ardia-hide-element", "ardia-pick"]);
+  assert.deepEqual(customEventsIn("fixture.js", 'const { addEventListener: hear } = EventTarget.prototype; document.addEventListener("yukon-hide-element", f); apply(hear, document, ["yukon-pick", f]);'), ["yukon-hide-element", "yukon-pick"]);
 });
 
 test("Rust test-only modules are skipped without hiding production modules", () => {
@@ -333,8 +333,8 @@ test("Rust test-only modules are skipped without hiding production modules", () 
     "crates/demo/src/unix_only.rs",
   ]);
   const added = withAdded({
-    "crates/ardia-sync/src/adapters/tests_support.rs": "impl Adapter for FixtureOnlyAdapter {}",
-    "crates/ardia-sync/src/store/harness/crash.rs": "impl Adapter for HarnessOnlyAdapter {}",
+    "crates/yukon-sync/src/adapters/tests_support.rs": "impl Adapter for FixtureOnlyAdapter {}",
+    "crates/yukon-sync/src/store/harness/crash.rs": "impl Adapter for HarnessOnlyAdapter {}",
   });
   assert.deepEqual(unlisted(detectedEntries(added)).missing, []);
 });

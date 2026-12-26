@@ -7,7 +7,7 @@ import { fakeApp, paintedScreen } from "./smoke-gpui-fixtures.mjs";
 import { runSmoke } from "./smoke-gpui.mjs";
 import { FirstFrameTimeout, mainProcess, ranOutOfTime, saveMainThreadStack, waitForFirstFrame } from "./smoke-start.mjs";
 
-const notInTime = () => Object.assign(new Error("control method failed: failed - Ardia didn't answer in time; the request may still run."), { code: "failed" });
+const notInTime = () => Object.assign(new Error("control method failed: failed - Yukon didn't answer in time; the request may still run."), { code: "failed" });
 const drawn = (first_frame_drawn, category = "main") => ({ windows: [{ category, first_frame_drawn }] });
 
 function folder(t) {
@@ -51,7 +51,7 @@ test("a slow start passes, says how long it took and keeps one stack from the mo
   assert.match(lines.join("\n"), /WARN {2}slow start: the first frame took 11\.2 s, over 5\.0 s, and 2 request\(s\) got no answer meanwhile/);
 });
 
-test("an Ardia that never draws or never answers fails at the limit", async () => {
+test("an Yukon that never draws or never answers fails at the limit", async () => {
   for (const [answer, reached] of [[drawn(false), /hasn't drawn yet/], ["late", /still waiting for an answer/]]) {
     await assert.rejects(clocked([answer]).waiting, (error) => error instanceof FirstFrameTimeout && /no first frame within 30\.0 s/.test(error.message) && reached.test(error.message));
   }
@@ -66,7 +66,7 @@ test("only a request that ran out of time asks for a stack", () => {
 
 test("the stack is taken from this launch's main process, whatever title Chromium gave it and its children", (t) => {
   const procRoot = folder(t);
-  const [browser, shell, crashpad] = ["ardia", "bash", "chrome_crashpad_handler"].map((name) => {
+  const [browser, shell, crashpad] = ["yukon", "bash", "chrome_crashpad_handler"].map((name) => {
     writeFileSync(join(procRoot, name), "");
     return join(procRoot, name);
   });
@@ -105,9 +105,9 @@ test("the stack is saved whole and its first frames are shown", async (t) => {
 
 async function smoke(t, behaviour, options = {}) {
   const dir = folder(t);
-  const runtime = join(dir, "app/lib/ardia");
+  const runtime = join(dir, "app/lib/yukon");
   mkdirSync(runtime, { recursive: true });
-  writeFileSync(join(runtime, "libardia_app.so"), "so");
+  writeFileSync(join(runtime, "libyukon_app.so"), "so");
   const chrome = join(runtime, "chrome");
   writeFileSync(chrome, fakeApp(0, behaviour));
   chmodSync(chrome, 0o755);
@@ -124,12 +124,12 @@ test("the package test opens its tab only after the first frame, however late th
   assert.match(text, /PASS {2}first frame -> drawn/);
 });
 
-test("a stuck Ardia still fails: without a first frame no tab is asked for, and a late answer after it isn't forgiven", async (t) => {
+test("a stuck Yukon still fails: without a first frame no tab is asked for, and a late answer after it isn't forgiven", async (t) => {
   const never = await smoke(t, { framesUntilDrawn: Infinity }, { firstFrameLimitMs: 400 });
   assert.match(never.failure.message, /drew no first frame within 0\.4 s/);
   assert.ok(!never.trace.includes("new_tab"));
   const late = await smoke(t, { timeoutNewTab: 1 });
-  assert.match(late.failure.message, /new_tab failed: failed - Ardia didn't answer in time/);
+  assert.match(late.failure.message, /new_tab failed: failed - Yukon didn't answer in time/);
   assert.equal(late.trace.filter((method) => method === "new_tab").length, 1);
   for (const { text } of [never, late]) assert.match(text, /FAIL .*\nINFO {2}the main thread's stack wasn't saved/);
 });

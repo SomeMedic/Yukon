@@ -9,12 +9,12 @@ import { FILMED, SCREEN, linuxDeps, linuxEnvironment, pressAsLinux, recorderArgs
 function extractedPackage(t) {
   const dir = mkdtempSync(join(tmpdir(), "film-linux-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const root = join(dir, "Ardia-1.2.3");
+  const root = join(dir, "Yukon-1.2.3");
   mkdirSync(join(root, "bin"), { recursive: true });
-  writeFileSync(join(root, "bin/ardia"), "#!/bin/sh\n");
-  chmodSync(join(root, "bin/ardia"), 0o755);
-  mkdirSync(join(root, "lib/ardia"), { recursive: true });
-  writeFileSync(join(root, "lib/ardia/libardia_app.so"), "");
+  writeFileSync(join(root, "bin/yukon"), "#!/bin/sh\n");
+  chmodSync(join(root, "bin/yukon"), 0o755);
+  mkdirSync(join(root, "lib/yukon"), { recursive: true });
+  writeFileSync(join(root, "lib/yukon/libyukon_app.so"), "");
   return { dir, root };
 }
 
@@ -69,33 +69,33 @@ test("the space a closed window leaves is white, so it isn't taken for see-throu
 
 test("the app opens on the private screen, never on the person's display or Wayland session", () => {
   const person = { DISPLAY: ":0", WAYLAND_DISPLAY: "wayland-0", PATH: "/bin", HOME: "/home/person", XDG_CONFIG_HOME: "/home/person/.config" };
-  const env = linuxEnvironment({ ARDIA_DATA_DIR: "/d", ARDIA_FRAME_TAP: "/d/tap" }, ":7", person);
+  const env = linuxEnvironment({ YUKON_DATA_DIR: "/d", YUKON_FRAME_TAP: "/d/tap" }, ":7", person);
   assert.equal(env.DISPLAY, ":7");
   assert.equal(env.WAYLAND_DISPLAY, undefined);
-  assert.equal(env.ARDIA_BACKGROUND, "1");
+  assert.equal(env.YUKON_BACKGROUND, "1");
   for (const name of ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"]) assert.match(env[name], /^\/d\/home/, name);
 });
 
 test("a Linux package is copied to scratch and its launcher found", (t) => {
   const { dir, root } = extractedPackage(t);
   const deps = linuxDeps();
-  assert.equal(deps.prepareAppCopy(root, join(dir, "copy")), join(dir, "copy", "Ardia-1.2.3"));
-  assert.throws(() => deps.prepareAppCopy(join(dir, "copy"), join(dir, "nested")), /holds no bin\/ardia/);
+  assert.equal(deps.prepareAppCopy(root, join(dir, "copy")), join(dir, "copy", "Yukon-1.2.3"));
+  assert.throws(() => deps.prepareAppCopy(join(dir, "copy"), join(dir, "nested")), /holds no bin\/yukon/);
 });
 
-test("a build that ignores ARDIA_DATA_DIR is refused before it can open the real profile", (t) => {
+test("a build that ignores YUKON_DATA_DIR is refused before it can open the real profile", (t) => {
   const { dir, root } = extractedPackage(t);
-  rmSync(join(root, "lib/ardia/libardia_app.so"));
+  rmSync(join(root, "lib/yukon/libyukon_app.so"));
   assert.throws(() => linuxDeps().prepareAppCopy(root, join(dir, "copy")), /opens the real profile/);
 });
 
 test("each OS takes its own kind of build, and never an installed one", (t) => {
   const { root } = extractedPackage(t);
   assert.ok(checkAppPath(root, { platform: "linux" }));
-  assert.ok(checkAppPath(join(homedir(), "Ardia-linux-x64.tar.xz"), { platform: "linux" }));
-  assert.throws(() => checkAppPath(join(homedir(), "Ardia.app"), { platform: "linux" }), UsageError);
+  assert.ok(checkAppPath(join(homedir(), "Yukon-linux-x64.tar.xz"), { platform: "linux" }));
+  assert.throws(() => checkAppPath(join(homedir(), "Yukon.app"), { platform: "linux" }), UsageError);
   assert.throws(() => checkAppPath(root, { platform: "darwin" }), /\.app bundle/);
-  for (const installed of ["/opt/ardia", "/usr/lib/ardia"]) assert.throws(() => checkAppPath(installed, { platform: "linux" }), /installed/);
+  for (const installed of ["/opt/yukon", "/usr/lib/yukon"]) assert.throws(() => checkAppPath(installed, { platform: "linux" }), /installed/);
 });
 
 test("finishing a recording that never started is harmless", async () => {
@@ -108,7 +108,7 @@ test("an empty screen isn't painted, and one with a window is", () => {
   assert.equal(screenPainted(Buffer.alloc(0)), false);
 });
 
-test("Mac chords press the keys Linux binds, as chord_on in ardia-ui's tests does", () => {
+test("Mac chords press the keys Linux binds, as chord_on in yukon-ui's tests does", () => {
   const pressed = (key) => pressAsLinux({ window: "main", actions: [{ type: "key", key }] }).actions[0].key;
   assert.equal(pressed("cmd-t"), "ctrl-t");
   assert.equal(pressed("ctrl-cmd-m"), "super-ctrl-m");

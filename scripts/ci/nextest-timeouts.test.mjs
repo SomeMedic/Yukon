@@ -49,7 +49,7 @@ function workingDirectory(workflow, job, step) {
   return step["working-directory"] ?? job.defaults?.run?.["working-directory"] ?? workflow.defaults?.run?.["working-directory"] ?? ".";
 }
 
-function nextestInvocations(files = globSync(".github/workflows/*.{yml,yaml}", { cwd: REPO })) {
+function nextestInvocations(files = globSync(".github/workflow-templates/*.{yml,yaml}", { cwd: REPO })) {
   const found = [];
   for (const file of files.sort()) {
     const workflow = YAML.parse(read(file));
@@ -137,7 +137,7 @@ test("every CI nextest run uses the ci profile, keeps its config in the checkout
   const invocations = nextestInvocations();
   assert.deepEqual(
     [...new Set(invocations.map(({ file, id }) => `${file}:${id}`))],
-    [".github/workflows/mobile-core.yml:rust", ".github/workflows/rust.yml:core-linux", ".github/workflows/rust.yml:core-windows"],
+    [".github/workflow-templates/mobile-core.yml:rust", ".github/workflow-templates/rust.yml:core-linux", ".github/workflow-templates/rust.yml:core-windows"],
   );
   assert.deepEqual(invocations.flatMap((invocation) => invocationProblems(invocation, profile)), []);
   for (const { file, id, workflow, job } of invocations) {
@@ -231,7 +231,7 @@ test("triggersOn accepts any ungated disjunctive paths-filter branch and rejects
 });
 
 test("rust.yml disables dev and test debuginfo and incremental bloat and prunes transient artifacts before saving core-rs target caches", () => {
-  const workflow = YAML.parse(read(".github/workflows/rust.yml"));
+  const workflow = YAML.parse(read(".github/workflow-templates/rust.yml"));
   assert.equal(workflow.env?.CARGO_INCREMENTAL, "0");
   assert.equal(workflow.env?.CARGO_PROFILE_DEV_DEBUG, "0");
   assert.equal(workflow.env?.CARGO_PROFILE_TEST_DEBUG, "0");
@@ -255,13 +255,13 @@ test("rust.yml disables dev and test debuginfo and incremental bloat and prunes 
 });
 
 test("rust.yml checks the Windows workspace without linking unused test binaries and keeps core-macos focused on Apple/Swift", () => {
-  const { jobs } = YAML.parse(read(".github/workflows/rust.yml"));
+  const { jobs } = YAML.parse(read(".github/workflow-templates/rust.yml"));
   const winRun = jobs["core-windows"].steps.find((item) => item.name === "Test and release static libraries")?.run ?? "";
   assert.match(winRun, /cargo check --locked --workspace --all-targets --all-features/);
   assert.doesNotMatch(winRun, /cargo nextest run[^\n]*--no-run/);
-  assert.match(winRun, /cargo nextest run --locked --all-features -p ardia-shell-migration -p ardia-update-verify --config-file \.\.\/\.\.\/\.config\/nextest\.toml --profile ci/);
-  assert.match(winRun, /cargo build --locked --release -p ardia-ffi -p ardia-update-ffi -p ardia-import-ffi(?:\s|$)/);
-  assert.doesNotMatch(winRun, /cargo build[^\n]*\bardia-apple-ffi\b/, "core-windows skips compiling the Apple-only static library in release mode");
+  assert.match(winRun, /cargo nextest run --locked --all-features -p yukon-shell-migration -p yukon-update-verify --config-file \.\.\/\.\.\/\.config\/nextest\.toml --profile ci/);
+  assert.match(winRun, /cargo build --locked --release -p yukon-ffi -p yukon-update-ffi -p yukon-import-ffi(?:\s|$)/);
+  assert.doesNotMatch(winRun, /cargo build[^\n]*\byukon-apple-ffi\b/, "core-windows skips compiling the Apple-only static library in release mode");
   for (const id of ["core-macos", "core-windows"]) {
     const steps = jobs[id].steps;
     const startIdx = steps.findIndex((item) => item.name === "Start Toolchain");
@@ -271,7 +271,7 @@ test("rust.yml checks the Windows workspace without linking unused test binaries
   }
   const macSteps = jobs["core-macos"].steps;
   assert.equal(macSteps.some((item) => item.uses?.startsWith("actions/setup-node@")), false, "core-macos does not need Node once hostile inputs run on Linux");
-  const buildStep = macSteps.find((item) => item.run?.includes("ardia-apple-ffi"));
-  assert.ok(buildStep, "core-macos builds ardia-apple-ffi");
-  assert.doesNotMatch(buildStep.run, /\bardia-import-ffi\b/, "core-macos skips ardia-import-ffi now that Rust C-ABI import checks run on Linux");
+  const buildStep = macSteps.find((item) => item.run?.includes("yukon-apple-ffi"));
+  assert.ok(buildStep, "core-macos builds yukon-apple-ffi");
+  assert.doesNotMatch(buildStep.run, /\byukon-import-ffi\b/, "core-macos skips yukon-import-ffi now that Rust C-ABI import checks run on Linux");
 });

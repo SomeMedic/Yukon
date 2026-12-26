@@ -8,15 +8,15 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const LIBRARY = fileURLToPath(new URL("./windows-feeds.sh", import.meta.url));
-const MAGIC = Buffer.from("ardia-windows-update 1\n");
-const PUBLISHED = "https://github.com/ardia-browser/ardia/releases/download/";
+const MAGIC = Buffer.from("yukon-windows-update 1\n");
+const PUBLISHED = "https://github.com/SomeMedic/Yukon/releases/download/";
 const RELEASE_KEY = generateKeyPairSync("ed25519");
 const OTHER_KEY = generateKeyPairSync("ed25519");
 
 function manifest(build, version, extra = {}) {
   const installers = {};
   for (const cpu of ["x64", "arm64"]) {
-    installers[cpu] = { url: `${PUBLISHED}v${version}/Ardia-${version}-windows-${cpu}-setup.exe`, sha256: "c".repeat(64), bytes: 180000000 };
+    installers[cpu] = { url: `${PUBLISHED}v${version}/Yukon-${version}-windows-${cpu}-setup.exe`, sha256: "c".repeat(64), bytes: 180000000 };
   }
   return Buffer.from(`${JSON.stringify({ version, build, ...installers, ...extra })}\n`);
 }
@@ -94,7 +94,7 @@ printf 'live\\t%s\\n' "$windows_feeds_live"
       TMPDIR: dirs.temp,
       LIBRARY,
       CORRUPT_READBACK: corruptReadback ? "1" : "",
-      REPO: "ardia-browser/ardia",
+      REPO: "SomeMedic/Yukon",
       work,
       windows,
       stable_tag: "v0.2.51",
@@ -153,7 +153,7 @@ test("a feed that reads back wrong prints a restore command that survives spaces
   const calls = restore(dirs, output, "FAIL  v0.2.51 serves the windows-update-nightly.feed");
   const kept = join(dirs.temp, "windows-update-nightly.feed");
   assert.deepEqual(readFileSync(kept), envelope(7500));
-  assert.deepEqual(calls, [["release", "upload", "v0.2.51", "-R", "ardia-browser/ardia", "--clobber", kept]]);
+  assert.deepEqual(calls, [["release", "upload", "v0.2.51", "-R", "SomeMedic/Yukon", "--clobber", kept]]);
 });
 
 test("a carried-over feed that reads back wrong is restored from the release it came from", (t) => {
@@ -164,7 +164,7 @@ test("a carried-over feed that reads back wrong is restored from the release it 
   const kept = join(dirs.temp, "windows-update-nightly.feed");
   assert.deepEqual(readFileSync(kept), envelope(7600, "0.2.52-nightly.1"));
   assert.deepEqual(calls[0].slice(0, 3), ["release", "download", "v0.2.51"]);
-  assert.deepEqual(calls.at(-1), ["release", "upload", "v0.2.52", "-R", "ardia-browser/ardia", "--clobber", kept]);
+  assert.deepEqual(calls.at(-1), ["release", "upload", "v0.2.52", "-R", "SomeMedic/Yukon", "--clobber", kept]);
 });
 
 test("a listed live feed that isn't a signed envelope stops a publish whatever its channel", (t) => {
@@ -203,8 +203,8 @@ test("a live feed whose signed bytes changed after signing stops a publish", (t)
 
 test("a signed live feed whose manifest installed apps would refuse stops a publish", (t) => {
   const dirs = world(t);
-  writeFileSync(join(dirs.releases, "v0.2.51", "windows-update-nightly.feed"), envelope(7600, "0.2.52-nightly.1", { extra: { x64: { url: "https://example.com/Ardia.exe", sha256: "c".repeat(64), bytes: 1 } } }));
-  refusesLiveFeed(dirs, "windows-update-nightly.feed", /x64 installer URL https:\/\/example\.com\/Ardia\.exe isn't an \.exe under/);
+  writeFileSync(join(dirs.releases, "v0.2.51", "windows-update-nightly.feed"), envelope(7600, "0.2.52-nightly.1", { extra: { x64: { url: "https://example.com/Yukon.exe", sha256: "c".repeat(64), bytes: 1 } } }));
+  refusesLiveFeed(dirs, "windows-update-nightly.feed", /x64 installer URL https:\/\/example\.com\/Yukon\.exe isn't an \.exe under/);
 });
 
 test("a live stable feed that carries a nightly stops a publish", (t) => {
@@ -217,7 +217,7 @@ for (const version of ["1", "0.2.1000000000"]) {
   test(`a signed live feed whose version installed apps can't compare (${version}) stops a publish`, (t) => {
     const dirs = world(t);
     writeFileSync(join(dirs.releases, "v0.2.51", "windows-update-nightly.feed"), envelope(9000, version));
-    refusesLiveFeed(dirs, "windows-update-nightly.feed", new RegExp(`installed apps can't read ${version.replaceAll(".", "\\.")} as an Ardia version`));
+    refusesLiveFeed(dirs, "windows-update-nightly.feed", new RegExp(`installed apps can't read ${version.replaceAll(".", "\\.")} as an Yukon version`));
   });
 }
 

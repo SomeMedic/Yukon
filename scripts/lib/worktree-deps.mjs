@@ -7,13 +7,13 @@ import { fileURLToPath } from "node:url";
 import { guardPushes, warnMainUpstream } from "./worktree-push.mjs";
 import { mainCheckoutOf, seedTarget } from "../agent/warm-main-lib.mjs";
 
-export const MARKER = ".ardia-linked-deps.json";
+export const MARKER = ".yukon-linked-deps.json";
 export const GUARD_FILE = ".pnpmfile.cjs";
 const NEVER_INDEX = ".metadata_never_index";
 export const CACHE_STAMP = "deps.json";
 export const USERS_DIR = ".users";
 const LINKED_DOT_ENTRIES = new Set([".bin"]);
-const WORKSPACE_SCOPE = "@ardia";
+const WORKSPACE_SCOPE = "@yukon";
 export const OWN_INSTALLS = [];
 const MARKER_VERSION = 2;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,7 +33,7 @@ read-only dependency tree instead of an APFS clone (a clone writes 100k+ inodes 
 
 What it does to <worktree>:
   - node_modules (the root and every pnpm workspace project's) becomes a real folder of per-entry links into the
-    dependency tree. @ardia/* links point at the worktree's own apps/* and packages/*.
+    dependency tree. @yukon/* links point at the worktree's own apps/* and packages/*.
     Dot entries other than .bin stay local, so caches (.cache, .vite) land in the worktree.
   - A folder with its own workspace and lockfile (${OWN_INSTALLS.join(", ")}) gets a real pnpm install of its own
     (--frozen-lockfile --prefer-offline under scripts/agent/locked pod, cloned from pnpm's store in seconds), skipped
@@ -41,7 +41,7 @@ What it does to <worktree>:
     packages by real path, so the shared tree's paths would land in Podfile.lock and the Xcode project.
   - The dependency tree is a pnpm install made once per set of install inputs (the lockfile, .npmrc,
     pnpm-workspace.yaml, every workspace package.json, patches/, and the platform, CPU and Node major version)
-    under the cache (default ~/ardia-scratch/deps.noindex/<key>, $ARDIA_DEPS_CACHE moves it). It is built, checked,
+    under the cache (default ~/yukon-scratch/deps.noindex/<key>, $YUKON_DEPS_CACHE moves it). It is built, checked,
     made read-only and published under scripts/agent/locked pod; every later worktree with the same inputs reuses it
     in milliseconds. Read-only matters: pnpm with its guard skipped writes through per-entry links, and so can npm
     or a build script; the read-only tree refuses them all.
@@ -53,18 +53,18 @@ What it does to <worktree>:
     git worktree move; anything else by its path) and the caches it claims. Setup holds one kernel lock
     (<cache>/.registry.lock, freed when its holder dies) from its claim until the marker names the new cache, and
     --prune holds it throughout; a build takes the pod lock first and never the other way round.
-  - .metadata_never_index goes into the worktree, the cache and ~/ardia-scratch and ~/ardia-wt when they exist.
+  - .metadata_never_index goes into the worktree, the cache and ~/yukon-scratch and ~/yukon-wt when they exist.
   - In a linked git worktree, its own config (extensions.worktreeConfig) gets branch.autoSetupMerge=false and
     push.default=current, so a branch made from origin/main never tracks it and a bare git push lands on a
     same-named branch, never main. Its current branch, if not main and tracking main, loses that upstream.
     The main checkout and its branches are left alone.
 
   - In a Cargo workspace, an empty or missing target/ (or $CARGO_TARGET_DIR inside the worktree) is seeded from the
-    warm origin/main snapshot with an APFS clone (scripts/agent/warm-main --seed; ARDIA_WARM_SEED=0 skips it).
+    warm origin/main snapshot with an APFS clone (scripts/agent/warm-main --seed; YUKON_WARM_SEED=0 skips it).
 
 --if-missing  links node_modules only when the worktree has none or an earlier link was cut short, never installing anything: from the cached tree
            for its install inputs when one exists, else per entry from the main checkout's own install when its inputs
-           match (@ardia/* still point into the worktree). A project's own node_modules is refused unless --replace,
+           match (@yukon/* still point into the worktree). A project's own node_modules is refused unless --replace,
            as in setup. scripts/agent/locked cargo and scripts/agent/run call it, and so does a root Node check whose
            package is missing (scripts/lib/packages.cjs); callers in one worktree take turns.
            --install (which those checks pass) also builds the cached tree when none matches, once per set of install
@@ -445,7 +445,7 @@ function dropNeverIndex(dir) {
 }
 
 function defaultCacheRoot() {
-  return path.resolve(process.env.ARDIA_DEPS_CACHE || path.join(os.homedir(), "ardia-scratch", "deps.noindex"));
+  return path.resolve(process.env.YUKON_DEPS_CACHE || path.join(os.homedir(), "yukon-scratch", "deps.noindex"));
 }
 
 
@@ -663,7 +663,7 @@ export function setupWorktree(worktreeArg, options = {}) {
 
   const own = installOwn(worktree, options.ownInstalls ?? OWN_INSTALLS, options.installInPlace ?? pnpmInstallInPlace);
   const home = options.home ?? os.homedir();
-  const neverIndexed = [worktree, path.join(home, "ardia-scratch"), path.join(home, "ardia-wt")].filter(dropNeverIndex);
+  const neverIndexed = [worktree, path.join(home, "yukon-scratch"), path.join(home, "yukon-wt")].filter(dropNeverIndex);
   const exclude = excludeFromGit(worktree, [GUARD_FILE, NEVER_INDEX]);
 
   const ms = Date.now() - started;
@@ -682,10 +682,10 @@ export function setupWorktree(worktreeArg, options = {}) {
 }
 
 export function seedWorktreeTarget(worktree, { env = process.env, home = os.homedir(), seed = seedTarget } = {}) {
-  if (env.ARDIA_WARM_SEED === "0" || !lstatOrNull(path.join(worktree, "Cargo.toml"))) return null;
+  if (env.YUKON_WARM_SEED === "0" || !lstatOrNull(path.join(worktree, "Cargo.toml"))) return null;
   const configured = env.CARGO_TARGET_DIR ? path.resolve(worktree, env.CARGO_TARGET_DIR) : null;
   const ownTarget = configured && !path.relative(worktree, configured).startsWith("..") ? configured : path.join(worktree, "target");
-  return seed({ dest: ownTarget, profile: env.ARDIA_WARM_PROFILE || "test", worktree, env, home });
+  return seed({ dest: ownTarget, profile: env.YUKON_WARM_PROFILE || "test", worktree, env, home });
 }
 
 function mainInstallFor(worktree, key, runtime) {
@@ -712,9 +712,9 @@ export function linkIfMissing(worktreeArg, options = {}) {
 
 export function linkLock(worktree) {
   const { gitDir } = identityOf(worktree);
-  if (gitDir) return path.join(gitDir, "ardia-link-deps.lock");
+  if (gitDir) return path.join(gitDir, "yukon-link-deps.lock");
   const user = process.getuid?.() ?? os.userInfo().username;
-  return path.join(os.tmpdir(), `ardia-link-deps-${user}-${createHash("sha256").update(worktree).digest("hex").slice(0, 16)}.lock`);
+  return path.join(os.tmpdir(), `yukon-link-deps-${user}-${createHash("sha256").update(worktree).digest("hex").slice(0, 16)}.lock`);
 }
 
 function clearedUnfinishedLink(worktree) {

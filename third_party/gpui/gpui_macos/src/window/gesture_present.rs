@@ -5,7 +5,7 @@
 //! the window instead draws right after each event that dirties it and
 //! presents with the Core Animation transaction, so its native views move in
 //! the same transaction as its GPUI content. The display link comes back once
-//! the gesture and its momentum end. `ARDIA_GPUI_GESTURE_PRESENT=0` turns this
+//! the gesture and its momentum end. `YUKON_GPUI_GESTURE_PRESENT=0` turns this
 //! off.
 
 use super::{

@@ -145,7 +145,7 @@ class SpeedCriticalGnArgsTest(unittest.TestCase):
         self.assertEqual(re.findall(r'planned_args=.*', (REPO / 'scripts/agent/engine-build').read_text()),
                          ['planned_args=$(gn_args) || fail "the args for out/$name don\'t hold (above)"'])
 
-    def test_ardia_patches_leave_compiler_pgo_and_allocator_build_config_alone(self):
+    def test_yukon_patches_leave_compiler_pgo_and_allocator_build_config_alone(self):
         offenders = []
         for series, patches in ((PATCHES / 'series', PATCHES),
                                 (REPO / 'scripts/windows/engine/series-win', REPO / 'scripts/windows/engine/patches')):

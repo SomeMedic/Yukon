@@ -8,10 +8,10 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { bundleVersion, connect, json, launchArgs, launchEnv, mainPid, positiveInteger, QUIT_SIGNALS, quit, realPathOf, suiteFile, wholeSeconds } from "./speedometer.mjs";
 
-export const USAGE = `Trains Ardia's own PGO profile: drives an instrumented Ardia (chrome_pgo_phase=1) through a weighted workload
+export const USAGE = `Trains Yukon's own PGO profile: drives an instrumented Yukon (chrome_pgo_phase=1) through a weighted workload
 mix, checks the raw profiles it writes and merges them into one indexed .profdata for a chrome_pgo_phase=2 build.
 
-  node scripts/benchmarks/desktop/pgo-train.mjs run   --app <instrumented Ardia.app> --profraw-dir <dir> --out <file.profdata>
+  node scripts/benchmarks/desktop/pgo-train.mjs run   --app <instrumented Yukon.app> --profraw-dir <dir> --out <file.profdata>
                                                       --speedometer <checkout> --jetstream <checkout|url> --motionmark <checkout|url>
                                                       [--workloads a,b] [--repeats w=n,...] [--weights w=n,...] [--dry-run] [options]
   node scripts/benchmarks/desktop/pgo-train.mjs merge --profraw-dir <dir> --out <file.profdata> [--workloads a,b] [--weights w=n,...]
@@ -27,7 +27,7 @@ as Chromium's own tools/pgo/generate_profile.py runs them):
                 navigation, back/forward, wheel scrolling, typing, DOM building and sorting, style and layout
                 churn, JSON, canvas and history.pushState, the same sequence every run
 
-  --app <path>           the instrumented Ardia bundle (build-gpui-macos.sh --framework <out/PGO_Instrument_arm64
+  --app <path>           the instrumented Yukon bundle (build-gpui-macos.sh --framework <out/PGO_Instrument_arm64
                          framework>); refused unless one of its frameworks carries __llvm_prf_cnts, and never in
                          /Applications
   --profraw-dir <dir>    raw profiles, one folder per workload, and each workload's merged <workload>.profdata;
@@ -69,7 +69,7 @@ export const PROFRAW_NAME = "default-%2m.profraw";
 export const RAW_MAGIC = "8172666f72706cff";
 export const INDEXED_MAGIC = "ff6c70726f666981";
 export const RENDERER_PROBE = "HTMLDocumentParser";
-export const APP_NAME = "ardia-pgo";
+export const APP_NAME = "yukon-pgo";
 export const STOP_SIGNALS = QUIT_SIGNALS;
 const LLVM_SUBPATH = "third_party/llvm-build/Release+Asserts/bin/llvm-profdata";
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png" };

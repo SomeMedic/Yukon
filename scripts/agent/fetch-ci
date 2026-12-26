@@ -9,8 +9,8 @@
 // streams from GitHub through this Mac and ssh. Either way this disk stays free and the other Mac needs no GitHub login.
 // The address and your GitHub token only travel over standard input, never in an argument, a message or a file.
 // HOST is an ssh name, by default the first of AC_RUN_HOSTS. The other Mac checks the download against the digest GitHub
-// publishes and keeps one copy for everyone in ~/.cache/ardia-ci-artifacts/<run>-<name>-<artifact id>/files. The record
-// .ardia-ci-artifact.json beside it holds the artifact's real name, run, digest and size. Asking again prints the same
+// publishes and keeps one copy for everyone in ~/.cache/yukon-ci-artifacts/<run>-<name>-<artifact id>/files. The record
+// .yukon-ci-artifact.json beside it holds the artifact's real name, run, digest and size. Asking again prints the same
 // folder. Don't change files in it: copy them (cp -c takes no extra space on APFS).
 //
 // Limits: 30 GiB in all and 3 days since somebody last asked for it. What is over them goes before a download, oldest
@@ -22,7 +22,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isAddress } from "./fetch-ci-store.mjs";
 
-const ROOT = "~/.cache/ardia-ci-artifacts";
+const ROOT = "~/.cache/yukon-ci-artifacts";
 const fail = (message, code = 1) => {
   console.error(`fetch-ci: ${message}`);
   process.exit(code);

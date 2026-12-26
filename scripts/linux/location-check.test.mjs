@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { POSITION, answerOf, judge, parseArgs, runCheck, startGeoClue } from "./location-check.mjs";
 
-const HEARD = [["GetClient", null], ["DesktopId", "ardia"], ["RequestedAccuracyLevel", 4], ["Start", null], ["RequestedAccuracyLevel", 8]].map(([call, value]) => ({ call, value }));
+const HEARD = [["GetClient", null], ["DesktopId", "yukon"], ["RequestedAccuracyLevel", 4], ["Start", null], ["RequestedAccuracyLevel", 8]].map(([call, value]) => ({ call, value }));
 
 function fakeApp({ installsProvider, ignoresBlock, heard, onQuit }) {
   return `#!/usr/bin/env node
@@ -16,7 +16,7 @@ import { join } from "node:path";
 const rules = {};
 const tabs = [];
 const answer = ({ method, params }) => {
-  if (method === "hello") return { app: "Ardia", version: "0.2.53", protocol: 4 };
+  if (method === "hello") return { app: "Yukon", version: "0.2.53", protocol: 4 };
   if (method === "status") return { started: true, windows: 1 };
   if (method === "sites.set") return (rules[params.origin] = params.value) && {};
   if (method === "list_tabs") return tabs;
@@ -42,16 +42,16 @@ const server = net.createServer((socket) => {
     }
   });
 });
-server.listen(join(process.env.ARDIA_DATA_DIR, "ArdiaControl.sock"));
+server.listen(join(process.env.YUKON_DATA_DIR, "YukonControl.sock"));
 `;
 }
 
 function check(t, behaviour, flags = [], alive = () => {}) {
   const dir = mkdtempSync(join(tmpdir(), "location-check-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const runtime = join(dir, "app/lib/ardia");
+  const runtime = join(dir, "app/lib/yukon");
   mkdirSync(runtime, { recursive: true });
-  writeFileSync(join(runtime, "libardia_app.so"), "so");
+  writeFileSync(join(runtime, "libyukon_app.so"), "so");
   writeFileSync(join(runtime, "chrome"), fakeApp({ installsProvider: true, ignoresBlock: false, heard: HEARD, ...behaviour }));
   chmodSync(join(runtime, "chrome"), 0o755);
   const heard = join(dir, "heard");
@@ -123,7 +123,7 @@ test("only a provider that was never installed counts as the older engine's gap"
   assert.equal(judge({ allowed: ["error 3", "error 3"], blocked, calls: [] }).missingProvider, false);
   assert.equal(judge({ allowed: [POSITION, POSITION], blocked, calls: [] }).missingProvider, false);
   const wrongId = HEARD.map((one) => (one.call === "DesktopId" ? { ...one, value: "chromium" } : one));
-  await assert.rejects(check(t, { heard: wrongId }, ["--allow-old-engine"]).run, /desktop id \["chromium"\], not ardia/);
+  await assert.rejects(check(t, { heard: wrongId }, ["--allow-old-engine"]).run, /desktop id \["chromium"\], not yukon/);
   await assert.rejects(check(t, { heard: HEARD.slice(0, 4) }, ["--allow-old-engine"]).run, /accuracy levels \[4\], not 4 then 8/);
 });
 
@@ -160,12 +160,12 @@ test("a service that exits after it was ready is reported, and one that is stopp
   lives.alive();
 });
 
-test("a location service that dies while Ardia quits fails the check", async (t) => {
+test("a location service that dies while Yukon quits fails the check", async (t) => {
   let quit = false;
   const dead = check(t, { onQuit: true }, [], (heard) => {
     quit ||= readFileSync(heard, "utf8").includes("Quit");
     if (quit) throw new Error("dbus-daemon exited (code=1, signal=null) during the check");
   });
   await assert.rejects(dead.run, /dbus-daemon exited/);
-  assert.ok(quit, "the service was alive until Ardia quit");
+  assert.ok(quit, "the service was alive until Yukon quit");
 });

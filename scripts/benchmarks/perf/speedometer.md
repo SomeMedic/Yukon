@@ -1,4 +1,4 @@
-# Speedometer 3.1: Ardia against Chrome and Helium
+# Speedometer 3.1: Yukon against Chrome and Helium
 
 Harness: `scripts/benchmarks/desktop/speedometer.mjs` (`--help`). Issue: #8733.
 
@@ -8,8 +8,8 @@ Harness: `scripts/benchmarks/desktop/speedometer.mjs` (`--help`). Issue: #8733.
   harness, so no network time enters a run. Official settings: every default suite, 10 iterations, `raf` timing.
 - Every run is a fresh hidden instance with its own HOME and profile, started with `open -g -n` (never activated),
   `--disable-backgrounding-occluded-windows --mute-audio`. Chrome and Helium get a 1280x900 window (a 1280x813 and
-  1272x830 viewport here). Ardia runs in its own background mode (`ARDIA_BACKGROUND=1`, `ARDIA_DATA_DIR`,
-  `ARDIA_REMOTE_DEBUGGING_PORT`, `--no-onboarding`) in its default window (a 1161x801 viewport here); every
+  1272x830 viewport here). Yukon runs in its own background mode (`YUKON_BACKGROUND=1`, `YUKON_DATA_DIR`,
+  `YUKON_REMOTE_DEBUGGING_PORT`, `--no-onboarding`) in its default window (a 1161x801 viewport here); every
   viewport is above Speedometer's minimum, and its iframe is a fixed 800x600 in all three.
 - The tab is opened blank over CDP, activated and navigated to the suite. The run waits 20 s after load and refuses
   to start unless the page is visible and at least 850x650 (Speedometer's 800x600 viewport + 50 px).
@@ -23,7 +23,7 @@ Harness: `scripts/benchmarks/desktop/speedometer.mjs` (`--help`). Issue: #8733.
 
 ```
 node scripts/benchmarks/desktop/speedometer.mjs run --suite <Speedometer checkout> --out <dir> --rounds 6 \
-  --app ardia=<Ardia.app> --app chrome="<Google Chrome.app>" --app helium=<Helium.app>
+  --app yukon=<Yukon.app> --app chrome="<Google Chrome.app>" --app helium=<Helium.app>
 node scripts/benchmarks/desktop/speedometer.mjs report --out <dir> --md <file>
 ```
 
@@ -34,19 +34,19 @@ no-op host callback or the preload will measure only parsing. To test a specific
 commit and `SCRATCH` to a short private directory outside the suite checkout.
 
 ```
-git show "$BASE:crates/ardia-engine/src/page_script.js" > "$SCRATCH/preload.js"
+git show "$BASE:crates/yukon-engine/src/page_script.js" > "$SCRATCH/preload.js"
 printf '\n(() => {});\n' >> "$SCRATCH/preload.js"
 node scripts/benchmarks/desktop/speedometer.mjs run --suite "$SUITE" --out "$SCRATCH/out" --rounds 6 \
-  --app "ardia-main=$MAIN" --app "ardia-candidate=$CANDIDATE" --app "ardia-tier=$CANDIDATE" \
-  --args 'ardia-tier=--js-flags=--invocation-count-for-maglev=200 --invocation-count-for-turbofan=1500' \
-  --app "ardia-noubo=$NO_UBO" \
+  --app "yukon-main=$MAIN" --app "yukon-candidate=$CANDIDATE" --app "yukon-tier=$CANDIDATE" \
+  --args 'yukon-tier=--js-flags=--invocation-count-for-maglev=200 --invocation-count-for-turbofan=1500' \
+  --app "yukon-noubo=$NO_UBO" \
   --app "helium=$HELIUM" --app "helium-script=$HELIUM" --preload "helium-script=$SCRATCH/preload.js"
 ```
 
 This prices script execution without native message handling or host replies. Measure the full path by
-comparing the two Ardia builds with the same framework. For `NO_UBO`, make a separate disposable copy of
+comparing the two Yukon builds with the same framework. For `NO_UBO`, make a separate disposable copy of
 `MAIN` without `Contents/Resources/Extensions/ublock`. Verify the extension process is absent and check
-extension CPU in the run report. Keep uBO in both shipping builds. The `ardia-tier` diagnostic halves the
+extension CPU in the run report. Keep uBO in both shipping builds. The `yukon-tier` diagnostic halves the
 [desktop V8 invocation thresholds](https://github.com/v8/v8/blob/ac27cdef9f6b34eb0df0842974001cc4fcca4dbc/src/flags/flag-definitions.h#L1124-L1148)
 on the candidate only. Verify both flags on its renderer command line. Resuming a run checks the bundled
 uBO files as well as the app and framework binaries.
@@ -59,30 +59,30 @@ layout. A gap in sync time points at the engine or page scripts. A gap in async 
 layout and paint.
 
 `--front <name>` launches that app activated, so its window is in front and key the way a person runs the
-benchmark. Ardia also leaves background mode for it. `--front` steals focus, so use it only on a bench Mac nobody
-is using. `--seed-tabs <name>=<n>` starts each Ardia instance from `seed.mjs`'s lived-in profile. That profile
+benchmark. Yukon also leaves background mode for it. `--front` steals focus, so use it only on a bench Mac nobody
+is using. `--seed-tabs <name>=<n>` starts each Yukon instance from `seed.mjs`'s lived-in profile. That profile
 has `n` lazily restored tabs across two profiles, plus groups, pins, history and bookmarks, and every tab points at
 the suite's own server. The run records how many tabs the profile held when the instance quit (`sessionTabs`).
 
 ```
 node scripts/benchmarks/desktop/speedometer.mjs run --suite "$SUITE" --out "$SCRATCH/out" --rounds 6 \
-  --app ardia="$ARDIA" --app helium="$HELIUM" \
-  --app ardia-fg="$ARDIA" --app helium-fg="$HELIUM" --front ardia-fg --front helium-fg \
-  --app ardia-tabs="$ARDIA" --seed-tabs ardia-tabs=200 \
-  --app ardia-fg-tabs="$ARDIA" --front ardia-fg-tabs --seed-tabs ardia-fg-tabs=200
+  --app yukon="$YUKON" --app helium="$HELIUM" \
+  --app yukon-fg="$YUKON" --app helium-fg="$HELIUM" --front yukon-fg --front helium-fg \
+  --app yukon-tabs="$YUKON" --seed-tabs yukon-tabs=200 \
+  --app yukon-fg-tabs="$YUKON" --front yukon-fg-tabs --seed-tabs yukon-fg-tabs=200
 ```
 
 ## Results (2026-12-21, 0.2.53 against Helium 0.22.7.1, #12675)
 
-The owner measured Ardia 0.2.53-nightly.1 at 47.4 ± 2.8 on its live profile and Helium 0.22.7.1 at 60.8 ± 4.1, one
+The owner measured Yukon 0.2.53-nightly.1 at 47.4 ± 2.8 on its live profile and Helium 0.22.7.1 at 60.8 ± 4.1, one
 run each, on mbp1 (MacBook Pro, Apple M5 Pro, 3024×1964 ProMotion). Both bundles here are scratch copies of mbp1's
-`/Applications` apps: Ardia runs Chromium 159.0.8154.112, Helium 158.0.8127.107. Every session used WebKit
+`/Applications` apps: Yukon runs Chromium 159.0.8154.112, Helium 158.0.8127.107. Every session used WebKit
 `release/3.1` `1386415`, the official 10 iterations and rotated rounds. Intervals are paired score differences, mean
 [95 % t interval], within rounds.
 
 ### Three Macs, fresh profiles and a scrubbed copy of the real profile
 
-| Mac, session | Helium | Ardia | Ardia − Helium |
+| Mac, session | Helium | Yukon | Yukon − Helium |
 |---|---:|---:|---:|
 | mini (M4, 60 Hz, load 1.7–4.8), 8 rounds, hidden | 60.34 | 61.04 | +0.91 [+0.21, +1.62] |
 | mini, focused window (`--front`) | 60.28 | 61.08 | +0.78 [+0.57, +1.00] |
@@ -93,74 +93,74 @@ run each, on mbp1 (MacBook Pro, Apple M5 Pro, 3024×1964 ProMotion). Both bundle
 | mbp1, real profile copy (its saved space) | 62.74 | 63.07 | −0.99 [−3.49, +1.50] |
 | mbp1, the owner's Helium profile copy | 63.55 | — | +0.61 [−1.17, +2.39] vs fresh Helium |
 
-Ardia's focused window on mini was faster than Helium's in 14 of 20 suites and level in one, by 1.77 ms in Editor-TipTap, 0.75 ms in
+Yukon's focused window on mini was faster than Helium's in 14 of 20 suites and level in one, by 1.77 ms in Editor-TipTap, 0.75 ms in
 Perf-Dashboard and 0.63 ms in TodoMVC-jQuery. Its sync time was 274.0 ms against 275.8 ms and its async time 116.2 ms
 against 119.8 ms. Its GPU process used 1.30 s of CPU per run against Helium's 1.73 s.
 
 ### What the owner's profile costs
 
-The real profile was an APFS clone of `~/Library/Application Support/com.ardia.browser` with `Chromium/Singleton*`,
-`ardia.lock` and the control socket removed (`--profile`). It restores 106 tabs across five profiles. Three extensions
+The real profile was an APFS clone of `~/Library/Application Support/com.yukon.browser` with `Chromium/Singleton*`,
+`yukon.lock` and the control socket removed (`--profile`). It restores 106 tabs across five profiles. Three extensions
 live in its Personal profile: iCloud Passwords (an 855 KB content script on `*://*/*` in every frame, with a
 `MutationObserver` on the whole document), ChatGPT and a YouTube Shorts blocker. Helium's profile holds only uBO.
 
-| Arm, on top of Helium 0.22.7.1 or Ardia 0.2.53 | Effect |
+| Arm, on top of Helium 0.22.7.1 or Yukon 0.2.53 | Effect |
 |---|---:|
 | iCloud Passwords + ChatGPT in Helium, mini, focused | −0.82 [−1.13, −0.51] |
 | iCloud Passwords in Helium, lubeman-1 | −0.29 (medians, 8 rounds) |
-| iCloud Passwords in Ardia, lubeman-1 | −0.04 (medians, 8 rounds) |
-| iCloud Passwords in Ardia's Personal profile, mbp1, 8 rounds | −4.12 (median paired; mean −4.97 [−12.15, +2.21]) |
-| ChatGPT in Ardia's Personal profile, mbp1 | −0.42 (median paired) |
+| iCloud Passwords in Yukon, lubeman-1 | −0.04 (medians, 8 rounds) |
+| iCloud Passwords in Yukon's Personal profile, mbp1, 8 rounds | −4.12 (median paired; mean −4.97 [−12.15, +2.21]) |
+| ChatGPT in Yukon's Personal profile, mbp1 | −0.42 (median paired) |
 | The whole profile without extensions against a fresh profile, mbp1 | −0.92 (median paired; mean +0.26 [−5.62, +6.14]) |
 
 iCloud Passwords costs most on mbp1 because Apple's Passwords helper answers there, so its content script does more
 work in every frame. In the rounds where mbp1's load was below 6, installing it cost Helium 3.13 points (one
-round) and Ardia 3.58 and 3.56 (two rounds). The rest of the profile (106 restored
+round) and Yukon 3.58 and 3.56 (two rounds). The rest of the profile (106 restored
 tabs, five profiles, plugins, the 4.5 MB `PluginsV3/event-journal.jsonl`) shows no cost.
 
 ### Why the owner's runs disagreed
 
 mbp1 is also the Mac other agents build on. During these sessions `rustc` ran there at up to 850 % CPU and the
 1-minute load ranged from 3 to 33. Across these sessions the same Helium build scored from 36.7 to 64.7 there, and
-the same Ardia build from 34.5 to 68.4. Between rounds the whole Mac switched between a fast state (Ardia 63–68) and a slow one (53–56) at the
+the same Yukon build from 34.5 to 68.4. Between rounds the whole Mac switched between a fast state (Yukon 63–68) and a slow one (53–56) at the
 same load. A browser measured once in each state differs by more than the owner's 13.4 points. Within every round
-Ardia stayed level with or ahead of Helium. Compare browsers only with interleaved rounds, and on a shared Mac pass
+Yukon stayed level with or ahead of Helium. Compare browsers only with interleaved rounds, and on a shared Mac pass
 `--max-load`.
 
 ### Helium's runtime defaults and engine patches
 
-Ardia disables three PartitionAlloc features that Chromium 159 enables on macOS (`PartitionAllocLargeThreadCacheSize`,
+Yukon disables three PartitionAlloc features that Chromium 159 enables on macOS (`PartitionAllocLargeThreadCacheSize`,
 `PartitionAllocLargeEmptySlotSpanRing`, `PartitionAllocAdjustSizeWhenInForeground`), and also `AsyncLiveResize` and
 `ScalableFrameEviction`. It enables `AlignWakeUps`, `TimerSlackMac`, `Canvas2dDeferredFlush`,
 `PartitionAllocAdaptiveMemoryReclaimInterval`, `OnlyUseWindowResizeHelperOnResize` and the V8 concurrent Sparkplug
 and high-priority thread features, and shortens V8's memory reducer delays. The `hflags` arm restored all of these to
-Chromium's defaults, as Helium runs, through Ardia's own command line.
+Chromium's defaults, as Helium runs, through Yukon's own command line.
 
-| Mac | Helium's defaults against Ardia's |
+| Mac | Helium's defaults against Yukon's |
 |---|---:|
 | mini, hidden | +0.20 [−0.06, +0.46] |
 | mini, focused | −0.12 [−0.35, +0.11] |
 | lubeman-1, hidden | −0.22 [−0.92, +0.48] |
 
-None of these is a speedup. Ardia keeps its defaults, which save memory and idle wake-ups. Of the 174 Chromium
+None of these is a speedup. Yukon keeps its defaults, which save memory and idle wake-ups. Of the 174 Chromium
 patches in `engine/patches/series`, none touches V8, PartitionAlloc, `base/task`, `cc` or `content/renderer`. The
-Blink patches add at most a null check or a flag read per event. The only per-frame Ardia work in Speedometer's
+Blink patches add at most a null check or a flag read per event. The only per-frame Yukon work in Speedometer's
 iframe is the macOS page script. Deferring it in subframes measured as a 0.8 % regression (#11564).
 
 ### Measuring a copied profile
 
-- Make the copy with sync off: delete `Chromium/Singleton*`, `Chromium/ardia-profile-owner`, `ardia.lock` and the
-  control socket. `--profile` refuses a template that still holds any of them. Every Ardia clone it makes also drops
+- Make the copy with sync off: delete `Chromium/Singleton*`, `Chromium/yukon-profile-owner`, `yukon.lock` and the
+  control socket. `--profile` refuses a template that still holds any of them. Every Yukon clone it makes also drops
   `sync/`, `sync.json` and `shared-folders.json` before launch, so a run can't reach the real sync or iCloud Drive
   folders.
 - A copied profile brings its extensions, and those can reach the loopback DevTools port. The harness launches
-  Ardia with `--remote-allow-origins` set to the port's own origin. Before it clones any profile, it starts each
-  Ardia build that has a `--profile` arm once, on an empty profile with that arm's switches. It stops the session
+  Yukon with `--remote-allow-origins` set to the port's own origin. Before it clones any profile, it starts each
+  Yukon build that has a `--profile` arm once, on an empty profile with that arm's switches. It stops the session
   unless the port refuses a WebSocket from an extension origin, and it checks again in every run. Builds before #12745 always add `--remote-allow-origins=*`,
   so they can't run a copied profile. The sessions above ran before that guard, on Macs and copies nobody else used.
 - Extensions stay installed only on the Mac whose profile it is. Chromium signs `Secure Preferences` with a
   machine-specific key, so on another Mac a copy loads with no user extensions and only uBO runs. To price an
-  extension elsewhere, pass its unpacked folder with `--args <name>=--load-extension=<dir>` (Ardia keeps the switch
+  extension elsewhere, pass its unpacked folder with `--args <name>=--load-extension=<dir>` (Yukon keeps the switch
   in scratch, mock-keychain instances).
 - A CDP tab opens in the profile of the restored window. The owner's copy saved its window in a profile without
   extensions. To measure the Personal profile, set every `windows[].profileId` and `lastProfileId` in the copy's
@@ -171,17 +171,17 @@ iframe is the macOS page script. Deferring it in subframes measured as a 0.8 % r
 
 ```
 node scripts/benchmarks/desktop/speedometer.mjs run --suite "$SUITE" --out "$SCRATCH/out" --rounds 8 --settle 30 \
-  --max-load 6 --app helium="$HELIUM" --app ardia="$ARDIA" \
-  --app ardia-real="$ARDIA" --profile ardia-real="$SCRUBBED_COPY" \
-  --app ardia-fg="$ARDIA" --front ardia-fg --app helium-fg="$HELIUM" --front helium-fg
+  --max-load 6 --app helium="$HELIUM" --app yukon="$YUKON" \
+  --app yukon-real="$YUKON" --profile yukon-real="$SCRUBBED_COPY" \
+  --app yukon-fg="$YUKON" --front yukon-fg --app helium-fg="$HELIUM" --front helium-fg
 ```
 
 ## Results (2026-12-20, 0.2.52 against Helium 0.22.7.1, #12461)
 
-The owner measured Ardia 0.2.52 at 47.0 ± 3.0 and Helium 0.22.7.1 at 59.1 ± 3.8 on mbp1. Each browser ran its
+The owner measured Yukon 0.2.52 at 47.0 ± 3.0 and Helium 0.22.7.1 at 59.1 ± 3.8 on mbp1. Each browser ran its
 live profile in a focused window while other agents loaded the Mac. This section reproduces that comparison under
 controlled conditions. Both bundles were scratch copies of mbp1's `/Applications` apps on mini. mini is a Mac mini
-(Mac16,10), with an Apple M4, 10 cores and 24 GB, running macOS 27.2.1 on a 1920×1080 60 Hz display. Ardia 0.2.52
+(Mac16,10), with an Apple M4, 10 cores and 24 GB, running macOS 27.2.1 on a 1920×1080 60 Hz display. Yukon 0.2.52
 runs Chromium 159.0.8154.112. Helium 0.22.7.1 runs Chromium 158.0.8127.107. Both sessions used WebKit
 `release/3.1` `1386415`, the official 10 iterations, a 20 s settle and six rotated rounds. All 90 runs completed.
 Other agents' cargo builds shared the Mac. The one-minute load ranged from 3.4 to 113 in session 1 and from 1.8
@@ -189,11 +189,11 @@ to 22 in session 2. Each comparison pairs runs within a round.
 
 The intervals are paired score differences, mean [95 % t interval], n = 6 per session.
 
-| Arm (what differs from shipped 0.2.52, hidden, fresh profile) | Session | Δ points vs `ardia` |
+| Arm (what differs from shipped 0.2.52, hidden, fresh profile) | Session | Δ points vs `yukon` |
 |---|---:|---:|
 | Helium 0.22.7.1 | 1 | −1.49 [−2.12, −0.85] |
 | Helium 0.22.7.1 | 2 | −1.49 [−4.66, +1.68] |
-| No `--disable-backgrounding-occluded-windows` (Ardia `allowOcclusion`) | 1 | −0.11 [−1.13, +0.92] |
+| No `--disable-backgrounding-occluded-windows` (Yukon `allowOcclusion`) | 1 | −0.11 [−1.13, +0.92] |
 | Outside background mode, not activated | 1 | −0.38 [−1.19, +0.44] |
 | PartitionAlloc `LargeThreadCacheSize`, `LargeEmptySlotSpanRing`, `AdjustSizeWhenInForeground` back on | 1 | −1.17 [−3.18, +0.84] |
 | V8 memory reducer at V8's defaults (30 s start, 8 s delay) | 1 | −1.26 [−3.11, +0.59] |
@@ -202,18 +202,18 @@ The intervals are paired score differences, mean [95 % t interval], n = 6 per se
 | `--front` | 2 | +0.20 [−5.32, +5.72] |
 | `--seed-tabs 200` | 2 | +0.31 [−4.03, +4.66] |
 | `--front` and `--seed-tabs 200` | 2 | −1.05 [−4.62, +2.51] |
-| Helium `--front`, vs Ardia `--front` | 2 | −2.26 [−5.30, +0.77] |
+| Helium `--front`, vs Yukon `--front` | 2 | −2.26 [−5.30, +0.77] |
 
-Pooled across both sessions, Ardia beat Helium by +1.49 points [+0.17, +2.81] and won 11 of 12 rounds. Medians
-were 54.89 vs 53.19 in session 1 and 56.03 vs 55.07 in session 2. Session 2 split each run's time. Ardia's sync
-median was 292.5 ms against Helium's 295.2 ms, and its async median 130.2 ms against 134.5 ms. Ardia's GPU process
+Pooled across both sessions, Yukon beat Helium by +1.49 points [+0.17, +2.81] and won 11 of 12 rounds. Medians
+were 54.89 vs 53.19 in session 1 and 56.03 vs 55.07 in session 2. Session 2 split each run's time. Yukon's sync
+median was 292.5 ms against Helium's 295.2 ms, and its async median 130.2 ms against 134.5 ms. Yukon's GPU process
 used 1.6 s of CPU per run against Helium's 2.2 s. Renderer CPU was 15.7 s in both. No arm moved the score beyond its
 interval. The occlusion and background-mode arms ran from a one-off harness copy without the shared switch. The
 session 2 arms ran from a copy matching `--front` and `--seed-tabs`.
 
-Session 2 per-suite medians (ms), Ardia against Helium, sorted by the gap:
+Session 2 per-suite medians (ms), Yukon against Helium, sorted by the gap:
 
-| Suite | Ardia total | Helium total | Ardia sync / async | Helium sync / async |
+| Suite | Yukon total | Helium total | Yukon sync / async | Helium sync / async |
 |---|---:|---:|---:|---:|
 | TodoMVC-jQuery | 51.57 | 50.46 | 48.43 / 3.06 | 47.29 / 3.17 |
 | TodoMVC-JavaScript-ES5 | 19.13 | 18.94 | 14.99 / 4.19 | 14.70 / 4.24 |
@@ -223,11 +223,11 @@ Session 2 per-suite medians (ms), Ardia against Helium, sorted by the gap:
 
 TodoMVC-jQuery is the only suite slower by more than 0.2 ms, and all of that gap is sync time. It also showed the
 largest gap on 2026-12-18 against a Helium on the same Chromium. Its cause isn't measured. The two candidates are
-Ardia's main-world page script in the suite's frame (#11561) and the Chromium 158 to 159 change, which this session
-can't separate. The `--preload` arms above price the first. Ardia is faster on 16 of the 20 suites.
+Yukon's main-world page script in the suite's frame (#11561) and the Chromium 158 to 159 change, which this session
+can't separate. The `--preload` arms above price the first. Yukon is faster on 16 of the 20 suites.
 
 None of these conditions reproduces a 12-point gap, or any gap in Helium's favour. Three things in the owner's
-run sat outside these conditions. The owner's Ardia was running six extension renderers against Helium's one,
+run sat outside these conditions. The owner's Yukon was running six extension renderers against Helium's one,
 and was carrying their live tabs and windows. Each browser also ran once, at a different moment, on a Mac whose
 load changed between the two runs. Comparing browsers on the owner's machine needs interleaved runs in fresh
 profiles. To measure a live profile's own cost, run the same live profile with its extensions turned off.
@@ -235,12 +235,12 @@ profiles. To measure a live profile's own cost, run the same live profile with i
 ## Results (2026-12-18, #11264)
 
 Apple M6 Mac mini, 12 cores, 24 GB, macOS 27.2.1 (26B131), 1920×1080 at 60 Hz. WebKit `release/3.1`
-`1386415be8`, Chromium 159.0.8154.107 on both sides. Ardia 0.3.0 release builds used the same prebuilt
+`1386415be8`, Chromium 159.0.8154.107 on both sides. Yukon 0.3.0 release builds used the same prebuilt
 framework `4cd9c1ed086c` and differed only in the embedded page script. Helium was 0.23.3.1. All 61 runs
 completed on the first attempt. Compare within each session.
 
 The final session used the harness at `89fb2fec14` and five rotated rounds. Replace the two diagnostic
-Ardia arms above with a second Helium preload using the candidate script. Load ranged from 1.62 to 3.18.
+Yukon arms above with a second Helium preload using the candidate script. Load ranged from 1.62 to 3.18.
 
 | Build | Median | Mean ± SD | Paired points vs Helium, mean [95% t interval] |
 |---|---:|---:|---:|
@@ -269,7 +269,7 @@ of six rounds each, no failed runs, 1-minute load average 2.1 to 5.1 during the 
 included). The table is the last session, run with this harness as merged; the first two ran earlier versions of it
 (the first polled the page every 2 s for the result, the first two served the suite with `cache-control: no-store`).
 
-| | Ardia 0.3.0 (`main` 633d22b627) | Google Chrome 159.0.8154.59 | Helium 0.23.1.1 |
+| | Yukon 0.3.0 (`main` 633d22b627) | Google Chrome 159.0.8154.59 | Helium 0.23.1.1 |
 |---|---|---|---|
 | Chromium | 159.0.8154.58 | 159.0.8154.59 | 159.0.8154.58 |
 | Score, median (n) | 81.15 (6) | **81.48** (6) | 80.33 (6) |
@@ -287,41 +287,41 @@ included). The table is the last session, run with this harness as merged; the f
 No difference was detected, and equivalence is not established. Pairing each round's runs (the browsers ran back to
 back in that round) gives these differences in score, mean and 95 % interval (t, n = 6):
 
-| Session | Ardia − Chrome | Ardia − Helium | Helium − Chrome |
+| Session | Yukon − Chrome | Yukon − Helium | Helium − Chrome |
 |---|---|---|---|
 | 1 | −0.01 [−0.28, +0.25] | +0.13 [−0.01, +0.27] | −0.14 [−0.46, +0.18] |
 | 2 | +0.08 [−0.21, +0.37] | +0.26 [−0.07, +0.59] | −0.18 [−0.37, +0.00] |
 | 3 | −0.28 [−0.66, +0.10] | +0.63 [−0.42, +1.69] | −0.92 [−2.11, +0.28] |
 
-Every interval contains zero. Sessions 1 and 2 put any difference between Ardia and either browser within about
+Every interval contains zero. Sessions 1 and 2 put any difference between Yukon and either browser within about
 ±0.7 % of the score; session 3, with a busier Mac, only within about −0.8 % to +2.1 %. Smaller differences than that
 would need more rounds to see. No suite stands apart either; the largest per-suite gaps (NewsSite-Next
-24.9 / 25.8 / 25.5 ms, React-Stockcharts-SVG 29.2 / 28.1 / 29.5 ms, Ardia / Chrome / Helium) sit inside their own
+24.9 / 25.8 / 25.5 ms, React-Stockcharts-SVG 29.2 / 28.1 / 29.5 ms, Yukon / Chrome / Helium) sit inside their own
 run-to-run spread. The whole Mac scores up to 1.3 points differently from session to session; pairing within rounds
 keeps that out of the comparison.
 
-The 64.16 for Ardia 0.2.50 in the issue is the React Native app on Chromium 158, measured on another Mac. The GPUI
+The 64.16 for Yukon 0.2.50 in the issue is the React Native app on Chromium 158, measured on another Mac. The GPUI
 app on Chromium 159 no longer pays that host cost.
 
-One cost does show, outside the score: a run takes Ardia 15.0 s against 14.3 s for Chrome and 14.6 s for Helium here,
+One cost does show, outside the score: a run takes Yukon 15.0 s against 14.3 s for Chrome and 14.6 s for Helium here,
 and 15.1 against 14.1 and 14.3 s in session 2. That time falls between Speedometer's timed steps (suite setup and the
 roughly 200 iframe loads a run makes), which the score leaves out, and where exactly it goes is not measured yet.
-Helium bundles uBO too, so the likely suspects are Ardia's own work in each new frame: installing the page script and
-ArdiaCore's script readiness waits. It deserves its own page-load measurement.
+Helium bundles uBO too, so the likely suspects are Yukon's own work in each new frame: installing the page script and
+YukonCore's script readiness waits. It deserves its own page-load measurement.
 
 ## What was ruled out
 
-- **Ardia's page script.** ArdiaCore runs the host's page script (`crates/ardia-engine/src/page_script.js`, 128 KB)
+- **Yukon's page script.** YukonCore runs the host's page script (`crates/yukon-engine/src/page_script.js`, 128 KB)
   in the main world of every frame, and every Speedometer suite runs in an iframe. Priced by running the same
   script in every frame of Helium (`--preload`, a no-op `post`), six rounds interleaved on session 1's harness: 81.04 with it against
   81.01 without (sd 0.27 and 0.21), and the same renderer CPU. Its capture listeners return early for untrusted
   events, and its mutation observer starts only when the host turns on login or code scanning.
 - **Host CPU.** The GPUI browser process uses 2.5 s per run against Helium's 2.3 s and Chrome's 3.8 s; the GPU
   process 1.0 s against 1.3 s and 1.1 s. These are totals over the run from `ps` before and after, so they show that
-  Ardia's host does about as much work as Helium's, not when it ran or on which core; contention with the renderer
+  Yukon's host does about as much work as Helium's, not when it ran or on which core; contention with the renderer
   wasn't measured directly. The renderer's own CPU (10.8 s against 10.8 and 10.5) and the paired scores above are
   what point away from it.
-- **uBO.** Ardia's extension process uses 0.6 s more than Helium's over a run, all of it in uBlock Origin (the
+- **uBO.** Yukon's extension process uses 0.6 s more than Helium's over a run, all of it in uBlock Origin (the
   only extension), most likely its first compile of the filter lists in a fresh profile overlapping the run. It is a
   separate process, but the same `ps` totals can't say whether it ran alongside the renderer on a busy core; the
   paired scores show no difference from it at the resolution above.
@@ -333,16 +333,16 @@ ArdiaCore's script readiness waits. It deserves its own page-load measurement.
   `disable_fieldtrial_testing_config=true` in both, no field trial seed for any fresh profile.
   `enable_swiftshader=false` only drops the software GL fallback.
 
-## Testing an Ardia-trained PGO profile
+## Testing an Yukon-trained PGO profile
 
-Ardia's engine is built with Google's stock profile (`checkout_pgo_profiles` in `01-sync.sh`,
+Yukon's engine is built with Google's stock profile (`checkout_pgo_profiles` in `01-sync.sh`,
 `chrome_pgo_phase=2`). Helium trains its own (`imputnet/helium` `devutils/pgo/`: an instrumented
 `chrome_pgo_phase=1` build, crossbench workloads weighted 45 % Speedometer 3, 20 % JetStream 3, 25 % browsing,
 5 % MotionMark, 5 % UI, merged with `llvm-profdata`) and publishes it per Chromium version at
 `pgo.helium.computer/profiles/macos-arm64/index.json`; the one for 159.0.8154.58 has 1,114,069 functions. Helium,
-built with that profile, shows no detectable difference from Chrome or Ardia, both built with Google's (Helium − Chrome
+built with that profile, shows no detectable difference from Chrome or Yukon, both built with Google's (Helium − Chrome
 above: every interval contains zero), though the builds differ in more than their profile. Swapping in Helium's
-profile alone is therefore not expected to show a win at this harness's resolution; a profile trained on Ardia's own binary with a heavier Speedometer share is the lever left. Every
+profile alone is therefore not expected to show a win at this harness's resolution; a profile trained on Yukon's own binary with a heavier Speedometer share is the lever left. Every
 profile change rebuilds every object file (about 5 hours on a Mac mini, beyond a pull request's 90-minute Engine CI
 budget), and training needs a second, instrumented build.
 
@@ -355,18 +355,18 @@ Three pieces, all run on a Mac mini (`mini`, or `mini2`), never on the owner's w
   (only when the args changed), so the release out dir is never touched: every `--pgo-phase` refuses a missing
   `--out-dir` and every `Release_GN_*` name, `--out-dir` refuses anything but one directory name (no `/`, no `..`) and
   another target's release out dir (`Release_GN_x64` on arm64), it only writes into out dirs it made itself (marked
-  with `.ardia-engine-build`), a symlinked or aliased out dir is refused before the lock and again under it, and a new
+  with `.yukon-engine-build`), a symlinked or aliased out dir is refused before the lock and again under it, and a new
   out dir needs 60 GB free (`AC_ENGINE_BUILD_MIN_FREE_GB`). `gn_defines.sh` refuses `AC_PGO_PHASE` for a `Release_GN_*` out dir too (in any letter case, since APFS
   folds it), so
   `engine/patches/build/02-gn-args.sh` can't write an instrumented `args.gn` there either. Phase 2 checks that
   `--pgo-data` exists, isn't empty and starts with the indexed-profile magic (a raw `.profraw` is refused) before gn or
   autoninja run. `--print-args` prints the `args.gn` a call would use without taking the lock or touching the tree.
-- `scripts/benchmarks/desktop/pgo-train.mjs run` drives the instrumented Ardia through the training mix, each run a
+- `scripts/benchmarks/desktop/pgo-train.mjs run` drives the instrumented Yukon through the training mix, each run a
   fresh hidden instance with `LLVM_PROFILE_FILE=<profraw-dir>/<workload>/default-%2m.profraw`, `--no-sandbox` and
   spare renderers and the hang watcher off (as Chromium's `tools/pgo/generate_profile.py` runs its benchmarks). It
   waits up to `--drain` (120 s) after the browser closes for every process to write its profile and exit before
-  killing anything (a hidden Ardia 0.2.51-nightly.6 exits 144 ms after `Browser.close`, its helpers 170 ms after it,
-  so nothing waits that long). In a hidden Ardia window, `requestAnimationFrame` can stop after a scripted scroll and
+  killing anything (a hidden Yukon 0.2.51-nightly.6 exits 144 ms after `Browser.close`, its helpers 170 ms after it,
+  so nothing waits that long). In a hidden Yukon window, `requestAnimationFrame` can stop after a scripted scroll and
   CDP input events can go unanswered, so the browsing exercise waits at most 250 ms for a frame, input is best effort,
   and one `--timeout` deadline bounds the whole browsing run (3 tabs x 3 pages took 94 s there). After each workload it refuses a capture with no `.profraw`, an empty one or one without the raw
   profile magic, merges it (`llvm-profdata merge -failure-mode=any`) and checks that the workload's profile counts
@@ -395,56 +395,56 @@ with `--llvm-profdata`; `merge` only warns.
 ### Runbook (mini)
 
 ```
-cd ~/ardia && git pull --ff-only
+cd ~/yukon && git pull --ff-only
 mkdir -p ~/chromium-build/pgo/suites && cd ~/chromium-build/pgo/suites
 git clone --depth 1 -b release/3.1 https://github.com/WebKit/Speedometer.git speedometer
 git clone --depth 1 https://github.com/WebKit/JetStream.git jetstream
 git clone --depth 1 https://github.com/WebKit/MotionMark.git motionmark
-cd ~/ardia
+cd ~/yukon
 SRC=~/chromium-build/chromium_git/chromium/src PGO=~/chromium-build/pgo
 
 # 1. Instrumented engine (a full build, about 5 h; run it in the background)
 scripts/agent/engine-build --out-dir PGO_Instrument_arm64 --pgo-phase 1 --print-args
 scripts/agent/engine-build --out-dir PGO_Instrument_arm64 --pgo-phase 1
 
-# 2. Instrumented Ardia, and the llvm-profdata that matches the tree's clang
+# 2. Instrumented Yukon, and the llvm-profdata that matches the tree's clang
 scripts/build-gpui-macos.sh --release --out $PGO/apps/instrumented \
   --framework "$SRC/out/PGO_Instrument_arm64/Chromium Framework.framework"
 node scripts/benchmarks/desktop/pgo-train.mjs fetch-llvm
 
 # 3. Train and merge (the instrumented build runs slower than a release one; summary.json records each run's length)
-node scripts/benchmarks/desktop/pgo-train.mjs run --dry-run --app $PGO/apps/instrumented/Ardia.app \
-  --profraw-dir $PGO/raw-1 --out $PGO/ardia.profdata \
+node scripts/benchmarks/desktop/pgo-train.mjs run --dry-run --app $PGO/apps/instrumented/Yukon.app \
+  --profraw-dir $PGO/raw-1 --out $PGO/yukon.profdata \
   --speedometer $PGO/suites/speedometer --jetstream $PGO/suites/jetstream --motionmark $PGO/suites/motionmark
-node scripts/benchmarks/desktop/pgo-train.mjs run --app $PGO/apps/instrumented/Ardia.app \
-  --profraw-dir $PGO/raw-1 --out $PGO/ardia.profdata \
+node scripts/benchmarks/desktop/pgo-train.mjs run --app $PGO/apps/instrumented/Yukon.app \
+  --profraw-dir $PGO/raw-1 --out $PGO/yukon.profdata \
   --speedometer $PGO/suites/speedometer --jetstream $PGO/suites/jetstream --motionmark $PGO/suites/motionmark
 
 # 4. The release engine from this same checkout, then the optimized one with the profile (another full build,
-#    about 5 h), and an Ardia for each
+#    about 5 h), and an Yukon for each
 scripts/agent/engine-build --print-args
 scripts/agent/engine-build
 scripts/build-gpui-macos.sh --release --out $PGO/apps/main --local-engine
-scripts/agent/engine-build --out-dir PGO_Optimized_arm64 --pgo-phase 2 --pgo-data $PGO/ardia.profdata
+scripts/agent/engine-build --out-dir PGO_Optimized_arm64 --pgo-phase 2 --pgo-data $PGO/yukon.profdata
 scripts/build-gpui-macos.sh --release --out $PGO/apps/optimized \
   --framework "$SRC/out/PGO_Optimized_arm64/Chromium Framework.framework"
 
 # 5. Interleaved Speedometer 3.1: main's engine, the trained one, Chrome and Helium
 node scripts/benchmarks/desktop/speedometer.mjs run --suite $PGO/suites/speedometer --out $PGO/sp-1 --rounds 10 \
-  --app ardia-main=$PGO/apps/main/Ardia.app --app ardia-pgo=$PGO/apps/optimized/Ardia.app \
+  --app yukon-main=$PGO/apps/main/Yukon.app --app yukon-pgo=$PGO/apps/optimized/Yukon.app \
   --app chrome="<scratch copy of Google Chrome.app>" --app helium=<scratch copy of Helium.app>
 node scripts/benchmarks/desktop/speedometer.mjs report --out $PGO/sp-1 --md $PGO/sp-1.md
 ```
 
-Step 4 rebuilds `Release_GN_arm64` from the same checkout first, so the two Ardias differ only by profile. That
+Step 4 rebuilds `Release_GN_arm64` from the same checkout first, so the two Yukons differ only by profile. That
 holds only while `out/Release_GN_arm64/args.gn` is still `gn_defines.sh`'s: `engine-build` never rewrites the release
 args, so step 4 starts with `--print-args`, which must report that it matches `out/Release_GN_arm64/args.gn`. If it
 says the file differs, refresh it with `engine/patches/build/02-gn-args.sh --apply` under the chromium lock before building, or
-the comparison measures more than the profile. Ardia passes
+the comparison measures more than the profile. Yukon passes
 `--no-sandbox` and `--disable-features` from its command line to the engine unchanged
-(`crates/ardia-engine/src/launch.rs` refuses only `user-data-dir`, test-only and field-trial seed switches), and its
-helpers inherit `LLVM_PROFILE_FILE`. Keep `ardia.profdata` where it is: `args.gn` names it by absolute path, so the optimized out dir rebuilds from it. The
-trained engine ships only if `ardia-pgo` beats `ardia-main` beyond the paired run-to-run interval with no Speedometer
+(`crates/yukon-engine/src/launch.rs` refuses only `user-data-dir`, test-only and field-trial seed switches), and its
+helpers inherit `LLVM_PROFILE_FILE`. Keep `yukon.profdata` where it is: `args.gn` names it by absolute path, so the optimized out dir rebuilds from it. The
+trained engine ships only if `yukon-pgo` beats `yukon-main` beyond the paired run-to-run interval with no Speedometer
 suite slower, no JetStream or MotionMark regression past their own spread, and no regression in the browsing perf
 gates; then the profile is published beside the engine and `gn_defines.sh`'s `pgo_data_path` points release builds at
 it. Until then `Release_GN_arm64` keeps Google's profile.

@@ -66,10 +66,10 @@ const FILE_PAGE = 100;
 const FILE_PAGES = 10;
 const NAMED_FILES = 3;
 const UI_AREAS = [
-  { prefix: "crates/ardia-ui/src/", kinds: /\.rs$/ },
-  { prefix: "crates/ardia-theme/src/", kinds: /\.rs$/ },
+  { prefix: "crates/yukon-ui/src/", kinds: /\.rs$/ },
+  { prefix: "crates/yukon-theme/src/", kinds: /\.rs$/ },
   { prefix: "packages/phone/src/materialSchemes.ts", kinds: /\.ts$/ },
-  { prefix: "packages/phone/android/", kinds: /^packages\/phone\/android\/(?:ardia-design\/src\/main\/java\/.+\.kt|(?:ardia-design\/src\/main\/res|res-launcher|res-system)\/(?:layout|drawable|values|color|anim|menu|navigation|mipmap|font)[^/]*\/[^/]+\.xml)$/ },
+  { prefix: "packages/phone/android/", kinds: /^packages\/phone\/android\/(?:yukon-design\/src\/main\/java\/.+\.kt|(?:yukon-design\/src\/main\/res|res-launcher|res-system)\/(?:layout|drawable|values|color|anim|menu|navigation|mipmap|font)[^/]*\/[^/]+\.xml)$/ },
   { prefix: "packages/shaders/src/", kinds: /\.[cm]?[jt]sx?$/, skip: /^packages\/shaders\/src\/generated\// },
   { prefix: "packages/shaders/assets/", kinds: /\.(?:html|png|jpe?g|webp|gif|avif|svg)$/ },
   { prefix: "packages/shaders/windows/", kinds: /\.(?:[cm]?[jt]sx?|html|png|jpe?g|webp|gif|avif|svg)$/ },

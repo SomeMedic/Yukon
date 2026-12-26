@@ -1,5 +1,5 @@
 [package]
-name = "ardia-darkline"
+name = "yukon-darkline"
 version = "1.0.0"
 edition.workspace = true
 rust-version.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 publish = false
 
 [[bin]]
-name = "ardia-darkline"
+name = "yukon-darkline"
 path = "src/main.rs"
 
 [dependencies]

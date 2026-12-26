@@ -36,7 +36,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
         <header class="bb-head page-grid">
           <div class="bb-title">
             <Title class="poster benchmark-heading" id="bench-title" data-reveal>
-              {page && <span class="visually-hidden">Ardia vs Dia vs Helium: </span>}Benchmarks
+              {page && <span class="visually-hidden">Yukon vs Dia vs Helium: </span>}Benchmarks
             </Title>
             {bench.sample && <p class="label benchmark-status">Sample numbers. Not measured. Dev only.</p>}
           </div>
@@ -52,7 +52,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
                     {c.stamp}
                   </p>
                 ) : c.outcome === "win" ? (
-                  <svg class="tick" viewBox="0 0 28 24" width="24" height="21" role="img" aria-label="Ardia wins">
+                  <svg class="tick" viewBox="0 0 28 24" width="24" height="21" role="img" aria-label="Yukon wins">
                     <path d={tick} />
                   </svg>
                 ) : (
@@ -103,7 +103,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
                           {k.lanes.map((l, j) =>
                             l.bar ? (
                               <td
-                                class:list={{ us: l.isArdia, best: l.bar.isBest }}
+                                class:list={{ us: l.isYukon, best: l.bar.isBest }}
                                 style={`--w: ${l.bar.share.toFixed(4)}; --j: ${j}`}
                               >
                                 <span class="num">{display(l.bar.value)}</span>
@@ -126,7 +126,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
                     <div class="lanes" aria-hidden="true">
                       {c.cases[0].lanes.map((l, j) => (
                         <div
-                          class:list={["lane", { us: l.isArdia, best: l.bar?.isBest, empty: !l.bar }]}
+                          class:list={["lane", { us: l.isYukon, best: l.bar?.isBest, empty: !l.bar }]}
                           style={`--w: ${(l.bar?.share ?? 0).toFixed(4)}; --j: ${j}`}
                         >
                           <span class="lane-name">{l.name}</span>
@@ -238,7 +238,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: var(--ardia-space-small);
+    gap: var(--yukon-space-small);
   }
   .tick {
     flex: none;
@@ -266,7 +266,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
   }
   .record {
     flex: none;
-    padding: 3px var(--ardia-space-tight);
+    padding: 3px var(--yukon-space-tight);
     border-radius: var(--radius-mark);
     background: var(--forest);
     color: var(--paper);
@@ -283,11 +283,11 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
     flex-direction: column;
   }
   .call {
-    margin-top: var(--ardia-space-small);
+    margin-top: var(--yukon-space-small);
   }
   .context {
     color: var(--ink-2);
-    margin-bottom: var(--ardia-space-hairline);
+    margin-bottom: var(--yukon-space-hairline);
   }
   .verdict {
     position: relative;
@@ -330,7 +330,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
     line-height: 1.2;
   }
   .note {
-    margin-top: var(--ardia-space-hairline);
+    margin-top: var(--yukon-space-hairline);
     font-size: var(--t-fine);
     line-height: 1.3;
     color: var(--ink-2);
@@ -341,7 +341,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
   }
   .lanes {
     margin-top: auto;
-    padding-top: var(--ardia-space-page);
+    padding-top: var(--yukon-space-page);
     display: grid;
     row-gap: 6px;
   }
@@ -349,7 +349,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
-    column-gap: var(--ardia-space-tight);
+    column-gap: var(--yukon-space-tight);
     row-gap: 3px;
   }
   .lane-name {
@@ -402,7 +402,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
   .lane.empty .lane-track {
     border-top: 1.5px dashed color-mix(in srgb, var(--ink) 28%, transparent);
     height: 0;
-    margin-top: var(--ardia-space-hairline);
+    margin-top: var(--yukon-space-hairline);
   }
   .lane.empty .lane-bar {
     display: none;
@@ -412,7 +412,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
     flex: none;
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    column-gap: clamp(var(--ardia-space-page), 2vw, 28px);
+    column-gap: clamp(var(--yukon-space-page), 2vw, 28px);
     align-items: start;
   }
   .card.wide .verdict {
@@ -420,13 +420,13 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
   }
   .sheet {
     width: 100%;
-    margin-top: var(--ardia-space-tight);
+    margin-top: var(--yukon-space-tight);
     border-collapse: collapse;
     font-variant-numeric: tabular-nums;
   }
   .sheet th,
   .sheet td {
-    padding: 5px 0 5px var(--ardia-space-tight);
+    padding: 5px 0 5px var(--yukon-space-tight);
     text-align: right;
     vertical-align: middle;
   }
@@ -477,7 +477,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
     position: absolute;
     right: 0;
     bottom: 2px;
-    width: calc((100% - var(--ardia-space-tight)) * var(--w));
+    width: calc((100% - var(--yukon-space-tight)) * var(--w));
     height: 3px;
     border-radius: 2px;
     background: color-mix(in srgb, var(--ink) 22%, transparent);
@@ -492,7 +492,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
 
   .card-foot {
     margin-top: auto;
-    padding-top: var(--ardia-space-tight);
+    padding-top: var(--yukon-space-tight);
   }
   .meta {
     color: var(--ink-2);
@@ -505,7 +505,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
     text-wrap: pretty;
   }
   .foot {
-    margin-top: var(--ardia-space-tight);
+    margin-top: var(--yukon-space-tight);
     padding-left: 10px;
     border-left: 2px solid var(--stamp);
     font-size: var(--t-fine);
@@ -515,14 +515,14 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
   .colophon-body {
     display: flex;
     flex-direction: column;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
     max-width: 60em;
   }
   .colophon-links {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ardia-space-tight) var(--ardia-space-large);
-    margin-top: var(--ardia-space-hairline);
+    gap: var(--yukon-space-tight) var(--yukon-space-large);
+    margin-top: var(--yukon-space-hairline);
   }
   @media (prefers-reduced-motion: no-preference) {
     :global(.js) .bb [data-bench-land] {
@@ -578,7 +578,7 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
     }
     .stamp {
       font-size: 0.56rem;
-      padding: var(--ardia-space-micro) 5px;
+      padding: var(--yukon-space-micro) 5px;
       max-width: 7.5em;
     }
     .verdict {
@@ -602,10 +602,10 @@ const tick = "M3 13.5c2.2 1.4 4.3 3.6 6.4 6.6C13 13 17.6 7.4 25 2.6";
     }
     .photo {
       font-size: 0.5rem;
-      padding: var(--ardia-space-micro) var(--ardia-space-hairline);
+      padding: var(--yukon-space-micro) var(--yukon-space-hairline);
     }
     .line {
-      margin-top: var(--ardia-space-tight);
+      margin-top: var(--yukon-space-tight);
       font-size: 0.88rem;
     }
     .note {

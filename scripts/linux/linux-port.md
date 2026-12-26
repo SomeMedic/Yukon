@@ -1,17 +1,17 @@
-# Ardia on Linux
+# Yukon on Linux
 
 The Linux port runs the same browser UI as the Mac app on the same Chromium and Helium pins
 (`engine/patches/build/env.sh`, `engine/patches/build/helium-pins.ini`). It targets x86-64 and arm64 Linux on Wayland,
 with Hyprland and Omarchy as the main desktop; X11 also works. It answers upstream issue #1, "Linux Support".
 
-On the Mac, ArdiaCore is a framework that the React Native app hosts. On Linux there is no React Native: Chromium's own
-`chrome` executable is the app. It serves Ardia's UI from `chrome://ardia/` inside each browser window and hands the
-UI one privileged bridge, `window.__ardiaHost`. ArdiaCore is linked into `chrome`; there is no separate
-`libardiacore.so`.
+On the Mac, YukonCore is a framework that the React Native app hosts. On Linux there is no React Native: Chromium's own
+`chrome` executable is the app. It serves Yukon's UI from `chrome://yukon/` inside each browser window and hands the
+UI one privileged bridge, `window.__yukonHost`. YukonCore is linked into `chrome`; there is no separate
+`libyukoncore.so`.
 
 **Status (#5416).** No Linux app ships until Linux runs on the GPUI app. The web UI this document describes
-(`apps/desktop`, the shell served from `chrome://ardia/`) was removed; the last tree that had it is `da91d83d26`. The
-engine layer (`engine/ardiacore-linux`, the Linux patches) still builds on CI, and the sections on the shell stay as
+(`apps/desktop`, the shell served from `chrome://yukon/`) was removed; the last tree that had it is `da91d83d26`. The
+engine layer (`engine/yukoncore-linux`, the Linux patches) still builds on CI, and the sections on the shell stay as
 the record of what the engine host serves until the GPUI port decides what it keeps. CI is in
 [linux-ci.md](linux-ci.md).
 
@@ -19,45 +19,45 @@ the record of what the engine host serves until the GPUI port decides what it ke
 
 | Path | What |
 | --- | --- |
-| `engine/ardiacore-linux` | The Aura host and every Linux-only native service (`src/ardia/linux/ac_linux_*`), the content blocker's bridge page, and their tests. It is the Linux patch-series layer. |
-| `engine/chromium/src/chrome/browser/ardia` | The shared engine services (`ac_*`), the `ardia` command's token server (`ac_cli_control.cc`, `ac_cli_token_policy*`) included. Linux-only parts are `ac_reauth_linux.*`, `pip/ac_pip_linux.cc` and `pip/ac_pip_hyprland.*`, behind `is_linux` in `BUILD.gn`. |
+| `engine/yukoncore-linux` | The Aura host and every Linux-only native service (`src/yukon/linux/ac_linux_*`), the content blocker's bridge page, and their tests. It is the Linux patch-series layer. |
+| `engine/chromium/src/chrome/browser/yukon` | The shared engine services (`ac_*`), the `yukon` command's token server (`ac_cli_control.cc`, `ac_cli_token_policy*`) included. Linux-only parts are `ac_reauth_linux.*`, `pip/ac_pip_linux.cc` and `pip/ac_pip_hyprland.*`, behind `is_linux` in `BUILD.gn`. |
 | `engine/patches/chromium-linux-*.patch` | Chromium hooks the Linux host needs. They are selected with `linux` in `engine/patches/series`. |
 | `scripts/linux` | Build, package, install, engine publish and fetch, smoke gate, CI checks, the polkit policy and the Arch `PKGBUILD`. |
-| `.github/workflows/linux.yml` | The Linux workflow ([linux-ci.md](linux-ci.md)). |
+| `.github/workflow-templates/linux.yml` | The Linux workflow ([linux-ci.md](linux-ci.md)). |
 
 ### Data folders of the GPUI app
 
-The web UI kept everything in Chromium's own folder, the earlier profile `$XDG_CONFIG_HOME/ardia`
-(`~/.config/ardia` when `XDG_CONFIG_HOME` isn't an absolute path, as the launcher and `cli::linux_webui_profile` both
-read it): `Local State` and the `Default`/`Profile <id>` folders at its root, and the app's documents in `Default/Ardia/` (`linux-session.json` and the
-shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/.local/share}/ardia-gpui`
-(`session.json` and the rest) and its config in `$XDG_CONFIG_HOME/ardia/config.json` (`~/.config/ardia` when
-`XDG_CONFIG_HOME` isn't an absolute path; a Flatpak sets it to `~/.var/app/dev.ardia.Ardia/config`).
+The web UI kept everything in Chromium's own folder, the earlier profile `$XDG_CONFIG_HOME/yukon`
+(`~/.config/yukon` when `XDG_CONFIG_HOME` isn't an absolute path, as the launcher and `cli::linux_webui_profile` both
+read it): `Local State` and the `Default`/`Profile <id>` folders at its root, and the app's documents in `Default/Yukon/` (`linux-session.json` and the
+shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/.local/share}/yukon-gpui`
+(`session.json` and the rest) and its config in `$XDG_CONFIG_HOME/yukon/config.json` (`~/.config/yukon` when
+`XDG_CONFIG_HOME` isn't an absolute path; a Flatpak sets it to `~/.var/app/dev.yukon.Yukon/config`).
 
-- **The Chromium profile stays where it is.** An installed launch (no `ARDIA_DATA_DIR`, no `--data-dir` other than the
-  installed folder, no `--user-data-dir` or `-user-data-dir`) on a machine where `$XDG_CONFIG_HOME/ardia/Local State`
-  is a regular file runs Chromium on `$XDG_CONFIG_HOME/ardia`, as the Windows app keeps the web UI's `User Data`.
-  Logins, cookies, extensions, history and site settings carry over with nothing copied, and the web UI can still open the folder. `ardia-launch`
+- **The Chromium profile stays where it is.** An installed launch (no `YUKON_DATA_DIR`, no `--data-dir` other than the
+  installed folder, no `--user-data-dir` or `-user-data-dir`) on a machine where `$XDG_CONFIG_HOME/yukon/Local State`
+  is a regular file runs Chromium on `$XDG_CONFIG_HOME/yukon`, as the Windows app keeps the web UI's `User Data`.
+  Logins, cookies, extensions, history and site settings carry over with nothing copied, and the web UI can still open the folder. `yukon-launch`
   passes that folder as `--user-data-dir`, and the app reaches the same answer (`cli::kept_engine_dir_for`), since the
   app refuses an engine folder it doesn't expect; both compare folders the way `readlink -m` does
   (`cli::resolved_folder` canonicalizes the longest part that exists and resolves the rest one component at a time),
-  so a missing `ardia-gpui` behind a linked parent matches on both sides. A `--user-data-dir` naming that same folder (a relaunch carries it) keeps it;
+  so a missing `yukon-gpui` behind a linked parent matches on both sides. A `--user-data-dir` naming that same folder (a relaunch carries it) keeps it;
   one naming any other folder turns the rule off on both sides. Launches the engine doesn't host the GPUI app in
-  (`--headless`, `--type` and a last `--ardia-shell` of `webui`, matching `ShouldLoadAppLibrary`, each matched after
-  trimming ASCII whitespace as Chromium does, a bare `--ardia-shell` clearing an earlier value) never get it, so
+  (`--headless`, `--type` and a last `--yukon-shell` of `webui`, matching `ShouldLoadAppLibrary`, each matched after
+  trimming ASCII whitespace as Chromium does, a bare `--yukon-shell` clearing an earlier value) never get it, so
   headless keeps Chromium's throwaway profile. `--dump-dom`, `--print-to-pdf` and `--screenshot` without
   `--headless` still host the GPUI app, so they keep the earlier profile like any other launch. Without that profile,
-  Chromium lives in `ardia-gpui/Chromium`.
-- **The documents are imported once** (`crates/ardia-app/src/webui_import.rs`), before the store opens and after
+  Chromium lives in `yukon-gpui/Chromium`.
+- **The documents are imported once** (`crates/yukon-app/src/webui_import.rs`), before the store opens and after
   any backup of an earlier GPUI or React Native folder is decided and taken. A valid `linux-webui-imported.json`
   counts as adopted (`has_valid_marker`), so a folder only the import filled is never backed up, on that start or a
   later one.
   - Only listed document names are read (`importable`): the session, the shared documents the GPUI app reads and
-    `pins-backup-<ms>[-<n>].json`, never `ardia.lock`, the marker or `Backups`. `Default` and `Default/Ardia` must be
+    `pins-backup-<ms>[-<n>].json`, never `yukon.lock`, the marker or `Backups`. `Default` and `Default/Yukon` must be
     real folders and each document a regular file opened with `O_NOFOLLOW`, so nothing is read through a link. Each
     file is capped at 64 MiB and the import at 512 MiB and 512 files. A data folder that overlaps
-    `$XDG_CONFIG_HOME/ardia` (after resolving links) imports nothing.
-  - The files are copied into `ardia-gpui/.linux-webui-import/`, `linux-session.json` becoming `session.json` (same
+    `$XDG_CONFIG_HOME/yukon` (after resolving links) imports nothing.
+  - The files are copied into `yukon-gpui/.linux-webui-import/`, `linux-session.json` becoming `session.json` (same
     schema; a session without `version` is stamped 9, as the web UI read it). It must pass the loader's own
     primary-session check (`usable_session`), or nothing moves and the next start tries again. When the GPUI app
     already has a telemetry choice (`telemetry.json`), none of the earlier app's telemetry documents (the choice, its
@@ -76,18 +76,18 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
 
 ### The shell and its bridge
 
-- **Startup.** `chromium-ardia-linux-layer.patch` calls `ardia::StartLinuxHost()` from
+- **Startup.** `chromium-yukon-linux-layer.patch` calls `yukon::StartLinuxHost()` from
   `ChromeBrowserMainParts::PostBrowserStart()`. Each browser window gets a `ShellHostView` (`ac_linux_host.cc`). It
-  lays a WebView over Chromium's `BrowserView` client area and loads `chrome://ardia/` into it. Chromium keeps
+  lays a WebView over Chromium's `BrowserView` client area and loads `chrome://yukon/` into it. Chromium keeps
   ownership of `Browser`, `BrowserWindow` and `TabStripModel`, and its normal browser delegates.
-- **Assets.** These come from `lib/ardia/ardia-ui` beside the executable, or from `--ardia-ui-dir` during development.
+- **Assets.** These come from `lib/yukon/yukon-ui` beside the executable, or from `--yukon-ui-dir` during development.
   The data source serves them only to a host's own shell `WebContents`. An ordinary tab that navigates to
-  `chrome://ardia/` gets nothing.
-- **One shell renderer.** The shells of every regular window (Little Ardia and the settings and import windows
+  `chrome://yukon/` gets nothing.
+- **One shell renderer.** The shells of every regular window (Little Yukon and the settings and import windows
   included) share one renderer per profile instead of one each. Each host builds its shell `WebContents` itself
-  (`CreateShellContents`) and gives it `PrivilegedParams` with Ardia's feature id when `SharedRendererFeature`
+  (`CreateShellContents`) and gives it `PrivilegedParams` with Yukon's feature id when `SharedRendererFeature`
   (`ac_desktop_webui_process_policy.h`) allows it, which is never for a private window or an off-the-record profile.
-  Chromium uses one process per site for privileged contents and keys that by profile, site (`chrome://ardia/`, the
+  Chromium uses one process per site for privileged contents and keys that by profile, site (`chrome://yukon/`, the
   site Chromium derives for any shell URL) and feature id, and it never puts privileged and ordinary contents in the
   same process, so a private window's shell never joins the regular shells' renderer, even under the
   renderer-process limit. Private shells are ordinary WebUI contents, so at that limit Chromium may still put two of
@@ -96,7 +96,7 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   null), which the shell never does.
 - **Shell recovery.** One crash now blanks every regular window, so each window reloads its shell after an abnormal
   renderer exit (`ShellRecovery`, driven by `ShellRecoveryState`), at most 3 times a minute. A crash before the
-  shell's first commit loads `chrome://ardia/` instead of reloading. A crash while a reversible close or an app quit
+  shell's first commit loads `chrome://yukon/` instead of reloading. A crash while a reversible close or an app quit
   is pending spends nothing and waits: a cancelled close resumes it, and so does a cancelled quit, seen at once when
   `chrome::AddClosingAllBrowsersCallback` reports `false` and otherwise within 250 ms by polling
   `IsTryingToQuit()` (Chromium can cancel a quit without that callback when no tab has a `beforeunload` handler); a
@@ -108,18 +108,18 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   saved session.
 - **Recovery telemetry.** The host counts, for the whole run, how many recovery reloads it started (`attempts`), how
   many windows came back with a committed shell (`recovered`) and how many it gave up on once the budget ran out
-  (`exhausted`), and writes them to `shell-recovery.json` in the profile's `Ardia` documents folder
+  (`exhausted`), and writes them to `shell-recovery.json` in the profile's `Yukon` documents folder
   (`ShellRecoveryTally`). At the next start, before any shell reads its bootstrap, it moves that file to
   `shell-recovery-previous.json` (`RotateShellRecoveryDocuments`), and `app_launched` reports it as
   `prev_shell_recovery_attempts`, `prev_shell_recovery_recovered` and `prev_shell_recovery_exhausted`, counts only and
   only while sharing is on. Pages can read both files but not write or remove them. Exhaustion is reported at the next
   launch because by then no shell is left to report it. On the dashboard, a session with `exhausted` above 0 is one
   that left windows blank.
-- **What the tests cover.** `engine/ardiacore-desktop/tests/test_desktop_layer.py` runs the policy test
+- **What the tests cover.** `engine/yukoncore-desktop/tests/test_desktop_layer.py` runs the policy test
   (`webui_process_policy_test.cc`) and compiles each host's real `CreateShellContents` and `ShellRecovery` against
   stubbed content and base types to drive crashes, close and quit waits, cancellations, uncommitted recovery
   navigations and pre-commit crashes. Only a built
-  engine shows the rest: three windows on one `chrome://ardia/` renderer, a private window on its own, and every
+  engine shows the rest: three windows on one `chrome://yukon/` renderer, a private window on its own, and every
   window coming back after the renderer is killed.
 - **Code cache.** `chromium-linux-auto-pip.patch` turns on Chromium's `WebUICodeCache`, so V8 keeps the shell's
   compiled scripts between launches. Chromium keys each entry by the script's URL and a hash of its source, so an
@@ -132,18 +132,18 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   the window's profile, and its address is `http` or `https`. It loads in the strip's blank first tab (Chrome's new
   tab page), or in a new background tab when there is none, and no binding owns it. The shell's first `tab.create`
   for that address takes it instead of opening another, whatever its page has redirected to since. Nothing starts for
-  a utility, Little Ardia or private window, a launch that brought addresses from another app, or an empty session.
+  a utility, Little Yukon or private window, a launch that brought addresses from another app, or an empty session.
   A started page the shell hasn't taken after 30 s is closed, or turned back into a blank page when it is the strip's
   only tab, so the window never closes with it.
 - **CSP.** The shell's policy is `default-src 'none'`, `script-src 'self'`, `connect-src 'none'`, `frame-src 'none'`,
-  `object-src 'none'`, `form-action 'none'`, and `trusted-types ardia-symbols`. The UI can't reach the network.
+  `object-src 'none'`, `form-action 'none'`, and `trusted-types yukon-symbols`. The UI can't reach the network.
   Search suggestions, live folders, favicons, import and telemetry all go through native services. The one Trusted Types policy
   renders the generated icon markup (`apps/desktop/src/shims/web/Symbol.tsx`).
-- **The bridge.** `window.__ardiaHost` is defined by the generated `bootstrap.js` before any Vite module runs. Its
+- **The bridge.** `window.__yukonHost` is defined by the generated `bootstrap.js` before any Vite module runs. Its
   bootstrap reports `appBuild: "linux-host"`. A request is accepted only when `ShellHostView::Trusted()` holds:
   - it comes from the host's own shell `WebContents`;
   - it comes from the live primary main frame;
-  - that frame's committed origin is `chrome://ardia`.
+  - that frame's committed origin is `chrome://yukon`.
 
   Pages never get the bridge. The native bridge resolves profile ids to loaded `Profile` objects and runs every call
   on the UI thread. The bootstrap rejects a native request after 30 s, and slow calls such as calendar and sync have
@@ -162,10 +162,10 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   with `ERR_UNAVAILABLE`.
 - **Page options without a backend.** The shared UI mirrors a few settings to the engine at every launch
   (`webView.setVideoUpscaling`, `setCommandScrollZoom`, `setDisplayMediaPicker`, `setPeekOtherSiteTabs`,
-  `setLittleArdiaOpensNewTabLinks`). While a host doesn't advertise one, the shell settles that call itself with
+  `setLittleYukonOpensNewTabLinks`). While a host doesn't advertise one, the shell settles that call itself with
   `null` (`PAGE_OPTION_CALLS` in `hostModules.ts`) instead of sending it to be refused with `ERR_UNKNOWN_CALL`; its
   Settings row is hidden by the same capability. A host that advertises the call gets it. The current host
-  advertises `setCommandScrollZoom`, `setPeekOtherSiteTabs`, `setLittleArdiaOpensNewTabLinks` and
+  advertises `setCommandScrollZoom`, `setPeekOtherSiteTabs`, `setLittleYukonOpensNewTabLinks` and
   `setBlockAutoplayEverywhere`.
 - **Block autoplay on every site.** As on macOS, a page's autoplay is blocked when its site's autoplay setting is Block,
   or when `webView.setBlockAutoplayEverywhere` is on and the site has no exception of its own (`ac_linux_autoplay.cc`).
@@ -175,9 +175,9 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   swatches, preview and colour pad) is drawn by the shell (`shims/shaders.tsx`, `shims/web/gl/themeSwatch.ts`): the
   same 17 Oklab samples and start and end points as `ArcGradientLayer`, the third colour's overlay, the hue pad, and
   `GrainLayer`'s four tiles from the same generator.
-- **Onboarding meadow.** `Meadow` (the intro's scene) runs ardia.dev's own meadow (`apps/site/src/scripts/meadow`,
+- **Onboarding meadow.** `Meadow` (the intro's scene) runs yukon.invalid's own meadow (`apps/site/src/scripts/meadow`,
   the source the Mac's `ios/Meadow/index.html` is built from) straight in the shell, since the shell CSP allows no
-  frames (`shims/web/gl/meadow.ts`, imported as `@ardia-site/meadow/*` and compiled by `vite.config.ts` without the
+  frames (`shims/web/gl/meadow.ts`, imported as `@yukon-site/meadow/*` and compiled by `vite.config.ts` without the
   site's Astro tsconfig). It loads as its own chunk when the intro mounts, shows the Mac's dawn poster for the window's
   shape (morning with reduced motion, none at night) until the first frame, cross-fades in over 0.4 s, and reports
   the text tone and halo the same way. The scene draws at the display's rate, drops to 30 fps when idle, stops when
@@ -226,7 +226,7 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   host sends the shell a mouse leave (`LinuxPageChannel::ReleaseShellPointer`), so a sidebar hover card closes when the
   pointer moves straight from the sidebar into the page.
 - **Peek.** The Peek card is a page overlay that hosts its own page (`PeekOverlay.tsx`, marked
-  `data-ardia-page-stack`). The source page stays live and dimmed under the scrim: points of a page that fall on a
+  `data-yukon-page-stack`). The source page stays live and dimmed under the scrim: points of a page that fall on a
   page in a stack above it don't hide it, but one wholly under that page is hidden (full-screen Peek). Inside the
   stack, the shell elements painted before the peek page and under it (the scrim, the card's panel) are cut where the
   peek page shows, and a page below the stack doesn't cut the card's own surfaces. A page hole that overlaps an
@@ -308,14 +308,14 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
 - **Window close.** A close request waits until pending writes are sealed on the worker. The 30 s native deadline
   cancels the close; it never forces it. A save failure leaves the window open for a retry. Killing the process
   bypasses all of this.
-- **Little Ardia windows** aren't saved to the session, so the renderer of a new one can't learn its kind from it.
-  The opener leaves the window and its tab in `localStorage` (`ardia.smallWindow.<id>`, `hostSmallWindows.ts`), which
+- **Little Yukon windows** aren't saved to the session, so the renderer of a new one can't learn its kind from it.
+  The opener leaves the window and its tab in `localStorage` (`yukon.smallWindow.<id>`, `hostSmallWindows.ts`), which
   every regular shell shares; the new renderer takes it once at startup, within 60 s, and starts as that small
   window, on its command bar when its tab is blank. Once the native window has opened, the opener forgets its copy
   without closing the window, so the window lives in one store only and a tab it moves to the main window
-  (Open in Ardia) arrives through the session like any other. The opener also sends the Mac's frame: the saved
-  Little Ardia size, at least 420 by 300, centred in the work area. With an engine that advertises
-  `ArdiaShell.smallWindows` the shell does neither: the opener passes the same window and tab as `smallWindow` in the
+  (Open in Yukon) arrives through the session like any other. The opener also sends the Mac's frame: the saved
+  Little Yukon size, at least 420 by 300, centred in the work area. With an engine that advertises
+  `YukonShell.smallWindows` the shell does neither: the opener passes the same window and tab as `smallWindow` in the
   `openWindow` options and no frame, and the new renderer reads `windowKind` and `smallWindow` from its bootstrap
   (a relayed window has no 60 s limit). A bootstrap whose `windowKind` isn't `"small"` takes no seed at all. See
   Small windows below.
@@ -348,7 +348,7 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   and `activeTabIds`, groups without a `windowId`, `profileId` and `tabIds` list, and splits whose `slots` don't
   read as slots are dropped by both readers; a valid row filed under a key that isn't its id is recovered only when no correctly keyed copy exists
   (the correctly keyed row wins), and the Mac app keeps any file with dropped or misfiled rows aside first.
-- **Startup prewarm.** Native prewarm reads only its own form. `ArdiaSavedSession.mm` on the Mac needs every row
+- **Startup prewarm.** Native prewarm reads only its own form. `YukonSavedSession.mm` on the Mac needs every row
   collection as a list; `ac_linux_startup_tab.cc` on Linux needs `windows` and `tabs` as tables (list-shaped `groups`
   or `splits` alone don't stop it). A file that misses that finds no launch tab and is left to the JS session loader,
   which loads it losslessly.
@@ -373,8 +373,8 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
     `readerOpen` and `readerSetLook` pin everything before the look and a fixed suffix after it. The host accepts only
     `{dark, size, font}` with exactly those keys, a boolean, a size index inside `READER_SIZES` and a font from
     `READER_FONTS`, and it writes its own canonical copy of the look into the script.
-  - Every operation runs in the page's Ardia isolated world, so the reader's state on
-    `window[Symbol.for("ardia.reader")]` lasts across calls for one document. Its overlay, `inert` and key listeners act
+  - Every operation runs in the page's Yukon isolated world, so the reader's state on
+    `window[Symbol.for("yukon.reader")]` lasts across calls for one document. Its overlay, `inert` and key listeners act
     on the shared DOM.
   - The element picker (Hide Element) uses five. `elementPickerCancel` is the shared text; `elementPickerApply` and
     `elementPickerUnhide` pin the shared call around its selectors, and the host accepts only a list of at most 512
@@ -413,7 +413,7 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
     `chrome.tabs.create`) maps a second toplevel. A
     widgetless `BrowserWindow` (as
     macOS's `ACBrowserWindow`) was the alternative; on Linux it would need the `BrowserWindowCreateParams::window`
-    `CHECK_IS_TEST` lifted and the viewless accommodations `engine/ardiacore/apply.sh` makes for the Mac in about ten
+    `CHECK_IS_TEST` lifted and the viewless accommodations `engine/yukoncore/apply.sh` makes for the Mac in about ten
     Chromium files, and `BrowserView::GetBrowserViewForBrowser` would resolve an adapter to the wrong Browser.
   - The companion `BrowserView` still attaches its active tab to its own contents view; after every change to any
     member's strip the host detaches every member's contents view before reattaching its viewports.
@@ -447,17 +447,17 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   saved, then closes each tab keeping its history (`KeepTabHistoryWhenClosed`, no closed-tab entry), closes the empty
   companions, drops the profile's first-window keep-alive and answers `released` (the profile is gone) or `pending`,
   with the unloaded tabs' keys in `tabs`. A profile that isn't loaded answers `released`. Test:
-  `engine/ardiacore-linux/tests/test_idle_profiles.py`. When the profile opens again, `tab.create` for a tab of a
-  regular profile with no adoption id reads the history the engine kept for its key (`Ardia Tab History/<hex key>`)
+  `engine/yukoncore-linux/tests/test_idle_profiles.py`. When the profile opens again, `tab.create` for a tab of a
+  regular profile with no adoption id reads the history the engine kept for its key (`Yukon Tab History/<hex key>`)
   on a background thread and recreates the tab from it when the file is version 1, its URL or virtual URL is the
   tab's (fragment aside) and its generation is the profile's (`ac_tab_history_generation`, else the
-  `Ardia Tab History Cleared` marker), as macOS's `RestoreSavedHistory` does; otherwise the URL loads. Private
+  `Yukon Tab History Cleared` marker), as macOS's `RestoreSavedHistory` does; otherwise the URL loads. Private
   profiles, temporary views and user navigations never read it (`ac_linux_saved_history.cc`, Chrome glue in
-  `ac_linux_saved_history_engine.cc`). Test: `engine/ardiacore-linux/tests/test_saved_history.py`. As macOS's
+  `ac_linux_saved_history_engine.cc`). Test: `engine/yukoncore-linux/tests/test_saved_history.py`. As macOS's
   `loadURL:` does, the shell drops the first `loadUrl` of the URL a tab was created with when it comes within 2 s
   (`HostTab.repeatsCreate`), so it doesn't add a second entry after the restored ones.
 - **The window's active engine profile.** The Linux shell tells the host which engine profile the window shows
-  (`ArdiaShell.setActiveProfile`, sent by `watchActiveProfile` in `hostWindowProfiles.ts` whenever the window's engine
+  (`YukonShell.setActiveProfile`, sent by `watchActiveProfile` in `hostWindowProfiles.ts` whenever the window's engine
   profile changes, with a sequence number so a late reply can't win). The extension toolbar, popups, side panels and
   extension shortcuts follow it. While the window is active, the member Browser of the active profile is the one
   Chromium sees as active and every other member is told it isn't, the window's own Browser included, as macOS's
@@ -467,11 +467,11 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
   the renderer changed is dropped. A switch between profiles that share data leaves all of this unchanged.
 - **Extensions per engine profile.** Chromium scopes the extension APIs by profile, so an isolated profile's extensions
   see only that profile's tabs of the window and never the other profile's tabs. Companions are not hidden from
-  extensions (`g_ardia_hidden_from_extensions` would also stop tab events, webNavigation and tab lookups for the
+  extensions (`g_yukon_hidden_from_extensions` would also stop tab events, webNavigation and tab lookups for the
   profile's real tabs). A companion's id is the window's id for that profile's extensions, as each profile's Browser
   in a macOS `WindowHost` has its own id. `chrome.windows.update(…, {focused})` on it focuses the visible window, and
   a tab an extension opens in it is offered to the visible window with its engine profile
-  (`ArdiaTabs.unclaimed` carries `profile`; `unclaimedTabs.ts` adopts it into a profile of that engine).
+  (`YukonTabs.unclaimed` carries `profile`; `unclaimedTabs.ts` adopts it into a profile of that engine).
 - **Closing.** The window's close covers its whole family. After the document seal, each companion's beforeunload
   handlers run (`UnloadController::RunBeforeUnloadForShutdown`, in turn); Stay on any of them cancels the window's
   close and resets every companion, including ones that already said Leave. When the visible Browser closes, each
@@ -484,7 +484,7 @@ shared document names). The GPUI app keeps its documents in `${XDG_DATA_HOME:-~/
     every member, so closing the only visible window asks once, in that window, for the whole family.
   - A companion never reaches `TabRestoreService`: neither its window nor the tabs it closes while closing, on a
     window close or on quit, so the profile's recently closed list never holds a hidden window that would reopen as a
-    separate one. Ardia's own closed windows keep every profile's tabs.
+    separate one. Yukon's own closed windows keep every profile's tabs.
 - **Downloaded files.** Opening, showing, status and icons of a download accept a path of any profile the window
   shows; a private window still accepts only its own.
 - **Private ids.** A private window is `incognito:<window>@<original>`, which resolves to the original profile's
@@ -516,34 +516,34 @@ Command-line switches win over it.
 For a child process it does one thing: `ac_linux_core_dump_policy.h` takes the process's memory out of the system's core
 dumps (`/proc/self/coredump_filter`). A page reserves over 1 TB of address space, so with `systemd-coredump` a crashed one
 kept running for minutes and filled the disk (#14134). Each process sets this for itself, so one that starts late or again
-is covered too (#14222). The main process is never changed here. `ARDIA_CORE_DUMPS=full` turns it off, a setting that asks
+is covered too (#14222). The main process is never changed here. `YUKON_CORE_DUMPS=full` turns it off, a setting that asks
 for more than the kernel's default stays, and a setting that can't be read or written is left as it is.
 
 | Variable | Effect |
 | --- | --- |
-| `ARDIA_BACKGROUND=1` | Becomes the background switch. Background instances never take focus, refuse print, save and DevTools and answer file choosers without a dialog. Text copies in their UI and pages share a private clipboard, and a page's selection stays private too; `true`, `yes` and `--background` hide the app and keep the clipboard private without becoming the background switch. They never ask polkit. |
-| `ARDIA_SWITCHES` | Feature switches. |
-| `ARDIA_INSTANCE` | Read for the downloads folder only. |
-| `HYPRLAND_INSTANCE_SIGNATURE`, `XDG_RUNTIME_DIR` | Become `--ardia-hyprland-instance` and `--ardia-hyprland-runtime-dir`, the only way the Hyprland socket reaches the PiP code. |
-| `ARDIA_CLI_HOME`, `ARDIA_CLI_BIN_DIR`, `ARDIA_CLI_URL` | Passed to the `ardia` command's installer (absolute paths only for the first two). |
-| `XDG_DATA_HOME`, `HOME` | Give the default CLI home, `${XDG_DATA_HOME:-$HOME/.local/share}/ardia/cli`. |
-| `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_DATA_DIRS`, `HOME`, `PATH`, `XDG_CURRENT_DESKTOP` | Give the desktop folders (`LinuxDesktop()`): the autostart folder `${XDG_CONFIG_HOME:-$HOME/.config}/autostart`, the `applications` folders searched for `ardia.desktop` (the user's, then each of `${XDG_DATA_DIRS:-/usr/local/share:/usr/share}`), the folders searched for `xdg-settings`, `xdg-mime`, `env` and a link router's resolver (`omarchy-cmd-default-browser`), and the desktop names that pick how `xdg-settings` is run. Relative entries are dropped. |
-| `ARDIA_PACKAGE_DIR` | Only with an explicit `--user-data-dir`: the folder read for `VERSION` and `cli/` instead of the one holding the browser binary. For tests of a raw build tree. |
+| `YUKON_BACKGROUND=1` | Becomes the background switch. Background instances never take focus, refuse print, save and DevTools and answer file choosers without a dialog. Text copies in their UI and pages share a private clipboard, and a page's selection stays private too; `true`, `yes` and `--background` hide the app and keep the clipboard private without becoming the background switch. They never ask polkit. |
+| `YUKON_SWITCHES` | Feature switches. |
+| `YUKON_INSTANCE` | Read for the downloads folder only. |
+| `HYPRLAND_INSTANCE_SIGNATURE`, `XDG_RUNTIME_DIR` | Become `--yukon-hyprland-instance` and `--yukon-hyprland-runtime-dir`, the only way the Hyprland socket reaches the PiP code. |
+| `YUKON_CLI_HOME`, `YUKON_CLI_BIN_DIR`, `YUKON_CLI_URL` | Passed to the `yukon` command's installer (absolute paths only for the first two). |
+| `XDG_DATA_HOME`, `HOME` | Give the default CLI home, `${XDG_DATA_HOME:-$HOME/.local/share}/yukon/cli`. |
+| `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_DATA_DIRS`, `HOME`, `PATH`, `XDG_CURRENT_DESKTOP` | Give the desktop folders (`LinuxDesktop()`): the autostart folder `${XDG_CONFIG_HOME:-$HOME/.config}/autostart`, the `applications` folders searched for `yukon.desktop` (the user's, then each of `${XDG_DATA_DIRS:-/usr/local/share:/usr/share}`), the folders searched for `xdg-settings`, `xdg-mime`, `env` and a link router's resolver (`omarchy-cmd-default-browser`), and the desktop names that pick how `xdg-settings` is run. Relative entries are dropped. |
+| `YUKON_PACKAGE_DIR` | Only with an explicit `--user-data-dir`: the folder read for `VERSION` and `cli/` instead of the one holding the browser binary. For tests of a raw build tree. |
 
 It also reads `VERSION` beside the browser binary and appends `DevToolsAcceptDebuggingConnections` to `--disable-features`, as
-the Mac app does: chrome://inspect's approval mode would replace the process's one DevTools handler, the `ardia`
+the Mac app does: chrome://inspect's approval mode would replace the process's one DevTools handler, the `yukon`
 command's token server.
 
-`ARDIA_DATA_DIR` isn't read: pass `--user-data-dir`. Test hooks and authentication bypasses don't exist in this
-build (`SignedForDistribution()` is true and `TestInstance()` false), with one exception: `--ardia-test-cast-sink`,
+`YUKON_DATA_DIR` isn't read: pass `--user-data-dir`. Test hooks and authentication bypasses don't exist in this
+build (`SignedForDistribution()` is true and `TestInstance()` false), with one exception: `--yukon-test-cast-sink`,
 honoured only by the browser process of an instance started with its own `--user-data-dir`, registers Chromium's
 test media route provider (`ac_test_media_route_provider.cc`, `TestFlag("mediaRouteProvider")`), which offers one
-fake device, "Ardia Test Sink", and records routes without sending anything anywhere.
+fake device, "Yukon Test Sink", and records routes without sending anything anywhere.
 
 ## How macOS stays unchanged
 
-- **GN.** Linux sources are behind `is_linux` in `engine/chromium/src/chrome/browser/ardia/BUILD.gn` and in the
-  `engine/ardiacore-linux` layer. The Mac layer (`engine/ardiacore`) is selected only for `mac`.
+- **GN.** Linux sources are behind `is_linux` in `engine/chromium/src/chrome/browser/yukon/BUILD.gn` and in the
+  `engine/yukoncore-linux` layer. The Mac layer (`engine/yukoncore`) is selected only for `mac`.
 - **Patch series.** Manifest entries are `chromium <patch> [mac|linux|all]` and `layer <dir> [mac|linux|all]`; an
   omitted selector means shared. Apply, capture-base, materialize, files and check all use the same selection.
 - **Series bases.** Mac arm64 keeps `series-base`. Other targets use `series-base-<os>-<cpu>`, and recorded platform
@@ -566,16 +566,16 @@ fake device, "Ardia Test Sink", and records routes without sending anything anyw
   Its wording transforms (`src/platform/linux/wording/`: `linuxWording.ts`, `credentialWording.ts`, `syncWording.ts`, `calendarWording.ts`) rewrite
   exact strings at build time and fail the build when a shared string they replace changes. Mac wording can't ship on
   Linux, and the Linux copy can't drift silently.
-- **Engine fetch.** `packages/ardiacore/scripts/fetch-engine.sh --arch linux-x86_64` dispatches to
+- **Engine fetch.** `packages/yukoncore/scripts/fetch-engine.sh --arch linux-x86_64` dispatches to
   `scripts/linux/fetch-engine.sh`; without `--arch` the Mac path is unchanged.
-- **Proof.** `pnpm --filter @ardia/desktop test:graph` asserts that the Linux production module graph loads nothing
+- **Proof.** `pnpm --filter @yukon/desktop test:graph` asserts that the Linux production module graph loads nothing
   from `packages/demo` and only the Linux adapters it means to.
 
 ## Building on Linux
 
 x64 Linux engine builds and development run in **`msi`'s WSL 2 Ubuntu**. For ARM64 Linux builds use
 `AC_TARGET_CPU=arm64`. To use a prebuilt engine on an aarch64 machine, run
-`packages/ardiacore/scripts/fetch-engine.sh --arch linux-arm64`. The package and release commands
+`packages/yukoncore/scripts/fetch-engine.sh --arch linux-arm64`. The package and release commands
 default to x64, so pass `--cpu arm64` explicitly. See [Linux CI](linux-ci.md) for the release gates.
 
 Use a dedicated build root, apart from any Mac Chromium tree. `01-sync.sh` is for a fresh tree and refuses to run
@@ -585,7 +585,7 @@ Provision Chromium's Linux build dependencies first, along with Node 24, pnpm 12
 and ImageMagick or Pillow. Helium's Docker build environment is a useful reference.
 
 ```bash
-export AC_CHROMIUM_BUILD="$HOME/ardia-linux-build"
+export AC_CHROMIUM_BUILD="$HOME/yukon-linux-build"
 export AC_TARGET_OS=linux
 export AC_TARGET_CPU=x64
 export PYTHONDONTWRITEBYTECODE=1
@@ -640,71 +640,71 @@ a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
 - **Debian 13, Ubuntu 24.04 and later: the `.deb`.**
 
   ```bash
-  sudo apt install ./Ardia-<version>-linux-x64.deb
+  sudo apt install ./Yukon-<version>-linux-x64.deb
   ```
 
-  apt pulls in the libraries Ardia needs (NSS, GTK 3, ALSA, CUPS, libsecret, curl and the rest). The package makes
-  `chrome-sandbox` setuid root, installs the AppArmor profile Chromium's sandbox needs on Ubuntu, and registers Ardia
+  apt pulls in the libraries Yukon needs (NSS, GTK 3, ALSA, CUPS, libsecret, curl and the rest). The package makes
+  `chrome-sandbox` setuid root, installs the AppArmor profile Chromium's sandbox needs on Ubuntu, and registers Yukon
   as an `x-www-browser` alternative. A newer `.deb` installs over an older one, and a nightly's version
-  (`0.2.47~nightly.3`) sorts before its stable, so `apt install` of the stable upgrades it. `sudo apt remove ardia`
-  removes it and `sudo apt purge ardia` leaves nothing behind outside your home folder, where your profile
-  (`~/.config/ardia`) and the `ardia` command, if you turned it on (`~/.local/share/ardia`), stay.
-- **Fedora, RHEL-family and openSUSE: Ardia's rpm repository.** Add the repository and install from it, so dnf or
+  (`0.2.47~nightly.3`) sorts before its stable, so `apt install` of the stable upgrades it. `sudo apt remove yukon`
+  removes it and `sudo apt purge yukon` leaves nothing behind outside your home folder, where your profile
+  (`~/.config/yukon`) and the `yukon` command, if you turned it on (`~/.local/share/yukon`), stay.
+- **Fedora, RHEL-family and openSUSE: Yukon's rpm repository.** Add the repository and install from it, so dnf or
   zypper checks the package's signature and the repository's. On Fedora 41 and later (dnf5), then on the RHEL 9 family
   (dnf4, with `dnf-plugins-core`), then on openSUSE:
 
   ```bash
-  sudo dnf config-manager addrepo --from-repofile=https://ardia.dev/rpm/ardia.repo
-  sudo dnf install ardia
+  sudo dnf config-manager addrepo --from-repofile=https://yukon.invalid/rpm/yukon.repo
+  sudo dnf install yukon
 
-  sudo dnf config-manager --add-repo https://ardia.dev/rpm/ardia.repo
-  sudo dnf install ardia
+  sudo dnf config-manager --add-repo https://yukon.invalid/rpm/yukon.repo
+  sudo dnf install yukon
 
-  sudo zypper addrepo https://ardia.dev/rpm/ardia-zypper.repo
-  sudo zypper install ardia
+  sudo zypper addrepo https://yukon.invalid/rpm/yukon-zypper.repo
+  sudo zypper install yukon
   ```
 
-  dnf and zypper ask once to trust Ardia's RSA key, `https://ardia.dev/rpm/ardia.asc` (`scripts/linux/rpm/ardia.asc`),
+  dnf and zypper ask once to trust Yukon's RSA key, `https://yukon.invalid/rpm/yukon.asc` (`scripts/linux/rpm/yukon.asc`),
   which signs every `.rpm` and the repository's metadata, and refuse a package or metadata it didn't sign. Or install
   the release page's `.rpm` from the file:
 
   ```bash
-  sudo rpm --import https://ardia.dev/rpm/ardia.asc
-  rpm -K ./Ardia-<version>-linux-x64.rpm
-  sudo dnf install ./Ardia-<version>-linux-x64.rpm
+  sudo rpm --import https://yukon.invalid/rpm/yukon.asc
+  rpm -K ./Yukon-<version>-linux-x64.rpm
+  sudo dnf install ./Yukon-<version>-linux-x64.rpm
 
-  sudo rpm --import https://ardia.dev/rpm/ardia.asc
-  sudo zypper install ./Ardia-<version>-linux-x64.rpm
+  sudo rpm --import https://yukon.invalid/rpm/yukon.asc
+  sudo zypper install ./Yukon-<version>-linux-x64.rpm
   ```
 
   zypper checks a file's signature against the imported key and refuses it without one. dnf doesn't check a file
   you name (`localpkg_gpgcheck` is off), so `rpm -K` is what checks it there: it must say `digests signatures OK`.
-  dnf and zypper pull in the libraries Ardia needs, computed from its binaries. The package makes `chrome-sandbox`
+  dnf and zypper pull in the libraries Yukon needs, computed from its binaries. The package makes `chrome-sandbox`
   setuid root and, where AppArmor reads the 4.0 ABI, installs the AppArmor profile. Installing the `.rpm` from its
-  file also adds the repository (`/etc/yum.repos.d/ardia.repo` and `/etc/zypp/repos.d/ardia.repo`, both
-  `https://ardia.dev/rpm/stable/` with `gpgcheck` and `repo_gpgcheck` on), the way Chrome's `.rpm` does, so
+  file also adds the repository (`/etc/yum.repos.d/yukon.repo` and `/etc/zypp/repos.d/yukon.repo`, both
+  `https://yukon.invalid/rpm/stable/` with `gpgcheck` and `repo_gpgcheck` on), the way Chrome's `.rpm` does, so
   `sudo dnf upgrade` and `sudo zypper update` bring each stable release with the rest of the system, checked; nightlies
   stay on the release page, and a nightly install moves to the next stable through the repository, which sorts after
-  it (`0.2.47~nightly.3` before `0.2.47`). Ardia says when a release is out but leaves installing it to dnf or zypper.
-  The repository files are `%config(noreplace)`, so an edit (`enabled=0`) survives upgrades, and Ardia's update
-  dialog then points to the release page instead of dnf or zypper. `sudo dnf remove ardia`
-  or `sudo zypper remove ardia` leaves nothing behind outside your home folder but an imported key, which stays in
-  rpm's keyring, and a repository file you edited, which rpm keeps as `ardia.repo.rpmsave`.
+  it (`0.2.47~nightly.3` before `0.2.47`). Yukon says when a release is out but leaves installing it to dnf or zypper.
+  The repository files are `%config(noreplace)`, so an edit (`enabled=0`) survives upgrades, and Yukon's update
+  dialog then points to the release page instead of dnf or zypper. `sudo dnf remove yukon`
+  or `sudo zypper remove yukon` leaves nothing behind outside your home folder but an imported key, which stays in
+  rpm's keyring, and a repository file you edited, which rpm keeps as `yukon.repo.rpmsave`.
 - **Immutable distributions and any distribution with Flatpak: the `.flatpak`.**
 
   ```bash
-  flatpak install --user ./Ardia-<version>-linux-x64.flatpak
-  flatpak run dev.ardia.Ardia
+  flatpak install --user ./Yukon-<version>-linux-x64.flatpak
+  flatpak run dev.yukon.Yukon
   ```
 
-  It is `dev.ardia.Ardia` on Flathub's `org.freedesktop.Platform` runtime and Chromium base app, which flatpak
+  It is `dev.yukon.Yukon` on Flathub's `org.freedesktop.Platform` runtime and Chromium base app, which flatpak
   fetches from Flathub on the first install. Chromium's sandbox runs through zypak, so it needs neither user
-  namespaces nor a setuid helper. Your profile lives in `~/.var/app/dev.ardia.Ardia`. Updates are the same command
-  with the new release's `.flatpak`; Ardia says when one is out. Ardia isn't on Flathub yet: the submission is ready
-  ([flathub.md](flathub.md)), and once it is live, `flatpak install flathub dev.ardia.Ardia` installs it and `flatpak update`
-  keeps it current. `flatpak uninstall --delete-data dev.ardia.Ardia` removes it and its data. What works differently
+  namespaces nor a setuid helper. Your profile lives in `~/.var/app/dev.yukon.Yukon`. Updates are the same command
+  with the new release's `.flatpak`; Yukon says when one is out. Yukon isn't on Flathub yet: the submission is ready
+  ([flathub.md](flathub.md)), and once it is live, `flatpak install flathub dev.yukon.Yukon` installs it and `flatpak update`
+  keeps it current. `flatpak uninstall --delete-data dev.yukon.Yukon` removes it and its data. What works differently
   in the sandbox is under Packaging and installing › Flatpak.
-- **Arch Linux (x86_64)**. The stable and nightly repositories both provide `ardia-bin`. An existing
+- **Arch Linux (x86_64)**. The stable and nightly repositories both provide `yukon-bin`. An existing
   installation from a release's PKGBUILD upgrades in place. Choose one repository. Nightly also receives
   newer stable builds. Pacman uses this choice independently of the browser's update setting.
 
@@ -713,14 +713,14 @@ a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
   `A7B4 D285 1BB4 4561 DD10 C03B 4847 42F0 A39B 0332`. Trusting a key in pacman applies system-wide.
 
   ```bash
-  curl -fLSs https://ardia.dev/arch/ardia.asc -o ardia.asc
-  gpg --show-keys --fingerprint ardia.asc
+  curl -fLSs https://yukon.invalid/arch/yukon.asc -o yukon.asc
+  gpg --show-keys --fingerprint yukon.asc
   ```
 
   After verifying the fingerprint, add and locally sign that key.
 
   ```bash
-  sudo pacman-key --add ardia.asc
+  sudo pacman-key --add yukon.asc
   sudo pacman-key --lsign-key A7B4D2851BB44561DD10C03B484742F0A39B0332
   ```
 
@@ -728,22 +728,22 @@ a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
   For stable use
 
   ```ini
-  [ardia]
+  [yukon]
   SigLevel = Required TrustedOnly
-  Server = https://ardia.dev/arch/stable/$arch
+  Server = https://yukon.invalid/arch/stable/$arch
   ```
 
   For nightly use
 
   ```ini
-  [ardia-nightly]
+  [yukon-nightly]
   SigLevel = Required TrustedOnly
-  Server = https://ardia.dev/arch/nightly/$arch
+  Server = https://yukon.invalid/arch/nightly/$arch
   ```
 
-  On Arch run `sudo pacman -Syu --needed ardia-bin`. On Omarchy run `omarchy update`, then
-  `sudo pacman -S --needed ardia-bin` for a fresh install. Check the selected repository with
-  `pacman -Si ardia-bin`. Future system upgrades pick up new versions. Restart Ardia after an upgrade.
+  On Arch run `sudo pacman -Syu --needed yukon-bin`. On Omarchy run `omarchy update`, then
+  `sudo pacman -S --needed yukon-bin` for a fresh install. Check the selected repository with
+  `pacman -Si yukon-bin`. Future system upgrades pick up new versions. Restart Yukon after an upgrade.
   To leave the repository, remove its section, then remove the key with
   `sudo pacman-key --delete A7B4D2851BB44561DD10C03B484742F0A39B0332` if no other channel uses it.
 
@@ -751,17 +751,17 @@ a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
   SHA-256 digest.
 
   ```bash
-  tar xf ardia-bin-<version>.src.tar.gz
-  cd ardia-bin
+  tar xf yukon-bin-<version>.src.tar.gz
+  cd yukon-bin
   makepkg -si
   ```
 
-  `sudo pacman -R ardia-bin` removes it.
+  `sudo pacman -R yukon-bin` removes it.
 - **Any distribution, no install: the AppImage.**
 
   ```bash
-  chmod +x Ardia-<version>-linux-x64.AppImage
-  ./Ardia-<version>-linux-x64.AppImage
+  chmod +x Yukon-<version>-linux-x64.AppImage
+  ./Yukon-<version>-linux-x64.AppImage
   ```
 
   It needs unprivileged user namespaces, which Ubuntu 24.04 and later restrict: there it refuses to start and says
@@ -769,18 +769,18 @@ a `.sha256` file beside it (`sha256sum -c <asset>.sha256` checks a download):
 - **Any distribution: the tarball.**
 
   ```bash
-  tar xf Ardia-<version>-linux-x64.tar.xz
-  sudo ./ardia/install.sh
+  tar xf Yukon-<version>-linux-x64.tar.xz
+  sudo ./yukon/install.sh
   ```
 
   It installs under `/usr` (or `--prefix`), and no package manager knows about it: install the libraries yourself, and
-  to remove it delete `<prefix>/lib/ardia`, `<prefix>/bin/ardia`, the desktop entry, the icon,
-  `/usr/share/polkit-1/actions/dev.ardia.linux.policy` and, on Ubuntu, `/etc/apparmor.d/ardia`.
+  to remove it delete `<prefix>/lib/yukon`, `<prefix>/bin/yukon`, the desktop entry, the icon,
+  `/usr/share/polkit-1/actions/dev.yukon.linux.policy` and, on Ubuntu, `/etc/apparmor.d/yukon`.
 
 The `.deb`, a tarball installed with `install.sh` and the AppImage update themselves from each release's signed
-self-update manifest (`lib/ardia/ardia-update`, under Packaging and installing). `ardia-bin` updates through pacman after
-repository enrollment or by building the next Arch source package, the `.rpm` through dnf or zypper from Ardia's repository (`dnf upgrade`,
-`zypper update`) and the Flatpak by installing the new `.flatpak`: Ardia tells you about a new release and leaves
+self-update manifest (`lib/yukon/yukon-update`, under Packaging and installing). `yukon-bin` updates through pacman after
+repository enrollment or by building the next Arch source package, the `.rpm` through dnf or zypper from Yukon's repository (`dnf upgrade`,
+`zypper update`) and the Flatpak by installing the new `.flatpak`: Yukon tells you about a new release and leaves
 installing it to you.
 
 ## Packaging and installing
@@ -792,45 +792,45 @@ python3 scripts/linux/package.py \
   --out "$CB/chromium_git/chromium/src/out/$GN_OUT_CONFIGS" \
   --app-lib "$app_lib" \
   --content-blocker "$(scripts/linux/fetch-ubo.sh)" \
-  --destination "$CB/artifacts/ardia-linux-$AC_TARGET_CPU.tar.xz"
+  --destination "$CB/artifacts/yukon-linux-$AC_TARGET_CPU.tar.xz"
 ```
 
-- **App library.** `--app-lib` is the GPUI app built from `crates/ardia-app-host`; it ships as
-  `lib/ardia/libardia_app.so`, which the engine loads at start. `scripts/linux/build-gpui.sh` builds it
+- **App library.** `--app-lib` is the GPUI app built from `crates/yukon-app-host`; it ships as
+  `lib/yukon/libyukon_app.so`, which the engine loads at start. `scripts/linux/build-gpui.sh` builds it
   with its pinned cargo-zigbuild and zig against glibc 2.28, and package.py reads its ELF
   version table (`scripts/linux/glibc_baseline.py`) and refuses a library that needs a newer glibc or
   any `GLIBC_*` tag that is not a plain version (`GLIBC_ABI_DT_RELR`, `GLIBC_PRIVATE`), so the packages install
-  where the engine runs (RHEL 9 has glibc 2.34). The retired web UI (`--ui`, `lib/ardia/ardia-ui`) is refused.
+  where the engine runs (RHEL 9 has glibc 2.34). The retired web UI (`--ui`, `lib/yukon/yukon-ui`) is refused.
 
 - **Formats.** `--deb <path>`, `--rpm <path>` and `--appimage <path>` build a `.deb`, an `.rpm` and an AppImage from
   the same tree. The Flatpak is built from the finished tarball (`linux_formats.py from-tarball --flatpak <path>`).
   `release.sh` builds all five and smoke-tests the tarball, the `.deb`, the `.rpm` and the AppImage.
-- **Launcher.** Every format starts through `lib/ardia/ardia-launch`, which decides the sandbox before it runs
-  `ardia`: user namespaces when the kernel allows them and AppArmor doesn't restrict them (or a profile grants
-  `userns` to this `ardia`), else the setuid-root `chrome-sandbox` beside it on a mount without `nosuid`. Otherwise it
-  says why on stderr and exits 1, whatever the format: Ardia never runs without the sandbox on its own. A tarball run
+- **Launcher.** Every format starts through `lib/yukon/yukon-launch`, which decides the sandbox before it runs
+  `yukon`: user namespaces when the kernel allows them and AppArmor doesn't restrict them (or a profile grants
+  `userns` to this `yukon`), else the setuid-root `chrome-sandbox` beside it on a mount without `nosuid`. Otherwise it
+  says why on stderr and exits 1, whatever the format: Yukon never runs without the sandbox on its own. A tarball run
   in place points at `sudo install.sh` or the `.deb`; an AppImage points at the `.deb` (the sandbox helper and the
   AppArmor profile) or at the `sysctl` that allows user namespaces for the reason it found. Only a user who passes
-  `--no-sandbox` runs without it: the launcher adds `--ardia-sandbox-decision=Ardia was started with --no-sandbox`, and
+  `--no-sandbox` runs without it: the launcher adds `--yukon-sandbox-decision=Yukon was started with --no-sandbox`, and
   the shell says so once per launch and counts `launches_without_sandbox`. Before any of that, a first argument that
-  is a command word goes to the `ardia` command: `$ARDIA_CLI_HOME/current/bin/ardia` when set, then
-  `$ARDIA_DATA_DIR/ProgramsV3/cli/current/bin/ardia` when set, then the old install's
-  `${XDG_DATA_HOME:-$HOME/.local/share}/ardia/cli/current/bin/ardia` (when `ARDIA_CLI_HOME` is unset), or else the
-  Command Line plugin's copy at `${XDG_DATA_HOME:-$HOME/.local/share}/ardia-gpui/ProgramsV3/cli/current/bin/ardia`. Where this
-  launcher is the system `ardia`, Ardia links `~/.local/bin/ardia` to the same launcher (`spec/cli.md`), so both
+  is a command word goes to the `yukon` command: `$YUKON_CLI_HOME/current/bin/yukon` when set, then
+  `$YUKON_DATA_DIR/ProgramsV3/cli/current/bin/yukon` when set, then the old install's
+  `${XDG_DATA_HOME:-$HOME/.local/share}/yukon/cli/current/bin/yukon` (when `YUKON_CLI_HOME` is unset), or else the
+  Command Line plugin's copy at `${XDG_DATA_HOME:-$HOME/.local/share}/yukon-gpui/ProgramsV3/cli/current/bin/yukon`. Where this
+  launcher is the system `yukon`, Yukon links `~/.local/bin/yukon` to the same launcher (`spec/cli.md`), so both
   PATH orders reach the launcher and the browser still opens bare, for URLs, files, `--incognito` and `--new-window`.
-- **`.deb`.** Installs under `/usr` (`/usr/bin/ardia` links the launcher), with `chrome-sandbox` setuid root, the
+- **`.deb`.** Installs under `/usr` (`/usr/bin/yukon` links the launcher), with `chrome-sandbox` setuid root, the
   polkit policy and the AppArmor profile; details under Debian package below.
 - **`.rpm`.** The `.deb`'s `/usr` tree with rpm's dependency generator; details under RPM package below.
-- **Flatpak.** `dev.ardia.Ardia`, whose launcher hands Chromium to cobalt and zypak; details under Flatpak below.
+- **Flatpak.** `dev.yukon.Yukon`, whose launcher hands Chromium to cobalt and zypak; details under Flatpak below.
 - **AppImage.** AppImage's static type 2 runtime and `mksquashfs` (zstd) from a toolset pinned by SHA-256, cached in
-  `~/.cache/ardia-appimage`. It carries no setuid helper and needs user namespaces. Where they're restricted
-  (Ubuntu 24.04 and later) it refuses to start. Its `share/polkit-1/actions/dev.ardia.linux.policy` contains only
+  `~/.cache/yukon-appimage`. It carries no setuid helper and needs user namespaces. Where they're restricted
+  (Ubuntu 24.04 and later) it refuses to start. Its `share/polkit-1/actions/dev.yukon.linux.policy` contains only
   the reauthentication action. The AppImage never installs it. On polkit 126 or later an administrator can
   [install it under `/etc`](../../apps/docs/docs/linux.mdx#use-polkit-for-appimage-password-prompts) when
   the login-password fallback is unavailable.
 
-That makes a dev package. A release adds `--version <version>` and `--cli <ardia-cli-<version>-linux-x64.tar.gz>`, the
+That makes a dev package. A release adds `--version <version>` and `--cli <yukon-cli-<version>-linux-x64.tar.gz>`, the
 pinned `linux-x64-standalone` command renamed for this version (`scripts/release/official-plugins.py linux-cli <version>
 <out>`); the pin's `linux-x64` artifact is the `cli/` plugin folder Settings › Plugins installs.
 `scripts/linux/release.sh <version>` runs the whole release build, the smoke gate included, and prints the upload
@@ -840,11 +840,11 @@ command ([linux-ci.md](linux-ci.md) › Linux releases).
   `--cli` needs it. package.py checks the CLI tarball before copying it:
   - its name must carry the same version and `linux-x64`;
   - its `.sha256` file, when one sits next to it, must match;
-  - every entry must sit under `ardia-cli-<version>/`, including `bin/ardia`.
+  - every entry must sit under `yukon-cli-<version>/`, including `bin/yukon`.
 - **Content blocker.** `fetch-ubo.sh` prepares the same pinned, patched uBlock Origin build macOS embeds, by running
-  `crates/ardia-app/resources/ubo.sh` with `flock` and `sha256sum` standing in for `lockf` and `shasum`. Without
+  `crates/yukon-app/resources/ubo.sh` with `flock` and `sha256sum` standing in for `lockf` and `shasum`. Without
   `--content-blocker` the package has no blocker, and Settings says so.
-- **Blocker layout.** package.py copies the prepared blocker to `lib/ardia/Resources/Extensions/ublock` and writes
+- **Blocker layout.** package.py copies the prepared blocker to `lib/yukon/Resources/Extensions/ublock` and writes
   `Resources/Extensions/ublock.fingerprint` beside it, the layout the GPUI app's content blocker reads on every
   platform.
 - **Modes.** package.py sets every directory and executable to 0755 and every other file to 0644 before archiving,
@@ -852,43 +852,43 @@ command ([linux-ci.md](linux-ci.md) › Linux releases).
 - **Compression.** package.py streams the tar through `xz -T0 -6`, every core at once (`xz -T0 -0` with `--fast`, which
   only CI's throwaway packages use).
 - **Archive contents.**
-  - `bin/ardia`;
-  - `lib/ardia/ardia`, the engine's `chrome` renamed so the browser's processes are named `ardia`, and the Chromium
+  - `bin/yukon`;
+  - `lib/yukon/yukon`, the engine's `chrome` renamed so the browser's processes are named `yukon`, and the Chromium
     runtime files from the allowlist in `scripts/linux/runtime_files.py`;
-  - `lib/ardia/chrome`, a script that runs `ardia`, so a browser started before the rename finds its own path when it
+  - `lib/yukon/chrome`, a script that runs `yukon`, so a browser started before the rename finds its own path when it
     restarts after an update. It can go once no supported release predates the rename. Chromium's singleton and Mesa's
     per-application defaults still expect the name `chrome` ([known issue](../../spec/known-issues/linux-binary-name.md));
-  - `lib/ardia/libardia_app.so`;
-  - `lib/ardia/Resources/Extensions/ublock` and `Resources/Extensions/ublock.fingerprint`;
-  - `lib/ardia/VERSION` (with `--version`), one line with the Ardia version (`0.2.44`, `0.2.44-nightly.3`);
-  - `lib/ardia/ardia-update` (mode 0755), the self-update helper, `lib/ardia/ardia-update-verify` (0755, with
-    `--update-verify`), the static `ardia-update-core` verifier it checks every manifest and package with
+  - `lib/yukon/libyukon_app.so`;
+  - `lib/yukon/Resources/Extensions/ublock` and `Resources/Extensions/ublock.fingerprint`;
+  - `lib/yukon/VERSION` (with `--version`), one line with the Yukon version (`0.2.44`, `0.2.44-nightly.3`);
+  - `lib/yukon/yukon-update` (mode 0755), the self-update helper, `lib/yukon/yukon-update-verify` (0755, with
+    `--update-verify`), the static `yukon-update-core` verifier it checks every manifest and package with
     (`scripts/linux/update-verify.sh` builds it for `x86_64-unknown-linux-musl` or `aarch64-unknown-linux-musl`; a package without it reports
-    `unsupported noVerifier` and never updates itself), and `lib/ardia/linux-update.pem` (0644), the Ed25519 public
+    `unsupported noVerifier` and never updates itself), and `lib/yukon/linux-update.pem` (0644), the Ed25519 public
     key the manifests are signed for;
-  - `lib/ardia/cli/` (with `--cli`): `ardia-cli-install.sh` (`apps/cli/install.sh`, the pinned installer from
-    ardia-browser/plugins; `scripts/release/official-plugins.py check` holds it to the pin, mode 0755),
-    `ardia-cli-<version>-linux-x64.tar.gz` and `ardia-cli.sha256` (the digest is its first token), the `ardia`
+  - `lib/yukon/cli/` (with `--cli`): `yukon-cli-install.sh` (`apps/cli/install.sh`, the pinned installer from
+    SomeMedic/Yukon-plugins; `scripts/release/official-plugins.py check` holds it to the pin, mode 0755),
+    `yukon-cli-<version>-linux-x64.tar.gz` and `yukon-cli.sha256` (the digest is its first token), the `yukon`
     command's installer, tarball and pinned digest. When the CLI is turned on, the browser installs from these files
-    with `ardia-cli-install.sh --version <VERSION> --sha256 <digest>` and `ARDIA_CLI_URL=file://…`;
+    with `yukon-cli-install.sh --version <VERSION> --sha256 <digest>` and `YUKON_CLI_URL=file://…`;
   - the desktop entry and icon;
-  - `share/polkit-1/actions/dev.ardia.linux.policy`;
-  - `share/apparmor.d/ardia`, the AppArmor profile `install.sh` installs on Ubuntu;
+  - `share/polkit-1/actions/dev.yukon.linux.policy`;
+  - `share/apparmor.d/yukon`, the AppArmor profile `install.sh` installs on Ubuntu;
   - `install.sh`.
-- **Running it.** Run the extracted `bin/ardia`. `node scripts/linux/smoke-gpui.mjs --package <tarball> --out <dir>`
-  checks the layout, starts it under Xvfb and drives it over `ArdiaControl.sock`.
+- **Running it.** Run the extracted `bin/yukon`. `node scripts/linux/smoke-gpui.mjs --package <tarball> --out <dir>`
+  checks the layout, starts it under Xvfb and drives it over `YukonControl.sock`.
   On X11 and on Wayland it also loads a probe extension (`--load-extension`, with
   `--disable-features=DisableLoadExtensionCommandLineSwitch`), opens it from the page menu through Site Controls, and
-  requires its popup over the page, a click inside it, its own `window.close()` and Ardia still running afterwards.
+  requires its popup over the page, a click inside it, its own `window.close()` and Yukon still running afterwards.
   With `--wayland` it runs on a headless sway instead (`WLR_BACKENDS=headless`, `WLR_HEADLESS_OUTPUTS=1`, pixman, a private
   `XDG_RUNTIME_DIR`, one 1280x1024 output, no Xwayland and no `DISPLAY`) and also proves the page reached the screen
   and takes input: `grim` must find the smoke page's magenta fill covering exactly the viewport the page reports, with
   its yellow field where the page put it (`wayland-page.png`); a click through `swaymsg seat - cursor` on the field
   must reach the page exactly once (the smoke holds one `zwlr_virtual_pointer_v1` for all its stages so the seat has a pointer, and presses only once
   the page has seen it: a compositor drops a press for an app that hasn't bound the new pointer yet), and still
-  exactly once after typing; `wtype` must type `ardiawayland42` into it exactly once; and `/proc/<pid>/maps` must show the browser process mapping only
-  the packaged `lib/ardia/libwayland-client.so.0`. It needs `sway`, `grim` and `wtype`
-  (`scripts/linux/apt-install.sh sway grim wtype`); a release fails when its engine has no shared libwayland or its `chrome` lacks the `ardia-shared-wayland-display` switch, and says which.
+  exactly once after typing; `wtype` must type `yukonwayland42` into it exactly once; and `/proc/<pid>/maps` must show the browser process mapping only
+  the packaged `lib/yukon/libwayland-client.so.0`. It needs `sway`, `grim` and `wtype`
+  (`scripts/linux/apt-install.sh sway grim wtype`); a release fails when its engine has no shared libwayland or its `chrome` lacks the `yukon-shared-wayland-display` switch, and says which.
 - **The shared libwayland contract.** When `chrome` has `DT_NEEDED libwayland-client.so.0`, the package can't start
   even on X11 without it, so `runtime_files.py` (and through it `package.py`, `publish-engine.sh` before and after
   stripping, `fetch-engine.sh` and `release.sh`) requires the file, its SONAME, `$ORIGIN` as the first entry of `chrome`'s
@@ -901,39 +901,39 @@ command ([linux-ci.md](linux-ci.md) › Linux releases).
   (#7153).
   Test with a throwaway `--user-data-dir` and keep the sandbox on. The tarball has no setuid sandbox helper and the
   installed AppArmor profile does not cover a temporary extraction path, so the smoke run needs a host that lets the
-  extracted `ardia` create unprivileged user namespaces. On Ubuntu 23.10 and later that means
+  extracted `yukon` create unprivileged user namespaces. On Ubuntu 23.10 and later that means
   `kernel.apparmor_restrict_unprivileged_userns=0` (as the Linux workflow sets); otherwise the launcher refuses to
   start before `hello`.
-- **Installing.** `sudo ./ardia/install.sh` installs under `/usr`. It also accepts `--prefix /opt/ardia` and
+- **Installing.** `sudo ./yukon/install.sh` installs under `/usr`. It also accepts `--prefix /opt/yukon` and
   `--destdir <staging root>`.
   - Without `--destdir` it must run as root and refuses otherwise, so it never leaves a partial install. Installed
     files are owned by root.
-  - It copies `lib/ardia` whole, so `VERSION`, `cli/` and the update helper come along. It copies it to
-    `<prefix>/lib/ardia.new-<pid>` first, then swaps it in with one atomic `mv --exchange` where coreutils has it
-    (9.5 and later), or else two renames (the old tree to `ardia.old-<pid>`, the new one to `ardia`), and deletes the
-    old tree, so a running Ardia keeps the files it has open and a failed copy
+  - It copies `lib/yukon` whole, so `VERSION`, `cli/` and the update helper come along. It copies it to
+    `<prefix>/lib/yukon.new-<pid>` first, then swaps it in with one atomic `mv --exchange` where coreutils has it
+    (9.5 and later), or else two renames (the old tree to `yukon.old-<pid>`, the new one to `yukon`), and deletes the
+    old tree, so a running Yukon keeps the files it has open and a failed copy
     leaves the old install whole. A failure between the renames puts the old tree back; leftovers of a run that died
     are removed by the next one.
   - It always installs the polkit policy at `<destdir>/usr/share/polkit-1/actions` (mode 0644), whatever the prefix.
-    Without the policy Ardia tries the login-password fallback. The update action's `org.freedesktop.policykit.exec.path` names
-    `/usr/lib/ardia/ardia-update`; for another prefix `install.sh` rewrites it to `<prefix>/lib/ardia/ardia-update`.
+    Without the policy Yukon tries the login-password fallback. The update action's `org.freedesktop.policykit.exec.path` names
+    `/usr/lib/yukon/yukon-update`; for another prefix `install.sh` rewrites it to `<prefix>/lib/yukon/yukon-update`.
     Because that action runs the helper as root without a password, `install.sh` keeps it only when every folder from
-    `/` down to `<prefix>/lib/ardia` is owned by root and writable by no one else and the helper is root's, mode 0755
+    `/` down to `<prefix>/lib/yukon` is owned by root and writable by no one else and the helper is root's, mode 0755
     (with `--destdir`, only for `--prefix /usr`); otherwise it installs the policy without it, says so, and that
     install reports `unsupported noPolicy` and doesn't update itself.
 - **Debian package.** `package.py --deb <path> --version <version>` (`scripts/linux/linux_formats.py`) builds it from
   the staged tree with `dpkg-deb`, so it needs `dpkg-deb` and `readelf` (`apt install dpkg binutils`, Arch:
   `pacman -S dpkg binutils`):
-  - `/usr/lib/ardia` is the tarball's `lib/ardia`, with `/usr/bin/ardia` a link to its launcher, the desktop entry
-    pointed at `/usr/bin/ardia`, the AppArmor profile at `/usr/share/ardia/apparmor/ardia` and
-    `/usr/share/doc/ardia` (copyright, changelog). `DEBIAN/md5sums` lists every file;
-  - its version is the Ardia version with `-` turned into `~` (`0.2.47~nightly.3`), so a nightly sorts before its
+  - `/usr/lib/yukon` is the tarball's `lib/yukon`, with `/usr/bin/yukon` a link to its launcher, the desktop entry
+    pointed at `/usr/bin/yukon`, the AppArmor profile at `/usr/share/yukon/apparmor/yukon` and
+    `/usr/share/doc/yukon` (copyright, changelog). `DEBIAN/md5sums` lists every file;
+  - its version is the Yukon version with `-` turned into `~` (`0.2.47~nightly.3`), so a nightly sorts before its
     stable. A `.deb` needs `--version`;
-  - `Depends` comes from the binaries: every `NEEDED` library of the ELF files in `lib/ardia` (the Qt shims excepted:
+  - `Depends` comes from the binaries: every `NEEDED` library of the ELF files in `lib/yukon` (the Qt shims excepted:
     Chromium loads them only on Qt desktops) maps to its Debian package with the 64-bit-time name first
     (`libasound2t64 | libasound2`), `libc6`'s minimum is the highest `GLIBC_` symbol version, and the list adds what
     Chromium loads at run time (GTK 3, libsecret, Liberation fonts, xdg-utils) and `curl`, which the bundled CLI
-    installer downloads with, and `openssl` (the update helper used it before `ardia-update-verify`; it stays until
+    installer downloads with, and `openssl` (the update helper used it before `yukon-update-verify`; it stays until
     the packaging fixtures under `engine/patches/build/tests` drop it). A library with no
     package in `SONAME_PACKAGES` fails the build, so a new engine dependency can't ship unnoticed. The GPU stack is
     loaded with `dlopen`, so no `NEEDED` entry names it: `DEB_GPU_LOADED_AT_RUNTIME` adds `libegl1` and `libgl1`
@@ -941,82 +941,82 @@ command ([linux-ci.md](linux-ci.md) › Linux releases).
     `mesa-vulkan-drivers | vulkan-icd` (wgpu's Vulkan renderer for the GPUI shell), so a minimal Ubuntu install gets a
     working GPU path instead of a blank window or SwiftShader. polkit and `pkexec` are `Recommends`;
   - it `Provides: www-browser`; `postinst` makes `chrome-sandbox` setuid root, copies the AppArmor profile to
-    `/etc/apparmor.d/ardia` and loads it where `/etc/apparmor.d/abi/4.0` exists, as `install.sh` does, and registers
-    `/usr/bin/ardia` as the `x-www-browser` and `gnome-www-browser` alternative (priority 100), also on dpkg's
+    `/etc/apparmor.d/yukon` and loads it where `/etc/apparmor.d/abi/4.0` exists, as `install.sh` does, and registers
+    `/usr/bin/yukon` as the `x-www-browser` and `gnome-www-browser` alternative (priority 100), also on dpkg's
     `abort-remove`, `abort-deconfigure` and `abort-upgrade` rollbacks; `prerm` unregisters it only on `remove`, so a
     deconfigure that dpkg rolls back keeps an admin's choice, and `postrm` unloads and deletes the profile (and its cache) on remove and purge.
 
   `scripts/linux/deb-install-test.sh <deb>` installs it with apt, without its Recommends, in `debian:13` and
   `ubuntu:24.04` containers (Ubuntu with the apparmor package): the dependencies resolve, `libEGL.so.1`, `libGL.so.1`,
   `libvulkan.so.1`, a Vulkan driver and a Mesa EGL/GL driver are installed, a build from before the rename (this `.deb` with the browser
-  moved back to `lib/ardia/chrome` and the profile attached there) upgrades to it while its browser runs, and that
-  browser relaunches through `lib/ardia/chrome` into `lib/ardia/ardia`, `ldd` finds every library, `ardia --version` runs,
+  moved back to `lib/yukon/chrome` and the profile attached there) upgrades to it while its browser runs, and that
+  browser relaunches through `lib/yukon/chrome` into `lib/yukon/yukon`, `ldd` finds every library, `yukon --version` runs,
   `chrome-sandbox` is setuid root, the browser alternatives and `curl` are there, the profile appears only with the
   4.0 ABI, and `apt purge` leaves the file system as it was before the install. apt retries each download and each
   image pull is retried, so a network flake doesn't fail it.
 - **RPM package.** `package.py --rpm <path> --version <version>` (`linux_formats.build_rpm`) builds it with
   `rpmbuild` from the same `/usr` tree as the `.deb` (`apt install rpm cpio` on Ubuntu, `dnf install rpm-build`):
-  - `/usr/lib/ardia`, `/usr/bin/ardia` (a link to the launcher), the desktop entry pointed at `/usr/bin/ardia`, the
-    icon, the polkit policy, the AppArmor profile at `/usr/share/ardia/apparmor/ardia` and
-    `/usr/share/licenses/ardia/copyright`, all owned by root, with `chrome-sandbox` setuid root (mode 4755 in the
+  - `/usr/lib/yukon`, `/usr/bin/yukon` (a link to the launcher), the desktop entry pointed at `/usr/bin/yukon`, the
+    icon, the polkit policy, the AppArmor profile at `/usr/share/yukon/apparmor/yukon` and
+    `/usr/share/licenses/yukon/copyright`, all owned by root, with `chrome-sandbox` setuid root (mode 4755 in the
     payload, so no scriptlet has to set it). It co-owns the polkit, icon and licence folders it puts files in, so
     removing it leaves no empty folder on a system without polkit or the hicolor theme;
-  - its version is the Ardia version with `-` turned into `~` (`0.2.47~nightly.3`), which rpm sorts before
-    `0.2.47`; release `1`, architecture `x86_64`, named `Ardia-<version>-linux-x64.rpm`;
-  - `Requires` comes from rpm's own generator over the ELF files and scripts, minus every library `lib/ardia`
+  - its version is the Yukon version with `-` turned into `~` (`0.2.47~nightly.3`), which rpm sorts before
+    `0.2.47`; release `1`, architecture `x86_64`, named `Yukon-<version>-linux-x64.rpm`;
+  - `Requires` comes from rpm's own generator over the ELF files and scripts, minus every library `lib/yukon`
     bundles (`__requires_exclude`, built from the tree's `*.so*` names) and the Qt shims' libraries
     (`__requires_exclude_from`); it provides none of its bundled libraries. It adds what Chromium loads at run time
-    (GTK 3, libsecret, `libEGL.so.1` and `libGL.so.1` by soname, `libvulkan.so.1` when `lib/ardia` doesn't bundle the
+    (GTK 3, libsecret, `libEGL.so.1` and `libGL.so.1` by soname, `libvulkan.so.1` when `lib/yukon` doesn't bundle the
     loader, Liberation fonts, xdg-utils, ca-certificates), `curl` or
     `curl-minimal` for the CLI installer and `openssl`, and recommends polkit, `/usr/bin/pkexec`, and the Mesa GL and
     Vulkan drivers as `(Mesa-dri or mesa-dri-drivers)` and `(libvulkan_lvp or mesa-vulkan-drivers)`, openSUSE's names
     first since `rpm-install-test.sh` hands zypper the first alternative. No build-id links, debuginfo or brp scripts, so the
     binaries ship as built;
-  - the policy leaves out the `dev.ardia.linux.update` action: rpm owns the files, so `ardia-update kind` says
-    `managed` and Ardia never installs an update itself, and `lib/ardia/package-manager` says `rpm` so the update
-    dialog gives the `.rpm`'s steps (Updates and kill switches); the build fails without `libardia_app.so`;
+  - the policy leaves out the `dev.yukon.linux.update` action: rpm owns the files, so `yukon-update kind` says
+    `managed` and Yukon never installs an update itself, and `lib/yukon/package-manager` says `rpm` so the update
+    dialog gives the `.rpm`'s steps (Updates and kill switches); the build fails without `libyukon_app.so`;
   - `%post` installs and loads the AppArmor profile where `/etc/apparmor.d/abi/4.0` exists and refreshes the desktop
     and icon caches; `%postun` takes the profile away only on removal (`$1` is 0), not on an upgrade;
-  - `/etc/yum.repos.d/ardia.repo` (`scripts/linux/rpm/ardia.repo`) and `/etc/zypp/repos.d/ardia.repo`
-    (`scripts/linux/rpm/ardia-zypper.repo`), both `%config(noreplace)`, subscribe the system to
-    `https://ardia.dev/rpm/stable/` with `gpgcheck` and `repo_gpgcheck` on and `gpgkey=https://ardia.dev/rpm/ardia.asc`.
+  - `/etc/yum.repos.d/yukon.repo` (`scripts/linux/rpm/yukon.repo`) and `/etc/zypp/repos.d/yukon.repo`
+    (`scripts/linux/rpm/yukon-zypper.repo`), both `%config(noreplace)`, subscribe the system to
+    `https://yukon.invalid/rpm/stable/` with `gpgcheck` and `repo_gpgcheck` on and `gpgkey=https://yukon.invalid/rpm/yukon.asc`.
     Two files because dnf5's `config-manager addrepo` refuses zypper's `autorefresh`, and zypper refreshes a
-    repository on its own only with it; the dnf one adds `skip_if_unavailable=1`, so ardia.dev being down never fails a
+    repository on its own only with it; the dnf one adds `skip_if_unavailable=1`, so yukon.invalid being down never fails a
     system update. The package co-owns `/etc/yum.repos.d`, `/etc/zypp` and `/etc/zypp/repos.d`, so removing it from a
     Fedora system leaves no `/etc/zypp`. The key is fetched over HTTPS, not a `file://` path in the package, so the
-    file served at `https://ardia.dev/rpm/ardia.repo` is the packaged one byte for byte (an install over a repository
+    file served at `https://yukon.invalid/rpm/yukon.repo` is the packaged one byte for byte (an install over a repository
     added by hand writes no `.rpmnew`), and the key can change with a release. The site serves both files and the key
     from `apps/site/public/rpm`, which `test_linux_distro_packages.py` keeps identical to `scripts/linux/rpm`.
 
   **Signing and the repository.** The `.rpm` `release.sh` builds is unsigned. `scripts/linux/rpm/sign-release.sh --dir
   <dir> --key <private key>` signs it (`rpmsign --addsign`, an rpm v4 RSA/SHA-256 header signature), refuses a key
-  that isn't RSA or isn't `scripts/linux/rpm/ardia.asc`, checks the result with `rpm -K` against that key in a scratch
+  that isn't RSA or isn't `scripts/linux/rpm/yukon.asc`, checks the result with `rpm -K` against that key in a scratch
   rpmdb, rewrites the `.sha256` and the `rpm` digest line of `provenance.txt` and adds `rpm signed <fingerprint>
-  <sha256>` there, the digest of the `.rpm` as signed. It signs with any key `ardia.asc` holds: the file keeps every
-  key that ever signed for Ardia, so a key rotation ([linux-ci.md](linux-ci.md) › The rpm signing key) never changes a URL. It then builds the repository with `createrepo_c` (gzip
+  <sha256>` there, the digest of the `.rpm` as signed. It signs with any key `yukon.asc` holds: the file keeps every
+  key that ever signed for Yukon, so a key rotation ([linux-ci.md](linux-ci.md) › The rpm signing key) never changes a URL. It then builds the repository with `createrepo_c` (gzip
   metadata, no sqlite, revision = the version, every package located at
-  `https://github.com/ardia-browser/ardia/releases/download/v<version>/` through `xml:base`), signs `repomd.xml` with a
-  detached armored `repomd.xml.asc`, verifies it, and writes each file flat as `ardia-rpm-repodata-<name>`, since a
+  `https://github.com/SomeMedic/Yukon/releases/download/v<version>/` through `xml:base`), signs `repomd.xml` with a
+  detached armored `repomd.xml.asc`, verifies it, and writes each file flat as `yukon-rpm-repodata-<name>`, since a
   release asset can't hold a `/`, once `scripts/linux/rpm/repodata.py check` passes: every file `repomd.xml` lists is
-  there at its listed sha256, size and unpacked sha256, and the primary metadata offers exactly `ardia` at this
+  there at its listed sha256, size and unpacked sha256, and the primary metadata offers exactly `yukon` at this
   version, at the signed `.rpm`'s sha256, located on this version's release. Versions follow `package.py`'s
   `<major>.<minor>.<patch>[-<channel>.<n>]` everywhere: `sign-release.sh`, `repodata.py`, nginx's package route and
   the test server, which `test_linux_distro_packages.py` checks against `package.py`. The key is one RSA 4096 signing key (RHEL 9's
   rpm and zypper don't take Ed25519), made with `scripts/linux/rpm/new-signing-key.sh`; its private half is the
   `LINUX_RPM_GPG_PRIVATE_KEY` secret.
 
-  `https://ardia.dev/rpm/stable/` is nothing but redirects (`infra/site/nginx.conf`), like `appcast.xml`:
+  `https://yukon.invalid/rpm/stable/` is nothing but redirects (`infra/site/nginx.conf`), like `appcast.xml`:
   `repodata/<name>` (`[0-9A-Za-z][0-9A-Za-z._-]{0,127}`) goes to the latest stable release's
-  `ardia-rpm-repodata-<name>`, and `Ardia-<version>-linux-x64.rpm` to that release's `.rpm`, for zypper, which
+  `yukon-rpm-repodata-<name>`, and `Yukon-<version>-linux-x64.rpm` to that release's `.rpm`, for zypper, which
   ignores `xml:base` and asks for the package beside the metadata (dnf follows `xml:base` straight to GitHub). Every
   answer is `Cache-Control: no-store`. A `repomd.xml` fetch also mirrors a counts-only telemetry event,
   `rpm_repo_check { client }` (`dnf`, `zypper`, `packagekit` or `other`, read from the User-Agent; nothing else is
   passed on), beside the Mac's `update_check`: watch its daily count by client for how many rpm installs check for
   updates. Only a stable release carries the metadata, because `releases/latest` skips prereleases; a stable that
-  ships no `.rpm` (no Linux build, or the `.rpm` dropped) gets the previous stable's `ardia-rpm-repodata-*` copied onto
+  ships no `.rpm` (no Linux build, or the `.rpm` dropped) gets the previous stable's `yukon-rpm-repodata-*` copied onto
   it by `publish.sh` (`scripts/linux/rpm/previous-repodata.sh`), whose package locations still point at that older
   release, so the repository never empties; `previous-repodata.sh` first checks every file against the `digest` GitHub
-  lists for it, runs `repodata.py`, verifies `repomd.xml.asc` with `scripts/linux/rpm/ardia.asc` where gpg is
+  lists for it, runs `repodata.py`, verifies `repomd.xml.asc` with `scripts/linux/rpm/yukon.asc` where gpg is
   installed, and checks the `.rpm` it offers is on its release at the sha256 it gives; a failure leaves it behind with
   a warning. `scripts/linux/release-assets.sh`, which the Release workflow runs before it tags and `publish.sh` runs
   to collect the uploads, checks a shipped `.rpm`'s sha256 against the `rpm signed` line, and on a stable runs
@@ -1025,35 +1025,35 @@ command ([linux-ci.md](linux-ci.md) › Linux releases).
   signing, metadata from another build, or a signature that doesn't match never ships.
 
   `scripts/linux/rpm-install-test.sh <rpm>` signs it and an older build made from it (`--older`, by default the
-  version before it with a file only it carries, and the browser at `lib/ardia/chrome` with the profile attached there,
+  version before it with a file only it carries, and the browser at `lib/yukon/chrome` with the profile attached there,
   as before the rename) with a key made for the run, as `sign-release.sh` does in an
   `ubuntu:24.04` container like the release's, and installs them in `fedora:43` (dnf5, rpm 6) and `almalinux:9`
   (dnf4, rpm 4.16) with dnf (AlmaLinux keeps its `curl-minimal`, so a `curl` requirement would conflict there) and
   `opensuse/tumbleweed` with zypper (Tumbleweed with AppArmor's parser and ABI files, so its run covers the profile),
   side by side. Each image gets its own container network with a sidecar HTTPS server
-  (`scripts/linux/rpm/test-repo-server.py`) answering as `ardia.dev`, `github.com` and GitHub's asset host behind a
+  (`scripts/linux/rpm/test-repo-server.py`) answering as `yukon.invalid`, `github.com` and GitHub's asset host behind a
   certificate authority made for the run, redirecting as nginx and GitHub do, so the packaged repository files are
   what is tested (`scripts/linux/rpm/install-check.sh` runs inside): `rpm -K` passes with the key and fails with
-  another; with `https://ardia.dev/rpm/ardia.repo` (`dnf config-manager`) or `ardia-zypper.repo` (`zypper addrepo`)
-  added by hand, `dnf install ardia` and `zypper install ardia` refuse a tampered `repomd.xml` and a package signed by
+  another; with `https://yukon.invalid/rpm/yukon.repo` (`dnf config-manager`) or `yukon-zypper.repo` (`zypper addrepo`)
+  added by hand, `dnf install yukon` and `zypper install yukon` refuse a tampered `repomd.xml` and a package signed by
   another key and then install this one, dnf on a fresh system so it imports the key from `gpgkey` (zypper runs this
-  last, after the key is imported); zypper refuses the `.rpm` until `rpm --import https://ardia.dev/rpm/ardia.asc` and then installs it
+  last, after the key is imported); zypper refuses the `.rpm` until `rpm --import https://yukon.invalid/rpm/yukon.asc` and then installs it
   without `--allow-unsigned-rpm`; the older build installed from its file subscribes the system and upgrades to this
   one through `dnf upgrade` or `zypper refresh` and `update`, while a `repomd.xml` changed after signing and the same
   package signed by another key are refused, over their signatures; the dependencies resolve, the older build
-  upgrades to it from its file, its own file goes and `lib/ardia/chrome` becomes the relaunch script, `rpm --verify` passes, `rpm -qc` lists the two repository
-  files, `ldd` finds every library, `ardia --version` runs, `chrome-sandbox` is setuid root, the desktop entries
-  validate, the policy has no update action, `ardia-update kind` is `managed`, the package marker says `rpm`, and
+  upgrades to it from its file, its own file goes and `lib/yukon/chrome` becomes the relaunch script, `rpm --verify` passes, `rpm -qc` lists the two repository
+  files, `ldd` finds every library, `yukon --version` runs, `chrome-sandbox` is setuid root, the desktop entries
+  validate, the policy has no update action, `yukon-update kind` is `managed`, the package marker says `rpm`, and
   removing it leaves the file system
-  as it was (the desktop and icon caches the distribution regenerates aside), but for an edited `ardia.repo`, which
-  rpm keeps as `ardia.repo.rpmsave`.
+  as it was (the desktop and icon caches the distribution regenerates aside), but for an edited `yukon.repo`, which
+  rpm keeps as `yukon.repo.rpmsave`.
 - **Flatpak.** `linux_formats.py from-tarball --tarball <tarball> --version <version> --flatpak <path>` writes the
   manifest (`flatpak_manifest`) and builds it with `flatpak-builder --user` and `flatpak build-bundle`, fetching the
   runtime, SDK and base app from Flathub. It needs `flatpak` and `flatpak-builder`, and a system D-Bus where flatpak
   checks parental controls (Ubuntu's does).
-  - **Manifest.** `dev.ardia.Ardia` on `org.freedesktop.Platform` and `org.chromium.Chromium.BaseApp`, both
-    `FLATPAK_BRANCH`. Two modules: zypak, pinned by tag and commit, and `ardia`, whose source is the release
-    tarball (an `archive` with its sha256). It copies `lib/ardia` to `/app/lib/ardia`, links `/app/bin/ardia` to the
+  - **Manifest.** `dev.yukon.Yukon` on `org.freedesktop.Platform` and `org.chromium.Chromium.BaseApp`, both
+    `FLATPAK_BRANCH`. Two modules: zypak, pinned by tag and commit, and `yukon`, whose source is the release
+    tarball (an `archive` with its sha256). It copies `lib/yukon` to `/app/lib/yukon`, links `/app/bin/yukon` to the
     launcher, installs `/app/etc/cobalt.ini` and exports the desktop entry, icon and metainfo under the app id.
     `linux_formats.py flathub --version <version> --sha256 <tarball sha256> --out <folder> [--screenshots-ref <tag or
     commit>]` writes the same manifest with the published tarball's URL, its metainfo, `cobalt.ini` and
@@ -1068,10 +1068,10 @@ command ([linux-ci.md](linux-ci.md) › Linux releases).
     URLs, keywords, keyboard, pointer and touch support, a 768 px display, an OARS rating (a daily anonymous
     opened-today count is sent with sharing off; other usage data is opt-in) and the last five stable releases, each with its `On Linux` lines from `apps/site/src/content/release-notes/<version>.md`
     and a link to its notes.
-  - **Sandbox.** In a Flatpak (`/.flatpak-info` and `FLATPAK_ID`), `ardia-launch` execs `cobalt`, the BaseApp's
-    launcher, which starts `/app/lib/ardia/ardia` through `zypak-wrapper.sh`: zypak stands in for the setuid
+  - **Sandbox.** In a Flatpak (`/.flatpak-info` and `FLATPAK_ID`), `yukon-launch` execs `cobalt`, the BaseApp's
+    launcher, which starts `/app/lib/yukon/yukon` through `zypak-wrapper.sh`: zypak stands in for the setuid
     `chrome-sandbox` (kept, not setuid) with Flatpak's own sandbox. cobalt reads extra switches from
-    `~/.var/app/dev.ardia.Ardia/config/ardia-flags.conf`, one per line. `ExposePids` is optional, so a host without
+    `~/.var/app/dev.yukon.Yukon/config/yukon-flags.conf`, one per line. `ExposePids` is optional, so a host without
     Flatpak's expose-pids still starts without a dialog.
   - **Permissions.** Network, IPC, Wayland with X11 as fallback, PulseAudio, CUPS, smart cards (FIDO keys), all
     devices (GPU, webcams, security keys), Downloads, PipeWire, notifications, the Secret Service and KWallet,
@@ -1079,91 +1079,91 @@ command ([linux-ci.md](linux-ci.md) › Linux releases).
     folder Import reads (Chromium-family profiles under `xdg-config`, Firefox, LibreWolf and Zen, and their Flatpak
     and Snap folders). A test reads the import table out of `ac_linux_import_readers.cc` and fails if a folder is
     missing from the grants.
-  - **Updates.** `ardia-update kind` says `managed` inside a Flatpak, so Ardia only tells you about a release and
+  - **Updates.** `yukon-update kind` says `managed` inside a Flatpak, so Yukon only tells you about a release and
     offers its page, saying to install the new `.flatpak` (the build writes `flatpak` to
-    `/app/lib/ardia/package-manager`, and fails without `libardia_app.so`). It names no `flatpak update` command: the bundle has no remote, so that command
+    `/app/lib/yukon/package-manager`, and fails without `libyukon_app.so`). It names no `flatpak update` command: the bundle has no remote, so that command
     finds nothing. The Flathub manifest writes no marker, so a Flathub build gets the generic steps until it does
-    ([flathub.md](flathub.md) › What changes in Ardia).
+    ([flathub.md](flathub.md) › What changes in Yukon).
   - **Known limits.** Native messaging hosts (password managers' browser bridges) run outside the sandbox, so
-    Flatpak Ardia can't start them (#3642). Setting Ardia as the default browser from Settings needs `xdg-settings`,
+    Flatpak Yukon can't start them (#3642). Setting Yukon as the default browser from Settings needs `xdg-settings`,
     which the runtime lacks: set it in the desktop's settings (#3643). The bundle has no remote, so `flatpak update`
-    doesn't see new releases until Ardia is on Flathub (#3645, the submission kit is [flathub.md](flathub.md));
+    doesn't see new releases until Yukon is on Flathub (#3645, the submission kit is [flathub.md](flathub.md));
     existing bundle installs keep their disabled origin after publication and need to migrate to Flathub
-    ([flathub.md](flathub.md) › What changes in Ardia) before `flatpak update` updates them. Saving the
+    ([flathub.md](flathub.md) › What changes in Yukon) before `flatpak update` updates them. Saving the
     Recovery Kit, showing the sync code and words, showing, editing, deleting and exporting saved passwords and
     showing card numbers don't work in the Flatpak (#15604). Saved passwords are still filled in on websites.
 
   `scripts/linux/flatpak-install-test.sh <bundle>` installs the bundle as an ordinary user in privileged
-  `ubuntu:24.04` and `fedora:43` containers: the runtime comes from Flathub, the ref is `app/dev.ardia.Ardia/x86_64/stable`
-  at the release's version, `ardia --version` runs, the exported desktop entry opens links in the app and has its
+  `ubuntu:24.04` and `fedora:43` containers: the runtime comes from Flathub, the ref is `app/dev.yukon.Yukon/x86_64/stable`
+  at the release's version, `yukon --version` runs, the exported desktop entry opens links in the app and has its
   icon, `cobalt.ini` and zypak are there, the permissions hold the grants above and nothing more of the home folder,
-  `ardia-update kind` is `managed`, the package marker says `flatpak`, Ardia starts on Xvfb with a scratch data folder, loads a page and quits over
+  `yukon-update kind` is `managed`, the package marker says `flatpak`, Yukon starts on Xvfb with a scratch data folder, loads a page and quits over
   its control socket with renderers and no `--no-sandbox` through zypak, and `flatpak uninstall --delete-data` leaves no app, export or data folder.
   With `--drm` it also plays Widevine video in the first container ([linux-ci.md](linux-ci.md#widevine-check)).
-- **Arch.** `scripts/linux/arch/PKGBUILD` is the package `ardia-bin`: it downloads
-  `Ardia-<version>-linux-x64.tar.xz` from the `v<version>` release, checks its pinned sha256 and installs it with the
+- **Arch.** `scripts/linux/arch/PKGBUILD` is the package `yukon-bin`: it downloads
+  `Yukon-<version>-linux-x64.tar.xz` from the `v<version>` release, checks its pinned sha256 and installs it with the
   tarball's `install.sh`, then makes `chrome-sandbox` setuid root, as Arch's own `chromium` does, for kernels without
-  unprivileged user namespaces, and writes `pacman` to `/usr/lib/ardia/package-manager` for the update dialog. `scripts/linux/arch/update-pkgbuild.sh <version> --package <tarball>` (or `--sha256`) sets
+  unprivileged user namespaces, and writes `pacman` to `/usr/lib/yukon/package-manager` for the update dialog. `scripts/linux/arch/update-pkgbuild.sh <version> --package <tarball>` (or `--sha256`) sets
   `pkgver` (`0.2.47-nightly.3` becomes `0.2.47nightly.3`, which pacman sorts before `0.2.47`), resets `pkgrel` and writes the matching `.SRCINFO` without makepkg;
   `update-pkgbuild.sh --check` fails when the committed `.SRCINFO` drifts from the PKGBUILD. The committed pair
   pins the 0.2.47-nightly.2 test build this was verified with, on purpose: its sha256 is a real tarball's, and every
   release writes its own pair with `--out` instead of moving it. The release preflight
   (`scripts/release/preflight.mjs`) checks the `pkgver` and tarball URL `update-pkgbuild.sh` derives for the version and
-  that the committed `.SRCINFO` matches. `ardia-bin` isn't on the AUR yet: there's no AUR account or
+  that the committed `.SRCINFO` matches. `yukon-bin` isn't on the AUR yet: there's no AUR account or
   `AUR_SSH_PRIVATE_KEY`, so the publishing below only dry-runs until there is.
-  `scripts/linux/arch/publish-aur.sh <version> --sha256 <digest>` clones `ssh://aur@aur.archlinux.org/ardia-bin.git`
+  `scripts/linux/arch/publish-aur.sh <version> --sha256 <digest>` clones `ssh://aur@aur.archlinux.org/yukon-bin.git`
   (host keys pinned in `aur_known_hosts`), refuses to go back a version (a nightly counts as older than its stable), checks that the release's tarball has the
   digest, commits and pushes; `--dry-run` clones over HTTPS and pushes nothing. The Release workflow runs it after
   each stable release, as a dry run while the key is missing ([linux-ci.md](linux-ci.md) › The AUR).
   `release.sh` also packs the PKGBUILD and `.SRCINFO` it pins to the release's tarball into
-  `ardia-bin-<version>.src.tar.gz` (a folder `ardia-bin/`), which every release carries, nightlies included.
+  `yukon-bin-<version>.src.tar.gz` (a folder `yukon-bin/`), which every release carries, nightlies included.
   To try a local tarball, write the pair with `update-pkgbuild.sh <version> --package <tarball> --out <folder>`, put
-  the tarball beside them renamed `ardia-bin-<pkgver>.tar.xz` (makepkg then skips the download), and run
-  `makepkg -si`. `pkaction --action-id dev.ardia.linux.reauthenticate` then lists the polkit action.
+  the tarball beside them renamed `yukon-bin-<pkgver>.tar.xz` (makepkg then skips the download), and run
+  `makepkg -si`. `pkaction --action-id dev.yukon.linux.reauthenticate` then lists the polkit action.
 - **Ubuntu.** On a host whose AppArmor reads the 4.0 ABI (`/etc/apparmor.d/abi/4.0`, Ubuntu 24.04 and later), an
-  install without `--destdir` also writes `/etc/apparmor.d/ardia` and loads it with `apparmor_parser -r`. The profile
-  leaves `<prefix>/lib/ardia/ardia` unconfined and allows it user namespaces, which Ubuntu denies to unprivileged
+  install without `--destdir` also writes `/etc/apparmor.d/yukon` and loads it with `apparmor_parser -r`. The profile
+  leaves `<prefix>/lib/yukon/yukon` unconfined and allows it user namespaces, which Ubuntu denies to unprivileged
   programs and Chromium's sandbox needs. A staged install writes no profile, and an older AppArmor never gets the
   file, which it couldn't parse.
 
-- **Self-update helper.** `lib/ardia/ardia-update` (`scripts/linux/ardia-update`, bash) installs a release the
-  browser downloaded. `ardia-update kind` prints one line: `appimage` (`$APPIMAGE` names a file whose folder the user
+- **Self-update helper.** `lib/yukon/yukon-update` (`scripts/linux/yukon-update`, bash) installs a release the
+  browser downloaded. `yukon-update kind` prints one line: `appimage` (`$APPIMAGE` names a file whose folder the user
   can write, and when `$APPDIR` is set the helper runs from it), `managed` (inside a Flatpak, or pacman or rpm owns
-  `lib/ardia/ardia`, or a dpkg package other than `ardia`), `deb` (dpkg's `ardia` owns it), `tarball`, or
-  `unsupported <reason>`: `noVerifier` (no `lib/ardia/ardia-update-verify` that runs here), `noVersion`, `noKey`, and
+  `lib/yukon/yukon`, or a dpkg package other than `yukon`), `deb` (dpkg's `yukon` owns it), `tarball`, or
+  `unsupported <reason>`: `noVerifier` (no `lib/yukon/yukon-update-verify` that runs here), `noVersion`, `noKey`, and
   for deb and tarball `noPkexec` (no setuid pkexec) and
   `noPolicy` (the installed policy's update action doesn't name this helper, as for a tarball run in place).
-  `ardia-update install <dir>` runs as root through `pkexec` for a `.deb` or tarball and as the user for an AppImage.
-  It takes a lock (`/run/ardia-update.lock`, or the AppImage's folder), refuses a folder or file that isn't a regular,
+  `yukon-update install <dir>` runs as root through `pkexec` for a `.deb` or tarball and as the user for an AppImage.
+  It takes a lock (`/run/yukon-update.lock`, or the AppImage's folder), refuses a folder or file that isn't a regular,
   singly linked file owned by the calling user (`PKEXEC_UID`), copies the manifest (at most 4096 bytes) and its `.sig`
   (64 bytes) into a fresh 0700 folder, read by `dd iflag=nofollow,nonblock` running as the calling user (`setpriv`), so
   root never opens a path the caller controls. That reader only gets a pipe that root's `head` empties into the copy,
   never the copy or the lock itself, so a process of the caller that traces it can't change a file after it is
-  verified. The helper parses nothing itself: `lib/ardia/ardia-update-verify manifest` (`packages/core-rs`'s
-  `ardia-update-verify`, a thin command line over `ardia-update-core`) verifies the Ed25519 signature against
-  `lib/ardia/linux-update.pem`, parses the manifest strictly (canonical format 1, each package name exactly
-  `Ardia-<V>-linux-<cpu>.<deb|tar.xz|AppImage>` for the installed CPU and the `<V>` the file name gives), requires `<V>` to be newer than
-  `lib/ardia/VERSION` (a nightly sorts before its stable) and a line for this kind, and answers one line,
+  verified. The helper parses nothing itself: `lib/yukon/yukon-update-verify manifest` (`packages/core-rs`'s
+  `yukon-update-verify`, a thin command line over `yukon-update-core`) verifies the Ed25519 signature against
+  `lib/yukon/linux-update.pem`, parses the manifest strictly (canonical format 1, each package name exactly
+  `Yukon-<V>-linux-<cpu>.<deb|tar.xz|AppImage>` for the installed CPU and the `<V>` the file name gives), requires `<V>` to be newer than
+  `lib/yukon/VERSION` (a nightly sorts before its stable) and a line for this kind, and answers one line,
   `ok <name> <sha256> <size>` or `failed <reason>`. The helper then copies the package (at most that size, the same
-  way) and `ardia-update-verify package` checks the signature again and the copy's size and sha256. The verifier
-  opens nothing through a symbolic link and reads nothing past its cap; `lib/ardia/VERSION` is checked with
-  `ardia-update-verify version`, so no version rule lives in bash. Everything from its start to the post-install version check shares
+  way) and `yukon-update-verify package` checks the signature again and the copy's size and sha256. The verifier
+  opens nothing through a symbolic link and reads nothing past its cap; `lib/yukon/VERSION` is checked with
+  `yukon-update-verify version`, so no version rule lives in bash. Everything from its start to the post-install version check shares
   one 9-minute deadline, enforced with `timeout`, so the helper gives up before the browser's 10-minute deadline. Run
   through pkexec, it re-runs itself under a `timeout` watchdog 30 s past that deadline too, since the browser can't signal a root process,
   so a step outside that deadline (a `stat` that stalls) still ends. A `.deb` goes through `apt-get install --no-remove`, a
   tarball through its own `install.sh --prefix <the helper's prefix>`, and an AppImage is staged as
-  `.ardia-update-XXXXXX` beside `$APPIMAGE` and renamed over it, unless `$APPIMAGE` changed after the browser that
+  `.yukon-update-XXXXXX` beside `$APPIMAGE` and renamed over it, unless `$APPIMAGE` changed after the browser that
   called the helper started (another instance already replaced it, so this one's version check is stale). PATH is its own and the prefix comes from its own
   location, never from the caller. The last line on stdout is `installed <V>` or `failed <reason>` (`usage`,
   `missing`, `manifest`, `signature`, `notNewer`, `kind`, `checksum`, `install`, `busy`, `timeout`).
-- **polkit action `dev.ardia.linux.update`.** `allow_active` is `yes`, so the active local session installs with
+- **polkit action `dev.yukon.linux.update`.** `allow_active` is `yes`, so the active local session installs with
   no password. `allow_any` and `allow_inactive` are `auth_self`: polkit counts a remote desktop (xrdp, VNC) as a
   remote session, so there the session's polkit agent asks for the user's password, and where such a session runs
-  no agent (SSH) Ardia's own pkexec fails and it offers the release page. A user there can still run the helper by
+  no agent (SSH) Yukon's own pkexec fails and it offers the release page. A user there can still run the helper by
   hand with pkexec's text agent; an admin who wants less can override the action with a polkit rule or
   local-authority file. `org.freedesktop.policykit.exec.path` limits it to the helper, which only installs a release
-  signed with Ardia's key that is newer than the installed one.
-- **Signed manifest.** Each CPU has a manifest, `Ardia-<V>-linux-update.txt` on x64 or `Ardia-<V>-linux-arm64-update.txt` on arm64 (`ardia-linux-update 1`, `version <V>`, then
+  signed with Yukon's key that is newer than the installed one.
+- **Signed manifest.** Each CPU has a manifest, `Yukon-<V>-linux-update.txt` on x64 or `Yukon-<V>-linux-arm64-update.txt` on arm64 (`yukon-linux-update 1`, `version <V>`, then
   `deb`, `tarball` and `appimage` lines with file name, sha256 and size, for the formats on the release) and
   a matching `.sig` file with the raw Ed25519 signature. Pass `--cpu arm64` to sign the arm64 manifest.
   `node scripts/linux/sign-update.mjs --key <pem> --dir <assets> --version <V>` writes both, and refuses a key whose
@@ -1172,10 +1172,10 @@ command ([linux-ci.md](linux-ci.md) › Linux releases).
   `linux-sign` job signs the `linux` artifact with the `LINUX_UPDATE_ED_PRIVATE_KEY` secret (a PKCS#8 PEM from
   `openssl genpkey -algorithm ed25519`) in a job of its own, so the build never sees it; if it fails, the release
   ships without the manifest and warns. `node --test scripts/linux/sign-update.test.mjs` covers the script.
-- **Testing the helper.** `scripts/linux/update-helper-test.sh` builds `ardia-update-verify` and two stand-in
+- **Testing the helper.** `scripts/linux/update-helper-test.sh` builds `yukon-update-verify` and two stand-in
   releases with package.py, signs them with a throwaway key it swaps into each test install, and in `debian:13` and
   `ubuntu:24.04` containers checks `kind` and its reasons (no OpenSSL needed, `noVerifier` without the verifier or
-  with one that doesn't run), upgrades a `.deb`, a tarball (no `ardia.new`/`ardia.old` left, a process running from
+  with one that doesn't run), upgrades a `.deb`, a tarball (no `yukon.new`/`yukon.old` left, a process running from
   the old tree survives) and an AppImage as a user, and every refusal; in `archlinux` it installs the PKGBUILD and
   checks `kind` is `managed` and the package marker says `pacman`. The Rust workflow's `linux-update-helper` job runs it on every change to the helper,
   the verifier or the packaging it reads.
@@ -1188,9 +1188,9 @@ These checks need no Chromium tree. `scripts/linux/ci-checks.sh` runs all of the
 
 ```bash
 python3 -m unittest discover -s engine/patches/build/tests
-python3 -m unittest discover -s engine/chromium/src/chrome/browser/ardia/tests
-python3 -m unittest discover -s engine/ardiacore-linux/tests
-node --test engine/ardiacore-linux/tests/bootstrap.test.mjs
+python3 -m unittest discover -s engine/chromium/src/chrome/browser/yukon/tests
+python3 -m unittest discover -s engine/yukoncore-linux/tests
+node --test engine/yukoncore-linux/tests/bootstrap.test.mjs
 ```
 
 - **Patch tooling tests.** These cover platform selection, separate bases, repeat application, materialization,
@@ -1208,57 +1208,57 @@ node --test engine/ardiacore-linux/tests/bootstrap.test.mjs
 Against a built package:
 
 ```bash
-node scripts/linux/smoke.mjs --package <ardia-linux-x64.tar.xz> --results <dir>
+node scripts/linux/smoke.mjs --package <yukon-linux-x64.tar.xz> --results <dir>
 ```
 
 - **Smoke gate.** Twelve checks: libraries resolve; the shell renders the packaged UI; the bootstrap reports
   `linux-host`; a native tab paints and can't see the bridge; renderers run under seccomp; the blocker loads; a restart restores the tab; `install.sh --destdir`
-  stages correctly; and, for a release package, the app version, the bundled CLI install, `ardia` control, and a
-  userscript installed with `ardia scripts install` running on the fixture page ([linux-ci.md](linux-ci.md) › Smoke gate).
+  stages correctly; and, for a release package, the app version, the bundled CLI install, `yukon` control, and a
+  userscript installed with `yukon scripts install` running on the fixture page ([linux-ci.md](linux-ci.md) › Smoke gate).
 - **Shared changes.** A change to shared code also needs the Mac checks.
 
 ### The Rust sync core in the engine build
 
 `packages/core-rs` builds inside the Chromium tree too, with Chromium's own Rust toolchain, so Chromium links a single
-Rust standard library. `//ardia/linux` depends on `//ardia/core_rs:ardia_core`, and `ac_linux_sync_keys.cc` is the only
-caller: sync keys, sealing and opening files and passwords, and the recovery phrase all go through `ardia_core.h`.
+Rust standard library. `//yukon/linux` depends on `//yukon/core_rs:yukon_core`, and `ac_linux_sync_keys.cc` is the only
+caller: sync keys, sealing and opening files and passwords, and the recovery phrase all go through `yukon_core.h`.
 
-- **How it gets in.** `engine/ardiacore-linux/copies.tsv` copies `packages/core-rs` into `//ardia/core_rs`, with the same
+- **How it gets in.** `engine/yukoncore-linux/copies.tsv` copies `packages/core-rs` into `//yukon/core_rs`, with the same
   layout. Those files count toward the Linux engine key only, never the Mac's. `packages/core-rs/BUILD.gn` is the
   target. A Windows engine can copy the same files in and depend on the same target.
 - **What it builds.**
-  - `ardia_crypto` uses its `boringssl` backend over `//third_party/boringssl:bssl_crypto`. That feature is GN-only,
+  - `yukon_crypto` uses its `boringssl` backend over `//third_party/boringssl:bssl_crypto`. That feature is GN-only,
     since `bssl-crypto` isn't on crates.io.
-  - `ardia_sync_core` and `ardia_core_rust`, the C ABI, use Chromium's vendored `base64`, `serde`, `serde_json` and
+  - `yukon_sync_core` and `yukon_core_rust`, the C ABI, use Chromium's vendored `base64`, `serde`, `serde_json` and
     `zeroize`.
-  - `source_set("ardia_core")` adds `include/ardia_core.h`. C++ depends on that target.
-- **Keeping it in step.** `cargo test -p ardia-ffi --test chromium_build` fails when a crate source is missing from
+  - `source_set("yukon_core")` adds `include/yukon_core.h`. C++ depends on that target.
+- **Keeping it in step.** `cargo test -p yukon-ffi --test chromium_build` fails when a crate source is missing from
   `BUILD.gn`, or when `copies.tsv` and `BUILD.gn` list different files.
-- **Running it.** Run this on a Linux builder with the series applied. The `//ardia/linux:core_rs_tests` group pulls
+- **Running it.** Run this on a Linux builder with the series applied. The `//yukon/linux:core_rs_tests` group pulls
   the targets into the graph. The Rust vector tests read fixtures and the other platforms' wordlists at run time, from
-  the checkout that the GN arg `ardia_core_rs_checkout` names. Without that arg they aren't defined. The first build
+  the checkout that the GN arg `yukon_core_rs_checkout` names. Without that arg they aren't defined. The first build
   of the targets took 1,083 steps and 57 s on a warm 16-core Boat VM.
 
-  `AC_REPO` must be the absolute path of an Ardia checkout on the builder at the commit being built. On the Boat
-  builder that's `/home/user/ardia`.
+  `AC_REPO` must be the absolute path of an Yukon checkout on the builder at the commit being built. On the Boat
+  builder that's `/home/user/yukon`.
 
   ```bash
-  export AC_REPO=/home/user/ardia
-  echo "ardia_core_rs_checkout = \"$AC_REPO\"" >> out/Release_GN_linux_x64/args.gn
-  autoninja -C out/Release_GN_linux_x64 ardia/core_rs:tests
-  out/Release_GN_linux_x64/ardia_crypto_known_answers
-  out/Release_GN_linux_x64/ardia_sync_vectors
-  out/Release_GN_linux_x64/ardia_sync_vectors_phrase
-  out/Release_GN_linux_x64/ardia_sync_vectors_password_reads
-  out/Release_GN_linux_x64/ardia_core_rs_unittests --ardia-repo="$AC_REPO" --single-process-tests
+  export AC_REPO=/home/user/yukon
+  echo "yukon_core_rs_checkout = \"$AC_REPO\"" >> out/Release_GN_linux_x64/args.gn
+  autoninja -C out/Release_GN_linux_x64 yukon/core_rs:tests
+  out/Release_GN_linux_x64/yukon_crypto_known_answers
+  out/Release_GN_linux_x64/yukon_sync_vectors
+  out/Release_GN_linux_x64/yukon_sync_vectors_phrase
+  out/Release_GN_linux_x64/yukon_sync_vectors_password_reads
+  out/Release_GN_linux_x64/yukon_core_rs_unittests --yukon-repo="$AC_REPO" --single-process-tests
   ```
 
-  - `ardia_crypto_known_answers` runs `crates/ardia-crypto/tests/known_answers.rs` against BoringSSL, including
+  - `yukon_crypto_known_answers` runs `crates/yukon-crypto/tests/known_answers.rs` against BoringSSL, including
     the Ed25519 small-order refusals.
-  - `ardia_sync_vectors*` are cargo's `ardia-sync-vectors` tests on the GN build. Their `FixtureCrypto` wraps the
+  - `yukon_sync_vectors*` are cargo's `yukon-sync-vectors` tests on the GN build. Their `FixtureCrypto` wraps the
     build's backend, which is BoringSSL here, and queues the fixture nonces. Every committed byte reproduces through the
     normal `seal`.
-  - `ardia_core_rs_unittests` is a gtest. It drives C++ through `ardia_core.h` against `sync-vectors`, the Swift and
+  - `yukon_core_rs_unittests` is a gtest. It drives C++ through `yukon_core.h` against `sync-vectors`, the Swift and
     Kotlin sets, `windows-interop`, `sealed-0.2.32.b64`, `phrase-cases.json` and `password-read-cases.json`. The
     public ABI has no way to choose a nonce, so this test opens the committed fixed-nonce files instead of resealing
     them. Passwords are deterministic, so it reseals those and compares every byte.
@@ -1266,29 +1266,29 @@ caller: sync keys, sealing and opening files and passwords, and the recovery phr
 
 ### Updates and kill switches
 
-- **GPUI app (#7143, #4078).** The GPUI app's updater (`crates/ardia-app/src/updater/mod.rs`) runs on Linux through the shared
+- **GPUI app (#7143, #4078).** The GPUI app's updater (`crates/yukon-app/src/updater/mod.rs`) runs on Linux through the shared
   desktop shell (`updater/desktop/mod.rs`, backed by `linux_update_kind.rs` and `linux_updates.rs`) in place of Sparkle, shared with Windows.
   Both run one session lifecycle (`updater/desktop/lifecycle.rs`: check, plan, stage with monotonic progress, staged slot
   per channel, worker gate), and `linux_updates.rs` only supplies its `UpdateInstaller` adapter,
   so the Mac's schedule (`update_cadence.rs`), the Update button, Check Now, the channel switch and the Settings status
-  lines all apply. It is set up in a release build (`ARDIA_RELEASE_VERSION`) with a data folder, and in an isolated
-  instance (`--data-dir <folder>` or `ARDIA_DATA_DIR`) only with `ARDIA_UPDATE_FEED=http://127.0.0.1:<port>/`, which
+  lines all apply. It is set up in a release build (`YUKON_RELEASE_VERSION`) with a data folder, and in an isolated
+  instance (`--data-dir <folder>` or `YUKON_DATA_DIR`) only with `YUKON_UPDATE_FEED=http://127.0.0.1:<port>/`, which
   serves `<feed>appcast.xml` and `<feed>v<V>/<name>` and follows no redirects. It never calls the engine's
-  `ArdiaUpdates`, which only the retired web shell reached.
+  `YukonUpdates`, which only the retired web shell reached.
   - **Check.** It reads the latest release's `appcast.xml` (the Mac's Sparkle feed, which lists every release on both
     channels: `releases/latest/download/appcast.xml`, at most 8 MiB, redirects only over HTTPS to github.com and its
     release asset hosts) for its version strings, keeps those newer than this build on the channel (Stable takes only
     stable versions, Nightly both), and for the newest, then older ones up to ten versions in all, fetches
     the installed CPU’s manifest and its `.sig` from the `v<V>` release. The first one there is the offer, once
-    `ardia-update-core` verifies it against the pinned `LINUX_UPDATE_PUBLIC_KEY` and it names the same version; a
+    `yukon-update-core` verifies it against the pinned `LINUX_UPDATE_PUBLIC_KEY` and it names the same version; a
     version without them (no Linux build) is skipped, a bad signature fails the check, and so does an appcast that doesn't end in `</rss>` outside a comment or more than ten newer versions without Linux files. It reads no GitHub API, so the
     release list's engine builds can't push a stable release off its first page and no API rate limit applies.
-  - **Install kind.** It runs `<lib dir>/ardia-update kind` itself, the way the engine's `installKind` does (clean
+  - **Install kind.** It runs `<lib dir>/yukon-update kind` itself, the way the engine's `installKind` does (clean
     environment with `PATH`, `LC_ALL`, an absolute `APPIMAGE`/`APPDIR` and `FLATPAK_ID`, 10 s, cached unless it
-    fails). For `managed` it reads `<lib dir>/package-manager`, a one-line marker beside `libardia_app.so` that the
+    fails). For `managed` it reads `<lib dir>/package-manager`, a one-line marker beside `libyukon_app.so` that the
     `.rpm` build (`rpm`), the release's Flatpak bundle (`flatpak`), the Arch `PKGBUILD` (`pacman`) and the Nix flake
     (`nix`) write. The tarball, `.deb`, AppImage and the Flathub manifest ship none. The `.rpm` and bundle builds fail
-    without `libardia_app.so`. An unknown or missing marker gets generic package manager instructions.
+    without `libyukon_app.so`. An unknown or missing marker gets generic package manager instructions.
   - **`.deb`, tarball and AppImage: like the Mac.** With "Download updates automatically" on (the default), a
     scheduled check downloads the package the manifest names for this kind into
     `<data folder>/Updates/<V>+<first 16 hex digits of the manifest's SHA-256>/` beside
@@ -1305,12 +1305,12 @@ caller: sync keys, sealing and opening files and passwords, and the recovery phr
     `pkexec --disable-internal-agent <helper> install <folder>` for a `.deb` or tarball, or the helper as the user with
     `APPIMAGE` and `APPDIR` for an AppImage, with a 10 min deadline, reading only its last line as the engine does. The
     helper verifies everything again as root (Self-update helper). No check or second install runs while it does.
-    On `installed <V>` (or `notNewer`, when that version is already on disk) Ardia quits the way the Mac's Update
+    On `installed <V>` (or `notNewer`, when that version is already on disk) Yukon quits the way the Mac's Update
     does (`request_quit_to_relaunch`, so the usual close warnings apply), and `hosted_desktop::stop()`, once that quit
-    reaches it, starts `<lib dir>/ardia-launch` (the AppImage file for an AppImage) through the same pipe-closed waiter
-    the graphics fallback uses, so it opens after Ardia has exited. If that quit is cancelled, the button stays lit and
-    Update only asks to quit again; no check runs until Ardia relaunches. A dismissed password prompt (pkexec exits
-    126) changes nothing. Any other failure opens an alert that says why (Ardia couldn't get administrator permission, another
+    reaches it, starts `<lib dir>/yukon-launch` (the AppImage file for an AppImage) through the same pipe-closed waiter
+    the graphics fallback uses, so it opens after Yukon has exited. If that quit is cancelled, the button stays lit and
+    Update only asks to quit again; no check runs until Yukon relaunches. A dismissed password prompt (pkexec exits
+    126) changes nothing. Any other failure opens an alert that says why (Yukon couldn't get administrator permission, another
     update was installing, it timed out, the download didn't match or couldn't be read) with Open Release Page and
     Later; a `signature`, `checksum`, `manifest` or `notNewer` result deletes the download, any other keeps it for
     another try, as the engine's rule does. Other version folders are pruned only once a newer download is in place, so a
@@ -1321,12 +1321,12 @@ caller: sync keys, sealing and opening files and passwords, and the recovery phr
     - The [Nix flake](../../nix/README.md#updates-and-checks) packages Stable by default and Nightly through
       `#nightly`. The alert names the output for the offered version. The helper reports
       `managed` for `kind` and refuses installation. Update the flake input and rebuild once the pin advances.
-    - Arch opens the [pacman guide](https://ardia.dev/docs/linux#arch-linux). Both repository and manual
-      `ardia-bin` installs have the same marker, so the guide covers setup, system updates and manual builds.
+    - Arch opens the [pacman guide](https://yukon.invalid/docs/linux#arch-linux). Both repository and manual
+      `yukon-bin` installs have the same marker, so the guide covers setup, system updates and manual builds.
       On aarch64 the alert points straight to manual builds because the repositories serve only x86_64.
-    - `.rpm`: for a stable release, `sudo dnf upgrade ardia` when `/etc/yum.repos.d/ardia.repo` has the repository
-      enabled and `sudo zypper update ardia` when `/etc/zypp/repos.d/ardia.repo` does (the `.rpm` installs both; enabled
-      means an `[ardia]` section whose `enabled` isn't `0`, `false`, `no` or `off`), each named only for its own file and only where that command is installed (`/usr/bin/dnf`, `/usr/bin/zypper`);
+    - `.rpm`: for a stable release, `sudo dnf upgrade yukon` when `/etc/yum.repos.d/yukon.repo` has the repository
+      enabled and `sudo zypper update yukon` when `/etc/zypp/repos.d/yukon.repo` does (the `.rpm` installs both; enabled
+      means an `[yukon]` section whose `enabled` isn't `0`, `false`, `no` or `off`), each named only for its own file and only where that command is installed (`/usr/bin/dnf`, `/usr/bin/zypper`);
       the release page for a nightly, which the repository doesn't carry, or when neither file has it enabled;
     - the Flatpak bundle: install the new `.flatpak` (the bundle has no remote, so no `flatpak update`);
     - any other managed install, a Flathub build included until it writes its own marker: its package manager or the
@@ -1347,42 +1347,42 @@ caller: sync keys, sealing and opening files and passwords, and the recovery phr
 What follows describes the engine API and the retired web shell that used it; the engine's self-update code is no
 longer reached from the GPUI app.
 
-- **Check.** With an engine that serves `ArdiaUpdates.releases`, Settings › General shows Updates. The host reads
-  GitHub's release list for ardia-browser/ardia (`ac_linux_updates.cc`: a cookieless GET of a fixed URL, at most
+- **Check.** With an engine that serves `YukonUpdates.releases`, Settings › General shows Updates. The host reads
+  GitHub's release list for SomeMedic/Yukon (`ac_linux_updates.cc`: a cookieless GET of a fixed URL, at most
   4 MiB, no redirects, 20 s), and the shell (`hostUpdates.ts`, `updateReleases.ts`) keeps published releases that
   carry a Linux package and a github.com release page, newest per channel (a nightly build follows nightly).
 - **What it does.** An automatic check runs 30 s after launch, then every 6 h, in one window, never in a hidden
-  instance or a build without `lib/ardia/VERSION`. Where Ardia can update itself (below), a newer release is
-  downloaded and installed in the background, with "Automatically update Ardia" on (the default), or on Check Now, the
+  instance or a build without `lib/yukon/VERSION`. Where Yukon can update itself (below), a newer release is
+  downloaded and installed in the background, with "Automatically update Yukon" on (the default), or on Check Now, the
   app menu's Check for Updates or the offer toast's Update when it's off. Then a sticky toast says the release is
   ready, and Check Now and the app menu read Restart to Update. Every update toast has Later, which only closes it:
   the same version isn't offered again, and a dismissed Restart toast isn't shown again by another window. Where it can't (an engine without the methods, or
   `unsupported`), Check Now asks before opening the release page and an automatic check offers it once as a toast, and
-  the toggle is hidden. An install a package manager owns (`managed`: `ardia-bin`, the `.rpm`, the Flatpak) is
+  the toggle is hidden. An install a package manager owns (`managed`: `yukon-bin`, the `.rpm`, the Flatpak) is
   offered the release page (Open Release Page, or the toast's View): a Flatpak to install the new `.flatpak`, the
   others the new `.rpm` or the new Arch source package to build with `makepkg -si`. No command is copied: an `.rpm`
-  install updates through `dnf upgrade` or `zypper update` from Ardia's repository, but `ardia-update kind` says only
+  install updates through `dnf upgrade` or `zypper update` from Yukon's repository, but `yukon-update kind` says only
   `managed`, so the web shell's dialog couldn't tell an Arch install from an `.rpm` and name that command; the GPUI app
   reads the package marker for that (above). When Check Now runs in Settings and no regular window is open to show the page, a dialog gives
   its link with Copy Link instead. A failed download or install falls back to the release page once and isn't retried automatically.
-- **Self-update.** `ac_linux_self_update.cc` serves `ArdiaUpdates.installKind`, `update(version)`, `status()`,
+- **Self-update.** `ac_linux_self_update.cc` serves `YukonUpdates.installKind`, `update(version)`, `status()`,
   `claimOutcome(run)` and `restart`; the rules are in `ac_linux_self_update_policy.h`. The engine owns each run, so it
   carries on whatever window started it or closes.
-  - `installKind` runs `<lib dir>/ardia-update kind` once per browser process (10 s) and answers its line,
+  - `installKind` runs `<lib dir>/yukon-update kind` once per browser process (10 s) and answers its line,
     `unsupported noHelper` without the helper, or `unsupported helperFailed` (not cached).
   - `status()` answers `{phase, version, reason, kind, run}`, phase `idle`, `downloading`, `installing`, `ready` or
     `failed`. `ready` lasts until the restart: no newer run starts after it.
   - `update(version)` starts a run unless one is busy or an update is ready, and answers the status at once. The run
     downloads the installed CPU’s manifest, its `.sig` and the package the manifest names for this kind from the `v<V>`
-    release into its own folder in `<user data dir>/Updates/` (cookieless, no cache, traffic annotation `ardia_linux_update_download`;
+    release into its own folder in `<user data dir>/Updates/` (cookieless, no cache, traffic annotation `yukon_linux_update_download`;
     `Updates` must be a real directory, and only version folders in it are pruned). Redirects go only to https on
     github.com, objects.githubusercontent.com and release-assets.githubusercontent.com. Caps: 4096 bytes for the
     manifest, 64 for the signature, the manifest's size (at most 512 MiB) for the package, and the package size plus
     64 MiB free. Then it runs `pkexec --disable-internal-agent <helper> install <dir>` for a `.deb` or tarball, or the
     helper as the user with `APPIMAGE` and `APPDIR` for an AppImage, with a clean environment and a 10 min deadline
-    (the helper's own is 9). Without its text agent, pkexec never prompts on the terminal Ardia was started from (the
+    (the helper's own is 9). Without its text agent, pkexec never prompts on the terminal Yukon was started from (the
     helper's own process group would stop on SIGTTIN there): a session that has to ask for the password and has no
-    polkit agent fails at once with `polkit`, and Ardia offers the release page. The active local session needs no
+    polkit agent fails at once with `polkit`, and Yukon offers the release page. The active local session needs no
     agent.
     Failure reasons: `version`, `kind`, `network`, `manifest`, `tooLarge`, `busy`, `disk`, the helper's, `polkit`,
     `timeout`, `missing`. A successful install deletes the folder, and so does a `signature`, `checksum`, `manifest` or
@@ -1394,9 +1394,9 @@ longer reached from the GPUI app.
   - `restart` restarts through Chromium's own restart; an AppImage relaunches `$APPIMAGE`.
   - The helper verifies the release's signature as root before it installs anything (Packaging and installing ›
     Self-update helper), so the browser is never trusted with what gets installed.
-  - Test feed: in an isolated instance (`--user-data-dir` or `ARDIA_DATA_DIR`), `ARDIA_UPDATE_FEED=http://127.0.0.1:<port>/`
+  - Test feed: in an isolated instance (`--user-data-dir` or `YUKON_DATA_DIR`), `YUKON_UPDATE_FEED=http://127.0.0.1:<port>/`
     serves the release list from `<feed>releases.json` and packages from `<feed>v<V>/<name>`.
-- **Kill switches.** `ArdiaShell.fetchKillSwitches` fetches `ardia.dev/switches.json` (at most 16 KiB) once per
+- **Kill switches.** `YukonShell.fetchKillSwitches` fetches `yukon.invalid/switches.json` (at most 16 KiB) once per
   browser process for every window, and the shared refresh runs under the Mac's rule (automatic checks on).
 - **Telemetry.** `update_checks_asked`, `update_checks_automatic`, `update_check_failures`, `update_checks_found`,
   `update_release_page_opens`, `update_notices_dismissed`, `update_offers_managed_flatpak` and
@@ -1408,23 +1408,23 @@ longer reached from the GPUI app.
 
 ### System signals and location
 
-- **Idle, sleep and wake.** `ArdiaSystemSignals.watchIdle` and `onSystemSignal` are served
+- **Idle, sleep and wake.** `YukonSystemSignals.watchIdle` and `onSystemSignal` are served
   (`ac_linux_system_signals.cc`): sleep and wake from logind's `PrepareForSleep`, idle from Chromium's own idle time
   (`ui::CalculateIdleTime`), polled only while a window watches a threshold. Automation's `user.idle`, `user.active`,
   sleep and wake hooks fire.
 - **Location.** Sites get positions from GeoClue 2 (`ac_linux_geoclue.cc`, hooked into
-  `OverrideSystemLocationProvider` by `chromium-linux-geolocation.patch`): desktop id `ardia`, exact accuracy for
+  `OverrideSystemLocationProvider` by `chromium-linux-geolocation.patch`): desktop id `yukon`, exact accuracy for
   high-accuracy requests and city level otherwise. Without GeoClue or a fix within 10 s a page gets "position
-  unavailable". `ArdiaLocation.locationPermission` answers `servicesOff` when the desktop refuses Ardia.
+  unavailable". `YukonLocation.locationPermission` answers `servicesOff` when the desktop refuses Yukon.
 
 ## Platform notes
 
 ### Desktop integration in the GPUI app
 
 - The default UI font follows GNOME, Cinnamon or MATE's `font-name` setting, or KDE's `[General]` font in
-  `kdeglobals`. Ardia also checks GTK 4 and GTK 3 `settings.ini` for `gtk-font-name`. Restart Ardia to pick
+  `kdeglobals`. Yukon also checks GTK 4 and GTK 3 `settings.ini` for `gtk-font-name`. Restart Yukon to pick
   up a new desktop font. Fontconfig resolves aliases, substitutes missing families and handles generic names
-  such as `monospace`. If lookup fails, Ardia tries `system-ui`, then IBM Plex Sans if installed. A theme
+  such as `monospace`. If lookup fails, Yukon tries `system-ui`, then IBM Plex Sans if installed. A theme
   can still select a specific family.
 - When the chosen face has a variable weight axis, GPUI matches missing glyphs to the closest available
   weight in the script's preferred families. It keeps joining letters together so the shaper can select
@@ -1440,25 +1440,25 @@ longer reached from the GPUI app.
   Linux page gets the first chance to handle them. On Windows, these keys stay with the focused web
   page so editors can use shortcuts such as Ctrl+U for underline.
 - Right-click empty space in the top toolbar or docked sidebar header to request the window manager's menu
-  when Ardia draws the titlebar. The floating sidebar keeps its New Tab menu.
+  when Yukon draws the titlebar. The floating sidebar keeps its New Tab menu.
   The New Tab menu stays available in the docked header in full screen, with a desktop titlebar, or when the window
   manager reports no menu support.
 - File reveal actions say **Show in Files** on Linux. Shortcut hints use the desktop's key names. The tab
   reorder haptics setting requires a haptic feedback provider. The Linux onboarding preview shows traffic
   lights only if that button style is selected.
-- Ardia reads `contrast` and `reduced-motion` from the settings portal's `org.freedesktop.appearance`
+- Yukon reads `contrast` and `reduced-motion` from the settings portal's `org.freedesktop.appearance`
   namespace. Older portals can expose GNOME's `enable-animations` or KDE's `AnimationDurationFactor`.
-  Ardia follows portal change signals. Desktops that omit a signal may require a restart.
+  Yukon follows portal change signals. Desktops that omit a signal may require a restart.
 
 ### Windows, focus and input
 
 - **Window controls.** Linux uses the Windows build's caption buttons, by default on the right: `…`, minimize, maximize
   (restore while maximized) and close, drawn by the shared `WindowControls.tsx` in the places Windows puts them (the toolbar
   row, the end of the top strip, a right sidebar's header, atop a left sidebar with the address bar in it, Little
-  Ardia's bar, Settings and Import). They work on decorationless desktops such as Hyprland; Chrome's own caption
+  Yukon's bar, Settings and Import). They work on decorationless desktops such as Hyprland; Chrome's own caption
   buttons are hidden: opacity 0, no input, ignored by accessibility.
   - **The desktop's layout.** The native buttons follow the desktop's GTK button layout (`gtk-decoration-layout`,
-    read by the engine as `ArdiaShell.windowButtonLayout` and sent again as its `windowButtonLayout` event when it
+    read by the engine as `YukonShell.windowButtonLayout` and sent again as its `windowButtonLayout` event when it
     changes): which of minimize, maximize and close show, in what order, on which side, live.
     `lib/windowButtonLayout.ts` parses it as GTK does (start`:`end, comma-separated, only the first colon splits, no
     colon puts everything at the start; `icon`, `spacer`, unknown and repeated tokens are dropped). The `…` always
@@ -1472,7 +1472,7 @@ longer reached from the GPUI app.
     room for its own count, and the left group (`LeadingWindowControls.tsx`, swapped in for the shared no-op) sits
     where the traffic lights would, 13 px before their first light's center (12 px from the edge at the default
     place), mirrored in a right sidebar, with the Mac's room after it (the sidebar header's tools, the top strip, Little
-    Ardia's bar, Settings' sidebar). It holds only window buttons. Like the lights it slides away with a hidden sidebar
+    Yukon's bar, Settings' sidebar). It holds only window buttons. Like the lights it slides away with a hidden sidebar
     and hides in full screen. Known limit: with the sidebar hidden, a desktop whose buttons are all at the left shows
     none until the sidebar peeks (the `…` stays at the right); giving the toolbar room at its left for them is a
     follow-up. The same holds for top tabs with auto-hide: the hidden strip parks the lights' place off the window
@@ -1491,23 +1491,23 @@ longer reached from the GPUI app.
     panel or a plugin dock rail takes its room (`ChromeLayout::unreserved_card`), so the sliding page, side panel and
     rails all pass over them. The toolbar's corner buttons move with the card when a right or top rail takes room.
     No plate cuts a hole in the page for them. Three tests in
-    `crates/ardia-ui/src/tests/window_buttons.rs` check every combination:
+    `crates/yukon-ui/src/tests/window_buttons.rs` check every combination:
     `linux_window_buttons_never_sit_on_the_page_on_any_desktop`,
     `linux_window_buttons_leave_the_page_with_an_auto_hiding_toolbar` and
     `linux_window_buttons_never_sit_on_a_side_panel_or_dock_rail`.
-  - **Who draws the title bar.** The browser, Settings and Little Ardia ask for client decorations for Native and
+  - **Who draws the title bar.** The browser, Settings and Little Yukon ask for client decorations for Native and
     Traffic lights and server decorations for From the desktop (`hidden`). A setting change updates every open window
-    (`wanted_decorations` and `follow_decorations` in `crates/ardia-ui/src/window/client_frame.rs`). From the desktop
+    (`wanted_decorations` and `follow_decorations` in `crates/yukon-ui/src/window/client_frame.rs`). From the desktop
     leaves the buttons entirely to the desktop. KDE Plasma can then draw one title bar, while GNOME on Wayland
     without xdg-decoration shows no buttons (#8768, #7352).
     On Wayland, xdg-decoration reports who owns the frame. Hyprland can answer `Server` without drawing any buttons.
-    Ardia keeps Native or Traffic lights in that case (#11507). A compositor that forces its own visible title bar
+    Yukon keeps Native or Traffic lights in that case (#11507). A compositor that forces its own visible title bar
     despite a client request can show two sets. Choose From the desktop there. On X11 without a compositor, GPUI
-    falls back to a window manager frame and Ardia suppresses its own buttons. `WindowFrame` in
-    `crates/ardia-ui/src/window/caption_buttons.rs` keeps layout and drawing in agreement. Resize edges and corner
+    falls back to a window manager frame and Yukon suppresses its own buttons. `WindowFrame` in
+    `crates/yukon-ui/src/window/caption_buttons.rs` keeps layout and drawing in agreement. Resize edges and corner
     radii always follow the actual decorations. A decoration configure fires GPUI's appearance callback to redraw.
     On a tiling desktop (`XDG_CURRENT_DESKTOP`, the list in `client_frame.rs`) the outer corners stay square even in
-    Ardia's own frame: niri grants the client frame Ardia asks for and then doesn't report the window as tiled. The
+    Yukon's own frame: niri grants the client frame Yukon asks for and then doesn't report the window as tiled. The
     desktop's own border radius then clips the window.
   - **Resize edges.** A window that draws its own frame, isn't maximized or full screen and can be resized gets
     resize edges: 5 pt along each side and 10 pt squares at the corners, inside the window, skipping any edge the
@@ -1526,7 +1526,7 @@ longer reached from the GPUI app.
     `state/windows/windowButtons.ts` applies it after hydrate and on every store change, subscribed before anything
     renders, so every window, Settings included, switches at once without a relaunch. Shared code reads the chrome
     when it is used (`useControlsShown`, `profileIndicatorX()`, `HEADER_TOOLS.toggleX`, `layout.trafficLightsWidth`,
-    Little Ardia's bar), and the components that read it subscribe to the setting. `TrafficLights.tsx` draws the
+    Little Yukon's bar), and the components that read it subscribe to the setting. `TrafficLights.tsx` draws the
     lights where shared code places them (`setTrafficLightsCenter` in `shims/web/windowChrome.tsx`) and presses them
     through the same `captionControls.ts` as the native buttons; right-clicking them opens the window menu. The Mac
     and Windows offer no choice and hide the row.
@@ -1534,14 +1534,14 @@ longer reached from the GPUI app.
     (Who draws the title bar above); the rest of this paragraph describes the old web UI. `hidden` draws neither the
     native buttons nor the traffic lights, on any desktop (#2157). Native
     already draws no window buttons on the tiling desktops it recognises (Tiling desktops above); Hidden is for the
-    rest, such as a tiler Ardia doesn't recognise or anyone who closes, minimizes and tiles windows from the keyboard,
+    rest, such as a tiler Yukon doesn't recognise or anyone who closes, minimizes and tiles windows from the keyboard,
     and it also drops the `…`. Its chrome reserves nothing (`HIDDEN_BUTTONS_CHROME`: leading and trailing widths 0, no
-    title bar band), so the sidebar header's tools, the top strip and Little Ardia's back button start at the leading
+    title bar band), so the sidebar header's tools, the top strip and Little Yukon's back button start at the leading
     edge and nothing is kept clear at the top right. The menu is the header's hamburger, the same one full screen
     uses, and the sidebar header never collapses while it is the menu's only home. Dragging empty chrome and
     double-clicking it work as with the other styles, through the shell's drag regions.
   - `lib/platformChrome.desktop.ts` starts from the Windows `WINDOW_CHROME`. `platform/windowControls.ts` is swapped for
-    `hostWindowControls.ts`: minimize and maximize call `ArdiaShell.minimizeWindow` and `toggleMaximizeWindow`, and
+    `hostWindowControls.ts`: minimize and maximize call `YukonShell.minimizeWindow` and `toggleMaximizeWindow`, and
     caption regions are a no-op because the shell's own drag regions move the window. Close goes straight to the
     shell's close coordinator (`captionControls.ts`, swapped in for `WindowControls.tsx`'s close), so a window with
     tabs to lose asks once, not first in the shared path and again in the coordinator.
@@ -1556,20 +1556,20 @@ longer reached from the GPUI app.
     otherwise (window or page full screen, traffic lights or hidden). Linux keeps the sidebar header the Windows rule
     would collapse whenever the hamburger has no other home (`sidebarHeaderLayout.ts`). The hamburger lives in the
     header's profile controls (`ProfileIndicator.tsx`), which the sidebar and the top strip mount even when minimalism
-    or the theme hides the profile, so it stays there too. Little Ardia's bar gets the same hamburger at its trailing
+    or the theme hides the profile, so it stays there too. Little Yukon's bar gets the same hamburger at its trailing
     end (`HeaderAppMenu`, after the profile button) whenever its `…` isn't drawn. Clicking a traffic light leaves
     keyboard focus where it was, as the native buttons do, and lights slid off the window with a hidden sidebar are
     inert, so Tab never lands on them.
   - Desktop layout and window state: the engine answers two calls, each advertised in the bootstrap's capabilities
-    (`ac_desktop_window_state.h`), and sends an `ArdiaShell` event of the same name when a value changes:
-    - `ArdiaShell.windowButtonLayout` → `{ layout, desktop }`: `layout` is GTK's raw `gtk-decoration-layout` string
+    (`ac_desktop_window_state.h`), and sends an `YukonShell` event of the same name when a value changes:
+    - `YukonShell.windowButtonLayout` → `{ layout, desktop }`: `layout` is GTK's raw `gtk-decoration-layout` string
       (GNOME fills it from `org.gnome.desktop.wm.preferences button-layout`: Ubuntu `:minimize,maximize,close`, upstream
       GNOME `appmenu:close`, elementary `close:maximize`), or `null` without GTK's Linux UI; `desktop` is the browser's
       `XDG_CURRENT_DESKTOP` (`""` when unset). `chromium-linux-window-state.patch` keeps the string GTK parses, and the
       event follows Chromium's window-button-order observer, to every window. Subscribe to the event first, then call:
       the engine sends a layout only when it differs from the last one it saw, including changes no shell was open for,
       so a shell that loads later learns the current value from the call, not from an event.
-    - `ArdiaShell.windowState` `[windowId]` → `{ maximized, tiled, fullScreen }`, the event adding `windowId` and going to
+    - `YukonShell.windowState` `[windowId]` → `{ maximized, tiled, fullScreen }`, the event adding `windowId` and going to
       that window's shell. Subscribe first, then call, as with the layout. `fullScreen` is the window's own full screen,
       the same signal as the `fullScreen` window event (`WindowFullScreen()`): a page's full screen (a video) is not it,
       and while a page is full screen `windowState` keeps `maximized` and `tiled` from the last state settled before
@@ -1588,52 +1588,52 @@ longer reached from the GPUI app.
       reported, not the ones the window last applied, so a configure the window never applied can't hide the next
       change. Bounds, show-state and edge changes in the same task coalesce, so one configure usually gives one event;
       a maximize can still give an intermediate one when its state and edges land in different tasks.
-  - Restore: with an engine that answers `ArdiaShell.windowState` (feature-detected from the bootstrap's
+  - Restore: with an engine that answers `YukonShell.windowState` (feature-detected from the bootstrap's
     capabilities), each window listens for its `windowState` event and then reads it, the latest report winning, and
     its `maximized` flag feeds the shared `useMaximizedWindows` through `captionRegions.ts`'s `noteMaximized`
     (`windowMaximized.ts`), Settings and Import too; an event heard before the first read answers wins, and page full
     screen leaves it as it was. A half tile or a window that merely fills the work area keeps the maximize glyph.
-    Older engines keep the frame guess: the window reads `ArdiaShell.windowFrame` at start and once per animation
+    Older engines keep the frame guess: the window reads `YukonShell.windowFrame` at start and once per animation
     frame of resizing, and marks itself maximized when the frame fills the work area. Its known limits stay with those
     engines: a window that fills the work area without being maximized shows restore, and on Wayland, where
     `windowFrame` is null and the work area is the whole output, a maximized window beside a panel, a bar or gaps
     keeps the maximize glyph. Clicking toggles correctly either way.
-- **Tiling window managers.** Little Ardia, Settings and Import float over the main window on niri, sway and i3 with
+- **Tiling window managers.** Little Yukon, Settings and Import float over the main window on niri, sway and i3 with
   no rule (tested on the Chromium 157 engine; other compositors that float fixed-size windows do the same), as the Mac
   floats them since #1905. The host opens them with their own window class, the Wayland app id and the X11 `WM_CLASS`
-  instance `ardia-little`, `ardia-settings` and `ardia-import` (`linux_window::WindowClass`, through
-  `g_ardia_linux_window_class` in `chromium-linux-floating-windows.patch`, at the end of `GetWindowClass()`), and maps
-  them with their minimum size equal to their maximum (`g_ardia_linux_pins_window_size`,
+  instance `yukon-little`, `yukon-settings` and `yukon-import` (`linux_window::WindowClass`, through
+  `g_yukon_linux_window_class` in `chromium-linux-floating-windows.patch`, at the end of `GetWindowClass()`), and maps
+  them with their minimum size equal to their maximum (`g_yukon_linux_pins_window_size`,
   `BrowserWidget::GetMinimumSize` and `GetMaximumSize`), which those compositors float by default. The host releases
   the pin 400 ms after the window's first frame (3 s at most), so the window resizes like any other afterwards; a
   window restored to full screen lets go of it first. The pin isn't released on tiled edges: niri sends them to
   floating windows too when it draws their decorations. A window saved maximized opens unpinned. Main windows keep the
-  `ardia` class and tile. Hidden desktop entries (`NoDisplay=true`, `StartupWMClass` set to the class, `Icon=ardia`)
-  give the three classes Ardia's name and icon in bars and switchers; `install.sh` (so the tarball and the AUR
+  `yukon` class and tile. Hidden desktop entries (`NoDisplay=true`, `StartupWMClass` set to the class, `Icon=yukon`)
+  give the three classes Yukon's name and icon in bars and switchers; `install.sh` (so the tarball and the AUR
   package), the `.deb` and the `.rpm` install them (`linux_formats.desktop_entries`), and the Flatpak exports them as
-  `dev.ardia.Ardia.little.desktop`, `.settings` and `.import`, since its entries must start with its app id; a bar
+  `dev.yukon.Yukon.little.desktop`, `.settings` and `.import`, since its entries must start with its app id; a bar
   matches those by `StartupWMClass` alone, and GNOME Shell groups a Flatpak's windows under its app id. The AppImage
-  carries them but installs nothing, so there the bars show the bare class. Outside the Flatpak on GNOME, Little Ardia
-  now shows in docks and switchers as its own app rather than grouped with Ardia, as Settings and Import already did.
+  carries them but installs nothing, so there the bars show the bare class. Outside the Flatpak on GNOME, Little Yukon
+  now shows in docks and switchers as its own app rather than grouped with Yukon, as Settings and Import already did.
   A compositor rule can still match the class, for niri
-  `window-rule { match app-id="^ardia-little$"; open-floating false; }` to tile it again; Chromium holds such a window
+  `window-rule { match app-id="^yukon-little$"; open-floating false; }` to tile it again; Chromium holds such a window
   at its pinned size until the pin is released and the compositor configures it again (untested on the Chromium 158
-  engine). Settings' app id was `chrome-ArdiaSettings-Default` before, so an existing rule naming it needs the new id.
-  A window that the shell turns into Little Ardia after it opened, or back (`set_small`), keeps the class and the
+  engine). Settings' app id was `chrome-YukonSettings-Default` before, so an existing rule naming it needs the new id.
+  A window that the shell turns into Little Yukon after it opened, or back (`set_small`), keeps the class and the
   tiling it opened with: the host answers the class hook with the class the window opened with.
-  `usage_counts.little_ardia_opened_floating` and `utility_windows_opened_floating` count windows that opened with
+  `usage_counts.little_yukon_opened_floating` and `utility_windows_opened_floating` count windows that opened with
   Chromium reading the pin, once per window, in the first shell that loads in it.
   The GPUI app's windows advertise the same classes as their Wayland app id and X11 `WM_CLASS`
-  (`WindowClass` in `crates/ardia-ui/src/window/mod.rs`): browser windows, onboarding, alerts and the plugin
-  inspector `ardia`, or `FLATPAK_ID` (`dev.ardia.Ardia`) for the main class inside the Flatpak so GNOME Shell and
-  Plasma match `dev.ardia.Ardia.desktop`; Little Ardia, Settings and Import `ardia-little`, `ardia-settings` and
-  `ardia-import`. `gpui-invariants.test.mjs` keeps these equal to `linux_formats.py`'s `StartupWMClass` values and
+  (`WindowClass` in `crates/yukon-ui/src/window/mod.rs`): browser windows, onboarding, alerts and the plugin
+  inspector `yukon`, or `FLATPAK_ID` (`dev.yukon.Yukon`) for the main class inside the Flatpak so GNOME Shell and
+  Plasma match `dev.yukon.Yukon.desktop`; Little Yukon, Settings and Import `yukon-little`, `yukon-settings` and
+  `yukon-import`. `gpui-invariants.test.mjs` keeps these equal to `linux_formats.py`'s `StartupWMClass` values and
   the host's classes, and fails on a titled window without a class app id (#9000).
 - **Header drag and double-click.** Dragging the header moves the window (`DispatchHostWindowDragMovement`).
   Double-clicking it runs the desktop's titlebar action.
 - **Outer frame.** The host overlays Chromium's client view, and what happens to Chromium's frame around it depends on
   who decorates the window, decided per window (`CompositorDecorates`, `ac_desktop_window_corners.h`). A window's own
-  xdg-decoration answer wins: server-side means the compositor decorates it, client-side means Ardia does. Only with no
+  xdg-decoration answer wins: server-side means the compositor decorates it, client-side means Yukon does. Only with no
   answer (X11, or a compositor without the protocol) does `XDG_CURRENT_DESKTOP` decide: a tiling desktop (hyprland,
   sway, niri, i3, river, dwl, bspwm, awesome, qtile, xmonad, dwm, herbstluftwm, regolith; the window-buttons shell
   change keeps the same list) decorates, any other doesn't. Chromium asks for client-side decorations for these
@@ -1644,9 +1644,9 @@ longer reached from the GPUI app.
   host (posted, not run inside the Wayland listener). A window the host doesn't own, such as the Task Manager, which
   asks for server-side, changes nothing. The frame hook answers with the decision the host last followed, so a
   toplevel Chromium recreates (its answer starts over) keeps its frame until the host follows the new answer.
-  `ArdiaShell.windowDecorations` `[windowId]` answers `{ decoratedBy: "app" | "compositor", answer: "none" | "client" |
+  `YukonShell.windowDecorations` `[windowId]` answers `{ decoratedBy: "app" | "compositor", answer: "none" | "client" |
   "server", corners: { upperLeft, upperRight, lowerRight, lowerLeft } }` (the frame's corner radii in DIP), and an
-  `ArdiaShell` event of the same name follows each change of any of them. Every window, Settings and Import too,
+  `YukonShell` event of the same name follows each change of any of them. Every window, Settings and Import too,
   counts itself once in `usage_counts` when its answer settles (a client or server answer at once, no answer after 5
   seconds): `linux_windows_app_decorated` or `linux_windows_compositor_decorated` for the decision at that moment, and
   `linux_decoration_answers_none`, `_client` or `_server`. `decoratedBy` is the decision the frame follows.
@@ -1683,7 +1683,7 @@ longer reached from the GPUI app.
     does, and takes the frame's radii from `windowDecorations`. A hole corner on a window corner is square, since the
     window's own clip rounds it, a near one is concentric, and every other corner keeps the page's own radius, so the
     shell paints no rounded cover over a page that fills the window.
-  - Where the compositor decorates (Hyprland, …): `g_ardia_linux_borderless_frame` answers true for that window, and the
+  - Where the compositor decorates (Hyprland, …): `g_yukon_linux_borderless_frame` answers true for that window, and the
     frame view and its layout report no border, input or shadow insets and no corner radius and paint no frame, so the
     client area is the whole window and the compositor rounds, clips and shadows it. The host lays the frame out again
     (`RefreshEngineFrame`) when it attaches to a window the compositor decorates, and whenever a window's decision
@@ -1691,7 +1691,7 @@ longer reached from the GPUI app.
     a borderless window whose bounds came from that default gives back the margin its frame would have, once, when its
     xdg-decoration answer arrives (at once on X11; `KeepDefaultVisibleSize`, `DefaultBoundsWithoutFrame`).
     `WindowSizerLinux` marks the browsers it gives the default size, and the host takes the mark when it attaches
-    (`ArdiaLinuxTakeDefaultSizedBrowser`). It waits for the answer because the compositor's first configure sets the
+    (`YukonLinuxTakeDefaultSizedBrowser`). It waits for the answer because the compositor's first configure sets the
     states the margin depends on: Hyprland calls a floating window tiled, so the margin is the 10 px resize border, not
     the shadow. The window opens at the same visible size as with Chromium's frame (925 × 1040 on a 1920 × 1080 screen
     rather than 945 × 1060, which ran under Omarchy's top bar and off the screen). Saved, copied and resized sizes are
@@ -1700,13 +1700,13 @@ longer reached from the GPUI app.
     resized, keeps its edges for its content. On X11 Chrome maps its startup window before the host starts and sets
     `_GTK_FRAME_EXTENTS` from the frame insets it had then; the host's `FrameTypeChanged` has X11 rewrite the property
     (`X11Extension::RefreshDecorationInsets`).
-  - Known limits: sway and niri are expected to honour the client-side request (not measured here), so there Ardia
+  - Known limits: sway and niri are expected to honour the client-side request (not measured here), so there Yukon
     keeps Chromium's frame. `windowCornerRadius` and `drawnWindowCornerRadius` still answer a fixed 19 on Linux
     (`apps/desktop/src/shellMethods.ts`): the shared page-card geometry reads them synchronously for every window, so the
     settings snapshot's `window_corner_radius` reports that, not the frame's radius.
 - **Menu button.** Linux has no global menu bar, so a menu button stands in for the Mac one: usually the `…` beside the
   window buttons, and a hamburger in the header while they're hidden (full screen or the setting) or the traffic lights
-  are chosen (Window controls above). It lists Ardia,
+  are chosen (Window controls above). It lists Yukon,
   File, Edit, View, Tabs, Bookmarks, History, Extensions, Window and Help as submenus built from the same menu
   state the Mac menu bar uses (checks, disabled commands, dynamic titles, bookmarks, recently closed entries, profiles
   and extensions), labelled with the effective Linux shortcuts (`apps/desktop/src/appMenu.ts`). Items run through the
@@ -1715,7 +1715,7 @@ longer reached from the GPUI app.
   (Services, Hide, Spelling, Substitutions, Speech, Transformations, the WebKit page engine, JavaScript from Apple
   Events, Keep on Top, Delete and the spelling selectors) are left out.
   - **View › Enter Full Screen** (`std:toggleFullScreen:`, F11, remappable in Keyboard Shortcuts) sits where the Mac
-    has it, reads Exit Full Screen while the window is full screen and calls `ArdiaShell.toggleFullScreen`. The
+    has it, reads Exit Full Screen while the window is full screen and calls `YukonShell.toggleFullScreen`. The
     entry, its shortcut and its Keyboard Shortcuts row exist only when the host advertises that call; until then F11
     is left to Chromium.
   - **Edit › Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Select All**, in the Mac's order around Copy URL
@@ -1724,12 +1724,12 @@ longer reached from the GPUI app.
     Copy off without a selection; otherwise the window's page gets `tab.command` `edit`, which needs the host's
     `tab.edit`. With neither a field nor an editable page the entries are left out. Their shortcuts are Chromium's
     own and aren't registered or remappable.
-  - **Paste and Go** and the address bar's paste read the clipboard through the host's `ArdiaShell.readText`
+  - **Paste and Go** and the address bar's paste read the clipboard through the host's `YukonShell.readText`
     (`ui::Clipboard`, plain text from the copy and paste buffer, as the Mac reads `NSPasteboard`). An older engine
-    without it leaves the shell's `navigator.clipboard.readText()`, which answers empty in `chrome://ardia`.
+    without it leaves the shell's `navigator.clipboard.readText()`, which answers empty in `chrome://yukon`.
   - **Back and forward swipes over a page.** A two-finger horizontal touchpad scroll the page doesn't consume
     (`ac_desktop_page_swipe.h`, from the page channel's gesture acks) is sent to the shell as
-    `ArdiaShell`/`onPageSwipe` and drives the same swipe overlay as a swipe over the shell
+    `YukonShell`/`onPageSwipe` and drives the same swipe overlay as a swipe over the shell
     (`shims/web/motion/swipe.ts`). Chromium's own overscroll navigation is off in every bound tab. A swipe the page
     starts by scrolling stays with the page, and the momentum after the fingers lift ends the swipe. Untested on
     real touchpad hardware.
@@ -1743,16 +1743,16 @@ longer reached from the GPUI app.
     Linux (from `osBuild`). The form, not a blank issue, because the repo turns blank issues off. A host's own
     `feedbackURL` with `%s` gets the same text instead. Either address is kept under GitHub's 8,000-character limit by
     dropping the report's last lines first (`report_sheet_opened` `trimmed`). The shell's `connect-src 'none'` stops the sheet's
-    own post, and `ArdiaReport` answers unavailable or empty values (`appModuleFallbacks.ts`).
-- **Favicon accents.** `ArdiaDockSelection.iconAccent` (the command bar's scope pulse) runs in the shell: a port of
+    own post, and `YukonReport` answers unavailable or empty values (`appModuleFallbacks.ts`).
+- **Favicon accents.** `YukonDockSelection.iconAccent` (the command bar's scope pulse) runs in the shell: a port of
   the Mac's dominant-hue pick over a 32 px canvas copy of a `data:` or `blob:` favicon (`iconAccent.ts`). Other URLs
   answer no accent.
 - **Settings and Import.** Each opens in its own utility window and reuses an open one. Settings
-  opens from Ardia › Settings… in the menu or Ctrl+comma.
+  opens from Yukon › Settings… in the menu or Ctrl+comma.
   - Settings starts at 820×640 with a 720×480 minimum.
   - Import starts at 640×600 and doesn't resize.
   - They never create browser tabs or windows. A utility close waits for its pending session writes.
-  - Closing the last browser window closes them too, so Ardia quits instead of living on behind a lone Settings
+  - Closing the last browser window closes them too, so Yukon quits instead of living on behind a lone Settings
     window.
 - **Shortcuts.**
   - Linux owns its shortcut catalog (`apps/desktop/src/commandCatalog.ts`, `shortcuts.ts`). The same effective bindings
@@ -1765,23 +1765,23 @@ longer reached from the GPUI app.
     New Window entry).
   - Quit is Ctrl+Shift+Q. Ctrl+Tab commits on release of the physical Control key.
   - Copy URL is Ctrl+Shift+C (and Copy URL as Markdown Ctrl+Alt+Shift+C), as ⇧⌘C is on the Mac and Ctrl+Shift+C in the
-    Windows app. Inspect Elements is Ctrl+Alt+C, the Mac's ⌥⌘C, not Chrome's Ctrl+Shift+C (#4095). Ardia's bindings
+    Windows app. Inspect Elements is Ctrl+Alt+C, the Mac's ⌥⌘C, not Chrome's Ctrl+Shift+C (#4095). Yukon's bindings
     run before docked DevTools sees the key, so with DevTools focused Ctrl+Shift+C still copies the URL instead of
     toggling Select an Element (#4096, an engine change). Watch `usage_counts.url_copies` on Linux.
-  - `--ardia-keyboard-diagnostics` with `--enable-logging=stderr` logs each key, its binding and the focused view.
+  - `--yukon-keyboard-diagnostics` with `--enable-logging=stderr` logs each key, its binding and the focused view.
 - **Ctrl-scroll zoom.** Chromium zooms a tab when a page leaves a Ctrl-wheel event unhandled
   (`BrowserWebContentsDelegate::ContentsZoomChange`). `chromium-linux-wheel-zoom.patch` puts one gate there,
-  `g_ardia_linux_wheel_zoom_off`, and `webView.setCommandScrollZoom {enabled}` sets it for every window and profile
+  `g_yukon_linux_wheel_zoom_off`, and `webView.setCommandScrollZoom {enabled}` sets it for every window and profile
   (`SetLinuxPageOption`), so Settings › Advanced › Browsing › Zoom pages with Ctrl-scroll works. The host advertises the call.
 - **Typeahead.** Keys typed before a new window's UI is ready are held and replayed into the focused text field. The
   hold takes at most 512 events and lasts at most 10 s.
 - **Wayland placement.** Wayland gives clients no global window position. `windowFrame` returns null there, only
   sizes are saved, and the compositor places windows.
 - **Wayland focus.** Activation uses `xdg_activation_v1` and the compositor may refuse it (Hyprland may mark the
-  window urgent instead). A Wayland client can't refuse focus when it maps, so `ARDIA_BACKGROUND=1` keeps focus only on
+  window urgent instead). A Wayland client can't refuse focus when it maps, so `YUKON_BACKGROUND=1` keeps focus only on
   X11.
 - **Sidebar-edge peek** (#368). With the sidebar hidden, the native host watches the sidebar's edge itself
-  (`ArdiaShell.watchSidebarEdge`, `ac_linux_sidebar_edge.h`), the way macOS's `SidebarEdgeWatcher` does: the left edge,
+  (`YukonShell.watchSidebarEdge`, `ac_linux_sidebar_edge.h`), the way macOS's `SidebarEdgeWatcher` does: the left edge,
   or the right edge when Settings › Tabs › Sidebar position is Right. Before this the shell watched its own DOM. The native page covers everything from the card's 9 px inset, and the frame's resize border
   never reaches the shell, so only window x 4–10 revealed the sidebar on X11. No fast move ever revealed it (0 of
   15), and moving into the sliding panel re-hid it in 2 of 3 runs, because the pointer reached the page before the
@@ -1811,7 +1811,7 @@ longer reached from the GPUI app.
     is dragged): a drag that crosses the edge doesn't reveal the sidebar, a held peek closes, and a pointer that
     leaves the window with a button down doesn't start the 90 ms settle. The buttons are read from each event; a
     release no longer counts its own button.
-  - Older engines: one with only `ArdiaShell.watchLeftEdge` keeps the native watcher for a left sidebar and the
+  - Older engines: one with only `YukonShell.watchLeftEdge` keeps the native watcher for a left sidebar and the
     shell-side watcher (`shims/web/motion/sidebarEdge.ts`) for a right one; its `leftEdge` events are renamed to
     `sidebarEdge`. An engine with neither uses the shell-side watcher on both sides.
 - **Top-strip peek.** With Auto-hide tabs in the top-strip layout, the strip's hover zone and its peeked panel are a
@@ -1856,7 +1856,7 @@ longer reached from the GPUI app.
 - **Window controls with the sidebar on the right.** They sit in the right sidebar's header, at its outer edge, as on
   Windows.
 - **Fullscreen restore.** A window saved fullscreen comes back fullscreen. On Wayland the saved output's name is kept
-  in the profile pref `browser.app_window_placement.ArdiaLinuxWindowOutputs`. When exactly one display carries that
+  in the profile pref `browser.app_window_placement.YukonLinuxWindowOutputs`. When exactly one display carries that
   name, the window goes fullscreen there.
 
 ### Picture in Picture and Hyprland placement
@@ -1868,18 +1868,18 @@ longer reached from the GPUI app.
   - Private windows never enter it.
   - Chromium keeps audio focus, URL safety, permissions and the single PiP owner.
   - The GPUI app gives every tab its own hidden `Browser`, so Chromium's tab strip never sees a switch. The app host
-    (`ac_linux_app_host.cc`) answers `g_ardia_linux_tab_shown` from what it last showed (`ShownByHost`), departs a
+    (`ac_linux_app_host.cc`) answers `g_yukon_linux_tab_shown` from what it last showed (`ShownByHost`), departs a
     tab it hides or replaces once its page is hidden (`DepartWhenLinuxPageHidden`), and returns it when shown
     again. Closing or detaching a window never departs. With no in-window player in the GPUI app, the video opens in
     Chromium's real, Dia-styled PiP window.
 - **Automatic PiP plays inside the window.** When a playing tab goes to the background (a tab switch, Ctrl+T, a new
-  tab), its video keeps playing in a floating player drawn inside Ardia's window, over the content card. It never
+  tab), its video keeps playing in a floating player drawn inside Yukon's window, over the content card. It never
   maps a toplevel: a Wayland compositor focuses every new toplevel and gives clients no portable way to refuse, so
   Chromium's inactive PiP window used to take the keyboard from the new tab's field. X11 plays it the same way.
   - Engine (`ac_linux_pip_player.{h,cc}`, hooks in `chromium-linux-pip-in-window.patch`): every video PiP window on
     Linux is a `Player`, the controller's `VideoOverlayWindow`. Each session start decides where it plays: in the
     window when the request is automatic (the auto-PiP hook records the intent), otherwise in Chromium's real,
-    Dia-styled window (a page's own PiP button, Ardia's PiP command, site controls). The video is a `PlayerView`
+    Dia-styled window (a page's own PiP button, Yukon's PiP command, site controls). The video is a `PlayerView`
     (`LAYER_SURFACE`, 6 pt corners) above the page views and below the shell; it takes no input, and the host keeps
     its rectangle out of the shell's page pass-through.
   - An automatic request with nowhere to play (the window hidden or minimized, its shell not attached, a site set to
@@ -1917,12 +1917,12 @@ longer reached from the GPUI app.
   back to the tab.
 - **Manual PiP.** It picks a candidate from the whole primary page, iframes included, ranked by unmuted, main frame,
   playing, then size. It never grants the page user activation.
-- **Corner throws.** The gesture (`packages/ardiacore/ios/ArdiaPiPController+Swipe.mm`) is Mac-only. Wayland's
+- **Corner throws.** The gesture (`packages/yukoncore/ios/YukonPiPController+Swipe.mm`) is Mac-only. Wayland's
   `xdg_toplevel` doesn't let a client place itself, so a throw would need compositor integration.
 - **Hyprland placement.** Hyprland 0.56.2's floating layout evaluates a `window_w` rule against the initial client
   width. Omarchy's PiP rule (600×338 at `monitor_w-window_w-40`) can therefore place a PiP window off the right edge.
   `ac_pip_linux.cc` and `ac_pip_hyprland.cc` work around it:
-  - each PiP window gets an unguessable `ardia-pip-<token>` app id;
+  - each PiP window gets an unguessable `yukon-pip-<token>` app id;
   - for the first second after it maps, the host waits for two matching compositor geometry samples and checks that
     the window's process is the browser;
   - one bounded Lua IPC request (`hl.dispatch(hl.dsp.window.move…)`) then moves an off-screen floating window into
@@ -1940,8 +1940,8 @@ longer reached from the GPUI app.
   reach only tabs of the caller's own kind of session, regular or private. With an older engine the shell refuses
   them as before (`hostCast.ts`). Neither has run against a real capture on Linux yet.
 - **Casting.** Chromium's media router finds Cast devices over mDNS (DIAL discovery is off in Helium). Its device
-  picker is Ardia's own, as on the Mac: `ac_linux_cast.cc` fills `chromium-cast-dialog-hook.patch`'s two hooks, so a
-  cast request from a tab an Ardia window holds (Cast in the menu, a page's `PresentationRequest.start()`, a video's
+  picker is Yukon's own, as on the Mac: `ac_linux_cast.cc` fills `chromium-cast-dialog-hook.patch`'s two hooks, so a
+  cast request from a tab an Yukon window holds (Cast in the menu, a page's `PresentationRequest.start()`, a video's
   remote playback) keeps Chromium's `MediaRouterUI` and its fullscreen blocker and sends `media.castDialog` (id, open,
   header, sinks with their state, modes and route, `tabId`) to the window holding the tab. The host serves the six
   calls: `media.showCastDialog {tabId}`, `media.startCasting {id, sink, mode}`, `media.stopCasting {id, route}`,
@@ -1950,22 +1950,22 @@ longer reached from the GPUI app.
   calls to the engine only when it advertises all six (`castsTabs` in `hostCast.ts`), so an older engine keeps the
   "Casting Isn't Available" toast.
 
-### ardia browse off-screen tabs
+### yukon browse off-screen tabs
 
-- **The automation window.** `engine.cliMoveOffscreen` moves a tab the ardia command opened, and that was never shown,
+- **The automation window.** `engine.cliMoveOffscreen` moves a tab the yukon command opened, and that was never shown,
   into a hidden Browser per regular profile (`ac_linux_automation_window.cc`). The host treats it as a companion:
   it is never shown or mapped, never restored by the session, and doesn't count as a window when closing. Chromium's
-  `IsAutomationWindow` and `InAutomationWindow` answer true for it and its tabs, so `ardia browse set viewport` and
+  `IsAutomationWindow` and `InAutomationWindow` answer true for it and its tabs, so `yukon browse set viewport` and
   emulation are allowed there. The tab's binding is dropped before it leaves its strip, and the shell's release of
   it then succeeds. Private tabs are refused.
 - `engine.cliOwnsTab` answers from Chromium's own ownership record and shown-slot note, and
   `engine.cliCloseOffscreenTabs` closes every off-screen tab; they also close when the last browser window closes,
-  so they never keep Ardia running.
+  so they never keep Yukon running.
 - `engine.cliTabTargets` answers each regular tab's DevTools target id (`DevToolsAgentHost::GetOrCreateFor`) and a
   page generation that rises when the id changes, as the Mac does; a tab without a committed page answers null.
-- **Showing a background tab.** `ardia browse tab <id> --show` sends CDP `Target.activateTarget`, which reaches
+- **Showing a background tab.** `yukon browse tab <id> --show` sends CDP `Target.activateTarget`, which reaches
   `BrowserView::Activate` on the hosted page's browser. While the GPUI app runs, `LinuxAppHost` answers that and
-  `Show()` through `g_ardia_linux_present_companion`: it sends the app the `activation` bridge event for the active
+  `Show()` through `g_yukon_linux_present_companion`: it sends the app the `activation` bridge event for the active
   tab, the event macOS sends from `ActivateContents`, and never maps or activates the parked page window itself.
   The app selects the tab, raises its window and attaches the page at the window's page size. Calls that don't
   activate (`ShowInactive`, bounds, minimize, fullscreen) keep Chromium's behaviour.
@@ -1974,12 +1974,12 @@ longer reached from the GPUI app.
 
 ### Page prompts
 
-- **What reaches Ardia's UI.** Permission requests, password save and update offers, save-address,
+- **What reaches Yukon's UI.** Permission requests, password save and update offers, save-address,
   update-address and local save-card offers, and external-app ("open in app") requests from a tab the window
   shows. A WebContents no window shows keeps Chromium's own UI. `chromium-page-prompt-hooks.patch`, which every
   platform takes, adds the hooks (the permission prompt factory, the File System Access restore dialog, the
   external-protocol dialog, PermissionRequestManager's tab activation); `chromium-linux-page-prompts.patch` forwards each
-  `AutofillBubbleHandlerImpl::Show*Bubble` for those tabs, and tells Ardia when Chromium hides its password
+  `AutofillBubbleHandlerImpl::Show*Bubble` for those tabs, and tells Yukon when Chromium hides its password
   bubble. The engine side is `ac_linux_page_prompts*.cc`, a port of the Mac's `ac_permissions.mm`,
   `ac_password_prompt.mm`, `ac_autofill_prompt.mm` and `ac_external_apps.mm`.
 - **Delivery.** Permission requests go to the window that shows the tab as `permissions.requested` and
@@ -2043,15 +2043,15 @@ longer reached from the GPUI app.
   list by its address (so a list id is a plain id or such an address). Added lists show under `custom`, every list
   carries `failed`, and a private window can't add or remove one.
 - **The blocker.** It is the same uBlock Origin component macOS loads, with the same id. Each regular profile loads
-  it from `lib/ardia/extensions/ublock` (or `--ardia-content-blocker-dir`) through `ComponentLoader::AddOrReplace`
+  it from `lib/yukon/extensions/ublock` (or `--yukon-content-blocker-dir`) through `ComponentLoader::AddOrReplace`
   once its extension system is ready.
-- **The bridge page.** Calls run in a hidden `ardia-linux-bridge.html` page with a fixed set of operations; nothing is
+- **The bridge page.** Calls run in a hidden `yukon-linux-bridge.html` page with a fixed set of operations; nothing is
   evaluated from a request.
   - Chromium refuses main-world script on extension pages, so the browser writes a DOM attribute from an isolated
     world and polls for the reply every 25 ms.
   - Each profile's queue gives a call a 20 s deadline, retries 40 times 250 ms apart and holds at most 64 calls.
   - The page holds a Web Lock so Helium's tab freezing never freezes it.
-- **Restricted scripting.** `g_ardia_restricted_component_extension` is set in every process from
+- **Restricted scripting.** `g_yukon_restricted_component_extension` is set in every process from
   `BasicStartupComplete`, so uBlock can't script `chrome://` pages, the shell, the Web Store or other extensions.
 - **Isolated profiles.** These load their own copy. It follows the app profile's lists, exceptions and auto-update,
   copied on first load and after each change, along with the lists added by address (imported or removed to match).
@@ -2061,7 +2061,7 @@ longer reached from the GPUI app.
   The app profile is never held, as on macOS. A new profile loads the packaged seed (see Seeded blocker), so its
   first pages wait only for the saved engine to load; without a seed uBlock Origin compiles its lists, about 12 s on
   a loaded Xvfb box, and the first page waits for it.
-- **Seeded blocker.** `ubo.sh` patches `js/start.js` to copy `ardia-seed/storage.json` into an empty profile before
+- **Seeded blocker.** `ubo.sh` patches `js/start.js` to copy `yukon-seed/storage.json` into an empty profile before
   uBlock Origin starts, when the seed is from the same build, was compiled in the same uBlock Origin environment
   (`vAPI.webextFlavor.env`, so no filter the runtime would compile is missing) and the profile's languages select no
   list the seed lacks; any other profile compiles its own lists. `scripts/ubo/seed.mjs` makes the seed: it runs the
@@ -2076,7 +2076,7 @@ longer reached from the GPUI app.
   commit) restores the `gpui-ubo-v2` entry at the path the Linux package job saved it from, seeds with the exact Linux
   engine only when `seed.mjs --check` rejects it, and uploads the seeded `ubo/` (with `ubo.sh`'s `.version` stamp) as
   the `ubo-seeded` artifact. Both macOS builds need that job, replace their `gpui-ubo/ubo` with the artifact, check it,
-  and bundle with `ARDIA_REQUIRE_UBO_SEED=1`, so `build-gpui-macos.sh` fails a bundle whose blocker the check rejects.
+  and bundle with `YUKON_REQUIRE_UBO_SEED=1`, so `build-gpui-macos.sh` fails a bundle whose blocker the check rejects.
   An `actions/cache` entry never crosses operating systems here: the macOS engine is a framework with no standalone
   browser to seed with, and the seed is the same on every platform (`chromium ipaddress native_css_has ublock webext`).
 - **Saved engine.** `ubo.sh` makes uBlock Origin save its compiled engine (its selfie) 3 s after its lists change
@@ -2090,7 +2090,7 @@ longer reached from the GPUI app.
 
 ### Memory Saver
 
-- **Routing.** Chrome's Memory Saver replaces Ardia's own tab sleeping, driven by the shared `ac_memory_saver` call.
+- **Routing.** Chrome's Memory Saver replaces Yukon's own tab sleeping, driven by the shared `ac_memory_saver` call.
   On Linux, `engine.memorySaver` and `engine.validateKeepActiveSite` go through `ac_linux_memory_saver.cc`. Both
   routes are in the bootstrap capabilities.
 - **Validation.** It accepts:
@@ -2102,20 +2102,20 @@ longer reached from the GPUI app.
 - **Scope.** State and mode are app-wide local state. The site list goes to every loaded regular profile, and private
   profiles are refused.
 - **Startup.** Helium's `memory-saving-by-default.patch` applies on Linux, and the app pushes its setting at launch.
-- **Tests.** `engine/ardiacore-linux/tests/test_memory_saver.py` and `apps/desktop/src/hostCapabilities.test.mjs`.
+- **Tests.** `engine/yukoncore-linux/tests/test_memory_saver.py` and `apps/desktop/src/hostCapabilities.test.mjs`.
 - **Tab protection.** Unknown protection state counts as protected. `unsavedInput: null` protects a tab.
 - **Loaded tab budget.** The shared budget (`state/tabs/loadedTabBudget.ts`) asks a hidden tab to sleep through its
   WebView handle's `sleepIfHidden(seconds)`, the `sleepIfHidden` tab command (`ac_linux_tab_sleep.cc`). As on the Mac,
   Chrome decides: `DiscardEligibilityPolicy` with the proactive reason and that hidden time, then
   `PageDiscardingHelper`'s own discard. The answer is `[]` when the tab slept, Chrome's `CannotDiscardReason` codes
   when something kept it, and `[-1]` when Chrome's performance manager has no page for it. The hidden time must be
-  0 to 7 days. Test: `engine/ardiacore-linux/tests/test_tab_sleep.py`.
+  0 to 7 days. Test: `engine/yukoncore-linux/tests/test_tab_sleep.py`.
 - **What keeps a tab awake.** `ac_linux_kept_awake.cc` adds what Chrome doesn't check: a page that came from sending a
   form (100), a leave warning on a page someone clicked or typed in (101), a running download (102), a live connection
   (106), a held web lock (107) and an IndexedDB lock another page waits for (108). The app host passes it as the `kept_awake` hook, so it covers
   `sleepIfHidden` and `sleepIfUnused`. Sleep Tab from the menu still overrides these, except for a page with a WebRTC call, which it refuses. A live connection counts for as
   long as the page stays open, also after it closed. Uploads, event streams and long fetches have no signal yet
-  (#2050), and Chrome's own timer doesn't ask yet (#12657). Test: `engine/ardiacore-linux/tests/test_kept_awake.py`.
+  (#2050), and Chrome's own timer doesn't ask yet (#12657). Test: `engine/yukoncore-linux/tests/test_kept_awake.py`.
 - **Memory pressure.** Read from PSI, falling back to `MemAvailable`. Power state comes from UPower and
   power-profiles-daemon signals.
 
@@ -2126,7 +2126,7 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
 - **Service.** One app-wide service (`ac_linux_calendar_service.cc`) runs every D-Bus call on its own GLib-pumped
   thread. Its EDS client (`ac_linux_calendar_eds.cc`) loads GIO at runtime and opens a private session-bus connection.
   GLib's shared connection would raise SIGTERM when the bus goes away.
-- **Contract.** `ArdiaCalendar.status | requestAccess | sources | objects | timezones`. Status is one of
+- **Contract.** `YukonCalendar.status | requestAccess | sources | objects | timezones`. Status is one of
   `notDetermined`, `fullAccess`, `restricted` (no bus or no EDS) or `denied`.
   - `status` probes the bus without starting EDS.
   - Connect Calendar is the consent: `requestAccess` writes `linux-calendar.json`, and nothing is read before it.
@@ -2165,9 +2165,9 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
   `ac_desktop_search_engines.cc` (shared with Windows) makes it Chrome's default in every regular profile, including ones loaded later.
   "Search … for" then names and uses the same engine as the command bar, custom engines included.
   - A Chrome search engine (one with a search-terms placeholder) with the same name and host is selected as is.
-    Otherwise one Ardia-owned engine is added or updated, with `%s` turned into `{searchTerms}`, and it's removed
+    Otherwise one Yukon-owned engine is added or updated, with `%s` turned into `{searchTerms}`, and it's removed
     once another engine is the default. It has a fixed sync GUID and a fixed keyword,
-    `ardia-default-search-engine`: Chrome resolves the default engine's searches by keyword, so Ardia's own shortcut
+    `yukon-default-search-engine`: Chrome resolves the default engine's searches by keyword, so Yukon's own shortcut
     could otherwise send them to another engine that shares it, an extension's say.
   - GPUI sends the user's choice. Chromium preserves policy and extension overrides in each affected profile
     without copying them into other profiles. The desktop service accepts saved names, shortcuts and full
@@ -2187,7 +2187,7 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
     also describes the web interface's host.
   - Each browser window keeps a `LinuxExtensionKeybindings` registry (`ac_linux_extension_keybindings.cc`), and
     `chromium-linux-extension-keybindings.patch` stops Chromium's own registry from registering accelerators.
-  - Ardia's shortcut table is checked first. A key Ardia binds never reaches an extension, even in text fields.
+  - Yukon's shortcut table is checked first. A key Yukon binds never reaches an extension, even in text fields.
   - `_execute_action` (and the MV2 aliases) sends `extensions.actionShortcut`, and the shared toolbar opens the popup
     or side panel. Named commands fire `chrome.commands.onCommand`, and global commands keep Chromium's listener.
   - In private windows only incognito-allowed extensions are registered.
@@ -2198,15 +2198,15 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
 - **Tabs and windows extensions open.** A tab Chrome inserts by itself (`chrome.tabs.create`, an action's
   `onClicked`, a URL handed to the running instance that the shell didn't take, see Links from other apps) has no
   opener page to report it, so the host does.
-  - Each window notes tabs inserted outside Ardia's own operations (`unclaimed_` in `ac_linux_host.cc`). It also notes
+  - Each window notes tabs inserted outside Yukon's own operations (`unclaimed_` in `ac_linux_host.cc`). It also notes
     tabs already in the window when it attaches, unless they're blank or look restored by Chromium (more than one
     history entry, or an entry marked restored). In a window Chrome made, an `about:blank` tab counts too, so a
-    later `chrome.tabs.update` lands in a tab the sidebar shows; Chrome's New Tab page is left to Ardia's own first
+    later `chrome.tabs.update` lands in a tab the sidebar shows; Chrome's New Tab page is left to Yukon's own first
     tab, which adopts it.
   - A tab a page already reported, or one bound in any window, is left alone. A blank URL gets 20 tries, 25 ms apart,
     to resolve.
-  - The shell asks for its window's waiting tabs once it listens (`ArdiaTabs.unclaimedTabs`) and gets later ones as
-    `ArdiaTabs`/`unclaimed` events. A new renderer has to ask again, and gets again any tab an earlier renderer was
+  - The shell asks for its window's waiting tabs once it listens (`YukonTabs.unclaimedTabs`) and gets later ones as
+    `YukonTabs`/`unclaimed` events. A new renderer has to ask again, and gets again any tab an earlier renderer was
     told about but never bound. After a shell crash that can add a second sidebar entry for a background tab the
     crashed shell had saved, which is preferred over a tab nobody can see.
   - `apps/desktop/src/unclaimedTabs.ts` opens each one in its own window, selected only if the extension asked for
@@ -2216,8 +2216,8 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
     any other instead of waiting for an opener to save it.
 - **Windows as extensions see them (GPUI app).** The GPUI app gives every tab its own hidden `Browser`, so without
   help `chrome.windows` and `chrome.tabs` would show one window per tab. `chromium-extension-app-windows.patch`
-  adds a registry (`ardia_app_windows`) that `ac_linux_extension_windows.cc` turns on at start.
-  - Extensions see one window per Ardia window and engine profile. Its tabs are listed in sidebar order, pinned
+  adds a registry (`yukon_app_windows`) that `ac_linux_extension_windows.cc` turns on at start.
+  - Extensions see one window per Yukon window and engine profile. Its tabs are listed in sidebar order, pinned
     first, and the active tab is the one on screen.
   - The app sends each changed window's tabs, focus and state as `window.op` `extensionWindow` and calls
     `extensionWindowClosing` before a whole window closes. The registry turns the differences into Chrome's tab and
@@ -2227,34 +2227,34 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
     never listed there and answers once its window leaves the registry. A request the app refuses fails with the
     app's `extensionRequestFailed` message; one that gets no answer fails after 3 s.
   - Bounds requests are refused. `tabs.update({active: true})` doesn't yet switch the app's tab.
-  - A host without the `ArdiaShell.extensionWindows` capability gets no new traffic. Protocol: `spec/engine/api.md`.
+  - A host without the `YukonShell.extensionWindows` capability gets no new traffic. Protocol: `spec/engine/api.md`.
 - **Install prompts.** These are never auto-accepted. They show in the window of the tab that asked and end with that
   tab. Nothing installs without Add Extension. Popups size between 25×25 and 800×600, within the window.
-- **Native messaging hosts.** Ardia looks for `<name>.json` in this order:
-  1. `<Ardia data dir>/NativeMessagingHosts` (by default `~/.config/ardia/NativeMessagingHosts`);
+- **Native messaging hosts.** Yukon looks for `<name>.json` in this order:
+  1. `<Yukon data dir>/NativeMessagingHosts` (by default `~/.config/yukon/NativeMessagingHosts`);
   2. `~/.config/google-chrome/NativeMessagingHosts` (Helium's base patch; honours `CHROME_CONFIG_HOME`);
   3. `~/.config/chromium/NativeMessagingHosts` for direct Chromium launches;
   4. `/etc/chromium/native-messaging-hosts`;
   5. `/etc/opt/chrome/native-messaging-hosts`.
 
-  At GPUI launch, Ardia syncs usable manifests from `~/.config/chromium/NativeMessagingHosts` into its own
+  At GPUI launch, Yukon syncs usable manifests from `~/.config/chromium/NativeMessagingHosts` into its own
   user-data directory and watches both browser source directories for changes. The source honors absolute
-  `CHROME_CONFIG_HOME` and `XDG_CONFIG_HOME` overrides, in that order. Ardia keeps
+  `CHROME_CONFIG_HOME` and `XDG_CONFIG_HOME` overrides, in that order. Yukon keeps
   manually installed manifests and lets the Chrome user directory win over the Chromium user directory.
   A temporarily unreadable source manifest keeps its previously synced copy.
   Chromium handles system manifests directly and applies its native messaging policies.
 
   Hosts installed for Chrome or Chromium, such as Bitwarden and KeePassXC, are found without changes, because Web
   Store installs keep their Chrome ids for `allowed_origins`. Two exceptions:
-  - 1Password talks only to browsers it knows, so add Ardia's binary, `ardia`, to `/etc/1password/custom_allowed_browsers`;
-  - Flatpak and Snap installs write manifests inside their sandbox, where Ardia doesn't look.
+  - 1Password talks only to browsers it knows, so add Yukon's binary, `yukon`, to `/etc/1password/custom_allowed_browsers`;
+  - Flatpak and Snap installs write manifests inside their sandbox, where Yukon doesn't look.
 
 ### Live folders
 
 - **Native requests.** GitHub, Bitbucket, Notion, Confluence and Google Drive are reached from the browser process
   (`ac_linux_live.cc`, `ac_linux_live_service.cc`), never by renderer `fetch`. The shell keeps `connect-src 'none'`.
   - The Linux UI swaps the shared `state/live/sources.ts` and `net.ts` for `apps/desktop/src/liveSources.ts` and
-    `liveNet.ts`. These ask for fixed operations through `ArdiaLive.request`, `connect`, `cancel` and `disconnect`.
+    `liveNet.ts`. These ask for fixed operations through `YukonLive.request`, `connect`, `cancel` and `disconnect`.
   - Native code builds every URL and adds the credential.
   - A GitHub GraphQL query must be read-only.
 - **Transport limits.**
@@ -2263,7 +2263,7 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
   - 8 requests in flight and 256 queued.
   - Confluence sites must be `https://`.
 - **Tokens.** Connect verifies a token with the provider before storing it. Tokens are kept in the Secret Service as
-  "Ardia Live Folder Token" items (schema `dev.ardia.linux.LiveToken`, account = source).
+  "Yukon Live Folder Token" items (schema `dev.yukon.linux.LiveToken`, account = source).
   - Background test instances with an explicit `--user-data-dir` use a 0600 file instead.
   - Tokens are cached natively, wiped when freed and never returned to a renderer.
   - Google Drive tokens are renewed natively, and concurrent renewals share one request.
@@ -2276,14 +2276,14 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
 
 ### Passwords, cards and system authentication
 
-- **Storage.** Ardia stores no secret of its own. Passwords live in Chromium's `Login Data` and card numbers in
+- **Storage.** Yukon stores no secret of its own. Passwords live in Chromium's `Login Data` and card numbers in
   `Web Data`, both encrypted by OSCrypt.
   - The key comes from the Secret Service, KWallet or the secret portal (`--password-store`).
-  - `ArdiaPasswords.status` and `ArdiaAutofill.status` report which key encrypts new data. They read the
+  - `YukonPasswords.status` and `YukonAutofill.status` report which key encrypts new data. They read the
     ciphertext's provider tag (`v10` built-in, `v11` keyring, `v12` portal) and flag Chromium's silent fallback to the
     obfuscating v10 key (`protectionFallback`).
   - An unreadable store answers `ERR_PASSWORDS_UNAVAILABLE` or `ERR_AUTOFILL_UNAVAILABLE`, never an empty list.
-- **Reauthentication.** `ardia::Reauth` (`ac_reauth_linux.cc`) asks polkit for `dev.ardia.linux.reauthenticate`. The
+- **Reauthentication.** `yukon::Reauth` (`ac_reauth_linux.cc`) asks polkit for `dev.yukon.linux.reauthenticate`. The
   browser's own bus name is the subject, with interaction allowed and a 120 s timeout.
   - The policy is `auth_self` for active sessions and `no` for inactive and remote ones.
   - Only `is_authorized && !is_challenge` grants. Everything else is `denied`, `cancelled`, `expired` or
@@ -2302,7 +2302,7 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
     the app calls `ac_sync_owner_confirm` (`ac_sync_owner.cc`) for the last active profile, with no grant window
     of its own (the app keeps a 60 s one). A profile the engine has unloaded is loaded again first
     (`with_service_profile`). Only an engine without that service makes the app ask polkit itself.
-- **Login password when polkit can't ask.** Where `dev.ardia.linux.reauthenticate` isn't installed (an AppImage, an
+- **Login password when polkit can't ask.** Where `dev.yukon.linux.reauthenticate` isn't installed (an AppImage, an
   extracted tarball) or polkit isn't running, reauth asks for the login password instead (from #1998): a native
   window-modal dialog over the profile's last active window (`ac_linux_password_prompt.cc`) whose password goes to
   the system's `unix_chkpwd` on stdin, never on a command line and never through a renderer
@@ -2312,7 +2312,7 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
     at `/usr/sbin`, `/sbin`, `/usr/bin` or NixOS's `/run/wrappers/bin`; without one, reauth stays unavailable.
   - As in PAM, the helper reads one NUL-terminated password from an anonymous pipe. Fedora's SELinux policy
     lets the helper read the inherited pipe but can deny access to a Unix socket, making even a correct password
-    fail. Ardia writes the bounded password and closes the writer before starting the helper.
+    fail. Yukon writes the bounded password and closes the writer before starting the helper.
   - The helper runs with an empty environment and is killed after 15 s.
   - The password field isn't a Views `Textfield` (its model, edit history and `RenderText` keep copies that are freed
     without being overwritten). `PasswordField` (`ac_linux_password_field.cc`) keeps the typed text and any IME
@@ -2341,8 +2341,8 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
   - Wrong passwords back off 2 s, 5 s, 30 s, then 60 s. The grant window and supersession are polkit's.
   - `ProbeReauth` reports such a system as available (`loginPassword`), and `reauth.requested` says which method ran.
 - **Secret routes.**
-  - Secrets travel only on typed calls (`ArdiaPasswords.reveal|save|update|export|unlock`,
-    `ArdiaAutofill.cardNumber|saveCard`), as hex buffers sized exactly and wiped after use.
+  - Secrets travel only on typed calls (`YukonPasswords.reveal|save|update|export|unlock`,
+    `YukonAutofill.cardNumber|saveCard`), as hex buffers sized exactly and wiped after use.
   - Generic `engine.call` refuses those names with `ERR_SECRET_ROUTE`. Generic payloads are rebuilt from allowlisted
     fields.
   - The engine's reveal and card-number replies are serialized into a pre-reserved buffer and cleansed (Linux only).
@@ -2362,12 +2362,12 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
     checksum and its unknown-word index points at the word the user typed.
   - The host tests (`tests/test_sync.py`, `tests/test_live.py`) build the core with cargo (RustCrypto) and link it;
     without cargo they skip, and in CI (`CI` set) they fail.
-  - Failed opens travel back with the call that hit them: `ArdiaSync.read` adds `openFailures` (counts by reason)
+  - Failed opens travel back with the call that hit them: `YukonSync.read` adds `openFailures` (counts by reason)
     when a file in it didn't open, and a failed `openLocal` answers `{ openFailure: <reason> }`. `hostSync.ts` strips
     both before the shared engine sees the result (it gets the listing, or `null`) and counts them under the consent
     token taken when that call began, into `syncFileCounts.ts`, which the hourly usage counts drain. No count lives in
     the engine, so nothing from before opting in can be claimed later.
-  - Every window asks `ArdiaSync.core` once at start, so whichever window leads telemetry sends `sync_core: "rust"`
+  - Every window asks `YukonSync.core` once at start, so whichever window leads telemetry sends `sync_core: "rust"`
     on `sync_toggled` even when another window holds sync. Toggles that arrive while that answer is pending, on and
     off alike, wait for it in order (`whenSyncCore`, `telemetry/syncToggles.ts`) and are sent under the consent token
     taken at each toggle, so they are dropped if sharing ended meanwhile; an engine without the call answers `native`.
@@ -2378,9 +2378,9 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
   `renameat2(RENAME_NOREPLACE)`. Everything below the chosen folder is opened with `openat`.
 - **Folder.** Linux has no cloud drive to default to, so Settings › General › Sync › Turn On… asks where the folder goes
   (`PLATFORM_FEATURES.defaultCloudDrive` is false): the chooser opens in the home folder, and the folder picked gets an
-  `Ardia Sync` folder inside it unless it is already named that or already holds sync data
+  `Yukon Sync` folder inside it unless it is already named that or already holds sync data
   (`state/sync/folderMove.ts` `syncFolderAt`). A picked folder that holds sync data goes to Enter Recovery Phrase
-  instead of starting a second chain. The engine still reports `$HOME/Ardia Sync`, or `--ardia-sync-folder`, as
+  instead of starting a second chain. The engine still reports `$HOME/Yukon Sync`, or `--yukon-sync-folder`, as
   `defaultPath`, which the chooser starts beside and nothing creates. Once a folder is chosen, Turn On uses it.
 - **Moving.** While Sync is on, Settings › General › Sync › Sync Folder › Move… (also Advanced… › Move Sync Folder…) moves it
   (`PLATFORM_FEATURES.movesSyncFolder`). The sync window holds its cycles, then: a folder inside the current folder or
@@ -2399,7 +2399,7 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
   stays as it was, because other devices may still sync through it. When the old folder is gone, a folder holding this
   chain with files in it is pointed at and an empty one refused. Pointing at the folder after moving it by hand in a
   file manager is that re-point, so Sync going offline after such a move is fixed from here too.
-- **Key.** The sync key is a Secret Service item, "Ardia Sync Key" (schema `dev.ardia.linux.SyncKey`). Showing,
+- **Key.** The sync key is a Secret Service item, "Yukon Sync Key" (schema `dev.yukon.linux.SyncKey`). Showing,
   copying or saving the recovery words asks polkit, then allows 60 s.
 - **One authority.** Only one browser renderer syncs: it holds a Web Lock plus a native lease that expires 30 s after
   its last renewal. The other windows mirror its state. Utility and private windows are never the authority.
@@ -2411,7 +2411,7 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
   Helium, plus Flatpak and Snap variants. Also Firefox (native, Flatpak, Snap), LibreWolf and Zen (native and
   Flatpak). Firefox 147 and Zen follow the XDG layout: a new install lives in `$XDG_CONFIG_HOME/mozilla/firefox` or
   `$XDG_CONFIG_HOME/zen`, and an older one stays in `~/.mozilla/firefox` or `~/.zen`. The GPUI app reads the folder
-  whose profiles were written last (`crates/ardia-app/src/import/paths.rs`), chooses the same way for a Chromium
+  whose profiles were written last (`crates/yukon-app/src/import/paths.rs`), chooses the same way for a Chromium
   browser between `$XDG_CONFIG_HOME` and `~/.config`, and lists a profile reached through a
   linked folder once. The engine's own importer reads the older folder when it holds a `profiles.ini`, which an
   install from before the change keeps using, and otherwise the XDG one. It also reads the Flatpaks, which have the
@@ -2437,28 +2437,28 @@ Linux reads calendars from Evolution Data Server, which GNOME Online Accounts, G
 - **Files.** A file import uses only a path the native chooser returned to the same window, once.
 - **Refreshing open windows.** Imported bookmarks and history reach open windows without a relaunch.
 
-### The `ardia` command
+### The `yukon` command
 
 It works as on the Mac ([cli.md](../../spec/cli.md), [automation.md](../../spec/automation.md)); what differs:
 
-- **Version.** `systemInfo.appVersion` is the content of `lib/ardia/VERSION` when it is one well-formed line (a digit
+- **Version.** `systemInfo.appVersion` is the content of `lib/yukon/VERSION` when it is one well-formed line (a digit
   first, then digits, letters, `.`, `-` or `+`, at most 64 characters), else Chromium's version as before. `hello`, the
   release-notes bookkeeping and the CLI upgrade check all read it. The first launch with a `VERSION` file counts as an
   update, but Linux sets no release-notes page or `isolatedInstance: false`, so no tab opens; only a postcard shows,
   and only when the shared notes have that exact version. A dev build without the file keeps reporting Chromium's
   version.
-- **Token server.** `ac_cli_control.cc` and the token policy are shared code now, unchanged. `ArdiaControl.json` is
-  `<user data dir>/ArdiaControl.json` (0600). `engine.cliControlStatus`, `engine.setCliControl` and
+- **Token server.** `ac_cli_control.cc` and the token policy are shared code now, unchanged. `YukonControl.json` is
+  `<user data dir>/YukonControl.json` (0600). `engine.cliControlStatus`, `engine.setCliControl` and
   `engine.setCliActiveTab` are typed host calls (`CliControlCall` in `ac_linux_host.cc`), and the `cliControl` topic is
   sent to every window as `engine.cliControl`. Each window's renderer reports its own shown page. The tab
-  `/ardia/active` names is kept by the last window that resolved a tab of its own (never an incognito one), and a null
+  `/yukon/active` names is kept by the last window that resolved a tab of its own (never an incognito one), and a null
   from another window doesn't clear it. `--remote-debugging-port` makes the status `external` and the server never
   starts. Tests reach the token path with `--remote-debugging-pipe`, which leaves it alone.
 - **Control socket** (`ac_linux_automation.cc`, `ac_linux_control_core.cc`). It is a port of `ControlSocket.swift`,
   `ControlConnection.swift` and `ControlOutput.swift` with the same limits, framing, dropped-event marking, generation
-  and ticket semantics. It listens on `<user data dir>/ArdiaControl.sock`, beside `ArdiaControl.json`, with
-  `ArdiaControl.sock.lock` next to it; the CLI's data root on Linux is that folder (`--data-dir`, `$ARDIA_DATA_DIR`,
-  else `${XDG_CONFIG_HOME:-~/.config}/ardia`). The peer is checked with `SO_PEERCRED`, and a path over 107 bytes is
+  and ticket semantics. It listens on `<user data dir>/YukonControl.sock`, beside `YukonControl.json`, with
+  `YukonControl.sock.lock` next to it; the CLI's data root on Linux is that folder (`--data-dir`, `$YUKON_DATA_DIR`,
+  else `${XDG_CONFIG_HOME:-~/.config}/yukon`). The peer is checked with `SO_PEERCRED`, and a path over 107 bytes is
   refused with a logged line and an error status. The umask is never touched: the socket is bound in a fresh 0700
   staging folder in the data folder, made 0600 and checked there, then renamed into place while the lock is held.
   I/O runs on a thread-pool sequence; routing and events run on the UI thread.
@@ -2474,44 +2474,44 @@ It works as on the Mac ([cli.md](../../spec/cli.md), [automation.md](../../spec/
     turning `cliControl` off stops it at once;
   - a start that a stop overtook joins the socket if another window has started it again since, and otherwise
     settles `off` ("The control socket was stopped while it started."), never with a stale generation.
-- **Installer** (`ac_linux_cli.cc`, a port of `CliInstaller.swift`). `ArdiaCli.installedVersion` is the basename of the
-  `current` link in `${ARDIA_CLI_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/ardia/cli}`. The bootstrap carries it
-  (`nativeModules.ArdiaCli`) so the shared code can read it synchronously, and `apps/desktop/src/hostCli.ts` keeps it
+- **Installer** (`ac_linux_cli.cc`, a port of `CliInstaller.swift`). `YukonCli.installedVersion` is the basename of the
+  `current` link in `${YUKON_CLI_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/yukon/cli}`. The bootstrap carries it
+  (`nativeModules.YukonCli`) so the shared code can read it synchronously, and `apps/desktop/src/hostCli.ts` keeps it
   current from installs and the `onInstalledVersion` event.
-  - `ArdiaCli.install` runs `/bin/sh lib/ardia/cli/ardia-cli-install.sh --version <VERSION> [--sha256 <digest>]` from
-    the temp folder with stdin on `/dev/null`. It gets the browser's environment minus every `ARDIA_*` variable, plus
-    `ARDIA_CLI_HOME` and `ARDIA_CLI_BIN_DIR` when set and `ARDIA_CLI_URL`: the browser's own value if it has one,
+  - `YukonCli.install` runs `/bin/sh lib/yukon/cli/yukon-cli-install.sh --version <VERSION> [--sha256 <digest>]` from
+    the temp folder with stdin on `/dev/null`. It gets the browser's environment minus every `YUKON_*` variable, plus
+    `YUKON_CLI_HOME` and `YUKON_CLI_BIN_DIR` when set and `YUKON_CLI_URL`: the browser's own value if it has one,
     else `file://` of the bundled tarball when it exists.
   - stdout lines stream as `onInstallLine` to every window waiting on the run. Calls made while a run is going join it.
     The installer runs in its own process group. After 300 s the group gets SIGTERM, then SIGKILL 5 s later, and the
     result is the failure "The installer didn't finish in 300 s, so it was stopped." Output is drained for at most
     10 s after the shell exits (or after the kill), so a leftover child holding the pipes can't stall it. The bridge
-    gives `ArdiaCli.install` 330 s (`bootstrap.js`). The result is parsed as on the Mac (`ok`,
+    gives `YukonCli.install` 330 s (`bootstrap.js`). The result is parsed as on the Mac (`ok`,
     `appVersion`, `binPath`, `version`, `rcFile`, `error`, `lines`, `status`, `installedVersion`), and a version that
     doesn't match `^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$` is refused.
-  - The launcher is `bin/ardia` and the CLI links `~/.local/bin/ardia`. Where `~/.local/bin` comes after the
-    launcher's folder on `PATH` (Omarchy appends it), `ardia` finds the launcher, so the launcher hands a first
+  - The launcher is `bin/yukon` and the CLI links `~/.local/bin/yukon`. Where `~/.local/bin` comes after the
+    launcher's folder on `PATH` (Omarchy appends it), `yukon` finds the launcher, so the launcher hands a first
     argument that is a command word (ASCII lowercase letters, digits and `-`, not a file in the current folder) to
-    `${ARDIA_CLI_HOME:-$XDG_DATA_HOME/ardia/cli}/current/bin/ardia` when it is installed, with `~/.local/share` for an
+    `${YUKON_CLI_HOME:-$XDG_DATA_HOME/yukon/cli}/current/bin/yukon` when it is installed, with `~/.local/share` for an
     unset or relative `XDG_DATA_HOME`, as its installer does. It never does as root. URLs, dotted hosts, hosts with a
     port, files and switches still open in the browser; a bare word like `localhost` reaches the command, as it does
     when the command comes first on `PATH`.
   - An instance started with its own `--user-data-dir` is a test instance: it installs only with both
-    `ARDIA_CLI_HOME` and `ARDIA_CLI_BIN_DIR` set, and reports no installed version without `ARDIA_CLI_HOME`.
+    `YUKON_CLI_HOME` and `YUKON_CLI_BIN_DIR` set, and reports no installed version without `YUKON_CLI_HOME`.
 - **Config files** ([config.md](../../spec/config.md)). `config.json` and `themes/` live in `<user data dir>/config`
-  (`~/.config/ardia/config` by default), not beside Chromium's files; the CLI resolves the same folder, so
-  `ardia config set|unset|edit` and `ardia theme new|use` reach a running Ardia. `ArdiaConfig.readFile`, `watch` and
+  (`~/.config/yukon/config` by default), not beside Chromium's files; the CLI resolves the same folder, so
+  `yukon config set|unset|edit` and `yukon theme new|use` reach a running Yukon. `YukonConfig.readFile`, `watch` and
   `writeSchemas` are native (`ac_linux_config_core.cc` for the files and the inotify watcher, `ac_linux_config.cc`
   for the threads and the windows), with the Mac's limits; the schemas go to `<user data dir>/config-schema/` and into
   the config folder when it exists. `apps/desktop/src/hostConfig.ts` keeps each window's reads so the shared code can
   read synchronously, and refreshes them on the host's `onFilesChanged` before it raises `onChange`. An engine that
   doesn't advertise the three methods keeps the old answers (no folder, nothing watched).
 - **UI.** `apps/desktop` turns the Settings rows on from the host's capabilities (`cliControl` needs the three engine
-  calls and the four `ArdiaAutomation` methods; `cliInstall` needs both `ArdiaCli` methods), so an older engine still
+  calls and the four `YukonAutomation` methods; `cliInstall` needs both `YukonCli` methods), so an older engine still
   hides them. `startCliControl` runs in every window, Settings included, so the pill and the Settings note follow the
   server. The shared UI has no onboarding step for the command; it is offered in Settings › Advanced.
 - **Userscripts** (`ac_linux_user_scripts.cc`, with the Chromium-free store in `ac_linux_user_scripts_store.cc`, a
-  port of `UserScripts.swift`). `ArdiaUserScripts.watch`, `read`, `readStatus` and `writeStatus` are host methods on
+  port of `UserScripts.swift`). `YukonUserScripts.watch`, `read`, `readStatus` and `writeStatus` are host methods on
   `<user data dir>/Scripts`, where the CLI writes and the engine's scripts policy (`ac_scripts_policy.cc`) looks.
   - `read` takes a shared `flock` on `Scripts/.lock` (200 tries 50 ms apart, else `busy`) and answers the Mac's
     states with the same generations and error strings: `empty`, `absent`, `pending`, `invalid` or `ready`, the path
@@ -2523,13 +2523,13 @@ It works as on the Mac ([cli.md](../../spec/cli.md), [automation.md](../../spec/
   - `writeStatus` writes `status.json` through a temp file and `renameat` (at most 1 MiB); `readStatus` answers null
     for a missing, linked, oversized or non-UTF-8 file.
   - `watch` uses a non-recursive `FilePathWatcher` on `Scripts` (direct children, as the Mac's folder source), lets
-    changes settle for 100 ms and sends `ArdiaUserScripts`/`onChange` only when `generation` or the `extension`
+    changes settle for 100 ms and sends `YukonUserScripts`/`onChange` only when `generation` or the `extension`
     folder's inode and mode changed. A failed watch is re-armed after 1 s. Only the windows that asked to watch get
     the event, and a window whose renderer goes away stops watching; the last one stops the watcher.
   - All file work runs on one thread-pool sequence. Only regular browser windows may call these methods (not
     Settings or private windows).
   - The UI turns userscripts on when the host advertises all four methods (`userScripts` in `hostCapabilities.ts`).
-    One regular window at a time runs the shared `startUserScripts`, chosen by the `ardia-user-scripts` web lock
+    One regular window at a time runs the shared `startUserScripts`, chosen by the `yukon-user-scripts` web lock
     (`hostUserScripts.ts`); when it closes, the next window takes the lock and applies the folder again.
 
 ### Telemetry
@@ -2538,22 +2538,22 @@ It works as on the Mac ([cli.md](../../spec/cli.md), [automation.md](../../spec/
   page asks once if onboarding didn't, and Settings › Privacy & Security has the toggle. With sharing off nothing is
   posted except the daily anonymous "opened today" count, which the Mac sends too (and a test instance skips).
   Native crash reports come from Chromium's own crash handler (Crash reports, below); with an engine that doesn't
-  list its dumps `ArdiaApp.crashReports` answers an empty list, and "crash reports" there means page-process exits
+  list its dumps `YukonApp.crashReports` answers an empty list, and "crash reports" there means page-process exits
   and JavaScript errors. The group has no crash-report control of its own to hide.
-- **Crash reports.** The GPUI app writes its dumps to `<profile>/Ardia Crash Reports`: `ardia-launch` always sets `BREAKPAD_DUMP_LOCATION` to it, over any inherited value, and the app (`crates/ardia-telemetry/src/native_crash/dump_folder.rs`) reads that folder only when both agree. The launcher picks that profile by the app's own rule (`app_crash_folder`, checked against the app in `crates/ardia-app/src/hosted_desktop/linux.rs`), not by the engine's `--user-data-dir`; a headless or web UI launch, or one that names two data folders, writes to `Crash Reports`, which the app never reads. The binary started without the launcher writes to the shared default folder below, also never read, unless it inherits a `BREAKPAD_DUMP_LOCATION`. The calls, folders and `.ts` files below served the retired web UI. `chrome_crashpad_handler` runs beside every Ardia process and writes a minidump for each crash of
-  the browser, page, GPU and helper processes into `~/.config/ardia/Crash Reports` (`pending/<uuid>.dmp`), or `<user
-  data dir>/Crash Reports` for an instance started with `--user-data-dir` (`ardia-launch` sets
+- **Crash reports.** The GPUI app writes its dumps to `<profile>/Yukon Crash Reports`: `yukon-launch` always sets `BREAKPAD_DUMP_LOCATION` to it, over any inherited value, and the app (`crates/yukon-telemetry/src/native_crash/dump_folder.rs`) reads that folder only when both agree. The launcher picks that profile by the app's own rule (`app_crash_folder`, checked against the app in `crates/yukon-app/src/hosted_desktop/linux.rs`), not by the engine's `--user-data-dir`; a headless or web UI launch, or one that names two data folders, writes to `Crash Reports`, which the app never reads. The binary started without the launcher writes to the shared default folder below, also never read, unless it inherits a `BREAKPAD_DUMP_LOCATION`. The calls, folders and `.ts` files below served the retired web UI. `chrome_crashpad_handler` runs beside every Yukon process and writes a minidump for each crash of
+  the browser, page, GPU and helper processes into `~/.config/yukon/Crash Reports` (`pending/<uuid>.dmp`), or `<user
+  data dir>/Crash Reports` for an instance started with `--user-data-dir` (`yukon-launch` sets
   `BREAKPAD_DUMP_LOCATION`, which Chromium reads before it starts the handler, so a test instance never leaves its
   dumps for the everyday profile to report). An unbranded build never has consent to upload, so the dumps stay on the
-  computer. At launch the telemetry owner asks for the dumps written since its cursor (`ArdiaApp.crashReports`,
+  computer. At launch the telemetry owner asks for the dumps written since its cursor (`YukonApp.crashReports`,
   `hostCrashReports.ts`). The engine advertises `crash.dumps` to regular browser windows and serves two calls from
   Chromium's crashpad database (`chrome::DIR_CRASH_DUMPS`, `ac_linux_crash_dumps.cc`) on the thread pool:
-  `ArdiaCrash.list(since)` answers the pending and completed reports written after `since` as `{id, time}` (the dump's
-  modification time in milliseconds), the newest 32; `ArdiaCrash.read(id)` answers one dump as base64, or null when
+  `YukonCrash.list(since)` answers the pending and completed reports written after `since` as `{id, time}` (the dump's
+  modification time in milliseconds), the newest 32; `YukonCrash.read(id)` answers one dump as base64, or null when
   it's gone or over 8 MiB. Settings and private windows are refused. The shell reads up to the newest 16, parses each
   one (`minidump.ts`) and keeps the newest five of the browser and five of the other processes, as the Mac does. A
   report carries the process kind (from Chromium's `ptype` annotation), the signal and its code (`SIGSEGV`,
-  `SEGV_MAPERR`), the engine version (Ardia's own version for a browser crash, from the `ardia-ver` annotation the
+  `SEGV_MAPERR`), the engine version (Yukon's own version for a browser crash, from the `yukon-ver` annotation the
   engine sets at startup from `VERSION`), the process's uptime, the build IDs of the files beside the browser binary, and the
   crashing thread's frames as file plus offset: a frame-pointer walk from the signal's registers (Linux builds keep
   frame pointers), and when libc reused the frame pointer, from the first frame record on the stack. A dump written
@@ -2561,23 +2561,23 @@ It works as on the Mac ([cli.md](../../spec/cli.md), [automation.md](../../spec/
   memory, which can hold page content. The shared client sends it under the same consent as the Mac (sharing on only);
   the browser binary is stripped, so its frames are offsets, named later against the engine's symbols by build ID.
 - **Core dumps.** A page has over 1 TB of address space reserved, so when one crashed, handing its memory to
-  `systemd-coredump` kept the dead process running for minutes with a core busy, and Ardia didn't see that the page was
-  gone (#14134). `ardia-launch` therefore starts the app with a `coredump_filter` that leaves memory out, which page, GPU
+  `systemd-coredump` kept the dead process running for minutes with a core busy, and Yukon didn't see that the page was
+  gone (#14134). `yukon-launch` therefore starts the app with a `coredump_filter` that leaves memory out, which page, GPU
   and helper processes inherit, and the app gives its own main process back the filter the launcher found
-  (`crates/ardia-app-host/src/linux.rs`). So a core dump of the main process is as complete as before, except in the first
-  moments of a launch. To debug a page with a full core dump, start Ardia with `ARDIA_CORE_DUMPS=full`. A filter that
-  already asks for more than the kernel's default is left alone, and core size limits are never changed. Ardia's own crash
+  (`crates/yukon-app-host/src/linux.rs`). So a core dump of the main process is as complete as before, except in the first
+  moments of a launch. To debug a page with a full core dump, start Yukon with `YUKON_CORE_DUMPS=full`. A filter that
+  already asks for more than the kernel's default is left alone, and core size limits are never changed. Yukon's own crash
   dumps (above) don't depend on any of this.
 - **One owner for the choice.** A window that isn't the telemetry owner (Settings, a second browser window) doesn't
   write `telemetry.json`. Turning sharing on or off, dismissing the new-tab question, starting or stopping a report's
   14-day watch and making the first anonymous ID are `choice` requests the owner runs (`telemetryChoice.ts`,
   `handleTelemetryOp`); the owner saves, announces, and every window re-reads the document. The asking window shows a
   sharing answer at once and falls back to the saved state if no owner answers within 10 s.
-- **Sending.** The shell can't fetch, so the shared client posts through `ArdiaTelemetry.post` (`ac_linux_telemetry.cc`):
-  native sends the OTLP body to the fixed `https://ardia.dev/otel/v1/logs` with the app's ingest key, over the system
+- **Sending.** The shell can't fetch, so the shared client posts through `YukonTelemetry.post` (`ac_linux_telemetry.cc`):
+  native sends the OTLP body to the fixed `https://yukon.invalid/otel/v1/logs` with the app's ingest key, over the system
   network context with no cookies, and answers the HTTP status (0 for a network error). JS keeps its queue, batching and
-  backoff. Events carry `$os: Linux` and `os.type: linux`; the `ardia` command reports the same on Linux.
-- **One owner.** Every window runs its own copy of the UI, so one browser window holds the `ardia.linux.telemetry` lock
+  backoff. Events carry `$os: Linux` and `os.type: linux`; the `yukon` command reports the same on Linux.
+- **One owner.** Every window runs its own copy of the UI, so one browser window holds the `yukon.linux.telemetry` lock
   and runs the client (queue, flush, hourly usage, the daily ping) (`telemetryLeader.ts`). The others, utility windows
   included, forward `capture` and log calls to it over a `BroadcastChannel`. The owner acknowledges each one, and a
   window keeps what nobody acknowledged and sends it again when a new owner announces itself, so nothing is lost while
@@ -2585,21 +2585,21 @@ It works as on the Mac ([cli.md](../../spec/cli.md), [automation.md](../../spec/
   session) is a request the owner runs, answered once per request id. When the owner closes, the next window in line
   takes the lock, re-reads the telemetry documents and resumes the same session; the `telemetry` launch step tells it
   this is a takeover, not a new launch, and a session that was already ended stays ended.
-- **The 7-day local copy.** `ArdiaTelemetryLocal` is TypeScript on Linux (`hostTelemetryLocal.ts`). The lines live in
-  the shell's IndexedDB (`ardia.telemetry-local`, one store of `{day, text}` chunks), which every window of the instance
+- **The 7-day local copy.** `YukonTelemetryLocal` is TypeScript on Linux (`hostTelemetryLocal.ts`). The lines live in
+  the shell's IndexedDB (`yukon.telemetry-local`, one store of `{day, text}` chunks), which every window of the instance
   shares because every shell runs in the app profile. Only the telemetry owner records, each write, prune and clear is
   one transaction, and a private window never writes. A prune applies the Mac's rules (7 days, 8 MB, oldest first,
-  down to nine tenths) and folds each day into one record. View My Data saves `Ardia data <day>.jsonl` as an ordinary
+  down to nine tenths) and folds each day into one record. View My Data saves `Yukon data <day>.jsonl` as an ordinary
   download of a blob from the shell, so it lands in the Downloads folder (or wherever downloads are set to go, with
   Chromium's ` (1)` suffix for a second file), shows in the downloads list and can be shown in the file manager.
-  Before it reads, the exporting window asks the owner to flush its buffer (`ardia.linux.telemetry-local` channel).
-  The `ardia` command's own lines aren't in the export. Watch `telemetry_local_store` (`write_failures`, `bytes`,
+  Before it reads, the exporting window asks the owner to flush its buffer (`yukon.linux.telemetry-local` channel).
+  The `yukon` command's own lines aren't in the export. Watch `telemetry_local_store` (`write_failures`, `bytes`,
   `lines_dropped`) and `local_copy_exported` (`ok`) from Linux.
 - **Session end.** When a close ends the session (quitting or the last browser window), the closing window asks the
   owner to record `app_session_ended` and save its queue before the close is acknowledged (2 s at most); an owner
   closing alone just saves its queue. If that close is then cancelled, the session reopens, but only if no later close
   ended it again. A session killed without a close (logout, SIGKILL) shows up as unclean on the next launch.
-- **Test instances.** The bootstrap's `isolatedInstance` is true under `--user-data-dir` or `ARDIA_DATA_DIR`; such
+- **Test instances.** The bootstrap's `isolatedInstance` is true under `--user-data-dir` or `YUKON_DATA_DIR`; such
   instances send with `$environment: test` and skip the daily ping, as on macOS.
 
 ### Default browser, launch at login and links to other apps
@@ -2608,18 +2608,18 @@ It works as on the Mac ([cli.md](../../spec/cli.md), [automation.md](../../spec/
 `xdg-settings` process and the replies. The file and process work runs on one thread-pool sequence, never on the UI
 thread. The reply shapes are the Mac's (`packages/shell/ios/SystemModule.swift`, `AppModule.swift`).
 
-- **This copy of Ardia.** The launcher is `<prefix>/bin/ardia`, found from the running `ardia`
-  (`<prefix>/lib/ardia/ardia`). A desktop entry counts only when its `Exec` program resolves to that launcher or to
-  `ardia` itself (symlinks followed; a bare name is looked up in `PATH`).
-- **The installed entry.** The first `ardia.desktop` in the `applications` folders, in XDG order, the one
+- **This copy of Yukon.** The launcher is `<prefix>/bin/yukon`, found from the running `yukon`
+  (`<prefix>/lib/yukon/yukon`). A desktop entry counts only when its `Exec` program resolves to that launcher or to
+  `yukon` itself (symlinks followed; a bare name is looked up in `PATH`).
+- **The installed entry.** The first `yukon.desktop` in the `applications` folders, in XDG order, the one
   `scripts/linux/package.py` writes and `install.sh` installs with an absolute `Exec`. It must be `Type=Application`,
   not `Hidden`, start this copy and list `x-scheme-handler/http` and `x-scheme-handler/https` in `MimeType`. At most
   64 KiB is read.
-- **`ArdiaSystem.isDefaultBrowser`** answers a boolean: what `xdg-settings check default-web-browser ardia.desktop`
+- **`YukonSystem.isDefaultBrowser`** answers a boolean: what `xdg-settings check default-web-browser yukon.desktop`
   says (5 s at most). It answers false, without running anything, when there is no usable installed entry (an
   extracted folder, an install under a prefix outside `XDG_DATA_DIRS`, an entry that starts another copy) or no
   `xdg-settings` in `PATH`, and false when the tool fails, times out or says anything but `yes`.
-- **`ArdiaSystem.setAsDefaultBrowser`** runs `xdg-settings set default-web-browser ardia.desktop` (15 s at most), then
+- **`YukonSystem.setAsDefaultBrowser`** runs `xdg-settings set default-web-browser yukon.desktop` (15 s at most), then
   the check again, and answers the check, as the Mac answers its probe. The same refusals answer false, and the reason
   is logged.
 - **Desktops `xdg-settings` has no backend for** (`XDG_CURRENT_DESKTOP` names none of `kXdgSettingsDesktops` and no
@@ -2629,21 +2629,21 @@ thread. The reply shapes are the Mac's (`packages/shell/ios/SystemModule.swift`,
   left the handlers half switched (#6933). Both calls therefore run as `env -u BROWSER -u XDG_CURRENT_DESKTOP
   xdg-settings ...`, as Omarchy's own `omarchy-default-browser` does; the backend `xdg-settings` picks is unchanged,
   since it already fell back to its own probes for these names. A `yes` then also needs `xdg-mime query default` for
-  `http` and `https`, in the real environment, to name `ardia.desktop` or a router in `kLinkRouters`; for a router,
-  its resolver (`omarchy-cmd-default-browser`) must name `ardia.desktop` too, since Omarchy's router also follows
+  `http` and `https`, in the real environment, to name `yukon.desktop` or a router in `kLinkRouters`; for a router,
+  its resolver (`omarchy-cmd-default-browser`) must name `yukon.desktop` too, since Omarchy's router also follows
   entries listed after it. Anything else answers false. Each of these calls has the 5 s bound, so a check takes up to
   20 s and a set up to 35 s. Without `env` or `xdg-mime` in `PATH` the engine runs the plain call. The GPUI app's
-  onboarding (`crates/ardia-app/src/system_setup/linux.rs`) clears the variables itself, waits up to 10 s per call, and
+  onboarding (`crates/yukon-app/src/system_setup/linux.rs`) clears the variables itself, waits up to 10 s per call, and
   answers false when `xdg-mime` can't be run; `test_desktop_core.py` keeps the two desktop and router lists equal.
-- **`ArdiaSystem.launchAtLoginStatus`** answers `enabled`, `notRegistered` or `notFound` (never the Mac's
+- **`YukonSystem.launchAtLoginStatus`** answers `enabled`, `notRegistered` or `notFound` (never the Mac's
   `requiresApproval`). `notFound` means this copy has no launcher to start (a raw build tree) or there is no home
-  folder. `enabled` means `<autostart>/ardia.desktop` is an application entry that starts this copy and is neither
+  folder. `enabled` means `<autostart>/yukon.desktop` is an application entry that starts this copy and is neither
   `Hidden=true` nor `X-GNOME-Autostart-enabled=false`.
-- **`ArdiaSystem.setLaunchAtLogin(enabled)`** writes that entry (`Exec` is the launcher, quoted by the Desktop Entry
+- **`YukonSystem.setLaunchAtLogin(enabled)`** writes that entry (`Exec` is the launcher, quoted by the Desktop Entry
   rules) to a temporary file in the autostart folder, syncs it and renames it into place, so a link at that name is
   replaced, never written through. Missing folders are created with mode 0700. Turning it off removes the entry. A
   failure rejects with `ERR_LOGIN_ITEM`. It works from an extracted folder too, which needs no installed entry.
-- **`ArdiaApp.openExternalURL(url)`** answers a boolean. A valid URL of at most 32 KiB goes to
+- **`YukonApp.openExternalURL(url)`** answers a boolean. A valid URL of at most 32 KiB goes to
   `platform_util::OpenExternal` (the portal, else `xdg-email` for `mailto:` and `xdg-open`), and the answer is true
   once it is handed over; Linux can't tell whether an app opened. The Mac takes any scheme; Linux also refuses the
   schemes that run or read local content (`file`, `javascript`, `data`, `blob`, `about`, `view-source`, `chrome` and
@@ -2654,14 +2654,14 @@ thread. The reply shapes are the Mac's (`packages/shell/ios/SystemModule.swift`,
 
 ### Links from other apps
 
-A link another app opens (`xdg-open`, a mail client, `ardia <url>` in a terminal) reaches the shell as the Mac's
-`ArdiaShell`/`onOpenURLs` event, `{urls}`, so Open links from other apps in Little Ardia, link rules and Put links from
+A link another app opens (`xdg-open`, a mail client, `yukon <url>` in a terminal) reaches the shell as the Mac's
+`YukonShell`/`onOpenURLs` event, `{urls}`, so Open links from other apps in Little Yukon, link rules and Put links from
 other apps first apply. The Mac's `source` and `pointer` are left out: Linux can't tell which app sent a link, and the
 Mac leaves `source` out too when it doesn't know.
 
-- **The hook.** `chromium-linux-open-urls.patch` asks `ardia::TakeLinuxLaunchUrls` (`ac_linux_launch_urls.cc`) in the
+- **The hook.** `chromium-linux-open-urls.patch` asks `yukon::TakeLinuxLaunchUrls` (`ac_linux_launch_urls.cc`) in the
   two places Chromium turns command-line arguments into tabs: `StartupBrowserCreator::Start` (the launch that starts
-  Ardia) and `ProcessCommandLineWithProfile` (a second launch, handed to the running process through the process
+  Yukon) and `ProcessCommandLineWithProfile` (a second launch, handed to the running process through the process
   singleton). The URLs are the ones Chromium itself would open (`StartupTabProviderImpl::GetCommandLineTabs`).
 - **Wayland activation for external links.** Chromium forwards `XDG_ACTIVATION_TOKEN` or the fallback
   `DESKTOP_STARTUP_ID` on its singleton command line. Keep the token with that launch through the inbox and
@@ -2672,37 +2672,37 @@ Mac leaves `source` out too when it doesn't know.
 - **What the shell takes** (`ShellTakesLaunch` in `ac_linux_open_urls.cc`, no Chromium in it): 1 to 64 valid `http`,
   `https` or `file` URLs of at most 32 KiB each. Anything else stays with Chromium, which opens it as before and the
   window adopts the tab (`unclaimedTabs.ts`): another scheme, a launch with `--app`, `--app-id`, `--kiosk`, `--guest`, `--headless`, `--no-startup-window`, `--silent-launch`, `--profile-directory` or
-  `--profile-email`, a background instance (`ARDIA_BACKGROUND`), and a running Ardia with no regular browser window
+  `--profile-email`, a background instance (`YUKON_BACKGROUND`), and a running Yukon with no regular browser window
   (only private or utility windows).
 - **At launch.** The URLs are taken off the command line Chromium starts from (`LinuxLaunchWithoutUrls` keeps the
-  program and every switch), so Ardia starts as it does without a link and restores its windows, then gets the links,
+  program and every switch), so Yukon starts as it does without a link and restores its windows, then gets the links,
   as on the Mac.
 - **`--incognito` and `--new-window` (GPUI app).** The app library adds `--no-startup-window`, so Chromium opens no
   window of its own for either switch. At launch the app reads them from its launch arguments (`take_launch` in
-  `crates/ardia-app/src/launch_open.rs`): a cold `--incognito` launch shows only an Ardia private window
-  holding all the launch's links, which never reach a regular window or Little Ardia. The session loads, saves and syncs
-  as usual, but its regular windows are held (`crates/ardia-app/src/held_windows.rs`): no native window, no page and no
+  `crates/yukon-app/src/launch_open.rs`): a cold `--incognito` launch shows only an Yukon private window
+  holding all the launch's links, which never reach a regular window or Little Yukon. The session loads, saves and syncs
+  as usual, but its regular windows are held (`crates/yukon-app/src/held_windows.rs`): no native window, no page and no
   auto clean-up until something asks for a regular window. `--new-window` with links
   opens them all in a new window after `tab.opening` decides its first link, as for a link from another app. A second
-  launch with either switch reaches a running Ardia through Chromium's singleton. `ShellWindowFor`
+  launch with either switch reaches a running Yukon through Chromium's singleton. `ShellWindowFor`
   (`ac_linux_open_urls.cc`) turns it into a window request with `private` set for `--incognito` and the launch's links
   (the same 1 to 64 links the shell takes), and the app opens that window the same way. Windows passes the switches on
   in its `relaunch` event (`private`, `newWindow`).
 - **Delivery.** Links wait natively (at most 256) until a regular browser window says it listens
-  (`ArdiaShell.listenForOpenURLs`, which `openUrls.ts` sends once the shared listener is registered). They go as one
+  (`YukonShell.listenForOpenURLs`, which `openUrls.ts` sends once the shared listener is registered). They go as one
   event to the listening window that was active most recently; private and utility windows are never chosen and
   don't get the capability. A renderer that reloads has to say it listens again.
-- **Capability.** `ArdiaShell.onOpenURLs` and `ArdiaShell.listenForOpenURLs`, in regular browser windows only.
-- **Unchanged.** The `ardia` command opens pages over its control connection, never by launching the browser, and a
+- **Capability.** `YukonShell.onOpenURLs` and `YukonShell.listenForOpenURLs`, in regular browser windows only.
+- **Unchanged.** The `yukon` command opens pages over its control connection, never by launching the browser, and a
   second launch without a URL still opens a window.
 
-### A second launch beside a running Ardia
+### A second launch beside a running Yukon
 
 If the AppImage launcher cannot start Chromium’s sandbox, it can still pass HTTP and HTTPS links to an already running
-Ardia. It checks for the control socket and for the engine’s retained `--ardia-hand-off-only` marker before invoking
+Yukon. It checks for the control socket and for the engine’s retained `--yukon-hand-off-only` marker before invoking
 that mode. In `BasicStartupComplete` the engine checks the original arguments, percent-encodes the non-ASCII
-characters after each host that the running Ardia refuses (`UNSAFE_RANGES` in `crates/ardia-app/src/links.rs`), with
-each invalid UTF-8 byte as U+FFFD, and uses the existing `ardia.lock` and control socket protocol. Nothing is sent if
+characters after each host that the running Yukon refuses (`UNSAFE_RANGES` in `crates/yukon-app/src/links.rs`), with
+each invalid UTF-8 byte as U+FFFD, and uses the existing `yukon.lock` and control socket protocol. Nothing is sent if
 any link has no host, one of those characters or bytes before its path, or an ASCII space, control character or DEL
 anywhere. It always exits there, including if the browser quit. No renderer starts and no sandbox switch is added. An
 older engine, a missing socket, files or additional switches leave the sandbox refusal in place. Exit zero means the
@@ -2714,40 +2714,40 @@ When the engine hosts the GPUI app, a second launch for the same data folder nev
 normally reaches the running browser through Chromium's process singleton, which hands over its command line as stock:
 links, a new window, `--incognito`, `chrome://` pages and the rest. That singleton only recognises a running owner
 named `chrome` (`IsChromeProcess`), though, so when its socket doesn't answer (cold launches racing the first one's
-`listen()`, or `/tmp/.org.chromium.Chromium.*` cleaned away during a long session) it unlinks a live `ardia`'s
+`listen()`, or `/tmp/.org.chromium.Chromium.*` cleaned away during a long session) it unlinks a live `yukon`'s
 `SingletonLock`, and the launch would open Local State and the profile beside the running browser. This is a
-prerequisite for naming the Linux executable `ardia`.
+prerequisite for naming the Linux executable `yukon`.
 
-- **The profile lock** (`ClaimLocks` and `ClaimProfile`, called by `ClaimArdiaEngine` in
+- **The profile lock** (`ClaimLocks` and `ClaimProfile`, called by `ClaimYukonEngine` in
   `ac_linux_hand_off_launch.cc`, with the rules in `ac_linux_hand_off.cc`, no Chromium and no `/proc` in it).
   `chromium-linux-launch-config.patch` calls it in `PostEarlyInitialization` before the process singleton, in every
-  mode: the app library, `--headless`, `--ardia-shell=webui`, and launches whose `--data-dir` differs but whose
-  `--user-data-dir` is the same. It tries `flock(LOCK_EX | LOCK_NB)` on `<user data dir>/ardia-profile.lock` (made
+  mode: the app library, `--headless`, `--yukon-shell=webui`, and launches whose `--data-dir` differs but whose
+  `--user-data-dir` is the same. It tries `flock(LOCK_EX | LOCK_NB)` on `<user data dir>/yukon-profile.lock` (made
   `0600` with the folders `0700` if missing; opened `O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK` and refused unless it is a
   regular file with one name that belongs to this user). Taken, it writes its pid and keeps the descriptor for the
   life of the process, so the kernel lets go at exit; held, it keeps the descriptor without the lock. Unlike
-  `SingletonLock`, nothing unlinks it, so a running Ardia still owns its profile after a hand-off released the
+  `SingletonLock`, nothing unlinks it, so a running Yukon still owns its profile after a hand-off released the
   singleton's links. A link, a FIFO, a second name or another user's file stops the launch. On a file system without
-  `flock` (`ENOLCK`, `EOPNOTSUPP` or `ENOSYS`), a `--headless` or `--ardia-shell=webui` launch goes on without a
+  `flock` (`ENOLCK`, `EOPNOTSUPP` or `ENOSYS`), a `--headless` or `--yukon-shell=webui` launch goes on without a
   profile lock, as stock Chromium would, while an app-library launch is refused, as the app's own `instance::claim`
   would refuse it; any other `flock` error refuses every mode.
 - **The engine lock** (`ClaimEngine`, app-library mode only), taken after the profile lock so that two cold launches
   can't each end up holding one of them (the singleton is a third lock, which the next bullet keeps in step). Only when
-  the profile lock is this launch's does it try `flock(LOCK_EX | LOCK_NB)` on `<data dir>/ardia-engine.lock`, made and
-  opened under the same rules. The owner check is the engine's own: the app's `ardia.lock` (`instance::claim`) is
+  the profile lock is this launch's does it try `flock(LOCK_EX | LOCK_NB)` on `<data dir>/yukon-engine.lock`, made and
+  opened under the same rules. The owner check is the engine's own: the app's `yukon.lock` (`instance::claim`) is
   checked to be a regular file with one name, but not for its owner. Taken, it writes its pid and keeps the descriptor
   for the life of the process, and this launch is the engine for the folder. With the profile lock held elsewhere, or
   the engine lock held by another engine, the launch keeps the descriptor without the lock and goes on to the singleton,
-  which hands it to the running browser as stock. The GPUI app later claims `ardia.lock`, a different file, in the same
+  which hands it to the running browser as stock. The GPUI app later claims `yukon.lock`, a different file, in the same
   process, so `instance::claim` is unaffected. Only `InitializeLinuxLaunchConfig` arms it, with the data folder the app
-  will use (`--data-dir`, `ARDIA_DATA_DIR`, else `${XDG_DATA_HOME:-~/.local/share}/ardia-gpui`) and the arguments as
+  will use (`--data-dir`, `YUKON_DATA_DIR`, else `${XDG_DATA_HOME:-~/.local/share}/yukon-gpui`) and the arguments as
   launched, before it adds its own switches.
 - **The starting holder** (`AwaitStartingHolder`, in every mode). A launch that finds the profile lock held must not
   make Chromium's singleton ahead of the launch that holds it: that launch, still on its way to the singleton, would
   connect to this one's socket and wait 20 seconds for an answer that never comes, while this one waits on a control
   socket the other can't open yet, and a link would be lost. So when the profile lock is held and `SingletonLock` names
-  no live process, `ClaimArdiaEngine` waits, retrying every 50 ms, until `SingletonLock` names a live browser here
-  (`LiveSingletonOwner`: an `ardia`, a `chrome` or this launch's own executable, never a child process, so a stale link
+  no live process, `ClaimYukonEngine` waits, retrying every 50 ms, until `SingletonLock` names a live browser here
+  (`LiveSingletonOwner`: an `yukon`, a `chrome` or this launch's own executable, never a child process, so a stale link
   whose pid now belongs to another program keeps the wait; a healthy `chrome`, which the guard leaves to Chromium, ends
   it too, and for a misjudged one the guard below then waits for its socket), the lock comes free, or the time runs out:
   at most 3 seconds and never past the holder's tenth second of life. The holder is matched and aged from the lock file
@@ -2760,25 +2760,25 @@ prerequisite for naming the Linux executable `ardia`.
   would otherwise leave its live link older than its claim, and a launch that takes the profile lock only after the
   singleton, in the restart grace, linked `SingletonLock` before writing its claim. The holder's age is the time since
   that write (`LockFileAge`, by `CLOCK_REALTIME`; a write time in the future keeps the full wait). A settled holder
-  (an Ardia restarting, or one that lost its singleton links) gets no wait, so those paths are unchanged.
-- **The profile guard** (`GuardProfile`, advisory, in every mode). Right after the locks, `ClaimArdiaEngine` reads
+  (an Yukon restarting, or one that lost its singleton links) gets no wait, so those paths are unchanged.
+- **The profile guard** (`GuardProfile`, advisory, in every mode). Right after the locks, `ClaimYukonEngine` reads
   `<user data dir>/SingletonLock` as Chromium's `ParseLockPath` does (`host-pid`, split at the last `-`), and when that
-  names no such owner, the `ardia-profile-owner` record described below. When it names this host and a live process
+  names no such owner, the `yukon-profile-owner` record described below. When it names this host and a live process
   other than this one or its descendants (the parent chain read from `/proc/<pid>/stat`, at most 16 steps, so a zygote
   of this launch reusing a stale lock's pid counts as stale) whose executable Chromium's `IsChromeProcess` would take
-  for a stranger (not named `chrome`, as `/proc/<pid>/exe` reads, ` (deleted)` included, and named `ardia`, `chrome` or
+  for a stranger (not named `chrome`, as `/proc/<pid>/exe` reads, ` (deleted)` included, and named `yukon`, `chrome` or
   like this executable once that suffix is gone) and whose `/proc/<pid>/cmdline` (at most 64 KiB) carries no `--type=`
   switch before any `--` (a renderer, zygote or utility child that reused a stale lock's pid is no browser), the launch
   gives `<user data dir>/SingletonSocket` up to 3 seconds to take a connection, cut short so it never waits past the
   owner's tenth second of life (its start time from `/proc/<pid>/stat` against `CLOCK_BOOTTIME`; Chromium listens right
   after it links `SingletonLock`, so an older owner without a socket has lost it and is not waited on, and later
   launches beside it pay no wait), retrying every 100 ms and stopping early when the lock no longer names such a
-  process, so Chromium reaches that Ardia as stock instead of taking its links. It keeps what it read last (`SeenOwner`:
+  process, so Chromium reaches that Yukon as stock instead of taking its links. It keeps what it read last (`SeenOwner`:
   that pid and the raw `SingletonLock` target) for after the singleton. An owner past its tenth second still gets one
   connection attempt, and the guard reports whether the socket answered (`OwnerSocket`). It refuses only a launch that
-  holds no profile lock because the file system has no `flock` (a `--headless` or `--ardia-shell=webui` launch; an app
+  holds no profile lock because the file system has no `flock` (a `--headless` or `--yukon-shell=webui` launch; an app
   launch needs the lock), and only when the socket stayed silent beside such an owner (`RefuseBesideSilentOwner`,
-  `PROFILE_IN_USE` with the line below naming that pid): Chromium would take that Ardia's singleton and unlink its
+  `PROFILE_IN_USE` with the line below naming that pid): Chromium would take that Yukon's singleton and unlink its
   `SingletonLock`, and no lock of this launch's would stop it, so refusing first keeps that evidence in place for every
   later launch. It connects where Chromium does: `SingletonSocket` is a symbolic link to Chromium's socket under `/tmp`,
   so when it points at an absolute path the guard connects to that target (read with `readlink` again on every attempt,
@@ -2787,10 +2787,10 @@ prerequisite for naming the Linux executable `ardia`.
   then counts as silent, so a launch without `flock` stays refused beside a live owner whatever its path. Every other
   launch goes on, and the locks decide after the singleton. Its probe connection makes the running browser log an
   invalid singleton message, which is harmless. `/proc`, `gethostname` and `readlink` of the owner's executable stay in
-  `ac_linux_hand_off_launch.cc`. A known edge: a first Ardia that creates `SingletonLock` between a second launch's
-  guard read and its singleton leaves that launch the 3-second grace below, during which the first Ardia's own
+  `ac_linux_hand_off_launch.cc`. A known edge: a first Yukon that creates `SingletonLock` between a second launch's
+  guard read and its singleton leaves that launch the 3-second grace below, during which the first Yukon's own
   beside-check may refuse it. Another: the test is by name, so a stale `SingletonLock` whose pid now belongs to any
-  other live process named `ardia` that isn't a Chromium child (another profile's Ardia, say) reads as a live owner, and
+  other live process named `yukon` that isn't a Chromium child (another profile's Yukon, say) reads as a live owner, and
   a launch with both locks free is refused until that process exits, where stock Chromium would kill it. When the owner
   changes during the wait, the wait is worked out again from the new owner's age, never past the first 3 seconds.
 - **After the singleton** (`HandOffAfterSingleton`, called right after it, so only by a launch that took it). Every
@@ -2798,13 +2798,13 @@ prerequisite for naming the Linux executable `ardia`.
   them again in the same order, the engine lock only once the profile lock is its own, and unless the guard saw a live
   singleton owner that is still starting it keeps trying for the restart grace below, keeping each one that comes free:
   it becomes the browser only once it holds both. A launch whose profile lock is still held and that isn't an app launch
-  beside the engine holding its own data folder (a `--headless` or `--ardia-shell=webui` launch, or another `--data-dir`
-  on the same profile) releases the singleton once and exits `PROFILE_IN_USE` with `Ardia hand-off: Another Ardia (pid
+  beside the engine holding its own data folder (a `--headless` or `--yukon-shell=webui` launch, or another `--data-dir`
+  on the same profile) releases the singleton once and exits `PROFILE_IN_USE` with `Yukon hand-off: Another Yukon (pid
   N) is using the profile in <folder>, so this launch won't open that profile beside it. Quit it first, or give this
   launch a profile folder of its own.`; it never opens the profile. When the guard saw no owner that is still starting
   (a relaunch from Restart to Update or `chrome://restart` while the old process is still exiting: it has cleaned up its
   singleton but not yet closed its descriptors), the launch keeps the singleton for a grace of up to 3 seconds, retrying
-  the locks every 50 ms. A connection `ArdiaControl.sock` accepts proves nothing, since a quitting Ardia's backlog still
+  the locks every 50 ms. A connection `YukonControl.sock` accepts proves nothing, since a quitting Yukon's backlog still
   completes connects, so only a reply counts. A launch whose links the shell all takes sends them as its first request (the
   peer checked as below), one `open_url` for a single link or one `open_urls` batch for more, with the grace's end as
   the deadline: any reply line ends the grace, and after the release that reply is read as the batch's answer, so no
@@ -2815,38 +2815,38 @@ prerequisite for naming the Linux executable `ardia`.
   its own (no links, a window switch, or a link the shell doesn't take) or carries a refused switch keeps retrying the
   locks for the whole grace even when the socket answers. Let go within the
   grace, the launch takes the locks and goes on as the browser with its singleton. Otherwise the singleton was taken
-  from a running Ardia, so the launch releases it (`ChromeProcessSingleton::Cleanup`, passed in from the patch) before
+  from a running Yukon, so the launch releases it (`ChromeProcessSingleton::Cleanup`, passed in from the patch) before
   it waits on anything else or refuses, then hands off over the control socket. When the guard saw a live owner in
   `SingletonLock` that is still starting (younger than its tenth second, or of unknown age), there is no grace: the
-  singleton was stolen, and that Ardia's app refuses to start while `SingletonLock` names another live Ardia. An owner
+  singleton was stolen, and that Yukon's app refuses to start while `SingletonLock` names another live Yukon. An owner
   past its tenth second has passed that check, and one already gone (Chromium kills a browser that never acknowledged
   the launch, and the dying process still holds its locks for a moment) gets the grace, so the launch becomes the
-  browser once those locks go, as stock Chromium would. An owner known only from the `ardia-profile-owner` record below
-  keeps the grace (with the earlier Ardia's `ardia.lock` too): that record outlives `SingletonLock`, so the owner may be
-  the Ardia this launch is restarting, and once the grace sees it go, the launch checks that it is gone and becomes the
-  browser. Such an owner lets go of `ardia.lock` when its host stops, before the process exits, so an app launch that
-  finds `ardia.lock` already free keeps checking that owner every 50 ms for the rest of the 3-second grace (counted from
+  browser once those locks go, as stock Chromium would. An owner known only from the `yukon-profile-owner` record below
+  keeps the grace (with the earlier Yukon's `yukon.lock` too): that record outlives `SingletonLock`, so the owner may be
+  the Yukon this launch is restarting, and once the grace sees it go, the launch checks that it is gone and becomes the
+  browser. Such an owner lets go of `yukon.lock` when its host stops, before the process exits, so an app launch that
+  finds `yukon.lock` already free keeps checking that owner every 50 ms for the rest of the 3-second grace (counted from
   the singleton) before it refuses; an owner `SingletonLock` named that is still starting is refused at once. Both new
   locks go only when the old process ends, so a Restart to Update comes back only when the old process exits within that
-  grace; one that outlives it leaves the relaunch refused with `quit before it took this launch. Open Ardia again.` The
+  grace; one that outlives it leaves the relaunch refused with `quit before it took this launch. Open Yukon again.` The
   patch never calls `Cleanup` again: upstream's `Cleanup` unlinks whatever lock and socket are at those paths, which may
   by then be another launch's.
-- **An Ardia from before both locks** (a browser from before the rename, still running as `/usr/lib/ardia/chrome
+- **An Yukon from before both locks** (a browser from before the rename, still running as `/usr/lib/yukon/chrome
   (deleted)`, say) holds neither lock, so once its `SingletonSocket` is gone nothing above stops a `--headless` or
-  `--ardia-shell=webui` launch, or one with another `--data-dir`, from taking the free locks and the stolen singleton
+  `--yukon-shell=webui` launch, or one with another `--data-dir`, from taking the free locks and the stolen singleton
   and opening the profile beside it. So after the singleton, in every mode, a launch whose guard saw an owner checks
   that pid again (`MisjudgedProcess`, the guard's own test), even when it holds no profile lock because the file system
-  has no `flock`. Still a live Ardia that Chromium misjudges, the launch goes on only where the paths above already lead
+  has no `flock`. Still a live Yukon that Chromium misjudges, the launch goes on only where the paths above already lead
   elsewhere: an engine lock held by another engine hands off, and an app launch for its own data folder whose earlier
-  Ardia holds `ardia.lock` hands off to it. Otherwise it releases the singleton once and exits `PROFILE_IN_USE` with the
+  Yukon holds `yukon.lock` hands off to it. Otherwise it releases the singleton once and exits `PROFILE_IN_USE` with the
   line above, naming that pid. Once the locks are settled and this launch holds them, it drops an owner it saw before
   the singleton that has gone since (one that exited during the grace no longer refuses any launch mode), and it also
   reads the owner again (`OwnerCheck::current`: `SingletonLock`, then the record below), so a launch that saw no owner
-  before the singleton, or one that has gone, still finds an Ardia recorded meanwhile. Every release of a singleton
-  taken from such an owner while this launch holds the profile lock (so the owner holds no lock and is that Ardia from
+  before the singleton, or one that has gone, still finds an Yukon recorded meanwhile. Every release of a singleton
+  taken from such an owner while this launch holds the profile lock (so the owner holds no lock and is that Yukon from
   before the locks, never a newer launch passing through), or has none because the file system has no `flock` (where the
   record is all that protects the profile; such a launch only gets here when the guard's connection was answered and the
-  socket vanished before Chromium's), first records it in `<user data dir>/ardia-profile-owner` (`RememberOwner`: a
+  socket vanished before Chromium's), first records it in `<user data dir>/yukon-profile-owner` (`RememberOwner`: a
   symbolic link to the `SingletonLock` target plus `:` and the owner's start time from `/proc/<pid>/stat`, made under a
   name of its own and renamed into place) and only then releases, so no launch sees neither `SingletonLock` nor the
   record, and the next launch finds the same evidence after `Cleanup` unlinked the `SingletonLock`. `RememberOwner`
@@ -2854,11 +2854,11 @@ prerequisite for naming the Linux executable `ardia`.
   does the release put `SingletonLock` back after `Cleanup` (`PutBackSingletonLock`, a `symlink` that never replaces a
   lock another launch made meanwhile). That is a last resort: a launch that connected to this launch's singleton socket
   before `Cleanup` and lost the connection when this launch exited runs Chromium's `KillProcessByLockPath`, which sends
-  `SIGKILL` to whatever pid `SingletonLock` names without asking what it is, and a killed Ardia beats a second browser
+  `SIGKILL` to whatever pid `SingletonLock` names without asking what it is, and a killed Yukon beats a second browser
   on its profile. When no `SingletonLock` is left at all, that call reads a `pid` that upstream never initialises
-  (`ParseProcessSingletonLock` returns early); Ardia's engine builds with `is_official_build=true` and
+  (`ParseProcessSingletonLock` returns early); Yukon's engine builds with `is_official_build=true` and
   `dcheck_always_on=false`, so Chromium's `init_stack_vars_zero` makes it 0 and nothing is killed, and
-  `test_hand_off.py` fails if those arguments change. A known gap: while the running Ardia has lost its singleton links,
+  `test_hand_off.py` fails if those arguments change. A known gap: while the running Yukon has lost its singleton links,
   each launch makes a singleton of its own for a moment, so launches started within milliseconds of each other can
   connect to one that then releases and exits; each of them runs `KillProcessByLockPath`, and one that reads the
   `SingletonLock` another just made kills that launch, whose link is lost without a message. The planned
@@ -2871,10 +2871,10 @@ prerequisite for naming the Linux executable `ardia`.
   (`OwnerCheck`), so it stays free of Chromium and `/proc`.
 - **The hand-off.** The launch's URLs (Chromium's own reading of its arguments: `GetArgs`, each made a URL as
   `StartupTabProviderImpl` does, a relative file through `url_formatter::FixupRelativeFile`, without the value of a
-  separate `--data-dir`) go to `<data dir>/ArdiaControl.sock` in one request, at most 64 (`PlanLaunch` decides which). Links the shell
+  separate `--data-dir`) go to `<data dir>/YukonControl.sock` in one request, at most 64 (`PlanLaunch` decides which). Links the shell
   all takes from another app (`ShellTakesUrl`: `http`, `https` or `file`, at most 32 KiB) go as one `open_urls` batch,
   or `open_url` for a single link, so "Put links from other apps first" keeps their order as the singleton's
-  `OpenUrls` does; a running Ardia from before the batch, which answers `unknown_method` or, to a launch-only peer,
+  `OpenUrls` does; a running Yukon from before the batch, which answers `unknown_method` or, to a launch-only peer,
   refuses with `This connection can only open links.` before it runs anything, gets them one `open_url` at a time, as does a batch longer than the socket's 1 MiB line. A launch with no links, with `--new-window`,
   `--incognito` or `--app=<url>`, or with a link the shell doesn't take from other apps (`chrome://`, `mailto:`, `?
   search text`) sends one `open_window` request (`private` for `--incognito`, its `--app` link and other links as
@@ -2882,7 +2882,7 @@ prerequisite for naming the Linux executable `ardia`.
   same allowlist as links from other apps (`admit_incoming_url`, so `data:`, `view-source:` and most engine pages are
   refused), each tab placed after the last so the window keeps their order wherever new tabs go. A window opens the links it
   admits and answers how many (`links`), so a launch with an `https` link and a `mailto:` one still opens the `https`
-  one and reports the other as refused; it opens nothing only when it admits none. A running Ardia
+  one and reports the other as refused; it opens nothing only when it admits none. A running Yukon
   from before `open_window` answers either way above, and the launch falls back to the old answer: a bare launch reports it
   as running, one with a window switch is refused for it, and one with links the shell doesn't take still hands over
   the ones it does, one `open_url` at a time, and reports the rest. An argument Chromium couldn't read as a URL never
@@ -2896,13 +2896,13 @@ prerequisite for naming the Linux executable `ardia`.
   outlived the grace), read from `/proc/self/cmdline` before the engine adds its own switches and as Chromium's
   `CommandLine` reads it (each argument trimmed of ASCII whitespace, `--` ending the switches), sends nothing and is
   refused without waiting on the control socket. It still goes through the restart grace, so a relaunch carrying
-  `--profile-directory` or `--incognito` comes back as the browser when the exiting Ardia lets go of its locks within
-  it. A launch without links tries the lock once more before it asks for a window, and if the Ardia quit in the
-  meantime it says so and to open Ardia again.
-- **Who the running Ardia lets in.** It admits a launch-only peer (`open_url`, `open_urls`, `open_window` and
-  `open_queued` only, without program control) whose executable is its own, or is `ardia` or `chrome` in the folder its own executable was
+  `--profile-directory` or `--incognito` comes back as the browser when the exiting Yukon lets go of its locks within
+  it. A launch without links tries the lock once more before it asks for a window, and if the Yukon quit in the
+  meantime it says so and to open Yukon again.
+- **Who the running Yukon lets in.** It admits a launch-only peer (`open_url`, `open_urls`, `open_window` and
+  `open_queued` only, without program control) whose executable is its own, or is `yukon` or `chrome` in the folder its own executable was
   installed in (`launched_from_own_install`), even after a package update deleted its own binary and `/proc/self/exe`
-  ends in ` (deleted)`, and across the rename from `chrome` to `ardia`. Each AppImage launch can have a different mount or extraction directory.
+  ends in ` (deleted)`, and across the rename from `chrome` to `yukon`. Each AppImage launch can have a different mount or extraction directory.
   For two AppImage browser paths, the verified peer executable digest must match the running browser's
   `/proc/self/exe` digest and the peer must still be alive. This lets the second launch open links even with program
   control off. A Flatpak launch across pid namespaces has no peer token and still needs the singleton. With consent, `control_launch_only_admissions`
@@ -2912,37 +2912,37 @@ prerequisite for naming the Linux executable `ardia`.
   including a first link's reply still pending from the grace. The socket is non-blocking: a socket that isn't bound
   yet or a full backlog is retried every 100 ms, a reply is read with `poll` against the same deadline, `EINTR` is
   retried, and the clock, the sleep and the poll come from a `Pacer` the tests replace. If the engine lock is let go
-  while the launch waits, the running Ardia quit, and the launch, which no longer holds the singleton, stops and says
-  to open Ardia again. After a request is written, a lost or invalid answer ends it, since the link may already be
+  while the launch waits, the running Yukon quit, and the launch, which no longer holds the singleton, stops and says
+  to open Yukon again. After a request is written, a lost or invalid answer ends it, since the link may already be
   open.
-- **An earlier Ardia** that predates the engine lock holds only `ardia.lock`. Chromium's singleton still reaches it
+- **An earlier Yukon** that predates the engine lock holds only `yukon.lock`. Chromium's singleton still reaches it
   first; only when the singleton was taken anyway and the engine lock is this launch's does `HandOffAfterSingleton` find
   that file held, with a brief `flock(LOCK_SH | LOCK_NB)` that it releases at once and that only the engine lock's
   holder takes, so no new app's claim can lose to it. It releases the singleton before it waits on anything else or
-  refuses, so the running Ardia's app never sees a `SingletonLock` naming this launch, then hands off the same way,
-  checking the peer against the pid in `ardia.lock`. The same grace, with the same first-link rule, applies first unless
-  the guard saw a live owner that is still starting, so the relaunch that installs this engine over an earlier Ardia
-  still becomes the browser. If that Ardia quits while the launch waits, the launch stops and says so.
-- **The answer.** Every message starts with `Ardia hand-off: `, copied from `kHandOffSentinel` (an exported array kept
+  refuses, so the running Yukon's app never sees a `SingletonLock` naming this launch, then hands off the same way,
+  checking the peer against the pid in `yukon.lock`. The same grace, with the same first-link rule, applies first unless
+  the guard saw a live owner that is still starting, so the relaunch that installs this engine over an earlier Yukon
+  still becomes the browser. If that Yukon quits while the launch waits, the launch stops and says so.
+- **The answer.** Every message starts with `Yukon hand-off: `, copied from `kHandOffSentinel` (an exported array kept
   with `__attribute__((used, retain))` and equal to `kMarker`), so the bytes are certainly in the binary's read-only
   data and packaging can check that the engine binary carries the hand-off. Every message stays one line: folders, paths
-  and the running Ardia's reasons have newlines and other control characters escaped (`\n`, `\x1b`) and invalid UTF-8
-  (an unpaired `\ud800` in a reply included) replaced. When the running Ardia accepts every link, or a launch without
-  links finds it still holding its lock, the engine prints that Ardia is running with the folder. A normal hand-off
+  and the running Yukon's reasons have newlines and other control characters escaped (`\n`, `\x1b`) and invalid UTF-8
+  (an unpaired `\ud800` in a reply included) replaced. When the running Yukon accepts every link, or a launch without
+  links finds it still holding its lock, the engine prints that Yukon is running with the folder. A normal hand-off
   exits `NORMAL_EXIT_PROCESS_NOTIFIED`, which `ChromeMain` reports as a normal exit. The AppImage’s
-  `--ardia-hand-off-only` mode returns zero directly. Otherwise it prints one line on stderr naming the folder and why (the socket
+  `--yukon-hand-off-only` mode returns zero directly. Otherwise it prints one line on stderr naming the folder and why (the socket
   belongs to another user or another process, it refused, it sent an invalid reply, it didn't answer or open in time, it
   quit, a switch needs a launch of its own, or the links were more than 64 or not ones it takes from another app) and
   exits `PROFILE_IN_USE` (21); it never opens the profile.
 - **A window launch through Chromium's singleton.** The app library adds `--no-startup-window` to every launch, and the
-  singleton hands that command line to the running browser, so stock Chromium would open nothing. Ardia marks the
-  switch it adds with `--ardia-added-no-startup-window`. `ProcessCmdLineImpl` (`chromium-linux-open-urls.patch`) drops
+  singleton hands that command line to the running browser, so stock Chromium would open nothing. Yukon marks the
+  switch it adds with `--yukon-added-no-startup-window`. `ProcessCmdLineImpl` (`chromium-linux-open-urls.patch`) drops
   the marked switch for a launch that names a web app (`ChromiumOpensWebApp`: a nonempty `--app-id`, or an `--app` URL
   accepted by Chromium's app URL policy), unless the instance or the launch is hidden. An installed app's desktop
-  entry opens the app whether Ardia is already running or starts with the launch. Chromium can replay the marked
+  entry opens the app whether Yukon is already running or starts with the launch. Chromium can replay the marked
   command line on restart to reopen the app. For web app launches, Chromium keeps an explicit
   `--no-startup-window` without the marker. Wrappers that reuse Chromium's arguments must remove
-  `--ardia-added-no-startup-window` when requesting explicit suppression.
+  `--yukon-added-no-startup-window` when requesting explicit suppression.
 
   A bare launch, or one with `--incognito` or `--new-window` and links the shell takes, forwarded to a running
   app-library instance takes a separate path. `TakeLinuxLaunchUrls` ignores `--no-startup-window` with or without the
@@ -2950,16 +2950,16 @@ prerequisite for naming the Linux executable `ardia`.
   the app host emits the `openWindow` bridge event with `private` and `urls` (at most 16 requests wait). A bare one
   brings back the last window the app kept when no main window is open, or opens a new one when one is; one with a
   switch opens a private or new window holding its links, the way a launch with that switch does at start. A hidden
-  (`ARDIA_BACKGROUND`) instance keeps Chromium's path.
-- **The last window.** Linux has no Dock to bring a windowless Ardia back from, so when the last GPUI window closes
-  (browser windows and Settings or Import alike) and the session holds no window, Ardia quits through its own quit,
+  (`YUKON_BACKGROUND`) instance keeps Chromium's path.
+- **The last window.** Linux has no Dock to bring a windowless Yukon back from, so when the last GPUI window closes
+  (browser windows and Settings or Import alike) and the session holds no window, Yukon quits through its own quit,
   keeping the closed window to reopen at the next launch. The shell checks GPUI's windows when it handles the check,
-  so a window that opened in between keeps Ardia running. A download in progress keeps it running too, until the
+  so a window that opened in between keeps Yukon running. A download in progress keeps it running too, until the
   download ends, and a hidden instance never quits this way. macOS keeps its Dock behaviour.
 
 ### Full screen and page editing commands
 
-- **`ArdiaShell.toggleFullScreen(windowId)`** enters or leaves full screen for a browser window the caller reaches
+- **`YukonShell.toggleFullScreen(windowId)`** enters or leaves full screen for a browser window the caller reaches
   (`FullscreenController::ToggleBrowserFullscreenMode`, the path the fullscreen restore uses) and answers the state it
   is going to: `true` entering, `false` leaving. A page's own full screen ends the same way. Utility windows are
   refused. The shell already hears the result as the `fullScreen` window event.
@@ -2969,9 +2969,9 @@ prerequisite for naming the Linux executable `ardia`.
   as `tab.edit`.
 - The app menu offers both when the host advertises them (see Windows, focus and input › Menu button).
 
-### Links in pinned tabs and Little Ardia windows
+### Links in pinned tabs and Little Yukon windows
 
-Both are ports of the Mac's native code (`ArdiaWebView+Peek.mm`, `ArdiaWebView+Tab.mm`), with the rules in
+Both are ports of the Mac's native code (`YukonWebView+Peek.mm`, `YukonWebView+Tab.mm`), with the rules in
 `ac_linux_link_tabs.cc` and `ac_linux_link_gesture.cc` (no Chromium in either) and the same page script.
 
 - **`webView.setPeekOtherSiteTabs {tabIds}`** (Settings › Tabs › Open a Peek window when clicking on links to other
@@ -2989,8 +2989,8 @@ Both are ports of the Mac's native code (`ArdiaWebView+Peek.mm`, `ArdiaWebView+T
   - With the setting off, or in a tab that isn't on the list, the page script never holds a click back and nothing
     here runs. Link clicks have their own message allowance per document (64, refilled at 32 a second), so a page
     that floods the channel can't make a held click vanish.
-- **`webView.setLittleArdiaOpensNewTabLinks {enabled}`** (Settings › Tabs › Links › Keep new-tab links inside a Little
-  Ardia window). The setting is one for the whole app, as on the Mac. A window is a Little Ardia window when its
+- **`webView.setLittleYukonOpensNewTabLinks {enabled}`** (Settings › Tabs › Links › Keep new-tab links inside a Little
+  Yukon window). The setting is one for the whole app, as on the Mac. A window is a Little Yukon window when its
   shell opened it with `kind: "small"`.
   - The page script notes each link it expects to open a tab (`newTabLink`: a `target` click or a `window.open` with
     user activation). A tab keeps its last four notes for two seconds.
@@ -3001,7 +3001,7 @@ Both are ports of the Mac's native code (`ArdiaWebView+Peek.mm`, `ArdiaWebView+T
   - On a match the opened tab is closed, unless a window has taken it, as soon as Chromium has put it in a tab
     strip (Chromium reports a new tab before it adds it), and the shell gets `openWindow` with the
     noted address, `disposition: "current"`, `userGesture: true` and `linkWait: "matched"`, so the page opens in
-    the Little Ardia window's own tab. Without one the tab is reported as before, with `linkWait` `skipped` or
+    the Little Yukon window's own tab. Without one the tab is reported as before, with `linkWait` `skipped` or
     `timedOut`.
   - With the setting off, or in any other window, a new tab is reported at once, exactly as before.
 
@@ -3011,21 +3011,21 @@ Both are ports of the Mac's native code (`ArdiaWebView+Peek.mm`, `ArdiaWebView+T
   from the page's bottom edge, in the shell's points, when the pointer is over the page
   (`ShellHostView::PointerFromPageBottom`, `ac_desktop_status_geometry.h`). The shared UI moves the bubble to the top
   when the pointer is near the bottom.
-- **`ArdiaSystem.setThinScrollBars(thin)`** (`pageScrollBars` in `config.json`). Helium turns on Chromium's
+- **`YukonSystem.setThinScrollBars(thin)`** (`pageScrollBars` in `config.json`). Helium turns on Chromium's
   overlay scroll bars in the mode that follows the OS, which on Linux is GTK's `gtk-overlay-scrolling`.
-  `chromium-linux-thin-scroll-bars.patch` adds `ui::NativeTheme::SetArdiaLinuxThinScrollBars`: Thin makes
+  `chromium-linux-thin-scroll-bars.patch` adds `ui::NativeTheme::SetYukonLinuxThinScrollBars`: Thin makes
   `NativeTheme::CalculateUseOverlayScrollbar` prefer overlay scroll bars whatever GTK says, and the change runs the
   path an OS setting change takes, so open pages switch without a reload and new ones start that way. The shell
   sends the setting at every launch.
-- **`ArdiaShell.setAppearance(mode)`** (Settings › Appearance, View › Appearance). The Linux counterpart of the
+- **`YukonShell.setAppearance(mode)`** (Settings › Appearance, View › Appearance). The Linux counterpart of the
   Mac's `NSApp.appearance`: Dark and Light set Chromium's app-wide
   `ui::NativeTheme::SetPreferredColorSchemeOverride`, Auto clears it so the GTK or portal color scheme applies
   (`ac_linux_appearance.h`, `ac_linux_system.cc`). Both native themes recompute and notify, so browser windows,
   their pages, the shell and Incognito pages all get `prefers-color-scheme` from it without a reload. The shell's
-  `isDarkAppearance` asks the engine (`ArdiaShell.isDarkAppearance`), and while the engine applies the mode the
+  `isDarkAppearance` asks the engine (`YukonShell.isDarkAppearance`), and while the engine applies the mode the
   shell's own `prefers-color-scheme` query is the effective appearance (`apps/desktop/src/hostAppearance.ts`).
   A profile whose Chrome `browser.theme.color_scheme2` pref is not System still wins over it for its regular pages.
-- **`ArdiaApp.hardwareInfo`** answers the Mac's `{chip, gpu?, memoryGB, displays, maxScale, hardwareDecode}`
+- **`YukonApp.hardwareInfo`** answers the Mac's `{chip, gpu?, memoryGB, displays, maxScale, hardwareDecode}`
   (`ac_linux_hardware.h`): the chip from `base::SysInfo::CPUModelName`, read off the UI thread; memory from
   `AmountOfTotalPhysicalMemory`, rounded to gigabytes; the GPU's device name, else its GL renderer, from Chromium's
   GPU info, left out when unknown; the display count and the largest scale factor from `display::Screen`; and
@@ -3034,7 +3034,7 @@ Both are ports of the Mac's native code (`ArdiaWebView+Peek.mm`, `ArdiaWebView+T
 - **`tabs.reportCommits {on}`** turns on the Mac's commit stamps for one window's tabs, until its renderer goes
   away: each `navigation` event then carries `committedAt` (the time, in milliseconds, of the tab's last
   cross-document commit in the main frame, 0 before the first) and `httpStatus` when that document had a response
-  status. The `ardia` command's page events (`page.error`, the held navigations) use them.
+  status. The `yukon` command's page events (`page.error`, the held navigations) use them.
 
 ### Pointer hand-off, Escape, app activation and small windows
 
@@ -3052,17 +3052,17 @@ Both are ports of the Mac's native code (`ArdiaWebView+Peek.mm`, `ArdiaWebView+T
 - **Escape a page leaves unhandled.** `chromium-linux-unhandled-key.patch` hands a key a tab's page left unhandled to
   the host before the window gets it. For a key-down of Escape without Ctrl, Alt or Super, in a tab the window
   shows, the host sends that tab's page the Mac's `command` event `{command: "escape", text: ""}`
-  (`ac_desktop_page_keys.h`), which closes Peek and a Little Ardia window while the page has focus. Chromium still
+  (`ac_desktop_page_keys.h`), which closes Peek and a Little Yukon window while the page has focus. Chromium still
   gets the key afterwards (it stops a loading page). An Escape that leaves full screen or a page that handles Escape
   never gets here. Advertised as `tab.unhandledEscape`.
-- **App activation.** When an Ardia window loses activation and no other Ardia window (a Settings or Import window
-  included) has it 150 ms later, every window's shell gets `ArdiaShell` `onAppEvent` `{type: "resignActive"}`, as
-  the Mac sends from `didResignActive` (`AppActivation`, `ac_linux_app_activation.h`). A switch between Ardia
+- **App activation.** When an Yukon window loses activation and no other Yukon window (a Settings or Import window
+  included) has it 150 ms later, every window's shell gets `YukonShell` `onAppEvent` `{type: "resignActive"}`, as
+  the Mac sends from `didResignActive` (`AppActivation`, `ac_linux_app_activation.h`). A switch between Yukon
   windows sends nothing, and neither does a window closing while another takes over. While a native dialog of
-  Ardia's is open the event is held back, as the Mac holds it during a modal or a sheet. The other half is the
+  Yukon's is open the event is held back, as the Mac holds it during a modal or a sheet. The other half is the
   `focus` window event the host already sends when a browser window becomes active, which is what the shared UI
-  listens for. Advertised as `ArdiaShell.resignActive`.
-- **Small windows.** `ArdiaShell.openWindow` with `kind: "small"` and no `frame` now opens at `size` (`[width,
+  listens for. Advertised as `YukonShell.resignActive`.
+- **Small windows.** `YukonShell.openWindow` with `kind: "small"` and no `frame` now opens at `size` (`[width,
   height]`, 900 by 640 without one), at least 420 by 300 and at most 80 % of the work area of the opener's display
   each way (as on the Mac since #2784; the minimum wins on a smaller one), centred in it where the desktop has
   global coordinates (`RequestedSmallFrame`, and the shell's `smallWindowFrame` for older engines). A window that is small has the
@@ -3071,11 +3071,11 @@ Both are ports of the Mac's native code (`ArdiaWebView+Peek.mm`, `ArdiaWebView+T
   `"browser"`, or `"settings"`/`"import"`), and, when the opener passed a `smallWindow` object in the options (up
   to 1 MiB, refused for a private window), the same object as `smallWindow`, the way `privateWindow` travels. The
   shell uses both (`hostSmallWindows.ts`, `hostWindowProfiles.ts`) and keeps the `localStorage` handoff for older
-  engines. Advertised as `ArdiaShell.smallWindows`.
+  engines. Advertised as `YukonShell.smallWindows`.
 
 ### Problem reports
 
-The engine serves the part of the Mac's `ArdiaReport` that needs no recording (`ac_linux_report.cc`, rules in
+The engine serves the part of the Mac's `YukonReport` that needs no recording (`ac_linux_report.cc`, rules in
 `ac_desktop_report_core.cc`). It advertises `report.files` (drafts and gzip) and `report.send` (the requests), not
 the method names: the shell sends a module method straight to a host that advertises it by name, and four of these
 answer at once on the Mac and with a promise here, so the shell has to opt in.
@@ -3085,37 +3085,37 @@ answer at once on the Mac and with a promise here, so the shell has to opt in.
   takes both kinds of answer through `platform/report.ts`, whose defaults are the Mac's: `removeReportFile` and
   `cancelUploads` ignore a promise's failure, `fileSize` answers -1 when the size isn't known at once (the size the
   draft recorded stands), `ensureDraftDir` awaits a promised folder, and `setReportPlatform` replaces the sheet's
-  `fetch` with `ArdiaReport.post` and turns recording off, which hides the Record section (and with it the trace
-  and the page choice). `ArdiaTelemetryLocal.exportForReport` gzips the last seven days of the IndexedDB copy into
-  one draft folder with `gzipText`; the folder's path is kept in `localStorage` (`ardia.report.exportFolder`) and
+  `fetch` with `YukonReport.post` and turns recording off, which hides the Record section (and with it the trace
+  and the page choice). `YukonTelemetryLocal.exportForReport` gzips the last seven days of the IndexedDB copy into
+  one draft folder with `gzipText`; the folder's path is kept in `localStorage` (`yukon.report.exportFolder`) and
   reused, so there is one export file at a time as on the Mac. The sheet's copy drops recordings and crash reports
   (`linuxWording.ts`).
 
-- **Drafts.** `draftDirectory()` makes `<profile>/Ardia/Report Drafts/<uuid>` (mode 0700) and answers its path.
+- **Drafts.** `draftDirectory()` makes `<profile>/Yukon/Report Drafts/<uuid>` (mode 0700) and answers its path.
   Every other path a call names must lie inside one of those folders, as given and again after symbolic links are
   resolved; anything else is refused. `fileSize(path)` answers the size, or -1; `removeFile(path)` removes a file or
   a draft folder.
 - **Gzip.** `gzipFile(source, destination, removeSource)` and `gzipText(text, destination)` write the same gzip
   stream as the Mac (zlib, level 6) and answer the bytes written. Text is capped at 64 MiB.
 - **Sending.** The shell can't reach the network, so the JSON requests the Mac sends with `fetch` are a native call
-  too: `post(url, body, headers)` for `https://ardia.dev/api/feedback` and `…/<id>/complete`, with a body of at most
+  too: `post(url, body, headers)` for `https://yukon.invalid/api/feedback` and `…/<id>/complete`, with a body of at most
   128 KiB. `upload(id, url, method, headers, path)` sends one draft file with `PUT` to
   `…/<id>/files/<name>`, where the name and its size cap are the service's (`recording.mp4` 100 MiB,
   `trace.json.gz` 50 MiB, `local-events.jsonl.gz`, `crash-<n>.ips` and `attachment-<n>.<ext>` 10 MiB), and
-  reports progress as the `onReport` event `{type: "upload", id, sent, total}`. Only `X-Ardia-Key`,
+  reports progress as the `onReport` event `{type: "upload", id, sent, total}`. Only `X-Yukon-Key`,
   `Authorization: Bearer …` and `Content-Type` are sent. No other URL, method or header is accepted, requests carry
   no cookies and follow no redirect, and at most four run at once. Both answer the Mac's `{status, body, error}`: a
   refusal or a network failure is status 0 with the reason in `error`, and `cancelUploads()` ends every transfer
   with `error: "cancelled"`. A background instance sends nothing.
 - **Not served.** Recording (`startRecording`, `stopRecording`, `cancelRecording`, `isRecording`,
-  `recordingThumbnail`) and `ArdiaApp.diagnosticsSample`, and `ArdiaApp.crashReports` until the engine lists its
+  `recordingThumbnail`) and `YukonApp.diagnosticsSample`, and `YukonApp.crashReports` until the engine lists its
   dumps (Crash reports). The shell answers an empty sample, so a report's `footprint_mb` and `free_disk_gb` are null: the shell can read neither
   the app's memory footprint nor free disk space (`navigator.storage.estimate()` reports a quota, not free space).
 
-### Ardia's notifications
+### Yukon's notifications
 
-`ArdiaApp.notificationPermission`, `requestNotificationPermission`, `postNotification` and `removeNotifications`
-(`ac_linux_notifications.cc`, with the checks and the ledger in `ac_desktop_notifications_core.cc`) show Ardia's own
+`YukonApp.notificationPermission`, `requestNotificationPermission`, `postNotification` and `removeNotifications`
+(`ac_linux_notifications.cc`, with the checks and the ledger in `ac_desktop_notifications_core.cc`) show Yukon's own
 notifications, such as a meeting reminder, through Chromium's Linux notification stack
 (`NotificationDisplayService`, then `org.freedesktop.Notifications`), the one sites' notifications use.
 
@@ -3125,17 +3125,17 @@ notifications, such as a meeting reminder, through Chromium's Linux notification
   `data`); the answer is the id, or null when nothing was shown. `subtitle` becomes the body's first line. The title
   is cut at 1 KiB and the body at 4 KiB, on character boundaries; `data` is at most 16 KiB. `icon` and `origin` are
   ignored. At most 64 are tracked, and the oldest is closed to make room.
-- **Type.** Chromium sends its generic notification type to its own in-app popups, not to the desktop. Ardia's
-  notifications use `NotificationHandler::Type::EXTENSION_REQUEST`, which has no handler on Linux, and register Ardia's
+- **Type.** Chromium sends its generic notification type to its own in-app popups, not to the desktop. Yukon's
+  notifications use `NotificationHandler::Type::EXTENSION_REQUEST`, which has no handler on Linux, and register Yukon's
   handler for it on the app profile's display service.
-- **Responses.** A click sends `ArdiaApp`/`onNotificationResponse` (`{id, action: "click", tabId, windowId, data}`),
+- **Responses.** A click sends `YukonApp`/`onNotificationResponse` (`{id, action: "click", tabId, windowId, data}`),
   closes the notification and activates the window. A close is reported (`action: "close"`) only for a `dismissible`
   one the user closed. The event goes to the window that posted, or to the most recently active browser window when
   that one is gone.
 
 ### The bang list
 
-`ArdiaShell.fetchBangList(etag)` (`ac_linux_bang_list.cc`) fetches `https://services.helium.imput.net/bangs.json`, the
+`YukonShell.fetchBangList(etag)` (`ac_linux_bang_list.cc`) fetches `https://services.helium.imput.net/bangs.json`, the
 Mac's URL, from the browser process and answers the Mac's `{status, etag, contentType, body, bytes}`; `body` is set
 only for a 200. No cookies, no cache, an `If-None-Match` only for an ETag of at most 200 bytes without control
 characters, 5 MB and 60 s at most (the bridge allows 75 s), two fetches at a time. A redirect, a network error, a
@@ -3194,7 +3194,7 @@ Newest first. Each entry names the upstream commit `linux-support` was rebased o
   came and went within the range, so the series is unchanged. The engine key moved from `1078820d892b` to
   `8562381ee0dd`; engine `engine-8562381ee0dd` is published, rebuilt incrementally at `-j 8` (13 steps). The link exports
   the same 63 dynamic symbols and no `ac_*`; the package passes all 12 smoke checks. Linux changes:
-  - set viewport now works only on a tab the ardia command took into an off-screen automation window
+  - set viewport now works only on a tab the yukon command took into an off-screen automation window
     (`engine.cliMoveOffscreen`). Linux has no such window: `IsAutomationWindow` and `InAutomationWindow` answer false,
     `engine.cliMoveOffscreen`, `cliCloseOffscreenTabs` and `cliOwnsTab` answer that the call is unavailable on Linux,
     and set viewport stays refused over the token connection (see Known gaps).
@@ -3207,7 +3207,7 @@ Newest first. Each entry names the upstream commit `linux-support` was rebased o
   - `engine/patches/build/helium-pins.ini`: upstream's helium-chromium 0.21.2 and helium-macos 0.21.2.1 pins, with
     `[helium-linux]` moved to 0.21.2.1 (`c594074e`), whose `helium-chromium` submodule is exactly 0.21.2 (`e817502a`);
     helium-linux changed only its packaging metadata. `HELIUM_LINUX_TAG` in `env.sh` follows.
-  - the ardia `BUILD.gn`: upstream added `ac_cli_owned_tabs.{cc,h}` to the Mac-only list; the CLI sources build on
+  - the yukon `BUILD.gn`: upstream added `ac_cli_owned_tabs.{cc,h}` to the Mac-only list; the CLI sources build on
     Linux, so they join the shared list with the rest of them.
 
   The engine key moved from `087c111e94fc` to `1078820d892b`; engine `engine-1078820d892b` is published. The build tree
@@ -3216,12 +3216,12 @@ Newest first. Each entry names the upstream commit `linux-support` was rebased o
   later edit to `chromium-drag-always-ends.patch` went into the tree through `series.py materialize`, which rewrote only
   the six files that differed. The link exports the same 63 dynamic symbols as before and no `ac_*`; the package passes
   all 12 smoke checks. Linux changes:
-  - `ardia browse set viewport`'s shown-slot record (`ac_host_visibility_linux.cc`): `ShellHostView::LayoutPane` notes a
+  - `yukon browse set viewport`'s shown-slot record (`ac_host_visibility_linux.cc`): `ShellHostView::LayoutPane` notes a
     tab when it attaches its contents to a visible pane, as the Mac web view does when it is visible in a window. A tab
     whose override is being cleared keeps its page hidden until the size is restored; with the page held back that
     usually ends at upstream's 250 ms deadline. Upstream gated set viewport over the token connection again for 0.2.46,
     so this path doesn't run in practice yet.
-  - `ArdiaFocus.pressesWithoutRelease` and `pressRepeated` answer 0 and null: Linux has no macOS press tracker, so the
+  - `YukonFocus.pressesWithoutRelease` and `pressRepeated` answer 0 and null: Linux has no macOS press tracker, so the
     lost-release and repeated-press tab counts stay 0 from Linux, as does `dragsEnded.nativeRefused`.
   - Wording follows Connect Another Device's new Show Code step and the new drag-end line in What's Sent.
 
@@ -3241,9 +3241,9 @@ Newest first. Each entry names the upstream commit `linux-support` was rebased o
 
 - **2026-11-12, still upstream 42c6291: the sidebar-edge watch** (no rebase). jreyes138 reported on #622 that with
   Auto-hide tabs on and Sidebar position set to Right, the strip could never be revealed: the engine advertised only
-  `ArdiaShell.watchLeftEdge`, so the shell turned the native watcher off for a right sidebar and fell back to its DOM
+  `YukonShell.watchLeftEdge`, so the shell turned the native watcher off for a right sidebar and fell back to its DOM
   watcher, which never sees pointer samples over the native page. The left-edge watch became a sidebar-edge watch
-  with a side (`ac_linux_sidebar_edge.h`, `ArdiaShell.watchSidebarEdge`, the shared `sidebarEdge` event); see Windows,
+  with a side (`ac_linux_sidebar_edge.h`, `YukonShell.watchSidebarEdge`, the shared `sidebarEdge` event); see Windows,
   focus and input › Sidebar-edge peek. The window controls now follow `setTrafficLightsCenter`'s `trailing` flag. The
   engine key moved from `756f755c2bf0` to `f9a19cc5aa34`. Verified with the C++ fixture on both sides, the host tests,
   and on the built engine in a headless Sway with a virtual pointer (the real Aura root path): the right strip, the
@@ -3254,13 +3254,13 @@ Newest first. Each entry names the upstream commit `linux-support` was rebased o
 
 - **2026-11-12, upstream 42c6291** (77 commits after 39bd206). Three conflicts: `engine/patches/series` (upstream's new
   `chromium-pref-hash-safe-storage-key-change.patch` stays shared, beside the two Mac-only Safe Storage patches; it
-  touches only `services/preferences` and applies to the Linux tree unchanged), the shared source list in the ardia
+  touches only `services/preferences` and applies to the Linux tree unchanged), the shared source list in the yukon
   `BUILD.gn` (gains `ac_extensions_load_health.cc` and `ac_search_suggest.cc`, which build on Linux), and the Linux
   telemetry hunks in the onboarding and new-tab ask files that upstream rewrote. The engine key moved from
   `e3f26f7253b3` to `756f755c2bf0`. Linux changes:
   - `extensions.loadHealth` is routed to `ac_extensions_load_health`, so `extensions_loaded` reports from Linux.
   - Google suggestions moved to `www.google.com/complete/search?client=chrome`; the native allowlist
-    (`ac_desktop_suggest_policy.h`) and the F10 fixture follow it. Linux keeps its own `ArdiaSearch.suggest` (no cookies,
+    (`ac_desktop_suggest_policy.h`) and the F10 fixture follow it. Linux keeps its own `YukonSearch.suggest` (no cookies,
     the endpoint allowlist) rather than upstream's `search.suggest`, which sends the profile's cookies to any URL. The
     Linux fetcher counts `search_suggest_ok` and `search_suggest_failed`; `search_suggest_blocked` stays 0.
   - Onboarding is three steps, and the default browser and Dock questions moved to the last one. Its probes refuse on
@@ -3270,7 +3270,7 @@ Newest first. Each entry names the upstream commit `linux-support` was rebased o
 - **2026-11-11, upstream 39bd206** (78 commits after e2c7577). The rebase applied without conflicts and the engine key
   stayed `e3f26f7253b3`, so engine `engine-e3f26f7253b3` still matches. The Linux symbol set gained `pip`, which the
   tab row now draws for a tab in Picture in Picture, and `paperclip`, which Report a Problem used before. The new
-  `ArdiaLocation` module answers `granted` on Linux, which has no app-wide location switch, so allowing a site's
+  `YukonLocation` module answers `granted` on Linux, which has no app-wide location switch, so allowing a site's
   location never shows the macOS System Settings dialog. Upstream's Dock-reopen, hover-lost and macOS auto-PiP
   telemetry never fire on Linux; What's Sent says "the system" where those lines named macOS. The link status bubble
   stays at the bottom (see Known gaps).
@@ -3283,15 +3283,15 @@ These were open at the time of the PR.
   - bookmarks HTML export (`bookmarks.exportHtml`). Until an engine advertises it, the shell serves the call itself
     (`hostBookmarksExport.ts`): it builds the file from `bookmarks.tree` and `favicons.get` in Chromium's own
     bookmark-file format (`bookmarksHtml.ts`) and downloads it from the shell page, so it lands in the Downloads
-    folder as `Ardia Bookmarks.html`, follows Ask where to save each file, and shows in the downloads list. There is
+    folder as `Yukon Bookmarks.html`, follows Ask where to save each file, and shows in the downloads list. There is
     no Save dialog of its own, a folder's `LAST_MODIFIED` is its newest child's date (the tree carries no
     modification date), and the downloads list keeps the entry;
   - the `extensions.installFailed` event. The Mac sends it when a `.crx` dropped on the window fails to install
-    (`ArdiaHostEngineDelegate.mm`); Linux has no dropped-`.crx` install to fail, so it needs that install path first;
+    (`YukonHostEngineDelegate.mm`); Linux has no dropped-`.crx` install to fail, so it needs that install path first;
 - **Profiles.** Deleting the data of an engine profile that was loaded in this run waits for the next launch
   (Profiles and private windows › Deleting a profile's data). In a window that shows several engine profiles:
   - a page's own fullscreen in a companion's tab makes only its viewport fullscreen, not the window;
-  - Chrome's own download bubble and other toolbar-anchored bubbles of a companion have no visible anchor (Ardia's
+  - Chrome's own download bubble and other toolbar-anchored bubbles of a companion have no visible anchor (Yukon's
     downloads panel lists them); the downloads list a window loads at start comes from its own profile, while later
     downloads, controls and file operations reach the window from every profile it shows;
   - a window Chrome itself creates for an isolated profile (`chrome.windows.create` from that profile's extension)
@@ -3301,19 +3301,19 @@ These were open at the time of the PR.
   - that a companion never maps a second toplevel has been confirmed on X11 only, not on Wayland.
 - **Tab drags across windows.** The sidebar and top strip keep reordering local until the pointer leaves the
   source window. On native Wayland the app then starts a drag on Chromium's shared data device. The compositor
-  supplies the destination surface and local coordinates, including over a hosted page. Dropping outside Ardia
+  supplies the destination surface and local coordinates, including over a hosted page. Dropping outside Yukon
   tears the tab off. The drag offers an empty private format and leaves the clipboard alone. Wayland reports
   both an unaccepted drop and cancellation as `cancelled`. GPUI waits for pending keyboard input so an Escape
   delivered with that event cancels the drag. A compositor that consumes Escape can make it indistinguishable
   from an empty desktop drop.
 - **Wayland focus.** A keyboard switch right after a window maps can be undone. A quit within about 200 ms of moving
   a fullscreen window to another output can save the old output.
-- **Closing the last window during a download** shows Chromium's own download dialog, not an Ardia dialog.
+- **Closing the last window during a download** shows Chromium's own download dialog, not an Yukon dialog.
 - **Window menu.** It has no Arrange in Front, Keep on Top or Profiles submenu.
 - **GPUI app on Linux.** The sidebar is opaque and lacks compositor blur. The About item and a full
   app menu are missing, the portal's accent color isn't followed, and Alt+1 to 9 switch profiles where Chrome
   jumps to a tab.
-- **Window corner radius.** `ArdiaAppWindows.windowCornerRadius` answers a fixed 19 (`shellMethods.ts`), the Mac's
+- **Window corner radius.** `YukonAppWindows.windowCornerRadius` answers a fixed 19 (`shellMethods.ts`), the Mac's
   default, so the page card keeps its 10 pt radius at the default inset. Linux doesn't measure the compositor's
   rounding.
 - **Auto-hide tabs** is one setting, as upstream made it. Linux saves no `sidebarOpen` per window: `linuxSessionShape`
@@ -3326,66 +3326,66 @@ These were open at the time of the PR.
   field journeys send no samples from Linux. UI only; the engine key is unchanged.
 - **Settings rows without a backend are hidden**, each until the host advertises its capability
   (`unavailableSettingIds` in `hostCapabilities.ts`): Zoom pages with Ctrl-scroll
-  (`webView.setCommandScrollZoom`), Keep new-tab links inside a Little Ardia window
-  (`webView.setLittleArdiaOpensNewTabLinks`), Open a Peek window when clicking on links to other sites
-  (`webView.setPeekOtherSiteTabs`), Scroll bars (`ArdiaSystem.setThinScrollBars`), all four advertised by the
-  current host, Haptic feedback when reordering tabs (`ArdiaSystem.hapticTick`), and the two rows
-  about links from other apps, Open links from other apps in Little Ardia and Put links from other apps first
-  (`ArdiaShell.onOpenURLs`, which the host advertises now that it sends that event; an older engine leaves such
-  links to Chromium, which opens them as tabs). The command bar's Dictate button follows `ArdiaShell.startDictation`
+  (`webView.setCommandScrollZoom`), Keep new-tab links inside a Little Yukon window
+  (`webView.setLittleYukonOpensNewTabLinks`), Open a Peek window when clicking on links to other sites
+  (`webView.setPeekOtherSiteTabs`), Scroll bars (`YukonSystem.setThinScrollBars`), all four advertised by the
+  current host, Haptic feedback when reordering tabs (`YukonSystem.hapticTick`), and the two rows
+  about links from other apps, Open links from other apps in Little Yukon and Put links from other apps first
+  (`YukonShell.onOpenURLs`, which the host advertises now that it sends that event; an older engine leaves such
+  links to Chromium, which opens them as tabs). The command bar's Dictate button follows `YukonShell.startDictation`
   the same way. With an older engine the app menu's Open Links from Other Apps entry, its row in Keyboard Shortcuts
   and the sentence about links from other apps under Open new-tab links in are left out too (`unavailableCommands`,
-  `settingsForm.tsx`). Calendar › Show alerts is hidden until a host posts Ardia's own notifications
-  (`ArdiaApp.postNotification`), and the commands that need WebKit or AppleScript (Open Page in WebKit, Allow
+  `settingsForm.tsx`). Calendar › Show alerts is hidden until a host posts Yukon's own notifications
+  (`YukonApp.postNotification`), and the commands that need WebKit or AppleScript (Open Page in WebKit, Allow
   JavaScript from Apple Events) have no menu entry or shortcut row.
 - **Session migrations.** The saved Linux session carries the shared `version`. `linuxSessionShape` runs the shared
   `SESSION_MIGRATIONS` from that version on the shape the Mac saves (windows, tabs, groups and splits as lists), and a
   session without the stamp counts as version 9, the last one Linux's own shape checks cover. A migration that changes
   something is saved at launch against what was on disk. A session from a newer build is left as it is, and its stamp
   is written down to this build's on the next save; as on the Mac, downgrades aren't supported.
-- **Default browser.** An Ardia that isn't installed where the desktop looks (an extracted folder, a prefix outside
+- **Default browser.** An Yukon that isn't installed where the desktop looks (an extracted folder, a prefix outside
   `XDG_DATA_DIRS`) still shows the default browser controls, and they answer false; the reason is only in the log.
   `xdg-settings` is the only backend: a desktop without it can't be asked or set. On a desktop it has no backend for,
   `BROWSER` is left out of the call, so apps that read `BROWSER` themselves (Python's `webbrowser`, `gh`, git) keep
   opening whatever it names. `ENLIGHTENMENT` keeps the plain call although `xdg-settings` treats it as generic, so a
   desktop list there still makes the set fail.
 - **Links from other apps.** The source app is never known, so link rules that match on the app don't apply, and a
-  Little Ardia window opens where the compositor puts it rather than at the pointer. Whether the window that takes
-  a link comes to the front on Wayland depends on the launch's activation token reaching `ArdiaShell.focusWindow`,
+  Little Yukon window opens where the compositor puts it rather than at the pointer. Whether the window that takes
+  a link comes to the front on Wayland depends on the launch's activation token reaching `YukonShell.focusWindow`,
   which hasn't been checked on a real desktop. Links that arrive while a window exists but its shell never listens
   (a shell that failed to load) wait until one does.
 - **Not compiled yet.** The pointer hand-off, the unhandled Escape, app activation, small windows, the extension
-  popup's focus and the problem report calls (the two sections above Ardia's notifications) are written against
+  popup's focus and the problem report calls (the two sections above Yukon's notifications) are written against
   the Chromium 157 headers with fixture tests and have not run in a built engine.
-- **Little Ardia.** With an engine older than `ArdiaShell.smallWindows` the native window has no minimum size of
+- **Little Yukon.** With an engine older than `YukonShell.smallWindows` the native window has no minimum size of
   its own, and with one older than `tab.unhandledEscape` Escape closes the window only from its blank command bar
   and when nothing in the shell has focus, not while the page has focus (Peek's Escape too). Pinch
   and swipe to close have no Linux gesture.
-- **Meeting notifications.** Calendar › Show alerts › Always posts only while Ardia isn't active. With an engine
-  older than `ArdiaShell.resignActive` the shell is never told, and only the in-window alert appears. Any focused
-  Ardia toplevel (a browser window, a PiP window, a dialog) counts as Ardia being active. Coming back
-  to Ardia through a Settings or Import window sends no `focus` window event, so the shell counts Ardia as inactive
+- **Meeting notifications.** Calendar › Show alerts › Always posts only while Yukon isn't active. With an engine
+  older than `YukonShell.resignActive` the shell is never told, and only the in-window alert appears. Any focused
+  Yukon toplevel (a browser window, a PiP window, a dialog) counts as Yukon being active. Coming back
+  to Yukon through a Settings or Import window sends no `focus` window event, so the shell counts Yukon as inactive
   until a browser window is active again.
 - **Problem reports.** The sheet opens only with an engine that advertises `report.files` and `report.send`, and
-  has no recording, trace or crash reports. The engine only accepts `https://ardia.dev/api/feedback`:
+  has no recording, trace or crash reports. The engine only accepts `https://yukon.invalid/api/feedback`:
   there is no override for a local feedback server, and a background instance sends nothing, so the sheet can't be
   exercised end to end from a hidden instance yet.
 - **Crash reports.** Only x86-64 dumps get frames, and frames are named only from the symbols archive the engine was
   published with (`scripts/linux/symbolize.py`). An engine older than `crash.dumps` answers no crash reports.
 - **Casting.** Real Cast devices haven't been tried: the build network has none, so casting has run against the test
   sink only. Mirroring a tab or the screen to a real device is Chromium's own Cast mirroring service, unchanged.
-- **Ardia's notifications.** A desktop without a notification service falls back to Chromium's own popups, as sites'
+- **Yukon's notifications.** A desktop without a notification service falls back to Chromium's own popups, as sites'
   notifications do. A click activates the window through the same Wayland activation path as above.
-- **Launch at login** starts Ardia as any launch does; it doesn't start hidden. A system-wide
-  `/etc/xdg/autostart/ardia.desktop`, which Ardia doesn't install, is neither read nor overridden.
+- **Launch at login** starts Yukon as any launch does; it doesn't start hidden. A system-wide
+  `/etc/xdg/autostart/yukon.desktop`, which Yukon doesn't install, is neither read nor overridden.
 - **Ctrl-scroll zoom off** (`webView.setCommandScrollZoom`) stops the zoom, and the wheel then does nothing; on the
   Mac the page scrolls instead. A site that handles Ctrl-scroll itself still gets it either way.
-- **Links to other sites and new-tab links** (Links in pinned tabs and Little Ardia windows). None of it has run in
+- **Links to other sites and new-tab links** (Links in pinned tabs and Little Yukon windows). None of it has run in
   a built engine yet. A site click the shell never answers (a shell that hangs after the host sent it `openWindow`)
-  is lost, as on the Mac. A window is a Little Ardia window only once its shell has opened it as one
-  (`kind: "small"` in `ArdiaShell.openWindow`); new-tab links there open as tabs until then, and in every other
+  is lost, as on the Mac. A window is a Little Yukon window only once its shell has opened it as one
+  (`kind: "small"` in `YukonShell.openWindow`); new-tab links there open as tabs until then, and in every other
   window they are reported at once, without the Mac's `fromClick`, `point` or `linkWait`, so Open new-tab links in
-  Peek or Little Ardia still doesn't apply on Linux.
+  Peek or Little Yukon still doesn't apply on Linux.
 - **Link status bubble.** The pointer's place is the last one Chromium saw in this window. With an older engine the
   status carries no `fromBottom` and the bubble stays at the bottom.
 - **Scroll bars.** `"system"` and `"thin"` look the same on a desktop whose GTK setting already prefers overlay
@@ -3402,30 +3402,30 @@ These were open at the time of the PR.
     `stopCasting`, `closeCastDialog`, `watchCastRoutes`, `terminateCastRoute`): Cast shows a toast;
   - translation (Bergamot isn't ported yet);
   - video upscaling;
-  - installing updates with an engine older than `ArdiaUpdates.install`, or an install the helper can't update: Ardia
+  - installing updates with an engine older than `YukonUpdates.install`, or an install the helper can't update: Yukon
     checks for them and opens the release page (Updates and kill switches);
   - crash reports with an engine that doesn't advertise `crash.dumps` (see Crash reports);
   - sending problem reports from the sheet with an engine older than `report.files` and `report.send` (see Problem
-    reports), where `ArdiaTelemetryLocal.exportForReport` answers null;
+    reports), where `YukonTelemetryLocal.exportForReport` answers null;
   - notification icons, and a notification settings page to open (`openNotificationSettings`);
   - the share sheet;
   - Handoff;
   - AppleScript;
   - alternate app icons;
   - holding incoming links at launch for a link rule, and moving a finished download out of the default folder
-    (`ArdiaSystemSignals.holdsIncomingLinks`, `moveCompletedDownload`), which still answer from
+    (`YukonSystemSignals.holdsIncomingLinks`, `moveCompletedDownload`), which still answer from
     `appModuleFallbacks.ts`.
 - **Packaging.**
   - There is no AUR package yet; the `PKGBUILD` builds from a local tarball.
   - An AppImage can't carry a setuid helper, so where user namespaces are restricted (Ubuntu 24.04 and later
-    without Ardia's AppArmor profile) it refuses to start, like the tarball, and says to install the `.deb` or allow
+    without Yukon's AppArmor profile) it refuses to start, like the tarball, and says to install the `.deb` or allow
     user namespaces. The `.deb` and `install.sh` set the sandbox up.
 - **Sync.** One read has no total size cap (each file is capped at 64 MiB). Linux and macOS sharing a real folder has
   not been run end to end with a Mac.
 - **Shared, not Linux-specific.** The Google Drive OAuth flow uses `Math.random` state, plain PKCE and a loopback
   URL that lands in tab state. This is shared with macOS and unchanged here.
 - **Widevine.** It comes from the component updater as software L3 (`chromium-linux-widevine-component.patch`). The
-  first DRM playback after the CDM downloads needs a restart. In the Flatpak, `ardia-launch` sets
+  first DRM playback after the CDM downloads needs a restart. In the Flatpak, `yukon-launch` sets
   `ZYPAK_EXPOSE_WIDEVINE_PATH` to the Chromium profile's `WidevineCdm` folder, so zypak's zygote can load it.
 - **Checks that need a person.** No automated suite covers these:
   - real provider accounts;

@@ -9,7 +9,7 @@ import {
   APP_SOURCE,
   OTEL_APP,
   OTEL_APP_SOURCE,
-  OTEL_ARDIA_VERSION,
+  OTEL_YUKON_VERSION,
   OTEL_DAILY,
   OTEL_FIRST,
   OTEL_VALID,
@@ -52,7 +52,7 @@ export async function checkRows(signal?: AbortSignal): Promise<CheckRow[]> {
   const rows = await query(
     `SELECT ${otelDayBucket} AS d, Version AS v, count(), countIf(${OTEL_FIRST})
      FROM ${otelLogs(DATA_START_MS)}
-     WHERE Event = 'update_check' AND ${OTEL_VALID} AND ${otelDateSpan(DATA_START_MS)} AND ${OTEL_ARDIA_VERSION}
+     WHERE Event = 'update_check' AND ${OTEL_VALID} AND ${otelDateSpan(DATA_START_MS)} AND ${OTEL_YUKON_VERSION}
      GROUP BY d, v`,
     signal,
   );

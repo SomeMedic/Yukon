@@ -10,15 +10,15 @@ import { CONTROL_PROTOCOL, SMOKE_PAGE, SMOKE_TITLE, SOCKET_NAME, seedSession, ta
 import { waitForStart } from "../lib/control-start.mjs";
 import { testCopyArgs } from "../lib/launchEnv.mjs";
 
-const USAGE = `usage: node scripts/test-lab/macos-check.mjs --app Ardia.app --data DIR --out DIR [--arch arm64|x86_64] [--expected-version V] [--timeout-seconds N]
+const USAGE = `usage: node scripts/test-lab/macos-check.mjs --app Yukon.app --data DIR --out DIR [--arch arm64|x86_64] [--expected-version V] [--timeout-seconds N]
 
-Launches a GPUI Ardia.app as a hidden instance (open -g -n, ARDIA_BACKGROUND=1, ARDIA_TEST_INPUT=1, a scratch
-ARDIA_DATA_DIR) under the requested architecture (x86_64 runs under Rosetta 2) and checks over its control socket:
+Launches a GPUI Yukon.app as a hidden instance (open -g -n, YUKON_BACKGROUND=1, YUKON_TEST_INPUT=1, a scratch
+YUKON_DATA_DIR) under the requested architecture (x86_64 runs under Rosetta 2) and checks over its control socket:
 hello, status (a started window), new_tab + list_tabs on a loopback page, a native injected click reaching the page,
-the process running as the requested architecture, Ardia never becoming the frontmost app, and a clean quit.
+the process running as the requested architecture, Yukon never becoming the frontmost app, and a clean quit.
 A distribution-signed build asks the user before an unsigned program (node) may drive it, so the launch runs an ad hoc
 re-signed copy in <data>/lab-app inside the claimed data dir (pass --as-signed to launch the given app itself). With --claim-token the check writes
-the token to <data>/.ardia-lab-claim, so a wrapper can tell the directories this run created from ones it refused. --data must not exist yet: the check
+the token to <data>/.yukon-lab-claim, so a wrapper can tell the directories this run created from ones it refused. --data must not exist yet: the check
 creates it (0700) under a real directory in your home and refuses an existing or symlinked path, so it can never write
 into a live profile. Writes results.json (status pass, skip or fail, plus anything left unverified) and macos-check.md
 to --out. Refuses any app that resolves into /Applications or /System.`;
@@ -75,7 +75,7 @@ export function checkDataDir(data, home = homedir()) {
 
 const exists = (path) => { try { lstatSync(path); return true; } catch { return false; } };
 
-export const CLAIM_FILE = ".ardia-lab-claim";
+export const CLAIM_FILE = ".yukon-lab-claim";
 
 export function claimScratch(data, home = homedir(), token = "") {
   const realHome = realpathSync(home);
@@ -151,7 +151,7 @@ export async function runCheck(options) {
   mkdirSync(options.out, { recursive: true });
   const hostArch = run("/usr/sbin/sysctl", ["-n", "hw.optional.arm64"]).stdout?.trim() === "1" ? "arm64" : "x86_64";
   const plist = join(options.app, "Contents/Info.plist");
-  const executableName = run("plutil", ["-extract", "CFBundleExecutable", "raw", plist]).stdout.trim() || "ardia";
+  const executableName = run("plutil", ["-extract", "CFBundleExecutable", "raw", plist]).stdout.trim() || "yukon";
   const executable = join(options.app, "Contents/MacOS", executableName);
   const version = run("plutil", ["-extract", "CFBundleShortVersionString", "raw", plist]).stdout.trim();
   const slices = sliceArchs(run("lipo", ["-archs", executable]).stdout);
@@ -193,14 +193,14 @@ export async function runCheck(options) {
     server = await startPageServer();
     const before = new Set(appPids(launchedExecutable));
     const frontBefore = frontmostPid();
-    const env = { ARDIA_BACKGROUND: "1", ARDIA_TEST_INPUT: "1", ARDIA_DATA_DIR: options.data };
+    const env = { YUKON_BACKGROUND: "1", YUKON_TEST_INPUT: "1", YUKON_DATA_DIR: options.data };
     const openArgs = ["-g", "-n", "--arch", options.arch, ...Object.entries(env).flatMap(([k, v]) => ["--env", `${k}=${v}`]), "--stdout", log, "--stderr", log, launched, "--args", ...testCopyArgs()];
     focusWatch = setInterval(() => {
       const front = frontmostPid();
       if (front && !before.has(front) && appPids(launchedExecutable).includes(front)) focusTheft.push(front);
     }, 250);
     await new Promise((done, fail) => execFile("open", openArgs, { timeout: 30_000 }, (error) => (error ? fail(error) : done())));
-    pass(`open -g -n --arch ${options.arch} with ARDIA_BACKGROUND=1 ARDIA_TEST_INPUT=1 ARDIA_DATA_DIR=${options.data}`);
+    pass(`open -g -n --arch ${options.arch} with YUKON_BACKGROUND=1 YUKON_TEST_INPUT=1 YUKON_DATA_DIR=${options.data}`);
     const socketPath = join(options.data, SOCKET_NAME);
     let requestId = 0;
     const { hello, status } = await waitForStart({
@@ -218,8 +218,8 @@ export async function runCheck(options) {
     });
     pass(`control socket ${SOCKET_NAME} bound`);
     if (options.expectedVersion && hello.version !== options.expectedVersion) throw new Error(`hello returned version '${hello.version}', expected '${options.expectedVersion}'`);
-    pass(`hello -> Ardia ${hello.version} (protocol ${hello.protocol})`);
-    if (status.engine === "mock") throw new Error("status reports the mock engine: ArdiaCore didn't load (a re-signed copy needs disable-library-validation)");
+    pass(`hello -> Yukon ${hello.version} (protocol ${hello.protocol})`);
+    if (status.engine === "mock") throw new Error("status reports the mock engine: YukonCore didn't load (a re-signed copy needs disable-library-validation)");
     pass(`status -> started=${status.started}, windows=${status.windows}, engine=${status.engine}`);
     launchedPids = appPids(launchedExecutable).filter((pid) => !before.has(pid));
     if (!launchedPids.length) throw new Error(`no new ${executableName} process found`);
@@ -252,7 +252,7 @@ export async function runCheck(options) {
       if (clicks() >= 1) pass(`input: a native injected click at (${x},${y}) reached the page (${clicks()} click event)`);
       else unchecked("page-click", `input: the socket accepted a native click at (${x},${y}) but the page saw no click event, so page input stays unverified`);
     } catch (error) {
-      throw new Error(`input (ARDIA_TEST_INPUT=1) failed: ${error.message}`);
+      throw new Error(`input (YUKON_TEST_INPUT=1) failed: ${error.message}`);
     }
     const quit = await client.request(id++, "quit", {});
     if (quit?.quitting !== true) throw new Error(`quit returned ${JSON.stringify(quit)}`);
@@ -260,12 +260,12 @@ export async function runCheck(options) {
     client = null;
     let gone = false;
     for (const end = Date.now() + 30_000; !gone && Date.now() < end; await tick(250)) gone = launchedPids.every((pid) => run("kill", ["-0", String(pid)]).status !== 0);
-    if (!gone) throw new Error("Ardia was still running 30 s after quit");
+    if (!gone) throw new Error("Yukon was still running 30 s after quit");
     launchedPids = [];
     clearInterval(focusWatch);
     focusWatch = null;
-    if (focusTheft.length) throw new Error(`Ardia became the frontmost app (pid ${focusTheft[0]}) during the run`);
-    pass(`focus: sampled every 250 ms from launch to exit, Ardia never became frontmost (front pid before launch ${frontBefore ?? "none"})`);
+    if (focusTheft.length) throw new Error(`Yukon became the frontmost app (pid ${focusTheft[0]}) during the run`);
+    pass(`focus: sampled every 250 ms from launch to exit, Yukon never became frontmost (front pid before launch ${frontBefore ?? "none"})`);
     pass("quit -> every launched process exited");
     const launchLog = join(options.data, "logs/launch.log");
     if (existsSync(launchLog) && /app start failed/i.test(readFileSync(launchLog, "utf8"))) throw new Error("launch.log recorded an app start failure");

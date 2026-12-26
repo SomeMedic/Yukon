@@ -4,7 +4,7 @@ import { pagePath } from "./site.ts";
 
 export const VERSION = release.version;
 export const DMG_SIZE = `${Math.round(release.dmgBytes / 1e6)} MB`;
-export const REPO_SLUG = "ardia-browser/ardia";
+export const REPO_SLUG = "SomeMedic/Yukon";
 export const REPO = `https://github.com/${REPO_SLUG}`;
 export const TESTFLIGHT = "https://testflight.apple.com/join/yXHasDmr";
 export const DISCORD = "https://discord.gg/TdhuXrbcA6";
@@ -26,7 +26,7 @@ export const WINDOWS_SETUP = {
 } as const;
 export type { WindowsArch } from "./desktopAssets.ts";
 export const ANDROID_VERSION = release.android;
-export const ANDROID_APK = `${DOWNLOADS}/android-v${ANDROID_VERSION}/Ardia-${ANDROID_VERSION}.apk`;
+export const ANDROID_APK = `${DOWNLOADS}/android-v${ANDROID_VERSION}/Yukon-${ANDROID_VERSION}.apk`;
 export const LINUX_VERSION = release.linux;
 export const LINUX_NIGHTLY = LINUX_VERSION.includes("-nightly.");
 export const LINUX_TARBALL = desktopDownload(LINUX_VERSION, linuxTarball(LINUX_VERSION));

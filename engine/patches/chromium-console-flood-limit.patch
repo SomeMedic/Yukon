@@ -142,7 +142,7 @@ point, so it still gets every one.
 +  }
 +  local_frame->GetLocalFrameHostRemote().DidAddMessageToConsole(
 +      mojom::ConsoleMessageLevel::kWarning,
-+      StrCat({"Ardia left out ", String::Number(left_out),
++      StrCat({"Yukon left out ", String::Number(left_out),
 +              " console messages because this page sent too many at once."}),
 +      0, String(), String());
 +}

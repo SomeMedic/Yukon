@@ -34,7 +34,7 @@ export function Signature({ release }: { release: string }) {
             transform: "translate(-50%, -50%)",
           }} />
         </div>
-        <Headline text="Ardia" size={164} delay={54} />
+        <Headline text="Yukon" size={164} delay={54} />
       </div>
       <div style={{ position: "absolute", top: 678, fontFamily: font.mono, fontSize: 26, color: stages.frost.ink, opacity: interpolate(frame, [74, 98], [0, 1], clamp) }}>{release}</div>
     </AbsoluteFill>

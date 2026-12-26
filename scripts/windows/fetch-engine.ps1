@@ -1,7 +1,7 @@
 param(
   [Parameter(Mandatory = $true)][ValidateSet("x64", "arm64")][string]$Cpu,
   [Parameter(Mandatory = $true)][string]$Out,
-  [string]$Repository = "ardia-browser/ardia"
+  [string]$Repository = "SomeMedic/Yukon"
 )
 
 $ErrorActionPreference = "Stop"
@@ -15,7 +15,7 @@ if (Test-Path -LiteralPath $Out) {
   New-Item -ItemType Directory -Path $Out -Force | Out-Null
 }
 
-$scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("ardia-engine-" + [guid]::NewGuid().ToString("N"))
+$scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("yukon-engine-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $scratch -Force | Out-Null
 try {
   & gh release download $prebuilt.release --repo $Repository --pattern $entry.asset --dir $scratch

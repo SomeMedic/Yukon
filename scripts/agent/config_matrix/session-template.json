@@ -136,11 +136,11 @@
   "mouseButtonsSwitchProfiles": true,
   "shortcuts": {},
   "mouseShortcuts": {},
-  "openLinksInLittleArdia": true,
-  "littleArdiaOpensNewTabLinks": true,
-  "littleArdiaShortcutFromAnyApp": false,
-  "littleArdiaStaysOnTop": true,
-  "littleArdiaSize": [
+  "openLinksInLittleYukon": true,
+  "littleYukonOpensNewTabLinks": true,
+  "littleYukonShortcutFromAnyApp": false,
+  "littleYukonStaysOnTop": true,
+  "littleYukonSize": [
    900,
    640
   ],

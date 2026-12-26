@@ -8,7 +8,7 @@ import { shortName } from "../apps/dashboard/src/lib/memory-stop.ts";
 
 const freeze = (fields) => ({ cause: "", wait: "", activity: "unattributed", frames: "", late_frames: "", images: "", ...fields });
 const frame = (name, { resolved = true, in_app = false, module = "AppKit", image_offset = "0x1" } = {}) => ({ function: name, resolved, in_app, module, image_offset });
-const ours = (offset) => frame(`Ardia + ${offset}`, { resolved: false, in_app: true, module: "Ardia", image_offset: offset });
+const ours = (offset) => frame(`Yukon + ${offset}`, { resolved: false, in_app: true, module: "Yukon", image_offset: offset });
 const crash = (type, innermostFirst, fields = {}) => ({
   process: "browser", signal: "SIGTRAP", fatal_at: "", layout_exception: "", objc_exception: "", near_null: "", compositor_hang: "", images: "",
   list: JSON.stringify([{ type, stacktrace: { frames: innermostFirst.slice().reverse() } }]), ...fields,
@@ -23,7 +23,7 @@ test("builds sort by version, a release after its own nightlies", () => {
 });
 
 test("both freeze frame formats read innermost first", () => {
-  const older = JSON.stringify([{ module: "Ardia", image_offset: "0x2" }, { module: "system", image_offset: "0x1" }]);
+  const older = JSON.stringify([{ module: "Yukon", image_offset: "0x2" }, { module: "system", image_offset: "0x1" }]);
   assert.deepEqual(freezeStack(older), freezeStack("s1 A2"));
   assert.deepEqual(freezeStack("not frames"), []);
 });
@@ -32,17 +32,17 @@ test("a freeze is actionable when it names work, a function or a measured activi
   assert.deepEqual(freezeCause(freeze({ cause: "sheet_slide", wait: "run_loop" })), { label: "sheet_slide · run_loop", actionable: true });
   assert.deepEqual(freezeCause(freeze({ activity: "window_open_main" })), { label: "during window_open_main", actionable: true });
   const inApp = freeze({ cause: "app_code", wait: "cpu", frames: "s1 A2" });
-  assert.deepEqual(freezeCause(inApp), { label: "app_code · unattributed · Ardia + 0x2", actionable: false });
-  assert.deepEqual(freezeCause(inApp, () => "ardia_ui::layout"), { label: "app_code · cpu · ardia_ui::layout", actionable: true });
+  assert.deepEqual(freezeCause(inApp), { label: "app_code · unattributed · Yukon + 0x2", actionable: false });
+  assert.deepEqual(freezeCause(inApp, () => "yukon_ui::layout"), { label: "app_code · cpu · yukon_ui::layout", actionable: true });
   assert.equal(freezeCause(freeze({ cause: "system_other" })).actionable, false);
   assert.equal(freezeCause(freeze({ activity: "frame_main" })).actionable, false);
 });
 
 test("a freeze seen only in the event loop has no cause, however well its frames are named", () => {
-  const names = { "0x1": "__64-[CrApplication nextEventMatchingMask:untilDate:inMode:dequeue:]_block_invoke", "0x2": "base::MessagePumpNSApplication::DoRun(base::MessagePump::Delegate*)", "0x3": "ardia_ui::sidebar::layout", "0x4": "base::apple::CallWithEHFrame(void () block_pointer)" };
+  const names = { "0x1": "__64-[CrApplication nextEventMatchingMask:untilDate:inMode:dequeue:]_block_invoke", "0x2": "base::MessagePumpNSApplication::DoRun(base::MessagePump::Delegate*)", "0x3": "yukon_ui::sidebar::layout", "0x4": "base::apple::CallWithEHFrame(void () block_pointer)" };
   const name = (_, frame) => names[frame.offset];
   assert.deepEqual(freezeCause(freeze({ frames: "s9 C4 C1 C2" }), name), { label: "no cause · unattributed · in the event loop", actionable: false });
-  assert.deepEqual(freezeCause(freeze({ frames: "s9 C1 A3 C2" }), name), { label: "ardia_ui::sidebar::layout", actionable: true });
+  assert.deepEqual(freezeCause(freeze({ frames: "s9 C1 A3 C2" }), name), { label: "yukon_ui::sidebar::layout", actionable: true });
 });
 
 test("an allocator or lock is never the cause: the caller that used it is", () => {
@@ -66,7 +66,7 @@ test("a function name loses its arguments and templates, never itself", () => {
     ["(anonymous namespace)::Watcher::Notify((anonymous namespace)::Kind)", "Watcher::Notify"],
     ["decltype(auto) std::invoke<int (*)(int)>(int)", "std::invoke"],
     ["_RNvNtNtCs1ZcyiaAsg7h_11miniz_oxide7deflate4core14compress_inner", "miniz_oxide::deflate::core::compress_inner"],
-    ["_RNCINvNtNtCsjU7aDwEVQY6_9ardia_app8platform12sync_actions12panel_answerNCNvB4_10save_panel0E0B8_", "ardia_app::platform::sync_actions::panel_answer::save_panel"],
+    ["_RNCINvNtNtCsjU7aDwEVQY6_9yukon_app8platform12sync_actions12panel_answerNCNvB4_10save_panel0E0B8_", "yukon_app::platform::sync_actions::panel_answer::save_panel"],
   ]) assert.equal(shortName(long), short);
 });
 
@@ -75,21 +75,21 @@ test("an uncaught exception is named by the system calls nearest our code, not b
     frame("__exceptionPreprocess"), frame("Chromium Framework + 0x9", { resolved: false, in_app: true, module: "Chromium Framework" }), frame("objc_exception_throw"),
     frame("-[NSCalendarDate initWithCoder:]"), frame("-[NSPopover setAnchorEdge:]"), frame("_NSPopoverPositionOnScreen"), ours("0x33f09cc"), ours("0x5"),
   ]);
-  assert.deepEqual(crashCause(thrown), { label: "browser · uncaught exception · -[NSPopover setAnchorEdge:] < _NSPopoverPositionOnScreen", actionable: true, detail: "Ardia + 0x33f09cc" });
+  assert.deepEqual(crashCause(thrown), { label: "browser · uncaught exception · -[NSPopover setAnchorEdge:] < _NSPopoverPositionOnScreen", actionable: true, detail: "Yukon + 0x33f09cc" });
   assert.match(crashCause(thrown, () => "popover::reposition").label, /< popover::reposition$/);
 });
 
 test("an exception with no stack of its own is placed by the crash stack behind it", () => {
   const entry = (type, frames) => ({ type, stacktrace: { frames: frames.slice().reverse() } });
   const row = (...entries) => ({ ...crash("x", []), list: JSON.stringify(entries) });
-  const stack = [frame("__pthread_kill"), frame("abort"), frame("-[PopoverHost update:]", { in_app: true, module: "Ardia" })];
+  const stack = [frame("__pthread_kill"), frame("abort"), frame("-[PopoverHost update:]", { in_app: true, module: "Yukon" })];
   assert.deepEqual(crashCause(row(entry("NSException", []), entry("EXC_CRASH", stack))), { label: "browser · uncaught exception · -[PopoverHost update:]", actionable: true, detail: "" });
   assert.match(crashCause(row(entry("NSException", [frame("-[Thrower go]", { in_app: true })]), entry("EXC_CRASH", stack))).label, /· -\[Thrower go\]$/);
   for (const other of ["PostedTask", "StalledCompositor"]) assert.equal(crashCause(row(entry("EXC_CRASH", []), entry(other, stack))).actionable, false);
 });
 
 test("a function the crash report already named needs no symbols", () => {
-  const named = crash("EXC_BREAKPOINT", [frame("-[PopoverHost update:]", { in_app: true, module: "Ardia" })]);
+  const named = crash("EXC_BREAKPOINT", [frame("-[PopoverHost update:]", { in_app: true, module: "Yukon" })]);
   assert.deepEqual(crashCause(named), { label: "browser · failed check · -[PopoverHost update:]", actionable: true, detail: "" });
   assert.match(crashCause(named, () => "PopoverHost.update(json:)").label, /· PopoverHost\.update$/);
 });
@@ -99,8 +99,8 @@ test("an out-of-memory crash is named by what asked for the memory, not by the s
   const name = (_, frame) => names[frame.offset];
   assert.deepEqual(crashCause(crash("EXC_BREAKPOINT", [ours("0x1"), ours("0x2"), ours("0x3")], { process: "renderer" }), name), { label: "renderer · out of memory · blink::StringImpl::CreateUninitialized", actionable: true, detail: "" });
   assert.equal(crashCause(crash("EXC_BREAKPOINT", [ours("0x1"), ours("0x2"), ours("0x4")], { process: "gpu" }), name).label, "gpu · out of memory · rx::ContextMtl::setupDraw");
-  assert.deepEqual(crashCause(crash("EXC_BREAKPOINT", [ours("0x1"), ours("0x2"), ours("0x9")]), name), { label: "browser · out of memory · Ardia + 0x9", actionable: false, detail: "" });
-  assert.equal(crashCause(crash("EXC_BREAKPOINT", [ours("0x1"), ours("0x3")])).label, "browser · failed check · Ardia + 0x1");
+  assert.deepEqual(crashCause(crash("EXC_BREAKPOINT", [ours("0x1"), ours("0x2"), ours("0x9")]), name), { label: "browser · out of memory · Yukon + 0x9", actionable: false, detail: "" });
+  assert.equal(crashCause(crash("EXC_BREAKPOINT", [ours("0x1"), ours("0x3")])).label, "browser · failed check · Yukon + 0x1");
 });
 
 test("only the innermost frame is where the code was; every other one is where a call returns to", () => {
@@ -111,8 +111,8 @@ test("only the innermost frame is where the code was; every other one is where a
 });
 
 test("crash reasons come from fixed fields, and an offset alone is not a cause", () => {
-  assert.deepEqual(crashCause(crash("EXC_BREAKPOINT", [ours("0x7")])), { label: "browser · failed check · Ardia + 0x7", actionable: false, detail: "" });
-  assert.equal(crashCause(crash("EXC_BAD_ACCESS", [ours("0x7")], { near_null: "true" })).label, "browser · null pointer · Ardia + 0x7");
+  assert.deepEqual(crashCause(crash("EXC_BREAKPOINT", [ours("0x7")])), { label: "browser · failed check · Yukon + 0x7", actionable: false, detail: "" });
+  assert.equal(crashCause(crash("EXC_BAD_ACCESS", [ours("0x7")], { near_null: "true" })).label, "browser · null pointer · Yukon + 0x7");
   assert.equal(crashCause(crash("EXC_BREAKPOINT", [ours("0x7")], { fatal_at: "render_frame.cc:12" })).actionable, true);
   assert.equal(crashCause(crash("Crash", [], { signal: "EXCEPTION_ACCESS_VIOLATION", process: "gpu" })).label, "gpu · bad memory access");
   assert.equal(crashCause({ ...crash("x", []), list: "broken" }).actionable, false);
@@ -130,8 +130,8 @@ test("the same known crash at another offset is one cause, compared across build
   ];
   const { causes } = (await topCauses({ query: async (sql) => answers.find(([match]) => match.test(sql))[1] })).sections.crashes;
   assert.deepEqual(causes.map((c) => [c.cause, c.detail, c.before_per_1000, c.is_new]), [
-    ["browser · engine check render_frame.cc:12", "Ardia + 0x7", 10, false],
-    ["browser · failed check · Ardia + 0x5", "", null, false],
+    ["browser · engine check render_frame.cc:12", "Yukon + 0x7", 10, false],
+    ["browser · failed check · Yukon + 0x5", "", null, false],
   ]);
 });
 
@@ -206,7 +206,7 @@ test("causes rank by people, compare rates, and never compare a bare offset acro
   assert.deepEqual(causes.map((c) => [c.cause, c.people, c.events, c.per_1000, c.before_per_1000, c.is_new]), [
     ["sheet_slide · run_loop", 2, 3, 20, 20, false],
     ["file_panel · run_loop", 1, 1, 10, 0, true],
-    ["run_loop · unattributed · Ardia + 0x1", 1, 1, 10, null, false],
+    ["run_loop · unattributed · Yukon + 0x1", 1, 1, 10, null, false],
   ]);
   assert.match(report(found), /80% of 5 have an actionable cause/);
 });

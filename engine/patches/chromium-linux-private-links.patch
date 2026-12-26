@@ -5,7 +5,7 @@
  using WebExposedIsolationLevel = content::WebExposedIsolationLevel;
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+bool (*g_ardia_linux_off_the_record_navigation)(WebContents* source,
++bool (*g_yukon_linux_off_the_record_navigation)(WebContents* source,
 +                                                 const GURL& url) = nullptr;
 +#endif
 +
@@ -20,8 +20,8 @@
 +  if (params->disposition == WindowOpenDisposition::kOffTheRecord &&
 +      !params->contents_to_insert && params->source_contents &&
 +      !params->is_renderer_initiated && params->user_gesture &&
-+      g_ardia_linux_off_the_record_navigation &&
-+      g_ardia_linux_off_the_record_navigation(params->source_contents,
++      g_yukon_linux_off_the_record_navigation &&
++      g_yukon_linux_off_the_record_navigation(params->source_contents,
 +                                              params->url)) {
 +    return nullptr;
 +  }

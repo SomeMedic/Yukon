@@ -24,7 +24,7 @@ export const nightly7: Scene[] = [
     points: ["the zoom bubble in split view"],
     before: "Over the other page",
     after: "Over your page",
-    steps: { before: [{ do: "split", tabs: ["ardia.dev", "wikipedia"] }, { do: "activate", tab: "ardia.dev" }] },
+    steps: { before: [{ do: "split", tabs: ["yukon.invalid", "wikipedia"] }, { do: "activate", tab: "yukon.invalid" }] },
     props: zoomOverRightThenLeftPage,
   },
   {
@@ -88,23 +88,23 @@ export const nightly7: Scene[] = [
     ],
   },
   {
-    points: ["ardia stays open when you cancel"],
-    before: "Ardia closed anyway",
+    points: ["yukon stays open when you cancel"],
+    before: "Yukon closed anyway",
     after: "Still open",
     props: [{ kind: "gone", when: "before" }],
   },
   {
-    points: ["ardia says when windows blocks", "updates install on windows"],
+    points: ["yukon says when windows blocks", "updates install on windows"],
     title: "Windows gets an answer.",
     before: "No reason given",
     after: "Says what’s wrong",
     props: [
       { kind: "gone" },
-      { kind: "panel", when: "after", title: "Windows blocked Ardia", note: "A security policy stops Ardia from starting. Installing it again won’t help.", buttons: ["Open help page"] },
+      { kind: "panel", when: "after", title: "Windows blocked Yukon", note: "A security policy stops Yukon from starting. Installing it again won’t help.", buttons: ["Open help page"] },
     ],
   },
   {
-    points: ["ardia should start on more amd", "a crashed page on linux"],
+    points: ["yukon should start on more amd", "a crashed page on linux"],
     title: "Linux gets going.",
     before: "Wouldn’t start",
     after: "Should start now",

@@ -49,7 +49,7 @@ function publishedAndroid() {
   }
   const versions = result.split("\n").filter(Boolean).map((line) => JSON.parse(line)).flatMap(({ tag_name, draft, assets }) => {
     const version = tag_name.slice("android-v".length);
-    const uploaded = assets.some(({ name, state }) => name === `Ardia-${version}.apk` && state === "uploaded");
+    const uploaded = assets.some(({ name, state }) => name === `Yukon-${version}.apk` && state === "uploaded");
     return !draft && uploaded && channelOf(version) === "stable" ? [version] : [];
   });
   return versions.sort(compareVersions).at(-1) ?? release.android;
@@ -142,9 +142,9 @@ const megabytes = Math.round(dmg.size / 1e6);
 const readmePath = `${root}/README.md`;
 const readme = readFileSync(readmePath, "utf8");
 const updated = readme
-  .replace(/releases\/(?:latest\/download|download\/v[\d.]+)\/Ardia-[\d.]+\.dmg/g, `releases/download/v${version}/${dmgName}`)
-  .replace(/Download Ardia [\d.]+/g, `Download Ardia ${version}`)
+  .replace(/releases\/(?:latest\/download|download\/v[\d.]+)\/Yukon-[\d.]+\.dmg/g, `releases/download/v${version}/${dmgName}`)
+  .replace(/Download Yukon [\d.]+/g, `Download Yukon ${version}`)
   .replace(/\d+ MB DMG/g, `${megabytes} MB DMG`)
   .replace(/It’s \d+ MB/g, `It’s ${megabytes} MB`);
 writeFileSync(readmePath, updated);
-console.log(`site and README: Ardia ${version}, ${megabytes} MB (${dmg.size} bytes); Intel Mac ${release.intel ?? "nightly only"}`);
+console.log(`site and README: Yukon ${version}, ${megabytes} MB (${dmg.size} bytes); Intel Mac ${release.intel ?? "nightly only"}`);

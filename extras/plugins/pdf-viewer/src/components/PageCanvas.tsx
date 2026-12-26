@@ -1,4 +1,4 @@
-import { Canvas, Icon, LiquidGlass, ScrollView, TextInput } from "ardia/widgets";
+import { Canvas, Icon, LiquidGlass, ScrollView, TextInput } from "yukon/widgets";
 import { LABEL, isGrid, pageRect, rectToView, tileFrame, windowSpan } from "../layout.ts";
 import type { Layout } from "../layout.ts";
 import {

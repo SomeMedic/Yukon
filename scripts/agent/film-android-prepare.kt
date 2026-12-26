@@ -1,10 +1,10 @@
-package com.ardia.android.film
+package com.yukon.android.film
 
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
-import com.ardia.android.ArdiaRustApp
-import com.ardia.android.Launch
-import com.ardia.mobile.SettingKey
+import com.yukon.android.YukonRustApp
+import com.yukon.android.Launch
+import com.yukon.mobile.SettingKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -14,9 +14,9 @@ class PrepareApp {
     @Test
     fun turnOnSettings() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val app = instrumentation.targetContext.applicationContext as ArdiaRustApp
+        val app = instrumentation.targetContext.applicationContext as YukonRustApp
         val launch = runBlocking { app.launch.first { it !is Launch.Opening } }
-        val store = checkNotNull(launch as? Launch.Ready) { "Ardia didn't open: $launch" }.browser.store
+        val store = checkNotNull(launch as? Launch.Ready) { "Yukon didn't open: $launch" }.browser.store
         val skipsUnknown = InstrumentationRegistry.getArguments().getString("skipsUnknown") == "true"
         for (name in InstrumentationRegistry.getArguments().getString("settings").orEmpty().split(',')) {
             val key = SettingKey.entries.firstOrNull { it.name == name }

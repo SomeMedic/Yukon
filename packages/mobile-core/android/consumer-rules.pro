@@ -1,4 +1,4 @@
 -keep class com.sun.jna.** { *; }
 -keep class * implements com.sun.jna.** { *; }
--keep class com.ardia.mobile.** { *; }
+-keep class com.yukon.mobile.** { *; }
 -dontwarn java.awt.**

@@ -256,7 +256,7 @@ mod tests {
     };
     use windows::core::{PCWSTR, w};
 
-    const CLASS: PCWSTR = w!("ArdiaWindowFrameTest");
+    const CLASS: PCWSTR = w!("YukonWindowFrameTest");
 
     unsafe extern "system" fn frame_test_proc(
         hwnd: HWND,

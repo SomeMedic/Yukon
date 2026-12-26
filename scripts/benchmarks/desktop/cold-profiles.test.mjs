@@ -18,7 +18,7 @@ function fakeApp(dir, gpui) {
   if (!gpui) writeFileSync(join(app, "Contents/Resources/main.jsbundle"), "");
   writeFileSync(join(app, "Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>${gpui ? "<key>ArdiaMacApp</key><string>gpui</string>" : ""}<key>CFBundleShortVersionString</key><string>9.9.9</string></dict></plist>`);
+<plist version="1.0"><dict>${gpui ? "<key>YukonMacApp</key><string>gpui</string>" : ""}<key>CFBundleShortVersionString</key><string>9.9.9</string></dict></plist>`);
   return app;
 }
 

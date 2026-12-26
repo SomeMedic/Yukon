@@ -95,9 +95,9 @@ function printUnwatched({ files }) {
 
 export function recorderEnv(library, folder, { program, allThreads = false } = {}, base = process.env, platform = process.platform) {
   const { preload } = thisSystem(platform);
-  const env = { ...base, [preload]: [library, base[preload]].filter(Boolean).join(":"), ARDIA_TRIPWIRE_DIR: resolve(folder) };
-  if (program) env.ARDIA_TRIPWIRE_PROGRAM = program;
-  if (allThreads) env.ARDIA_TRIPWIRE_THREADS = "all";
+  const env = { ...base, [preload]: [library, base[preload]].filter(Boolean).join(":"), YUKON_TRIPWIRE_DIR: resolve(folder) };
+  if (program) env.YUKON_TRIPWIRE_PROGRAM = program;
+  if (allThreads) env.YUKON_TRIPWIRE_THREADS = "all";
   return env;
 }
 
@@ -190,7 +190,7 @@ async function stuckProblems(library, program, folder) {
 }
 
 async function selftest() {
-  const work = mkdtempSync(join(tmpdir(), "ardia-tripwire-"));
+  const work = mkdtempSync(join(tmpdir(), "yukon-tripwire-"));
   try {
     const library = build(join(work, RECORDER));
     const program = join(work, "selftest");
@@ -289,7 +289,7 @@ function report({ out, symbols, program, under, top, json }) {
     }
   }
   for (const [name, id] of namer.withoutSymbols) {
-    console.log(`::warning::${name} (build ID ${id}) has no symbols here, so its frames stay unnamed and the event loop can't be told apart. The browser's are in its engine's release (ArdiaCore-…-symbols.tar.xz), Ardia's own library's in the app's (Ardia-…-symbols.tar.xz)`);
+    console.log(`::warning::${name} (build ID ${id}) has no symbols here, so its frames stay unnamed and the event loop can't be told apart. The browser's are in its engine's release (YukonCore-…-symbols.tar.xz), Yukon's own library's in the app's (Yukon-…-symbols.tar.xz)`);
   }
   const groups = group(all);
   console.log(`graphics libraries: ${graphicsLibraries(libraries).join(", ") || "none"}`);

@@ -107,7 +107,7 @@ impl std::fmt::Display for Writes {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "ardia-layout-writes traffic={} glass={} effect={} page={} appearance={} appearance_changes={} callbacks={} reentrant={}",
+            "yukon-layout-writes traffic={} glass={} effect={} page={} appearance={} appearance_changes={} callbacks={} reentrant={}",
             self.traffic,
             self.glass,
             self.effect,
@@ -301,7 +301,7 @@ mod tests {
         assert_eq!(
             crash_note::published(),
             Some(
-                "ardia-layout-writes traffic=4 glass=0 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=0 reentrant=0"
+                "yukon-layout-writes traffic=4 glass=0 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=0 reentrant=0"
                     .to_owned()
             )
         );
@@ -321,7 +321,7 @@ mod tests {
         assert_eq!(
             crash_note::published(),
             Some(
-                "ardia-layout-writes traffic=4 glass=6 effect=5 page=1 appearance=0 appearance_changes=0 callbacks=1 reentrant=0"
+                "yukon-layout-writes traffic=4 glass=6 effect=5 page=1 appearance=0 appearance_changes=0 callbacks=1 reentrant=0"
                     .to_owned()
             )
         );
@@ -341,7 +341,7 @@ mod tests {
         assert_eq!(
             crash_note::published(),
             Some(
-                "ardia-layout-writes traffic=0 glass=5 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=0 reentrant=0"
+                "yukon-layout-writes traffic=0 glass=5 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=0 reentrant=0"
                     .to_owned()
             )
         );
@@ -350,7 +350,7 @@ mod tests {
         assert_eq!(
             crash_note::published(),
             Some(
-                "ardia-layout-writes traffic=0 glass=0 effect=0 page=6 appearance=0 appearance_changes=0 callbacks=0 reentrant=0"
+                "yukon-layout-writes traffic=0 glass=0 effect=0 page=6 appearance=0 appearance_changes=0 callbacks=0 reentrant=0"
                     .to_owned()
             )
         );
@@ -373,7 +373,7 @@ mod tests {
         assert_eq!(
             crash_note::published(),
             Some(
-                "ardia-layout-writes traffic=1 glass=0 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=2 reentrant=3 exc=layout_loop dirty=titlebar writer=traffic"
+                "yukon-layout-writes traffic=1 glass=0 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=2 reentrant=3 exc=layout_loop dirty=titlebar writer=traffic"
                     .to_owned()
             )
         );
@@ -413,11 +413,11 @@ mod tests {
         ledger.record(10, 7, Writer::LiquidGlass, false);
         assert_eq!(
             ledger.exception_line(11, Some(7), "layout_loop", "glass_hosting"),
-            "ardia-layout-writes traffic=0 glass=0 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=0 reentrant=0 exc=layout_loop dirty=glass_hosting writer=glass"
+            "yukon-layout-writes traffic=0 glass=0 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=0 reentrant=0 exc=layout_loop dirty=glass_hosting writer=glass"
         );
         assert_eq!(
             ledger.exception_line(13, Some(7), "layout_loop", "glass_hosting"),
-            "ardia-layout-writes traffic=0 glass=0 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=0 reentrant=0 exc=layout_loop dirty=glass_hosting"
+            "yukon-layout-writes traffic=0 glass=0 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=0 reentrant=0 exc=layout_loop dirty=glass_hosting"
         );
     }
 

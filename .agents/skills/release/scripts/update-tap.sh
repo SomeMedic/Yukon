@@ -7,16 +7,16 @@ dry=0
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(git -C "$here" rev-parse --show-toplevel)"
 . "$root/scripts/lib/releases.sh"
-tap="ardia-browser/homebrew-tap"
+tap="SomeMedic/homebrew-yukon"
 die() { echo "error: $*" >&2; exit 1; }
 
 case "$(channel_of "$version")" in
-  stable) cask="Casks/ardia.rb" ;;
-  nightly) cask="Casks/ardia@nightly.rb" ;;
+  stable) cask="Casks/yukon.rb" ;;
+  nightly) cask="Casks/yukon@nightly.rb" ;;
 esac
 
-arm_dmg="Ardia-$version.dmg"
-intel_dmg="Ardia-$version-x86_64.dmg"
+arm_dmg="Yukon-$version.dmg"
+intel_dmg="Yukon-$version-x86_64.dmg"
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then
     sha256sum "$1" | awk '{ print $1 }'
@@ -85,7 +85,7 @@ awk -v version="$version" -v arm="$arm_sum" -v intel="$intel_sum" '
     else print "  sha256 \"" arm "\""
     next
   }
-  /^  url "/ && (start = index($0, "/Ardia-#{version}")) {
+  /^  url "/ && (start = index($0, "/Yukon-#{version}")) {
     rest = substr($0, start + 17)
     if (index(rest, "#{arch}") == 1) rest = substr(rest, 8)
     if (index(rest, ".dmg\"") == 1) $0 = substr($0, 1, start + 16) (intel != "" ? "#{arch}" : "") rest
@@ -103,11 +103,11 @@ if [ -n "$intel_sum" ]; then
   expect "arch stanzas" "$(lines '  arch intel: "-x86_64"')" 1
   expect "arm sha256 lines" "$(lines "  sha256 arm:   \"$arm_sum\",")" 1
   expect "intel sha256 lines" "$(lines "         intel: \"$intel_sum\"")" 1
-  expect "per-arch DMG urls" "$(containing '/Ardia-#{version}#{arch}.dmg"')" 1
+  expect "per-arch DMG urls" "$(containing '/Yukon-#{version}#{arch}.dmg"')" 1
   expect "depends_on arch lines" "$(containing "depends_on arch:")" 0
 else
   expect "sha256 lines" "$(lines "  sha256 \"$arm_sum\"")" 1
-  expect "Apple Silicon DMG urls" "$(containing '/Ardia-#{version}.dmg"')" 1
+  expect "Apple Silicon DMG urls" "$(containing '/Yukon-#{version}.dmg"')" 1
   expect "arch references" "$(containing '#{arch}')" 0
   expect "arch stanzas" "$(grep -c '^  arch ' "$work/cask.rb" || true)" 0
   expect "depends_on arch lines" "$(lines "  depends_on arch: :arm64")" 1
@@ -120,7 +120,7 @@ if cmp -s "$file" "$work/cask.rb"; then
 fi
 if [ "$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -1)" != "$version" ]; then
   if [ "$(mac_arch)" = x86_64 ]; then
-    echo "note: $tap's $cask is at $current, newer than $version: an Intel publish (ARDIA_ARCH=x86_64) leaves it alone"
+    echo "note: $tap's $cask is at $current, newer than $version: an Intel publish (YUKON_ARCH=x86_64) leaves it alone"
     exit 0
   fi
   die "$tap's $cask is at $current, newer than $version"

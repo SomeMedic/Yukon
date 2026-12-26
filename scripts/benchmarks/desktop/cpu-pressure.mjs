@@ -138,7 +138,7 @@ export function nextCaptureMs(requests, captures) {
 }
 
 async function trial(app, sample, tabs, recorder) {
-  const data = mkdtempSync(join(homedir(), ".ardia-cpu-"));
+  const data = mkdtempSync(join(homedir(), ".yukon-cpu-"));
   console.log(app, data);
   writeGpuiAccess(data);
   const tap = join(data, "tap");
@@ -157,7 +157,7 @@ async function trial(app, sample, tabs, recorder) {
       settings: { cliControl: true, restoreSession: true, warnBeforeQuitting: false, appearance: "light", interfaceStyle: "classic", tabLayout: "sidebar", autoHideTabs: false, searchSuggestions: false },
       tabs: Array.from({ length: tabs }, (_, i) => ({ id: "t" + i, title: "Reading list " + (i + 1), url: "about:blank#" + i })),
     }),
-    env: { ARDIA_TEST_INPUT: "1", ARDIA_PROFILE: "trace", ARDIA_FRAME_TAP: tap },
+    env: { YUKON_TEST_INPUT: "1", YUKON_PROFILE: "trace", YUKON_FRAME_TAP: tap },
   });
   let ctl, ranges, finish;
   try {
@@ -210,7 +210,7 @@ export async function withPagePressure(host, gestures) {
 }
 
 async function pageTrial(app, host) {
-  const dir = mkdtempSync(join(homedir(), ".ardia-scroll-"));
+  const dir = mkdtempSync(join(homedir(), ".yukon-scroll-"));
   const script = fileURLToPath(new URL("./scroll-frames.mjs", import.meta.url));
   const child = spawn(process.execPath, [script, "--cases", "article/trackpad", "--arm", "page=" + app,
     "--out", dir, "--port", "19763", "--page-port", "19764", "--reps", "2", "--pressure-host", host], { stdio: "inherit" });
@@ -238,7 +238,7 @@ if (import.meta.main) {
     throw Error("Pass --host <test Mac hostname> --arm <app> [--arm <app>] [--rounds N] [--tabs N] [--sample | --page | --snapshot | --record]");
   let recorder;
   if (record) {
-    recorder = join(mkdtempSync(join(homedir(), ".ardia-rec-")), "record");
+    recorder = join(mkdtempSync(join(homedir(), ".yukon-rec-")), "record");
     const source = fileURLToPath(new URL("./cpu-pressure-capture.swift", import.meta.url));
     await promisify(execFile)("swiftc", ["-parse-as-library", "-O", source, "-o", recorder]);
   }

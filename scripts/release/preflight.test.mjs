@@ -14,7 +14,7 @@ const YAML = requirePackage("yaml");
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const tool = join(root, "scripts/release/preflight.mjs");
 const VERSION_FILE = "version.env";
-const PLIST = "crates/ardia-app/resources/Info.plist";
+const PLIST = "crates/yukon-app/resources/Info.plist";
 const HISTORY = "apps/browser/official-plugins-history.json";
 const MAC_SHA = "a".repeat(64);
 const LINUX_SHA = "b".repeat(64);
@@ -22,7 +22,7 @@ const LINUX_SHA = "b".repeat(64);
 function pluginFixture(dir, version) {
   const plugin = (name, version, sha256) => ({
     name, version, title: name, blurb: "Test plugin", icon: "terminal",
-    release: `https://github.com/ardia-browser/plugins/releases/download/${name}-v${version}`,
+    release: `https://github.com/SomeMedic/Yukon-plugins/releases/download/${name}-v${version}`,
     artifacts: {
       "macos-arm64": { file: "mac.tar.gz", sha256 },
       "linux-x64": { file: "linux.tar.gz", sha256: LINUX_SHA },
@@ -49,7 +49,7 @@ ${channel ? `            <sparkle:channel>${channel}</sparkle:channel>\n` : ""} 
   return `<?xml version="1.0" standalone="yes"?>
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
-        <title>Ardia</title>
+        <title>Yukon</title>
 ${body}    </channel>
 </rss>
 `;
@@ -67,7 +67,7 @@ function fixture({ version = "1.2.3", builds = [42], versions, minMacos = "15.0"
   const marketing = versions ?? [version];
   writeFileSync(
     join(dir, VERSION_FILE),
-    [...marketing.map((value) => `ARDIA_VERSION=${value}`), ...builds.map((build) => `ARDIA_BUILD=${build}`), `ARDIA_MIN_MACOS=${minMacos}`, ""].join("\n"),
+    [...marketing.map((value) => `YUKON_VERSION=${value}`), ...builds.map((build) => `YUKON_BUILD=${build}`), `YUKON_MIN_MACOS=${minMacos}`, ""].join("\n"),
   );
   mkdirSync(dirname(join(dir, PLIST)), { recursive: true });
   writeFileSync(
@@ -112,8 +112,8 @@ test("channelOf takes stable and nightly versions only", () => {
 });
 
 test("versionSettings counts every line that sets a key", () => {
-  const text = "ARDIA_VERSION=1.0\nARDIA_VERSION=1.0 \nARDIA_VERSION=1.1\nOTHER_ARDIA_VERSION=2.0\n";
-  assert.deepEqual(versionSettings(text, "ARDIA_VERSION"), { count: 3, distinct: ["1.0", "1.1"] });
+  const text = "YUKON_VERSION=1.0\nYUKON_VERSION=1.0 \nYUKON_VERSION=1.1\nOTHER_YUKON_VERSION=2.0\n";
+  assert.deepEqual(versionSettings(text, "YUKON_VERSION"), { count: 3, distinct: ["1.0", "1.1"] });
 });
 
 test("feedFacts reads the newest build of either channel and whether the version is listed", () => {
@@ -173,20 +173,20 @@ test("a build number at or below the feed's newest fails in every mode, a nightl
 
 test("a version file that sets the version or the build twice fails, even in a dry run", async () => {
   const builds = await run({ version: "1.2.3", root: fixture({ builds: [42, 43] }), mode: "dry-run" });
-  assert.match(builds.fails.join("\n"), /sets ARDIA_BUILD 2 times: 42, 43/);
+  assert.match(builds.fails.join("\n"), /sets YUKON_BUILD 2 times: 42, 43/);
   const versions = await run({ version: "1.2.3", root: fixture({ versions: ["1.2.3", "1.2.2"] }), mode: "dry-run" });
-  assert.match(versions.fails.join("\n"), /sets ARDIA_VERSION 2 times: 1.2.3, 1.2.2/);
+  assert.match(versions.fails.join("\n"), /sets YUKON_VERSION 2 times: 1.2.3, 1.2.2/);
   const unnumbered = await run({ version: "1.2.3", root: fixture({ builds: ["42a"] }), mode: "dry-run" });
-  assert.match(unnumbered.fails.join("\n"), /ARDIA_BUILD is 42a, not a whole number/);
+  assert.match(unnumbered.fails.join("\n"), /YUKON_BUILD is 42a, not a whole number/);
   const minimum = await run({ version: "1.2.3", root: fixture({ minMacos: "15.4" }), mode: "dry-run" });
-  assert.match(minimum.fails.join("\n"), /ARDIA_MIN_MACOS isn't one whole macOS version: 15.4/);
+  assert.match(minimum.fails.join("\n"), /YUKON_MIN_MACOS isn't one whole macOS version: 15.4/);
 });
 
-test("ARDIA_VERSION must be the version, except for a local candidate, which takes the next build", async () => {
+test("YUKON_VERSION must be the version, except for a local candidate, which takes the next build", async () => {
   const root = fixture({ version: "1.2.2", notes: null });
   for (const mode of ["release", "dry-run"]) {
     const result = await run({ version: "1.2.3", root, mode });
-    assert.match(result.fails.join("\n"), /ARDIA_VERSION is 1.2.2: commit the bump to 1.2.3/, mode);
+    assert.match(result.fails.join("\n"), /YUKON_VERSION is 1.2.2: commit the bump to 1.2.3/, mode);
     assert.match(result.fails.join("\n"), /no apps\/site\/src\/content\/release-notes\/1\.2\.3\.md/, mode);
   }
   const candidate = await run({ version: "1.2.3", root, mode: "candidate" });
@@ -315,7 +315,7 @@ test("the CLI refuses a bad version and finishes the repo's own checks without r
   assert.match(bad.stdout, /::error::1.2 is neither/);
   const usage = spawnSync(process.execPath, [tool, "1.2.3", "--mode", "yolo"], { encoding: "utf8" });
   assert.equal(usage.status, 64);
-  const version = versionSettings(readFileSync(join(root, VERSION_FILE), "utf8"), "ARDIA_VERSION").distinct[0];
+  const version = versionSettings(readFileSync(join(root, VERSION_FILE), "utf8"), "YUKON_VERSION").distinct[0];
   const own = spawnSync(process.execPath, [tool, version, "--mode", "candidate", "--feed", "none"], { encoding: "utf8", timeout: 120_000 });
   assert.ifError(own.error);
   assert.equal(own.status, 0, own.stdout + own.stderr);
@@ -331,8 +331,8 @@ test("a feed cut off, not well-formed, without items, or with items appcast.py w
   const mismatched = LIVE.replace("<sparkle:shortVersionString>1.2.2</sparkle:shortVersionString>", "<sparkle:shortVersionString>1.2.2</sparkle:version>");
   const langChannel = LIVE.replace("<channel>", '<channel xml:lang="en">');
   const wrapped = LIVE.replace("        <item>", "        <group><item>").replace("</item>\n", "</item></group>\n");
-  const entities = LIVE.replace("<rss", '<!DOCTYPE rss [<!ENTITY a "aaaaaaaaaa">]>\n<rss').replace("<title>Ardia</title>", "<title>&a;</title>");
-  const huge = LIVE.replace("<title>Ardia</title>", `<title>${"x".repeat(9 * 1024 * 1024)}</title>`);
+  const entities = LIVE.replace("<rss", '<!DOCTYPE rss [<!ENTITY a "aaaaaaaaaa">]>\n<rss').replace("<title>Yukon</title>", "<title>&a;</title>");
+  const huge = LIVE.replace("<title>Yukon</title>", `<title>${"x".repeat(9 * 1024 * 1024)}</title>`);
   const cases = { cut, unclosed, buildless, itemless, attributed, mismatched, langChannel, wrapped, entities, huge };
   for (const [name, body] of Object.entries(cases)) {
     const feedOut = join(root, "base.xml");
@@ -364,7 +364,7 @@ test("a stable that isn't above the latest stable in the feed fails, as publish.
 
 test("the 8 MB cap counts UTF-8 bytes while the body streams, and applies to a feed file too", async () => {
   const root = fixture();
-  const body = LIVE.replace("<title>Ardia</title>", `<title>${"é".repeat(4_500_000)}</title>`);
+  const body = LIVE.replace("<title>Yukon</title>", `<title>${"é".repeat(4_500_000)}</title>`);
   const result = await preflight({ version: "1.2.3", root, feed: FEED_URL, fetchImpl: async () => new Response(body, { status: 200 }) });
   assert.match(result.results.filter((r) => r.level === "fail").map((r) => r.message).join("\n"), /is over 8388608 bytes/);
   const file = join(root, "big.xml");
@@ -384,7 +384,7 @@ test("already_released says nightly-newest only when a dry run let a released ni
 });
 
 function preflightStep() {
-  const workflow = YAML.parse(readFileSync(join(root, ".github/workflows/release.yml"), "utf8"));
+  const workflow = YAML.parse(readFileSync(join(root, ".github/workflow-templates/release.yml"), "utf8"));
   const step = workflow.jobs.preflight.steps.find((candidate) => candidate.id === "plan");
   assert.ok(step?.run, "release.yml preflight has a plan step");
   return step.run;
@@ -406,7 +406,7 @@ function runPreflightStep({ ghStub, sleepStub, waitBudget = 0, waitInterval, dry
   const nonCommitCases = ["pull_request_target", "issue_comment", "issues", "workflow_run"]
     .map((ev) => `*actions/runs?head_sha=*event=${ev}*) printf '%s\\n' ${nonCommitRuns[ev] || ""}; exit 0 ;; `)
     .join("");
-  stub(join(bin, "gh"), ghStub ?? `case "$*" in ${mainPages(testedMain).map((page, index) => `*workflows/gpui.yml/runs?branch=main*page=${index + 1}" "*) echo "${page}"; exit 0 ;; `).join("")}*workflows/gpui.yml/runs?branch=main*) exit 0 ;; *workflows/gpui.yml/runs*event=push*) echo ${fullGpui ? 1 : 0}; exit 0 ;; *workflows/gpui.yml/runs*) echo 1; exit 0 ;; *workflows/release.yml/runs*) echo "${releaseRuns}"; exit 0 ;; *workflows/pr-shepherd.yml/runs*) printf '%s\\n' ${shepherdRuns}; exit 0 ;; *actions/runs?head_sha=*event=schedule*) printf '%s\\n' ${scheduledRuns}; exit 0 ;; ${nonCommitCases}*check-runs*) cat "${checkRunsFile}"; exit 0 ;; esac\ncase "$*" in ${outage || "never-matches"}) echo "HTTP 503: Service Unavailable (https://api.github.com/repos/ardia-browser/ardia/releases)" >&2; exit 1 ;; esac\ncase "$*" in *--json*) echo "${latest}"; exit 0 ;; esac\n${published ? "exit 0" : 'echo "release not found" >&2; exit 1'}`);
+  stub(join(bin, "gh"), ghStub ?? `case "$*" in ${mainPages(testedMain).map((page, index) => `*workflows/gpui.yml/runs?branch=main*page=${index + 1}" "*) echo "${page}"; exit 0 ;; `).join("")}*workflows/gpui.yml/runs?branch=main*) exit 0 ;; *workflows/gpui.yml/runs*event=push*) echo ${fullGpui ? 1 : 0}; exit 0 ;; *workflows/gpui.yml/runs*) echo 1; exit 0 ;; *workflows/release.yml/runs*) echo "${releaseRuns}"; exit 0 ;; *workflows/pr-shepherd.yml/runs*) printf '%s\\n' ${shepherdRuns}; exit 0 ;; *actions/runs?head_sha=*event=schedule*) printf '%s\\n' ${scheduledRuns}; exit 0 ;; ${nonCommitCases}*check-runs*) cat "${checkRunsFile}"; exit 0 ;; esac\ncase "$*" in ${outage || "never-matches"}) echo "HTTP 503: Service Unavailable (https://api.github.com/repos/SomeMedic/Yukon/releases)" >&2; exit 1 ;; esac\ncase "$*" in *--json*) echo "${latest}"; exit 0 ;; esac\n${published ? "exit 0" : 'echo "release not found" >&2; exit 1'}`);
   stub(join(bin, "node"), `out=""; while [ $# -gt 0 ]; do [ "$1" = --values-out ] && out="$2"; shift; done; printf 'release_build=41\\nalready_released=${alreadyReleased}\\n' > "$out"`);
   const waitEnv = {
     ...(waitBudget === null ? {} : { RELEASE_PREFLIGHT_WAIT_BUDGET: String(waitBudget) }),
@@ -416,7 +416,7 @@ function runPreflightStep({ ghStub, sleepStub, waitBudget = 0, waitInterval, dry
     cwd: dir,
     timeout: 15_000,
     encoding: "utf8",
-    env: { ...withoutReleaseInputs(process.env), PATH: `${bin}:${process.env.PATH}`, VERSION: version, DRY_RUN: String(dryRun), IPHONE: "false", RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, "out"), GITHUB_STEP_SUMMARY: join(dir, "summary"), GITHUB_REPOSITORY: "ardia-browser/ardia", GITHUB_SHA: sha, ...(runId ? { GITHUB_RUN_ID: runId } : {}), ...waitEnv },
+    env: { ...withoutReleaseInputs(process.env), PATH: `${bin}:${process.env.PATH}`, VERSION: version, DRY_RUN: String(dryRun), IPHONE: "false", RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, "out"), GITHUB_STEP_SUMMARY: join(dir, "summary"), GITHUB_REPOSITORY: "SomeMedic/Yukon", GITHUB_SHA: sha, ...(runId ? { GITHUB_RUN_ID: runId } : {}), ...waitEnv },
   });
   if (result.error) throw result.error;
   return { status: result.status, output: result.stdout + result.stderr, stderr: result.stderr, dir };
@@ -451,7 +451,7 @@ function gpuiHistory(commits) {
     };
     git("init", "-q");
     mkdirSync(join(dir, ".github/workflows"), { recursive: true });
-    copyFileSync(join(root, ".github/workflows/gpui.yml"), join(dir, ".github/workflows/gpui.yml"));
+    copyFileSync(join(root, ".github/workflow-templates/gpui.yml"), join(dir, ".github/workflow-templates/gpui.yml"));
     const shas = [];
     for (const path of commits) {
       mkdirSync(dirname(join(dir, path)), { recursive: true });
@@ -465,19 +465,19 @@ function gpuiHistory(commits) {
 }
 
 test("release preflight takes the full GPUI run of the newest main commit before the port commit when none of gpui.yml's paths changed since", () => {
-  const result = runPreflightStep({ dryRun: true, published: false, alreadyReleased: "none", fullGpui: false, history: gpuiHistory(["crates/ardia-app/src/lib.rs", "version.env", "apps/site/notes.md"]) });
+  const result = runPreflightStep({ dryRun: true, published: false, alreadyReleased: "none", fullGpui: false, history: gpuiHistory(["crates/yukon-app/src/lib.rs", "version.env", "apps/site/notes.md"]) });
   assert.equal(result.status, 0, result.output);
   assert.match(result.output, /::notice::gpui\.yml skipped [0-9a-f]{40} because it touches none of its paths; its full GPUI run is [0-9a-f]{40}'s/);
 });
 
 test("release preflight pages through main's successful GPUI runs to find the one to carry over", () => {
-  const result = runPreflightStep({ dryRun: true, published: false, alreadyReleased: "none", fullGpui: false, history: gpuiHistory(["crates/ardia-app/src/lib.rs", "version.env"]), mainPages: (tested) => ["f".repeat(40), tested] });
+  const result = runPreflightStep({ dryRun: true, published: false, alreadyReleased: "none", fullGpui: false, history: gpuiHistory(["crates/yukon-app/src/lib.rs", "version.env"]), mainPages: (tested) => ["f".repeat(40), tested] });
   assert.equal(result.status, 0, result.output);
   assert.match(result.output, /its full GPUI run is [0-9a-f]{40}'s/);
 });
 
 test("release preflight refuses a port commit whose GPUI sources changed after main's newest full GPUI run", () => {
-  const result = runPreflightStep({ dryRun: true, published: false, alreadyReleased: "none", fullGpui: false, history: gpuiHistory(["version.env", "crates/ardia-app/src/lib.rs", "apps/site/notes.md"]) });
+  const result = runPreflightStep({ dryRun: true, published: false, alreadyReleased: "none", fullGpui: false, history: gpuiHistory(["version.env", "crates/yukon-app/src/lib.rs", "apps/site/notes.md"]) });
   assert.notEqual(result.status, 0);
   assert.match(result.output, /no main commit before it with one leaves gpui.yml's paths as they are/);
 });
@@ -546,8 +546,8 @@ test("release preflight evaluates only the latest check run per name and ignores
       "261\tqueued\tnull\tlabels",
       "300\tcompleted\tcancelled\tevaluate",
       "301\tin_progress\tnull\tLand gate",
-      "302\tcompleted\tfailure\tstale\thttps://github.com/ardia-browser/ardia/actions/runs/9302/job/1",
-      "303\tcompleted\tfailure\tsweep\thttps://github.com/ardia-browser/ardia/actions/runs/9400/job/1",
+      "302\tcompleted\tfailure\tstale\thttps://github.com/SomeMedic/Yukon/actions/runs/9302/job/1",
+      "303\tcompleted\tfailure\tsweep\thttps://github.com/SomeMedic/Yukon/actions/runs/9400/job/1",
     ].join("\n"),
   });
   assert.equal(superseded.status, 0, superseded.output);
@@ -584,9 +584,9 @@ test("release preflight ignores the PR shepherd's check runs on gpui_ref from a 
     alreadyReleased: "none",
     shepherdRuns: "9500 9501",
     checkRuns: [
-      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/ardia-browser/ardia/actions/runs/8000/job/1",
-      "500\tcompleted\tfailure\tshepherd\thttps://github.com/ardia-browser/ardia/actions/runs/9500/job/2",
-      "501\tin_progress\tnull\tshepherd\thttps://github.com/ardia-browser/ardia/actions/runs/9501/job/3",
+      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/SomeMedic/Yukon/actions/runs/8000/job/1",
+      "500\tcompleted\tfailure\tshepherd\thttps://github.com/SomeMedic/Yukon/actions/runs/9500/job/2",
+      "501\tin_progress\tnull\tshepherd\thttps://github.com/SomeMedic/Yukon/actions/runs/9501/job/3",
     ].join("\n"),
   });
   assert.equal(dispatched.status, 0, dispatched.output);
@@ -597,9 +597,9 @@ test("release preflight ignores the PR shepherd's check runs on gpui_ref from a 
     alreadyReleased: "none",
     shepherdRuns: "9500",
     checkRuns: [
-      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/ardia-browser/ardia/actions/runs/8000/job/1",
-      "500\tcompleted\tfailure\tshepherd\thttps://github.com/ardia-browser/ardia/actions/runs/9500/job/2",
-      "600\tcompleted\tfailure\tshepherd\thttps://github.com/ardia-browser/ardia/actions/runs/9600/job/4",
+      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/SomeMedic/Yukon/actions/runs/8000/job/1",
+      "500\tcompleted\tfailure\tshepherd\thttps://github.com/SomeMedic/Yukon/actions/runs/9500/job/2",
+      "600\tcompleted\tfailure\tshepherd\thttps://github.com/SomeMedic/Yukon/actions/runs/9600/job/4",
     ].join("\n"),
   });
   assert.notEqual(other.status, 0, "a job named shepherd in another workflow's run still counts");
@@ -613,13 +613,13 @@ test("release preflight ignores every scheduled workflow's check runs on gpui_re
     alreadyReleased: "none",
     scheduledRuns: "9100 9099 9200 9201 9202 9203",
     checkRuns: [
-      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/ardia-browser/ardia/actions/runs/8000/job/1",
-      "200\tin_progress\tnull\tshepherd\thttps://github.com/ardia-browser/ardia/actions/runs/9100/job/2",
-      "199\tcompleted\tfailure\tshepherd\thttps://github.com/ardia-browser/ardia/actions/runs/9099/job/3",
-      "300\tin_progress\tnull\tnudge\thttps://github.com/ardia-browser/ardia/actions/runs/9200/job/4",
-      "301\tcompleted\tfailure\tprune\thttps://github.com/ardia-browser/ardia/actions/runs/9201/job/5",
-      "302\tqueued\tnull\tname-frames\thttps://github.com/ardia-browser/ardia/actions/runs/9202/job/6",
-      "303\tcompleted\tfailure\tmacOS engine\thttps://github.com/ardia-browser/ardia/actions/runs/9203/job/7",
+      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/SomeMedic/Yukon/actions/runs/8000/job/1",
+      "200\tin_progress\tnull\tshepherd\thttps://github.com/SomeMedic/Yukon/actions/runs/9100/job/2",
+      "199\tcompleted\tfailure\tshepherd\thttps://github.com/SomeMedic/Yukon/actions/runs/9099/job/3",
+      "300\tin_progress\tnull\tnudge\thttps://github.com/SomeMedic/Yukon/actions/runs/9200/job/4",
+      "301\tcompleted\tfailure\tprune\thttps://github.com/SomeMedic/Yukon/actions/runs/9201/job/5",
+      "302\tqueued\tnull\tname-frames\thttps://github.com/SomeMedic/Yukon/actions/runs/9202/job/6",
+      "303\tcompleted\tfailure\tmacOS engine\thttps://github.com/SomeMedic/Yukon/actions/runs/9203/job/7",
     ].join("\n"),
   });
   assert.equal(scheduled.status, 0, scheduled.output);
@@ -630,9 +630,9 @@ test("release preflight ignores every scheduled workflow's check runs on gpui_re
     alreadyReleased: "none",
     scheduledRuns: "9203",
     checkRuns: [
-      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/ardia-browser/ardia/actions/runs/8000/job/1",
-      "303\tcompleted\tfailure\tmacOS engine\thttps://github.com/ardia-browser/ardia/actions/runs/9203/job/7",
-      "304\tcompleted\tfailure\tmacOS engine\thttps://github.com/ardia-browser/ardia/actions/runs/8004/job/8",
+      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/SomeMedic/Yukon/actions/runs/8000/job/1",
+      "303\tcompleted\tfailure\tmacOS engine\thttps://github.com/SomeMedic/Yukon/actions/runs/9203/job/7",
+      "304\tcompleted\tfailure\tmacOS engine\thttps://github.com/SomeMedic/Yukon/actions/runs/8004/job/8",
     ].join("\n"),
   });
   assert.notEqual(pushed.status, 0, "a scheduled run of a job masks no run of it from a push");
@@ -645,8 +645,8 @@ test("release preflight ignores every scheduled workflow's check runs on gpui_re
       alreadyReleased: "none",
       scheduledRuns: "9099",
       checkRuns: [
-        "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/ardia-browser/ardia/actions/runs/8000/job/1",
-        `200\tin_progress\tnull\t${name}\thttps://github.com/ardia-browser/ardia/actions/runs/9100/job/2`,
+        "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/SomeMedic/Yukon/actions/runs/8000/job/1",
+        `200\tin_progress\tnull\t${name}\thttps://github.com/SomeMedic/Yukon/actions/runs/9100/job/2`,
       ].join("\n"),
     });
     assert.notEqual(lookalike.status, 0, name);
@@ -666,13 +666,13 @@ test("release preflight ignores PR/issue/comment/workflow_run bot runs on gpui_r
       workflow_run: "9306",
     },
     checkRuns: [
-      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/ardia-browser/ardia/actions/runs/8000/job/1",
-      "201\tin_progress\tnull\tvouch\thttps://github.com/ardia-browser/ardia/actions/runs/9301/job/2",
-      "202\tcompleted\tfailure\tcla\thttps://github.com/ardia-browser/ardia/actions/runs/9302/job/3",
-      "203\tin_progress\tnull\tstale\thttps://github.com/ardia-browser/ardia/actions/runs/9303/job/4",
-      "204\tcompleted\tfailure\tmanage\thttps://github.com/ardia-browser/ardia/actions/runs/9304/job/5",
-      "205\tin_progress\tnull\tvouch\thttps://github.com/ardia-browser/ardia/actions/runs/9305/job/6",
-      "206\tin_progress\tnull\tstore\thttps://github.com/ardia-browser/ardia/actions/runs/9306/job/7",
+      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/SomeMedic/Yukon/actions/runs/8000/job/1",
+      "201\tin_progress\tnull\tvouch\thttps://github.com/SomeMedic/Yukon/actions/runs/9301/job/2",
+      "202\tcompleted\tfailure\tcla\thttps://github.com/SomeMedic/Yukon/actions/runs/9302/job/3",
+      "203\tin_progress\tnull\tstale\thttps://github.com/SomeMedic/Yukon/actions/runs/9303/job/4",
+      "204\tcompleted\tfailure\tmanage\thttps://github.com/SomeMedic/Yukon/actions/runs/9304/job/5",
+      "205\tin_progress\tnull\tvouch\thttps://github.com/SomeMedic/Yukon/actions/runs/9305/job/6",
+      "206\tin_progress\tnull\tstore\thttps://github.com/SomeMedic/Yukon/actions/runs/9306/job/7",
     ].join("\n"),
   });
   assert.equal(botRuns.status, 0, botRuns.output);
@@ -683,9 +683,9 @@ test("release preflight ignores PR/issue/comment/workflow_run bot runs on gpui_r
     alreadyReleased: "none",
     nonCommitRuns: { pull_request_target: "9301" },
     checkRuns: [
-      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/ardia-browser/ardia/actions/runs/8000/job/1",
-      "201\tin_progress\tnull\tvouch\thttps://github.com/ardia-browser/ardia/actions/runs/9301/job/2",
-      "202\tcompleted\tfailure\tvouch\thttps://github.com/ardia-browser/ardia/actions/runs/8009/job/3",
+      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/SomeMedic/Yukon/actions/runs/8000/job/1",
+      "201\tin_progress\tnull\tvouch\thttps://github.com/SomeMedic/Yukon/actions/runs/9301/job/2",
+      "202\tcompleted\tfailure\tvouch\thttps://github.com/SomeMedic/Yukon/actions/runs/8009/job/3",
     ].join("\n"),
   });
   assert.notEqual(pushedVouch.status, 0, "a pull_request_target vouch run masks no push vouch run");
@@ -700,12 +700,12 @@ test("release preflight ignores release.yml runs on gpui_ref without masking oth
     releaseRuns: "9001",
     runId: "9002",
     checkRuns: [
-      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/ardia-browser/ardia/actions/runs/8000/job/1",
-      "101\tcompleted\tsuccess\tchecks\thttps://github.com/ardia-browser/ardia/actions/runs/8001/job/2",
-      "200\tcompleted\tfailure\tpreflight\thttps://github.com/ardia-browser/ardia/actions/runs/9001/job/3",
-      "201\tin_progress\tnull\tpreflight\thttps://github.com/ardia-browser/ardia/actions/runs/9002/job/4",
-      "202\tin_progress\tnull\tCommand\thttps://github.com/ardia-browser/ardia/actions/runs/9003/job/5",
-      "203\tcompleted\tfailure\tCommand\thttps://github.com/ardia-browser/ardia/actions/runs/9004/job/6",
+      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/SomeMedic/Yukon/actions/runs/8000/job/1",
+      "101\tcompleted\tsuccess\tchecks\thttps://github.com/SomeMedic/Yukon/actions/runs/8001/job/2",
+      "200\tcompleted\tfailure\tpreflight\thttps://github.com/SomeMedic/Yukon/actions/runs/9001/job/3",
+      "201\tin_progress\tnull\tpreflight\thttps://github.com/SomeMedic/Yukon/actions/runs/9002/job/4",
+      "202\tin_progress\tnull\tCommand\thttps://github.com/SomeMedic/Yukon/actions/runs/9003/job/5",
+      "203\tcompleted\tfailure\tCommand\thttps://github.com/SomeMedic/Yukon/actions/runs/9004/job/6",
     ].join("\n"),
   });
   assert.equal(selfAndPrior.status, 0, selfAndPrior.output);
@@ -717,9 +717,9 @@ test("release preflight ignores release.yml runs on gpui_ref without masking oth
     releaseRuns: "9001",
     runId: "9002",
     checkRuns: [
-      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/ardia-browser/ardia/actions/runs/8000/job/1",
-      "101\tcompleted\tfailure\tchecks\thttps://github.com/ardia-browser/ardia/actions/runs/8001/job/2",
-      "201\tin_progress\tnull\tpreflight\thttps://github.com/ardia-browser/ardia/actions/runs/9002/job/4",
+      "100\tcompleted\tsuccess\tGPUI crates\thttps://github.com/SomeMedic/Yukon/actions/runs/8000/job/1",
+      "101\tcompleted\tfailure\tchecks\thttps://github.com/SomeMedic/Yukon/actions/runs/8001/job/2",
+      "201\tin_progress\tnull\tpreflight\thttps://github.com/SomeMedic/Yukon/actions/runs/9002/job/4",
     ].join("\n"),
   });
   assert.notEqual(otherChecksFailed.status, 0);

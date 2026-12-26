@@ -10,9 +10,9 @@ import time
 
 FORWARDED_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 DESCRIPTION = (
-    "Run a command while holding one of N browser slots. Every Ardia a release check starts on a CI runner "
+    "Run a command while holding one of N browser slots. Every Yukon a release check starts on a CI runner "
     "renders on llvmpipe and wants whole CPUs, so checks sharing --dir run at most N at a time "
-    "(--slots, else ARDIA_BROWSER_SLOTS, else half the CPUs this process may use, at least one)."
+    "(--slots, else YUKON_BROWSER_SLOTS, else half the CPUs this process may use, at least one)."
 )
 EPILOG = (
     "A slot is a flock on DIR/slot-<i> that the command inherits, so it stays taken while the command or anything "
@@ -35,7 +35,7 @@ def usable_cpus():
 def configured_slots(requested, environ):
     if requested is not None:
         return max(1, requested)
-    from_env = environ.get("ARDIA_BROWSER_SLOTS", "").strip()
+    from_env = environ.get("YUKON_BROWSER_SLOTS", "").strip()
     if from_env.isdigit() and int(from_env) > 0:
         return int(from_env)
     return slots_for_cpus(usable_cpus())

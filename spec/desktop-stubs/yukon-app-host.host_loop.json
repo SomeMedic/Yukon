@@ -1,0 +1,6 @@
+{
+  "source": "crates/yukon-app-host/src/host_loop.rs",
+  "stubs": {
+    "ignore_reply": "desktop-only:callback-whose-reply-is-not-needed"
+  }
+}

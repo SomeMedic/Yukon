@@ -1,7 +1,7 @@
-import ArdiaRuntime
-import ArdiaShell
-import ArdiaSystem
-import ArdiaWeb
+import YukonRuntime
+import YukonShell
+import YukonSystem
+import YukonWeb
 import Foundation
 import UIKit
 
@@ -9,7 +9,7 @@ enum NotificationsDemo {
   static var notifications: LiveNotifications?
 
   static func start(model: AppModel, arguments: [String]) {
-    guard BuildFlags.isTestBuild, let index = arguments.firstIndex(of: "-ArdiaNotify"), arguments.indices.contains(index + 1) else { return }
+    guard BuildFlags.isTestBuild, let index = arguments.firstIndex(of: "-YukonNotify"), arguments.indices.contains(index + 1) else { return }
     let isPrivate = arguments[index + 1] == "private"
     let notifications = LiveNotifications(model: model, downloads: WebSession.shared.downloads)
     self.notifications = notifications

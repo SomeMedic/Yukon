@@ -65,7 +65,7 @@ test("navigating away or closing the tab releases its slot and document", async 
   const { docs, closed } = fakeDocs();
   const watcher = new Watcher(host, docs);
   await watcher.consider({ id: "t1", url: "file:///x/a.pdf" });
-  await watcher.consider({ id: "t1", url: "ardia://newtab" });
+  await watcher.consider({ id: "t1", url: "yukon://newtab" });
   assert.deepEqual(unregistered, [1]);
   assert.deepEqual(closed, ["t1"]);
   await watcher.consider({ id: "t1", url: "file:///x/b.pdf" });

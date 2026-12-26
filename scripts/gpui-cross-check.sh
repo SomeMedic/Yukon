@@ -6,7 +6,7 @@
 # check (the default) runs cargo check --workspace --all-targets; clippy runs the GPUI crates clippy step of
 # scripts/gpui-checks.sh. Extra arguments go to cargo. CARGO_TARGET_DIR is honoured.
 # Needs: rustup's llvm-tools component, cargo-xwin (Windows), zig and cargo-zigbuild (Linux).
-# Tests still run only in CI (.github/workflows/gpui.yml), on real Linux and Windows runners.
+# Tests still run only in CI (.github/workflow-templates/gpui.yml), on real Linux and Windows runners.
 set -euo pipefail
 case "${1:-}" in -h | --help | "") awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;; esac
 repo="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -15,7 +15,7 @@ platform="$1"
 shift
 step="check"
 case "${1:-}" in check | clippy) step="$1"; shift ;; esac
-crates=(-p ardia-app -p ardia-app-host -p ardia-state -p ardia-sync-merge -p ardia-omnibox -p ardia-content-rules -p ardia-engine -p ardia-engine-ipc -p ardia-ui -p ardia-theme -p ardia-telemetry -p ardia-profile -p ardia-shell -p ardia-import-readers -p ardia-fs -p ardia-platform -p ardia-sync -p ardia-webkit -p ardia-storage)
+crates=(-p yukon-app -p yukon-app-host -p yukon-state -p yukon-sync-merge -p yukon-omnibox -p yukon-content-rules -p yukon-engine -p yukon-engine-ipc -p yukon-ui -p yukon-theme -p yukon-telemetry -p yukon-profile -p yukon-shell -p yukon-import-readers -p yukon-fs -p yukon-platform -p yukon-sync -p yukon-webkit -p yukon-storage)
 if [ "$step" = clippy ]; then
   args=(--locked --no-deps "${crates[@]}" --all-targets "$@" -- -D warnings)
 else

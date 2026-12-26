@@ -5,7 +5,7 @@ import { requirePackage } from "../lib/packages.cjs";
 
 const YAML = requirePackage("yaml");
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-const { on, jobs, concurrency } = YAML.parse(read(".github/workflows/linux.yml"));
+const { on, jobs, concurrency } = YAML.parse(read(".github/workflow-templates/linux.yml"));
 
 const value = (expression, { needs = {}, inputs = {}, github = {}, steps = {} }) => {
   const js = expression
@@ -23,8 +23,8 @@ const VERIFY = ["gpui-install", "gpui-reauth", "gpui-scripts", "gpui-verify", "g
 const runs = ({ event, cpu = "", build, version = "", drm = false, fork = false, scope = {} }) => {
   const github = {
     event_name: event,
-    repository: "ardia-browser/ardia",
-    event: event === "pull_request" ? { pull_request: { head: { repo: { full_name: fork ? "someone/ardia" : "ardia-browser/ardia" } } } } : {},
+    repository: "SomeMedic/Yukon",
+    event: event === "pull_request" ? { pull_request: { head: { repo: { full_name: fork ? "someone/yukon" : "SomeMedic/Yukon" } } } } : {},
   };
   const inputs = { cpu, version, drm, ...(build === undefined ? {} : { build }) };
   const outputs = { run: "true", full: "true", package_build: "true", arm64_build: "true", main_thread_waits: event === "workflow_dispatch" ? "false" : "true", ...scope };

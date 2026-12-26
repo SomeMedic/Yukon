@@ -5,16 +5,16 @@ usage() {
   cat <<'EOF'
 Usage: scripts/build-gpui-macos.sh [options]
 
-Builds the GPUI Ardia (crates/ardia-app) and packages it as a macOS app:
-  <out>/Ardia.app/Contents/{MacOS/ardia,
+Builds the GPUI Yukon (crates/yukon-app) and packages it as a macOS app:
+  <out>/Yukon.app/Contents/{MacOS/yukon,
                             Frameworks/Chromium Framework.framework,
-                            Resources/{AppIcon.icns, Ardia.sdef, Extensions/ublock,
+                            Resources/{AppIcon.icns, Yukon.sdef, Extensions/ublock,
                                        Extensions/ublock-lite-settings, ContentRules, HSTS},
                             Info.plist, PkgInfo}
 uBlock Origin is downloaded once at the pinned version, checked against its SHA-256 and
-patched (crates/ardia-app/resources/ubo.sh); without network the app is built without it.
-The WebKit content rules (uBOL, crates/ardia-app/resources/ubol-webkit.sh) and Chromium's
-HSTS preload list (crates/ardia-app/resources/hsts-preload.sh) are built the same way.
+patched (crates/yukon-app/resources/ubo.sh); without network the app is built without it.
+The WebKit content rules (uBOL, crates/yukon-app/resources/ubol-webkit.sh) and Chromium's
+HSTS preload list (crates/yukon-app/resources/hsts-preload.sh) are built the same way.
 The Chromium Framework is cloned (copy-on-write) into the bundle, never changed in
 place, and the bundle is signed ad hoc so macOS launches it.
 
@@ -27,9 +27,9 @@ Options:
                        after an install or update (#8235)
   --profile <dev-hot|dev-fast>
                        Build with that Cargo profile (target/<profile>). dev-hot: opt-level 0 and 256 codegen
-                       units for the workspace, opt-level 2 for dependencies, so ardia-hotpatch recompiles one
+                       units for the workspace, opt-level 2 for dependencies, so yukon-hotpatch recompiles one
                        crate and relinks a few object files per edit (scripts/dev-hot). Not with --release
-  --hot-reload         Turn on GPUI's hot reload (the ardia-app hot-reload feature, else gpui/hot-reload) and link
+  --hot-reload         Turn on GPUI's hot reload (the yukon-app hot-reload feature, else gpui/hot-reload) and link
                        for patching: -C link-arg=-Wl,-export_dynamic -C link-arg=-Wl,-no_deduplicate
                        -C symbol-mangling-version=v0, and with RUSTC_BOOTSTRAP=1 -Z default-visibility=interposable
                        -Z direct-access-external-data=no, so the base exports its statics and patches reach
@@ -39,17 +39,17 @@ Options:
                        check (a dev-dylib build loads its own library). Release builds keep deduplication;
                        never with --release
   --brand <dev|release>
-                       dev (the default) names the app "Ardia Dev" and gives it the old app's
-                       Debug icon (crates/ardia-app/resources/AppIcon-Dev.icon), so a local
-                       build never looks like the Ardia people install; release keeps "Ardia"
+                       dev (the default) names the app "Yukon Dev" and gives it the old app's
+                       Debug icon (crates/yukon-app/resources/AppIcon-Dev.icon), so a local
+                       build never looks like the Yukon people install; release keeps "Yukon"
                        and AppIcon.icon (scripts/release/gpui-archive.sh passes it). Either icon
                        is compiled with actool into Assets.car, so it follows the Default, Dark,
                        Clear and Tinted icon styles
   --arch <arm64|x86_64>
-                       The Mac CPU to build for (default: $ARDIA_ARCH, else this Mac's own build). x86_64
+                       The Mac CPU to build for (default: $YUKON_ARCH, else this Mac's own build). x86_64
                        builds the Rust binaries with --target x86_64-apple-darwin (rustup adds the target),
-                       bundles the Intel engine from packages/ardiacore/prebuilt-engines-mac-x64.tsv
-                       (ArdiaCore-<key:12>-mac-x64.tar.xz; with --local-engine out/Release_GN_x64) and checks
+                       bundles the Intel engine from packages/yukoncore/prebuilt-engines-mac-x64.tsv
+                       (YukonCore-<key:12>-mac-x64.tar.xz; with --local-engine out/Release_GN_x64) and checks
                        that every binary it bundles has an x86_64 slice
   --runtime-shaders    Build GPUI's Metal shaders at run time (--features <dep>/runtime_shaders), for a Mac
                        without the Metal compiler; on by itself outside CI when `xcrun -sdk macosx metal`
@@ -58,19 +58,19 @@ Options:
                        scripts/gpui-checks.sh)
   --require-ubo-seed   Fail unless the bundled uBlock Origin carries a precompiled filter seed the loader in
                        js/start.js takes (scripts/ubo/seed.mjs --check), so a new profile's first page
-                       never waits for every default list to compile; ARDIA_REQUIRE_UBO_SEED=1 does the
+                       never waits for every default list to compile; YUKON_REQUIRE_UBO_SEED=1 does the
                        same. Release CI restores the seed Linux CI makes (.github/actions/ubo-seed)
   --test-build         Build with the test-build feature, so a scratch copy honours test answers
-                       such as ARDIA_TEST_REFUSAL_ANSWER; never for a copy anyone installs
-  --out <dir>          Put Ardia.app in <dir> (default: target/gpui-app)
-  --framework <path>   Chromium Framework.framework to bundle (default: $ARDIACORE_FRAMEWORK,
+                       such as YUKON_TEST_REFUSAL_ANSWER; never for a copy anyone installs
+  --out <dir>          Put Yukon.app in <dir> (default: target/gpui-app)
+  --framework <path>   Chromium Framework.framework to bundle (default: $YUKONCORE_FRAMEWORK,
                        then the published prebuilt engine for this tree's engine key)
   --strict-engine      Fail when the prebuilt engine for the engine key can't be fetched instead of
                        bundling the newest cached engine (always on with --release, --brand release,
-                       CI, ARDIA_RELEASE, ARDIA_RELEASE_VERSION or ARDIA_STRICT_ENGINE=1)
+                       CI, YUKON_RELEASE, YUKON_RELEASE_VERSION or YUKON_STRICT_ENGINE=1)
   --engine-commit <rev>
                        Match the prebuilt engine to <rev>'s engine key instead of HEAD's
-                       (default: $ARDIACORE_ENGINE_COMMIT, then HEAD). In a tree without .git (an rsync
+                       (default: $YUKONCORE_ENGINE_COMMIT, then HEAD). In a tree without .git (an rsync
                        copy) the engine key can't be computed, so a dev build takes the newest row of the
                        working tree's prebuilt-engines table, then the newest cached engine, as a nearest
                        match, and a strict build fails unless --framework is given
@@ -91,36 +91,36 @@ Environment:
   CARGO_TARGET_DIR     Where cargo builds (default: target)
                        Outside CI the cargo builds take a build-lane slot (scripts/agent/locked cargo);
                        scripts/agent/run --artifact <out> sends the whole build to CI when every slot is busy
-  ARDIACORE_FRAMEWORK  Framework to bundle when --framework isn't given
-  ARDIACORE_ENGINE_COMMIT
+  YUKONCORE_FRAMEWORK  Framework to bundle when --framework isn't given
+  YUKONCORE_ENGINE_COMMIT
                        Commit whose engine key picks the prebuilt (default HEAD)
-  ARDIA_ARCH           The Mac CPU when --arch isn't given (arm64 or x86_64); arm64 on an Intel Mac builds
+  YUKON_ARCH           The Mac CPU when --arch isn't given (arm64 or x86_64); arm64 on an Intel Mac builds
                        --target aarch64-apple-darwin
   MACOSX_DEPLOYMENT_TARGET
-                       The macOS the binaries build and link for (default: ARDIA_MIN_MACOS in version.env,
+                       The macOS the binaries build and link for (default: YUKON_MIN_MACOS in version.env,
                        the floor releases ship). Unset, rustc links x86_64-apple-darwin for 10.12, where the
                        linker names the Swift runtime @rpath/libswift*.dylib instead of the OS's
                        /usr/lib/swift (#8687), and cc compiles the engine's Objective-C++ for the SDK's own
                        macOS, so an API newer than the floor builds without an @available check
-  ARDIACORE_ENGINE_TABLE
+  YUKONCORE_ENGINE_TABLE
                        A prebuilt-engines table to read the engine key's row from first (the Release
                        workflow passes the table it found the Intel engine in)
-  ARDIA_ENGINE_CACHE   Where prebuilt engines are kept, one folder per key (<key:12>-mac-x64 for Intel)
-                       (default: ~/Library/Caches/ardia-engines)
-  ARDIA_STRICT_ENGINE  1 for --strict-engine
-  ARDIA_ENGINE_GH_DEADLINE
+  YUKON_ENGINE_CACHE   Where prebuilt engines are kept, one folder per key (<key:12>-mac-x64 for Intel)
+                       (default: ~/Library/Caches/yukon-engines)
+  YUKON_STRICT_ENGINE  1 for --strict-engine
+  YUKON_ENGINE_GH_DEADLINE
                        Seconds the gh fallback may take to download the engine after curl fails (default 1800)
 
 The prebuilt engine is the row for the engine key (engine/engine-key.sh --platform macos) in
-packages/ardiacore/prebuilt-engines.tsv, read from the commit, then the working tree, then
+packages/yukoncore/prebuilt-engines.tsv, read from the commit, then the working tree, then
 origin/main, then GitHub's main. It is downloaded once from its release, checked against its
-SHA-256 and kept in ARDIA_ENGINE_CACHE/<key:12>. When no engine is published for the key, or it can't be
-downloaded, a debug dev build bundles the newest complete engine in ARDIA_ENGINE_CACHE for its CPU instead,
-warns which key it asked for and which it used, and records ArdiaEngineMatch "nearest"; a release, CI or
+SHA-256 and kept in YUKON_ENGINE_CACHE/<key:12>. When no engine is published for the key, or it can't be
+downloaded, a debug dev build bundles the newest complete engine in YUKON_ENGINE_CACHE for its CPU instead,
+warns which key it asked for and which it used, and records YukonEngineMatch "nearest"; a release, CI or
 --strict-engine build fails.
 
 Run it hidden, without taking focus:
-  open -g -n --env ARDIA_BACKGROUND=1 --env ARDIA_DATA_DIR=/tmp/ardia-scratch <out>/Ardia.app
+  open -g -n --env YUKON_BACKGROUND=1 --env YUKON_DATA_DIR=/tmp/yukon-scratch <out>/Yukon.app
 EOF
 }
 
@@ -133,13 +133,13 @@ release=0
 cargo_profile=""
 hot_reload=0
 dev_fast=0
-arch="${ARDIA_ARCH:-}"
+arch="${YUKON_ARCH:-}"
 brand=dev
 test_build=0
 runtime_shaders=""
 out=""
-framework="${ARDIACORE_FRAMEWORK:-}"
-engine_commit="${ARDIACORE_ENGINE_COMMIT:-HEAD}"
+framework="${YUKONCORE_FRAMEWORK:-}"
+engine_commit="${YUKONCORE_ENGINE_COMMIT:-HEAD}"
 local_engine=0
 print_framework=0
 link=0
@@ -147,7 +147,7 @@ bundle_framework=1
 skip_build=0
 dry=0
 strict_engine=0
-require_ubo_seed="${ARDIA_REQUIRE_UBO_SEED:-0}"
+require_ubo_seed="${YUKON_REQUIRE_UBO_SEED:-0}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -218,15 +218,15 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$repo/scripts/lib/releases.sh"
 . "$repo/scripts/lib/runtime-shaders.sh"
 if [[ -n "$arch" ]]; then
-  mac_arch "$arch" >/dev/null 2>&1 || fail "--arch (or ARDIA_ARCH) is arm64 or x86_64, got '$arch'"
+  mac_arch "$arch" >/dev/null 2>&1 || fail "--arch (or YUKON_ARCH) is arm64 or x86_64, got '$arch'"
 fi
 rust_target=""
 [[ -z "$arch" ]] || rust_target="$(mac_rust_target "$arch")"
-crate="$repo/crates/ardia-app"
+crate="$repo/crates/yukon-app"
 target_dir="${CARGO_TARGET_DIR:-$repo/target}"
 [[ "$target_dir" == /* ]] || target_dir="$repo/$target_dir"
 profile="debug"
-cargo_flags=(build -p ardia-app --bin ardia --features bin)
+cargo_flags=(build -p yukon-app --bin yukon --features bin)
 target_flags=()
 profile_dir="$target_dir"
 if [[ -n "$rust_target" ]]; then
@@ -268,7 +268,7 @@ if [[ -n "$cargo_profile" ]]; then
 fi
 dev_link=""
 if [[ $hot_reload -eq 1 ]]; then
-  [[ "$(mac_arch "${arch:-${ARDIA_HOST_ARCH:-$(uname -m)}}")" == arm64 ]] || fail "--hot-reload patches arm64 code; build it for arm64"
+  [[ "$(mac_arch "${arch:-${YUKON_HOST_ARCH:-$(uname -m)}}")" == arm64 ]] || fail "--hot-reload patches arm64 code; build it for arm64"
   if grep -q '^hot-reload *=' "$crate/Cargo.toml"; then
     cargo_flags+=(--features hot-reload)
   else
@@ -280,7 +280,7 @@ elif [[ $dev_fast -eq 1 ]]; then
   dev_link="-C link-arg=-Wl,-no_deduplicate"
 fi
 if [[ -n "$dev_link" ]]; then
-  case "$(mac_arch "${arch:-${ARDIA_HOST_ARCH:-$(uname -m)}}")" in
+  case "$(mac_arch "${arch:-${YUKON_HOST_ARCH:-$(uname -m)}}")" in
     x86_64) dev_rustflags_var=CARGO_TARGET_X86_64_APPLE_DARWIN_RUSTFLAGS ;;
     *) dev_rustflags_var=CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS ;;
   esac
@@ -295,24 +295,24 @@ if [[ -n "$dev_link" ]]; then
     fi
   done
 fi
-binary="$profile_dir/$profile/ardia"
+binary="$profile_dir/$profile/yukon"
 out="${out:-$repo/target/gpui-app}"
 [[ "$out" == /* ]] || out="$PWD/$out"
 out="${out%/}"
-app="$out/Ardia.app"
+app="$out/Yukon.app"
 staging_root=""
 framework_name="Chromium Framework.framework"
 engine_cpu="$(mac_engine_cpu "${arch:-arm64}")"
 default_framework="$HOME/chromium-build/chromium_git/chromium/src/out/Release_GN_$engine_cpu/$framework_name"
-engine_cache="${ARDIA_ENGINE_CACHE:-$HOME/Library/Caches/ardia-engines}"
+engine_cache="${YUKON_ENGINE_CACHE:-$HOME/Library/Caches/yukon-engines}"
 engine_cache_suffix="$(engine_cpu_suffix "$engine_cpu")"
-prebuilt_repo="${ARDIACORE_PREBUILT_REPO:-ardia-browser/ardia}"
-prebuilt_table="packages/ardiacore/$(mac_engine_table "${arch:-arm64}")"
+prebuilt_repo="${YUKONCORE_PREBUILT_REPO:-SomeMedic/Yukon}"
+prebuilt_table="packages/yukoncore/$(mac_engine_table "${arch:-arm64}")"
 
 prebuilt_row() {
   local key="$1" row=""
-  if [[ -n "${ARDIACORE_ENGINE_TABLE:-}" ]]; then
-    row="$(awk -v k="$key" '$1 == k && !found { print; found = 1 }' "$ARDIACORE_ENGINE_TABLE" 2>/dev/null || true)"
+  if [[ -n "${YUKONCORE_ENGINE_TABLE:-}" ]]; then
+    row="$(awk -v k="$key" '$1 == k && !found { print; found = 1 }' "$YUKONCORE_ENGINE_TABLE" 2>/dev/null || true)"
     [[ -n "$row" ]] && { printf '%s' "$row"; return; }
   fi
   row="$(git -C "$repo" show "$engine_commit:$prebuilt_table" 2>/dev/null | awk -v k="$key" '$1 == k && !found { print; found = 1 }')"
@@ -352,7 +352,7 @@ download_prebuilt() {
   if ! curl -fL --connect-timeout 15 --speed-limit 1024 --speed-time 60 --retry 3 --silent --show-error -o "$partial/$asset" \
     "https://github.com/$prebuilt_repo/releases/download/$tag/$asset"; then
     rm -f "$partial/$asset"
-    if ! command -v gh >/dev/null || ! gh_download_within "${ARDIA_ENGINE_GH_DEADLINE:-1800}" "$tag" -R "$prebuilt_repo" -p "$asset" -D "$partial"; then
+    if ! command -v gh >/dev/null || ! gh_download_within "${YUKON_ENGINE_GH_DEADLINE:-1800}" "$tag" -R "$prebuilt_repo" -p "$asset" -D "$partial"; then
       rm -rf "$partial"
       fail "couldn't download $asset from $prebuilt_repo's $tag release"
     fi
@@ -394,7 +394,7 @@ pass --engine-commit <a commit with a published engine, e.g. origin/main>, --fra
 
 engine_strict() {
   [[ $strict_engine -eq 1 || $release -eq 1 || "$brand" == release ]] && return 0
-  [[ "${ARDIA_STRICT_ENGINE:-0}" == 1 || -n "${ARDIA_RELEASE:-}" || -n "${ARDIA_RELEASE_VERSION:-}" ]] && return 0
+  [[ "${YUKON_STRICT_ENGINE:-0}" == 1 || -n "${YUKON_RELEASE:-}" || -n "${YUKON_RELEASE_VERSION:-}" ]] && return 0
   [[ -n "${CI:-}" && "${CI}" != false && "${CI}" != 0 ]]
 }
 
@@ -521,7 +521,7 @@ build_icon() {
     return 0
   fi
   local iconset
-  iconset="$(mktemp -d "${TMPDIR:-/tmp}/ardia-icon.XXXXXX")/AppIcon.iconset"
+  iconset="$(mktemp -d "${TMPDIR:-/tmp}/yukon-icon.XXXXXX")/AppIcon.iconset"
   mkdir -p "$iconset" "$(dirname "$icon_cache")"
   local png name
   for png in "$icon_source"/icon_*_1x.png "$icon_source"/icon_*_2x.png; do
@@ -576,16 +576,16 @@ seed_before_resource_jobs() (
   [[ -z "${CI:-}" && -f "$repo/scripts/lib/warm-seed.sh" ]] || return 0
   cd "$repo"
   . scripts/lib/warm-seed.sh
-  ARDIA_WARM_PROFILE="${ARDIA_WARM_PROFILE:-$1}" ardia_warm_seed "$target_dir"
+  YUKON_WARM_PROFILE="${YUKON_WARM_PROFILE:-$1}" yukon_warm_seed "$target_dir"
 )
 
 cargo_pid=""
 if [[ $skip_build -eq 0 ]]; then
-  say "building ardia-app ($profile${rust_target:+, $rust_target})"
+  say "building yukon-app ($profile${rust_target:+, $rust_target})"
   . "$repo/scripts/lib/cargo-path.sh"
-  ardia_cargo_on_path cargo rustup
+  yukon_cargo_on_path cargo rustup
   if [[ $dry -eq 0 ]] && command -v rustup >/dev/null; then
-    ardia_use_rustup_toolchain "$repo" || fail "rustup couldn't name the cargo of the toolchain rust-toolchain.toml pins"
+    yukon_use_rustup_toolchain "$repo" || fail "rustup couldn't name the cargo of the toolchain rust-toolchain.toml pins"
   elif [[ $dry -eq 0 && -n "$rust_target" ]]; then
     fail "rustup is required to add $rust_target and build with the toolchain rust-toolchain.toml pins (https://rustup.rs)"
   fi
@@ -605,14 +605,14 @@ if [[ $skip_build -eq 0 ]]; then
   [[ "$runtime_shaders" != 1 ]] || shader_choice=1
   [[ -n "$shader_choice" ]] || ! engine_strict || shader_choice=0
   if GPUI_CHECKS_RUNTIME_SHADERS="$shader_choice" runtime_shaders_needed; then
-    shader_features="$(cd "$repo" && runtime_shader_features ardia-app)" \
-      || fail "cargo metadata failed, so the runtime_shaders features of ardia-app are unknown"
+    shader_features="$(cd "$repo" && runtime_shader_features yukon-app)" \
+      || fail "cargo metadata failed, so the runtime_shaders features of yukon-app are unknown"
     [[ -z "$shader_features" ]] || read -r -a shader_flags <<<"$shader_features"
     cargo_flags+=(${shader_flags[@]+"${shader_flags[@]}"})
     printf 'build-gpui-macos: building with %s, so GPUI compiles its Metal shaders at launch\n' "${shader_flags[*]:-no runtime_shaders feature}" >&2
   fi
-  deployment_target="${MACOSX_DEPLOYMENT_TARGET:-$(app_version_setting ARDIA_MIN_MACOS)}"
-  [[ -n "$deployment_target" ]] || fail "version.env has no ARDIA_MIN_MACOS for the binaries to link for"
+  deployment_target="${MACOSX_DEPLOYMENT_TARGET:-$(app_version_setting YUKON_MIN_MACOS)}"
+  [[ -n "$deployment_target" ]] || fail "version.env has no YUKON_MIN_MACOS for the binaries to link for"
   if [[ $dry -eq 0 ]]; then
     case "${rust_target:-native} $profile" in
       "native debug") seed_before_resource_jobs test ;;
@@ -626,16 +626,16 @@ if [[ $skip_build -eq 0 ]]; then
     ubo_pid=$!
   fi
   build_app() (
-    if [[ -n "${ARDIA_SWIFT_SHIMS:-}" ]]; then
-      export PATH="$ARDIA_SWIFT_SHIMS:$PATH"
+    if [[ -n "${YUKON_SWIFT_SHIMS:-}" ]]; then
+      export PATH="$YUKON_SWIFT_SHIMS:$PATH"
     fi
     if [[ $dry -eq 0 && -n "${GPUI_BUNDLE_MESSAGES:-}" ]]; then
       cargo_flags+=(--locked --message-format=json-render-diagnostics)
       exec >"$GPUI_BUNDLE_MESSAGES"
     fi
-    run ${slot[@]+"${slot[@]}"} env ${empty_rustflags_unset[@]+"${empty_rustflags_unset[@]}"} CARGO_TARGET_DIR="$target_dir" ${release_rustflags[@]+"${release_rustflags[@]}"} ARDIA_LINK_CHROMIUM_FRAMEWORK="$link_fw" MACOSX_DEPLOYMENT_TARGET="$deployment_target" cargo "${cargo_flags[@]}" --manifest-path "$repo/Cargo.toml"
+    run ${slot[@]+"${slot[@]}"} env ${empty_rustflags_unset[@]+"${empty_rustflags_unset[@]}"} CARGO_TARGET_DIR="$target_dir" ${release_rustflags[@]+"${release_rustflags[@]}"} YUKON_LINK_CHROMIUM_FRAMEWORK="$link_fw" MACOSX_DEPLOYMENT_TARGET="$deployment_target" cargo "${cargo_flags[@]}" --manifest-path "$repo/Cargo.toml"
   )
-  if [[ $dry -eq 0 && ( ( $release -eq 1 && $brand == release && ${ARDIA_DEFER_SIGNING:-0} == 1 ) || ( $release -eq 0 && -n "${CI:-}" && "${CI}" != false && "${CI}" != 0 ) ) ]]; then
+  if [[ $dry -eq 0 && ( ( $release -eq 1 && $brand == release && ${YUKON_DEFER_SIGNING:-0} == 1 ) || ( $release -eq 0 && -n "${CI:-}" && "${CI}" != false && "${CI}" != 0 ) ) ]]; then
     build_app &
     cargo_pid=$!
   else
@@ -668,10 +668,10 @@ stage_binary() {
       printf 'build-gpui-macos: warning: no node, so the pre-main library check (scripts/release/gpui-premain-dylibs.mjs) was skipped\n' >&2
     fi
   fi
-  if [[ $dry -eq 1 ]] || ! cp -c "$binary" "$contents/MacOS/ardia" 2>/dev/null; then
-    run cp "$binary" "$contents/MacOS/ardia"
+  if [[ $dry -eq 1 ]] || ! cp -c "$binary" "$contents/MacOS/yukon" 2>/dev/null; then
+    run cp "$binary" "$contents/MacOS/yukon"
   fi
-  for shim in libardia_translate.dylib libardia_popovers.dylib; do
+  for shim in libyukon_translate.dylib libyukon_popovers.dylib; do
     shim_dylib="$(dirname "$binary")/$shim"
     if [[ -f "$shim_dylib" ]]; then
       run cp "$shim_dylib" "$contents/Frameworks/$shim"
@@ -682,7 +682,7 @@ stage_binary() {
 swap_lock_for() {
   local canonical="$1"
   [[ -d "$canonical" ]] && canonical="$(cd "$canonical" && pwd -P)"
-  printf '/tmp/ardia-app-swap-%s.lockf' "$(printf '%s' "$canonical" | shasum -a 256 | cut -c1-16)"
+  printf '/tmp/yukon-app-swap-%s.lockf' "$(printf '%s' "$canonical" | shasum -a 256 | cut -c1-16)"
 }
 
 swap_in_app() {
@@ -696,12 +696,12 @@ swap_in_app() {
 say "assembling $app"
 run mkdir -p "$out"
 if [[ $dry -eq 1 ]]; then
-  staging_root="$out/.ardia-app-partial.XXXXXX"
+  staging_root="$out/.yukon-app-partial.XXXXXX"
   run mktemp -d "$staging_root"
 else
-  staging_root="$(mktemp -d "$out/.ardia-app-partial.XXXXXX")"
+  staging_root="$(mktemp -d "$out/.yukon-app-partial.XXXXXX")"
 fi
-staging="$staging_root/Ardia.app"
+staging="$staging_root/Yukon.app"
 contents="$staging/Contents"
 run mkdir -p "$contents/MacOS" "$contents/Frameworks" "$contents/Resources"
 if [[ -z "$cargo_pid" ]]; then
@@ -735,9 +735,9 @@ else
   printf 'APPL????' >"$contents/PkgInfo"
 fi
 if [[ -n "$engine_match" ]]; then
-  run plutil -replace ArdiaEngineMatch -string "$engine_match" "$contents/Info.plist"
+  run plutil -replace YukonEngineMatch -string "$engine_match" "$contents/Info.plist"
 fi
-styled_icon_dir="$repo/crates/ardia-app/resources"
+styled_icon_dir="$repo/crates/yukon-app/resources"
 styled_icon_stamp() {
   local name=$1 src="$styled_icon_dir/$1.icon" sdk_ver="" actool_ver="" dev_dir file_hashes
   dev_dir="$(xcode-select -p 2>/dev/null || true)"
@@ -765,7 +765,7 @@ compile_styled_icon() {
       return 0
     fi
   fi
-  into="$(mktemp -d "${TMPDIR:-/tmp}/ardia-styled-icon.XXXXXX")" || return 1
+  into="$(mktemp -d "${TMPDIR:-/tmp}/yukon-styled-icon.XXXXXX")" || return 1
   if xcrun actool --compile "$into" --app-icon "$name" --platform macosx \
     --minimum-deployment-target 12.0 --output-partial-info-plist "$into/partial.plist" \
     "$styled_icon_dir/$name.icon" >/dev/null 2>&1 &&
@@ -794,16 +794,16 @@ compile_styled_icon() {
 }
 if [[ "$brand" == dev ]]; then
   styled_icon=AppIcon-Dev
-  run plutil -replace CFBundleName -string "Ardia Dev" "$contents/Info.plist"
-  run plutil -replace CFBundleDisplayName -string "Ardia Dev" "$contents/Info.plist"
-  app_name="Ardia Dev"
+  run plutil -replace CFBundleName -string "Yukon Dev" "$contents/Info.plist"
+  run plutil -replace CFBundleDisplayName -string "Yukon Dev" "$contents/Info.plist"
+  app_name="Yukon Dev"
 else
   styled_icon=AppIcon
-  app_name=Ardia
+  app_name=Yukon
 fi
-run cp "$crate/resources/Ardia.sdef" "$contents/Resources/Ardia.sdef"
+run cp "$crate/resources/Yukon.sdef" "$contents/Resources/Yukon.sdef"
 if [[ $dry -eq 0 ]]; then
-  xmllint --noout "$contents/Resources/Ardia.sdef"
+  xmllint --noout "$contents/Resources/Yukon.sdef"
 fi
 if [[ -d "$icon_source" ]]; then
   if [[ $dry -eq 1 ]]; then
@@ -881,19 +881,19 @@ if [[ -n "$cargo_pid" ]]; then
   stage_binary
 fi
 
-if [[ $dry -eq 1 ]] || ! otool -l "$contents/MacOS/ardia" | grep "@executable_path/../Frameworks" >/dev/null; then
-  run install_name_tool -add_rpath "@executable_path/../Frameworks" "$contents/MacOS/ardia"
+if [[ $dry -eq 1 ]] || ! otool -l "$contents/MacOS/yukon" | grep "@executable_path/../Frameworks" >/dev/null; then
+  run install_name_tool -add_rpath "@executable_path/../Frameworks" "$contents/MacOS/yukon"
 fi
 
-if [[ ${ARDIA_DEFER_SIGNING:-0} == 1 && $brand == release && $release -eq 1 ]]; then
+if [[ ${YUKON_DEFER_SIGNING:-0} == 1 && $brand == release && $release -eq 1 ]]; then
   say "deferring archive signing"
 elif [[ $link -eq 1 && $bundle_framework -eq 1 ]]; then
   say "signing only the binary (the framework is linked, not bundled)"
-  run codesign --force --sign - "$contents/MacOS/ardia"
+  run codesign --force --sign - "$contents/MacOS/yukon"
 else
   say "signing ad hoc"
   run codesign --force --deep --sign - "$staging"
-  run codesign --force --sign - --entitlements "$crate/resources/Ardia.entitlements" "$staging"
+  run codesign --force --sign - --entitlements "$crate/resources/Yukon.entitlements" "$staging"
   run codesign --verify --deep --strict "$staging"
 fi
 

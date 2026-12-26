@@ -208,7 +208,7 @@ pub fn find(engine: &Arc<Engine>, p: &Params<'_>) -> RpcResult {
             match result {
                 Ok(summary) => emit(-1, Vec::new(), summary.progress.pages_searched.max(scanned), true),
                 Err(e) => {
-                    eprintln!("ardia-darkline: find failed: {e}");
+                    eprintln!("yukon-darkline: find failed: {e}");
                     emit(-1, Vec::new(), scanned, true);
                 }
             }

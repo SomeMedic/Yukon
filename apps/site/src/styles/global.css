@@ -65,12 +65,12 @@
   --t-small: 0.9rem;
   --t-label: 0.7rem;
 
-  --gutter: var(--ardia-layout-gutter);
-  --column-gap: clamp(var(--ardia-space-page), 3.125vw, 40px);
-  --max: calc(var(--ardia-layout-content) + 2 * var(--gutter));
-  --section: var(--ardia-layout-section);
-  --section-head: var(--ardia-layout-section-head);
-  --section-stack: var(--ardia-layout-section-stack);
+  --gutter: var(--yukon-layout-gutter);
+  --column-gap: clamp(var(--yukon-space-page), 3.125vw, 40px);
+  --max: calc(var(--yukon-layout-content) + 2 * var(--gutter));
+  --section: var(--yukon-layout-section);
+  --section-head: var(--yukon-layout-section-head);
+  --section-stack: var(--yukon-layout-section-stack);
   --edge: clamp(28px, 3.4vw, 52px);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -270,7 +270,7 @@ h3 {
   overflow: hidden;
   display: inline-flex;
   align-items: center;
-  gap: var(--ardia-space-small);
+  gap: var(--yukon-space-small);
   height: var(--h);
   padding: 0 22px 0 20px;
   border-radius: var(--radius-control);
@@ -318,7 +318,7 @@ h3 {
   font-weight: 500;
   letter-spacing: -0.005em;
   opacity: 0.8;
-  padding-left: var(--ardia-space-small);
+  padding-left: var(--yukon-space-small);
   border-left: 1px solid color-mix(in srgb, currentColor 24%, transparent);
   align-self: stretch;
   display: inline-flex;

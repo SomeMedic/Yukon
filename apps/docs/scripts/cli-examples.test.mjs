@@ -12,10 +12,10 @@ const reference = read("docs/docs/cli/reference.mdx");
 const cli = JSON.parse(read("browser/official-plugins.json")).plugins.find((plugin) => plugin.name === "cli");
 const commands = new Map();
 const parents = new Set();
-for (const section of reference.split(/^#{2,3} (?=ardia\b)/m).slice(1)) {
+for (const section of reference.split(/^#{2,3} (?=yukon\b)/m).slice(1)) {
   const [name, ...lines] = section.split("\n");
   const usage = lines.flatMap((line) => {
-    if (line.startsWith("ardia ")) return [line];
+    if (line.startsWith("yukon ")) return [line];
     if (line.startsWith("| `")) return [line.split("|")[1]];
     return [];
   }).join("\n");
@@ -28,7 +28,7 @@ function checkCommand(example) {
   let name = words.shift();
   while (commands.has(name + " " + words[0])) name += " " + words.shift();
   if (parents.has(name) && /^[a-z]/.test(words[0] ?? "")) return [`unknown command ${name} ${words[0]}`];
-  if (name === "ardia repl" || name === "ardia browse repl") name = "ardia browse script";
+  if (name === "yukon repl" || name === "yukon browse repl") name = "yukon browse script";
 
   const problems = [];
   for (const word of words) {
@@ -36,7 +36,7 @@ function checkCommand(example) {
     const flag = word.split("=")[0];
     if (!/^--?[a-z]/.test(flag) || flag === "--help" || flag === "-h") continue;
     if (commands.get(name).has(flag)) continue;
-    if (name.startsWith("ardia browse ") && commands.get("ardia browse").has(flag)) continue;
+    if (name.startsWith("yukon browse ") && commands.get("yukon browse").has(flag)) continue;
     problems.push(`${name} does not take ${flag}`);
   }
   return problems;
@@ -62,10 +62,10 @@ function scriptProblems(scripts) {
 }
 
 function* examples(text) {
-  const commandPattern = /(?:^\s*|`|<code>|&& |\$\()(ardia (?:'[^']*'|"(?:\\.|[^"\\])*"|[^'"`])*?)(?=`|<\/code>|\s+(?:&& |#)|$)/g;
+  const commandPattern = /(?:^\s*|`|<code>|&& |\$\()(yukon (?:'[^']*'|"(?:\\.|[^"\\])*"|[^'"`])*?)(?=`|<\/code>|\s+(?:&& |#)|$)/g;
   const lines = text.replace(/\\\n\s*/g, " ").replaceAll("\\`", "`").split("\n");
   for (const [index, line] of lines.entries()) {
-    const card = line.match(/^\s*command:\s*("ardia .*"),?$/);
+    const card = line.match(/^\s*command:\s*("yukon .*"),?$/);
     const source = card ? JSON.parse(card[1]) : line;
     for (const match of source.matchAll(commandPattern)) {
       const command = match[1].replace(/\)$/, "");
@@ -75,13 +75,13 @@ function* examples(text) {
         const end = lines.findIndex((line, i) => i > index && line.trim() === heredoc[1]);
         assert.ok(end > index, `missing ${heredoc[1]} for ${command}`);
         body = lines.slice(index + 1, end).join("\n");
-        if (command.startsWith("ardia browse batch")) {
+        if (command.startsWith("yukon browse batch")) {
           for (const step of body.split("\n")) {
-            if (step.trim() && !step.trim().startsWith("#")) yield { command: "ardia browse " + step.trim(), index };
+            if (step.trim() && !step.trim().startsWith("#")) yield { command: "yukon browse " + step.trim(), index };
           }
         }
       }
-      const isScript = /^ardia (?:browse script|browse repl|repl) /.test(command);
+      const isScript = /^yukon (?:browse script|browse repl|repl) /.test(command);
       const script = isScript ? body ?? command.match(/(['"])(.*)\1/)?.[2] : undefined;
       yield { command, index, script };
     }
@@ -109,19 +109,19 @@ test("published CLI examples use documented commands, flags and script helpers",
 });
 
 test("script examples allow current options and reject unknown flags", () => {
-  for (const name of ["ardia browse script", "ardia browse repl", "ardia repl"]) {
+  for (const name of ["yukon browse script", "yukon browse repl", "yukon repl"]) {
     for (const flag of ["--close", "-e", "--eval", "-f", "--repl", "--reset"]) {
       assert.deepEqual(checkCommand(`${name} ${flag}`), []);
     }
   }
   for (const flag of ["--closer", "-z"]) {
-    assert.equal(checkCommand(`ardia browse script ${flag} "return 1"`).length, 1);
+    assert.equal(checkCommand(`yukon browse script ${flag} "return 1"`).length, 1);
   }
 });
 
 test("quoted scripts keep template literals and validate helpers after them", () => {
   const code = 'const x = `hi`; return withMissingTab("https://example.com", p => p.title())';
-  const [example] = examples(`ardia browse script '${code}'  # check the page's title`);
+  const [example] = examples(`yukon browse script '${code}'  # check the page's title`);
   assert.equal(example.script, code);
   assert.match(scriptProblems([example.script]).join("\n"), /Cannot find name 'withMissingTab'/);
 });

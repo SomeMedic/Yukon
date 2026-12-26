@@ -53,7 +53,7 @@
  namespace ui {
 +
 +struct WaylandDataDevice::TabDrag final : WaylandDataSource::Delegate {
-+  static constexpr char kMime[] = "application/x-ardia-tab";
++  static constexpr char kMime[] = "application/x-yukon-tab";
 +
 +  void OnDataSourceSend(WaylandDataSource*,
 +                        const std::string&,
@@ -206,7 +206,7 @@
        connection ? &WaylandHostedWindow::RunAfterAppDispatch : nullptr;
  }
  
-+void ArdiaWaylandTabDrag(
++void YukonWaylandTabDrag(
 +    void* host,
 +    uint64_t origin,
 +    uint32_t serial,
@@ -229,7 +229,7 @@
 +  }
 +}
 +
- void* ArdiaWaylandDisplay() {
+ void* YukonWaylandDisplay() {
    if (!g_connection || !g_connection->compositor()) {
      return nullptr;
 --- a/ui/ozone/platform/wayland/host/wayland_pointer.h

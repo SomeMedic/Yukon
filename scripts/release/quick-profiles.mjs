@@ -7,7 +7,7 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const USAGE = `usage: node scripts/release/quick-profiles.mjs <candidate Ardia.app> <0.2.52 Ardia.app> [--rounds N]
+const USAGE = `usage: node scripts/release/quick-profiles.mjs <candidate Yukon.app> <0.2.52 Yukon.app> [--rounds N]
 
 Checks by hand, before a stable release, that opening and closing new profiles quickly never leaves pages blank (#13090).
 
@@ -129,19 +129,19 @@ async function signedCommand(folder) {
   const cli = JSON.parse(readFileSync(PLUGINS, "utf8")).plugins.find((plugin) => plugin.name === "cli");
   const { file, sha256 } = cli.artifacts[COMMAND_ARTIFACT];
   const reply = await fetch(`${cli.release}/${file}`, { signal: AbortSignal.timeout(120_000) });
-  if (!reply.ok) throw new Error(`the ardia command didn't download: HTTP ${reply.status}`);
+  if (!reply.ok) throw new Error(`the yukon command didn't download: HTTP ${reply.status}`);
   const bytes = Buffer.from(await reply.arrayBuffer());
-  if (createHash("sha256").update(bytes).digest("hex") !== sha256) throw new Error("the ardia command isn't the one official-plugins.json pins");
+  if (createHash("sha256").update(bytes).digest("hex") !== sha256) throw new Error("the yukon command isn't the one official-plugins.json pins");
   const archive = join(folder, file);
   writeFileSync(archive, bytes);
   const unpacked = spawnSync("tar", ["-xzf", archive, "-C", folder], { encoding: "utf8" });
-  const command = join(folder, `ardia-cli-${cli.version}`, "bin", "ardia");
-  if (unpacked.status !== 0 || !existsSync(command)) throw new Error(`the ardia command didn't unpack: ${unpacked.stderr}`);
+  const command = join(folder, `yukon-cli-${cli.version}`, "bin", "yukon");
+  if (unpacked.status !== 0 || !existsSync(command)) throw new Error(`the yukon command didn't unpack: ${unpacked.stderr}`);
   return command;
 }
 
 export function commandEnv(home) {
-  return { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: home, TMPDIR: home, DO_NOT_TRACK: "1", ARDIA_TELEMETRY: "0" };
+  return { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: home, TMPDIR: home, DO_NOT_TRACK: "1", YUKON_TELEMETRY: "0" };
 }
 
 export function seed(data) {
@@ -183,7 +183,7 @@ function caller(command, data, home) {
 }
 
 function stopLeftover(app, data) {
-  const lock = join(data, "ardia.lock");
+  const lock = join(data, "yukon.lock");
   const pid = existsSync(lock) ? Number(readFileSync(lock, "utf8").trim()) : 0;
   if (!Number.isInteger(pid) || pid <= 1) return;
   const running = spawnSync("ps", ["-p", String(pid), "-o", "command="], { encoding: "utf8" }).stdout.trim();
@@ -193,7 +193,7 @@ function stopLeftover(app, data) {
 async function start({ app, data, home, log, command, running }) {
   if (running.over) throw new Error("interrupted");
   writeFileSync(log, "");
-  const env = { ARDIA_BACKGROUND: "1", ARDIA_DATA_DIR: data, ARDIA_DISABLE_UPDATE_PREWARM: "1", RUST_LOG: "info" };
+  const env = { YUKON_BACKGROUND: "1", YUKON_DATA_DIR: data, YUKON_DISABLE_UPDATE_PREWARM: "1", RUST_LOG: "info" };
   const passed = Object.entries(env).flatMap(([name, value]) => ["--env", `${name}=${value}`]);
   const opened = spawn("/usr/bin/open", ["-g", "-n", "-W", "--stdout", log, "--stderr", log, ...passed, app], { detached: true, stdio: "ignore" });
   let ended = false;
@@ -206,7 +206,7 @@ async function start({ app, data, home, log, command, running }) {
   running.stop = stop;
   let problem = "no answer";
   for (const until = performance.now() + 60_000; performance.now() < until && !ended; await sleep(250)) {
-    if (!existsSync(join(data, "ArdiaControl.sock"))) continue;
+    if (!existsSync(join(data, "YukonControl.sock"))) continue;
     try {
       const status = await call("status", {}, 5);
       if (status.started) return { call, stop, version: status.version };
@@ -228,7 +228,7 @@ async function openAndCloseAtOnce(call, profiles, server) {
 }
 
 async function round({ app, name, number, command, folders, server, running }) {
-  const base = folders.make(join(homedir(), ".ardia-qp-"));
+  const base = folders.make(join(homedir(), ".yukon-qp-"));
   const data = join(base, "d");
   const home = join(base, "h");
   const row = { app: name, round: number, pages: [], limitLetGo: false, letGoEarly: false };
@@ -285,7 +285,7 @@ async function main() {
   };
   process.once("SIGINT", interrupted).once("SIGTERM", interrupted);
   try {
-    const command = await signedCommand(folders.make(join(tmpdir(), "ardia-qp-")));
+    const command = await signedCommand(folders.make(join(tmpdir(), "yukon-qp-")));
     const rows = { control: [], candidate: [] };
     for (const [name, count] of [["control", CONTROL_ROUNDS], ["candidate", options.rounds]]) {
       for (let number = 1; number <= count; number += 1) rows[name].push(await round({ app: apps[name], name, number, command, folders, server, running }));

@@ -5,9 +5,9 @@
  
  namespace base {
 +
-+// Ardia: the app that runs inside the browser process (//ardia/win) sees
++// Yukon: the app that runs inside the browser process (//yukon/win) sees
 +// each message before it is translated, as its own message loop would.
-+bool (*g_ardia_pre_translate_message)(const MSG& msg) = nullptr;
++bool (*g_yukon_pre_translate_message)(const MSG& msg) = nullptr;
  
  namespace {
  
@@ -17,9 +17,9 @@
    }
 -  ::TranslateMessage(&msg);
 -  ::DispatchMessage(&msg);
-+  // Ardia: the app may take the message (ContentPreTranslateMessage).
-+  if (!g_ardia_pre_translate_message ||
-+      !g_ardia_pre_translate_message(msg)) {
++  // Yukon: the app may take the message (ContentPreTranslateMessage).
++  if (!g_yukon_pre_translate_message ||
++      !g_yukon_pre_translate_message(msg)) {
 +    ::TranslateMessage(&msg);
 +    ::DispatchMessage(&msg);
 +  }

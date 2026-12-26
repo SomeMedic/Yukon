@@ -7,7 +7,7 @@ as it was, so siso rebuilds only what the change touched.
 series_win.py has its own ledger (.series-win-applied) and undoes patches with `rewind`, which rewrites the files of
 every patch after the point where the recorded plan and this checkout's plan part, even when the reapplied bytes are
 the same. So this records type, mode, size, mtime and SHA-256 of every path any patch (engine/patches and
-scripts/windows/engine/patches) or layer directory (src/ardia, src/chrome/browser/ardia) can write, runs series_win.py
+scripts/windows/engine/patches) or layer directory (src/yukon, src/chrome/browser/yukon) can write, runs series_win.py
 rewind and 04-series.sh --apply under the chromium lock, then sets the recorded mtime back on every file whose type,
 mode and bytes are unchanged. --dry-run only lists the paths it would watch.
 """
@@ -24,7 +24,7 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
 WIN = REPO / "scripts" / "windows" / "engine"
-LAYER_DIRS = ("ardia", "chrome/browser/ardia")
+LAYER_DIRS = ("yukon", "chrome/browser/yukon")
 TARGET = re.compile(r"^\+\+\+ (?:b/)?(\S+)", re.M)
 
 

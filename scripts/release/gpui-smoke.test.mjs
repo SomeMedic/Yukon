@@ -7,7 +7,7 @@ import test from "node:test";
 import { closedPath, refusedHere } from "../lib/closed-path.mjs";
 import { testFolder } from "../lib/test-folder.mjs";
 
-process.env.ARDIA_LSREGISTER = "/nonexistent/ardia-test-lsregister";
+process.env.YUKON_LSREGISTER = "/nonexistent/yukon-test-lsregister";
 
 const portOf = (server) =>
   new Promise((resolve, reject) => {
@@ -35,24 +35,24 @@ function prepare() {
 }
 
 function appZip(name, extra) {
-  const app = join(dir, name, "Ardia.app", "Contents");
+  const app = join(dir, name, "Yukon.app", "Contents");
   mkdirSync(app, { recursive: true });
-  const keys = { CFBundleIdentifier: "com.ardia.browser", CFBundleExecutable: "Ardia", CFBundleVersion: "141", CFBundleShortVersionString: "0.2.49", SUPublicEDKey: publicKey, ...extra };
+  const keys = { CFBundleIdentifier: "com.yukon.browser", CFBundleExecutable: "Yukon", CFBundleVersion: "141", CFBundleShortVersionString: "0.2.49", SUPublicEDKey: publicKey, ...extra };
   writeFileSync(join(app, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>${Object.entries(keys).map(([k, v]) => `<key>${k}</key><string>${v}</string>`).join("")}</dict></plist>`);
   mkdirSync(join(app, "MacOS"), { recursive: true });
-  copyFileSync("/usr/bin/true", join(app, "MacOS", "Ardia"));
-  const signed = spawnSync("codesign", ["--force", "--sign", "-", "-r=designated => identifier \"com.ardia.browser\"", join(dir, name, "Ardia.app")], { encoding: "utf8" });
+  copyFileSync("/usr/bin/true", join(app, "MacOS", "Yukon"));
+  const signed = spawnSync("codesign", ["--force", "--sign", "-", "-r=designated => identifier \"com.yukon.browser\"", join(dir, name, "Yukon.app")], { encoding: "utf8" });
   assert.equal(signed.status, 0, signed.stderr);
   const zip = join(dir, `${name}.zip`);
-  assert.equal(spawnSync("ditto", ["-c", "-k", "--keepParent", join(dir, name, "Ardia.app"), zip]).status, 0);
+  assert.equal(spawnSync("ditto", ["-c", "-k", "--keepParent", join(dir, name, "Yukon.app"), zip]).status, 0);
   return zip;
 }
 
 function release(version, kind, { channel = "nightly", build = "150" } = {}) {
   const dist = join(dir, `dist-${version}-${kind}-${channel}`);
   mkdirSync(dist, { recursive: true });
-  const zip = appZip(`new-${version}-${kind}-${channel}`, { CFBundleShortVersionString: version, CFBundleVersion: build, ...(kind === "gpui" ? { ArdiaMacApp: "gpui" } : {}) });
-  spawnSync("cp", [zip, join(dist, `Ardia-${version}.zip`)]);
+  const zip = appZip(`new-${version}-${kind}-${channel}`, { CFBundleShortVersionString: version, CFBundleVersion: build, ...(kind === "gpui" ? { YukonMacApp: "gpui" } : {}) });
+  spawnSync("cp", [zip, join(dist, `Yukon-${version}.zip`)]);
   const tag = channel === "stable" ? "" : `<sparkle:channel>${channel}</sparkle:channel>`;
   writeFileSync(join(dist, "appcast.xml"), `<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item><sparkle:version>${build}</sparkle:version><sparkle:shortVersionString>${version}</sparkle:shortVersionString>${tag}<enclosure url="https://example.invalid/x.zip"/></item></channel></rss>`);
   return dist;
@@ -60,7 +60,7 @@ function release(version, kind, { channel = "nightly", build = "150" } = {}) {
 
 function publishedFeed(name, builds) {
   const items = builds.map(({ version, build, channel, kind }) => {
-    const zip = appZip(`published-${name}-${version}`, { CFBundleShortVersionString: version, CFBundleVersion: String(build), ...(kind === "gpui" ? { ArdiaMacApp: "gpui" } : {}) });
+    const zip = appZip(`published-${name}-${version}`, { CFBundleShortVersionString: version, CFBundleVersion: String(build), ...(kind === "gpui" ? { YukonMacApp: "gpui" } : {}) });
     const signature = spawnSync(ed25519, ["sign", zip, keyFile], { encoding: "utf8" }).stdout.trim();
     const tag = channel === "stable" ? "" : `<sparkle:channel>${channel}</sparkle:channel>`;
     return `<item><sparkle:version>${build}</sparkle:version><sparkle:shortVersionString>${version}</sparkle:shortVersionString>${tag}<enclosure url="file://${zip}" length="${statSync(zip).size}" sparkle:edSignature="${signature}"/></item>`;
@@ -253,7 +253,7 @@ test("a GPUI stable is checked against the newest published stable, the React Na
   assert.doesNotMatch(result.stdout, /the newest nightly/);
   assert.match(result.stdout, /PASS {2}the GPUI app's appcast item is on the stable channel/);
   assert.deepEqual(planLines(result.stdout), [
-    "PLAN  update-test.sh 0.2.50(react-native) 0.2.51(gpui) appcast.xml 0.2.51 as Ardia.app",
+    "PLAN  update-test.sh 0.2.50(react-native) 0.2.51(gpui) appcast.xml 0.2.51 as Yukon.app",
     "PLAN  update-test.sh 0.2.50(react-native) 0.2.51(gpui) appcast.xml 0.2.51 as Netnyahoo.app",
     "PLAN  delta-test.sh 0.2.50(react-native) dist-0.2.51-gpui-stable 0.2.51",
     "PLAN  carryover.sh 0.2.50(react-native) 0.2.51(gpui) --gpui",
@@ -272,7 +272,7 @@ test("a GPUI stable after a GPUI stable updates from it, carries its data GPUI t
   assert.match(result.stdout, /PASS {2}the GPUI app over the React Native stable keeps the bundle id, feed and update key/);
   assert.deepEqual(planLines(result.stdout).slice(2), [
     "PLAN  delta-test.sh 0.2.51(gpui) dist-0.2.52-gpui-stable 0.2.52",
-    "PLAN  update-test.sh 0.2.50(react-native) 0.2.52(gpui) appcast.xml 0.2.52 as Ardia.app",
+    "PLAN  update-test.sh 0.2.50(react-native) 0.2.52(gpui) appcast.xml 0.2.52 as Yukon.app",
     "PLAN  carryover.sh 0.2.51(gpui) 0.2.52(gpui) --gpui-update",
     "PLAN  carryover.sh 0.2.50(react-native) 0.2.52(gpui) --gpui",
     "PLAN  signed-carryover.sh 0.2.50(react-native) 0.2.52(gpui)",
@@ -306,7 +306,7 @@ test("a GPUI nightly keeps its checks: the newest nightly updates it and the Rea
   assert.match(result.stdout, /PASS {2}the GPUI app's appcast item is on the nightly channel/);
   assert.match(result.stdout, /the newest nightly is a GPUI build: data comes from the newest stable, 0\.2\.50/);
   assert.deepEqual(planLines(result.stdout), [
-    "PLAN  update-test.sh 0.2.51-nightly.5(gpui) 0.2.51-nightly.6(gpui) appcast.xml 0.2.51-nightly.6 as Ardia.app",
+    "PLAN  update-test.sh 0.2.51-nightly.5(gpui) 0.2.51-nightly.6(gpui) appcast.xml 0.2.51-nightly.6 as Yukon.app",
     "PLAN  update-test.sh 0.2.51-nightly.5(gpui) 0.2.51-nightly.6(gpui) appcast.xml 0.2.51-nightly.6 as Netnyahoo.app",
     "PLAN  delta-test.sh 0.2.51-nightly.5(gpui) dist-0.2.51-nightly.6-gpui-nightly 0.2.51-nightly.6",
     "PLAN  carryover.sh 0.2.50(react-native) 0.2.51-nightly.6(gpui) --gpui",
@@ -340,7 +340,7 @@ test("a GPUI nightly while the newest nightly is still React Native carries data
 test("delta-test.sh serves the whole zip when the React Native to GPUI stable built no delta, without failing", { skip: onMac ? refusedHere("it runs delta-test.sh past its own check for CI") : "needs a Mac" }, () => {
   prepare();
   const dist = release("0.2.51", "gpui", { channel: "stable", build: "152" });
-  const old = join(dir, "delta-old", "Ardia.app", "Contents");
+  const old = join(dir, "delta-old", "Yukon.app", "Contents");
   mkdirSync(old, { recursive: true });
   writeFileSync(join(old, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleVersion</key><string>141</string><key>CFBundleShortVersionString</key><string>0.2.50</string></dict></plist>`);
   const bin = closedPath(join(dir, "delta-bin"), ["awk", "dirname", "git", "mktemp", "python3", "rm"]);
@@ -391,10 +391,10 @@ test("without GPUI_SMOKE_PLAN each check runs the real tool with the smoke's own
   const calls = readFileSync(log, "utf8").trim().split("\n");
   assert.deepEqual(calls.slice(0, 3).sort(), [
     "delta-test.sh 0.2.51 dist-0.2.52-gpui-stable 0.2.52 tmp=smoke name=",
-    "update-test.sh 0.2.51 0.2.52 appcast.xml 0.2.52 tmp=smoke name=Ardia.app",
+    "update-test.sh 0.2.51 0.2.52 appcast.xml 0.2.52 tmp=smoke name=Yukon.app",
     "update-test.sh 0.2.51 0.2.52 appcast.xml 0.2.52 tmp=smoke name=Netnyahoo.app",
   ]);
-  assert.equal(calls[3], "update-test.sh 0.2.50 0.2.52 appcast.xml 0.2.52 tmp=smoke name=Ardia.app");
+  assert.equal(calls[3], "update-test.sh 0.2.50 0.2.52 appcast.xml 0.2.52 tmp=smoke name=Yukon.app");
   assert.deepEqual(calls.slice(4).sort(), [
     "carryover.sh 0.2.50 0.2.52 --gpui tmp=smoke name=",
     "carryover.sh 0.2.51 0.2.52 --gpui-update tmp=smoke name=",
@@ -445,7 +445,7 @@ test("the early signed copy and final update together cover every stable and nig
   for (const [channel, version] of [["stable", "0.2.60"], ["nightly", "0.2.60-nightly.1"]]) {
     const dist = release(version, "gpui", { channel, build: "170" });
     const early = testFolder("early-", dir);
-    copyFileSync(join(dist, "Ardia-" + version + ".zip"), join(early, "notarize.zip"));
+    copyFileSync(join(dist, "Yukon-" + version + ".zip"), join(early, "notarize.zip"));
     const full = plan(dist, version, feed);
     const carry = plan(early, version, feed, "carryover");
     const updates = plan(dist, version, feed, "updates");

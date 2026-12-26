@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const host = readFileSync(fileURLToPath(new URL("../src/ardia/win/host.cc", import.meta.url)), "utf8");
+const host = readFileSync(fileURLToPath(new URL("../src/yukon/win/host.cc", import.meta.url)), "utf8");
 
 const definition = (signature) => {
   const start = host.indexOf(signature);
@@ -113,7 +113,7 @@ int main() {
 `;
 
 test("a page sits right above its window from every starting order", { skip: process.platform === "win32" }, () => {
-  const scratch = mkdtempSync(join(tmpdir(), "ardia-page-stacking-"));
+  const scratch = mkdtempSync(join(tmpdir(), "yukon-page-stacking-"));
   try {
     const source = join(scratch, "stacking.cc");
     const binary = join(scratch, "stacking");

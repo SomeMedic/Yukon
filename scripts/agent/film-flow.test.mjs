@@ -87,7 +87,7 @@ const EXPECTED_SCENARIOS = [
   "close-second-window",
 ];
 
-process.env.ARDIA_FILM_PLATFORM = "darwin";
+process.env.YUKON_FILM_PLATFORM = "darwin";
 
 test("tab-hover-card-glass aims both moves at the first row below the toolbar-aligned divider", () => {
   const scenario = SCENARIOS["tab-hover-card-glass"];
@@ -190,7 +190,7 @@ function runCliProc(args, env = {}) {
 function makeFakeLsRegister(dir) {
   const log = join(dir, "lsregister.log");
   const tool = join(dir, "lsregister");
-  const installed = join(dir, "Installed/Ardia.app");
+  const installed = join(dir, "Installed/Yukon.app");
   mkdirSync(join(installed, "Contents"), { recursive: true });
   writeFileSync(log, "");
   writeFileSync(
@@ -198,8 +198,8 @@ function makeFakeLsRegister(dir) {
     [
       "#!/usr/bin/env bash",
       `printf '%s\\0' "$*" >> ${JSON.stringify(log)}`,
-      '[ "$1" = -u ] && [ -n "${ARDIA_TEST_FAIL_UNREGISTER:-}" ] && exit 1',
-      '[ "$1" = -f ] && [ -n "${ARDIA_TEST_FAIL_REGISTER:-}" ] && exit 1',
+      '[ "$1" = -u ] && [ -n "${YUKON_TEST_FAIL_UNREGISTER:-}" ] && exit 1',
+      '[ "$1" = -f ] && [ -n "${YUKON_TEST_FAIL_REGISTER:-}" ] && exit 1',
       "exit 0",
       "",
     ].join("\n"),
@@ -241,7 +241,7 @@ test("--list and --list --json expose the declarative scenario catalog at 60fps,
   );
   for (const item of catalog) {
     assert.equal(item.fps, item.name === "tab-clone" ? HIGH_FPS : DEFAULT_FPS);
-    assert.ok(/^(ardia:\/\/|https:\/\/example\.com\/)/.test(item.route), `${item.name} route`);
+    assert.ok(/^(yukon:\/\/|https:\/\/example\.com\/)/.test(item.route), `${item.name} route`);
     assert.ok(item.steps.length > 0, `${item.name} steps`);
     assert.ok(item.keyframes.length >= 2, `${item.name} keyframes`);
   }
@@ -259,9 +259,9 @@ test("--help exits 0 and invalid CLI arguments, unknown scenarios, and prototype
         "--scenario",
         "nonexistent-flow",
         "--before",
-        "/tmp/before/Ardia.app",
+        "/tmp/before/Yukon.app",
         "--after",
-        "/tmp/after/Ardia.app",
+        "/tmp/after/Yukon.app",
         "--out",
         "/tmp/out.mp4",
         "--dry-run",
@@ -278,9 +278,9 @@ test("--help exits 0 and invalid CLI arguments, unknown scenarios, and prototype
           "--scenario",
           protoName,
           "--before",
-          "/tmp/before/Ardia.app",
+          "/tmp/before/Yukon.app",
           "--after",
-          "/tmp/after/Ardia.app",
+          "/tmp/after/Yukon.app",
           "--out",
           "/tmp/out.mp4",
           "--dry-run",
@@ -300,9 +300,9 @@ test("--help exits 0 and invalid CLI arguments, unknown scenarios, and prototype
         "--scenario",
         "omnibox",
         "--before",
-        "/tmp/before/Ardia.app",
+        "/tmp/before/Yukon.app",
         "--after",
-        "/tmp/after/Ardia.app",
+        "/tmp/after/Yukon.app",
         "--out",
         "/tmp/out.mp4",
         "--mode",
@@ -319,9 +319,9 @@ test("--help exits 0 and invalid CLI arguments, unknown scenarios, and prototype
         "--scenario",
         "omnibox",
         "--before",
-        "/Applications/Ardia.app",
+        "/Applications/Yukon.app",
         "--after",
-        "/tmp/after/Ardia.app",
+        "/tmp/after/Yukon.app",
         "--out",
         "/tmp/out.mp4",
         "--dry-run",
@@ -343,9 +343,9 @@ test("--dry-run --json resolves hidden launch env, ffmpeg side-by-side filter gr
         "--scenario",
         "update-button",
         "--before",
-        "/tmp/builds/before/Ardia.app",
+        "/tmp/builds/before/Yukon.app",
         "--after",
-        "/tmp/builds/after/Ardia.app",
+        "/tmp/builds/after/Yukon.app",
         "--out",
         "/tmp/proof/update-button.mp4",
         "--mode",
@@ -371,14 +371,14 @@ test("--dry-run --json resolves hidden launch env, ffmpeg side-by-side filter gr
         assert.equal(side.openCommand[1], "-g");
         assert.deepEqual(side.openCommand.slice(-2), ["--args", "--disable-features=MediaRouter"]);
         assert.equal(side.openCommand[2], "-n");
-        assert.equal(side.env.ARDIA_BACKGROUND, "1");
-        assert.equal(side.env.ARDIA_TEST_INPUT, "1");
-        assert.equal(side.env.ARDIA_TEST_PENDING_UPDATE, "99.0.0");
-        assert.ok(side.env.ARDIA_FRAME_TAP.startsWith(side.env.ARDIA_DATA_DIR));
-        assert.ok(side.env.ARDIA_DATA_DIR.startsWith(`${fixtureHome}/`), `data dir under fixture home: ${side.env.ARDIA_DATA_DIR}`);
+        assert.equal(side.env.YUKON_BACKGROUND, "1");
+        assert.equal(side.env.YUKON_TEST_INPUT, "1");
+        assert.equal(side.env.YUKON_TEST_PENDING_UPDATE, "99.0.0");
+        assert.ok(side.env.YUKON_FRAME_TAP.startsWith(side.env.YUKON_DATA_DIR));
+        assert.ok(side.env.YUKON_DATA_DIR.startsWith(`${fixtureHome}/`), `data dir under fixture home: ${side.env.YUKON_DATA_DIR}`);
         assert.ok(
-          Buffer.byteLength(side.env.ARDIA_DATA_DIR) <= MAX_DATA_DIR_BYTES,
-          `data dir <= ${MAX_DATA_DIR_BYTES} bytes: ${side.env.ARDIA_DATA_DIR}`,
+          Buffer.byteLength(side.env.YUKON_DATA_DIR) <= MAX_DATA_DIR_BYTES,
+          `data dir <= ${MAX_DATA_DIR_BYTES} bytes: ${side.env.YUKON_DATA_DIR}`,
         );
         assert.equal(side.sessionSeed.settings.appearance, pass.mode);
         assert.equal(side.sessionSeed.settings.cliControl, true);
@@ -403,9 +403,9 @@ test("--dry-run --json resolves hidden launch env, ffmpeg side-by-side filter gr
         "--scenario",
         "omnibox",
         "--before",
-        "/tmp/builds/before/Ardia.app",
+        "/tmp/builds/before/Yukon.app",
         "--after",
-        "/tmp/builds/after/Ardia.app",
+        "/tmp/builds/after/Yukon.app",
         "--out",
         "/tmp/proof/omnibox.mp4",
         "--dry-run",
@@ -413,9 +413,9 @@ test("--dry-run --json resolves hidden launch env, ffmpeg side-by-side filter gr
       { HOME: fixtureHome },
     );
     assert.equal(humanDryRun.status, 0, humanDryRun.stderr);
-    assert.match(humanDryRun.stdout, /ARDIA_BACKGROUND=1/);
-    assert.match(humanDryRun.stdout, /ARDIA_TEST_INPUT=1/);
-    assert.match(humanDryRun.stdout, /ARDIA_FRAME_TAP/);
+    assert.match(humanDryRun.stdout, /YUKON_BACKGROUND=1/);
+    assert.match(humanDryRun.stdout, /YUKON_TEST_INPUT=1/);
+    assert.match(humanDryRun.stdout, /YUKON_FRAME_TAP/);
     assert.match(humanDryRun.stdout, /launchservices\.sh forget --strict/);
   } finally {
     rmSync(fixtureHome, { recursive: true, force: true });
@@ -435,9 +435,9 @@ test("long HOME exceeding the 82-byte socket-path boundary is rejected with a cl
         "--scenario",
         "omnibox",
         "--before",
-        "/tmp/builds/before/Ardia.app",
+        "/tmp/builds/before/Yukon.app",
         "--after",
-        "/tmp/builds/after/Ardia.app",
+        "/tmp/builds/after/Yukon.app",
         "--out",
         "/tmp/proof/omnibox.mp4",
         "--dry-run",
@@ -459,8 +459,8 @@ test("executePlan drives split-view end-to-end, omits deleted scratch paths from
   writeFileSync(join(scratchBase, "keep.txt"), "do-not-delete");
   writeFileSync(join(scratchBase, "existing-dir/nested.txt"), "still-here");
   const outMp4 = join(scratchBase, "split-proof.mp4");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Yukon.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Yukon.app"));
   const ls = makeFakeLsRegister(work);
 
   try {
@@ -490,19 +490,19 @@ test("executePlan drives split-view end-to-end, omits deleted scratch paths from
     const result = await executePlan(plan, {
       now: () => (tick += 50),
       waitMs: async () => {},
-      prepareAppCopy: (_sourceApp, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_sourceApp, copyDir) => createFakeApp(join(copyDir, "Yukon.app")),
       launchApp: async ({ appCopy, env }) => {
         launched.push({ appCopy, env });
-        writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
-        mkdirSync(env.ARDIA_FRAME_TAP, { recursive: true });
-        writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), Buffer.from("ftypmp42mockvideo"));
+        writeFileSync(join(env.YUKON_DATA_DIR, "YukonControl.sock"), "mock");
+        mkdirSync(env.YUKON_FRAME_TAP, { recursive: true });
+        writeFileSync(join(env.YUKON_FRAME_TAP, "window-0-0.mp4"), Buffer.from("ftypmp42mockvideo"));
       },
       connectSocket: async (socketPath) => {
         let tabSeq = 0;
         return {
           request: async (_id, method, params) => {
             rpcLog.push({ socketPath, method, params });
-            if (method === "hello") return { app: "Ardia", version: "0.2.99", protocol: CONTROL_PROTOCOL };
+            if (method === "hello") return { app: "Yukon", version: "0.2.99", protocol: CONTROL_PROTOCOL };
             if (method === "status") return { started: true, windows: 1, engine: "chromium" };
             if (method === "new_tab") return { tab: `tab-${++tabSeq}`, window: "w1" };
             if (method === "splits.create") return { id: "split-1", tabs: params.tabs };
@@ -527,7 +527,7 @@ test("executePlan drives split-view end-to-end, omits deleted scratch paths from
         for (const p of paths) assert.equal(existsSync(p), true, `bundle must still exist during forget: ${p}`);
         const res = spawnSync("bash", [helperPath, "forget", "--strict", ...paths], {
           encoding: "utf8",
-          env: { ...process.env, ARDIA_LSREGISTER: ls.tool, ARDIA_INSTALLED_APP: ls.installed },
+          env: { ...process.env, YUKON_LSREGISTER: ls.tool, YUKON_INSTALLED_APP: ls.installed },
         });
         assert.equal(res.status, 0, res.stderr);
         return res;
@@ -541,9 +541,9 @@ test("executePlan drives split-view end-to-end, omits deleted scratch paths from
 
     assert.equal(launched.length, 2);
     for (const run of launched) {
-      assert.equal(run.env.ARDIA_BACKGROUND, "1");
-      assert.equal(run.env.ARDIA_TEST_INPUT, "1");
-      assert.ok(run.env.ARDIA_FRAME_TAP.endsWith("/tap"));
+      assert.equal(run.env.YUKON_BACKGROUND, "1");
+      assert.equal(run.env.YUKON_TEST_INPUT, "1");
+      assert.ok(run.env.YUKON_FRAME_TAP.endsWith("/tap"));
     }
 
     const splitCreateCalls = rpcLog.filter((entry) => entry.method === "splits.create");
@@ -596,8 +596,8 @@ test("existing --scratch-root is never deleted when execution fails before or af
   const scratchBase = join(fixtureHome, "sc");
   mkdirSync(scratchBase, { recursive: true });
   writeFileSync(join(scratchBase, "precious.txt"), "keep-me");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Yukon.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Yukon.app"));
 
   try {
     const options = parseArgs([
@@ -657,8 +657,8 @@ test("output paths and keyframe paths inside the run scratch directory are rejec
   const work = realpathSync(mkdtempSync(join(tmpdir(), "ff-out-")));
   const scratchBase = join(fixtureHome, "sc");
   mkdirSync(scratchBase, { recursive: true });
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Yukon.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Yukon.app"));
 
   try {
     const insidePlanned = parseArgs([
@@ -776,8 +776,8 @@ async function checkSidebarComparison(pattern) {
   const work = realpathSync(mkdtempSync(join(tmpdir(), "ff-sync-")));
   const scratchBase = join(fixtureHome, "sc");
   const outMp4 = join(work, "out/sidebar-sync.mp4");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Yukon.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Yukon.app"));
   const ls = makeFakeLsRegister(work);
 
   try {
@@ -822,17 +822,17 @@ async function checkSidebarComparison(pattern) {
       waitMs: async (ms) => {
         clockMs += ms;
       },
-      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Yukon.app")),
       launchApp: async ({ env }) => {
         assert.equal(checks, 1);
         sideIndex += 1;
         currentPolls = 0;
         const firstFrameWallMs = clockMs + 100;
-        writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
-        mkdirSync(env.ARDIA_FRAME_TAP, { recursive: true });
-        writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), Buffer.from("ftypmp42mock"));
+        writeFileSync(join(env.YUKON_DATA_DIR, "YukonControl.sock"), "mock");
+        mkdirSync(env.YUKON_FRAME_TAP, { recursive: true });
+        writeFileSync(join(env.YUKON_FRAME_TAP, "window-0-0.mp4"), Buffer.from("ftypmp42mock"));
         sideFramesLogs.push({
-          logPath: join(env.ARDIA_FRAME_TAP, "window-0-0.frames.txt"),
+          logPath: join(env.YUKON_FRAME_TAP, "window-0-0.frames.txt"),
           firstFrameWallMs,
           inputSlots: [],
         });
@@ -841,7 +841,7 @@ async function checkSidebarComparison(pattern) {
       },
       connectSocket: async () => ({
         request: async (_id, method) => {
-          if (method === "hello") return { app: "Ardia", version: "0.2.99", protocol: CONTROL_PROTOCOL };
+          if (method === "hello") return { app: "Yukon", version: "0.2.99", protocol: CONTROL_PROTOCOL };
           if (method === "status") {
             currentPolls += 1;
             const needed = statusPolls[sideIndex - 1];
@@ -887,7 +887,7 @@ async function checkSidebarComparison(pattern) {
       forgetLaunchServices: (paths, helperPath) =>
         spawnSync("bash", [helperPath, "forget", "--strict", ...paths], {
           encoding: "utf8",
-          env: { ...process.env, ARDIA_LSREGISTER: ls.tool, ARDIA_INSTALLED_APP: ls.installed },
+          env: { ...process.env, YUKON_LSREGISTER: ls.tool, YUKON_INSTALLED_APP: ls.installed },
         }),
     });
 
@@ -924,8 +924,8 @@ test("page overlay keyframes follow both recordings' actions despite unequal RPC
   try {
     const options = parseArgs([
       "--scenario", "page-overlays",
-      "--before", createFakeApp(join(home, "before/Ardia.app")),
-      "--after", createFakeApp(join(home, "after/Ardia.app")),
+      "--before", createFakeApp(join(home, "before/Yukon.app")),
+      "--after", createFakeApp(join(home, "after/Yukon.app")),
       "--out", join(home, "overlays.mp4"),
       "--scratch-root", join(home, "sc"),
     ]);
@@ -935,15 +935,15 @@ test("page overlay keyframes follow both recordings' actions despite unequal RPC
     const result = await executePlan(plan, {
       now: () => clock,
       waitMs: async (ms) => { clock += ms; },
-      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Yukon.app")),
       launchApp: async ({ env }) => {
         latency += 50;
-        writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
-        writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), "mock");
+        writeFileSync(join(env.YUKON_DATA_DIR, "YukonControl.sock"), "mock");
+        writeFileSync(join(env.YUKON_FRAME_TAP, "window-0-0.mp4"), "mock");
       },
       connectSocket: async () => ({
         request: async (_id, method) => {
-          if (method === "hello") return { app: "Ardia", version: "0.2.99", protocol: CONTROL_PROTOCOL };
+          if (method === "hello") return { app: "Yukon", version: "0.2.99", protocol: CONTROL_PROTOCOL };
           if (method === "status") return { started: true, windows: 1 };
           if (method === "input" || method === "new_tab") clock += latency;
           return {};
@@ -1023,8 +1023,8 @@ test("page-loading opens the slow page it serves for each side and closes it aft
   try {
     const options = parseArgs([
       "--scenario", "page-loading",
-      "--before", createFakeApp(join(home, "before/Ardia.app")),
-      "--after", createFakeApp(join(home, "after/Ardia.app")),
+      "--before", createFakeApp(join(home, "before/Yukon.app")),
+      "--after", createFakeApp(join(home, "after/Yukon.app")),
       "--out", join(home, "loading.mp4"),
       "--scratch-root", join(home, "sc"),
     ]);
@@ -1042,14 +1042,14 @@ test("page-loading opens the slow page it serves for each side and closes it aft
         const url = `http://127.0.0.1:${4000 + started.length}/`;
         return { url, close: () => { open -= 1; } };
       },
-      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Yukon.app")),
       launchApp: async ({ env }) => {
-        writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
-        writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), "mock");
+        writeFileSync(join(env.YUKON_DATA_DIR, "YukonControl.sock"), "mock");
+        writeFileSync(join(env.YUKON_FRAME_TAP, "window-0-0.mp4"), "mock");
       },
       connectSocket: async () => ({
         request: async (_id, method, params) => {
-          if (method === "hello") return { app: "Ardia", version: "0.2.99", protocol: CONTROL_PROTOCOL };
+          if (method === "hello") return { app: "Yukon", version: "0.2.99", protocol: CONTROL_PROTOCOL };
           if (method === "status") return { started: true, windows: 1 };
           if (method === "new_tab") opened.push(params);
           return {};
@@ -1076,8 +1076,8 @@ test("executePlan surfaces LaunchServices cleanup failures, retains bundles for 
   const fixtureHome = makeShortFixtureHome();
   const work = realpathSync(mkdtempSync(join(tmpdir(), "ff-lsfail-")));
   const scratchBase = join(fixtureHome, "sc");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Yukon.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Yukon.app"));
   const ls = makeFakeLsRegister(work);
   const retainedDirs = [];
 
@@ -1101,15 +1101,15 @@ test("executePlan surfaces LaunchServices cleanup failures, retains bundles for 
       return {
         now: () => (tick += 50),
         waitMs: async () => {},
-        prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+        prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Yukon.app")),
         launchApp: async ({ env }) => {
-          writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
-          mkdirSync(env.ARDIA_FRAME_TAP, { recursive: true });
-          writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), Buffer.from("ftypmp42mock"));
+          writeFileSync(join(env.YUKON_DATA_DIR, "YukonControl.sock"), "mock");
+          mkdirSync(env.YUKON_FRAME_TAP, { recursive: true });
+          writeFileSync(join(env.YUKON_FRAME_TAP, "window-0-0.mp4"), Buffer.from("ftypmp42mock"));
         },
         connectSocket: async () => ({
           request: async (_id, method) => {
-            if (method === "hello") return { app: "Ardia", version: "0.2.99", protocol: CONTROL_PROTOCOL };
+            if (method === "hello") return { app: "Yukon", version: "0.2.99", protocol: CONTROL_PROTOCOL };
             if (method === "status") return { started: true, windows: 1 };
             return { ok: true, quitting: true };
           },
@@ -1137,9 +1137,9 @@ test("executePlan surfaces LaunchServices cleanup failures, retains bundles for 
               encoding: "utf8",
               env: {
                 ...process.env,
-                ARDIA_LSREGISTER: ls.tool,
-                ARDIA_INSTALLED_APP: ls.installed,
-                ARDIA_TEST_FAIL_UNREGISTER: "1",
+                YUKON_LSREGISTER: ls.tool,
+                YUKON_INSTALLED_APP: ls.installed,
+                YUKON_TEST_FAIL_UNREGISTER: "1",
               },
             });
           },
@@ -1178,7 +1178,7 @@ test("executePlan surfaces LaunchServices cleanup failures, retains bundles for 
         ...baseMocks(),
         connectSocket: async () => ({
           request: async (_id, method) => {
-            if (method === "hello") return { app: "Ardia", version: "0.2.99", protocol: CONTROL_PROTOCOL };
+            if (method === "hello") return { app: "Yukon", version: "0.2.99", protocol: CONTROL_PROTOCOL };
             if (method === "status") return { started: true, windows: 1 };
             if (method === "input") throw new Error("primary capture failure");
             return { ok: true, quitting: true };
@@ -1207,8 +1207,8 @@ test("executePlan still forgets LaunchServices and deletes scratch run subdir wh
   const fixtureHome = makeShortFixtureHome();
   const work = realpathSync(mkdtempSync(join(tmpdir(), "ff-fail-")));
   const scratchBase = join(fixtureHome, "sc");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Yukon.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Yukon.app"));
   const ls = makeFakeLsRegister(work);
 
   try {
@@ -1238,18 +1238,18 @@ test("executePlan still forgets LaunchServices and deletes scratch run subdir wh
         executePlan(plan, {
           now: () => (tick += 50),
           waitMs: async () => {},
-          prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+          prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Yukon.app")),
           launchApp: async ({ env }) => {
             launchCount += 1;
-            writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
-            mkdirSync(env.ARDIA_FRAME_TAP, { recursive: true });
-            writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), Buffer.from("ftypmp42mock"));
+            writeFileSync(join(env.YUKON_DATA_DIR, "YukonControl.sock"), "mock");
+            mkdirSync(env.YUKON_FRAME_TAP, { recursive: true });
+            writeFileSync(join(env.YUKON_FRAME_TAP, "window-0-0.mp4"), Buffer.from("ftypmp42mock"));
           },
           connectSocket: async () => {
             const side = launchCount;
             return {
               request: async (_id, method) => {
-                if (method === "hello") return { app: "Ardia", version: "0.2.99", protocol: CONTROL_PROTOCOL };
+                if (method === "hello") return { app: "Yukon", version: "0.2.99", protocol: CONTROL_PROTOCOL };
                 if (method === "status") return { started: true, windows: 1 };
                 if (side === 2 && method === "input") throw new Error("injected synthetic input failure");
                 return { ok: true, quitting: true };
@@ -1266,7 +1266,7 @@ test("executePlan still forgets LaunchServices and deletes scratch run subdir wh
             for (const p of paths) assert.equal(existsSync(p), true, `copy must exist before forget: ${p}`);
             return spawnSync("bash", [helperPath, "forget", "--strict", ...paths], {
               encoding: "utf8",
-              env: { ...process.env, ARDIA_LSREGISTER: ls.tool, ARDIA_INSTALLED_APP: ls.installed },
+              env: { ...process.env, YUKON_LSREGISTER: ls.tool, YUKON_INSTALLED_APP: ls.installed },
             });
           },
           removeDir: (dir) => {
@@ -1297,8 +1297,8 @@ test("executePlan supports --mode both by running dark and light passes, concate
   const work = realpathSync(mkdtempSync(join(tmpdir(), "ff-both-")));
   const scratchBase = join(fixtureHome, "sc");
   const outMp4 = join(work, "out/sidebar-both.mp4");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Yukon.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Yukon.app"));
   const ls = makeFakeLsRegister(work);
 
   try {
@@ -1327,17 +1327,17 @@ test("executePlan supports --mode both by running dark and light passes, concate
       prefersReducedMotion: () => true,
       checkFrameProbe: assert.fail,
       assertMotionCoverage: assert.fail,
-      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Yukon.app")),
       launchApp: async ({ env }) => {
-        const seeded = JSON.parse(readFileSync(join(env.ARDIA_DATA_DIR, "session.json"), "utf8"));
+        const seeded = JSON.parse(readFileSync(join(env.YUKON_DATA_DIR, "session.json"), "utf8"));
         seededAppearances.push(seeded.settings.appearance);
-        writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
-        mkdirSync(env.ARDIA_FRAME_TAP, { recursive: true });
-        writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), Buffer.from("ftypmp42mock"));
+        writeFileSync(join(env.YUKON_DATA_DIR, "YukonControl.sock"), "mock");
+        mkdirSync(env.YUKON_FRAME_TAP, { recursive: true });
+        writeFileSync(join(env.YUKON_FRAME_TAP, "window-0-0.mp4"), Buffer.from("ftypmp42mock"));
       },
       connectSocket: async () => ({
         request: async (_id, method) => {
-          if (method === "hello") return { app: "Ardia", version: "0.2.99", protocol: CONTROL_PROTOCOL };
+          if (method === "hello") return { app: "Yukon", version: "0.2.99", protocol: CONTROL_PROTOCOL };
           if (method === "status") return { started: true, windows: 1 };
           return { ok: true, quitting: true };
         },
@@ -1355,7 +1355,7 @@ test("executePlan supports --mode both by running dark and light passes, concate
       forgetLaunchServices: (paths, helperPath) =>
         spawnSync("bash", [helperPath, "forget", "--strict", ...paths], {
           encoding: "utf8",
-          env: { ...process.env, ARDIA_LSREGISTER: ls.tool, ARDIA_INSTALLED_APP: ls.installed },
+          env: { ...process.env, YUKON_LSREGISTER: ls.tool, YUKON_INSTALLED_APP: ls.installed },
         }),
     });
 
@@ -1404,8 +1404,8 @@ test("a keyframe timed past the last written frame of a static ending is taken f
   try {
     const options = parseArgs([
       "--scenario", "page-overlays",
-      "--before", createFakeApp(join(home, "before/Ardia.app")),
-      "--after", createFakeApp(join(home, "after/Ardia.app")),
+      "--before", createFakeApp(join(home, "before/Yukon.app")),
+      "--after", createFakeApp(join(home, "after/Yukon.app")),
       "--out", join(home, "static.mp4"),
       "--scratch-root", join(home, "sc"),
     ]);
@@ -1416,13 +1416,13 @@ test("a keyframe timed past the last written frame of a static ending is taken f
     const result = await executePlan(plan, {
       now: () => clock,
       waitMs: async (ms) => { clock += ms; },
-      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Yukon.app")),
       launchApp: async ({ env }) => {
-        writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
-        writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), "mock");
+        writeFileSync(join(env.YUKON_DATA_DIR, "YukonControl.sock"), "mock");
+        writeFileSync(join(env.YUKON_FRAME_TAP, "window-0-0.mp4"), "mock");
       },
       connectSocket: async () => ({
-        request: async (_id, method) => ({ hello: { app: "Ardia" }, status: { started: true, windows: 1 } })[method] ?? {},
+        request: async (_id, method) => ({ hello: { app: "Yukon" }, status: { started: true, windows: 1 } })[method] ?? {},
         close: () => {},
       }),
       listPids: () => [],
@@ -1455,8 +1455,8 @@ test("executePlan fails loudly when ffmpeg writes no keyframe instead of reporti
   try {
     const options = parseArgs([
       "--scenario", "page-overlays",
-      "--before", createFakeApp(join(home, "before/Ardia.app")),
-      "--after", createFakeApp(join(home, "after/Ardia.app")),
+      "--before", createFakeApp(join(home, "before/Yukon.app")),
+      "--after", createFakeApp(join(home, "after/Yukon.app")),
       "--out", join(home, "lost.mp4"),
       "--scratch-root", join(home, "sc"),
     ]);
@@ -1466,13 +1466,13 @@ test("executePlan fails loudly when ffmpeg writes no keyframe instead of reporti
       executePlan(plan, {
         now: () => clock,
         waitMs: async (ms) => { clock += ms; },
-        prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+        prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Yukon.app")),
         launchApp: async ({ env }) => {
-          writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
-          writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), "mock");
+          writeFileSync(join(env.YUKON_DATA_DIR, "YukonControl.sock"), "mock");
+          writeFileSync(join(env.YUKON_FRAME_TAP, "window-0-0.mp4"), "mock");
         },
         connectSocket: async () => ({
-          request: async (_id, method) => ({ hello: { app: "Ardia" }, status: { started: true, windows: 1 } })[method] ?? {},
+          request: async (_id, method) => ({ hello: { app: "Yukon" }, status: { started: true, windows: 1 } })[method] ?? {},
           close: () => {},
         }),
         listPids: () => [],
@@ -1498,12 +1498,12 @@ test("clampKeyframeSec keeps in-range times, clamps past-the-end times to the la
 
 test("--before main reuses the prebuilt main.app only when its stamped SHA matches --base", () => {
   const home = makeShortFixtureHome();
-  const saved = process.env.ARDIA_WARM_MAIN_APP;
+  const saved = process.env.YUKON_WARM_MAIN_APP;
   const sha = "a".repeat(40);
   try {
     const warmApp = createFakeApp(join(home, "warm/main.app"));
-    const after = createFakeApp(join(home, "after/Ardia.app"));
-    process.env.ARDIA_WARM_MAIN_APP = warmApp;
+    const after = createFakeApp(join(home, "after/Yukon.app"));
+    process.env.YUKON_WARM_MAIN_APP = warmApp;
     const args = (base) => ["--scenario", "sidebar", "--before", "main", "--base", base, "--after", after, "--out", join(home, "o.mp4")];
 
     assert.throws(() => parseArgs(args(sha)), (error) => error instanceof UsageError && /is stamped with nothing/.test(error.message));
@@ -1520,12 +1520,12 @@ test("--before main reuses the prebuilt main.app only when its stamped SHA match
     rmSync(warmApp, { recursive: true, force: true });
     assert.throws(() => parseArgs(args(sha)), /doesn't exist/);
 
-    const cliRes = runCliProc(["--scenario", "sidebar", "--before", "main", "--base", sha, "--after", after, "--out", join(home, "o.mp4"), "--dry-run"], { ARDIA_WARM_MAIN_APP: warmApp });
+    const cliRes = runCliProc(["--scenario", "sidebar", "--before", "main", "--base", sha, "--after", after, "--out", join(home, "o.mp4"), "--dry-run"], { YUKON_WARM_MAIN_APP: warmApp });
     assert.equal(cliRes.status, 64, cliRes.stderr);
     assert.match(cliRes.stderr, /warm-main --sync --app/);
   } finally {
-    if (saved === undefined) delete process.env.ARDIA_WARM_MAIN_APP;
-    else process.env.ARDIA_WARM_MAIN_APP = saved;
+    if (saved === undefined) delete process.env.YUKON_WARM_MAIN_APP;
+    else process.env.YUKON_WARM_MAIN_APP = saved;
     rmSync(home, { recursive: true, force: true });
   }
 });

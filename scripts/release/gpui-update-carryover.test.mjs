@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { testFolder } from "../lib/test-folder.mjs";
 
-process.env.ARDIA_LSREGISTER = "/nonexistent/ardia-test-lsregister";
+process.env.YUKON_LSREGISTER = "/nonexistent/yukon-test-lsregister";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const scripts = join(root, ".agents/skills/release/scripts");
@@ -69,10 +69,10 @@ test("carryover.sh --gpui-update runs create on the previous build, read on the 
 function stubbedCarryover(fail = "") {
   const dir = testFolder("gpui-update-wiring-");
   const app = (name, version) => {
-    const contents = join(dir, name, "Ardia.app", "Contents");
+    const contents = join(dir, name, "Yukon.app", "Contents");
     mkdirSync(contents, { recursive: true });
-    writeFileSync(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser</string><key>CFBundleShortVersionString</key><string>${version}</string><key>ArdiaMacApp</key><string>gpui</string><key>SUFeedURL</key><string>https://ardia.dev/appcast.xml</string><key>SUEnableAutomaticChecks</key><true/><key>SUAutomaticallyUpdate</key><true/></dict></plist>`);
-    return join(dir, name, "Ardia.app");
+    writeFileSync(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.yukon.browser</string><key>CFBundleShortVersionString</key><string>${version}</string><key>YukonMacApp</key><string>gpui</string><key>SUFeedURL</key><string>https://yukon.invalid/appcast.xml</string><key>SUEnableAutomaticChecks</key><true/><key>SUAutomaticallyUpdate</key><true/></dict></plist>`);
+    return join(dir, name, "Yukon.app");
   };
   const log = join(dir, "calls.log");
   mkdirSync(join(dir, "bin"));

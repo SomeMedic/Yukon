@@ -3,17 +3,17 @@ set -uo pipefail
 usage='usage: scripts/linux/quit-hang-report.sh [PATTERN]
 
 Prints every process whose command line matches PATTERN (an extended regular
-expression, default: the Flatpak app, zypak, bwrap and Ardia'"'"'s own binaries)
+expression, default: the Flatpak app, zypak, bwrap and Yukon'"'"'s own binaries)
 with its parent, state and age, then each of its threads with the thread name
 Chromium gave it, its state and the kernel function it waits in (wchan). The
-install tests run it when Ardia is still running after a quit, so a hang names
+install tests run it when Yukon is still running after a quit, so a hang names
 the process and the thread that kept it alive instead of only "still running".
 PROC_ROOT (default /proc) reads another proc tree, which the tests use.'
 
 case "${1:-}" in
   -h|--help) echo "$usage"; exit 0 ;;
 esac
-pattern=${1:-'dev\.ardia\.Ardia|zypak|bwrap|/app/lib/ardia/|/app/bin/ardia'}
+pattern=${1:-'dev\.yukon\.Yukon|zypak|bwrap|/app/lib/yukon/|/app/bin/yukon'}
 proc=${PROC_ROOT:-/proc}
 self=$$
 

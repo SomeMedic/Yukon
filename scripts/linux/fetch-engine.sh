@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 usage='usage: scripts/linux/fetch-engine.sh [--cpu x64|arm64] [--nearest [--deepen] | --print-history]
-       packages/ardiacore/scripts/fetch-engine.sh --arch linux-x86_64|linux-arm64 [--nearest]
+       packages/yukoncore/scripts/fetch-engine.sh --arch linux-x86_64|linux-arm64 [--nearest]
 
-Downloads, verifies and caches the prebuilt Linux ArdiaCore engine whose
+Downloads, verifies and caches the prebuilt Linux YukonCore engine whose
 engine key (engine/engine-key.sh --platform linux: engine/ but for the mac
 lines of the series, and the offline game it packs) matches this checkout
 (scripts/linux/publish-engine.sh makes them), and prints
@@ -18,7 +18,7 @@ scripts/linux/package.py --out.
   --print-history  print the checkout key and recent candidate keys for CI,
               stopping at the first checked-in row without fetching an engine
 
-Rows come from packages/ardiacore/prebuilt-engines-linux.tsv (or
+Rows come from packages/yukoncore/prebuilt-engines-linux.tsv (or
 prebuilt-engines-linux-arm64.tsv for arm64)
 (key<TAB>tag<TAB>sha256[<TAB>built key]), then from the published table. A
 row with a built key serves an engine published under that other key (one the
@@ -28,14 +28,14 @@ fetched and verified for, so scripts/linux/runtime_files.py serves can tell it
 is the exact engine of this key whichever table the row came from, and a cached
 engine is found again with no table at hand.
 Environment:
-  ARDIA_ENGINE_HISTORY            CI keys from --print-history for --deepen
-  ARDIACORE_PREBUILT_REPO          GitHub repo (default ardia-browser/ardia)
-  ARDIACORE_PREBUILT_ASSETS        asset base URL (default
+  YUKON_ENGINE_HISTORY            CI keys from --print-history for --deepen
+  YUKONCORE_PREBUILT_REPO          GitHub repo (default SomeMedic/Yukon)
+  YUKONCORE_PREBUILT_ASSETS        asset base URL (default
                                    https://github.com/<repo>/releases/download)
-  ARDIACORE_PREBUILT_TABLE_URL     published table URL, or none (default the
+  YUKONCORE_PREBUILT_TABLE_URL     published table URL, or none (default the
                                    copy on the main branch of <repo>)
-  ARDIACORE_PREBUILT_LINUX_TABLE   local table path (default the checked-in one)
-Engines are cached in apps/browser/build-ardiacore/prebuilt-linux-x86_64 (or
+  YUKONCORE_PREBUILT_LINUX_TABLE   local table path (default the checked-in one)
+Engines are cached in apps/browser/build-yukoncore/prebuilt-linux-x86_64 (or
 prebuilt-linux-arm64 for arm64).'
 nearest=0 deepen=0 print_history=0
 cpu=""
@@ -63,12 +63,12 @@ esac
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-repo=${ARDIACORE_PREBUILT_REPO:-ardia-browser/ardia}
-assets=${ARDIACORE_PREBUILT_ASSETS:-https://github.com/$repo/releases/download}
-table=${ARDIACORE_PREBUILT_LINUX_TABLE:-$root/packages/ardiacore/$table_name}
-store=$root/apps/browser/build-ardiacore/prebuilt-$arch
-table_url=${ARDIACORE_PREBUILT_TABLE_URL:-https://raw.githubusercontent.com/$repo/main/packages/ardiacore/$table_name}
-archive_root=ardiacore-linux-$cpu
+repo=${YUKONCORE_PREBUILT_REPO:-SomeMedic/Yukon}
+assets=${YUKONCORE_PREBUILT_ASSETS:-https://github.com/$repo/releases/download}
+table=${YUKONCORE_PREBUILT_LINUX_TABLE:-$root/packages/yukoncore/$table_name}
+store=$root/apps/browser/build-yukoncore/prebuilt-$arch
+table_url=${YUKONCORE_PREBUILT_TABLE_URL:-https://raw.githubusercontent.com/$repo/main/packages/yukoncore/$table_name}
+archive_root=yukoncore-linux-$cpu
 die() { echo "fetch-engine.sh: $*" >&2; exit 1; }
 
 for tool in git curl sha256sum python3; do
@@ -164,8 +164,8 @@ found="" distance=0
 if resolve "$key"; then
   found=$row
 else
-  if (( deepen )) && [[ ${ARDIA_ENGINE_HISTORY:-} =~ ^[0-9a-f]{40}(\ [0-9a-f]{40})+$ ]]; then
-    read -ra candidates <<<"$ARDIA_ENGINE_HISTORY"
+  if (( deepen )) && [[ ${YUKON_ENGINE_HISTORY:-} =~ ^[0-9a-f]{40}(\ [0-9a-f]{40})+$ ]]; then
+    read -ra candidates <<<"$YUKON_ENGINE_HISTORY"
     if [ "${candidates[0]}" = "$key" ]; then
       for candidate in "${candidates[@]:1}"; do
         if [ "$candidate" != "$key" ] && resolve "$candidate"; then found=$row; break; fi
@@ -201,10 +201,10 @@ else
     done < <(engine_commits 200)
   done
   if [ -z "$found" ]; then
-    die "no prebuilt Linux engine for engine key ${key:0:12} or any of the 200 commits before it that changed a path the key covers: build this commit's engine on the Linux builder (scripts/linux/build.sh --apply), publish it with scripts/linux/publish-engine.sh --upload --cpu $cpu and commit packages/ardiacore/$table_name"
+    die "no prebuilt Linux engine for engine key ${key:0:12} or any of the 200 commits before it that changed a path the key covers: build this commit's engine on the Linux builder (scripts/linux/build.sh --apply), publish it with scripts/linux/publish-engine.sh --upload --cpu $cpu and commit packages/yukoncore/$table_name"
   fi
   if [ "$nearest" = 0 ]; then
-    die "no prebuilt Linux engine for engine key ${key:0:12}: build this commit's engine on the Linux builder (scripts/linux/build.sh --apply), publish it with scripts/linux/publish-engine.sh --upload --cpu $cpu and commit packages/ardiacore/$table_name, or pass --nearest to use ${found:0:12}, $distance engine commits older"
+    die "no prebuilt Linux engine for engine key ${key:0:12}: build this commit's engine on the Linux builder (scripts/linux/build.sh --apply), publish it with scripts/linux/publish-engine.sh --upload --cpu $cpu and commit packages/yukoncore/$table_name, or pass --nearest to use ${found:0:12}, $distance engine commits older"
   fi
   echo "warning: no prebuilt Linux engine for engine key ${key:0:12}; using ${found:0:12}, $distance engine commits older, and the app may not match it" >&2
 fi
@@ -239,7 +239,7 @@ for stale in "$store"/.tmp-*; do
 done
 tmp=$(mktemp -d "$store/.tmp-XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-file="ArdiaCore-${built:0:12}-linux-$cpu.tar.xz"
+file="YukonCore-${built:0:12}-linux-$cpu.tar.xz"
 url="$assets/$tag/$file"
 echo "downloading the Linux engine $short ($url)" >&2
 curl -fsSL --retry 3 --connect-timeout 10 --max-time 900 --speed-limit 16384 --speed-time 30 --retry-connrefused -o "$tmp/$file" "$url" || die "couldn't download $url"

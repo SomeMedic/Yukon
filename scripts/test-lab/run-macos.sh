@@ -4,15 +4,15 @@ set -euo pipefail
 
 usage="usage: run-macos.sh [--host HOST] (--release TAG | --dmg FILE | --app DIR) [--arch arm64|x86_64] [--out DIR]
                     [--expected-version V] [--no-launch-check] [--keep]
-  Tests a macOS Ardia build as a hidden instance on a lab Mac (or this Mac): copies the app out of the .dmg into a
-  scratch run dir, runs scripts/test-lab/macos-check.mjs (open -g -n --arch, ARDIA_BACKGROUND=1, ARDIA_TEST_INPUT=1, a
-  short scratch ARDIA_DATA_DIR under ~, control-socket hello/status/new_tab/input/quit, focus and architecture checks)
+  Tests a macOS Yukon build as a hidden instance on a lab Mac (or this Mac): copies the app out of the .dmg into a
+  scratch run dir, runs scripts/test-lab/macos-check.mjs (open -g -n --arch, YUKON_BACKGROUND=1, YUKON_TEST_INPUT=1, a
+  short scratch YUKON_DATA_DIR under ~, control-socket hello/status/new_tab/input/quit, focus and architecture checks)
   and scripts/release/launch-check.sh (uBlock Origin ready, signature intact), then pulls back results.
-  --host HOST        ssh alias of the lab Mac (default ARDIA_LAB_HOST, or this Mac when unset or 'local')
-  --release TAG      download Ardia-<version>[-x86_64].dmg from that GitHub release (sha256-checked)
+  --host HOST        ssh alias of the lab Mac (default YUKON_LAB_HOST, or this Mac when unset or 'local')
+  --release TAG      download Yukon-<version>[-x86_64].dmg from that GitHub release (sha256-checked)
   --arch ARCH        arm64 (default) or x86_64, which runs under Rosetta 2 and needs an x86_64 slice
   --keep             keep the scratch app copy and data dir
-  ARDIA_LAB_DATA_NAME names the scratch data dir under ~/.ardia-lab (default random); it must not exist yet, and the
+  YUKON_LAB_DATA_NAME names the scratch data dir under ~/.yukon-lab (default random); it must not exist yet, and the
   run deletes only directories it created itself
   Never launches or touches an app under /Applications. Prints the summary JSON last."
 
@@ -73,8 +73,8 @@ if [ "$host" != local ]; then
     forward+=(--dmg "$staged")
   else
     note "copying $(basename "$app") to $host"
-    staged="$remote/input/Ardia.app"
-    tar -C "$(dirname "$app")" -cf - "$(basename "$app")" | remote_sh "$host" 'cd ~ && mkdir -p "$1/input" && tar -C "$1/input" -xf - && { [ "$2" = Ardia.app ] || mv "$1/input/$2" "$1/input/Ardia.app"; }' "$remote" "$(basename "$app")"
+    staged="$remote/input/Yukon.app"
+    tar -C "$(dirname "$app")" -cf - "$(basename "$app")" | remote_sh "$host" 'cd ~ && mkdir -p "$1/input" && tar -C "$1/input" -xf - && { [ "$2" = Yukon.app ] || mv "$1/input/$2" "$1/input/Yukon.app"; }' "$remote" "$(basename "$app")"
     forward+=(--app "$staged")
   fi
   status=0
@@ -88,8 +88,8 @@ fi
 
 [ "$(uname -s)" = Darwin ] || die "run-macos.sh runs on a Mac"
 run_dir="$lab_root/runs/$run_id"
-data_parent="$HOME/.ardia-lab"
-data_name="$(safe_id "${ARDIA_LAB_DATA_NAME:-$(python3 -I -c 'import secrets; print(secrets.token_hex(6))')}" "ARDIA_LAB_DATA_NAME")"
+data_parent="$HOME/.yukon-lab"
+data_name="$(safe_id "${YUKON_LAB_DATA_NAME:-$(python3 -I -c 'import secrets; print(secrets.token_hex(6))')}" "YUKON_LAB_DATA_NAME")"
 data_dir="$data_parent/$data_name"
 claim_token="$(python3 -I -c 'import secrets; print(secrets.token_hex(16))')"
 mkdir -p "$run_dir" "$out"
@@ -97,9 +97,9 @@ mkdir -p "$run_dir" "$out"
 [ -d "$data_parent" ] || mkdir -m 700 "$data_parent"
 work_dir="$(mktemp -d "$run_dir/macos.XXXXXX")"
 mount_point=""
-claimed_by_this_run() { [ -d "$1" ] && [ ! -L "$1" ] && [ "$(cat "$1/.ardia-lab-claim" 2>/dev/null || true)" = "$claim_token" ]; }
+claimed_by_this_run() { [ -d "$1" ] && [ ! -L "$1" ] && [ "$(cat "$1/.yukon-lab-claim" 2>/dev/null || true)" = "$claim_token" ]; }
 cleanup() {
-  ardia_ls_forget "$work_dir" "${app:-}"
+  yukon_ls_forget "$work_dir" "${app:-}"
   [ -z "$mount_point" ] || hdiutil detach -quiet -force "$mount_point" >/dev/null 2>&1 || true
   [ "$keep" = 1 ] && return 0
   rm -rf "$work_dir"
@@ -110,8 +110,8 @@ trap cleanup EXIT
 if [ -n "$tag" ]; then
   suffix=""
   [ "$arch" = arm64 ] || suffix="-$arch"
-  dmg="$(fetch_release_asset "$tag" "Ardia-$version$suffix.dmg" "$lab_root/cache/releases/$tag")" || {
-    [ "$arch" = arm64 ] || die "release $tag has no Ardia-$version$suffix.dmg (an x86_64 build); pass --dmg or --app with an x86_64 or universal build"
+  dmg="$(fetch_release_asset "$tag" "Yukon-$version$suffix.dmg" "$lab_root/cache/releases/$tag")" || {
+    [ "$arch" = arm64 ] || die "release $tag has no Yukon-$version$suffix.dmg (an x86_64 build); pass --dmg or --app with an x86_64 or universal build"
     exit 1
   }
 fi
@@ -121,9 +121,9 @@ if [ -n "$dmg" ]; then
   hdiutil attach -quiet -nobrowse -readonly -noautoopen -mountpoint "$mount_point" "$dmg" || die "couldn't attach $dmg"
   bundle="$(find "$mount_point" -maxdepth 1 -name '*.app' -type d | awk 'NR == 1')"
   [ -n "$bundle" ] || die "$dmg holds no .app"
-  ditto "$bundle" "$work_dir/Ardia.app"
+  ditto "$bundle" "$work_dir/Yukon.app"
   hdiutil detach -quiet "$mount_point" && mount_point=""
-  app="$work_dir/Ardia.app"
+  app="$work_dir/Yukon.app"
 fi
 
 note "hidden-instance check ($arch) of $app"
@@ -135,7 +135,7 @@ node "$test_lab_dir/macos-check.mjs" "${check_args[@]}" >&2 || check_status=$?
 launch_status=skipped
 if [ "$launch_check" = 1 ]; then
   note "release launch check ($arch)"
-  if ARDIA_ARCH="$arch" "$repo_root/scripts/release/launch-check.sh" "$app" >"$out/launch-check.log" 2>&1; then
+  if YUKON_ARCH="$arch" "$repo_root/scripts/release/launch-check.sh" "$app" >"$out/launch-check.log" 2>&1; then
     launch_status=0
   else
     launch_status=$?

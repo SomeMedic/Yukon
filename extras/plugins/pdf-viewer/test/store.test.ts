@@ -521,7 +521,7 @@ test("forms toggle checkboxes and edit text fields in place", async () => {
 
 test("links jump inside the PDF or open in a new tab", async () => {
   const { env, doc } = await opened("file:///x/a.pdf", {
-    links: (params) => (params.page === 0 ? { links: [{ rect: { x: 0, y: 0, w: 50, h: 10 }, page: 2 }, { rect: { x: 0, y: 20, w: 50, h: 10 }, url: "https://ardia.dev" }] } : { links: [] }),
+    links: (params) => (params.page === 0 ? { links: [{ rect: { x: 0, y: 0, w: 50, h: 10 }, page: 2 }, { rect: { x: 0, y: 20, w: 50, h: 10 }, url: "https://yukon.invalid" }] } : { links: [] }),
   });
   view(doc);
   await env.flush();
@@ -532,9 +532,9 @@ test("links jump inside the PDF or open in a new tab", async () => {
   doc.pointerDown({ page: 0, point: { x: 5, y: 25 }, clickCount: 1, shift: false, pressed: true });
   doc.pointerUp({ page: 0, point: { x: 5, y: 25 }, clickCount: 1, shift: false, pressed: false });
   await settle();
-  assert.deepEqual(env.opened, ["https://ardia.dev"]);
+  assert.deepEqual(env.opened, ["https://yukon.invalid"]);
   await doc.followLink({ rect: { x: 0, y: 0, w: 1, h: 1 }, page: null, url: "javascript:alert(1)", point: null });
-  assert.deepEqual(env.opened, ["https://ardia.dev"], "only web and mail links open");
+  assert.deepEqual(env.opened, ["https://yukon.invalid"], "only web and mail links open");
 });
 
 test("saving writes over a local file, asks where for a web PDF, and offers a retry", async () => {

@@ -147,7 +147,7 @@ test("signing a universal file again leaves every slice's digest as it was", { s
   copyFileSync(universal, copy);
   const before = digest(copy);
   assert.equal(before.status, 0, before.stderr);
-  assert.equal(spawnSync("codesign", ["--force", "--sign", "-", "--identifier", "com.ardia.digest-test", copy]).status, 0);
+  assert.equal(spawnSync("codesign", ["--force", "--sign", "-", "--identifier", "com.yukon.digest-test", copy]).status, 0);
   const after = digest(copy);
   assert.equal(after.status, 0, after.stderr);
   assert.equal(after.stdout, before.stdout);

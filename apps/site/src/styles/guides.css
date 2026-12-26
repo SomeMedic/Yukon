@@ -29,7 +29,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ardia-space-small) var(--ardia-space-large);
+  gap: var(--yukon-space-small) var(--yukon-space-large);
   margin-top: var(--section-stack);
 }
 
@@ -46,17 +46,17 @@
 .guide-intro .highlights {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--ardia-space-medium) var(--column-gap);
+  gap: var(--yukon-space-medium) var(--column-gap);
   list-style: none;
   margin: var(--section-head) 0 0;
-  padding: var(--ardia-space-large) 0 0;
+  padding: var(--yukon-space-large) 0 0;
   border-top: 2px solid var(--ink);
 }
 
 .guide-intro .highlights li {
   display: flex;
   flex-direction: column;
-  gap: var(--ardia-space-tight);
+  gap: var(--yukon-space-tight);
 }
 
 .guide-intro .fig {
@@ -105,8 +105,8 @@ main > section:not(.guide-intro, .guide-block) + .guide-block {
 .guide-block .row {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: var(--ardia-space-tight) var(--column-gap);
-  padding-block: var(--ardia-space-page);
+  gap: var(--yukon-space-tight) var(--column-gap);
+  padding-block: var(--yukon-space-page);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -123,21 +123,21 @@ main > section:not(.guide-intro, .guide-block) + .guide-block {
 
 .guide-block .steps {
   max-width: var(--guide-measure);
-  padding: var(--ardia-space-page) 0 0 1.4em;
+  padding: var(--yukon-space-page) 0 0 1.4em;
 }
 
 .guide-block .steps li {
-  padding-block: var(--ardia-space-tight);
+  padding-block: var(--yukon-space-tight);
   color: var(--ink-2);
 }
 
 .guide-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(var(--ardia-space-large), 3vw, 48px);
+  gap: clamp(var(--yukon-space-large), 3vw, 48px);
   margin-top: var(--section-head);
   border-top: 2px solid var(--ink);
-  padding-top: var(--ardia-space-large);
+  padding-top: var(--yukon-space-large);
 }
 
 .guide-columns h3 {
@@ -148,7 +148,7 @@ main > section:not(.guide-intro, .guide-block) + .guide-block {
 }
 
 .guide-columns p {
-  margin-top: var(--ardia-space-tight);
+  margin-top: var(--yukon-space-tight);
   color: var(--ink-2);
 }
 
@@ -167,7 +167,7 @@ main > section:not(.guide-intro, .guide-block) + .guide-block {
 
 .guide-block .cmp :is(th, td) {
   text-align: left;
-  padding: var(--ardia-space-small) var(--ardia-space-page) var(--ardia-space-small) 0;
+  padding: var(--yukon-space-small) var(--yukon-space-page) var(--yukon-space-small) 0;
   border-bottom: 1px solid var(--rule);
   vertical-align: top;
 }

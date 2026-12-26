@@ -41,10 +41,10 @@ def intent_filter(indent, actions, categories=(), schemes=(), hosts=()):
 
 LAUNCHER = ("android.intent.action.MAIN",), ("android.intent.category.LAUNCHER",)
 WEB = ("android.intent.action.VIEW",), ("android.intent.category.DEFAULT", "android.intent.category.BROWSABLE"), ("http", "https")
-PUBLISHED_LAUNCHER = "com.ardia.browser.android.MainActivity"
+PUBLISHED_LAUNCHER = "com.yukon.browser.android.MainActivity"
 
 
-def component(tag, name, filters=(), enabled=None, exported=True, target="com.ardia.android.MainActivity"):
+def component(tag, name, filters=(), enabled=None, exported=True, target="com.yukon.android.MainActivity"):
     lines = ["          E: " + tag + " (line=1)", attribute(12, "name", name)]
     if exported is not None:
         lines.append(attribute(12, "exported", exported, "0x01010010"))
@@ -57,13 +57,13 @@ def component(tag, name, filters=(), enabled=None, exported=True, target="com.ar
     return lines
 
 
-NATIVE = [component("activity", "com.ardia.android.MainActivity", [WEB]), component("activity-alias", PUBLISHED_LAUNCHER, [LAUNCHER])]
+NATIVE = [component("activity", "com.yukon.android.MainActivity", [WEB]), component("activity-alias", PUBLISHED_LAUNCHER, [LAUNCHER])]
 NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
 PASSKEY_ORIGIN = "android.permission.CREDENTIAL_MANAGER_SET_ORIGIN"
 REQUIRED_PERMISSIONS = (NOTIFICATIONS, PASSKEY_ORIGIN)
 
 
-def dump(package="com.ardia.browser.android", name="1.1.0", code=101000999, min_sdk=29, label="Ardia", debuggable=None, test_only=None, shell=None, permissions=REQUIRED_PERMISSIONS, components=None):
+def dump(package="com.yukon.browser.android", name="1.1.0", code=101000999, min_sdk=29, label="Yukon", debuggable=None, test_only=None, shell=None, permissions=REQUIRED_PERMISSIONS, components=None):
     lines = [
         f"N: android={NS} (line=1)",
         "  E: manifest (line=1)",
@@ -97,8 +97,8 @@ class ManifestRules(unittest.TestCase):
         self.assertEqual(failures(dump()), set())
 
     def test_a_dev_or_default_package_fails(self):
-        self.assertEqual(failures(dump(package="com.ardia.browser.android.dev")), {"the package"})
-        self.assertEqual(failures(dump(package="com.shivamhwp.ardiarust")), {"the package"})
+        self.assertEqual(failures(dump(package="com.yukon.browser.android.dev")), {"the package"})
+        self.assertEqual(failures(dump(package="com.shivamhwp.yukonrust")), {"the package"})
 
     def test_a_version_other_than_the_plan_fails(self):
         self.assertEqual(failures(dump(name="0.2.51-nightly.6", code=2051006)), {"versionName", "versionCode"})
@@ -111,7 +111,7 @@ class ManifestRules(unittest.TestCase):
         self.assertEqual(failures(dump(debuggable=False, test_only=False, shell=False)), set())
 
     def test_the_development_label_fails(self):
-        self.assertEqual(failures(dump(label="Ardia Rust")), {"the label"})
+        self.assertEqual(failures(dump(label="Yukon Rust")), {"the label"})
 
     def test_missing_passkey_origin_permission_fails(self):
         self.assertEqual(failures(dump(permissions=(NOTIFICATIONS,))), {"CREDENTIAL_MANAGER_SET_ORIGIN asked for"})
@@ -124,35 +124,35 @@ class ManifestRules(unittest.TestCase):
         self.assertTrue(has_updater)
 
     def test_the_launcher_keeps_the_published_component_name(self):
-        renamed = [component("activity", "com.ardia.android.MainActivity", [LAUNCHER, WEB])]
+        renamed = [component("activity", "com.yukon.android.MainActivity", [LAUNCHER, WEB])]
         self.assertEqual(failures(dump(components=renamed)), {"the enabled launcher entries"})
         as_activity = [component("activity", PUBLISHED_LAUNCHER, [LAUNCHER, WEB])]
         self.assertEqual(failures(dump(components=as_activity)), set())
 
     def test_the_shortcut_alias_is_not_a_launcher(self):
-        components = NATIVE + [component("activity-alias", "com.ardia.browser.android.system.ShortcutActivity", exported=False)]
+        components = NATIVE + [component("activity-alias", "com.yukon.browser.android.system.ShortcutActivity", exported=False)]
         self.assertEqual(failures(dump(components=components)), set())
 
     def test_zero_or_two_enabled_launchers_fail(self):
-        none = [component("activity", "com.ardia.android.MainActivity", [WEB])]
+        none = [component("activity", "com.yukon.android.MainActivity", [WEB])]
         self.assertEqual(failures(dump(components=none)), {"the enabled launcher entries"})
-        two = NATIVE + [component("activity-alias", "com.ardia.browser.android.icon.Midnight", [LAUNCHER])]
+        two = NATIVE + [component("activity-alias", "com.yukon.browser.android.icon.Midnight", [LAUNCHER])]
         self.assertEqual(failures(dump(components=two)), {"the enabled launcher entries"})
-        disabled_second = NATIVE + [component("activity-alias", "com.ardia.browser.android.icon.Midnight", [LAUNCHER], enabled=False)]
+        disabled_second = NATIVE + [component("activity-alias", "com.yukon.browser.android.icon.Midnight", [LAUNCHER], enabled=False)]
         self.assertEqual(failures(dump(components=disabled_second)), set())
-        published_disabled = [component("activity", "com.ardia.android.MainActivity", [WEB]), component("activity-alias", PUBLISHED_LAUNCHER, [LAUNCHER], enabled=False)]
+        published_disabled = [component("activity", "com.yukon.android.MainActivity", [WEB]), component("activity-alias", PUBLISHED_LAUNCHER, [LAUNCHER], enabled=False)]
         self.assertEqual(failures(dump(components=published_disabled)), {"the enabled launcher entries"})
 
     def test_web_links_need_both_schemes_on_any_host(self):
-        https_only = [component("activity", "com.ardia.android.MainActivity", [(WEB[0], WEB[1], ("https",))]), NATIVE[1]]
+        https_only = [component("activity", "com.yukon.android.MainActivity", [(WEB[0], WEB[1], ("https",))]), NATIVE[1]]
         self.assertEqual(failures(dump(components=https_only)), {"a browsable http and https link filter"})
-        one_host = [component("activity", "com.ardia.android.MainActivity", [(WEB[0], WEB[1], WEB[2], ("ardia.dev",))]), NATIVE[1]]
+        one_host = [component("activity", "com.yukon.android.MainActivity", [(WEB[0], WEB[1], WEB[2], ("yukon.invalid",))]), NATIVE[1]]
         self.assertEqual(failures(dump(components=one_host)), {"a browsable http and https link filter"})
-        unexported = [component("activity", "com.ardia.android.MainActivity", [WEB], exported=False), NATIVE[1]]
+        unexported = [component("activity", "com.yukon.android.MainActivity", [WEB], exported=False), NATIVE[1]]
         self.assertEqual(failures(dump(components=unexported)), {"a browsable http and https link filter"})
 
     def test_hex_booleans_read_as_booleans(self):
-        text = dump(components=NATIVE + [component("activity-alias", "com.ardia.browser.android.icon.Midnight", [LAUNCHER], enabled=False)])
+        text = dump(components=NATIVE + [component("activity-alias", "com.yukon.browser.android.icon.Midnight", [LAUNCHER], enabled=False)])
         self.assertEqual(failures(text.replace("enabled(0x0101000e)=false", "enabled(0x0101000e)=0x0")), set())
         self.assertEqual(failures(text.replace("enabled(0x0101000e)=false", "enabled(0x0101000e)=0xffffffff")), {"the enabled launcher entries"})
 
@@ -162,7 +162,7 @@ class ManifestRules(unittest.TestCase):
 
 
 ML_KIT = "com.google.mlkit.common.internal.CommonComponentRegistrar"
-SYNC = "com.ardia.android.sync.SyncComponentRegistrar"
+SYNC = "com.yukon.android.sync.SyncComponentRegistrar"
 
 
 def registrar(name, value="com.google.firebase.components.ComponentRegistrar"):
@@ -322,15 +322,15 @@ class PlayBundleRules(unittest.TestCase):
             encode_node("category", (encode_attr("name", "android.intent.category.LAUNCHER"),)),
         ))
         manifest_bytes = encode_node("manifest", attrs=(
-            encode_attr("package", "com.ardia.browser.android"),
+            encode_attr("package", "com.yukon.browser.android"),
             encode_attr("versionName", "1.1.0"),
             encode_attr("versionCode", int_val=101000999),
         ), children=(
             encode_node("uses-sdk", (encode_attr("minSdkVersion", int_val=29),)),
             encode_node("uses-permission", (encode_attr("name", NOTIFICATIONS),)),
             encode_node("uses-permission", (encode_attr("name", PASSKEY_ORIGIN),)),
-            encode_node("application", (encode_attr("label", "Ardia"), encode_attr("debuggable", bool_val=False)), (
-                encode_node("activity", (encode_attr("name", "com.ardia.android.MainActivity"), encode_attr("exported", bool_val=True)), (web_filter,)),
+            encode_node("application", (encode_attr("label", "Yukon"), encode_attr("debuggable", bool_val=False)), (
+                encode_node("activity", (encode_attr("name", "com.yukon.android.MainActivity"), encode_attr("exported", bool_val=True)), (web_filter,)),
                 encode_node("activity-alias", (encode_attr("name", PUBLISHED_LAUNCHER), encode_attr("exported", bool_val=True)), (launcher_filter,)),
             )),
         ))
@@ -347,11 +347,11 @@ class PlayBundleRules(unittest.TestCase):
             cv_msg = encode_len(2, val_msg)
             return encode_len(2, name.encode("utf-8")) + encode_len(6, cv_msg)
 
-        type_msg = encode_len(2, b"string") + encode_len(3, string_entry("ardia_build_commit", "a" * 40)) + encode_len(3, string_entry("ardia_release_version", "1.1.0"))
+        type_msg = encode_len(2, b"string") + encode_len(3, string_entry("yukon_build_commit", "a" * 40)) + encode_len(3, string_entry("yukon_release_version", "1.1.0"))
         pkg_msg = encode_len(3, type_msg)
         table_bytes = encode_len(2, pkg_msg)
         parsed = checker.parse_proto_string_resources(table_bytes)
-        self.assertEqual(parsed, {"ardia_build_commit": "a" * 40, "ardia_release_version": "1.1.0"})
+        self.assertEqual(parsed, {"yukon_build_commit": "a" * 40, "yukon_release_version": "1.1.0"})
 
 
 STUBS = {
@@ -379,7 +379,7 @@ class WholeArtifacts(unittest.TestCase):
 
     def reported(self, kind, constructors, owner="androidx.startup.InitializationProvider"):
         classes = "\n".join(dex_class(name, "()V") for name in constructors)
-        artifact = self.root / f"Ardia.{kind}"
+        artifact = self.root / f"Yukon.{kind}"
         with zipfile.ZipFile(artifact, "w") as archive:
             if kind == "apk":
                 archive.writestr("AndroidManifest.xml", dump(components=NATIVE + [initializer(owner=owner)]))

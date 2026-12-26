@@ -16,7 +16,7 @@ export const META = ".warm-main.json";
 export const SOURCES = ".warm-main-sources.json";
 export const RELOCATED = ".warm-main-relocated.json";
 export const RELOCATED_UNITS = ".warm-main-relocated-units.json";
-export const LAUNCHD_LABEL = "com.ardia.warm-main";
+export const LAUNCHD_LABEL = "com.yukon.warm-main";
 export const DEFAULT_INTERVAL_SECONDS = 1800;
 export const DEFAULT_MIN_FREE_GIB = 35;
 export const DEFAULT_FLOOR_GIB = 20;
@@ -38,9 +38,9 @@ export class UsageError extends Error {
 }
 
 export function warmPaths(env = process.env, home = os.homedir()) {
-  const root = path.resolve(env.ARDIA_WARM_ROOT || path.join(home, "ardia", "target", "warm-main"));
-  const app = path.resolve(env.ARDIA_WARM_MAIN_APP || path.join(home, "ardia-warm", "main.app"));
-  const worktree = path.resolve(env.ARDIA_WARM_WORKTREE || path.join(home, "ardia-warm", "worktree"));
+  const root = path.resolve(env.YUKON_WARM_ROOT || path.join(home, "yukon", "target", "warm-main"));
+  const app = path.resolve(env.YUKON_WARM_MAIN_APP || path.join(home, "yukon-warm", "main.app"));
+  const worktree = path.resolve(env.YUKON_WARM_WORKTREE || path.join(home, "yukon-warm", "worktree"));
   return { root, app, appSha: `${app}.sha`, worktree, log: path.join(path.dirname(app), "warm-main.log") };
 }
 
@@ -63,7 +63,7 @@ export function cargoDirs(env = process.env) {
 }
 
 export function withCargoPath(env = process.env) {
-  const result = spawnSync("/bin/bash", ["-c", '. "$1" && ardia_cargo_on_path && printf %s "$PATH"', "bash", CARGO_PATH_LIB], { env, encoding: "utf8" });
+  const result = spawnSync("/bin/bash", ["-c", '. "$1" && yukon_cargo_on_path && printf %s "$PATH"', "bash", CARGO_PATH_LIB], { env, encoding: "utf8" });
   return result.status === 0 && result.stdout && result.stdout !== env.PATH ? { ...env, PATH: result.stdout } : env;
 }
 
@@ -554,13 +554,13 @@ export function parseMinFreeGiB(value, source) {
 
 export function minFreeGiBFrom(env = process.env, override = null) {
   if (override !== null && override !== undefined) return parseMinFreeGiB(override, "--min-free-gb");
-  if (env.ARDIA_WARM_MIN_FREE_GB !== undefined && env.ARDIA_WARM_MIN_FREE_GB !== "") return parseMinFreeGiB(env.ARDIA_WARM_MIN_FREE_GB, "ARDIA_WARM_MIN_FREE_GB");
+  if (env.YUKON_WARM_MIN_FREE_GB !== undefined && env.YUKON_WARM_MIN_FREE_GB !== "") return parseMinFreeGiB(env.YUKON_WARM_MIN_FREE_GB, "YUKON_WARM_MIN_FREE_GB");
   return DEFAULT_MIN_FREE_GIB;
 }
 
 export function floorGiBFrom(env = process.env, override = null) {
   if (override !== null && override !== undefined) return parseMinFreeGiB(override, "--floor-gb");
-  if (env.ARDIA_WARM_FLOOR_GB) return parseMinFreeGiB(env.ARDIA_WARM_FLOOR_GB, "ARDIA_WARM_FLOOR_GB");
+  if (env.YUKON_WARM_FLOOR_GB) return parseMinFreeGiB(env.YUKON_WARM_FLOOR_GB, "YUKON_WARM_FLOOR_GB");
   return DEFAULT_FLOOR_GIB;
 }
 
@@ -702,7 +702,7 @@ export function dedicatedWorktree({ repo, worktree }) {
 export function prepareWorktree({ repo, worktree, sha, run }) {
   if (lstatOrNull(worktree) && !dedicatedWorktree({ repo, worktree })) {
     if (lstatOrNull(path.join(worktree, ".git")) || !isEmptyOrMissing(worktree)) {
-      throw new Error(`${worktree} isn't a dedicated warm worktree of ${repo} (ARDIA_WARM_WORKTREE); refusing to check out over it`);
+      throw new Error(`${worktree} isn't a dedicated warm worktree of ${repo} (YUKON_WARM_WORKTREE); refusing to check out over it`);
     }
   }
   if (!lstatOrNull(path.join(worktree, ".git"))) {
@@ -777,13 +777,13 @@ export function syncWarm({
     if (headroomGiB <= 0) return null;
     const free = freeBytes(paths.root);
     if (free >= headroomGiB * GIB) return null;
-    log(`warm-main: skipping ${profile}${profile === fresh.at(-1) ? "" : " and the rest"}: ${formatGiB(free)} GiB free on the volume of ${paths.root}, below the ${headroomGiB} GiB headroom a snapshot build needs; free disk space, or set ARDIA_WARM_MIN_FREE_GB or --min-free-gb (0 turns the check off)`);
+    log(`warm-main: skipping ${profile}${profile === fresh.at(-1) ? "" : " and the rest"}: ${formatGiB(free)} GiB free on the volume of ${paths.root}, below the ${headroomGiB} GiB headroom a snapshot build needs; free disk space, or set YUKON_WARM_MIN_FREE_GB or --min-free-gb (0 turns the check off)`);
     return { profile, freeBytes: free, minFreeGiB: headroomGiB };
   };
   const tooLow = lowDisk(fresh[0]);
   if (tooLow) return { sha, built: done, upToDate: false, lowDisk: tooLow };
   prepareWorktree({ repo, worktree: paths.worktree, sha, run });
-  const buildEnv = { ...cargoEnv, ARDIA_WARM_SEED: "0", RUSTC_WRAPPER: "", GPUI_CHECKS_HERE: "1", GPUI_CHECKS_RUNTIME_SHADERS: runtimeShaders ? "1" : "0" };
+  const buildEnv = { ...cargoEnv, YUKON_WARM_SEED: "0", RUSTC_WRAPPER: "", GPUI_CHECKS_HERE: "1", GPUI_CHECKS_RUNTIME_SHADERS: runtimeShaders ? "1" : "0" };
   const shaderFlags = runtimeShaders ? shaderFlagsFor({ cwd: paths.worktree, env: buildEnv }) : [];
   if (runtimeShaders) log(`warm-main: this Mac has no Metal compiler, so the snapshots build GPUI's shaders at run time (${shaderFlags.join(" ") || "no runtime_shaders feature"})`);
   for (const profile of fresh) {
@@ -814,7 +814,7 @@ export function syncWarm({
         } catch (error) {
           const free = floor > 0 ? freeBytes(paths.root) : Infinity;
           if (!(error instanceof LowDiskError) && free >= floor * GIB) throw error;
-          log(`warm-main: stopped building ${profile}: ${formatGiB(free)} GiB free on the volume of ${paths.root}, and a build must leave ${floor} GiB; removed its staging folder and kept the current snapshot (ARDIA_WARM_FLOOR_GB or --floor-gb moves the floor, 0 turns it off)`);
+          log(`warm-main: stopped building ${profile}: ${formatGiB(free)} GiB free on the volume of ${paths.root}, and a build must leave ${floor} GiB; removed its staging folder and kept the current snapshot (YUKON_WARM_FLOOR_GB or --floor-gb moves the floor, 0 turns it off)`);
           return { sha, built: done, upToDate: false, lowDisk: { profile, freeBytes: free, floorGiB: floor, duringBuild: true } };
         }
       }
@@ -830,7 +830,7 @@ export function syncWarm({
       publishing = true;
       swapInto(staging, final, { rename, record: true, swapped: () => changed.push(`the ${profile} snapshot is now ${sha.slice(0, 12)}`) });
       if (app && profile === "release") {
-        const built = path.join(appOut, "Ardia.app");
+        const built = path.join(appOut, "Yukon.app");
         if (!lstatOrNull(built)) throw new Error(`the release build left no ${built}`);
         fs.mkdirSync(path.dirname(paths.app), { recursive: true });
         createTemporary(appStaging, () => moveTree(built, appStaging, { rename }));
@@ -934,7 +934,7 @@ export function installLaunchd({
     return { plistPath, removed: true };
   }
   const searchPath = [...new Set([...cargoDirs({ ...env, HOME: env.HOME ?? home }), path.join(home, ".cargo", "bin"), ...SYSTEM_PATH])].join(":");
-  const environment = { ARDIA_WARM_ROOT: paths.root, ARDIA_WARM_MAIN_APP: paths.app, ARDIA_WARM_WORKTREE: paths.worktree, ...(env.ARDIA_BUILD_FOLDER_IDLE_HOURS && { ARDIA_BUILD_FOLDER_IDLE_HOURS: String(idleHoursFrom(env)) }) };
+  const environment = { YUKON_WARM_ROOT: paths.root, YUKON_WARM_MAIN_APP: paths.app, YUKON_WARM_WORKTREE: paths.worktree, ...(env.YUKON_BUILD_FOLDER_IDLE_HOURS && { YUKON_BUILD_FOLDER_IDLE_HOURS: String(idleHoursFrom(env)) }) };
   const plist = launchdPlist({ ...launchdScript(script), interval, log: paths.log, profiles, app, path: searchPath, environment });
   if (dryRun) return { plistPath, plist, dryRun: true };
   fs.mkdirSync(agentsDir, { recursive: true });

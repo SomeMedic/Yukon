@@ -4,7 +4,7 @@
   windows_pin.py --key <win key> --tag <release> --release-json <file> --source <tag commit> --repo <checkout>
                  --out <prebuilt.json>
 
-The release must be a published prerelease holding ardia-chromium-win-x64.zip and ardia-chromium-win-arm64.zip as
+The release must be a published prerelease holding yukon-chromium-win-x64.zip and yukon-chromium-win-arm64.zip as
 complete, non-empty uploads with SHA-256 digests and their .sha256, each with the .published.json publish.sh uploads
 last naming that digest (their contents come in as <file>.x64 and <file>.arm64 beside --release-json). --source is the
 commit the release's tag resolves to: it must be a commit in --repo whose Windows engine key is --key, and the Chromium
@@ -44,7 +44,7 @@ def main():
     assets = {asset.get("name"): asset for asset in release.get("assets") or [] if isinstance(asset, dict)}
     engines = {}
     for cpu in CPUS:
-        name = f"ardia-chromium-win-{cpu}.zip"
+        name = f"yukon-chromium-win-{cpu}.zip"
         for part in (name, f"{name}.sha256", f"{name}.published.json"):
             asset = assets.get(part) or {}
             size = asset.get("size")

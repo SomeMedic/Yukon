@@ -1,10 +1,10 @@
 #!/bin/bash
-# Builds the Android Rust core into packages/mobile-core/android/core: libardia_mobile.so per ABI and the Kotlin bindings.
+# Builds the Android Rust core into packages/mobile-core/android/core: libyukon_mobile.so per ABI and the Kotlin bindings.
 # Usage: scripts/mobile/build-android-core.sh [--force] [--check|--print-hash] [--abi <abi>[,<abi>]]... [--profile <name>] [--host|--host-only] [--ndk <dir>]
 # ABIs: arm64-v8a, x86_64, armeabi-v7a, x86 (default: the abis line of packages/mobile-core/android/core.properties).
 # --host also builds this machine's library into core/host for JVM unit tests; --host-only builds just that.
 # --check builds nothing and fails when an output is missing or older than the Rust inputs; --print-hash prints their hash.
-# Honors CARGO_TARGET_DIR, ARDIA_MOBILE_PROFILE, ANDROID_NDK_HOME, ANDROID_HOME and TMPDIR. One build at a time per checkout, under a kernel lock on packages/mobile-core/android/.core.lockf.
+# Honors CARGO_TARGET_DIR, YUKON_MOBILE_PROFILE, ANDROID_NDK_HOME, ANDROID_HOME and TMPDIR. One build at a time per checkout, under a kernel lock on packages/mobile-core/android/.core.lockf.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd -P)"
@@ -16,7 +16,7 @@ check=0
 print_hash=0
 host=0
 host_only=0
-profile="${ARDIA_MOBILE_PROFILE:-mobile}"
+profile="${YUKON_MOBILE_PROFILE:-mobile}"
 ndk="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
 requested=()
 
@@ -78,13 +78,13 @@ clang_for() {
 for abi in ${abis[@]+"${abis[@]}"}; do triple_for "$abi" >/dev/null; done
 
 . "$root/scripts/lib/cargo-path.sh"
-ardia_cargo_on_path cargo rustc rustup
+yukon_cargo_on_path cargo rustc rustup
 
 use_pinned_toolchain() {
   command -v rustup >/dev/null 2>&1 || return 0
   (cd "$root" && "$root/scripts/ci/rustup.sh" toolchain install --profile minimal --no-self-update) >&2 \
     || { echo "error: rustup couldn't install the toolchain in rust-toolchain.toml" >&2; exit 1; }
-  ardia_use_rustup_toolchain "$root" || exit 1
+  yukon_use_rustup_toolchain "$root" || exit 1
 }
 
 if [[ -z "$ndk" ]]; then
@@ -120,10 +120,10 @@ if [[ $check -eq 0 && $print_hash -eq 0 && ${#abis[@]} -gt 0 ]]; then
 fi
 
 target_dir="${CARGO_TARGET_DIR:-$root/target}"
-work="${TMPDIR:-/tmp}/ardia-android-core.$$"
+work="${TMPDIR:-/tmp}/yukon-android-core.$$"
 case "$(uname -s)" in
-  Darwin) host_lib=libardia_mobile.dylib ;;
-  *) host_lib=libardia_mobile.so ;;
+  Darwin) host_lib=libyukon_mobile.dylib ;;
+  *) host_lib=libyukon_mobile.so ;;
 esac
 cleanup() {
   rm -rf "$work"
@@ -183,13 +183,13 @@ acquire_lock() {
 source_hash() {
   cd "$root"
   local crates rustc_version
-  crates="$(cargo tree --locked -p ardia-mobile -p ardia-uniffi-bindgen --target all -e normal,build --prefix none \
+  crates="$(cargo tree --locked -p yukon-mobile -p yukon-uniffi-bindgen --target all -e normal,build --prefix none \
     --format '{p}' | sed -n "s|.*(\\($root/[^)]*\\)).*|\\1|p" | sed "s|^$root/||" | LC_ALL=C sort -u)"
   if [[ -z "$crates" ]]; then
-    echo "error: cargo tree listed no local crates for ardia-mobile" >&2
+    echo "error: cargo tree listed no local crates for yukon-mobile" >&2
     return 1
   fi
-  rustc_version=$(ardia_rustc_version) || return 1
+  rustc_version=$(yukon_rustc_version) || return 1
   {
     printf '%s\n' "$rustc_version" "$crates"
     shasum -a 256 Cargo.toml Cargo.lock rust-toolchain.toml scripts/mobile/build-android-core.sh scripts/lib/cargo-path.sh \
@@ -219,17 +219,17 @@ stamp_ok() {
   [[ -f "$out/stamps/$1" && "$(cat "$out/stamps/$1")" == "$2" ]]
 }
 
-kotlin_file="$out/kotlin/com/ardia/mobile/ardia_mobile.kt"
+kotlin_file="$out/kotlin/com/yukon/mobile/yukon_mobile.kt"
 if [[ $print_hash -eq 1 ]]; then
   use_pinned_toolchain
   source_hash
   exit 0
 fi
-if [[ $check -eq 1 && "${ARDIA_MOBILE_PREBUILT:-0}" == "1" ]]; then
+if [[ $check -eq 1 && "${YUKON_MOBILE_PREBUILT:-0}" == "1" ]]; then
   stale=()
   [[ -f "$kotlin_file" ]] || stale+=(kotlin)
   for abi in ${abis[@]+"${abis[@]}"}; do
-    [[ -f "$out/jniLibs/$abi/libardia_mobile.so" ]] || stale+=("$abi")
+    [[ -f "$out/jniLibs/$abi/libyukon_mobile.so" ]] || stale+=("$abi")
   done
   if [[ $host -eq 1 ]]; then
     [[ -f "$out/host/$host_lib" ]] || stale+=(host)
@@ -252,7 +252,7 @@ if [[ $check -eq 1 ]]; then
   stale=()
   stamp_ok kotlin "$wanted" && [[ -f "$kotlin_file" ]] || stale+=(kotlin)
   for abi in ${abis[@]+"${abis[@]}"}; do
-    [[ -f "$out/jniLibs/$abi/libardia_mobile.so" && -f "$out/stamps/$abi" ]] \
+    [[ -f "$out/jniLibs/$abi/libyukon_mobile.so" && -f "$out/stamps/$abi" ]] \
       && [[ "$(cut -d' ' -f1 "$out/stamps/$abi")" == "$wanted" ]] || stale+=("$abi")
   done
   if [[ $host -eq 1 ]]; then
@@ -268,7 +268,7 @@ fi
 
 todo=()
 for abi in ${abis[@]+"${abis[@]}"}; do
-  if [[ $force -eq 1 ]] || ! stamp_ok "$abi" "$ndk_stamp" || [[ ! -f "$out/jniLibs/$abi/libardia_mobile.so" ]]; then
+  if [[ $force -eq 1 ]] || ! stamp_ok "$abi" "$ndk_stamp" || [[ ! -f "$out/jniLibs/$abi/libyukon_mobile.so" ]]; then
     todo+=("$abi")
   fi
 done
@@ -289,7 +289,7 @@ fi
 cargo_home="${CARGO_HOME:-$HOME/.cargo}"
 export SOURCE_DATE_EPOCH=0
 export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
-export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$root=/ardia --remap-path-prefix=$cargo_home=/cargo"
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$root=/yukon --remap-path-prefix=$cargo_home=/cargo"
 mkdir -p "$work" "$out/stamps"
 cd "$root"
 depfiles=()
@@ -309,24 +309,24 @@ for abi in ${todo[@]+"${todo[@]}"}; do
     "CXX_${lower}=$cc++" \
     "AR_${lower}=$toolchain/bin/llvm-ar" \
     "RANLIB_${lower}=$toolchain/bin/llvm-ranlib" \
-    "CFLAGS_${lower}=-ffile-prefix-map=$ndk=/ndk -ffile-prefix-map=$cargo_home=/cargo -ffile-prefix-map=$target_dir=/target -ffile-prefix-map=$root=/ardia" \
-    cargo rustc --locked --profile "$profile" --target "$triple" -p ardia-mobile --lib --crate-type cdylib -- \
-      -C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-soname,libardia_mobile.so 9<&-
-  built="$target_dir/$triple/$profile_dir/libardia_mobile.so"
+    "CFLAGS_${lower}=-ffile-prefix-map=$ndk=/ndk -ffile-prefix-map=$cargo_home=/cargo -ffile-prefix-map=$target_dir=/target -ffile-prefix-map=$root=/yukon" \
+    cargo rustc --locked --profile "$profile" --target "$triple" -p yukon-mobile --lib --crate-type cdylib -- \
+      -C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-soname,libyukon_mobile.so 9<&-
+  built="$target_dir/$triple/$profile_dir/libyukon_mobile.so"
   mkdir -p "$out/jniLibs/$abi"
-  cp "$built" "$out/jniLibs/$abi/libardia_mobile.so.tmp"
-  mv "$out/jniLibs/$abi/libardia_mobile.so.tmp" "$out/jniLibs/$abi/libardia_mobile.so"
-  depfiles+=("$target_dir/$triple/$profile_dir/libardia_mobile.d")
+  cp "$built" "$out/jniLibs/$abi/libyukon_mobile.so.tmp"
+  mv "$out/jniLibs/$abi/libyukon_mobile.so.tmp" "$out/jniLibs/$abi/libyukon_mobile.so"
+  depfiles+=("$target_dir/$triple/$profile_dir/libyukon_mobile.d")
   stamped+=("$abi")
-  echo "$abi libardia_mobile.so $(($(wc -c < "$built") / 1048576)) MiB"
+  echo "$abi libyukon_mobile.so $(($(wc -c < "$built") / 1048576)) MiB"
 done
 
 if [[ $build_host -eq 1 ]]; then
-  host_artifact="$(exec 9<&-; cargo rustc --locked -p ardia-mobile --lib --crate-type cdylib --message-format=json-render-diagnostics |
+  host_artifact="$(exec 9<&-; cargo rustc --locked -p yukon-mobile --lib --crate-type cdylib --message-format=json-render-diagnostics |
     python3 -I -c '
 import json, os, sys
 paths = [path for event in map(json.loads, sys.stdin)
-         if event["reason"] == "compiler-artifact" and event["target"]["name"] == "ardia_mobile"
+         if event["reason"] == "compiler-artifact" and event["target"]["name"] == "yukon_mobile"
          for path in event["filenames"] if os.path.basename(path) == sys.argv[1]]
 if len(paths) != 1:
     sys.exit(f"error: expected one host {sys.argv[1]} from Cargo, got {paths}")
@@ -343,7 +343,7 @@ fi
 if [[ $build_kotlin -eq 1 ]]; then
   source_lib=""
   for abi in ${abis[@]+"${abis[@]}"}; do
-    [[ -f "$out/jniLibs/$abi/libardia_mobile.so" ]] && { source_lib="$out/jniLibs/$abi/libardia_mobile.so"; break; }
+    [[ -f "$out/jniLibs/$abi/libyukon_mobile.so" ]] && { source_lib="$out/jniLibs/$abi/libyukon_mobile.so"; break; }
   done
   if [[ -z "$source_lib" && $host -eq 1 && -f "$out/host/$host_lib" ]]; then
     source_lib="$out/host/$host_lib"
@@ -352,9 +352,9 @@ if [[ $build_kotlin -eq 1 ]]; then
     echo "error: the Kotlin bindings need a built library; pass --abi or --host" >&2
     exit 1
   fi
-  cargo run --locked -p ardia-uniffi-bindgen --bin uniffi-bindgen -- generate --language kotlin --no-format \
+  cargo run --locked -p yukon-uniffi-bindgen --bin uniffi-bindgen -- generate --language kotlin --no-format \
     --config "$module/uniffi.toml" --out-dir "$work/kotlin" "$source_lib" 9<&-
-  [[ -f "$work/kotlin/com/ardia/mobile/ardia_mobile.kt" ]] || { echo "error: uniffi-bindgen wrote no Kotlin" >&2; exit 1; }
+  [[ -f "$work/kotlin/com/yukon/mobile/yukon_mobile.kt" ]] || { echo "error: uniffi-bindgen wrote no Kotlin" >&2; exit 1; }
   rm -rf "$out/kotlin"
   mv "$work/kotlin" "$out/kotlin"
   stamped+=(kotlin)

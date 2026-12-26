@@ -2,12 +2,12 @@
 set -euo pipefail
 fail() { echo "FAIL $*"; exit 1; }
 refused_because_of_signing() { grep -Eiq 'signature|gpg|pgp|public key' "$1"; }
-installed() { rpm -q --qf '%{VERSION}' ardia 2>/dev/null || true; }
-absent() { ! rpm -q ardia >/dev/null 2>&1; }
+installed() { rpm -q --qf '%{VERSION}' yukon 2>/dev/null || true; }
+absent() { ! rpm -q yukon >/dev/null 2>&1; }
 new=$(rpm -qp --qf '%{VERSION}' /pkg/new.rpm 2>/dev/null)
 older=$(rpm -qp --qf '%{VERSION}' /pkg/older.rpm 2>/dev/null)
-repo_files=(/etc/yum.repos.d/ardia.repo /etc/zypp/repos.d/ardia.repo)
-declare -A packaged=([/etc/yum.repos.d/ardia.repo]=ardia.repo [/etc/zypp/repos.d/ardia.repo]=ardia-zypper.repo)
+repo_files=(/etc/yum.repos.d/yukon.repo /etc/zypp/repos.d/yukon.repo)
+declare -A packaged=([/etc/yum.repos.d/yukon.repo]=yukon.repo [/etc/zypp/repos.d/yukon.repo]=yukon-zypper.repo)
 same_repo_files() {
   local path
   for path in "${repo_files[@]}"; do
@@ -18,32 +18,32 @@ same_repo_files() {
 source /install-test-deps.sh rpm
 if command -v zypper >/dev/null; then
   family=zypper
-  cp /tls/ca.pem /etc/pki/trust/anchors/ardia-rpm-test.pem
+  cp /tls/ca.pem /etc/pki/trust/anchors/yukon-rpm-test.pem
   update-ca-certificates >/dev/null 2>&1 || fail "update-ca-certificates"
   install_file() { zypper -q -n install "$@"; }
-  install_from_repository() { zypper -n refresh -f ardia || true; zypper -n install ardia; }
+  install_from_repository() { zypper -n refresh -f yukon || true; zypper -n install yukon; }
   remove() { zypper -q -n remove "$@"; }
-  upgrade() { zypper -n refresh -f ardia || true; zypper -n update ardia; }
+  upgrade() { zypper -n refresh -f yukon || true; zypper -n update yukon; }
   add_repo_file() { zypper -q -n addrepo "$1"; }
-  drop_repo_file() { zypper -q -n removerepo ardia >/dev/null 2>&1 || true; rm -f /etc/zypp/repos.d/ardia.repo.rpmnew /etc/zypp/repos.d/ardia.repo.rpmsave; }
+  drop_repo_file() { zypper -q -n removerepo yukon >/dev/null 2>&1 || true; rm -f /etc/zypp/repos.d/yukon.repo.rpmnew /etc/zypp/repos.d/yukon.repo.rpmsave; }
   pruned=(-o -path /etc/zypp)
-  served_repo_file=https://ardia.dev/rpm/ardia-zypper.repo
+  served_repo_file=https://yukon.invalid/rpm/yukon-zypper.repo
 else
   family=dnf
-  cp /tls/ca.pem /etc/pki/ca-trust/source/anchors/ardia-rpm-test.pem
+  cp /tls/ca.pem /etc/pki/ca-trust/source/anchors/yukon-rpm-test.pem
   update-ca-trust || fail "update-ca-trust"
   install_file() { install_with_dnf install -y -q "$@"; }
-  install_from_repository() { dnf -y --refresh --disablerepo='*' --enablerepo=ardia install ardia; }
+  install_from_repository() { dnf -y --refresh --disablerepo='*' --enablerepo=yukon install yukon; }
   remove() { dnf remove -y -q "$@"; }
-  upgrade() { dnf -y --refresh --disablerepo='*' --enablerepo=ardia upgrade ardia; }
+  upgrade() { dnf -y --refresh --disablerepo='*' --enablerepo=yukon upgrade yukon; }
   if command -v dnf5 >/dev/null; then
     add_repo_file() { dnf -q config-manager addrepo --from-repofile="$1"; }
   else
     add_repo_file() { dnf -q config-manager --add-repo "$1"; }
   fi
-  drop_repo_file() { rm -f /etc/yum.repos.d/ardia.repo /etc/yum.repos.d/ardia.repo.rpmnew /etc/yum.repos.d/ardia.repo.rpmsave; }
+  drop_repo_file() { rm -f /etc/yum.repos.d/yukon.repo /etc/yum.repos.d/yukon.repo.rpmnew /etc/yum.repos.d/yukon.repo.rpmsave; }
   pruned=()
-  served_repo_file=https://ardia.dev/rpm/ardia.repo
+  served_repo_file=https://yukon.invalid/rpm/yukon.repo
 fi
 scenario() {
   curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "https://control.test/scenario/$1" >/dev/null \
@@ -56,12 +56,12 @@ snapshot() {
     -o -print | sort
 }
 scenario good
-cmp -s <(curl -fsS https://ardia.dev/rpm/ardia.asc) /keys/ardia.asc || fail "https://ardia.dev/rpm/ardia.asc is not the test key"
+cmp -s <(curl -fsS https://yukon.invalid/rpm/yukon.asc) /keys/yukon.asc || fail "https://yukon.invalid/rpm/yukon.asc is not the test key"
 
 (
   for package in /pkg/new.rpm /pkg/older.rpm; do
     rm -rf /tmp/keys /tmp/foreign-keys
-    rpm --dbpath /tmp/keys --initdb && rpm --dbpath /tmp/keys --import /keys/ardia.asc
+    rpm --dbpath /tmp/keys --initdb && rpm --dbpath /tmp/keys --import /keys/yukon.asc
     LC_ALL=C rpm --dbpath /tmp/keys -K "$package" >/tmp/checksig.log 2>&1 || { cat /tmp/checksig.log; fail "rpm -K $package with the signing key"; }
     grep -q 'signatures OK' /tmp/checksig.log || { cat /tmp/checksig.log; fail "$package is not signed"; }
     rpm --dbpath /tmp/foreign-keys --initdb && rpm --dbpath /tmp/foreign-keys --import /keys/foreign.asc
@@ -112,19 +112,19 @@ install_from_added_repository() {
   add_repo_file "$served_repo_file" >/tmp/addrepo.log 2>&1 || { cat /tmp/addrepo.log; fail "adding $served_repo_file to $family"; }
   scenario tampered
   install_from_repository >/tmp/fresh-tampered.log 2>&1 || true
-  absent || { cat /tmp/fresh-tampered.log; fail "$family installed ardia from a repository whose repomd.xml doesn't match its signature"; }
+  absent || { cat /tmp/fresh-tampered.log; fail "$family installed yukon from a repository whose repomd.xml doesn't match its signature"; }
   refused_because_of_signing /tmp/fresh-tampered.log || { cat /tmp/fresh-tampered.log; fail "$family didn't install from the tampered repository, but not over its signature"; }
   scenario foreign
   install_from_repository >/tmp/fresh-foreign.log 2>&1 || true
   absent || { cat /tmp/fresh-foreign.log; fail "$family installed a package signed by another key"; }
   refused_because_of_signing /tmp/fresh-foreign.log || { cat /tmp/fresh-foreign.log; fail "$family didn't install the package signed by another key, but not over its signature"; }
   scenario good
-  install_from_repository >/tmp/from-repo.log 2>&1 || { cat /tmp/from-repo.log; fail "installing ardia from the repository added from $served_repo_file"; }
-  [ "$(installed)" = "$new" ] || fail "the repository installed ardia $(installed), not $new"
+  install_from_repository >/tmp/from-repo.log 2>&1 || { cat /tmp/from-repo.log; fail "installing yukon from the repository added from $served_repo_file"; }
+  [ "$(installed)" = "$new" ] || fail "the repository installed yukon $(installed), not $new"
   if [ "$family" = dnf ]; then
-    test ! -e /etc/yum.repos.d/ardia.repo.rpmnew || fail "the served ardia.repo differs from the packaged one, so rpm wrote ardia.repo.rpmnew"
+    test ! -e /etc/yum.repos.d/yukon.repo.rpmnew || fail "the served yukon.repo differs from the packaged one, so rpm wrote yukon.repo.rpmnew"
   fi
-  remove ardia >/tmp/remove.log 2>&1 || { cat /tmp/remove.log; fail "removing ardia installed from the repository"; }
+  remove yukon >/tmp/remove.log 2>&1 || { cat /tmp/remove.log; fail "removing yukon installed from the repository"; }
   drop_repo_file
   echo "ok   adding $served_repo_file to $family installs $new from the repository, after refusing a tampered repomd.xml and a package signed by another key$1"
 }
@@ -141,16 +141,16 @@ if [ "$family" = zypper ]; then
     fail "zypper installed the .rpm before its key was imported"
   fi
   refused_because_of_signing /tmp/untrusted.log || { cat /tmp/untrusted.log; fail "zypper refused the .rpm, but not over its signature"; }
-  rpm --import https://ardia.dev/rpm/ardia.asc || fail "rpm --import https://ardia.dev/rpm/ardia.asc"
-  echo "ok   zypper refuses the .rpm until rpm --import https://ardia.dev/rpm/ardia.asc, then installs it without --allow-unsigned-rpm"
+  rpm --import https://yukon.invalid/rpm/yukon.asc || fail "rpm --import https://yukon.invalid/rpm/yukon.asc"
+  echo "ok   zypper refuses the .rpm until rpm --import https://yukon.invalid/rpm/yukon.asc, then installs it without --allow-unsigned-rpm"
 fi
 install_file /pkg/older.rpm >/tmp/older.log 2>&1 || { cat /tmp/older.log; fail "the signed older build does not install"; }
-older_conffiles=$(rpm -qc ardia)
+older_conffiles=$(rpm -qc yukon)
 older_had_repo=0
-if grep -qx /etc/yum.repos.d/ardia.repo <<<"$older_conffiles"; then
+if grep -qx /etc/yum.repos.d/yukon.repo <<<"$older_conffiles"; then
   older_had_repo=1
   same_repo_files
-  echo "ok   installing the .rpm subscribes $family to https://ardia.dev/rpm/stable/"
+  echo "ok   installing the .rpm subscribes $family to https://yukon.invalid/rpm/stable/"
 else
   add_repo_file "$served_repo_file" >/tmp/addrepo-older.log 2>&1 || { cat /tmp/addrepo-older.log; fail "adding $served_repo_file for the older build"; }
   echo "note the older build carries no repository file; added $served_repo_file to test the repository upgrade"
@@ -167,77 +167,77 @@ refused_because_of_signing /tmp/foreign.log || { cat /tmp/foreign.log; fail "$fa
 echo "ok   $family refuses a package signed by another key"
 scenario good
 upgrade >/tmp/upgrade.log 2>&1 || { cat /tmp/upgrade.log; fail "$family could not upgrade from the repository"; }
-[ "$(installed)" = "$new" ] || { cat /tmp/upgrade.log; fail "the repository upgrade left ardia at $(installed), not $new"; }
+[ "$(installed)" = "$new" ] || { cat /tmp/upgrade.log; fail "the repository upgrade left yukon at $(installed), not $new"; }
 echo "ok   $older upgrades to $new from the repository (gpgcheck and repo_gpgcheck on, metadata and package behind redirects)"
-remove ardia >/tmp/remove.log 2>&1 || { cat /tmp/remove.log; fail "removing ardia after the repository upgrade"; }
+remove yukon >/tmp/remove.log 2>&1 || { cat /tmp/remove.log; fail "removing yukon after the repository upgrade"; }
 [ "$older_had_repo" = 1 ] || drop_repo_file
 
 install_file /pkg/older.rpm >/tmp/older.log 2>&1 || { cat /tmp/older.log; fail "the older build does not install"; }
-[ "$GENERATED_OLDER" = 0 ] || test -f /usr/lib/ardia/older-build-only || fail "the older build lacks its own file"
-[ "$GENERATED_OLDER" = 0 ] || [ "$(head -c 4 /usr/lib/ardia/chrome | tail -c 3)" = ELF ] || fail "the older build does not run its browser from lib/ardia/chrome"
+[ "$GENERATED_OLDER" = 0 ] || test -f /usr/lib/yukon/older-build-only || fail "the older build lacks its own file"
+[ "$GENERATED_OLDER" = 0 ] || [ "$(head -c 4 /usr/lib/yukon/chrome | tail -c 3)" = ELF ] || fail "the older build does not run its browser from lib/yukon/chrome"
 if [ "$GENERATED_OLDER" = 1 ] && [ -e /etc/apparmor.d/abi/4.0 ]; then
-  grep -q "^profile ardia /usr/lib/ardia/chrome " /etc/apparmor.d/ardia || fail "the older build's AppArmor profile is not attached to /usr/lib/ardia/chrome"
+  grep -q "^profile yukon /usr/lib/yukon/chrome " /etc/apparmor.d/yukon || fail "the older build's AppArmor profile is not attached to /usr/lib/yukon/chrome"
 fi
 install_file /pkg/new.rpm >/tmp/install.log 2>&1 || { cat /tmp/install.log; fail "the upgrade from $older does not install"; }
 expected=$(rpm -qp --qf "%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}" /pkg/new.rpm 2>/dev/null)
-[ "$(rpm -q ardia)" = "$expected" ] || fail "rpm -q ardia says $(rpm -q ardia | tr "\n" " "), not $expected"
-[ "$GENERATED_OLDER" = 0 ] || test ! -e /usr/lib/ardia/older-build-only || fail "the upgrade left the older build's own file"
-[ "$(head -c 2 /usr/lib/ardia/chrome)" = "#!" ] || fail "the upgrade left a browser binary at /usr/lib/ardia/chrome instead of the relaunch script"
+[ "$(rpm -q yukon)" = "$expected" ] || fail "rpm -q yukon says $(rpm -q yukon | tr "\n" " "), not $expected"
+[ "$GENERATED_OLDER" = 0 ] || test ! -e /usr/lib/yukon/older-build-only || fail "the upgrade left the older build's own file"
+[ "$(head -c 2 /usr/lib/yukon/chrome)" = "#!" ] || fail "the upgrade left a browser binary at /usr/lib/yukon/chrome instead of the relaunch script"
 echo "ok   $older upgrades to $expected"
-rpm --verify ardia >/tmp/verify.log 2>&1 || { cat /tmp/verify.log; fail "rpm --verify ardia"; }
+rpm --verify yukon >/tmp/verify.log 2>&1 || { cat /tmp/verify.log; fail "rpm --verify yukon"; }
 echo "ok   rpm --verify"
-[ "$(rpm -qc ardia | sort | tr '\n' ' ')" = "${repo_files[*]} " ] || fail "rpm -qc ardia lists $(rpm -qc ardia | tr '\n' ' '), not the two repository files"
+[ "$(rpm -qc yukon | sort | tr '\n' ' ')" = "${repo_files[*]} " ] || fail "rpm -qc yukon lists $(rpm -qc yukon | tr '\n' ' '), not the two repository files"
 same_repo_files
-echo "ok   /etc/yum.repos.d/ardia.repo and /etc/zypp/repos.d/ardia.repo are %config(noreplace)"
-test -f /usr/lib/ardia/libardia_app.so || fail "no libardia_app.so"
-test ! -e /usr/lib/ardia/ardia-ui || fail "retired ardia-ui folder is present"
-check_bins=(/usr/lib/ardia/ardia /usr/lib/ardia/chrome_crashpad_handler /usr/lib/ardia/libardia_app.so)
-linked=$(LD_LIBRARY_PATH=/usr/lib/ardia ldd "${check_bins[@]}" 2>&1) || fail "ldd could not inspect ${check_bins[*]}: $linked"
+echo "ok   /etc/yum.repos.d/yukon.repo and /etc/zypp/repos.d/yukon.repo are %config(noreplace)"
+test -f /usr/lib/yukon/libyukon_app.so || fail "no libyukon_app.so"
+test ! -e /usr/lib/yukon/yukon-ui || fail "retired yukon-ui folder is present"
+check_bins=(/usr/lib/yukon/yukon /usr/lib/yukon/chrome_crashpad_handler /usr/lib/yukon/libyukon_app.so)
+linked=$(LD_LIBRARY_PATH=/usr/lib/yukon ldd "${check_bins[@]}" 2>&1) || fail "ldd could not inspect ${check_bins[*]}: $linked"
 missing=$(grep "not found" <<<"$linked" || true)
 [ -z "$missing" ] || fail "unresolved libraries: $missing"
 echo "ok   libraries resolve"
-[ "$(stat -c "%a %U" /usr/lib/ardia/chrome-sandbox)" = "4755 root" ] || fail "chrome-sandbox is not setuid root"
+[ "$(stat -c "%a %U" /usr/lib/yukon/chrome-sandbox)" = "4755 root" ] || fail "chrome-sandbox is not setuid root"
 echo "ok   chrome-sandbox is setuid root"
-version=$(/usr/bin/ardia --version) || fail "ardia --version exited $?"
+version=$(/usr/bin/yukon --version) || fail "yukon --version exited $?"
 echo "ok   $version"
-[ "$(/usr/lib/ardia/chrome --version)" = "$version" ] || fail "/usr/lib/ardia/chrome, the path a browser from before the rename relaunches, does not run ardia"
-echo "ok   /usr/lib/ardia/chrome still runs ardia"
-for class in ardia-little ardia-settings ardia-import; do
+[ "$(/usr/lib/yukon/chrome --version)" = "$version" ] || fail "/usr/lib/yukon/chrome, the path a browser from before the rename relaunches, does not run yukon"
+echo "ok   /usr/lib/yukon/chrome still runs yukon"
+for class in yukon-little yukon-settings yukon-import; do
   grep -q "^StartupWMClass=$class$" "/usr/share/applications/$class.desktop" || fail "no $class.desktop for the $class windows"
   grep -q "^NoDisplay=true$" "/usr/share/applications/$class.desktop" || fail "$class.desktop is not hidden"
-  grep -q "^Icon=ardia$" "/usr/share/applications/$class.desktop" || fail "$class.desktop has no ardia icon"
+  grep -q "^Icon=yukon$" "/usr/share/applications/$class.desktop" || fail "$class.desktop has no yukon icon"
 done
-for entry in /usr/share/applications/ardia*.desktop; do
+for entry in /usr/share/applications/yukon*.desktop; do
   desktop-file-validate "$entry" || fail "$entry does not validate"
-  grep -q "^Exec=/usr/bin/ardia\( \|$\)" "$entry" || fail "$entry does not run /usr/bin/ardia"
+  grep -q "^Exec=/usr/bin/yukon\( \|$\)" "$entry" || fail "$entry does not run /usr/bin/yukon"
 done
-test -f /usr/share/icons/hicolor/256x256/apps/ardia.png || fail "no icon"
-grep -q dev.ardia.linux.reauthenticate /usr/share/polkit-1/actions/dev.ardia.linux.policy || fail "no polkit policy"
-! grep -q dev.ardia.linux.update /usr/share/polkit-1/actions/dev.ardia.linux.policy || fail "the polkit policy offers the self-update action"
+test -f /usr/share/icons/hicolor/256x256/apps/yukon.png || fail "no icon"
+grep -q dev.yukon.linux.reauthenticate /usr/share/polkit-1/actions/dev.yukon.linux.policy || fail "no polkit policy"
+! grep -q dev.yukon.linux.update /usr/share/polkit-1/actions/dev.yukon.linux.policy || fail "the polkit policy offers the self-update action"
 echo "ok   desktop entries, icon and polkit policy without the update action"
 command -v curl >/dev/null || fail "no curl, which the bundled CLI installer needs"
-kind=$(/usr/lib/ardia/ardia-update kind) || fail "ardia-update kind exited $?"
-[ "$kind" = managed ] || fail "ardia-update kind says $kind, not managed"
-echo "ok   updates are left to $family (ardia-update kind: managed)"
-grep -qx rpm /usr/lib/ardia/package-manager || fail "the app is not told rpm installed Ardia: $(cat /usr/lib/ardia/package-manager 2>&1)"
+kind=$(/usr/lib/yukon/yukon-update kind) || fail "yukon-update kind exited $?"
+[ "$kind" = managed ] || fail "yukon-update kind says $kind, not managed"
+echo "ok   updates are left to $family (yukon-update kind: managed)"
+grep -qx rpm /usr/lib/yukon/package-manager || fail "the app is not told rpm installed Yukon: $(cat /usr/lib/yukon/package-manager 2>&1)"
 echo "ok   the update dialog is told rpm installed it"
 if [ -e /etc/apparmor.d/abi/4.0 ]; then
-  grep -q "profile ardia /usr/lib/ardia/ardia " /etc/apparmor.d/ardia || fail "no AppArmor profile for /usr/lib/ardia/ardia"
+  grep -q "profile yukon /usr/lib/yukon/yukon " /etc/apparmor.d/yukon || fail "no AppArmor profile for /usr/lib/yukon/yukon"
   echo "ok   AppArmor profile installed"
 else
-  test ! -e /etc/apparmor.d/ardia || fail "an AppArmor profile without the 4.0 ABI"
+  test ! -e /etc/apparmor.d/yukon || fail "an AppArmor profile without the 4.0 ABI"
   echo "ok   no AppArmor profile without the 4.0 ABI"
 fi
-sed -i 's/^name=Ardia$/name=Ardia, edited/' /etc/yum.repos.d/ardia.repo
-remove ardia >/tmp/remove.log 2>&1 || { cat /tmp/remove.log; fail "removing ardia"; }
-grep -qx 'name=Ardia, edited' /etc/yum.repos.d/ardia.repo.rpmsave 2>/dev/null || fail "removing ardia didn't keep the edited ardia.repo as ardia.repo.rpmsave"
-rm /etc/yum.repos.d/ardia.repo.rpmsave
+sed -i 's/^name=Yukon$/name=Yukon, edited/' /etc/yum.repos.d/yukon.repo
+remove yukon >/tmp/remove.log 2>&1 || { cat /tmp/remove.log; fail "removing yukon"; }
+grep -qx 'name=Yukon, edited' /etc/yum.repos.d/yukon.repo.rpmsave 2>/dev/null || fail "removing yukon didn't keep the edited yukon.repo as yukon.repo.rpmsave"
+rm /etc/yum.repos.d/yukon.repo.rpmsave
 [ "$yum_folder_before" = 1 ] || rmdir /etc/yum.repos.d
 for path in "${repo_files[@]}"; do
-  test ! -e "$path" || fail "removing ardia left $path"
+  test ! -e "$path" || fail "removing yukon left $path"
 done
 snapshot >/tmp/after
-diff -u /tmp/before /tmp/after || fail "removing ardia changed the files above"
+diff -u /tmp/before /tmp/after || fail "removing yukon changed the files above"
 echo "ok   removal leaves nothing behind but an edited repository file, kept as .rpmsave"
 
 if [ "$family" = zypper ]; then

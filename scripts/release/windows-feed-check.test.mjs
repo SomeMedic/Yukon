@@ -12,7 +12,7 @@ import { checkWindowsFeed, isAppVersion, parseWindowsManifest, verifyWindowsMani
 const SCRIPT = fileURLToPath(new URL("./windows-feed-check.mjs", import.meta.url));
 const VECTORS = JSON.parse(readFileSync(new URL("../../packages/core-rs/tests/update-vectors.json", import.meta.url), "utf8"));
 const SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
-const PUBLISHED = "https://github.com/ardia-browser/ardia/releases/download/";
+const PUBLISHED = "https://github.com/SomeMedic/Yukon/releases/download/";
 
 function pemOf(rawHex) {
   return createPublicKey({ key: Buffer.concat([SPKI_PREFIX, Buffer.from(rawHex, "hex")]), format: "der", type: "spki" }).export({ type: "spki", format: "pem" });
@@ -39,7 +39,7 @@ function releaseKey() {
 function manifestOf({ version = "0.2.52", build = 7500, cpus = ["x64", "arm64"], extra = {} } = {}) {
   const manifest = { version, build, ...extra };
   for (const cpu of cpus) {
-    manifest[cpu] = { url: `${PUBLISHED}v${version}/Ardia-${version}-windows-${cpu}-setup.exe`, sha256: "a".repeat(64), bytes: 180000000 };
+    manifest[cpu] = { url: `${PUBLISHED}v${version}/Yukon-${version}-windows-${cpu}-setup.exe`, sha256: "a".repeat(64), bytes: 180000000 };
   }
   return Buffer.from(`${JSON.stringify(manifest)}\n`);
 }
@@ -50,7 +50,7 @@ function feedOf(key, manifest) {
 
 const refusal = (code) => (error) => error instanceof WindowsFeedError && error.code === code;
 
-test("the feed check agrees with ardia-update-core on every shared Windows vector", () => {
+test("the feed check agrees with yukon-update-core on every shared Windows vector", () => {
   assert.ok(VECTORS.windows.length > 60);
   for (const vector of VECTORS.windows) {
     const manifest = Buffer.from(vector.manifest, "utf8");
@@ -99,7 +99,7 @@ test("a signed manifest that installed apps would refuse is refused too, not onl
   }
 });
 
-test("a feed's version must be one installed apps can compare, as ardia-update-core's Version::parse reads it", () => {
+test("a feed's version must be one installed apps can compare, as yukon-update-core's Version::parse reads it", () => {
   for (const { version } of VECTORS.versions.valid) assert.ok(isAppVersion(version), version);
   for (const version of VECTORS.versions.ascending) assert.ok(isAppVersion(version), version);
   for (const { version } of VECTORS.versions.invalid) assert.ok(!isAppVersion(version), JSON.stringify(version));
@@ -118,7 +118,7 @@ test("a stable feed carrying a nightly is refused while the nightly feed may car
 
 test("anything that isn't an envelope is refused before its signature is read", () => {
   const key = releaseKey();
-  for (const bytes of [Buffer.alloc(0), Buffer.from("not an envelope"), Buffer.from("ardia-windows-update 1\n"), manifestOf()]) {
+  for (const bytes of [Buffer.alloc(0), Buffer.from("not an envelope"), Buffer.from("yukon-windows-update 1\n"), manifestOf()]) {
     assert.throws(() => checkWindowsFeed(bytes, { publicKey: key.publicPem }), refusal("envelope"));
   }
 });

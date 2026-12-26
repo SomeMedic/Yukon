@@ -24,24 +24,24 @@ export const CONTROLS = {
 };
 
 export const FILTER_SYNTAX = {
-  scriptlet: "##+js(set-constant, ardiaFixtureMarker, 1)",
-  scriptletInBody: "+js(set-constant, ardiaFixtureMarker, 1)",
-  exception: "#@#.ardia-fixture",
-  htmlFilter: "##^script:has-text(ardiaFixtureMarker)",
-  responseHeader: "##^responseheader(x-ardia-fixture)",
-  adguardScriptlet: "#%#//scriptlet('set-constant', 'ardiaFixtureMarker', '1')",
-  adguardCss: "#$#.ardia-fixture { display: none }",
-  extendedCss: "#?#.ardia-fixture:has-text(x)",
-  network: "||ardia-fixture.invalid^",
-  redirect: "||ardia-fixture.invalid^$redirect=noopjs",
-  removeparam: "||ardia-fixture.invalid^$removeparam=x",
+  scriptlet: "##+js(set-constant, yukonFixtureMarker, 1)",
+  scriptletInBody: "+js(set-constant, yukonFixtureMarker, 1)",
+  exception: "#@#.yukon-fixture",
+  htmlFilter: "##^script:has-text(yukonFixtureMarker)",
+  responseHeader: "##^responseheader(x-yukon-fixture)",
+  adguardScriptlet: "#%#//scriptlet('set-constant', 'yukonFixtureMarker', '1')",
+  adguardCss: "#$#.yukon-fixture { display: none }",
+  extendedCss: "#?#.yukon-fixture:has-text(x)",
+  network: "||yukon-fixture.invalid^",
+  redirect: "||yukon-fixture.invalid^$redirect=noopjs",
+  removeparam: "||yukon-fixture.invalid^$removeparam=x",
   preparserIf: "!#if env_chromium",
-  preparserInclude: "!#include ardia-fixture.txt",
-  comment: "! ardia fixture",
+  preparserInclude: "!#include yukon-fixture.txt",
+  comment: "! yukon fixture",
   commentOpener: "/" + "*",
   commentCloser: "*" + "/",
   braces: "{ display: none }",
-  procedural: ":has-text(ardiaFixtureMarker)",
+  procedural: ":has-text(yukonFixtureMarker)",
   styleAction: ":style(display: none !important)",
   removeAction: ":remove()",
   continuation: " \\",
@@ -55,24 +55,24 @@ export const URL_SCHEMES = {
   javascriptNewline: "java" + ch(10) + "script:void(0)",
   javascriptEncoded: "javascript%3Avoid(0)",
   vbscript: "vbscript:msgbox(1)",
-  data: "data:text/html,<p>ardia fixture</p>",
+  data: "data:text/html,<p>yukon fixture</p>",
   dataBase64: "data:text/html;base64,PHA+YXJkaWEgZml4dHVyZTwvcD4=",
   file: "file:///etc/hosts",
-  fileHost: "file://ardia-fixture.invalid/share",
+  fileHost: "file://yukon-fixture.invalid/share",
   chrome: "chrome://settings",
-  chromeUntrusted: "chrome-untrusted://ardia-fixture",
+  chromeUntrusted: "chrome-untrusted://yukon-fixture",
   extension: "chrome-extension://abcdefghijklmnopabcdefghijklmnop/page.html",
   devtools: "devtools://devtools/bundled/inspector.html",
-  viewSource: "view-source:https://ardia-fixture.invalid/",
-  blob: "blob:https://ardia-fixture.invalid/00000000-0000-0000-0000-000000000000",
-  filesystem: "filesystem:https://ardia-fixture.invalid/temporary/x",
+  viewSource: "view-source:https://yukon-fixture.invalid/",
+  blob: "blob:https://yukon-fixture.invalid/00000000-0000-0000-0000-000000000000",
+  filesystem: "filesystem:https://yukon-fixture.invalid/temporary/x",
   aboutSrcdoc: "about:srcdoc",
-  ardiaUnknown: "ardia://ardia-fixture-unknown",
-  arcLegacyUnknown: "arc://ardia-fixture-unknown",
-  credentials: "https://user:pass@ardia-fixture.invalid/",
-  backslashHost: "https:\\\\ardia-fixture.invalid",
+  yukonUnknown: "yukon://yukon-fixture-unknown",
+  arcLegacyUnknown: "arc://yukon-fixture-unknown",
+  credentials: "https://user:pass@yukon-fixture.invalid/",
+  backslashHost: "https:\\\\yukon-fixture.invalid",
   noHost: "https:///path",
-  schemeRelative: "//ardia-fixture.invalid/",
+  schemeRelative: "//yukon-fixture.invalid/",
 };
 
 export const PATHS = {
@@ -93,7 +93,7 @@ export const OVERLONG = {
   veryLong: "a".repeat(1_000_000),
 };
 
-const pollutedProto = JSON.parse('{"__proto__": {"ardiaPolluted": true}}');
+const pollutedProto = JSON.parse('{"__proto__": {"yukonPolluted": true}}');
 const sparse = [];
 sparse[1] = 1;
 
@@ -116,10 +116,10 @@ export const WRONG_TYPES = {
   nullPrototype: Object.create(null),
   date: new Date(0),
   map: new Map([["a", 1]]),
-  regexp: /ardia/,
+  regexp: /yukon/,
   sparse,
   pollutedProto,
-  objectWithToString: { toString: () => "https://ardia-fixture.invalid/" },
+  objectWithToString: { toString: () => "https://yukon-fixture.invalid/" },
   numericString: "1",
   booleanString: "true",
 };
@@ -135,10 +135,10 @@ export const HOSTILE_STRINGS = [
   ...PROTOTYPE_KEYS.map((key) => ({ id: `prototype.${key}`, value: key })),
   ...named("overlong", OVERLONG),
   ...Object.entries(LINE_BREAKS).flatMap(([name, br]) => [
-    { id: `smuggle.${name}.scriptlet`, value: `x${br}ardia-fixture.invalid${FILTER_SYNTAX.scriptlet}` },
+    { id: `smuggle.${name}.scriptlet`, value: `x${br}yukon-fixture.invalid${FILTER_SYNTAX.scriptlet}` },
     { id: `smuggle.${name}.network`, value: `x${br}${FILTER_SYNTAX.redirect}` },
     { id: `smuggle.${name}.commentWrapped`, value: `head${FILTER_SYNTAX.commentOpener}${br}*${FILTER_SYNTAX.scriptlet}${br}${FILTER_SYNTAX.commentCloser}` },
-    { id: `smuggle.${name}.url`, value: `https://ardia-fixture.invalid/${br}${URL_SCHEMES.javascript}` },
+    { id: `smuggle.${name}.url`, value: `https://yukon-fixture.invalid/${br}${URL_SCHEMES.javascript}` },
   ]),
 ];
 

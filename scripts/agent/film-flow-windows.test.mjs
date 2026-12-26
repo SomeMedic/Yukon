@@ -83,7 +83,7 @@ test("the recorder refuses a data folder that could be a real profile, and shari
   writeFileSync(join(root, "steps.txt"), 'setting appearance "light"\n');
   const refusal = (data, endpoint = "", runnerTemp = temp) => {
     const args = ["-NoProfile", "-File", fileURLToPath(new URL("../windows/film-gpui.ps1", import.meta.url)), "-App", app, "-Plan", join(root, "plan.json"), "-Scenario", join(root, "steps.txt"), "-Side", "before", "-Out", join(root, "out"), "-Data", data];
-    const child = spawn("pwsh", args, { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, TMPDIR: own, TMP: own, TEMP: own, RUNNER_TEMP: runnerTemp, ARDIA_TEST_TELEMETRY_ENDPOINT: endpoint } });
+    const child = spawn("pwsh", args, { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, TMPDIR: own, TMP: own, TEMP: own, RUNNER_TEMP: runnerTemp, YUKON_TEST_TELEMETRY_ENDPOINT: endpoint } });
     let stderr = "";
     child.stderr.setEncoding("utf8").on("data", (chunk) => (stderr += chunk));
     return new Promise((resolve, reject) => child.once("error", reject).once("close", (status) => {
@@ -106,14 +106,14 @@ test("the recorder refuses a data folder that could be a real profile, and shari
     ...[other, temp, join(temp, "..", "app"), made(join(temp, "a", "b")), linked, join(temp, "link")].map((data) => [/directly in RUNNER_TEMP/, data]),
     [/directly in RUNNER_TEMP/, good, "", ""],
     [/put the settings in there/, good],
-    ...["", "https://ardia.dev/t", "http://127.0.0.1.example.com/", "http://localhost:1@example.com/", "http://LOCALHOST:9000/otel"].map((endpoint) => [/must be a local http address/, sharing, endpoint]),
+    ...["", "https://yukon.invalid/t", "http://127.0.0.1.example.com/", "http://localhost:1@example.com/", "http://LOCALHOST:9000/otel"].map((endpoint) => [/must be a local http address/, sharing, endpoint]),
   ];
   const checks = await Promise.allSettled(refused.map(async ([why, ...given]) => assert.match(await refusal(...given), why, given.join(" "))));
   assert.deepEqual(checks.flatMap(({ reason }) => reason?.message ?? []), []);
-  assert.deepEqual(readdirSync(own).filter((name) => name.startsWith("ardia-film-")), [], "a refused folder leaves no copy");
+  assert.deepEqual(readdirSync(own).filter((name) => name.startsWith("yukon-film-")), [], "a refused folder leaves no copy");
 });
 
-test("the recording is cropped to the part of Ardia's window that is on the desktop", () => {
+test("the recording is cropped to the part of Yukon's window that is on the desktop", () => {
   assert.deepEqual(windowOnDesktop("[before] window 8,8 to 1433,829 on a 1440x900 desktop, in front: True"), { x: 16, y: 10, width: 1408, height: 810 });
   assert.deepEqual(windowOnDesktop("window -7,0 to 1447,907 on a 1440x900 desktop"), { x: 1, y: 2, width: 1438, height: 896 });
   assert.throws(() => windowOnDesktop("starting"), /never said where/);
@@ -140,23 +140,23 @@ test("the film's start is the time ffmpeg wrote down, not the time its file was 
 });
 
 test("an installer runs only when it matches its published checksum", (t) => {
-  const setup = join(scratch(t), "Ardia-1.2.3-windows-x64-setup.exe");
+  const setup = join(scratch(t), "Yukon-1.2.3-windows-x64-setup.exe");
   writeFileSync(setup, "installer");
   assert.throws(() => checkPublishedSum(setup), /needs its published/);
-  writeFileSync(`${setup}.sha256`, `${"0".repeat(64)}  Ardia.exe\n`);
+  writeFileSync(`${setup}.sha256`, `${"0".repeat(64)}  Yukon.exe\n`);
   assert.throws(() => checkPublishedSum(setup), /doesn't match/);
-  writeFileSync(`${setup}.sha256`, `${createHash("sha256").update("installer").digest("hex")}  Ardia.exe\n`);
+  writeFileSync(`${setup}.sha256`, `${createHash("sha256").update("installer").digest("hex")}  Yukon.exe\n`);
   checkPublishedSum(setup);
 });
 
-test("Windows takes an installer or a copied folder, never an installed Ardia", (t) => {
-  const app = join(scratch(t), "Ardia");
+test("Windows takes an installer or a copied folder, never an installed Yukon", (t) => {
+  const app = join(scratch(t), "Yukon");
   mkdirSync(app);
   assert.throws(() => checkAppPath(app, { platform: "win32" }), UsageError);
-  writeFileSync(join(app, "Ardia.exe"), "");
+  writeFileSync(join(app, "Yukon.exe"), "");
   assert.ok(checkAppPath(app, { platform: "win32" }));
-  assert.ok(checkAppPath("/x/Ardia-1.2.3-windows-x64-setup.exe", { platform: "win32" }));
-  const installed = "C:\\Users\\me\\AppData\\Local\\Programs\\Ardia";
+  assert.ok(checkAppPath("/x/Yukon-1.2.3-windows-x64-setup.exe", { platform: "win32" }));
+  const installed = "C:\\Users\\me\\AppData\\Local\\Programs\\Yukon";
   assert.throws(() => checkAppPath(installed, { platform: "win32", real: () => installed }), /installed/);
 });
 

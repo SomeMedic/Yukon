@@ -42,22 +42,22 @@ PLATFORMS = [("mac-arm64", "macos"), ("linux-x64", "linux"), ("win-x64", "win"),
 MAC_RUNNER_PLATFORMS = ["mac-arm64", "win-arm64", "mac-x64"]
 PR_PLATFORMS = {"mac-arm64", "linux-x64", "win-x64"}
 TABLES = {
-    "mac-arm64": "packages/ardiacore/prebuilt-engines.tsv",
-    "mac-x64": "packages/ardiacore/prebuilt-engines-mac-x64.tsv",
-    "linux-x64": "packages/ardiacore/prebuilt-engines-linux.tsv",
-    "linux-arm64": "packages/ardiacore/prebuilt-engines-linux-arm64.tsv",
+    "mac-arm64": "packages/yukoncore/prebuilt-engines.tsv",
+    "mac-x64": "packages/yukoncore/prebuilt-engines-mac-x64.tsv",
+    "linux-x64": "packages/yukoncore/prebuilt-engines-linux.tsv",
+    "linux-arm64": "packages/yukoncore/prebuilt-engines-linux-arm64.tsv",
 }
 PINS = ["engine/patches/build/helium-pins.ini", "scripts/windows/engine/helium-pins.ini"]
 STEP3 = [f"engine/patches/build/{name}" for name in series_base.STEP3_FILES] + ["engine/patches/build/01-sync.sh"]
 WIN_STEP3 = [f"scripts/windows/engine/{name}" for name in
-             ("01-sync.sh", "toolchain.sh", "cipd.ensure", "03-helium.py", "ardia_resources_win.txt", "env.sh")]
+             ("01-sync.sh", "toolchain.sh", "cipd.ensure", "03-helium.py", "yukon_resources_win.txt", "env.sh")]
 SEED_INPUTS = {
-    "mac-arm64": (STEP3, ["engine/patches/build/ardia_resources.txt"]),
-    "mac-x64": (STEP3, ["engine/patches/build/ardia_resources.txt"]),
-    "linux-x64": (STEP3, ["engine/patches/build/ardia_resources.txt"]),
-    "linux-arm64": (STEP3, ["engine/patches/build/ardia_resources.txt"]),
-    "win-x64": (STEP3 + WIN_STEP3, ["engine/patches/build/ardia_resources.txt", "scripts/windows/engine/ardia_resources_win.txt"]),
-    "win-arm64": (STEP3 + WIN_STEP3, ["engine/patches/build/ardia_resources.txt", "scripts/windows/engine/ardia_resources_win.txt"]),
+    "mac-arm64": (STEP3, ["engine/patches/build/yukon_resources.txt"]),
+    "mac-x64": (STEP3, ["engine/patches/build/yukon_resources.txt"]),
+    "linux-x64": (STEP3, ["engine/patches/build/yukon_resources.txt"]),
+    "linux-arm64": (STEP3, ["engine/patches/build/yukon_resources.txt"]),
+    "win-x64": (STEP3 + WIN_STEP3, ["engine/patches/build/yukon_resources.txt", "scripts/windows/engine/yukon_resources_win.txt"]),
+    "win-arm64": (STEP3 + WIN_STEP3, ["engine/patches/build/yukon_resources.txt", "scripts/windows/engine/yukon_resources_win.txt"]),
 }
 
 

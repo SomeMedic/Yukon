@@ -1,5 +1,5 @@
 name: Linux update verifier toolchain
-description: Installs rustup when the runner lacks it, then the toolchain packages/core-rs/rust-toolchain.toml pins and its x86_64-unknown-linux-musl target, so scripts/linux/update-verify.sh can build lib/ardia/ardia-update-verify
+description: Installs rustup when the runner lacks it, then the toolchain packages/core-rs/rust-toolchain.toml pins and its x86_64-unknown-linux-musl target, so scripts/linux/update-verify.sh can build lib/yukon/yukon-update-verify
 runs:
   using: composite
   steps:
@@ -35,7 +35,7 @@ runs:
         restore-keys: |
           core-rs-rustup-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/core-rs/rust-toolchain.toml') }}
           rust-toolchain-v2-${{ runner.os }}-${{ runner.arch }}-host-${{ steps.rustup-key.outputs.channel }}-${{ hashFiles('packages/core-rs/rust-toolchain.toml') }}
-    - name: Rust for ardia-update-verify
+    - name: Rust for yukon-update-verify
       shell: bash
       env:
         CHANNEL: ${{ steps.rustup-key.outputs.channel }}

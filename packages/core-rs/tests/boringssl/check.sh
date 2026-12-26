@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Runs ardia-crypto's known answers and the shared update vectors through the BoringSSL backend under cargo.
+# Runs yukon-crypto's known answers and the shared update vectors through the BoringSSL backend under cargo.
 #
 #   tests/boringssl/check.sh
 #
 # Chromium's GN build is the only other place the boringssl backend compiles. This builds BoringSSL at the pinned
 # release with clang, as Chromium does, and with its Rust bindings, into target/boringssl-src and
-# target/boringssl-build-clang. Then it builds the same crates/ardia-crypto and crates/ardia-update-core sources as
+# target/boringssl-build-clang. Then it builds the same crates/yukon-crypto and crates/yukon-update-core sources as
 # tests/boringssl/{crypto,update} with the boringssl and ed25519 features and runs their tests. Needs git, CMake 3.27
 # or later, ninja, clang and clang++, libclang and bindgen 0.73.2 (cargo install --locked bindgen-cli --version
 # 0.73.2). Nothing here is an engine key input.

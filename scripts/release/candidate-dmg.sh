@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetches the Ardia-*.dmg out of a CI run's release-dmg artifact (or, for runs before the DMG got its own
+# Fetches the Yukon-*.dmg out of a CI run's release-dmg artifact (or, for runs before the DMG got its own
 # artifact, the release artifact) into <dir> and prints its path.
 #
 #   scripts/release/candidate-dmg.sh <run id> <dir> [--repo <owner/name>]
@@ -10,7 +10,7 @@
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 usage() { sed -n '2,/^set /p' "$0" | sed '$d; s/^# \{0,1\}//'; exit "${1:-64}"; }
-run="" dir="" repo=ardia-browser/ardia
+run="" dir="" repo=SomeMedic/Yukon
 while [ $# -gt 0 ]; do
   case "$1" in
     -h | --help) usage 0 ;;
@@ -23,7 +23,7 @@ done
 mkdir -p "$dir"
 artifacts=(release-dmg release)
 for artifact in "${artifacts[@]}"; do
-  fetched="$(node "$here/artifact-entry-fetch.mjs" --run "$run" --repo "$repo" --artifact "$artifact" --match 'Ardia-*.dmg' --out "$dir")"
+  fetched="$(node "$here/artifact-entry-fetch.mjs" --run "$run" --repo "$repo" --artifact "$artifact" --match 'Yukon-*.dmg' --out "$dir")"
   rc=$?
   if [ "$rc" -eq 0 ] && [ -s "$fetched" ]; then
     printf '%s\n' "$fetched"
@@ -37,13 +37,13 @@ shopt -s nullglob
 for artifact in "${artifacts[@]}"; do
   echo "candidate-dmg: downloading run $run's whole $artifact artifact" >&2
   gh run download "$run" -R "$repo" -n "$artifact" -D "$whole/$artifact" >&2 || { echo "candidate-dmg: couldn't download run $run's $artifact artifact" >&2; continue; }
-  dmgs=("$whole/$artifact"/Ardia-*.dmg)
+  dmgs=("$whole/$artifact"/Yukon-*.dmg)
   if [ -s "${dmgs[0]:-}" ]; then
     target="$dir/$(basename "${dmgs[0]}")"
     mv -f "${dmgs[0]}" "$target" || exit 10
     printf '%s\n' "$target"
     exit 0
   fi
-  echo "candidate-dmg: run $run's $artifact artifact has no Ardia-*.dmg" >&2
+  echo "candidate-dmg: run $run's $artifact artifact has no Yukon-*.dmg" >&2
 done
 exit 10

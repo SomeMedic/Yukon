@@ -1,4 +1,4 @@
-# Ardia on Windows
+# Yukon on Windows
 
 Windows comes before Linux, and both share one codebase with the Mac: no fork. The Windows work lives on its
 branch (PR #1116) until the owner merges it. This file is
@@ -9,7 +9,7 @@ the plan and the state of the port. The request is issue #351.
 | Layer | Shared | Language |
 | --- | --- | --- |
 | UI and app logic (`apps/browser/src`, `packages/core`) | Yes | TypeScript |
-| Browser logic (ArdiaCore's shared core, `engine/chromium`) | Yes | C++ |
+| Browser logic (YukonCore's shared core, `engine/chromium`) | Yes | C++ |
 | Chromium and the patches that apply on every OS | Yes | C++ |
 | The `ac_*` C API between the UI and the core | Yes | C |
 | OS calls: windows, menus, secrets, glass, shaders | No, one per OS | Mac: Swift and Objective-C. Windows: C++ |
@@ -19,9 +19,9 @@ Logic is written once. Only code that calls the OS is written per platform.
 
 ## Status (#5416)
 
-Windows ships the GPUI app: `make-installer.ps1` and `smoke-gpui.ps1` refuse a folder without `ArdiaApp.dll`, so no
+Windows ships the GPUI app: `make-installer.ps1` and `smoke-gpui.ps1` refuse a folder without `YukonApp.dll`, so no
 installed build opens the WebUI shell on its own. The WebUI shell this document describes (Chromium's
-`chrome.exe` as `Ardia.exe`, serving the shared desktop UI from `apps/desktop` at `chrome://ardia/`) was removed with
+`chrome.exe` as `Yukon.exe`, serving the shared desktop UI from `apps/desktop` at `chrome://yukon/`) was removed with
 its packaging, installer, `windows-alpha` feed and `windows.yml`; the last tree that had them is `da91d83d26`. The
 Windows engine still builds (x64 on CI's engine workflows, ARM64 on `mini`, `spec/engine/build-windows.md`) from
 `scripts/windows/engine/`, and its native layer, the WebUI host included, stays until the GPUI port decides what it
@@ -29,15 +29,15 @@ keeps (#5077, Stage B1). The GPUI app still calls three functions of that layer 
 `ExecuteExtensionAction`, `ExtensionActionStatesOf` and `ExtensionSidePanelUrl` in `webui/webui_extensions.cc`. CI does
 not run the shell's own `tests/webui_*_test.cc`; `scripts/ci/test-files-run.test.mjs` lists them, so take them off that
 list when they go. `scripts/windows/engine/inputs` contains the icon and `EngineApi.h` used by the Windows build and engine key.
-`ardia-sync-vectors` keeps the legacy Windows wordlist as a test fixture.
+`yukon-sync-vectors` keeps the legacy Windows wordlist as a test fixture.
 
 ## Data from the 0.2.47 app (GPUI)
 
-The GPUI app opens the folder the 0.2.47 app used, `%LOCALAPPDATA%\Ardia` (`cli/windows.rs` `default_data_dir`), with the engine
+The GPUI app opens the folder the 0.2.47 app used, `%LOCALAPPDATA%\Yukon` (`cli/windows.rs` `default_data_dir`), with the engine
 profile in `User Data`, so profiles, tabs and `sync.json` carry over in place. The sync key does not move by itself:
 0.2.47 sealed it with DPAPI as `Sync\sync-key-<device>.dpapi` (a name of 1 to 64 letters, digits, `-` or `_`), and the
 GPUI key store (`sync_engine/keys/windows.rs` `SealedKeyStore`) names the same sealed key `Sync\sync-key-x<hex of device>.dpapi`
-(`os_secrets/sealed_folder.rs`). Both seal with the entropy `ardia-sync-key/v1/<device>` (plus `/test-instance` for a
+(`os_secrets/sealed_folder.rs`). Both seal with the entropy `yukon-sync-key/v1/<device>` (plus `/test-instance` for a
 scratch folder). When the new name is missing, the key store opens the 0.2.47 name, copies the key to the new name and
 reads it back, and leaves the 0.2.47 file where it is. When the copy or the read-back fails, sync still gets the 0.2.47
 key and the move is not counted as done. A new name that exists but can't be opened is never replaced from the
@@ -47,45 +47,45 @@ mistaken for another device's file.
 
 ## Updates (GPUI)
 
-An installed GPUI build (`unins000.exe` beside `Ardia.exe`, and an `Ardia.build.json` naming this CPU's `gpui` shell)
-updates itself (`crates/ardia-app/src/windows_updates.rs`, the Windows `UpdateInstaller` adapter of the shared desktop
+An installed GPUI build (`unins000.exe` beside `Yukon.exe`, and an `Yukon.build.json` naming this CPU's `gpui` shell)
+updates itself (`crates/yukon-app/src/windows_updates.rs`, the Windows `UpdateInstaller` adapter of the shared desktop
 lifecycle in `updater/desktop/lifecycle.rs`, wired into `updater/mod.rs` as the Windows platform); a folder
 build or a scratch data folder shows "Updates aren't set up for this build". It checks on the GPUI app's own cadence
 (`update_cadence.rs`) and on Check Now, Update or a channel switch: it reads one signed envelope,
 `windows-update-stable.feed` or `windows-update-nightly.feed`, from `releases/latest/download/`, following redirects only
-over HTTPS to GitHub's release hosts (none for an `ARDIA_UPDATE_FEED` test feed). `ardia-update-core` verifies it against
+over HTTPS to GitHub's release hosts (none for an `YUKON_UPDATE_FEED` test feed). `yukon-update-core` verifies it against
 the pinned key (`WINDOWS_UPDATE_PUBLIC_KEY`, the same key as `windows-update.pem`), and an offer needs both a newer
 build and a newer version. A newer build for this CPU is downloaded (with automatic updates on, or when asked) into
-`<data dir>\Updates\Ardia-Setup-<build>.exe` through a uniquely named staging file, capped at the signed size and kept
+`<data dir>\Updates\Yukon-Setup-<build>.exe` through a uniquely named staging file, capped at the signed size and kept
 only when its size and SHA-256 match. Update reopens it as a single-link plain file, never through a link, read-only
 with only read sharing, holds its `Updates` folder too (no delete sharing, the file its direct child by final path),
-hashes it again through that handle and asks Ardia to quit; the handles stay held, so nothing can change the file or
-move the folder, until that quit is committed on the channel the file was verified for, when Ardia starts it as
+hashes it again through that handle and asks Yukon to quit; the handles stay held, so nothing can change the file or
+move the folder, until that quit is committed on the channel the file was verified for, when Yukon starts it as
 `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 /relaunch=1`, before the profile writers drain. A quit that ends without quitting (the engine's `quitCancelled` too, which `main.cc` sends when a page
 or download keeps Chromium from closing), any other quit or a channel switch drops it. Every packaged build ships the
 engine `prebuilt.json` pins, which sends `quitCancelled`, so the installer never starts before Chromium has agreed to
 quit. An installer Windows refuses to start leaves a note in the update settings, and the next launch says so in a
 toast. It never starts while
-Windows is ending the session (`SM_SHUTTINGDOWN`). `Ardia.iss` waits up to 30 s (`/waitlimit=` can only shorten it, for CI's Arm64 checks) for Ardia to exit, stops without changing
+Windows is ending the session (`SM_SHUTTINGDOWN`). `Yukon.iss` waits up to 30 s (`/waitlimit=` can only shorten it, for CI's Arm64 checks) for Yukon to exit, stops without changing
 anything when it is still running or another program keeps its files from being replaced, and otherwise installs and
 starts it again. A program that only reads them and allows a replacement, such as a virus scanner, doesn't stop it: for a file
 somebody has open, it checks that Windows opens it for replacing and would delete a temporary second name for it, which
 Windows refuses for a running program, and it never marks the real file (#11298). Setup closes programs that use its files
-only when one of them blocks a program file. Windows can't close Ardia for it, because Ardia's helper processes have no window to
-close. So when a person opens the setup by hand while Ardia runs from that folder, it asks them to quit Ardia first (#15013). It
-doesn't close Ardia's window itself: that loses unsaved text without a question (#14416). When an update from inside Ardia stops, it opens Ardia again on the version it had, unless Windows
-is shutting down or Ardia's main process still runs from that folder, which it asks Windows (WMI) (#14181). Before it replaces a file, every install
-unpacks `Ardia.exe`, `ArdiaApp.dll`, `chrome_elf.dll` and `chrome.dll` to its temporary folder and opens each as an image
+only when one of them blocks a program file. Windows can't close Yukon for it, because Yukon's helper processes have no window to
+close. So when a person opens the setup by hand while Yukon runs from that folder, it asks them to quit Yukon first (#15013). It
+doesn't close Yukon's window itself: that loses unsaved text without a question (#14416). When an update from inside Yukon stops, it opens Yukon again on the version it had, unless Windows
+is shutting down or Yukon's main process still runs from that folder, which it asks Windows (WMI) (#14181). Before it replaces a file, every install
+unpacks `Yukon.exe`, `YukonApp.dll`, `chrome_elf.dll` and `chrome.dll` to its temporary folder and opens each as an image
 section (`CreateFileMappingW` with `SEC_IMAGE`), which runs no code. If that fails with an app-control error (4551 and its
-siblings), nothing is changed, and an update starts the installed Ardia again unless Windows is shutting down. Files setup can't
+siblings), nothing is changed, and an update starts the installed Yukon again unless Windows is shutting down. Files setup can't
 unpack stop it the same way; any other error lets the install go on. An app-control block, found by setup or when Windows
-refuses the installer, is noted as `Updates\Ardia-Setup-<build>.exe.blocked` with the Windows error in it (-1 for
+refuses the installer, is noted as `Updates\Yukon-Setup-<build>.exe.blocked` with the Windows error in it (-1 for
 files setup can't unpack), and the next
 launch explains it. An update only installs after the user asks for it, so a blocked one isn't retried on its own. The
 automatic toggle, the channel and
 the check times live in `<data dir>\update-settings.json`, written in order by a writer thread through a uniquely named
-staging file and flushed when Ardia stops. Builds before this one have no updater, so they need one manual install. The installers carry no
+staging file and flushed when Yukon stops. Builds before this one have no updater, so they need one manual install. The installers carry no
 Authenticode signature yet (#7402, #2109): they are trusted through the pinned Ed25519 key and SHA-256 only. The Release
 workflow's `windows-sign` job signs the feed and `publish.sh` uploads it (the release skill, step 5e). Watch
 `windows_update_checks`, `_check_failures`, `_downloads`, `_download_failures`, `_installs` and `_install_failures`.
@@ -93,21 +93,21 @@ workflow's `windows-sign` job signs the feed and `publish.sh` uploads it (the re
 ## The engine in the app
 
 The engine is Chromium's own browser, built for Windows with our patches (`spec/engine/build-windows.md`). The product
-is one folder: Chromium's launcher as `Ardia.exe`, `chrome.dll` and the engine's files, the shared desktop UI as
-`ardia-ui\` (`pnpm -C apps/desktop build:win`, served from `chrome://ardia/`), `ardia-webui-migrate.exe`,
-`ardia-update-verify.exe` with the pinned `windows-update.pem`, and `Ardia.build.json`. `scripts/windows/assemble-webui.ps1`
-puts an engine and that UI build together and gives the launcher Ardia's icon and name ("Packaging, installing and
-upgrading the WebUI shell" below has its switches). A browser process started without `--ardia-shell` or `--headless` opens the
-WebUI shell in the WebUI profile (`%LOCALAPPDATA%\Ardia WebUI\Chromium`), as `--ardia-shell=webui` does, and a child
+is one folder: Chromium's launcher as `Yukon.exe`, `chrome.dll` and the engine's files, the shared desktop UI as
+`yukon-ui\` (`pnpm -C apps/desktop build:win`, served from `chrome://yukon/`), `yukon-webui-migrate.exe`,
+`yukon-update-verify.exe` with the pinned `windows-update.pem`, and `Yukon.build.json`. `scripts/windows/assemble-webui.ps1`
+puts an engine and that UI build together and gives the launcher Yukon's icon and name ("Packaging, installing and
+upgrading the WebUI shell" below has its switches). A browser process started without `--yukon-shell` or `--headless` opens the
+WebUI shell in the WebUI profile (`%LOCALAPPDATA%\Yukon WebUI\Chromium`), as `--yukon-shell=webui` does, and a child
 process (`--type=` with a value) is no shell ("Selecting the shell and keeping real data out" below). The engine's
-app path (named after the React Native app it first loaded), taken with `--ardia-shell=rnw` or with `ArdiaApp.dll` beside
+app path (named after the React Native app it first loaded), taken with `--yukon-shell=rnw` or with `YukonApp.dll` beside
 the launcher, is the one every GPUI install uses.
 The bullets below that name the React Native app describe what it did, for an upgrade from it.
 
-- Features the engine turns off at launch (`AddLaunchSwitches` in `scripts/windows/engine/src/ardia/win/main.cc`,
+- Features the engine turns off at launch (`AddLaunchSwitches` in `scripts/windows/engine/src/yukon/win/main.cc`,
   appended to any `--disable-features` the launcher passed, which a launcher's `--enable-features` can't undo):
   `CalculateNativeWinOcclusion`, and `SettingsGlowupJourneys` (engine `windows-engine-20261117-9`, #2326). The latter
-  feeds Chrome's own guided tours, which Ardia never shows, and its chrome://settings handlers CHECK for a tracked
+  feeds Chrome's own guided tours, which Yukon never shows, and its chrome://settings handlers CHECK for a tracked
   browser view in the tab's window, which a hidden page window doesn't have. The Mac turns it off too (#2289). The
   `engine settings:` self-checks change a search engine, a site permission, the theme and browsing data through
   chrome://settings in shown, private, pop-up and hidden pages and ask the engine for the page after each. Both
@@ -118,7 +118,7 @@ The bullets below that name the React Native app describe what it did, for an up
 - Features the engine turns on at launch, in both the GPUI host's `AddLaunchSwitches` and the WebUI shell's
   `BeforeWebUIChromeMain`: `WebContentsDiscard` (GPUI host only) and V8's concurrent Sparkplug with high-priority
   Sparkplug, Maglev and marking threads (`launch_features.h` `kV8HighPriorityThreads`, #9679), the same four the Mac
-  (`crates/ardia-engine/src/launch.rs`, #9356) and Linux (`ac_launch_switches_linux.cc`, #9680) turn on for
+  (`crates/yukon-engine/src/launch.rs`, #9356) and Linux (`ac_launch_switches_linux.cc`, #9680) turn on for
   Speedometer 3.1. Each is merged into the launcher's `--enable-features` by name (a `<Trial` or `:param` form the
   launcher passed stays, and a relaunch never repeats one); a launcher's `--disable-features` still wins.
   `tests/launch_features.test.mjs` keeps the three platforms' lists in step. Windows compiles no page script, so the
@@ -137,10 +137,10 @@ The bullets below that name the React Native app describe what it did, for an up
   out when nothing loads it, and fails the assembly when something does. Without this the app fails with "Class not registered" on a machine without the VC++ redist, and GitHub's
   runners have it, so only `dependency-check.ps1` below catches it in CI (#2036).
 
-- `//ardia/win` (`scripts/windows/engine/src/ardia/win`, copied into the tree by `series_win.py`) is the engine's side.
+- `//yukon/win` (`scripts/windows/engine/src/yukon/win`, copied into the tree by `series_win.py`) is the engine's side.
   It starts Chromium with no window of its own, turns the launch variables into switches as the Mac's launcher does
-  (`ARDIA_DATA_DIR` keeps Chromium's data in `<dir>\Chromium`; `ARDIA_REMOTE_DEBUGGING_PORT`, `ARDIA_TEST` and
-  `ARDIA_TRACE` only count in a test instance, see Test instances; a remote debugging switch or an Ardia test switch on
+  (`YUKON_DATA_DIR` keeps Chromium's data in `<dir>\Chromium`; `YUKON_REMOTE_DEBUGGING_PORT`, `YUKON_TEST` and
+  `YUKON_TRACE` only count in a test instance, see Test instances; a remote debugging switch or an Yukon test switch on
   the command line is dropped), loads the app's library once the browser has started, and hands it the API in
   `EngineApi.h`: `hostCall(verb, json, window)`, `engineCall(name, profile, json)`, one event sink and
   `testGateRefusal()`, the engine's test-instance decision. Chromium's message loop offers each message to the app first, except messages for Chromium's own windows.
@@ -148,7 +148,7 @@ The bullets below that name the React Native app describe what it did, for an up
   or shortcuts of its own (the `chromium-win-hosted-*` patches), and each shows one page: its active tab. Each is
   a borderless top-level window owned by the app's window, placed over the page's view: it stays above its owner, hides
   and minimizes with it, and follows it when it moves. It cannot be a child window: with the Windows App SDK in a
-  window, no mouse message for a child of it reaches the UI thread (`ARDIA_INPUT_TRACE=<file>` logs what does). Being
+  window, no mouse message for a child of it reaches the UI thread (`YUKON_INPUT_TRACE=<file>` logs what does). Being
   top-level, it is what a window tool finds under the pointer (AltSnap's Alt+drag, a script posting SC_MOVE), so while a page
   is shown and not fullscreen its window holds its place: the host's own placement is the only move or resize it takes,
   a change that skipped WM_WINDOWPOSCHANGING (SWP_NOSENDCHANGING) is put back, and a system move or size started on it
@@ -163,7 +163,7 @@ The bullets below that name the React Native app describe what it did, for an up
   the topic `tab` with a key, a name and data (navigation, progress, favicon, find, zoom, security, media, pagePress,
   windowClose and more), and `tab.opened` for a tab Chromium made itself, with who opened it.
 - The page view (`engine/EngineWebView.tsx`) is the native view under the shared `WebView`, so its handle is typed as
-  `WebViewNativeHandle` from `@ardia/ardiacore`, the calls the shared `WebView` makes on the Mac's view: a method
+  `WebViewNativeHandle` from `@yukon/yukoncore`, the calls the shared `WebView` makes on the Mac's view: a method
   added to that contract that Windows lacks fails `pnpm -C packages/expo-windows typecheck`. Each method goes to `tab.call`
   (`engine/pageCalls.ts`), is answered in TypeScript (`capturePicture`, `downloadFavicon`, `focusIfUnfocused`), or is
   in `NOT_ON_WINDOWS_YET`, which answers the Mac's empty answer and logs the method once. Those need the engine:
@@ -181,14 +181,14 @@ The bullets below that name the React Native app describe what it did, for an up
   quitting, only the unload step runs. The closed tab gives up its key when `tab.close` answers: nothing it does
   during its deadlines reaches the app, and the app may open a new tab under the same key at once.
 - The `ac_*` calls of `engine/chromium` build on Windows from the same sources: `series_win.py` makes the Windows
-  build file from the Mac one and swaps in Windows stand-ins for the POSIX-only files (the `ardia` command's control
+  build file from the Mac one and swaps in Windows stand-ins for the POSIX-only files (the `yukon` command's control
   calls and control file, and the user scripts policy, all off). The shared sources build as they are: paths go through
-  `ardia::PathFromUTF8` (UTF-8 on Windows, the native bytes elsewhere) and `IsAbsolute`, so a drive letter or UNC path is accepted where the Mac asks for a
+  `yukon::PathFromUTF8` (UTF-8 on Windows, the native bytes elsewhere) and `IsAbsolute`, so a drive letter or UNC path is accepted where the Mac asks for a
   leading `/` (extension installs, bookmark and password exports), and the card prompt string and the password
   store's partial reads differ behind `#if BUILDFLAG(IS_WIN)`. `engineCall` loads the profile the app names and calls the export by name. `engine/` is not touched.
-- In the app (`packages/expo-windows/src/engine`): `ArdiaWebView` is a view in TypeScript. It opens its tab on mount,
+- In the app (`packages/expo-windows/src/engine`): `YukonWebView` is a view in TypeScript. It opens its tab on mount,
   measures itself and shows the page there, turns the engine's events into page events and parks or closes the tab on
-  unmount as `ArdiaTabs` asks. The domain modules (`domains/`) answer `call` as the Mac's Swift tables do, on top of
+  unmount as `YukonTabs` asks. The domain modules (`domains/`) answer `call` as the Mac's Swift tables do, on top of
   `engineCall`; `windowsEngineCalls.test.mjs` fails when a forwarded verb differs from the Mac's.
 - The page is a window above the UI, so the UI cannot draw over it. Every shadowed surface (the command bar, popovers,
   the find bar, dialogs, toasts, the downloads bubble) reports its rectangle (`usePageCover`), and the page window gets
@@ -196,8 +196,8 @@ The bullets below that name the React Native app describe what it did, for an up
   pages, which sit side by side and clip to one) reports only the part its clips show, so the next profile's rows,
   parked beside the sidebar, cut nothing in the page (#1673). A translucent surface shows the card behind it in the hole, not the page.
   A `Surface` that only draws a gradient (`GradientFill`, the address field's load glow) reports no rectangle: it always
-  sits inside a toolbar, sidebar or Little Ardia plate that does, and `windowsGradientFill.test.mjs` pins its callers.
-  Gradients draw through `ArdiaMaterialGradient` (`GradientView.h`): `fillColors` at `fillStops` top to bottom, masked
+  sits inside a toolbar, sidebar or Little Yukon plate that does, and `windowsGradientFill.test.mjs` pins its callers.
+  Gradients draw through `YukonMaterialGradient` (`GradientView.h`): `fillColors` at `fillStops` top to bottom, masked
   left to right by `fade` at `fadeStops` through a `CompositionMaskBrush`, as `Surface.swift` masks its plate. When
   composition gradients fail, `Surface` draws rows at the stops inside columns that carry the fade.
   The page window has no system backdrop: Chromium asks for Mica on its top-level windows, and Windows paints that
@@ -215,7 +215,7 @@ The bullets below that name the React Native app describe what it did, for an up
   window and gives the window its focus back when it closes. When the app window is activated (its taskbar button,
   Alt+Tab, or the app focusing it), `WindowManager` brings that window's dialog forward instead (`BringModalForward`).
   A hidden instance's dialog never hands the foreground to the app window. The app clears keyboard focus before it
-  shuts down WinUI's queue (`ShutDown` in `Ardia.cpp`): destroying the input site of a focused window moves focus
+  shuts down WinUI's queue (`ShutDown` in `Yukon.cpp`): destroying the input site of a focused window moves focus
   into a site being torn down, and `Microsoft.UI.Input` fails fast (`0xc0000602`, seen in a VM dump). Keys typed in it no longer reach the app's shortcut hook. One dialog per window at a time; a dialog whose window goes away, or every
   dialog when the app stops, is cancelled within 250 ms, except the open-file picker: quitting with it open waits the
   stop's full 2 s and leaves its thread running (exit code 0, no crash; #1747). The launch log notes how many dialogs
@@ -243,49 +243,49 @@ The bullets below that name the React Native app describe what it did, for an up
   hooks `EVENT_SYSTEM_MOVESIZESTART`, and `MoveLoopStarting` in `host.cc` opens and closes Chromium's native loop scope
   at once. That is enough to make its message pump wake through window messages until its own loop runs again, and
   nothing is left held if the window closes mid-drag. A loop entered from inside a Chromium task is left alone.
-- A launch while the previous Ardia on the same profile is still closing waits for it to end (up to 45 s) instead of
+- A launch while the previous Yukon on the same profile is still closing waits for it to end (up to 45 s) instead of
   handing its command line to a browser that is shutting down, or starting a second browser on the same profile once
   that one has let go of Chromium's process singleton (which happens before its shutdown is over: the old process then
   still writes its profile). The quitting browser signals it from `QuitApp` and from its main parts' end
-  (`launch_guard.cc`, named objects under `Local\ArdiaBrowser.<hash of the user data folder>`); a launch while it runs
+  (`launch_guard.cc`, named objects under `Local\YukonBrowser.<hash of the user data folder>`); a launch while it runs
   normally isn't held, and a cancelled quit takes the signal back (`QuitWasCancelled`). Without this, Chromium's own
   singleton took the closing browser for a hung one and killed it (`RESULT_CODE_HUNG`) before it had written its
   profile. The launch log says how long a start waited.
-- When the app can't start inside the engine (its library doesn't load, it has no `ArdiaAppStart`, or that refuses),
+- When the app can't start inside the engine (its library doesn't load, it has no `YukonAppStart`, or that refuses),
   the engine shows why in a message box (none in a hidden instance), writes it to the launch log as
   `app start failed: <reason>`, and quits from inside the run loop, so the process exits 0. It used to call
   `QuitApp()` before the run loop and CHECK-crash at `browser_process_impl.cc:1959` with nothing on screen (#2044).
-  The app hands back its reason through `ArdiaAppStartFailure`.
+  The app hands back its reason through `YukonAppStartFailure`.
 - A start that crashes or fails before it has run for 15 s counts as unfinished (`launch-starts.txt` in the data
   folder; a quit before then counts as finished). After two unfinished starts in a row, the next one moves the
-  state Ardia restores at launch (`session.json`, `launch-look.json`, `switches-cache.json`, `bookmarks-cache.json`)
+  state Yukon restores at launch (`session.json`, `launch-look.json`, `switches-cache.json`, `bookmarks-cache.json`)
   to `Recovery\<date-time>` in the data folder, deletes Chromium's graphics caches (`GrShaderCache`,
   `GraphiteDawnCache`, `ShaderCache`, `GPUPersistentCache` and the profile's `GPUCache`, `DawnGraphiteCache`,
   `DawnWebGPUCache`: a relaunch differs from a first run in what the first session wrote there), and says so once it
-  has opened, so a profile that crashes Ardia at every start opens again on its own. The app then copies the newest
-  set-aside `session.json` back and opens it with its tabs unloaded (`crates/ardia-state/src/launch_rescue.rs`), since
+  has opened, so a profile that crashes Yukon at every start opens again on its own. The app then copies the newest
+  set-aside `session.json` back and opens it with its tabs unloaded (`crates/yukon-state/src/launch_rescue.rs`), since
   Task Manager or a power cut counts as an unfinished start too. It notes the folder it tried in `launch-rescue.json`
   first, and forgets it once a start has settled. If the guard fires again before that, the app opens empty, so a session
-  that crashes Ardia every time gets an empty start after at most four crashes. When Windows asks before a sign-out, the
+  that crashes Yukon every time gets an empty start after at most four crashes. When Windows asks before a sign-out, the
   app saves and then renames `launch-starts.txt` to `launch-starts-before-sign-out.txt` (`launch_rescue::SignOut`): the
   guard reads a missing file as 0, so that start doesn't count. If the sign-out is cancelled, the file gets its name back,
   unless the guard has written a new one because the start has finished meanwhile (#14549). Nothing in `Recovery` is changed or
-  deleted. The other three files are caches or looks that Ardia rebuilds, so they stay there. Chromium's profile (bookmarks,
+  deleted. The other three files are caches or looks that Yukon rebuilds, so they stay there. Chromium's profile (bookmarks,
   history, passwords, cookies) isn't touched. #2097's recording (the app gone about 4 s after its window appears, at
   every launch after onboarding) is that shape; the launch log now kept in `Logs` says what ended it.
-- **Crash reports.** The GPUI app reads `<profile>\Crashpad\reports`, where the profile is the one the engine reports (`crates/ardia-telemetry/src/native_crash/dump_folder.rs`), and nothing when `BREAKPAD_DUMP_LOCATION` is set or `host.info` doesn't say `crashesStayInProfile` (#13317). The module and `.ts` files below served the retired shell. `ArdiaApp.crashReports(since)` lists the minidumps Chromium's crash handler (Crashpad) wrote after
+- **Crash reports.** The GPUI app reads `<profile>\Crashpad\reports`, where the profile is the one the engine reports (`crates/yukon-telemetry/src/native_crash/dump_folder.rs`), and nothing when `BREAKPAD_DUMP_LOCATION` is set or `host.info` doesn't say `crashesStayInProfile` (#13317). The module and `.ts` files below served the retired shell. `YukonApp.crashReports(since)` lists the minidumps Chromium's crash handler (Crashpad) wrote after
   `since` (milliseconds), so the telemetry owner's native-crash report (`reportNativeCrashes`, the same consent as the
   Mac and Linux) can name what ended a run on the next launch. It used to answer an empty list, so a Windows crash left
   no report (#3664). `CrashDumps.h` does the work and uses only the standard library, so a test compiles it on any
   machine; `AppModule.h` picks the folders and builds the JS objects.
-  - Where: the profile's `Crashpad\reports` folder (`%LOCALAPPDATA%\Ardia\User Data` for an everyday instance, the
+  - Where: the profile's `Crashpad\reports` folder (`%LOCALAPPDATA%\Yukon\User Data` for an everyday instance, the
     instance's data folder for a test instance, whose dumps then never reach the everyday profile). Files over 32 MB
     and empty or damaged ones are skipped. Every dump newer than the asking time is read (Crashpad prunes the folder
     itself), so a burst of helper dumps can't hide an older browser one; then the newest five from the browser process
     and five from the others are kept, as on Linux. A file's time is converted with the file clock, so asking again from
     a report's `fileTime` never returns that dump again. The walk runs on its own thread, so it never holds the UI thread.
   - What is read: the minidump's header, exception stream, module list and process times (bounds-checked, nothing is
-    executed) and three of Crashpad's annotations, `ptype`, `ver` and `ardia-ver`; every other annotation, the stacks,
+    executed) and three of Crashpad's annotations, `ptype`, `ver` and `yukon-ver`; every other annotation, the stacks,
     the memory and the thread contexts are never copied. A dump written without a crash (Crashpad's simulated-exception
     code) or without an exception stream is skipped.
   - What comes back (`CrashReport`): the process kind (`ptype`; none means the browser), `terminationNamespace`
@@ -294,16 +294,16 @@ The bullets below that name the React Native app describe what it did, for an up
     frame naming the faulting module's file name and the offset in it (`nvoglv64.dll` +`0x1234`, `???` when the
     address is in no module or the name isn't a plain `.dll`, `.exe`, `.sys`, `.drv`, `.ocx` or `.cpl` file name), the seconds the process had run (the dump's time minus its start time), the engine
     version for a helper process (kept only when it has the shape of a version), and the dump's time and its file's modification time. No folder or file path, URL, page title or user
-    name is returned, and the module name has its folder cut off. The parser also reads an `ardia-ver` annotation as the
+    name is returned, and the module name has its folder cut off. The parser also reads an `yukon-ver` annotation as the
     browser's app version, but no Windows build writes one yet, so a browser report carries no version. A browser-process
     crash may also never reach Crashpad at all; that is #3665.
-  - `ArdiaApp.devWriteCrashFixture(name, hex)` writes a dump into that folder for the self-check. It refuses unless the
+  - `YukonApp.devWriteCrashFixture(name, hex)` writes a dump into that folder for the self-check. It refuses unless the
     instance is a test instance, and refuses any name but letters, digits and dashes before `.dmp`, and Windows'
     reserved device names. It answers true or false,
     never a path.
   - Self-check (`appSystem.ts`, `sampleMinidump.ts`): the inert-calls check asks for reports newer than tomorrow and
     expects none; two more write a GPU-process dump (access violation in `nvoglv64.dll`, uptime 3 s, an engine
-    version) and a browser dump (stack buffer overrun in `Ardia.exe`, an app version) and read each back through
+    version) and a browser dump (stack buffer overrun in `Yukon.exe`, an app version) and read each back through
     `crashReports(0)`. `windowsCrashReports.test.mjs` compiles the same parser with the system C++ compiler and
     checks the dumps the self-check builds, plus damaged, oversized, simulated and hostile ones.
 - A window closed while minimized keeps its restored place and size for the next launch (the frame event's restored
@@ -312,14 +312,14 @@ The bullets below that name the React Native app describe what it did, for an up
   it: twice right away, once after it has exited, once while the previous browser is held at its exit (it must
   wait, with no second browser), once with two unfinished starts recorded (the session must be set aside), and
   once with `Microsoft.ReactNative.dll` hidden (it must exit 0 with the reason logged). Every launch must show one
-  window from one browser, and Windows must log no Ardia crash, Crashpad no dump and the launch log no fatal line.
+  window from one browser, and Windows must log no Yukon crash, Crashpad no dump and the launch log no fatal line.
 - A second launch reaches the running app: Chromium's process singleton hands it the command line, and
-  `chromium-win-relaunch-to-app.patch` gives that to `//ardia/win`, which sends the topic `relaunch` with the web and
-  file addresses on it. The app treats them as links from another app (`onOpenURLs`: a Little Ardia window or a tab,
+  `chromium-win-relaunch-to-app.patch` gives that to `//yukon/win`, which sends the topic `relaunch` with the web and
+  file addresses on it. The app treats them as links from another app (`onOpenURLs`: a Little Yukon window or a tab,
   as Settings says) and a launch with none as `reopen` (the last window comes forward).
-- A first launch opens the addresses it was started with, which is how a link from another app arrives when Ardia is
+- A first launch opens the addresses it was started with, which is how a link from another app arrives when Yukon is
   the default browser and isn't running: the engine starts with `--no-startup-window`, so Chromium opens none itself.
-  `ArdiaWindowsHost.launchArguments` reads the process's own command line (Chromium's `--single-argument` form, which
+  `YukonWindowsHost.launchArguments` reads the process's own command line (Chromium's `--single-argument` form, which
   the default browser registration uses, as one argument), and `packages/expo-windows/src/launchLinks` keeps what is an
   address by the relaunch's rule: switches never, http, https and file addresses, a file that exists by its full path,
   an absolute path, a bare host as http; a bare word, `localhost:<port>` and other schemes are refused. They reach the
@@ -327,23 +327,23 @@ The bullets below that name the React Native app describe what it did, for an up
   go the same way), after the session has restored, so they open as links from another app do on the Mac. The launch
   log says `launch links: <n> held until the app listens` and `<n> sent to the app`; telemetry counts them as
   `launch_command_line_links` in the hourly `usage_counts`.
-- Ardia is a browser Windows knows about once installed: the installer writes the per-user registration Chromium's
-  own `ShellUtil` would, unsuffixed (`ArdiaHTM` is Chromium's ProgID for this install mode): the ProgID, whose open
-  command is `"<app>\Ardia.exe" --single-argument %1` (the form the first-launch and relaunch paths read as one
-  address), `StartMenuInternet\Ardia` with Capabilities for http, https and `.htm .html .shtml .svg .webp .xht .xhtml`,
-  `RegisteredApplications\Ardia`, and `OpenWithProgids` entries, all in HKCU, all removed by the uninstaller. The
+- Yukon is a browser Windows knows about once installed: the installer writes the per-user registration Chromium's
+  own `ShellUtil` would, unsuffixed (`YukonHTM` is Chromium's ProgID for this install mode): the ProgID, whose open
+  command is `"<app>\Yukon.exe" --single-argument %1` (the form the first-launch and relaunch paths read as one
+  address), `StartMenuInternet\Yukon` with Capabilities for http, https and `.htm .html .shtml .svg .webp .xht .xhtml`,
+  `RegisteredApplications\Yukon`, and `OpenWithProgids` entries, all in HKCU, all removed by the uninstaller. The
   installer does it, not the engine: Chromium registers itself only from its own installer or its settings page, and
-  Ardia ships neither. `installer-check.ps1` checks every key after install and that none is left after uninstall.
+  Yukon ships neither. `installer-check.ps1` checks every key after install and that none is left after uninstall.
 - Windows 10 and 11 don't let an app make itself the default browser. `setAsDefaultBrowser` opens Default apps
-  (Ardia's own page, `ms-settings:defaultapps?registeredAppUser=Ardia`, on Windows 11 when this Ardia.exe is the one
+  (Yukon's own page, `ms-settings:defaultapps?registeredAppUser=Yukon`, on Windows 11 when this Yukon.exe is the one
   registered; the general page otherwise) and answers false. `isDefaultBrowser` is true when the user's choice for
-  http and https is `ArdiaHTM` and that ProgID opens this Ardia.exe. The choice is what the shell resolves
+  http and https is `YukonHTM` and that ProgID opens this Yukon.exe. The choice is what the shell resolves
   (`AssocQueryString`), then the registry: Windows 11 builds since 2025 write it to `UserChoiceLatest\ProgId` and
-  leave the old `UserChoice` on the previous browser, so reading `UserChoice` alone says Edge after the user chose Ardia;
-  `ArdiaSystem.defaultBrowserState` returns the parts. Settings › General reads it again whenever an Ardia window
+  leave the old `UserChoice` on the previous browser, so reading `UserChoice` alone says Edge after the user chose Yukon;
+  `YukonSystem.defaultBrowserState` returns the parts. Settings › General reads it again whenever an Yukon window
   becomes active (React Native for Windows' AppState never changes in this app). With `PLATFORM_FEATURES.setsDefaultBrowser`
   off, onboarding's row says "Yes, in Windows Settings", Settings' button says "Choose in Windows Settings…", the
-  7-day trial isn't offered (it starts when Ardia becomes the default, which only Windows Settings decides, so the app
+  7-day trial isn't offered (it starts when Yukon becomes the default, which only Windows Settings decides, so the app
   could neither start nor date it), and the one-time offer after onboarding isn't made (it would open Settings at a
   launch nobody asked for).
 - A page that goes full screen takes its window full screen (`setPageFullScreen`, which puts the window back as it
@@ -380,18 +380,18 @@ The bullets below that name the React Native app describe what it did, for an up
   area doesn't count, and any field at all in another window, such as Settings. `keyboard_follows_kept`,
   `keyboard_follows_used` and `keyboard_follows_dropped` in the hourly `usage_counts` count them. The engine host carries
   it out only if the keyboard is already in that app window (its own UI or its pages), only while one of the app's
-  windows is the foreground window, and never in a background instance. A focus it can't carry out because Ardia
+  windows is the foreground window, and never in a background instance. A focus it can't carry out because Yukon
   isn't in front is kept for that window and given when the window is activated again; it is dropped when the window
   closes, a field of the window takes the keyboard (`keyboard.forget`), another page of the window is asked or
   pressed, or the page hides. When a page that holds the keyboard hides, the keyboard goes to its app window. When an
   app text field is focused while the keyboard is in a page of the field's own window (the command bar, the find bar,
-  an empty pane's search field), `ArdiaFocus.takeKeyboardFromPage` activates that window. A page that hides or
+  an empty pane's search field), `YukonFocus.takeKeyboardFromPage` activates that window. A page that hides or
   closes leaves full screen, as the Mac's does.
 - Win+Up, Win+Down, Win+Left, Win+Right, Win+Z and their chains work while a page has the keyboard, as natively as
   with the sidebar (#2148). The shell acts on the window that was in front when the Windows key went down (CI showed
   an arrow sent later, with the app window in front, still ignored), and a page's own window can't be snapped, so
   nothing moved. `MenuKeyboard`'s thread hook sees the Windows key go down over a page; when the foreground window is
-  then a page window owned by one of the app's browser or Little Ardia windows (and the instance isn't a background
+  then a page window owned by one of the app's browser or Little Yukon windows (and the instance isn't a background
   one; a pop-up window's page keeps today's behaviour), the app window takes the foreground at once (same thread, so
   nothing is taken from another app) and the hook remembers the page. The user's own keys then reach the shell with
   the app window as its target; nothing is ever sent with `SendInput`, so the shell acts on the arrow's key-down, a
@@ -432,7 +432,7 @@ The bullets below that name the React Native app describe what it did, for an up
   `openWindow` (`peek` or `split`), or falls back as the Mac does. A tab the page opens itself carries `fromClick` only
   when the link script saw the user's own plain click on a `target=_blank` link to that address in the last two
   seconds, so a script's `window.open()` or `anchor.click()` never becomes a Peek, even during a user activation
-  (ArdiaCore's page script also counts a `window.open()` during an activation; Windows doesn't).
+  (YukonCore's page script also counts a `window.open()` during an activation; Windows doesn't).
   The Peek card's background is a surface painted beneath the Peek's page, so a Peek's page (`temporary`) keeps a
   cover that encloses it whole; anything over part of it still cuts it. A Peek belongs to its tab (#1361): while
   another tab shows, its card stays mounted and unseen, its page is hidden, and `PageCoverGate` (a plain pass-through
@@ -463,9 +463,9 @@ The bullets below that name the React Native app describe what it did, for an up
   (`pagePress`); the full-window backdrop it also has only sees presses in the app's own surface.
 - Chromium's own UI still shows where the app has none on Windows yet: the page's right-click menu, JavaScript
   dialogs and the status bubble for a hovered link. The right-click menu is Chromium's, as on the Mac, but the engine
-  (`ardia/win/context_menu.cc`) leaves out what Windows can't do: Open link in split view, Cast, reading mode, listen
+  (`yukon/win/context_menu.cc`) leaves out what Windows can't do: Open link in split view, Cast, reading mode, listen
   to this page, the QR code, send to your devices, Lens, and opening a link as another Chromium profile; Save as
-  shows no Ctrl+S, which is Ardia's Hide Tabs on Windows. Its search item still names Chromium's default engine.
+  shows no Ctrl+S, which is Yukon's Hide Tabs on Windows. Its search item still names Chromium's default engine.
 - A tab or pop-up a page opens (`target=_blank`, `window.open`, with a size or not) never becomes a Chromium pop-up
   window and never shows in its opener's place: `Navigate()` (`chromium-win-hosted-popups-and-menus.patch`) asks the
   host, which inserts it as a background tab of the opener's hosted window (the opener stays the active, visible tab)
@@ -498,16 +498,16 @@ The bullets below that name the React Native app describe what it did, for an up
   opener's page holds the keyboard (`keyboard.page`, asked by `WindowManager.h` at that moment, the same rule as page
   focus in #1658); a pop-up from a pop-up is placed and focused by that pop-up, while its tabs and prompts go to the
   main page. Otherwise it shows just above its opener's window and that window's pages, without activating, and never
-  above another application's window. The Mac shows such a pop-up in front of its Ardia windows and makes it key
-  within Ardia; Windows shows it in the same place but leaves the keyboard where it was.
+  above another application's window. The Mac shows such a pop-up in front of its Yukon windows and makes it key
+  within Yukon; Windows shows it in the same place but leaves the keyboard where it was.
   `host.info` counts Chromium pop-up windows in `popupBrowsers`, which the self-check expects to stay 0.
 - Open pop-up windows as tabs (`webView.setPopupsOpenAsTabs`) is kept in the app, in `engine/popupsAsTabs.ts`: the Mac's
   native layer does it there, while on Windows the app makes the pop-up window itself. With it on, a `tab.opened`
   with `popup` goes to `requestHost` as the Mac's request (`foreground`, `popup: true`, the offered tab, the engine
   profile), so `openFromPage` puts it beside its page, keeps a Peek's page as a tab and counts it. The opener is the
   one the pop-up window would have used: for a pop-up from a pop-up, the first page. It stays a pop-up window when
-  that opener is gone, when the opener or the page that would take it is in Little Ardia (the `small` window kind,
-  noted as the app opens its windows in `modules.ts`, like the Mac's `ardia.window.small`), and when no page of its
+  that opener is gone, when the opener or the page that would take it is in Little Yukon (the `small` window kind,
+  noted as the app opens its windows in `modules.ts`, like the Mac's `yukon.window.small`), and when no page of its
   profile is listening. An extension's pop-up never comes this way: Chromium makes it as its own pop-up browser. The
   setting only decides for new pop-ups, so a pop-up window already open stays one.
 - CI takes its engine from a GitHub release: `scripts/windows/engine/prebuilt.json` names the release and each
@@ -538,7 +538,7 @@ The bullets below that name the React Native app describe what it did, for an up
   destroyed with it (Windows destroys owned windows before their owner), so a private window with no page yet (New Tab
   set to the command bar) kept nothing alive: closing the other private window destroyed the off-the-record profile's
   last Chromium window and with it the session. Each open private window now keeps the session itself: its
-  `ArdiaWindowProfile` opens a hidden blank tab under the window's private name in its own page window while it is
+  `YukonWindowProfile` opens a hidden blank tab under the window's private name in its own page window while it is
   mounted (`holdPrivateSession` in `engine/privateWindows.ts`) and closes it when it goes. The Windows
   `profiles.release` also holds a private window's release while another private window of the same profile is
   open and sends the held ones with the last. The release of a session's last private window is lost in the shared
@@ -549,7 +549,7 @@ The bullets below that name the React Native app describe what it did, for an up
 - A page whose tab the engine refused (a private window opened while the old session would not end) stays in the
   app's list of pages; its next `loadUrl`, `reload` or `forceReload` asks for the tab once more and, when it opens,
   tells the page it is ready, or sends `loadError` when it is refused again (`engine/pages.ts`).
-- Engine call arguments are wiped after the call: the engine keeps them in `ardia::Secret` (`api.cc`) and cleanses the
+- Engine call arguments are wiped after the call: the engine keeps them in `yukon::Secret` (`api.cc`) and cleanses the
   copy it re-serializes for a private profile, and the app's `engineCall` keeps them in `WipedText`
   (`EngineHostModule.h`), which wipes its own buffer and every buffer it is moved from. This covers the copies the
   host and the app make, not every copy: the JavaScript string, React Native's own marshalling, Chromium's JSON
@@ -559,22 +559,22 @@ The bullets below that name the React Native app describe what it did, for an up
 ## Test instances
 
 Whether a launch is a test instance is decided once, by the engine, before Chromium starts (`DecideTestGate` in
-`main.cc`, the rule in `scripts/windows/engine/src/ardia/win/test_gate.cc`), from `ARDIA_DATA_DIR`,
-`ARDIA_REMOTE_DEBUGGING_PORT`, `ARDIA_TEST` and `ARDIA_TRACE`. The WebUI shell reads nothing else from the environment
+`main.cc`, the rule in `scripts/windows/engine/src/yukon/win/test_gate.cc`), from `YUKON_DATA_DIR`,
+`YUKON_REMOTE_DEBUGGING_PORT`, `YUKON_TEST` and `YUKON_TRACE`. The WebUI shell reads nothing else from the environment
 to get test powers, and `EngineApi.h`'s `testGateRefusal()` hands the same decision to anything that asks later.
 
 A test instance needs all of:
 
-- an absolute `ARDIA_DATA_DIR` (not `C:foo` or `\foo`);
+- an absolute `YUKON_DATA_DIR` (not `C:foo` or `\foo`);
 - that folder and its `Chromium` folder, compared by their final paths on a local volume (junctions, `subst` drives and
-  8.3 names resolved), are not, inside or around the real profile folders (`%LOCALAPPDATA%\Ardia WebUI`, and the
-  React Native app's `%LOCALAPPDATA%\Ardia` and `%APPDATA%\Ardia` an upgraded install may still hold);
-- a test build: an `Ardia.test-build` file beside `Ardia.exe`.
+  8.3 names resolved), are not, inside or around the real profile folders (`%LOCALAPPDATA%\Yukon WebUI`, and the
+  React Native app's `%LOCALAPPDATA%\Yukon` and `%APPDATA%\Yukon` an upgraded install may still hold);
+- a test build: an `Yukon.test-build` file beside `Yukon.exe`.
 
 Windows builds are not signed yet, and the alpha publishes the exact installer CI built and tested, so no build flag
 can tell a published build from a tested one. The marker does instead: CI's tour step writes it into a copy of the
 assembled build before `tour-webui.ps1` runs it, `smoke-gpui.ps1` runs its packaged feature checks on a marked
-hard-link copy (`New-GpuiTestCopy`) so the engine opens `ARDIA_REMOTE_DEBUGGING_PORT` while the shippable folder
+hard-link copy (`New-GpuiTestCopy`) so the engine opens `YUKON_REMOTE_DEBUGGING_PORT` while the shippable folder
 stays unmarked, `assemble-webui.ps1` writes it only with `-TestBuild` and refuses it
 with `-Shippable`, `make-installer.ps1` refuses a folder that holds it and `installer-check.ps1` fails when an install
 carries it. So a build installed from the alpha, or updated to by the
@@ -585,7 +585,7 @@ replace `chrome.dll`, and on the Mac a changed bundle is likewise no longer sign
 What it guards: the unmodified build people install can't be switched into test behaviour by the environment alone,
 and a test instance never runs on the real profile folders by mistake. What it doesn't: code already running as the
 user, which can plant the marker, race the folder check with a junction, or hard-link a scratch file to a real one.
-That code can also decrypt the real profile's DPAPI secrets directly, without Ardia; the Mac's keychain ties its items
+That code can also decrypt the real profile's DPAPI secrets directly, without Yukon; the Mac's keychain ties its items
 to the signed app, and Windows has nothing like it until builds are signed or installed per machine. A scratch folder
 that can't be resolved on a local volume doesn't count.
 
@@ -597,16 +597,16 @@ The engine applies the same decision to its own switches (`main.cc` `DecideTestG
 - **Which process.** A launch counts as the browser process when its `--type` is missing or empty, as Chromium counts
   it, so an empty `--type=` can't skip the gate.
 - **Which folder.** The gate judges the profile folder Chromium will really open: `install_static::GetUserDataDirectory()`,
-  which `chrome_elf` derives from the raw command line, policy and `ARDIA_DATA_DIR`. It must be `<ARDIA_DATA_DIR>\Chromium`,
-  compared by final path. For a launch that runs the GPUI app `ARDIA_DATA_DIR` wins over `--user-data-dir`, so its profile
+  which `chrome_elf` derives from the raw command line, policy and `YUKON_DATA_DIR`. It must be `<YUKON_DATA_DIR>\Chromium`,
+  compared by final path. For a launch that runs the GPUI app `YUKON_DATA_DIR` wins over `--user-data-dir`, so its profile
   and its crash dumps share one folder; if that folder can't be made or its path is too long,
   or a policy names another, the launch ends before the crash handler starts. `BREAKPAD_DUMP_LOCATION` is ignored
-  whenever `ArdiaApp.dll` is beside the launcher. The
+  whenever `YukonApp.dll` is beside the launcher. The
   path string Chromium will open must also be the held folder's own path (its final path as a drive path), so an alias
   that merely resolves to it (a junction, a short name, a mapped drive) is refused: an alias could be re-pointed after
   the check.
-- **What a test instance gets.** `--remote-debugging-port` (with `remote-allow-origins=*`), `--ardia-test`,
-  `--ardia-trace` and `--ardia-test-instance`, which `ardiacore`'s gate reads in place of the Mac's signing check
+- **What a test instance gets.** `--remote-debugging-port` (with `remote-allow-origins=*`), `--yukon-test`,
+  `--yukon-trace` and `--yukon-test-instance`, which `yukoncore`'s gate reads in place of the Mac's signing check
   (`series_win.py` `launch_switches_source()`). Those switches given on the command line are always dropped first.
 - **What everyone else loses.** Outside a test instance the engine drops the Mac's list of switches that open the
   profile to an outsider (`--load-extension`, `--disable-web-security`, `--enable-automation`, the remote debugging and
@@ -625,18 +625,18 @@ The engine applies the same decision to its own switches (`main.cc` `DecideTestG
 
 What the marker does and doesn't protect: it marks a build CI tests, and only a build with it honours any of the above.
 The gate keeps test powers off the real profile's folder for an unmodified shipped build; it is not a boundary against
-someone who can write the app folder (who can add the marker, or replace `Ardia.exe` or `chrome.dll`) or who can
+someone who can write the app folder (who can add the marker, or replace `Yukon.exe` or `chrome.dll`) or who can
 already read the real profile. For example, in a marker build a scratch folder whose `Default` profile folder is a
 junction to the real profile's passes the gate; that gives nothing beyond copying the real profile into a scratch
 folder, which a test instance is allowed to open.
 
-CI checks both sides in `.github/workflows/windows.yml`'s `webui` job: `tour-webui.ps1` runs a marked copy as a test
+CI checks both sides in `.github/workflow-templates/windows.yml`'s `webui` job: `tour-webui.ps1` runs a marked copy as a test
 instance and needs the debugging port to answer, and `scripts/windows/webui-pilot/test-gate-check.ps1` runs private
-unmarked and marked copies of the assembled build to check the refusals (no `Ardia.test-build` marker, a relative
-`ARDIA_DATA_DIR` refused early with exit 1, a junction as `ARDIA_DATA_DIR`, `%LOCALAPPDATA%\Ardia WebUI` and a junction
-to it, `%LOCALAPPDATA%\Ardia` and a junction to it refused at `install_static`, an empty `--type=` on the real WebUI
-profile, a `--user-data-dir` pointing into `%LOCALAPPDATA%\Ardia\User Data` or elsewhere without a scratch
-`ARDIA_DATA_DIR`, and `--load-extension` with debugging and child-launch switches stripped outside a test instance,
+unmarked and marked copies of the assembled build to check the refusals (no `Yukon.test-build` marker, a relative
+`YUKON_DATA_DIR` refused early with exit 1, a junction as `YUKON_DATA_DIR`, `%LOCALAPPDATA%\Yukon WebUI` and a junction
+to it, `%LOCALAPPDATA%\Yukon` and a junction to it refused at `install_static`, an empty `--type=` on the real WebUI
+profile, a `--user-data-dir` pointing into `%LOCALAPPDATA%\Yukon\User Data` or elsewhere without a scratch
+`YUKON_DATA_DIR`, and `--load-extension` with debugging and child-launch switches stripped outside a test instance,
 checked on live child command lines and via `cors-probe.mjs` for `--disable-web-security`) alongside positive controls
 for a marked scratch test instance, `--load-extension`, renderer switch propagation, and cross-origin fetch when
 `--disable-web-security` is kept.
@@ -660,7 +660,7 @@ shared series (`series-win` named them with `take` lines until `series.py` read 
 does move, for the launch-config split, the widened and gated patches and the changed Linux layer sources
 (`c6e339147f82` on main, `eb14e4729781` here), so Linux needs a new engine; the macOS key is byte for byte
 `origin/main`'s. On the Windows tree (MSI, 2026-11-24) all 24 apply with `git apply`, no
-fuzz, and `chromium-win-ardia-layer-calls-mac-only`, `-external-protocol-dialog`, `-hosted-popups-and-menus` and
+fuzz, and `chromium-win-yukon-layer-calls-mac-only`, `-external-protocol-dialog`, `-hosted-popups-and-menus` and
 `-hosted-theme-change` are remade on top of them, so 132 of the 133 patches apply strictly (the one with fuzz is the
 `mac` line `chromium-safe-storage-one-key-for-every-data-dir`). The 35 Chromium files they touch pass `clang-cl
 -fsyntax-only` with their targets' flags.
@@ -671,19 +671,19 @@ the page agent's browser interface for watched tabs. Other hooks and guards vary
 | Patch | On Windows |
 | --- | --- |
 | `-private-links`, `-navigation-hold-hook`, `-devtools-open-tab`, `-pip-in-window`, `-web-store-uninstall`, `-media-player-pip`, `-geolocation`, `-document-close` (its GN deps) | guards widened to `IS_LINUX \|\| IS_WIN` (`is_linux \|\| is_win`); null hooks, so stock until set |
-| `-page-agent` | `//ardia/win:page_agent` uses the shared browser-side binder and `ISOLATED_WORLD_ID_ARDIA_PAGE` for links and theme sampling |
+| `-page-agent` | `//yukon/win:page_agent` uses the shared browser-side binder and `ISOLATED_WORLD_ID_YUKON_PAGE` for links and theme sampling |
 | `-shell-above-input`, `-companion-browsers`, `-window-minimum-size`, `-page-prompts`, `-page-status`, `-wheel-zoom`, `-unhandled-key`, `-action-popup-hook`, `-thin-scroll-bars` | no guards: null hooks |
-| `-background-windows` | taken without its launch-config half, now `chromium-linux-launch-config.patch` (`linux`); its `--ardia-background` check stays Linux |
+| `-background-windows` | taken without its launch-config half, now `chromium-linux-launch-config.patch` (`linux`); its `--yukon-background` check stays Linux |
 | `-auto-pip` | hooks taken; the feature switches it adds in `BasicStartupComplete` stay Linux |
-| `-document-close` | every path it changes asks `ardia::LinuxCloseHooksActive()`: always true on Linux, true on Windows only once a host sets `g_ardia_linux_close_hooks.defer`. Until then none of its Linux close code runs: `BrowserCloseManager` runs Chromium's own bodies (no deferred success callback, no confirmed-browser rescan, Chromium's own downloads callback), `UnloadController` registers no close client, builds no close continuation, touches no pending-unload map or close flag and keeps Chromium's state transitions and repeat `OnWindowCloseComplete`, and `RenderFrameHostImpl` starts no close dispatch for any `beforeunload`, navigations included, and posts Chromium's own ACK |
+| `-document-close` | every path it changes asks `yukon::LinuxCloseHooksActive()`: always true on Linux, true on Windows only once a host sets `g_yukon_linux_close_hooks.defer`. Until then none of its Linux close code runs: `BrowserCloseManager` runs Chromium's own bodies (no deferred success callback, no confirmed-browser rescan, Chromium's own downloads callback), `UnloadController` registers no close client, builds no close continuation, touches no pending-unload map or close flag and keeps Chromium's state transitions and repeat `OnWindowCloseComplete`, and `RenderFrameHostImpl` starts no close dispatch for any `beforeunload`, navigations included, and posts Chromium's own ACK |
 | `-pip-placement`, `-extension-keybindings`, `-settings-overrides`, `-devtools-authority` | guards stay Linux: they call Linux layer code or change behavior unconditionally; taken so the files match Linux's and the patches after them apply. `-devtools-authority` and `chromium-win-devtools-other-clients` share no file |
 
-`linux-hooks.gn` gives Windows `//ardia/linux:close_hooks` (`ac_linux_close_hooks.cc`, which `-document-close`
+`linux-hooks.gn` gives Windows `//yukon/linux:close_hooks` (`ac_linux_close_hooks.cc`, which `-document-close`
 links) and the `ac_linux_content_hooks.h` header
 `-media-player-pip` includes. `chromium-win-autoplay-policy.patch` stays Windows' autoplay patch and
 `-autoplay-policy` stays Linux, and so do `-window-state`, `-borderless-frame`, `-glass-compositing`,
 `-frameless-utility-windows`, `-open-urls`, `-native-messaging-hosts`, `-branding`, `-wayland-cursor-fallback`,
-`chromium-helium-branding-linux` and `chromium-ardia-linux-layer`.
+`chromium-helium-branding-linux` and `chromium-yukon-linux-layer`.
 
 
 ## Order of work
@@ -699,5 +699,5 @@ links) and the `ac_linux_content_hooks.h` header
    gestures. Import from another browser is done for bookmarks, history, open tabs, favicons, Chromium passwords and
    cookies, and HTML and CSV files; what is left is listed under Import from another browser.
 6. An installer exists (`scripts/windows/make-installer.ps1`, Inno Setup, per user, no admin prompt; CI builds
-   `Ardia-Setup-<cpu>.exe` and installs and uninstalls it), every release ships them and refreshes the feed, and the
+   `Yukon-Setup-<cpu>.exe` and installs and uninstalls it), every release ships them and refreshes the feed, and the
    app updates itself from it (Updates, below). Left: signing both.

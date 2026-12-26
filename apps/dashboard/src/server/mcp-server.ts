@@ -32,25 +32,25 @@ import { executiveInsights } from "./sections/insights";
 
 const RESPONSE_ENVELOPE_BYTES = 4096;
 
-const SERVER_INFO = { name: "ardia-clickhouse-mcp", version: "1.0.0" };
+const SERVER_INFO = { name: "yukon-clickhouse-mcp", version: "1.0.0" };
 
-const QUERY_GUIDE = `# Ardia ClickHouse Query Guide
+const QUERY_GUIDE = `# Yukon ClickHouse Query Guide
 
 ## Fast Path Rules (4x–130x faster)
 1. Query \`telemetry.otel_logs\` directly instead of \`telemetry.events\` whenever you don't need Sept 29–30, 2026 PostHog history.
    - \`telemetry.events\` wraps \`Timestamp\` in \`toDateTime64(Timestamp, 6, 'UTC')\` (breaking partition & primary key pruning), runs \`FINAL\`, and casts the entire \`LogAttributes\` map.
 2. Always include \`Event = '...'\` and \`toDate(Timestamp) >= today() - N AND toDate(Timestamp) <= today()\` so ClickHouse prunes partitions (\`toYYYYMM(Timestamp)\`) and uses the primary key \`(Event, toDate(Timestamp), Uuid)\`.
 3. Add \`Timestamp <= now() + INTERVAL 5 MINUTE\` to exclude client devices with future clock skew (partitions 202712, 207311).
-4. Filter selftest traffic: \`ServiceName NOT IN ('ardia-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest'\`.
+4. Filter selftest traffic: \`ServiceName NOT IN ('yukon-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest'\`.
 5. Prefer materialized columns over \`LogAttributes[...]\`:
    - \`Event\`, \`Uuid\`, \`DistinctId\`, \`SessionId\`, \`ServiceName\`, \`ServiceVersion\`
    - \`Lib\`, \`Host\`, \`Os\`, \`DeviceType\`, \`Browser\`, \`AppVersion\`, \`Version\`, \`Pathname\`, \`ReferringDomain\`, \`Country\`
 6. Service filters:
-   - Desktop app: \`ServiceName IN ('ardia-app', 'netnyahoo-app') AND Lib IN ('ardia-telemetry', 'netnyahoo-telemetry')\`
-   - Daily active anonymous ping: \`Event = 'daily_active' AND ServiceName = 'ardia-app' AND Lib = 'ardia-daily' AND LogAttributes['$environment'] = 'production'\`
-   - Website: \`ServiceName IN ('ardia-site', 'netnyahoo-site') AND Lib IN ('ardia-web', 'web', 'netnyahoo-web') AND Host IN ('ardia.dev', 'www.ardia.dev', 'netnyahoo.com', 'www.netnyahoo.com')\`
-   - CLI: \`ServiceName = 'ardia-cli'\`
-   - Feedback: \`Event = 'feedback_submitted' AND ServiceName = 'ardia-feedback'\`
+   - Desktop app: \`ServiceName IN ('yukon-app', 'netnyahoo-app') AND Lib IN ('yukon-telemetry', 'netnyahoo-telemetry')\`
+   - Daily active anonymous ping: \`Event = 'daily_active' AND ServiceName = 'yukon-app' AND Lib = 'yukon-daily' AND LogAttributes['$environment'] = 'production'\`
+   - Website: \`ServiceName IN ('yukon-site', 'netnyahoo-site') AND Lib IN ('yukon-web', 'web', 'netnyahoo-web') AND Host IN ('yukon.invalid', 'www.yukon.invalid', 'netnyahoo.com', 'www.netnyahoo.com')\`
+   - CLI: \`ServiceName = 'yukon-cli'\`
+   - Feedback: \`Event = 'feedback_submitted' AND ServiceName = 'yukon-feedback'\`
 `;
 
 class RpcError extends Error {
@@ -64,7 +64,7 @@ class RpcError extends Error {
 export const MCP_TOOLS = [
   {
     name: "clickhouse_query",
-    description: "Run a safe, read-only ClickHouse SQL query against Ardia's internal telemetry ClickHouse server. Returns columns, rows, execution stats, and optimization hints.",
+    description: "Run a safe, read-only ClickHouse SQL query against Yukon's internal telemetry ClickHouse server. Returns columns, rows, execution stats, and optimization hints.",
     inputSchema: {
       type: "object",
       properties: {
@@ -112,7 +112,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "clickhouse_correlate",
-    description: "Compute correlations across Ardia telemetry: metric-vs-metric scatter & Pearson r, feature-vs-outcome cohort lift matrix, or dual time-series lag correlation.",
+    description: "Compute correlations across Yukon telemetry: metric-vs-metric scatter & Pearson r, feature-vs-outcome cohort lift matrix, or dual time-series lag correlation.",
     inputSchema: {
       type: "object",
       properties: {
@@ -129,8 +129,8 @@ export const MCP_TOOLS = [
     },
   },
   {
-    name: "ardia_insights",
-    description: "Get Ardia's computed executive pulse, automated insights, top retention drivers, referrer conversion efficiency, and query health for a time window.",
+    name: "yukon_insights",
+    description: "Get Yukon's computed executive pulse, automated insights, top retention drivers, referrer conversion efficiency, and query health for a time window.",
     inputSchema: {
       type: "object",
       properties: {
@@ -141,7 +141,7 @@ export const MCP_TOOLS = [
 ] as const;
 
 const MCP_RESOURCES = [
-  { uri: "clickhouse://query-guide", name: "ClickHouse Query Guide", description: "Fast partition-pruned SQL patterns and service filters for Ardia telemetry.", mimeType: "text/markdown" },
+  { uri: "clickhouse://query-guide", name: "ClickHouse Query Guide", description: "Fast partition-pruned SQL patterns and service filters for Yukon telemetry.", mimeType: "text/markdown" },
   { uri: "clickhouse://schema", name: "ClickHouse Schema", description: "Live list of tables, views, engines, and sizes in ClickHouse.", mimeType: "application/json" },
   { uri: "clickhouse://events", name: "Telemetry Event Catalog", description: "Top telemetry events over the last 7 days with counts and freshness.", mimeType: "application/json" },
 ] as const;
@@ -149,7 +149,7 @@ const MCP_RESOURCES = [
 const MCP_PROMPTS = [
   {
     name: "investigate_regression",
-    description: "Investigate a performance or crash regression across Ardia versions.",
+    description: "Investigate a performance or crash regression across Yukon versions.",
     arguments: [{ name: "version", description: "Target version (e.g. 0.2.50)", required: false }],
   },
   {
@@ -208,7 +208,7 @@ export async function runEventsInspection(event?: string, days = 7, limit = 40, 
       queryWithMeta(
         `SELECT count() AS events, uniq(DistinctId) AS users, min(Timestamp) AS first_seen, max(Timestamp) AS last_seen, groupUniqArray(5)(toString(ServiceName)) AS services
          FROM telemetry.otel_logs FINAL
-         WHERE Event = '${event}' AND ServiceName NOT IN ('ardia-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest' AND toDate(Timestamp) >= today() - ${safeDays} AND toDate(Timestamp) <= today() AND Timestamp <= now() + INTERVAL 5 MINUTE`,
+         WHERE Event = '${event}' AND ServiceName NOT IN ('yukon-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest' AND toDate(Timestamp) >= today() - ${safeDays} AND toDate(Timestamp) <= today() AND Timestamp <= now() + INTERVAL 5 MINUTE`,
         { signal, source: "mcp", maxResultRows: 10, label: "mcp:events:summary" },
       ),
       queryWithMeta(
@@ -218,7 +218,7 @@ export async function runEventsInspection(event?: string, days = 7, limit = 40, 
            FROM (
              SELECT LogAttributes
              FROM telemetry.otel_logs FINAL
-             WHERE Event = '${event}' AND ServiceName NOT IN ('ardia-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest' AND toDate(Timestamp) >= today() - ${safeDays} AND toDate(Timestamp) <= today() AND Timestamp <= now() + INTERVAL 5 MINUTE
+             WHERE Event = '${event}' AND ServiceName NOT IN ('yukon-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest' AND toDate(Timestamp) >= today() - ${safeDays} AND toDate(Timestamp) <= today() AND Timestamp <= now() + INTERVAL 5 MINUTE
              LIMIT 200
            )
          )
@@ -243,7 +243,7 @@ export async function runEventsInspection(event?: string, days = 7, limit = 40, 
   const list = await queryWithMeta(
     `SELECT toString(Event) AS event, count() AS events, uniq(DistinctId) AS users, min(Timestamp) AS first_seen, max(Timestamp) AS last_seen
      FROM telemetry.otel_logs FINAL
-     WHERE Event != '' AND ServiceName NOT IN ('ardia-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest'
+     WHERE Event != '' AND ServiceName NOT IN ('yukon-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest'
        AND toDate(Timestamp) >= today() - ${safeDays} AND toDate(Timestamp) <= today() AND Timestamp <= now() + INTERVAL 5 MINUTE
      GROUP BY Event
      ORDER BY events DESC
@@ -344,7 +344,7 @@ async function callTool(name: string, args: Record<string, unknown>, signal?: Ab
     const segment = CORRELATION_SEGMENTS.some((s) => s.id === args.segment) ? (args.segment as SegmentId) : "channel";
     return withAdminSlot(signal, () => correlateMetrics({ range, x, y, segment }, signal));
   }
-  if (name === "ardia_insights") {
+  if (name === "yukon_insights") {
     return withAdminSlot(signal, () => executiveInsights(parseRange(args.range), signal));
   }
   throw new RpcError(-32602, `Unknown tool: ${name}`);
@@ -369,13 +369,13 @@ function getPrompt(name: string, args: Record<string, unknown>) {
   if (name === "investigate_regression") {
     const version = typeof args.version === "string" && args.version ? ` on version ${args.version}` : "";
     return {
-      description: "Investigate a performance or crash regression across Ardia versions.",
+      description: "Investigate a performance or crash regression across Yukon versions.",
       messages: [
         {
           role: "user",
           content: {
             type: "text",
-            text: `Use ardia_insights and clickhouse_query to investigate regressions${version}. Compare median and p95 launch time, memory, CPU, tab switch p95, freezes, and native crash rate against the previous version, and break down by chip (arm64 vs x86_64) and macOS version.`,
+            text: `Use yukon_insights and clickhouse_query to investigate regressions${version}. Compare median and p95 launch time, memory, CPU, tab switch p95, freezes, and native crash rate against the previous version, and break down by chip (arm64 vs x86_64) and macOS version.`,
           },
         },
       ],
@@ -428,7 +428,7 @@ async function dispatchRpc(req: JsonRpcRequest, signal?: AbortSignal) {
           protocolVersion: negotiateProtocolVersion(params.protocolVersion),
           capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, prompts: { listChanged: false } },
           serverInfo: SERVER_INFO,
-          instructions: "Admin read-only MCP server for Ardia's internal ClickHouse telemetry cluster. Prefer telemetry.otel_logs with toDate(Timestamp) bounds.",
+          instructions: "Admin read-only MCP server for Yukon's internal ClickHouse telemetry cluster. Prefer telemetry.otel_logs with toDate(Timestamp) bounds.",
         },
       };
     }
@@ -544,7 +544,7 @@ export async function handleMcpRequest(
 
   const auth = await authenticate(request);
   if (!auth.ok) {
-    return jsonResponse(rpcError(null, -32001, auth.error), auth.status, { "WWW-Authenticate": 'Bearer realm="ardia-dashboard-mcp"' });
+    return jsonResponse(rpcError(null, -32001, auth.error), auth.status, { "WWW-Authenticate": 'Bearer realm="yukon-dashboard-mcp"' });
   }
 
   const unsupported = unsupportedProtocolHeader(request);

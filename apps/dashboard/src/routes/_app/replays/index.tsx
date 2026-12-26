@@ -58,7 +58,7 @@ export const Route = createFileRoute("/_app/replays/")({
     if (search.sort === "longest" || search.sort === "clicks") out.sort = search.sort;
     return out;
   },
-  head: () => ({ meta: [{ title: "Replays · Ardia" }] }),
+  head: () => ({ meta: [{ title: "Replays · Yukon" }] }),
   component: ReplaysPage,
 });
 
@@ -118,7 +118,7 @@ function ReplaysPage() {
     <>
       <PageHeader
         title="Replays"
-        description={`Always-on, anonymous recordings of ardia.dev sessions. ${rangeSentence(range)}, up to the 30 days replays are kept. Inputs and private text are masked at record time.`}
+        description={`Always-on, anonymous recordings of yukon.invalid sessions. ${rangeSentence(range)}, up to the 30 days replays are kept. Inputs and private text are masked at record time.`}
       />
 
       <div className="grid gap-2">

@@ -79,7 +79,7 @@ function rig() {
     writeFileSync(join(bin, name), body);
     chmodSync(join(bin, name), 0o755);
   }
-  const candidate = join(dir, `Ardia-${version}.dmg`);
+  const candidate = join(dir, `Yukon-${version}.dmg`);
   writeFileSync(candidate, "candidate dmg");
   const log = join(dir, "calls.log");
   writeFileSync(log, "");
@@ -95,7 +95,7 @@ function rig() {
     return createHash("sha256").update(`${version}:${dmgSha}:${previous}`).digest("hex").slice(0, 6);
   };
   const saveRemoteAttempt = (files) => {
-    const base = join(remote, "ardia-scratch", "ng", key());
+    const base = join(remote, "yukon-scratch", "ng", key());
     const attempt = join(base, "a0001");
     mkdirSync(attempt, { recursive: true });
     for (const [name, body] of Object.entries(files)) writeFileSync(join(attempt, name), body);
@@ -117,8 +117,8 @@ test("an interrupted control download leaves no cached DMG, and the retry downlo
   assert.equal(retried.status, 0, retried.stderr);
   assert.equal(r.calls().match(/gh release download/g).length, 2);
   assert.match(r.calls(), new RegExp(`launched ${controlBytes}`));
-  assert.deepEqual(readdirSync(r.controlDir), [`Ardia-${previous}.dmg`]);
-  assert.equal(readFileSync(join(r.controlDir, `Ardia-${previous}.dmg`), "utf8"), controlBytes);
+  assert.deepEqual(readdirSync(r.controlDir), [`Yukon-${previous}.dmg`]);
+  assert.equal(readFileSync(join(r.controlDir, `Yukon-${previous}.dmg`), "utf8"), controlBytes);
 });
 
 test("a control download that succeeds with an empty file is refused and not cached", (t) => {
@@ -167,5 +167,5 @@ test("without --previous the control is the desktop nightly published last, in w
   ];
   const ran = r.run("ok", [], { FAKE_RELEASES: JSON.stringify(listed) });
   assert.equal(ran.status, 0, ran.stderr);
-  assert.deepEqual(readdirSync(r.controlDir), ["Ardia-0.9.1-nightly.10.dmg"]);
+  assert.deepEqual(readdirSync(r.controlDir), ["Yukon-0.9.1-nightly.10.dmg"]);
 });

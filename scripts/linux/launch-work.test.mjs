@@ -12,10 +12,10 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const path = "scripts/linux/launch-work.json";
 const policy = JSON.parse(readFileSync(join(root, path), "utf8"));
 
-const BROWSER = 'execve("/tmp/p/ardia/lib/ardia/ardia", ["/tmp/p/ardia/lib/ardia/ardia", "--no-onboarding"], 0x55bc200042d0 /* 135 vars */) = 0';
+const BROWSER = 'execve("/tmp/p/yukon/lib/yukon/yukon", ["/tmp/p/yukon/lib/yukon/yukon", "--no-onboarding"], 0x55bc200042d0 /* 135 vars */) = 0';
 const READY = 'write(-1, "launch-work: ready", 18)     = -1 EBADF (Bad file descriptor)';
 const JOIN = 'write(-1, "launch-work: join", 17)      = -1 EBADF (Bad file descriptor)';
-const INDEX = 'openat(AT_FDCWD</tmp/p/ardia/lib/ardia>, "/tmp/data/Cache/font-index", O_RDONLY|O_CLOEXEC) = 82</tmp/data/Cache/font-index>';
+const INDEX = 'openat(AT_FDCWD</tmp/p/yukon/lib/yukon>, "/tmp/data/Cache/font-index", O_RDONLY|O_CLOEXEC) = 82</tmp/data/Cache/font-index>';
 const WINDOW = 'writev(86<socket:[29132]>, [{iov_base="\\10\\0\\2\\0\\1\\0\\300\\1+\\0\\1\\0", iov_len=12}], 1) = 12';
 const font = (name) => `openat(AT_FDCWD</tmp/p>, "/usr/share/fonts/truetype/${name}", O_RDONLY) = 54</usr/share/fonts/truetype/${name}>`;
 const flush = (file, call = "fsync") => `${call}(104</tmp/data/${file}>)     = 0`;
@@ -89,11 +89,11 @@ test("missing tools skip the check on a developer's machine and never on CI", ()
     assert.equal(skipReason({}, { PATH: tools }, "x64"), null);
     assert.match(skipReason({ wayland: true }, verify, "x64"), /Xvfb only/);
     assert.match(skipReason({ browser: "/out/Release/chrome" }, verify, "x64"), /not a build named chrome/);
-    assert.equal(skipReason({ browser: "/opt/ardia/lib/ardia/ardia" }, verify, "x64"), null);
+    assert.equal(skipReason({ browser: "/opt/yukon/lib/yukon/yukon" }, verify, "x64"), null);
     assert.match(skipReason({}, verify, "arm64"), /not arm64/);
     for (const release of [{ CI: "true" }, { CI: "true", RELEASE_MODE: "true" }]) assert.match(skipReason({}, release, "x64"), /never a release/);
     assert.match(readFileSync(join(root, "scripts/linux/smoke-gpui.mjs"), "utf8"), /const info = checkLayout\(layout[^]*skipReason\(\{ \.\.\.options, browser: info\.chrome \}\)/, "the smoke names the browser it launched");
-    const workflow = readFileSync(join(root, ".github/workflows/linux.yml"), "utf8");
+    const workflow = readFileSync(join(root, ".github/workflow-templates/linux.yml"), "utf8");
     const job = (name) => workflow.split(/^(?=  [\w-]+:$)/m).find((text) => text.startsWith(`  ${name}:\n`));
     assert.match(job("gpui-verify"), /^      RELEASE_MODE: \$\{\{ inputs\.version != '' && 'true' \|\| 'false' \}\}$/m);
     for (const name of ["release-packages-x64", "release-rpm-x64"]) assert.doesNotMatch(job(name), /RELEASE_MODE: .*false/);
@@ -117,7 +117,7 @@ test("a traced launch reports its counts and leaves nothing running", async (t) 
   const path = process.env.PATH;
   process.env.PATH = `${tools}:${path}`;
   t.after(() => (process.env.PATH = path));
-  const launch = { layout: { launcher: join(dir, "ardia"), runtime: dir }, dataDir: dir, env: process.env, out: dir };
+  const launch = { layout: { launcher: join(dir, "yukon"), runtime: dir }, dataDir: dir, env: process.env, out: dir };
   assert.deepEqual(counts(await countLaunch(launch)), { fontFilesParsed: 0, filesFlushed: 0, threadsJoined: 1 });
   assert.throws(() => process.kill(Number(readFileSync(join(dir, "pid"), "utf8")), 0), /ESRCH/);
   tool("xvfb-run", "echo no display; exit 3");

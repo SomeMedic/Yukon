@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { FIXTURE_APP_VERSION, fixtureSeed, writeSeededBlocker } from "./fixture.mjs";
 import { blockerSeedProblems, browserArguments, launchPlan, testEngine, WINDOWS_TEST_BUILD_MARKER, defaultLists, envProblems, headfulUserAgent, loaderProblems, parse, patchStart, saved, seed, SEED_LOADER_CALL, SEED_PATH, seedDocument, seedLoaderPatch, seedProblems, seedStorage, selfieKeys, UBO_SCRIPT, uboAppVersion } from "./seed.mjs";
 
-const UBO_SCRIPTS = [UBO_SCRIPT, fileURLToPath(new URL("../../packages/ardiacore/scripts/ubo.sh", import.meta.url))];
+const UBO_SCRIPTS = [UBO_SCRIPT, fileURLToPath(new URL("../../packages/yukoncore/scripts/ubo.sh", import.meta.url))];
 const UBO = readFileSync(UBO_SCRIPT, "utf8");
 const START = "const x = 1;\n\nµb.isReadyPromise = (async function start() {\n    try {\n        await µb.restoreAdminSettings();\n    } catch (ex) {}\n})();\n";
 const ASSETS = {
@@ -19,11 +19,11 @@ const ASSETS = {
 };
 const VERSION = "1.76.0b25";
 const ENV = ["ublock", "webext", "ipaddress", "devbuild", "native_css_has", "chromium"];
-const SELFIE_KEYS = ["Main", "NetFilteringEngine", "ExtFilteringEngine"].map((component) => `cache/selfie/staticArdia2${component}`);
+const SELFIE_KEYS = ["Main", "NetFilteringEngine", "ExtFilteringEngine"].map((component) => `cache/selfie/staticYukon2${component}`);
 const STORAGE_SOURCE = SELFIE_KEYS.map((key) => `io.toCache('${key.slice("cache/".length)}', {});`).join("\n");
 
 function storage(overrides = {}) {
-  const base = { version: VERSION, selectedFilterLists: ["user-filters", "ublock-filters", "easylist"], "cache/easylist": "raw", "cache/compiled/easylist": "compiled", "cache/compiled/ublock-filters": "compiled", "cache/assets.json": "{}", assetCacheRegistry: `UOSC_1 ${SELFIE_KEYS.map((key) => key.slice("cache/".length)).join(" ")}`, ardiaReloadPending: true };
+  const base = { version: VERSION, selectedFilterLists: ["user-filters", "ublock-filters", "easylist"], "cache/easylist": "raw", "cache/compiled/easylist": "compiled", "cache/compiled/ublock-filters": "compiled", "cache/assets.json": "{}", assetCacheRegistry: `UOSC_1 ${SELFIE_KEYS.map((key) => key.slice("cache/".length)).join(" ")}`, yukonReloadPending: true };
   for (const key of SELFIE_KEYS) base[key] = `selfie ${key} builtFrom`;
   return { ...base, ...overrides };
 }
@@ -63,22 +63,22 @@ async function runLoader({ failure, stored = {}, seed = { env: ENV, storage: sto
     if (path === "/assets/assets.json") return { ok: true, json: async () => ASSETS };
     throw new Error(`unexpected fetch ${path}`);
   };
-  const run = new Function("vAPI", "µb", "fetch", "ubolog", "cacheStorage", `${loader}\nreturn ardiaSeedFromPackage();`);
+  const run = new Function("vAPI", "µb", "fetch", "ubolog", "cacheStorage", `${loader}\nreturn yukonSeedFromPackage();`);
   await run(vAPI, µb, fetch, () => {}, cacheStorage);
   return { writes, fetched, cached };
 }
 
 test("both ubo.sh copies patch the same seed loader into start.js, ahead of uBlock Origin's start sequence", () => {
-  const [gpui, ardiacore] = UBO_SCRIPTS.map((path) => seedLoaderPatch(readFileSync(path, "utf8")));
-  assert.deepEqual(ardiacore, gpui);
+  const [gpui, yukoncore] = UBO_SCRIPTS.map((path) => seedLoaderPatch(readFileSync(path, "utf8")));
+  assert.deepEqual(yukoncore, gpui);
   assert.equal(cachePatch(readFileSync(UBO_SCRIPTS[1], "utf8")), cachePatch(UBO));
   const patched = patchStart(START, UBO);
-  assert.match(patched, /const ardiaSeedFromPackage = async/);
+  assert.match(patched, /const yukonSeedFromPackage = async/);
   assert.ok(patched.indexOf(SEED_LOADER_CALL) < patched.indexOf("await µb.restoreAdminSettings();"));
   assert.deepEqual(loaderProblems(patched), []);
   assert.equal(loaderProblems(START).length, 1);
   assert.throws(() => patchStart("const x = 1;", UBO), /no longer has exactly one start sequence/);
-  assert.throws(() => seedLoaderPatch(UBO.replace("const ardiaSeedFromPackage = ", "const somethingElse = ")), /no longer patches the package seed loader/);
+  assert.throws(() => seedLoaderPatch(UBO.replace("const yukonSeedFromPackage = ", "const somethingElse = ")), /no longer patches the package seed loader/);
 });
 
 test("an empty profile in an English locale takes the seed", async () => {
@@ -142,7 +142,7 @@ test("the default selection is user filters and every list not off by default", 
 
 test("the seed discovers the bundled snapshot keys and requires one key per component", () => {
   assert.deepEqual(selfieKeys(STORAGE_SOURCE), SELFIE_KEYS);
-  assert.deepEqual(selfieKeys(STORAGE_SOURCE.replaceAll("Ardia2", "")), SELFIE_KEYS.map((key) => key.replace("Ardia2", "")));
+  assert.deepEqual(selfieKeys(STORAGE_SOURCE.replaceAll("Yukon2", "")), SELFIE_KEYS.map((key) => key.replace("Yukon2", "")));
   assert.throws(() => selfieKeys(STORAGE_SOURCE.replace("ExtFilteringEngine", "Other")), /exactly one selfie key for ExtFilteringEngine/);
   assert.throws(() => selfieKeys(STORAGE_SOURCE.repeat(2)), /exactly one selfie key for Main/);
 });
@@ -155,7 +155,7 @@ test("a seed must hold a saved engine compiled from every default list and no ot
   assert.deepEqual(validate(storage({ selectedFilterLists: ["user-filters", "ublock-filters", "easylist", "DEU-0"], "cache/compiled/DEU-0": "x" })), ["selects lists beyond the defaults: DEU-0"]);
   assert.deepEqual(validate(storage({ selectedFilterLists: ["user-filters", "easylist"] })), ["misses default lists: ublock-filters"]);
   assert.deepEqual(validate(storage({ "cache/compiled/ublock-filters": undefined })), ["never compiled ublock-filters (no packaged copy?)"]);
-  assert.deepEqual(validate(storage({ assetCacheRegistry: "UOSC_1 selfie/staticArdia2Main" })), [`the asset cache registry doesn't list ${SELFIE_KEYS.slice(1).join(", ")}, so uBlock Origin would ignore it`]);
+  assert.deepEqual(validate(storage({ assetCacheRegistry: "UOSC_1 selfie/staticYukon2Main" })), [`the asset cache registry doesn't list ${SELFIE_KEYS.slice(1).join(", ")}, so uBlock Origin would ignore it`]);
   assert.deepEqual(validate({}), ["no version", ...SELFIE_KEYS.map((key) => `no ${key}`), "no selectedFilterLists"]);
 });
 
@@ -169,7 +169,7 @@ test("a seed must come from a desktop Chromium environment", () => {
 test("the seed keeps the saved engine and drops list copies uBlock Origin can rebuild and the bridge's own keys", () => {
   const kept = seedStorage(storage(), ASSETS);
   for (const key of [...SELFIE_KEYS, "version", "selectedFilterLists", "cache/assets.json", "assetCacheRegistry"]) assert.ok(key in kept, key);
-  for (const key of ["cache/easylist", "cache/compiled/easylist", "ardiaReloadPending"]) assert.ok(!(key in kept), key);
+  for (const key of ["cache/easylist", "cache/compiled/easylist", "yukonReloadPending"]) assert.ok(!(key in kept), key);
   assert.deepEqual(seedDocument({ storage: kept, env: [...ENV].reverse() }).env, [...ENV].sort());
 });
 
@@ -219,10 +219,10 @@ function blockerDir(t, options) {
 test("a packaged blocker counts as seeded only with the loader and a seed the loader would take", async (t) => {
   assert.deepEqual(await blockerSeedProblems(blockerDir(t)), []);
   assert.deepEqual(await blockerSeedProblems(blockerDir(t, { seed: null })), [`no readable ${SEED_PATH}`]);
-  assert.deepEqual(await blockerSeedProblems(blockerDir(t, { loader: false })), ["js/start.js doesn't load the package seed (rebuild it with crates/ardia-app/resources/ubo.sh)"]);
+  assert.deepEqual(await blockerSeedProblems(blockerDir(t, { loader: false })), ["js/start.js doesn't load the package seed (rebuild it with crates/yukon-app/resources/ubo.sh)"]);
   assert.deepEqual(await blockerSeedProblems(blockerDir(t, { seed: fixtureSeed({ version: "1.77.4b46" }) })), [`the seed is for uBlock Origin 1.77.4b46, not ${FIXTURE_APP_VERSION}`]);
   assert.deepEqual(await blockerSeedProblems(blockerDir(t, { seed: { ...fixtureSeed(), env: ["ublock", "webext"] } })), ["the environment lacks chromium (is the user agent still HeadlessChrome?)"]);
-  assert.deepEqual(await blockerSeedProblems(blockerDir(t, { seed: fixtureSeed({ assetCacheRegistry: "UOSC_1" }) })), ["the asset cache registry doesn't list cache/selfie/staticArdia2Main, cache/selfie/staticArdia2NetFilteringEngine, cache/selfie/staticArdia2ExtFilteringEngine, so uBlock Origin would ignore it"]);
+  assert.deepEqual(await blockerSeedProblems(blockerDir(t, { seed: fixtureSeed({ assetCacheRegistry: "UOSC_1" }) })), ["the asset cache registry doesn't list cache/selfie/staticYukon2Main, cache/selfie/staticYukon2NetFilteringEngine, cache/selfie/staticYukon2ExtFilteringEngine, so uBlock Origin would ignore it"]);
   assert.deepEqual(await blockerSeedProblems(blockerDir(t, { seed: fixtureSeed({ selectedFilterLists: ["user-filters"] }) })), ["misses default lists: easylist"]);
   assert.deepEqual(await blockerSeedProblems(blockerDir(t, { seed: "{" })), [`no readable ${SEED_PATH}`]);
   assert.deepEqual(await blockerSeedProblems(blockerDir(t, { seed: fixtureSeed({ selectedFilterLists: "all" }) })), ["no selectedFilterLists"]);
@@ -236,13 +236,13 @@ test("--if-unseeded keeps a seed that already fits this build and never starts t
   await assert.rejects(seed({ chrome: "/nonexistent/engine", blocker: blockerDir(t, { seed: fixtureSeed({ version: "1.77.4b46" }) }), ifUnseeded: true, timeoutMs: 1000, log: () => {} }), /DevTools port|ENOENT|exited/);
 });
 
-test("Windows launches open their DevTools port through the engine's test gate: a scratch ARDIA_DATA_DIR whose Chromium folder is the profile", () => {
+test("Windows launches open their DevTools port through the engine's test gate: a scratch YUKON_DATA_DIR whose Chromium folder is the profile", () => {
   const windows = launchPlan({ chrome: "C:\\a\\engine-copy\\chrome.exe", scratch: "/s", name: "profile", extension: "/e", userAgent: "UA", platform: "win32" });
   assert.equal(windows.executable, "C:\\a\\engine-copy\\chrome.exe");
-  assert.deepEqual(windows.env, { ARDIA_DATA_DIR: join("/s", "profile-data"), ARDIA_REMOTE_DEBUGGING_PORT: "0" });
+  assert.deepEqual(windows.env, { YUKON_DATA_DIR: join("/s", "profile-data"), YUKON_REMOTE_DEBUGGING_PORT: "0" });
   assert.ok(windows.args.includes(`--user-data-dir=${join("/s", "profile-data", "Chromium")}`));
   assert.ok(!windows.args.includes("--no-sandbox"));
-  const linux = launchPlan({ chrome: "/e/ardia", scratch: "/s", name: "profile", platform: "linux" });
+  const linux = launchPlan({ chrome: "/e/yukon", scratch: "/s", name: "profile", platform: "linux" });
   assert.deepEqual(linux.env, {});
   assert.ok(linux.args.includes(`--user-data-dir=${join("/s", "profile")}`));
 });
@@ -250,7 +250,7 @@ test("Windows launches open their DevTools port through the engine's test gate: 
 test("Windows seeds through a marked, hard-linked copy of the engine and never marks the staged folder", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "ubo-seed-engine-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const staged = join(dir, "ArdiaGPUI");
+  const staged = join(dir, "YukonGPUI");
   mkdirSync(join(staged, "locales"), { recursive: true });
   writeFileSync(join(staged, "chrome.exe"), "exe");
   writeFileSync(join(staged, "locales", "en-US.pak"), "pak");

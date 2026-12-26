@@ -12,7 +12,7 @@
   "features": {
     "adaptive-dark-mode": {
       "title": "Adaptive Dark Mode (Night Shade)",
-      "core": "ardia-browsing-core",
+      "core": "yukon-browsing-core",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -21,7 +21,7 @@
     },
     "agent-tab-fork": {
       "title": "Agent background tab fork (tabs.clone)",
-      "core": "ardia-state",
+      "core": "yukon-state",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -30,19 +30,19 @@
     },
     "air-traffic-control": {
       "title": "Air Traffic Control link routing",
-      "core": "ardia-browsing-core",
+      "core": "yukon-browsing-core",
       "macos": "shared",
       "windows": "tracked:#13148",
       "linux": "tracked:#13148",
       "iphone": "shared",
       "android": "shared",
       "needs": [
-        "stub:ardia-app.link_sources#current_sender"
+        "stub:yukon-app.link_sources#current_sender"
       ]
     },
     "auto-archive-tabs": {
       "title": "Auto-archive inactive tabs",
-      "core": "ardia-browsing-core",
+      "core": "yukon-browsing-core",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -51,7 +51,7 @@
     },
     "bookmarks": {
       "title": "Bookmarks",
-      "core": "ardia-mobile-store",
+      "core": "yukon-mobile-store",
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
@@ -60,7 +60,7 @@
     },
     "cloud-sync": {
       "title": "Encrypted E2E sync (Spaces, Tabs, History, Bookmarks, Logins)",
-      "core": "ardia-sync-merge, ardia-sync-protocol",
+      "core": "yukon-sync-merge, yukon-sync-protocol",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -69,7 +69,7 @@
     },
     "content-blocking": {
       "title": "Ad, tracker, and cookie banner blocking",
-      "core": "ardia-content-rules",
+      "core": "yukon-content-rules",
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
@@ -78,7 +78,7 @@
     },
     "custom-site-searches": {
       "title": "Custom site searches & bangs",
-      "core": "ardia-omnibox",
+      "core": "yukon-omnibox",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -87,7 +87,7 @@
     },
     "downloads": {
       "title": "Downloads manager",
-      "core": "ardia-mobile-store",
+      "core": "yukon-mobile-store",
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
@@ -96,7 +96,7 @@
     },
     "duplicate-tabs": {
       "title": "Duplicate tab detection",
-      "core": "ardia-browsing-core",
+      "core": "yukon-browsing-core",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -105,7 +105,7 @@
     },
     "element-zap": {
       "title": "Hide Distracting Items (Element Zap)",
-      "core": "ardia-mobile-store",
+      "core": "yukon-mobile-store",
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
@@ -123,7 +123,7 @@
     },
     "history": {
       "title": "Browsing history",
-      "core": "ardia-browsing-core, ardia-mobile-store",
+      "core": "yukon-browsing-core, yukon-mobile-store",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -132,7 +132,7 @@
     },
     "incognito": {
       "title": "Incognito / Private browsing",
-      "core": "ardia-mobile-store",
+      "core": "yukon-mobile-store",
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
@@ -159,7 +159,7 @@
     },
     "omnibox": {
       "title": "Omnibox URL safety, ranking, and inline completion",
-      "core": "ardia-omnibox",
+      "core": "yukon-omnibox",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -177,7 +177,7 @@
     },
     "password-autofill": {
       "title": "Synced password vault and autofill",
-      "core": "ardia-sync-merge, ardia-crypto",
+      "core": "yukon-sync-merge, yukon-crypto",
       "macos": "shared",
       "windows": "tracked:#13139",
       "linux": "tracked:#13139",
@@ -198,7 +198,7 @@
     },
     "plugin-host-contract": {
       "title": "Platform-agnostic plugin host capabilities and command contract",
-      "core": "ardia-browsing-core",
+      "core": "yukon-browsing-core",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -216,7 +216,7 @@
     },
     "reading-list": {
       "title": "Reading List",
-      "core": "ardia-mobile-store",
+      "core": "yukon-mobile-store",
       "macos": "tracked:#11987",
       "windows": "tracked:#11987",
       "linux": "tracked:#11987",
@@ -234,7 +234,7 @@
     },
     "spaces": {
       "title": "Spaces / Profiles",
-      "core": "ardia-sync-merge, ardia-mobile-store",
+      "core": "yukon-sync-merge, yukon-mobile-store",
       "macos": "shared",
       "windows": "tracked:#13142",
       "linux": "tracked:#13142",
@@ -246,7 +246,7 @@
     },
     "tab-groups-and-tidy": {
       "title": "Tab groups and Tidy Tabs",
-      "core": "ardia-mobile-store",
+      "core": "yukon-mobile-store",
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
@@ -255,7 +255,7 @@
     },
     "themes": {
       "title": "Space and custom themes",
-      "core": "ardia-theme, ardia-browsing-core",
+      "core": "yukon-theme, yukon-browsing-core",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -270,7 +270,7 @@
       "linux": "shared",
       "iphone": "shared",
       "android": "shared",
-      "mobileBasis": "shared-ardia-theme-ink"
+      "mobileBasis": "shared-yukon-theme-ink"
     },
     "adaptiveDarkMode": {
       "macos": "shared",
@@ -331,7 +331,7 @@
       "android": "implemented",
       "mobileBasis": "alternate-app-icon-tint",
       "needs": [
-        "stub:ardia-app.app_icon_choice#icon_theme"
+        "stub:yukon-app.app_icon_choice#icon_theme"
       ]
     },
     "appLinksFirst": {
@@ -587,7 +587,7 @@
       "iphone": "desktop-only:desktop-windowing",
       "android": "desktop-only:desktop-windowing",
       "needs": [
-        "stub:ardia-app.page_window_drag#install"
+        "stub:yukon-app.page_window_drag#install"
       ]
     },
     "elementOutlines": {
@@ -604,7 +604,7 @@
       "iphone": "desktop-only:desktop-dual-engine",
       "android": "desktop-only:desktop-dual-engine",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
       ]
     },
     "engineSwitchAsksAboutUnsavedWork": {
@@ -614,7 +614,7 @@
       "iphone": "desktop-only:desktop-dual-engine",
       "android": "desktop-only:desktop-dual-engine",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
       ]
     },
     "engineSwitchCarriesSiteData": {
@@ -624,7 +624,7 @@
       "iphone": "desktop-only:desktop-dual-engine",
       "android": "desktop-only:desktop-dual-engine",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
       ]
     },
     "engineSwitchKeepsPage": {
@@ -634,7 +634,7 @@
       "iphone": "desktop-only:desktop-dual-engine",
       "android": "desktop-only:desktop-dual-engine",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
       ]
     },
     "extendWebsiteColor": {
@@ -736,33 +736,33 @@
       "iphone": "desktop-only:desktop-session-and-resource-policy",
       "android": "desktop-only:desktop-session-and-resource-policy"
     },
-    "littleArdiaOpensNewTabLinks": {
+    "littleYukonOpensNewTabLinks": {
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
-      "iphone": "desktop-only:desktop-little-ardia",
-      "android": "desktop-only:desktop-little-ardia"
+      "iphone": "desktop-only:desktop-little-yukon",
+      "android": "desktop-only:desktop-little-yukon"
     },
-    "littleArdiaShortcutFromAnyApp": {
+    "littleYukonShortcutFromAnyApp": {
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
-      "iphone": "desktop-only:desktop-little-ardia",
-      "android": "desktop-only:desktop-little-ardia"
+      "iphone": "desktop-only:desktop-little-yukon",
+      "android": "desktop-only:desktop-little-yukon"
     },
-    "littleArdiaSize": {
+    "littleYukonSize": {
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
-      "iphone": "desktop-only:desktop-little-ardia",
-      "android": "desktop-only:desktop-little-ardia"
+      "iphone": "desktop-only:desktop-little-yukon",
+      "android": "desktop-only:desktop-little-yukon"
     },
-    "littleArdiaStaysOnTop": {
+    "littleYukonStaysOnTop": {
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
-      "iphone": "desktop-only:desktop-little-ardia",
-      "android": "desktop-only:desktop-little-ardia"
+      "iphone": "desktop-only:desktop-little-yukon",
+      "android": "desktop-only:desktop-little-yukon"
     },
     "liveFolderIcon": {
       "macos": "implemented",
@@ -827,7 +827,7 @@
       "iphone": "desktop-only:desktop-pointer-and-keyboard-ux",
       "android": "desktop-only:desktop-pointer-and-keyboard-ux",
       "needs": [
-        "stub:ardia-app.mouse_gestures#install"
+        "stub:yukon-app.mouse_gestures#install"
       ]
     },
     "mouseShortcuts": {
@@ -900,7 +900,7 @@
       "iphone": "desktop-only:desktop-dual-engine",
       "android": "desktop-only:desktop-dual-engine",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
       ]
     },
     "omniboxProviders": {
@@ -918,15 +918,15 @@
       "android": "implemented",
       "mobileKey": "browsing.appLinks",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_APP_SHIMS"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_APP_SHIMS"
       ]
     },
-    "openLinksInLittleArdia": {
+    "openLinksInLittleYukon": {
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
-      "iphone": "desktop-only:desktop-little-ardia",
-      "android": "desktop-only:desktop-little-ardia"
+      "iphone": "desktop-only:desktop-little-yukon",
+      "android": "desktop-only:desktop-little-yukon"
     },
     "optShiftClickOpensInGroup": {
       "macos": "implemented",
@@ -942,7 +942,7 @@
       "iphone": "desktop-only:desktop-dual-engine",
       "android": "desktop-only:desktop-dual-engine",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
       ]
     },
     "pageFrame": {
@@ -1095,7 +1095,7 @@
       "iphone": "desktop-only:desktop-dual-engine",
       "android": "desktop-only:desktop-dual-engine",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
       ]
     },
     "readerFont": {
@@ -1350,7 +1350,7 @@
       "android": "implemented",
       "mobileBasis": "built-in-bar-tab-swipe",
       "needs": [
-        "stub:ardia-app.page_swipe#system_swipe_enabled"
+        "stub:yukon-app.page_swipe#system_swipe_enabled"
       ]
     },
     "switchToExistingTab": {
@@ -1390,7 +1390,7 @@
       "android": "tracked:#11987",
       "mobileBasis": "built-in-iphone-haptics",
       "needs": [
-        "stub:ardia-app.native_ui#haptic_alignment"
+        "stub:yukon-app.native_ui#haptic_alignment"
       ]
     },
     "tabStripMode": {
@@ -1513,7 +1513,7 @@
       "iphone": "desktop-only:desktop-dual-engine",
       "android": "desktop-only:desktop-dual-engine",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
       ]
     },
     "websiteEngines": {
@@ -1523,7 +1523,7 @@
       "iphone": "desktop-only:desktop-dual-engine",
       "android": "desktop-only:desktop-dual-engine",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
       ]
     },
     "windowButtons": {
@@ -1592,7 +1592,7 @@
       "iphone": "desktop-only:desktop-workflow-command",
       "android": "desktop-only:desktop-workflow-command",
       "needs": [
-        "stub:ardia-app.capture#AppCopies::takes_frames"
+        "stub:yukon-app.capture#AppCopies::takes_frames"
       ]
     },
     "captureFullPage": {
@@ -1609,7 +1609,7 @@
       "iphone": "desktop-only:desktop-workflow-command",
       "android": "desktop-only:desktop-workflow-command",
       "needs": [
-        "stub:ardia-app.capture#AppCopies::takes_frames"
+        "stub:yukon-app.capture#AppCopies::takes_frames"
       ]
     },
     "caretBrowsing": {
@@ -1979,12 +1979,12 @@
       "iphone": "implemented",
       "android": "implemented"
     },
-    "newLittleArdia": {
+    "newLittleYukon": {
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
-      "iphone": "desktop-only:desktop-little-ardia",
-      "android": "desktop-only:desktop-little-ardia"
+      "iphone": "desktop-only:desktop-little-yukon",
+      "android": "desktop-only:desktop-little-yukon"
     },
     "newProfile": {
       "macos": "implemented",
@@ -2214,12 +2214,12 @@
       "android": "shared",
       "mobileBasis": "shared-omnibox-tab-search"
     },
-    "searchWithLittleArdia": {
+    "searchWithLittleYukon": {
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
-      "iphone": "desktop-only:desktop-little-ardia",
-      "android": "desktop-only:desktop-little-ardia"
+      "iphone": "desktop-only:desktop-little-yukon",
+      "android": "desktop-only:desktop-little-yukon"
     },
     "selectLastTab": {
       "macos": "implemented",
@@ -2521,12 +2521,12 @@
       "iphone": "tracked:#11987",
       "android": "tracked:#11987"
     },
-    "toggleOpenLinksInLittleArdia": {
+    "toggleOpenLinksInLittleYukon": {
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
-      "iphone": "desktop-only:desktop-little-ardia",
-      "android": "desktop-only:desktop-little-ardia"
+      "iphone": "desktop-only:desktop-little-yukon",
+      "android": "desktop-only:desktop-little-yukon"
     },
     "togglePageEngine": {
       "macos": "implemented",
@@ -2535,7 +2535,7 @@
       "iphone": "desktop-only:desktop-devtools-and-engine",
       "android": "desktop-only:desktop-devtools-and-engine",
       "needs": [
-        "stub:ardia-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
+        "stub:yukon-app.coordinator.platform#AppCoordinator::SUPPORTS_WEBKIT"
       ]
     },
     "togglePin": {

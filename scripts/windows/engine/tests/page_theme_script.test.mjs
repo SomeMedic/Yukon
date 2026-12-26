@@ -4,14 +4,14 @@ import { test } from "node:test";
 import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const header = read("../src/ardia/win/page_theme_script.h");
+const header = read("../src/yukon/win/page_theme_script.h");
 const themeScript = header.slice(header.indexOf('R"JS(') + 5, header.indexOf(')JS"'));
-const macScript = read("../../../../crates/ardia-engine/src/page_script.js");
-const linkSession = read("../src/ardia/win/page_links_session.cc");
-const pageAgent = read("../src/ardia/win/renderer/win_page_agent.cc");
-const linkHeard = read("../src/ardia/win/page_links.cc");
-const tabState = read("../src/ardia/win/tab_state.cc");
-const desktopObserver = read("../../../../engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_tab_observer.cc");
+const macScript = read("../../../../crates/yukon-engine/src/page_script.js");
+const linkSession = read("../src/yukon/win/page_links_session.cc");
+const pageAgent = read("../src/yukon/win/renderer/win_page_agent.cc");
+const linkHeard = read("../src/yukon/win/page_links.cc");
+const tabState = read("../src/yukon/win/tab_state.cc");
+const desktopObserver = read("../../../../engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_tab_observer.cc");
 
 function element(tag, style = {}, parent = null) {
   const attributes = {};
@@ -148,7 +148,7 @@ function page({ top = true, protocol = "https:", metas = [], headerColor = null,
     },
     addEventListener: windowEvents.addEventListener,
     removeEventListener() {},
-    ardiaPeekSend: (payload) => sent.push(JSON.parse(payload)),
+    yukonPeekSend: (payload) => sent.push(JSON.parse(payload)),
   };
   sandbox.globalThis = sandbox;
   sandbox.window = sandbox;
@@ -231,7 +231,7 @@ function page({ top = true, protocol = "https:", metas = [], headerColor = null,
     head: () => headNode,
     window: windowEvents,
     document: documentEvents,
-    api: () => sandbox.ardiaTheme,
+    api: () => sandbox.yukonTheme,
   };
   return env;
 }
@@ -403,9 +403,9 @@ test("resend sends the cached colour again when a tab is adopted", () => {
 
 test("the Windows renderer installs links in web frames and samples only the outermost page without DevTools", () => {
   assert.doesNotMatch(linkSession, /DevToolsAgentHost|Page\.enable|Runtime\.enable|Runtime\.addBinding|Page\.addScriptToEvaluateOnNewDocument|Runtime\.evaluate/);
-  assert.match(pageAgent, /FromUtf8\(kLinkScript\)[\s\S]*?ExecuteScriptInIsolatedWorldAndReturnValue\(\s*ISOLATED_WORLD_ID_ARDIA_PAGE/);
+  assert.match(pageAgent, /FromUtf8\(kLinkScript\)[\s\S]*?ExecuteScriptInIsolatedWorldAndReturnValue\(\s*ISOLATED_WORLD_ID_YUKON_PAGE/);
   const main = pageAgent.match(/if \(frame->IsOutermostMainFrame\(\)\) \{([\s\S]*?)\n    \}/)?.[1];
-  assert.match(main, /FromUtf8\(base::StrCat\(\{\s*kThemeScript, ";", ardia::kFaviconLinks,[\s\S]*?ExecuteScriptInIsolatedWorldAndReturnValue\(\s*ISOLATED_WORLD_ID_ARDIA_PAGE/);
+  assert.match(main, /FromUtf8\(base::StrCat\(\{\s*kThemeScript, ";", yukon::kFaviconLinks,[\s\S]*?ExecuteScriptInIsolatedWorldAndReturnValue\(\s*ISOLATED_WORLD_ID_YUKON_PAGE/);
   assert.equal(pageAgent.match(/kThemeScript/g)?.length, 1);
   assert.match(pageAgent, /Utf8Length\(isolate\) > links::kLongestMessage[\s\S]*?return;[\s\S]*?gin::V8ToString/);
   assert.match(pageAgent, /json->size\(\) > links::kLongestMessage[\s\S]*?v8::JSON::Parse/);

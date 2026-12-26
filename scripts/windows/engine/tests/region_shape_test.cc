@@ -1,11 +1,11 @@
-#include "ardia/win/region_shape.h"
+#include "yukon/win/region_shape.h"
 
 #include <cassert>
 #include <iostream>
 
 namespace {
 
-using namespace ardia_win::region_shape;
+using namespace yukon_win::region_shape;
 
 bool InsideCircle(int radius, int column, int row) {
   const double dx = radius - (column + 0.5);

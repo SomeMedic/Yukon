@@ -1,9 +1,9 @@
-import ArdiaCoreRS
+import YukonCoreRS
 import Foundation
 
 public enum RecoveryPhrase {
   public static let wordCount = 24
-  static let entropyBytes = Int(ARDIA_ENTROPY_BYTES)
+  static let entropyBytes = Int(YUKON_ENTROPY_BYTES)
 
   public enum Problem: Error, Equatable {
     case wordCount(Int)
@@ -13,7 +13,7 @@ public enum RecoveryPhrase {
 
   public static func generateEntropy() -> Data {
     do {
-      return try CoreCall.mapped { ardia_phrase_generate_entropy($0) }
+      return try CoreCall.mapped { yukon_phrase_generate_entropy($0) }
     } catch {
       preconditionFailure("the system random source failed: \(error)")
     }
@@ -21,7 +21,7 @@ public enum RecoveryPhrase {
 
   public static func words(for entropy: Data) -> [String] {
     precondition(entropy.count == entropyBytes)
-    return CoreCall.text { out in CoreCall.bytes(entropy) { ardia_phrase_from_entropy($0, $1, out) } }.split(separator: " ").map(String.init)
+    return CoreCall.text { out in CoreCall.bytes(entropy) { yukon_phrase_from_entropy($0, $1, out) } }.split(separator: " ").map(String.init)
   }
 
   public static func tokens(in text: String) -> [String] {
@@ -35,7 +35,7 @@ public enum RecoveryPhrase {
       token.count <= longestWord && token.unicodeScalars.allSatisfy { ("a"..."z").contains($0) } ? token : unknownToken
     }.joined(separator: " ")
     do {
-      return try CoreCall.data { out in CoreCall.bytes(words) { ardia_phrase_to_entropy($0, $1, out) } }
+      return try CoreCall.data { out in CoreCall.bytes(words) { yukon_phrase_to_entropy($0, $1, out) } }
     } catch let refused as CoreCall.Refused {
       guard refused.detail["code"] as? String == "unknownWord", let index = refused.detail["index"] as? Int, tokens.indices.contains(index) else {
         throw Problem.checksum

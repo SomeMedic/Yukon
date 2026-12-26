@@ -391,7 +391,7 @@ mod tests {
         assert_eq!(shape("hello"), stats(1, 2, 1));
         assert_eq!(shape("world"), stats(1, 2, 2));
 
-        let missing = system.font_id(&font("ArdiaNoSuchFontFamily", FontWeight::NORMAL));
+        let missing = system.font_id(&font("YukonNoSuchFontFamily", FontWeight::NORMAL));
         assert!(missing.is_err());
         assert_eq!(cache_stats(&system), stats(0, 2, 2));
         Ok(())

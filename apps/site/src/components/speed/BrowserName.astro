@@ -1,5 +1,5 @@
 ---
-import Ardia from "../../assets/ardia-mark.svg";
+import Yukon from "../../assets/yukon-mark.svg";
 import DiaMark from "../../assets/rivals/dia-mark.svg";
 import DiaName from "../../assets/rivals/dia-name.svg";
 import Helium from "../../assets/rivals/helium.svg";
@@ -18,7 +18,7 @@ const full = { width: "100%", height: "100%" };
   <span class="visually-hidden">{name}</span>
   <span class="lockup" aria-hidden="true">
     <i>
-      {browser === "ardia" && <Ardia {...full} />}
+      {browser === "yukon" && <Yukon {...full} />}
       {browser === "helium" && <Helium {...full} />}
       {browser === "dia" && <DiaMark {...full} />}
     </i>

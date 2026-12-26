@@ -41,7 +41,7 @@ export interface Lead {
   sourcedAt: number | null;
 }
 
-const LEADS_TABLE = "ardia_leads";
+const LEADS_TABLE = "yukon_leads";
 
 let leadsTableSeen = false;
 

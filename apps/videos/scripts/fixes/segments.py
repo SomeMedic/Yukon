@@ -6,7 +6,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VIDEOS = os.path.normpath(os.path.join(HERE, "..", ".."))
-SCRATCH = os.environ.get("FIXES_SCRATCH", os.path.expanduser("~/ardia-scratch/video-fixes"))
+SCRATCH = os.environ.get("FIXES_SCRATCH", os.path.expanduser("~/yukon-scratch/video-fixes"))
 
 
 def side_clip(scene, side, lead, tail, public, video_id, sync="go"):

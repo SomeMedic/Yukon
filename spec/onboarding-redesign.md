@@ -5,7 +5,7 @@ instead of reading about it.
 
 ## Idea
 
-Ardia is Dia's polish with Arc's sidebar, and many settings already say "as in Arc" or "as in Dia". Onboarding
+Yukon is Dia's polish with Arc's sidebar, and many settings already say "as in Arc" or "as in Dia". Onboarding
 asks once which browser feels like home, uses the answer to fill in a preset, and then shows this-or-that cards.
 The preview on the right keeps the same browser frame across questions. It follows the selected answer
 even when the pointer moves over another choice.
@@ -21,7 +21,7 @@ even when the pointer moves over another choice.
 | 5 | Look | Theme color · Auto / Light / Dark · Page frame: Framed / Thin / Edge to edge and a slider (Custom setup) · Website color in the tab bar on / off. More options: app icon, hide toolbar while scrolling, bookmarks bar. |
 | 6 | Search | Choose a search engine in Custom setup. |
 | 7 | Pin your apps | today's step, preselected from the imported history once the import has finished |
-| 8 | Make it home | Default browser (7-day trial), Dock, open at login, links from other apps in Little Ardia / a tab |
+| 8 | Make it home | Default browser (7-day trial), Dock, open at login, links from other apps in Little Yukon / a tab |
 | 9 | Want the extras? | Official plugins (`spec/plugins-v3.md`): Command Line, ticked. Install downloads the pinned archive; a fresh install is then turned on in Settings › Plugins before it runs. Left out where no official plugin can be offered. |
 | 10 | Outro | New Tab in the selected theme and layout · Get Started / Take the Tour |
 
@@ -32,11 +32,11 @@ Scrolling forward, pressing Down or Page Down, or clicking the next question on 
 keeps a selected browser or skips an empty picker. Setup code entry and review require an explicit action.
 Review Each Step after applying a setup code opens Custom setup.
 
-The `ardia` command is offered as an official plugin on screen 9 and in Settings › Plugins.
+The `yukon` command is offered as an official plugin on screen 9 and in Settings › Plugins.
 
 ## Shared controls
 
-Use the controls in `crates/ardia-ui/src/onboarding/parts.rs` for every setup path, including setup codes
+Use the controls in `crates/yukon-ui/src/onboarding/parts.rs` for every setup path, including setup codes
 and plugin states. Cards and the setup selector use the panel radius. Inset surfaces subtract their inset
 from the outer radius so glass, selection rings and segment backgrounds follow the same curve.
 Keep the border space reserved when a control changes state.
@@ -46,7 +46,7 @@ Keep the Back slot in the footer even when disabled so the primary action stays 
 
 ## Presets
 
-Both modes use the selected browser's preset in `crates/ardia-ui/src/onboarding/flow.rs`. Continue applies
+Both modes use the selected browser's preset in `crates/yukon-ui/src/onboarding/flow.rs`. Continue applies
 the preset when the selected browser changes. Custom setup lets you edit those defaults. Starting fresh and Skip
 use the selected setup mode without applying an imported browser preset.
 
@@ -71,7 +71,7 @@ Each heading and option label stands on its own. Keep status, errors and permiss
 | Hide toolbar while scrolling (`hideToolbarWhileScrolling`) | on | on | off | off | off | off | off | off | off |
 | Bookmarks bar (`bookmarksBar`) | never | never | never | New Tab | New Tab | never | New Tab | New Tab | never |
 | Search engine (`searchEngine`) | Google | Google | Google | Google | Google | Google | Brave Search | Bing | Google |
-| Links from other apps (`openLinksInLittleArdia`) | Little Ardia | Little Ardia | tab | tab | tab | tab | tab | tab | Little Ardia |
+| Links from other apps (`openLinksInLittleYukon`) | Little Yukon | Little Yukon | tab | tab | tab | tab | tab | tab | Little Yukon |
 
 Deliberate departures from the source browser:
 

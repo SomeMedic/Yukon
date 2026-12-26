@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Publishes this checkout's arm64 engine for CI releases: packs the local Chromium Framework (stripped, unpruned, as
-# release.sh packs it), the dSYMs the build wrote beside it (ArdiaCore-<key:12>-symbols.tar.xz, with
-# ArdiaCore-<key:12>-uuids.txt naming the dSYM of each image by its UUID: scripts/symbolicate-crash.sh reads them) and
+# release.sh packs it), the dSYMs the build wrote beside it (YukonCore-<key:12>-symbols.tar.xz, with
+# YukonCore-<key:12>-uuids.txt naming the dSYM of each image by its UUID: scripts/symbolicate-crash.sh reads them) and
 # its source, then uploads them to the GitHub prerelease engine-<engine key:12> (never latest) and appends the key's
-# line to packages/ardiacore/prebuilt-engines.tsv. The key (engine/engine-key.sh --platform macos) covers what the macOS
+# line to packages/yukoncore/prebuilt-engines.tsv. The key (engine/engine-key.sh --platform macos) covers what the macOS
 # engine is built from: engine/ but for Linux's lines of the series, and the offline game the framework packs.
 #
 #   scripts/publish-engine.sh [--dry-run] [--keep-assets] [--cpu arm64|x64] [--out <dir>] [<Chromium Framework.framework>]
 #   scripts/publish-engine.sh -h | --help
 #
 # --cpu x64 publishes the Intel engine of the same key beside it in the same release, under names of its own
-# (ArdiaCore-<key:12>-mac-x64.tar.xz, -mac-x64-symbols.tar.xz, -mac-x64-uuids.txt, -mac-x64-source.tar.xz), and
-# appends to packages/ardiacore/prebuilt-engines-mac-x64.tsv instead.
+# (YukonCore-<key:12>-mac-x64.tar.xz, -mac-x64-symbols.tar.xz, -mac-x64-uuids.txt, -mac-x64-source.tar.xz), and
+# appends to packages/yukoncore/prebuilt-engines-mac-x64.tsv instead.
 # The framework defaults to $CHROMIUM_SRC/out/Release_GN_<cpu> (~/chromium-build/chromium_git/chromium/src). It must
 # be fresh: the key's paths committed and pushed, the Chromium tree matching them and nothing in it newer than the build.
 # Its dSYMs are the *.dSYM folders beside it, copied with it under the chromium lock; the framework's own must match it.
@@ -39,11 +39,11 @@ while [ $# -gt 0 ]; do
 done
 xz_level=6
 [ "$dry" = 0 ] || xz_level=1
-xz_level=${ARDIA_ENGINE_XZ_LEVEL:-$xz_level}
-[[ "$xz_level" =~ ^[0-9]$ ]] || die "ARDIA_ENGINE_XZ_LEVEL must be 0 through 9"
+xz_level=${YUKON_ENGINE_XZ_LEVEL:-$xz_level}
+[[ "$xz_level" =~ ^[0-9]$ ]] || die "YUKON_ENGINE_XZ_LEVEL must be 0 through 9"
 case "$cpu" in
-  arm64) slice=arm64 suffix="" table="$root/packages/ardiacore/prebuilt-engines.tsv" ;;
-  x64) slice=x86_64 suffix="-mac-x64" table="$root/packages/ardiacore/prebuilt-engines-mac-x64.tsv" ;;
+  arm64) slice=arm64 suffix="" table="$root/packages/yukoncore/prebuilt-engines.tsv" ;;
+  x64) slice=x86_64 suffix="-mac-x64" table="$root/packages/yukoncore/prebuilt-engines-mac-x64.tsv" ;;
   *) die "--cpu takes arm64 or x64, not $cpu" ;;
 esac
 framework="${framework:-$chromium_src/out/Release_GN_$cpu/Chromium Framework.framework}"
@@ -77,15 +77,15 @@ existing="$(awk -v t="$tree" '$1 == t { print $2; exit }' "$table")"
 out="${out:-$root/dist/$tag$suffix}"
 rm -rf "$out" && mkdir -p "$out"
 out="$(cd "$out" && pwd -P)"
-archive="$out/ArdiaCore-$short$suffix.tar.xz"
-source_archive="$out/ArdiaCore-$short$suffix-source.tar.xz"
+archive="$out/YukonCore-$short$suffix.tar.xz"
+source_archive="$out/YukonCore-$short$suffix-source.tar.xz"
 symbols_archive="$out/$(engine_symbols_name "$tag" "$cpu")"
 uuids_file="$out/$(engine_uuids_name "$tag" "$cpu")"
 work="$out/pack"
-mkdir -p "$work/Ardia.app/Contents/Frameworks"
+mkdir -p "$work/Yukon.app/Contents/Frameworks"
 echo "==> Copy the engine"
 copy=(bash -c 'cp -cR "$1" "$2" && mkdir -p "$4" && find "$3" -maxdepth 1 -name "*.dSYM" -exec cp -cR {} "$4/" ";"' copy
-  "$framework" "$work/Ardia.app/Contents/Frameworks/" "$(dirname "$framework")" "$out/dsyms")
+  "$framework" "$work/Yukon.app/Contents/Frameworks/" "$(dirname "$framework")" "$out/dsyms")
 case "$framework" in
   "$chromium_src/"*) "$root/scripts/agent/locked" chromium --wait 500 -- "${copy[@]}" ;;
   *) "${copy[@]}" ;;
@@ -101,12 +101,12 @@ trap cleanup_source EXIT
 perl -e 'setpgrp(0, 0); exec @ARGV' -- "$root/scripts/engine-source.sh" "$tag" "$source_archive" >/dev/null &
 source_pid=$!
 echo "==> Symbols"
-"$root/scripts/lib/pack-symbols.sh" "$work/Ardia.app/Contents/Frameworks/Chromium Framework.framework" "$out/dsyms" "$symbols_archive" "$uuids_file"
+"$root/scripts/lib/pack-symbols.sh" "$work/Yukon.app/Contents/Frameworks/Chromium Framework.framework" "$out/dsyms" "$symbols_archive" "$uuids_file"
 echo "==> Strip"
-"$root/packages/ardiacore/scripts/strip-engine.sh" "$work/Ardia.app" "$out/symbols"
+"$root/packages/yukoncore/scripts/strip-engine.sh" "$work/Yukon.app" "$out/symbols"
 echo "==> Pack"
-tar --no-mac-metadata -cf - -C "$work/Ardia.app/Contents/Frameworks" "Chromium Framework.framework" | xz -T0 "-$xz_level" >"$archive"
-packed="$work/Ardia.app/Contents/Frameworks/Chromium Framework.framework"
+tar --no-mac-metadata -cf - -C "$work/Yukon.app/Contents/Frameworks" "Chromium Framework.framework" | xz -T0 "-$xz_level" >"$archive"
+packed="$work/Yukon.app/Contents/Frameworks/Chromium Framework.framework"
 sha="$(shasum -a 256 "$archive" | awk '{ print $1 }')"
 echo "$sha  $(basename "$archive")" >"$archive.sha256"
 echo "==> Source"
@@ -118,7 +118,7 @@ assets=("$archive" "$archive.sha256" "$symbols_archive" "$uuids_file" "$source_a
 line="$(printf '%s\t%s\t%s' "$tree" "$tag" "$sha")"
 
 echo "==> Publish"
-notes="ArdiaCore's macOS engines for engine key $tree (engine/engine-key.sh --platform macos, commit $commit), for builds without a Chromium tree (packages/ardiacore/scripts/fetch-engine.sh), with their dSYMs for scripts/symbolicate-crash.sh: arm64 as ArdiaCore-$short.tar.xz, Intel as ArdiaCore-$short-mac-x64.tar.xz. Not an app release."
+notes="YukonCore's macOS engines for engine key $tree (engine/engine-key.sh --platform macos, commit $commit), for builds without a Chromium tree (packages/yukoncore/scripts/fetch-engine.sh), with their dSYMs for scripts/symbolicate-crash.sh: arm64 as YukonCore-$short.tar.xz, Intel as YukonCore-$short-mac-x64.tar.xz. Not an app release."
 if [ "$dry" = 1 ] || ! gh release view "$tag" -R "$REPO" >/dev/null 2>&1; then
   run gh release create "$tag" -R "$REPO" --prerelease --latest=false --target "$commit" --title "Engine $short" --notes "$notes" ||
     gh release view "$tag" -R "$REPO" >/dev/null || die "couldn't create or read the release $tag"
@@ -136,7 +136,7 @@ else
   [ "$(gh release view "$tag" -R "$REPO" --json isPrerelease -q .isPrerelease)" = true ] || die "$tag isn't a prerelease"
   "$root/scripts/lib/engine-symbols-published.sh" --cpu "$cpu" "$tag" "$packed" || die "$tag went up without symbols that name this engine's crashes (above): upload them again before committing the table line"
   printf '%s\n' "$line" >>"$table"
-  echo "Published $tag. Commit packages/ardiacore/$(basename "$table") (appended: $line)."
+  echo "Published $tag. Commit packages/yukoncore/$(basename "$table") (appended: $line)."
 fi
 rm -rf "$work"
 du -sh "${assets[@]}"

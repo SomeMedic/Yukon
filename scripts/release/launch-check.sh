@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: [ARDIA_ARCH=arm64|x86_64] scripts/release/launch-check.sh <exported Ardia.app> | --prepare-client <fresh directory for LAUNCH_CHECK_PREP>  (an x86_64 app on an Apple Silicon Mac runs under Rosetta 2; without Rosetta the check is skipped once the executable is shown to have the x86_64 slice)"
+usage="usage: [YUKON_ARCH=arm64|x86_64] scripts/release/launch-check.sh <exported Yukon.app> | --prepare-client <fresh directory for LAUNCH_CHECK_PREP>  (an x86_64 app on an Apple Silicon Mac runs under Rosetta 2; without Rosetta the check is skipped once the executable is shown to have the x86_64 slice)"
 app="${1:?$usage}"
 . "$(dirname "$0")/lib.sh"
 arch="$(mac_arch)" || exit 1
@@ -42,7 +42,7 @@ host_arch="${LAUNCH_CHECK_HOST_ARCH:-$(uname -m)}"
 features_timeout=90
 launch_timeout=60
 if [ "$arch" = x86_64 ] && [ "$host_arch" != x86_64 ]; then
-  executable="$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist" 2>/dev/null || echo Ardia)"
+  executable="$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist" 2>/dev/null || echo Yukon)"
   slices="$(lipo -archs "$executable" 2>/dev/null || true)"
   [[ " $slices " == *" $arch "* ]] || die "$executable is ${slices:-not Mach-O}, with no $arch slice for the $arch app"
   if ! arch -x86_64 /usr/bin/true >/dev/null 2>&1; then
@@ -62,7 +62,7 @@ import { pathToFileURL } from "node:url";
 const { attach } = await import(pathToFileURL(process.argv[1]).href);
 try { await attach(process.argv[2]).quit({ graceful: false }); } catch {}
 ' "$root/scripts/lib/instance.mjs" "$check_data" >/dev/null 2>&1 || true
-  ardia_ls_forget "$app"
+  yukon_ls_forget "$app"
   cleanup_setup
 }
 trap cleanup EXIT

@@ -1,4 +1,4 @@
-Windows only. Ardia stays open when a sign-out or shutdown is cancelled (#14183). Windows then sends every window
+Windows only. Yukon stays open when a sign-out or shutdown is cancelled (#14183). Windows then sends every window
 WM_ENDSESSION with a false wParam, which means that the session goes on. Chromium ended the browser on every
 WM_ENDSESSION. Removable when Chromium's PreHandleMSG checks wParam itself.
 

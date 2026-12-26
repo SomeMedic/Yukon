@@ -18,7 +18,7 @@ const cards = matchups.map((matchup) => ({ ...matchup, ProtocolIcon: protocolIco
         <ModelName brand={brand} model={shortModel} />
       </header>
       {tools.map((tool) => (
-        <section class:list={["tool", { us: tool.tool === "ardia" }]} aria-label={tool.name}>
+        <section class:list={["tool", { us: tool.tool === "yukon" }]} aria-label={tool.name}>
           <h4><ToolName tool={tool.tool} name={tool.name} /></h4>
           <p class="metric tasks">
             <span class="count"><b data-count={tool.passes}>{tool.passes}</b> of {liveTasks} finished</span>
@@ -89,10 +89,10 @@ const cards = matchups.map((matchup) => ({ ...matchup, ProtocolIcon: protocolIco
 
 <style>
   .pair {
-    --beat: var(--ardia-space-medium);
+    --beat: var(--yukon-space-medium);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--ardia-space-large);
+    gap: var(--yukon-space-large);
   }
   .panel {
     padding: calc(2 * var(--beat));
@@ -103,14 +103,14 @@ const cards = matchups.map((matchup) => ({ ...matchup, ProtocolIcon: protocolIco
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--ardia-space-page);
+    gap: var(--yukon-space-page);
     font-size: 0.9rem;
     color: var(--ink-2);
   }
   h3 {
     display: flex;
     align-items: center;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
     font-size: 1.5rem;
     line-height: 1;
     letter-spacing: -0.02em;
@@ -124,7 +124,7 @@ const cards = matchups.map((matchup) => ({ ...matchup, ProtocolIcon: protocolIco
     position: relative;
     display: grid;
     grid-template-columns: 1fr 1.35fr;
-    gap: var(--beat) var(--ardia-space-page);
+    gap: var(--beat) var(--yukon-space-page);
   }
   .us {
     --fill: var(--brand);
@@ -188,7 +188,7 @@ const cards = matchups.map((matchup) => ({ ...matchup, ProtocolIcon: protocolIco
   .small {
     display: grid;
     grid-template-columns: 44px 1fr;
-    column-gap: var(--ardia-space-small);
+    column-gap: var(--yukon-space-small);
     align-items: center;
     min-height: 44px;
   }
@@ -258,7 +258,7 @@ const cards = matchups.map((matchup) => ({ ...matchup, ProtocolIcon: protocolIco
   }
   @media (max-width: 480px) {
     .pair {
-      --beat: var(--ardia-space-small);
+      --beat: var(--yukon-space-small);
     }
     .pips {
       gap: 3px;

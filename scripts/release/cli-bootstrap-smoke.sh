@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: scripts/release/cli-bootstrap-smoke.sh <Ardia.app> <version> <fixtures dir> [<earlier Ardia.app>]
-Launches hidden instances of <Ardia.app> on scratch data folders with scratch bin folders, fetching official plugins
+usage="usage: scripts/release/cli-bootstrap-smoke.sh <Yukon.app> <version> <fixtures dir> [<earlier Yukon.app>]
+Launches hidden instances of <Yukon.app> on scratch data folders with scratch bin folders, fetching official plugins
 from <fixtures dir> (official-plugins.py fixtures: the pinned, SHA-256 checked release assets) instead of GitHub. A
-fresh profile downloads nothing and gets no ardia until it installs Command Line. A profile whose plugins.json holds the
+fresh profile downloads nothing and gets no yukon until it installs Command Line. A profile whose plugins.json holds the
 approval the Install sheet records for the pinned copy (its plugin.json under the official-<sha256> identity) fetches
-it, checks its SHA-256 against the pin, links ardia from Ardia's copy without a quarantine flag, and with control on
-ardia tabs answers; the linked ardia is the pinned version, run as published (ad hoc or Developer ID-signed alike). The
-same profile with a changed asset, or with none (offline), gets no ardia and no downloaded copy. A copy no signed pin
-names gets no ardia even with active pointing at it and plugins.json approving it. Command Line coverage
+it, checks its SHA-256 against the pin, links yukon from Yukon's copy without a quarantine flag, and with control on
+yukon tabs answers; the linked yukon is the pinned version, run as published (ad hoc or Developer ID-signed alike). The
+same profile with a changed asset, or with none (offline), gets no yukon and no downloaded copy. A copy no signed pin
+names gets no yukon even with active pointing at it and plugins.json approving it. Command Line coverage
 can't be skipped: no fixture fails. Given an earlier release that bundles Command Line (0.2.47), a profile where it
-installed and linked its own ardia moves to the pinned version on <Ardia.app> the way that pair is expected to:
+installed and linked its own yukon moves to the pinned version on <Yukon.app> the way that pair is expected to:
 CLI_UPGRADE_EXPECT=auto or prompt, or the built-in answer for a known pair (0.4.0 to 0.6.0: auto); an unknown pair with
 no answer fails. auto: it switches with no click and plugins.json records the new approval, the old one as previous and
 the update note. prompt: the pinned copy is fetched and verified but waits for Update…, with plugins.json untouched,
@@ -38,7 +38,7 @@ stop() {
 }
 cleanup() {
   stop
-  ardia_ls_forget "$app" ${earlier:+"$earlier"}
+  yukon_ls_forget "$app" ${earlier:+"$earlier"}
   if [[ "${work##*/}" == ac-cli.* ]]; then
     chmod -R u+w "$work" 2>/dev/null || true
     rm -rf "${work:?}"
@@ -62,9 +62,9 @@ print(hashlib.sha256(manifest + b"\0official-" + sys.argv[2].encode()).hexdigest
 launch() {
   local which="${4:-$app}"
   echo '{"version":1,"completedAt":1}' >"$1/onboarding.json"
-  open -g -n --env ARDIA_BACKGROUND=1 --env "ARDIA_DATA_DIR=$1" --env "ARDIA_INSTANCE=cliBinDir=$2${3:+,officialPluginsFrom=$3}" \
+  open -g -n --env YUKON_BACKGROUND=1 --env "YUKON_DATA_DIR=$1" --env "YUKON_INSTANCE=cliBinDir=$2${3:+,officialPluginsFrom=$3}" \
     --stdout "$1/app.out.log" --stderr "$1/app.out.log" "$which"
-  for _ in $(seq 1 100); do pid="$(pid_of_executable "$which/Contents/MacOS/Ardia" || true)"; [ -n "$pid" ] && break; sleep 0.1; done
+  for _ in $(seq 1 100); do pid="$(pid_of_executable "$which/Contents/MacOS/Yukon" || true)"; [ -n "$pid" ] && break; sleep 0.1; done
 }
 
 installed_profile() {
@@ -78,27 +78,27 @@ mkdir -p "$fresh/d" "$fresh/bin"
 launch "$fresh/d" "$fresh/bin" "$fixtures"
 for _ in $(seq 1 150); do [ -s "$fresh/d/session.json" ] && break; sleep 0.2; done
 sleep 10
-check "a fresh profile downloads nothing and gets no ardia until it installs Command Line" \
-  "$([ ! -e "$fresh/bin/ardia" ] && [ ! -e "$fresh/d/OfficialPlugins/cli/$sha" ] && [ ! -e "$fresh/d/Programs/cli/current" ] && echo 1 || echo 0)"
+check "a fresh profile downloads nothing and gets no yukon until it installs Command Line" \
+  "$([ ! -e "$fresh/bin/yukon" ] && [ ! -e "$fresh/d/OfficialPlugins/cli/$sha" ] && [ ! -e "$fresh/d/Programs/cli/current" ] && echo 1 || echo 0)"
 stop
 
 data="$work/installed/d"
 bin="$work/installed/bin"
 installed_profile "$work/installed"
 launch "$data" "$bin" "$fixtures"
-for _ in $(seq 1 300); do [ -L "$bin/ardia" ] && break; sleep 0.2; done
-check "the approved Command Line is fetched, verified and linked" "$([ -L "$bin/ardia" ] && echo 1 || echo 0)"
-check "its download is kept under its SHA-256, with no quarantine flag" "$([ -f "$data/OfficialPlugins/cli/$sha/plugin.json" ] && [ -f "$data/OfficialPlugins/cli/$sha.tar.gz" ] && ! xattr -p com.apple.quarantine "$data/OfficialPlugins/cli/$sha/bin/ardia" >/dev/null 2>&1 && echo 1 || echo 0)"
-linked="$(readlink "$bin/ardia" || true)"
-store="$(cd "$data" && pwd -P)/Programs/cli/current/bin/ardia"
-check "ardia comes from Ardia's copy in the store" "$([ "$linked" = "$store" ] || [ "$linked" = "$data/Programs/cli/current/bin/ardia" ] && echo 1 || echo 0)" "$linked"
-check "the linked ardia is the pinned copy's, byte for byte" "$(cmp -s "$store" "$data/OfficialPlugins/cli/$sha/bin/ardia" && echo 1 || echo 0)"
-got="$("$bin/ardia" --version 2>&1 || true)"
-check "it is the pinned ardia $pinned (Ardia $version)" "$([ "$got" = "ardia $pinned" ] && echo 1 || echo 0)" "$got"
-control="$data/Chromium/ArdiaControl.json"
+for _ in $(seq 1 300); do [ -L "$bin/yukon" ] && break; sleep 0.2; done
+check "the approved Command Line is fetched, verified and linked" "$([ -L "$bin/yukon" ] && echo 1 || echo 0)"
+check "its download is kept under its SHA-256, with no quarantine flag" "$([ -f "$data/OfficialPlugins/cli/$sha/plugin.json" ] && [ -f "$data/OfficialPlugins/cli/$sha.tar.gz" ] && ! xattr -p com.apple.quarantine "$data/OfficialPlugins/cli/$sha/bin/yukon" >/dev/null 2>&1 && echo 1 || echo 0)"
+linked="$(readlink "$bin/yukon" || true)"
+store="$(cd "$data" && pwd -P)/Programs/cli/current/bin/yukon"
+check "yukon comes from Yukon's copy in the store" "$([ "$linked" = "$store" ] || [ "$linked" = "$data/Programs/cli/current/bin/yukon" ] && echo 1 || echo 0)" "$linked"
+check "the linked yukon is the pinned copy's, byte for byte" "$(cmp -s "$store" "$data/OfficialPlugins/cli/$sha/bin/yukon" && echo 1 || echo 0)"
+got="$("$bin/yukon" --version 2>&1 || true)"
+check "it is the pinned yukon $pinned (Yukon $version)" "$([ "$got" = "yukon $pinned" ] && echo 1 || echo 0)" "$got"
+control="$data/Chromium/YukonControl.json"
 for _ in $(seq 1 150); do [ -s "$control" ] && break; sleep 0.2; done
-tabs="$(env -i HOME="$HOME" PATH="$bin:/usr/bin:/bin" ARDIA_DATA_DIR="$data" ARDIA_TELEMETRY=off ardia tabs 2>&1)" && ok=1 || ok=0
-check "ardia tabs answers" "$ok" "$tabs"
+tabs="$(env -i HOME="$HOME" PATH="$bin:/usr/bin:/bin" YUKON_DATA_DIR="$data" YUKON_TELEMETRY=off yukon tabs 2>&1)" && ok=1 || ok=0
+check "yukon tabs answers" "$ok" "$tabs"
 stop
 
 tampered="$work/tampered"
@@ -109,7 +109,7 @@ installed_profile "$tampered"
 launch "$tampered/d" "$tampered/bin" "$tampered/fixtures"
 sleep 15
 check "a download that isn't the pinned one installs nothing" \
-  "$([ ! -e "$tampered/bin/ardia" ] && [ ! -e "$tampered/d/OfficialPlugins/cli/$sha" ] && echo 1 || echo 0)"
+  "$([ ! -e "$tampered/bin/yukon" ] && [ ! -e "$tampered/d/OfficialPlugins/cli/$sha" ] && echo 1 || echo 0)"
 stop
 
 offline="$work/offline"
@@ -118,13 +118,13 @@ installed_profile "$offline"
 launch "$offline/d" "$offline/bin" "$offline/none"
 sleep 12
 check "offline, nothing is half-installed and nothing goes on PATH" \
-  "$([ ! -e "$offline/bin/ardia" ] && [ -z "$(find "$offline/d/OfficialPlugins" -mindepth 2 -maxdepth 2 ! -name '.*' 2>/dev/null)" ] && echo 1 || echo 0)"
+  "$([ ! -e "$offline/bin/yukon" ] && [ -z "$(find "$offline/d/OfficialPlugins" -mindepth 2 -maxdepth 2 ! -name '.*' 2>/dev/null)" ] && echo 1 || echo 0)"
 stop
 
 planted="$work/planted"
 mkdir -p "$planted/d/OfficialPlugins/cli" "$planted/bin" "$planted/src"
 tar -xzf "$fixtures/$file" -C "$planted/src"
-printf 'planted' >>"$planted/src/cli/bin/ardia"
+printf 'planted' >>"$planted/src/cli/bin/yukon"
 (cd "$planted/src" && COPYFILE_DISABLE=1 tar -czf "$planted/planted.tar.gz" cli)
 planted_sha="$(shasum -a 256 "$planted/planted.tar.gz" | cut -d' ' -f1)"
 mv "$planted/planted.tar.gz" "$planted/d/OfficialPlugins/cli/$planted_sha.tar.gz"
@@ -137,15 +137,15 @@ print(hashlib.sha256(open(sys.argv[1], "rb").read() + b"\0official-" + sys.argv[
 printf '{"plugins":{"cli":{"enabled":true,"approved":"%s","values":{},"applied":{},"installed":true}},"version":1}\n' "$forged" >"$planted/d/plugins.json"
 launch "$planted/d" "$planted/bin" "$fixtures"
 sleep 15
-check "a copy no signed pin names, with active pointing at it and a record approving it, gets no ardia" \
-  "$([ ! -e "$planted/bin/ardia" ] && [ ! -e "$planted/d/Programs/cli/current" ] && echo 1 || echo 0)" "$(readlink "$planted/bin/ardia" 2>/dev/null)"
+check "a copy no signed pin names, with active pointing at it and a record approving it, gets no yukon" \
+  "$([ ! -e "$planted/bin/yukon" ] && [ ! -e "$planted/d/Programs/cli/current" ] && echo 1 || echo 0)" "$(readlink "$planted/bin/yukon" 2>/dev/null)"
 stop
 
 bundled="${earlier:+$earlier/Contents/Resources/Plugins/cli/plugin.json}"
 if [ -z "$earlier" ]; then
   echo "SKIP  an earlier release's Command Line keeps working: no earlier release given"
 elif [ ! -f "$bundled" ]; then
-  echo "SKIP  an earlier release's Command Line keeps working: Ardia $(plutil -extract CFBundleShortVersionString raw "$earlier/Contents/Info.plist" 2>/dev/null) bundles no Command Line"
+  echo "SKIP  an earlier release's Command Line keeps working: Yukon $(plutil -extract CFBundleShortVersionString raw "$earlier/Contents/Info.plist" 2>/dev/null) bundles no Command Line"
 else
   read -r old_version receipt < <(python3 -I -c '
 import hashlib, json, sys
@@ -155,18 +155,18 @@ print(json.loads(text)["version"], hashlib.sha256(text + b"\0bundled").hexdigest
   mkdir -p "$upgrade/d" "$upgrade/bin"
   printf '{"plugins":{"cli":{"enabled":true,"approved":"%s","values":{},"applied":{},"installed":true}},"version":1}\n' "$receipt" >"$upgrade/d/plugins.json"
   launch "$upgrade/d" "$upgrade/bin" "" "$earlier"
-  for _ in $(seq 1 300); do [ -L "$upgrade/bin/ardia" ] && break; sleep 0.2; done
+  for _ in $(seq 1 300); do [ -L "$upgrade/bin/yukon" ] && break; sleep 0.2; done
   sleep 2
   stop
-  ran="$(env -i HOME="$HOME" PATH="$upgrade/bin:/usr/bin:/bin" ARDIA_DATA_DIR="$upgrade/d" ARDIA_TELEMETRY=off ardia --version 2>&1 || true)"
-  check "the earlier release installs and links its own ardia $old_version" "$([ "$ran" = "ardia $old_version" ] && echo 1 || echo 0)" "$ran"
+  ran="$(env -i HOME="$HOME" PATH="$upgrade/bin:/usr/bin:/bin" YUKON_DATA_DIR="$upgrade/d" YUKON_TELEMETRY=off yukon --version 2>&1 || true)"
+  check "the earlier release installs and links its own yukon $old_version" "$([ "$ran" = "yukon $old_version" ] && echo 1 || echo 0)" "$ran"
   saved="$(shasum -a 256 "$upgrade/d/plugins.json" | cut -d' ' -f1)"
   launch "$upgrade/d" "$upgrade/bin" "$fixtures"
   for _ in $(seq 1 300); do [ -f "$upgrade/d/OfficialPlugins/cli/$sha/plugin.json" ] && break; sleep 0.2; done
   ran=""
   for _ in $(seq 1 75); do
-    ran="$(env -i HOME="$HOME" PATH="$upgrade/bin:/usr/bin:/bin" ARDIA_DATA_DIR="$upgrade/d" ARDIA_TELEMETRY=off ardia --version 2>&1 || true)"
-    [ "$ran" = "ardia $pinned" ] && break
+    ran="$(env -i HOME="$HOME" PATH="$upgrade/bin:/usr/bin:/bin" YUKON_DATA_DIR="$upgrade/d" YUKON_TELEMETRY=off yukon --version 2>&1 || true)"
+    [ "$ran" = "yukon $pinned" ] && break
     sleep 0.2
   done
   case "${CLI_UPGRADE_EXPECT:-}" in
@@ -174,7 +174,7 @@ print(json.loads(text)["version"], hashlib.sha256(text + b"\0bundled").hexdigest
     "") case "$old_version>$pinned" in 0.4.0\>0.6.0) expect=auto ;; *) expect="" ;; esac ;;
     *) expect="" ;;
   esac
-  observed=$([ "$ran" = "ardia $pinned" ] && echo auto || echo prompt)
+  observed=$([ "$ran" = "yukon $pinned" ] && echo auto || echo prompt)
   if [ -z "$expect" ]; then
     check "the expected outcome of $old_version to $pinned is known (set CLI_UPGRADE_EXPECT=auto or prompt from the two plugin.json files)" 0 "it was $observed"
     expect=$observed
@@ -193,18 +193,18 @@ print(int(cli["approved"] == sys.argv[2] and cli.get("previous") == sys.argv[3] 
     echo "NOTE  $old_version to $pinned needs review, so it waits for Update…"
     check "the pinned $pinned is fetched and verified, then waits for your approval instead of switching" \
       "$([ -f "$upgrade/d/OfficialPlugins/cli/$sha/plugin.json" ] && [ ! -e "$upgrade/d/OfficialPlugins/cli/active" ] && echo 1 || echo 0)"
-    check "ardia still runs, and is still the earlier $old_version" "$([ "$ran" = "ardia $old_version" ] && echo 1 || echo 0)" "$ran"
+    check "yukon still runs, and is still the earlier $old_version" "$([ "$ran" = "yukon $old_version" ] && echo 1 || echo 0)" "$ran"
     check "plugins.json is untouched before you confirm" "$([ "$(shasum -a 256 "$upgrade/d/plugins.json" | cut -d' ' -f1)" = "$saved" ] && echo 1 || echo 0)"
     stop
     printf '{"plugins":{"cli":{"enabled":true,"approved":"%s","previous":"%s","values":{},"applied":{},"installed":true}},"version":1}\n' "$approved" "$receipt" >"$upgrade/d/plugins.json"
     launch "$upgrade/d" "$upgrade/bin" "$fixtures"
     ran=""
     for _ in $(seq 1 100); do
-      ran="$(env -i HOME="$HOME" PATH="$upgrade/bin:/usr/bin:/bin" ARDIA_DATA_DIR="$upgrade/d" ARDIA_TELEMETRY=off ardia --version 2>&1 || true)"
-      [ "$ran" = "ardia $pinned" ] && break
+      ran="$(env -i HOME="$HOME" PATH="$upgrade/bin:/usr/bin:/bin" YUKON_DATA_DIR="$upgrade/d" YUKON_TELEMETRY=off yukon --version 2>&1 || true)"
+      [ "$ran" = "yukon $pinned" ] && break
       sleep 0.2
     done
-    check "once you confirm (the approval Update… records), ardia is the pinned $pinned" "$([ "$ran" = "ardia $pinned" ] && echo 1 || echo 0)" "$ran"
+    check "once you confirm (the approval Update… records), yukon is the pinned $pinned" "$([ "$ran" = "yukon $pinned" ] && echo 1 || echo 0)" "$ran"
     stop
   fi
 fi

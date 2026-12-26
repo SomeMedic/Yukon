@@ -12,7 +12,7 @@ import { displayLaunch, onPath, PACKAGED_BROWSER, resolveAppLayout, RUN_MARKER, 
 
 const USAGE = `usage: node scripts/linux/launch-work.mjs (--app DIR | --package FILE) --out DIR [--launches N]
 
-Counts what the main thread of a packaged Linux Ardia does before its first window, and fails when a count is over its
+Counts what the main thread of a packaged Linux Yukon does before its first window, and fails when a count is over its
 ceiling in scripts/linux/launch-work.json. It launches once to fill a scratch data folder, then N times (default 10)
 from copies of that folder. Needs strace, cc and xvfb-run.`;
 
@@ -34,7 +34,7 @@ export const COUNTS = {
   },
   threadsJoined: {
     what: "threads the main thread joined",
-    look: "join() calls in crates/ardia-state/src/store.rs, crates/ardia-app/src/boot.rs and crates/ardia-app/src/coordinator/launch.rs",
+    look: "join() calls in crates/yukon-state/src/store.rs, crates/yukon-app/src/boot.rs and crates/yukon-app/src/coordinator/launch.rs",
     from: (call) => (call.startsWith('write(-1, "launch-work: join"') ? "" : undefined),
   },
 };
@@ -46,7 +46,7 @@ export function readTrace(text, { indexed = true } = {}) {
   if (started < 0 || window < 0) return null;
   const before = calls.slice(started, window);
   const found = Object.fromEntries(Object.entries(COUNTS).map(([name, { from }]) => [name, before.map(from).filter((item) => item !== undefined)]));
-  if (!before.some((call) => call.startsWith('write(-1, "launch-work: ready"'))) throw new Error("launch work: the join counter wasn't loaded into Ardia, so joins can't be counted (launch-work-joins.c)");
+  if (!before.some((call) => call.startsWith('write(-1, "launch-work: ready"'))) throw new Error("launch work: the join counter wasn't loaded into Yukon, so joins can't be counted (launch-work-joins.c)");
   if (indexed && !found.fontFilesParsed.length && !before.some((call) => call.includes(FONT_INDEX))) {
     throw new Error(`launch work: the main thread read neither ${FONT_INDEX} nor a font, so fonts are loaded somewhere this check can't see. Update COUNTS in scripts/linux/launch-work.mjs`);
   }
@@ -95,7 +95,7 @@ export async function countLaunch({ layout, dataDir, env, out, noSandbox = false
   const trace = join(out, "launch-work.strace");
   const indexed = existsSync(join(dataDir, FONT_INDEX));
   rmSync(trace, { force: true });
-  const { command, args, env: launchEnv } = displayLaunch({ noSandbox }, layout.launcher, { ...env, ARDIA_BACKGROUND: "1", ARDIA_DATA_DIR: dataDir, [RUN_MARKER]: randomUUID() });
+  const { command, args, env: launchEnv } = displayLaunch({ noSandbox }, layout.launcher, { ...env, YUKON_BACKGROUND: "1", YUKON_DATA_DIR: dataDir, [RUN_MARKER]: randomUUID() });
   args.splice(args.indexOf(layout.launcher), 0, "strace", "-o", trace, "-y", "-e", "trace=execve,?open,openat,fsync,fdatasync,syncfs,sync,write,writev", "-E", `LD_PRELOAD=${joins}`);
   const log = join(out, "launch-work.log");
   const output = openSync(log, "w");
@@ -112,7 +112,7 @@ export async function countLaunch({ layout, dataDir, env, out, noSandbox = false
       const over = ended ?? (Date.now() > deadline ? `nothing after ${timeoutMs / 1000} s` : null);
       const found = existsSync(trace) ? readTrace(readFileSync(trace, "latin1"), { indexed }) : null;
       if (found && settled()) return found;
-      if (over) throw new Error(`launch work: Ardia's first window never showed up in the trace (${over}). If the app opens windows differently now, update FIRST_WINDOW in scripts/linux/launch-work.mjs. ${readFileSync(log, "utf8").trim().slice(-600)}`);
+      if (over) throw new Error(`launch work: Yukon's first window never showed up in the trace (${over}). If the app opens windows differently now, update FIRST_WINDOW in scripts/linux/launch-work.mjs. ${readFileSync(log, "utf8").trim().slice(-600)}`);
       await sleep(50);
     }
   } finally {
@@ -140,7 +140,7 @@ async function main() {
   }
   const out = resolve(values.out);
   mkdirSync(out, { recursive: true });
-  const scratch = mkdtempSync(join(tmpdir(), "ardia-launch-work-"));
+  const scratch = mkdtempSync(join(tmpdir(), "yukon-launch-work-"));
   try {
     const layout = values.app ? resolveAppLayout(resolve(values.app)) : unpackPackage(resolve(values.package), scratch);
     const used = join(scratch, "used");

@@ -6,8 +6,8 @@ interface Props {
   main?: boolean;
 }
 const { location, main = false } = Astro.props;
-const email = `mailto:?subject=${encodeURIComponent("Ardia")}&body=${encodeURIComponent(
-  `Here’s the link to download Ardia. ${sentLink("email")}`,
+const email = `mailto:?subject=${encodeURIComponent("Yukon")}&body=${encodeURIComponent(
+  `Here’s the link to download Yukon. ${sentLink("email")}`,
 )}`;
 ---
 
@@ -51,7 +51,7 @@ const email = `mailto:?subject=${encodeURIComponent("Ardia")}&body=${encodeURICo
         <rect x="1" y="1" width="12" height="18" rx="2.5" stroke="currentColor" stroke-width="2"></rect>
         <path d="M5.5 15.5h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
       </svg>
-      <span>{main ? "Get the APK" : "Get Ardia for Android"}</span>
+      <span>{main ? "Get the APK" : "Get Yukon for Android"}</span>
       {!main && <span class="btn-meta">APK</span>}
     </a>
   </div>
@@ -64,13 +64,13 @@ const email = `mailto:?subject=${encodeURIComponent("Ardia")}&body=${encodeURICo
 
 <style>
   .send {
-    margin-top: var(--ardia-space-large);
+    margin-top: var(--yukon-space-large);
     scroll-margin-top: 84px;
   }
   .send-actions {
     display: flex;
     flex-direction: column;
-    gap: var(--ardia-space-small);
+    gap: var(--yukon-space-small);
   }
   .send-main,
   .testflight {
@@ -93,7 +93,7 @@ const email = `mailto:?subject=${encodeURIComponent("Ardia")}&body=${encodeURICo
     padding: 0 14px;
     font-size: var(--t-small);
     font-weight: 600;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
   }
   .send-more {
     display: flex;
@@ -103,7 +103,7 @@ const email = `mailto:?subject=${encodeURIComponent("Ardia")}&body=${encodeURICo
     margin-top: 6px;
   }
   .send-compact .send-more {
-    margin-top: var(--ardia-space-tight);
+    margin-top: var(--yukon-space-tight);
   }
   .send-link {
     min-height: 40px;

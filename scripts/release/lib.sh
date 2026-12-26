@@ -1,7 +1,7 @@
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 . "$root/scripts/lib/releases.sh"
 . "$root/scripts/lib/launchservices.sh"
-ardiacore="$root/packages/ardiacore"
+yukoncore="$root/packages/yukoncore"
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -15,7 +15,7 @@ sparkle_key_file_ok() {
 }
 
 load_notary_auth() {
-  local profile="${NOTARY_PROFILE:-ardia}"
+  local profile="${NOTARY_PROFILE:-yukon}"
   [ -f "$root/scripts/.notary.env" ] && . "$root/scripts/.notary.env"
   if [ -n "${NOTARY_KEY:-}" ]; then
     notary_auth=(--key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER")

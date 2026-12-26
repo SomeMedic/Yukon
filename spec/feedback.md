@@ -1,6 +1,6 @@
 # Feedback and telemetry
 
-How Ardia (app and CLI) knows who hit a problem, what they saw, and whether the fix held. This is the
+How Yukon (app and CLI) knows who hit a problem, what they saw, and whether the fix held. This is the
 contract the app, the CLI, the feedback service and the dashboard build against. Change it here first.
 
 ## Identity
@@ -20,7 +20,7 @@ contract the app, the CLI, the feedback service and the dashboard build against.
 ## Events
 
 - Every app event: `$session_id`, plus the existing common properties. CLI: the same.
-- Ingest key: every POST to `/otel/v1/logs` and `/api/feedback` sends `X-Ardia-Key`. Keys are public
+- Ingest key: every POST to `/otel/v1/logs` and `/api/feedback` sends `X-Yukon-Key`. Keys are public
   constants, one per surface (app, CLI, site), bundled in the code; they are not secrets. nginx rejects an
   unknown key with 403. A missing key on `/otel/v1/logs` is still accepted while builds without one are in
   the field and is recorded as `ingest_key=missing`; `/api/feedback` requires one.
@@ -46,7 +46,7 @@ contract the app, the CLI, the feedback service and the dashboard build against.
 
 ## Feedback service (`infra/feedback`, behind nginx at `/api/feedback`)
 
-1. `POST /api/feedback` with `X-Ardia-Key`, JSON:
+1. `POST /api/feedback` with `X-Yukon-Key`, JSON:
    `kind` (`bug` | `slow` | `idea` | `other`), `title` (1–67 characters, trimmed), `description`
    (1–4000), `source` (`app` | `cli`), `install_id` (when sharing is on or a watch is chosen; otherwise a
    one-time UUID), `session_id`, `app_version`, `app_build`, `channel`, `os_version`, `arch`,
@@ -54,7 +54,7 @@ contract the app, the CLI, the feedback service and the dashboard build against.
    `diagnostics` (object, ≤64 KB), `attachments` (list of `{ name, bytes, type }`).
    Answers `201 { id: "FB-XXXX", name, upload_token, upload_urls, expires_at }`.
 2. `PUT /api/feedback/<id>/files/<name>` with `Authorization: Bearer <upload_token>` for each attachment,
-   streamed to SeaweedFS at `feedback/<id>/<name>`, on `ardia-feedback-objects` (a service of its own, defined
+   streamed to SeaweedFS at `feedback/<id>/<name>`, on `yukon-feedback-objects` (a service of its own, defined
    in `infra/feedback/hexclave.deploy.ts`, that the replays never write to). Caps: recording 100 MB, trace
    50 MB, other files 10 MB.
    Names: `recording.mp4`, `trace.json.gz`, `local-events.jsonl.gz`, `crash-<n>.ips`, `attachment-<n>.<ext>`.
@@ -66,21 +66,21 @@ contract the app, the CLI, the feedback service and the dashboard build against.
   page address and diagnostics never go to GitHub. The form says so.
 - Issue labels follow the repo's rule: `feedback` on every report, plus `bug` for bug and slow,
   `enhancement` for idea, and nothing more for other.
-- Without `GITHUB_ISSUES_TOKEN` it skips the issue and still stores the report. Production runs that way for now. To turn issues on, create the Hexclave secret `FEEDBACK_GITHUB_ISSUES_TOKEN` (fine-grained, Issues read and write on `ardia-browser/ardia`), add `GITHUB_ISSUES_TOKEN: secret(SECRETS.feedbackGithubIssuesToken)` back to `infra/feedback/hexclave.deploy.ts`, create the `feedback` label, and redeploy with `infra/feedback/deploy.sh`.
+- Without `GITHUB_ISSUES_TOKEN` it skips the issue and still stores the report. Production runs that way for now. To turn issues on, create the Hexclave secret `FEEDBACK_GITHUB_ISSUES_TOKEN` (fine-grained, Issues read and write on `SomeMedic/Yukon`), add `GITHUB_ISSUES_TOKEN: secret(SECRETS.feedbackGithubIssuesToken)` back to `infra/feedback/hexclave.deploy.ts`, create the `feedback` label, and redeploy with `infra/feedback/deploy.sh`.
 - Kept forever for now, like all telemetry.
-- Storage: `ardia-feedback-objects` has a 10 GB volume of 18 volumes of 512 MB (so the largest file, 100 MB, fits
+- Storage: `yukon-feedback-objects` has a 10 GB volume of 18 volumes of 512 MB (so the largest file, 100 MB, fits
   and the volumes can't outgrow the disk), and no expiry. Reports were first kept on `ph-objects`, the
   replays' SeaweedFS, and from 11-11 every report there got `502 upstream:storage` (`report_failed` with
   `error_class` `storage`), none was sent. The replays, kept 30 days at a sample rate of 1, were about 19 GiB
   of its 20 GB by then. Reports saved before the move (11-09 to 11-11) stay on `ph-objects` under
   `buckets/feedback/`, and the dashboard still reads them there. A 502 `upstream:storage` in `report_failed`
-  or `failed (storage)` in the `ardia-feedback` log means the report store is refusing writes: look at the free
-  space of `ardia-feedback-objects`.
+  or `failed (storage)` in the `yukon-feedback` log means the report store is refusing writes: look at the free
+  space of `yukon-feedback-objects`.
 - Deploying this is a manual step: `infra/feedback/deploy.sh` (CI has no job for it) creates the store and
   points the server at it. Run it before the dashboard deploys (the dashboard points at the store's host), then
   redeploy the dashboard so it reads from it.
 - `node infra/feedback/server.mjs --local <dir>` runs it with no ClickHouse, SeaweedFS or GitHub, writing
-  to `<dir>`, for tests. The app reads `ARDIA_FEEDBACK_URL`, the CLI `ARDIA_FEEDBACK_URL` too.
+  to `<dir>`, for tests. The app reads `YUKON_FEEDBACK_URL`, the CLI `YUKON_FEEDBACK_URL` too.
 
 ### Donations and sponsors
 
@@ -95,23 +95,23 @@ It is a Stripe restricted key that needs **Checkout Sessions: Write**, **Subscri
   with `no-store`. It starts from active subscriptions on the donation product, reads each one's checkout once
   for its name and fetches a price only when its default currency isn't the subscription's. A list is
   published only from a refresh that read every page and every lookup it needed; it is kept 10 minutes. A
-  refresh that fails or hasn't finished within 3 seconds answers 503, and ardia.dev then shows company sponsors
+  refresh that fails or hasn't finished within 3 seconds answers 503, and yukon.invalid then shows company sponsors
   only. A failed refresh isn't retried for a minute. Names that look like a link, an email, an IP address or
-  carry 5 or more digits are dropped, and a subscription with metadata `ardia_sponsor=hide` is left off.
+  carry 5 or more digits are dropped, and a subscription with metadata `yukon_sponsor=hide` is left off.
 
 ### Local mode
 
 ```
-node infra/feedback/server.mjs --local ~/ardia-scratch/feedback   # http://127.0.0.1:4319
-ARDIA_FEEDBACK_URL=http://127.0.0.1:4319                          # in the app's or the CLI's env
+node infra/feedback/server.mjs --local ~/yukon-scratch/feedback   # http://127.0.0.1:4319
+YUKON_FEEDBACK_URL=http://127.0.0.1:4319                          # in the app's or the CLI's env
 ```
 
-- `ARDIA_FEEDBACK_URL` is an origin, without a path: clients POST to `$ARDIA_FEEDBACK_URL/api/feedback`.
-  Unset, it is `https://ardia.dev`. Local mode serves the same paths as production.
+- `YUKON_FEEDBACK_URL` is an origin, without a path: clients POST to `$YUKON_FEEDBACK_URL/api/feedback`.
+  Unset, it is `https://yukon.invalid`. Local mode serves the same paths as production.
 - Options: `--port <n>` (default `$PORT`, else 4319), `--host <addr>` (default 127.0.0.1), `--rate-limits` (off
   in local mode). `FEEDBACK_UPLOAD_SECRET` is optional there; without it a secret is made once and kept in
   `<dir>/.upload-secret`, so tokens survive a restart. `--help` lists the production env.
-- It checks everything production checks, `X-Ardia-Key` included (the app key with `source: app`, the CLI key
+- It checks everything production checks, `X-Yukon-Key` included (the app key with `source: app`, the CLI key
   with `source: cli`; keys in `packages/core/src/ingestKeys.ts`).
 - `upload_urls` is an object, attachment name → absolute URL to PUT. Every PUT must send exactly the declared
   `bytes` (else 400 or 413). The token lasts 24 hours and only works for its own report.
@@ -143,7 +143,7 @@ Record Performance Issue; Copy Diagnostics stays.
   stays enabled while the draft is incomplete: pressing it outlines each missing field in red with its hint ("Add a
   title to send", "Say what happened to send"), which clears as the field is filled, and counts `report_send_blocked`
   (`reason`: the first problem, `problems`, `kind`).
-- Recording: Ardia's windows only, 60 s max, web page areas blacked out in every frame unless included,
+- Recording: Yukon's windows only, 60 s max, web page areas blacked out in every frame unless included,
   watched before sending.
 - Sent screen: the reference, the GitHub issue link, "You appear to us as <name>", and the watch end date.
 - A failed send says why (`report_failed` `error_class`): `offline` only when the request never reached the server;
@@ -155,7 +155,7 @@ Record Performance Issue; Copy Diagnostics stays.
 
 ## CLI
 
-`ardia feedback --title "…" [--kind bug|slow|idea|other] [--attach FILE]… "description"` (or stdin). Same
+`yukon feedback --title "…" [--kind bug|slow|idea|other] [--attach FILE]… "description"` (or stdin). Same
 endpoint and rules; prints the reference, the issue link and the name. "Sent" only after a 2xx. Scrubbing
 uses exact secret patterns, never a cut at a keyword.
 
@@ -171,7 +171,7 @@ uses exact secret patterns, never a cut at a keyword.
   and linked to the people affected.
 - CLI exceptions show on Errors and Health with the app's.
 - Attachments are read through the dashboard at `/files/feedback/<id>/<name>` (admin only), from SeaweedFS
-  `buckets/feedback/` on `FEEDBACK_OBJECTS_HOST` (`ardia-feedback-objects`), or `FEEDBACK_FILES_URL`
+  `buckets/feedback/` on `FEEDBACK_OBJECTS_HOST` (`yukon-feedback-objects`), or `FEEDBACK_FILES_URL`
   (+ `FEEDBACK_FILES_TOKEN`) when set. A file that isn't there is looked for next on `REPLAYS_HOST`, where
   reports saved before the move are (`apps/dashboard/src/server/feedback-files.ts`).
   `DASHBOARD_FEEDBACK_FIXTURE=<json>` adds local synthetic reports in dev only.

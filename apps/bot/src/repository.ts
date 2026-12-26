@@ -7,7 +7,7 @@ import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { lookup } from "./lookup.js";
 
-export const REPOSITORY = "ardia-browser/ardia";
+export const REPOSITORY = "SomeMedic/Yukon";
 export const REPOSITORY_URL = `https://github.com/${REPOSITORY}`;
 const run = promisify(execFile);
 const REF = "refs/heads/main";
@@ -59,7 +59,7 @@ export class RepositoryCache {
   private async update(): Promise<void> {
     try {
       if (!this.directory) {
-        const directory = await mkdtemp(join(tmpdir(), "ardia-bot-repo-"));
+        const directory = await mkdtemp(join(tmpdir(), "yukon-bot-repo-"));
         try {
           await git(["init", "--bare", "--template="], directory);
           this.directory = directory;
@@ -101,7 +101,7 @@ export class RepositoryCache {
     );
     return {
       search_source: tool({
-        description: "Search the cached public Ardia main branch for literal text. Optionally restrict to a repository-relative path.",
+        description: "Search the cached public Yukon main branch for literal text. Optionally restrict to a repository-relative path.",
         inputSchema: z.object({ query: z.string().trim().min(1).max(200).regex(/^[^\r\n\0]+$/), path: path.optional() }),
         execute: ({ query, path }) => lookup("search_source", async () => {
           const { commit, directory } = await this.snapshot();
@@ -111,7 +111,7 @@ export class RepositoryCache {
         }),
       }),
       read_source: tool({
-        description: "Read a line range of a tracked source file on Ardia main. Returns a commit-pinned citation URL.",
+        description: "Read a line range of a tracked source file on Yukon main. Returns a commit-pinned citation URL.",
         inputSchema: z.object({ path, start: z.number().int().min(1).max(1_000_000).default(1) }),
         execute: ({ path, start }) => lookup("read_source", async () => {
           const { commit, directory } = await this.snapshot();

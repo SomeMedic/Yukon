@@ -15,15 +15,15 @@ without compiling about 290k filters first. Runs the engine's browser headless
 and offline on a scratch profile with a copy of the blocker in DIR, waits for
 uBlock Origin to compile its default lists from the packaged copies and save its
 engine, and writes that storage with uBlock Origin's environment to
-DIR/ardia-seed/storage.json. The start.js loader that ubo.sh patches in copies
+DIR/yukon-seed/storage.json. The start.js loader that ubo.sh patches in copies
 the seed into a profile only when the profile is empty, runs the same uBlock
 Origin build in the same environment, and its languages select no list the seed
 lacks; any other profile compiles its own lists as before.
 
-  --chrome FILE     the engine's browser executable (lib/ardia/ardia, chrome.exe). Windows
+  --chrome FILE     the engine's browser executable (lib/yukon/yukon, chrome.exe). Windows
                     opens a DevTools port only for a marked test build on a scratch
-                    ARDIA_DATA_DIR, so there it runs a hard-linked copy of the engine
-                    folder beside it with Ardia.test-build added; the staged folder
+                    YUKON_DATA_DIR, so there it runs a hard-linked copy of the engine
+                    folder beside it with Yukon.test-build added; the staged folder
                     never gets the marker
   --blocker DIR     the staged uBlock Origin directory to seed (from ubo.sh)
   --if-unseeded     keep DIR's seed when it already seeds this exact build, so a
@@ -32,14 +32,14 @@ lacks; any other profile compiles its own lists as before.
                     1 with the reasons otherwise, without starting any engine
   --timeout-ms N    deadline for uBlock Origin to save its engine (default 240000)`;
 
-export const SEED_PATH = "ardia-seed/storage.json";
-export const SEED_LOADER_CALL = "await ardiaSeedFromPackage();";
-export const UBO_SCRIPT = fileURLToPath(new URL("../../crates/ardia-app/resources/ubo.sh", import.meta.url));
+export const SEED_PATH = "yukon-seed/storage.json";
+export const SEED_LOADER_CALL = "await yukonSeedFromPackage();";
+export const UBO_SCRIPT = fileURLToPath(new URL("../../crates/yukon-app/resources/ubo.sh", import.meta.url));
 const START_ANCHOR = "µb.isReadyPromise = (async function start() {\n    try {\n";
 const REQUIRED_ENV = ["chromium"];
 const REFUSED_ENV = ["mobile", "firefox", "safari"];
 const OFFLINE_RULES = "MAP * ~NOTFOUND , EXCLUDE 127.0.0.1";
-export const WINDOWS_TEST_BUILD_MARKER = "Ardia.test-build";
+export const WINDOWS_TEST_BUILD_MARKER = "Yukon.test-build";
 
 export function selfieKeys(storageSource) {
   const keys = [...storageSource.matchAll(/\bio\.toCache\('(selfie\/static[\w/-]+)',/g)].map(([, key]) => `cache/${key}`);
@@ -51,7 +51,7 @@ export function selfieKeys(storageSource) {
 }
 
 export function seedLoaderPatch(uboScript) {
-  const block = uboScript.split("\npatch(\"js/start.js\",\n").find((part) => part.includes("const ardiaSeedFromPackage = "));
+  const block = uboScript.split("\npatch(\"js/start.js\",\n").find((part) => part.includes("const yukonSeedFromPackage = "));
   if (!block) throw new Error("ubo.sh no longer patches the package seed loader into js/start.js");
   const literals = [];
   for (const line of block.split("\n")) {
@@ -60,7 +60,7 @@ export function seedLoaderPatch(uboScript) {
     literals.push({ text: JSON.parse(found[1]), closes: found[2] === ")" });
     if (found[2] === ")") break;
   }
-  const split = literals.findIndex(({ text }) => text.startsWith("const ardiaSeedFromPackage = "));
+  const split = literals.findIndex(({ text }) => text.startsWith("const yukonSeedFromPackage = "));
   if (split <= 0 || !literals.at(-1).closes) throw new Error("ubo.sh's seed loader patch is not an old/new pair of string literals");
   const old = literals.slice(0, split).map(({ text }) => text).join("");
   const replacement = literals.slice(split).map(({ text }) => text).join("");
@@ -76,7 +76,7 @@ export function patchStart(source, uboScript) {
 }
 
 export function loaderProblems(startSource) {
-  return startSource.includes(`        ${SEED_LOADER_CALL}\n`) && startSource.includes("const ardiaSeedFromPackage = ") ? [] : ["js/start.js doesn't load the package seed (rebuild it with crates/ardia-app/resources/ubo.sh)"];
+  return startSource.includes(`        ${SEED_LOADER_CALL}\n`) && startSource.includes("const yukonSeedFromPackage = ") ? [] : ["js/start.js doesn't load the package seed (rebuild it with crates/yukon-app/resources/ubo.sh)"];
 }
 
 export function defaultLists(assets) {
@@ -162,7 +162,7 @@ export function seedStorage(storage, assets) {
   const lists = new Set(Object.entries(assets).filter(([, list]) => list.content === "filters").map(([key]) => key));
   const kept = {};
   for (const [key, value] of Object.entries(storage)) {
-    if (key.startsWith("ardia")) continue;
+    if (key.startsWith("yukon")) continue;
     if (key.startsWith("cache/compiled/")) continue;
     if (key.startsWith("cache/") && lists.has(key.slice("cache/".length))) continue;
     kept[key] = value;
@@ -208,7 +208,7 @@ export function launchPlan({ chrome, scratch, name, extension = null, userAgent 
   return {
     executable: chrome,
     args: browserArguments({ profile: join(data, "Chromium"), extension, userAgent, platform }),
-    env: { ARDIA_DATA_DIR: data, ARDIA_REMOTE_DEBUGGING_PORT: "0" },
+    env: { YUKON_DATA_DIR: data, YUKON_REMOTE_DEBUGGING_PORT: "0" },
   };
 }
 
@@ -225,7 +225,7 @@ async function linkTree(from, to) {
 export async function testEngine(chrome, platform = process.platform) {
   if (platform !== "win32") return { chrome, remove: async () => {} };
   const engine = dirname(chrome);
-  const copy = await mkdtemp(join(dirname(engine), ".ardia-ubo-seed-engine-"));
+  const copy = await mkdtemp(join(dirname(engine), ".yukon-ubo-seed-engine-"));
   await linkTree(engine, copy);
   await writeFile(join(copy, WINDOWS_TEST_BUILD_MARKER), "");
   return { chrome: join(copy, basename(chrome)), remove: () => rm(copy, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }) };
@@ -357,8 +357,8 @@ export async function seed({ chrome, blocker, timeoutMs = 240000, ifUnseeded = f
   if (problems.length) throw new Error(problems.join("; "));
   const assets = JSON.parse(await readFile(join(blocker, "assets/assets.json"), "utf8"));
   const keys = selfieKeys(await readFile(join(blocker, "js/storage.js"), "utf8"));
-  await rm(join(blocker, "ardia-seed"), { recursive: true, force: true });
-  const scratch = await realpath(await mkdtemp(join(tmpdir(), "ardia-ubo-seed-")));
+  await rm(join(blocker, "yukon-seed"), { recursive: true, force: true });
+  const scratch = await realpath(await mkdtemp(join(tmpdir(), "yukon-ubo-seed-")));
   const engine = await testEngine(chrome);
   let browser;
   try {
@@ -386,7 +386,7 @@ export async function seed({ chrome, blocker, timeoutMs = 240000, ifUnseeded = f
     const wrong = [...envProblems(dump.env), ...seedProblems(dump.storage, assets, keys)];
     if (wrong.length) throw new Error(`the seed is not uBlock Origin's default engine: ${wrong.join("; ")}`);
     const text = JSON.stringify(seedDocument({ storage: seedStorage(dump.storage, assets), env: dump.env }));
-    await mkdir(join(blocker, "ardia-seed"), { recursive: true });
+    await mkdir(join(blocker, "yukon-seed"), { recursive: true });
     await writeFile(join(blocker, SEED_PATH), text);
     const shipped = await blockerSeedProblems(blocker);
     if (shipped.length) throw new Error(`the written seed would be ignored: ${shipped.join("; ")}`);

@@ -22,8 +22,8 @@ REQUIRED = ('chrome', 'chrome_crashpad_handler', 'icudtl.dat', 'resources.pak', 
 OPTIONAL = ('snapshot_blob.bin', 'libEGL.so', 'libGLESv2.so', 'libvk_swiftshader.so', 'vk_swiftshader_icd.json', 'libvulkan.so.1', 'libwayland-client.so.0', 'libqt5_shim.so', 'libqt6_shim.so', 'chrome_sandbox', 'manifest.json')
 NEVER_STRIPPED = ('chrome_sandbox',)
 LOCALE_BUILD_FILES = ('*.info',)
-ARCHIVE_ROOT = 'ardiacore-linux-x64'
-SYMBOLS_ROOT = 'ardiacore-linux-x64-symbols'
+ARCHIVE_ROOT = 'yukoncore-linux-x64'
+SYMBOLS_ROOT = 'yukoncore-linux-x64-symbols'
 MANIFEST_FORMAT = 2
 TARGET_OS = 'linux'
 TARGET_CPU = 'x64'
@@ -80,19 +80,19 @@ def check_cpu(cpu):
 
 
 def archive_root(cpu=TARGET_CPU):
-    return f'ardiacore-linux-{cpu}'
+    return f'yukoncore-linux-{cpu}'
 
 
 def symbols_root(cpu=TARGET_CPU):
-    return f'ardiacore-linux-{cpu}-symbols'
+    return f'yukoncore-linux-{cpu}-symbols'
 
 
 def archive_name(key, cpu=TARGET_CPU):
-    return f'ArdiaCore-{key[:12]}-linux-{cpu}.tar.xz'
+    return f'YukonCore-{key[:12]}-linux-{cpu}.tar.xz'
 
 
 def symbols_name(key, cpu=TARGET_CPU):
-    return f'ArdiaCore-{key[:12]}-linux-{cpu}-symbols.tar.xz'
+    return f'YukonCore-{key[:12]}-linux-{cpu}-symbols.tar.xz'
 
 
 def release_tag(key):
@@ -277,7 +277,7 @@ def shared_wayland_problems(directory):
         found = ':'.join(search_path(facts)) or 'none'
         problems.append(f'chrome needs {SHARED_WAYLAND}, but its RUNPATH/RPATH ({found}) does not search $ORIGIN first, so it would load the system libwayland')
     if not library.is_file():
-        problems.append(f'chrome needs {SHARED_WAYLAND}, which is missing, so Ardia could not start even on X11')
+        problems.append(f'chrome needs {SHARED_WAYLAND}, which is missing, so Yukon could not start even on X11')
         return problems
     try:
         shared = linking(library)
@@ -555,7 +555,7 @@ def unpack(archive, into, key, cpu=TARGET_CPU):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Selects, copies and checks the Chromium runtime files Ardia ships on Linux.')
+    parser = argparse.ArgumentParser(description='Selects, copies and checks the Chromium runtime files Yukon ships on Linux.')
     commands = parser.add_subparsers(dest='command', required=True)
     listing = commands.add_parser('list', help='print the runtime files present in a Chromium out dir or engine dir')
     listing.add_argument('directory', type=pathlib.Path)
@@ -580,8 +580,8 @@ def main():
             copy(args.source, args.destination)
         elif args.command == 'serves':
             name = 'prebuilt-engines-linux-arm64.tsv' if args.cpu == 'arm64' else 'prebuilt-engines-linux.tsv'
-            default_table = HERE.parents[1] / 'packages' / 'ardiacore' / name
-            table = args.table or pathlib.Path(os.environ.get('ARDIACORE_PREBUILT_LINUX_TABLE') or default_table)
+            default_table = HERE.parents[1] / 'packages' / 'yukoncore' / name
+            table = args.table or pathlib.Path(os.environ.get('YUKONCORE_PREBUILT_LINUX_TABLE') or default_table)
             sys.exit(0 if serves(args.engine, args.key, table, args.cpu) else 1)
         else:
             print(unpack(args.archive, args.into, args.key, args.cpu))

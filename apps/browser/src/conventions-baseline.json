@@ -1,12 +1,12 @@
 {
   "native-loops": {},
   "size": {
-    "packages/phone/android/src/main/java/com/ardia/blocking/FilterLists.kt": 1,
-    "packages/phone/android/src/main/java/com/ardia/browser/WebViewPage.kt": 1,
-    "packages/phone/android/src/main/java/com/ardia/phone/PageGestures.kt": 1,
-    "packages/phone/android/src/main/java/com/ardia/phone/PageView.kt": 1,
-    "packages/phone/android/src/main/java/com/ardia/phone/PhonePages.kt": 1,
-    "packages/phone/android/src/main/java/com/ardia/sync/SyncService.kt": 1
+    "packages/phone/android/src/main/java/com/yukon/blocking/FilterLists.kt": 1,
+    "packages/phone/android/src/main/java/com/yukon/browser/WebViewPage.kt": 1,
+    "packages/phone/android/src/main/java/com/yukon/phone/PageGestures.kt": 1,
+    "packages/phone/android/src/main/java/com/yukon/phone/PageView.kt": 1,
+    "packages/phone/android/src/main/java/com/yukon/phone/PhonePages.kt": 1,
+    "packages/phone/android/src/main/java/com/yukon/sync/SyncService.kt": 1
   },
   "env": {},
   "naming": {},
@@ -22,7 +22,7 @@
   },
   "file-names": {},
   "bare-sleep": {
-    "engine/chromium/src/chrome/browser/ardia/tests/test_pip_hyprland.py": 1,
+    "engine/chromium/src/chrome/browser/yukon/tests/test_pip_hyprland.py": 1,
     "scripts/agent/cpu-cap": 3,
     "scripts/agent/locked": 1,
     "scripts/benchmarks/desktop/processes.test.mjs": 1,

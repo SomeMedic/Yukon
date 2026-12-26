@@ -18,23 +18,23 @@ const server = net.createServer((socket) => {
       text = text.slice(end + 1);
       socket.write(JSON.stringify({ id, ok: true, result: method === "status" ? { started: true, windows: 1, engine: "linux" } : {} }) + "\\n");
       if (method === "quit") {
-        writeFileSync(process.env.ARDIA_DATA_DIR + "/quit", process.env.ARDIA_BACKGROUND + " " + process.env.HOME + " " + process.env.XDG_CONFIG_HOME);
+        writeFileSync(process.env.YUKON_DATA_DIR + "/quit", process.env.YUKON_BACKGROUND + " " + process.env.HOME + " " + process.env.XDG_CONFIG_HOME);
         setTimeout(() => process.exit(${exit}), 20);
       }
     }
   });
 });
-server.listen(process.env.ARDIA_DATA_DIR + "/ArdiaControl.sock");
+server.listen(process.env.YUKON_DATA_DIR + "/YukonControl.sock");
 `;
 
 async function withApp(exit, work) {
   const root = mkdtempSync(join(tmpdir(), "laq-"));
   try {
-    const runtime = join(root, "app/lib/ardia");
+    const runtime = join(root, "app/lib/yukon");
     mkdirSync(runtime, { recursive: true });
-    writeFileSync(join(runtime, "ardia"), "#!/bin/sh\n");
-    chmodSync(join(runtime, "ardia"), 0o755);
-    writeFileSync(join(runtime, "libardia_app.so"), "");
+    writeFileSync(join(runtime, "yukon"), "#!/bin/sh\n");
+    chmodSync(join(runtime, "yukon"), 0o755);
+    writeFileSync(join(runtime, "libyukon_app.so"), "");
     writeFileSync(join(root, "fake.mjs"), fakeApp(exit));
     const launch = (options, launcher, env) => ({ command: process.execPath, args: [join(root, "fake.mjs")], env });
     await work({ app: join(root, "app"), data: join(root, "data"), wayland: false, limit: 10_000, launch });
@@ -50,7 +50,7 @@ test("it opens the app hidden on the data folder, seeds only an empty one, and q
     const session = join(options.data, "session.json");
     assert.ok(existsSync(session));
     writeFileSync(session, "kept");
-    rmSync(join(options.data, "ArdiaControl.sock"), { force: true });
+    rmSync(join(options.data, "YukonControl.sock"), { force: true });
     await launchAndQuit(options);
     assert.equal(readFileSync(session, "utf8"), "kept");
   }));
@@ -62,7 +62,7 @@ test("a launch that ends badly fails", () =>
 
 test("an old package is refused before it could open the person's own profile", () =>
   withApp(0, async (options) => {
-    rmSync(join(options.app, "lib/ardia/libardia_app.so"));
+    rmSync(join(options.app, "lib/yukon/libyukon_app.so"));
     await assert.rejects(launchAndQuit(options), /would open your own profile/);
     assert.equal(existsSync(join(options.data, "quit")), false);
   }));

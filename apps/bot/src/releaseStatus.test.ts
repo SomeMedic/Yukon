@@ -292,7 +292,7 @@ test("macOS release edits one message through queued, stages, 60% bar, and Relea
   assert.equal(posted.embeds[0]?.title, "macOS Release v0.2.51 · Release live");
   assert.equal(
     posted.embeds[0]?.description,
-    "▰▰▰▰▰▰▰▰▰▰ 100%\n\n✅ Release live\n[Release notes](https://ardia.dev/release-notes)",
+    "▰▰▰▰▰▰▰▰▰▰ 100%\n\n✅ Release live\n[Release notes](https://github.com/SomeMedic/Yukon/releases)",
   );
 
   state.runs["release.yml"]![0] = {
@@ -556,7 +556,7 @@ test("restart recovery edits the bot's existing status message instead of duplic
 test("ETag 304 caching, rate-limit backoff, and clean timer shutdown", async () => {
   let clock = Date.parse("2026-12-02T16:00:00Z");
   const channel = new FakeChannel();
-  const runsPath = "/repos/ardia-browser/ardia/actions/workflows/release.yml/runs";
+  const runsPath = "/repos/SomeMedic/Yukon/actions/workflows/release.yml/runs";
   let forceRateLimit = false;
   let rateLimitHeaders: Record<string, string> = {};
 
@@ -648,13 +648,13 @@ test("zero-leak invariant strips all sensitive GitHub fields, URLs, SHAs, runner
         {
           id: 987654321,
           event: "workflow_dispatch",
-          display_title: "Publish macOS release 0.2.50-evil @everyone https://github.com/ardia-browser/ardia/actions/runs/987654321 deadbeef",
+          display_title: "Publish macOS release 0.2.50-evil @everyone https://github.com/SomeMedic/Yukon/actions/runs/987654321 deadbeef",
           status: "in_progress",
           conclusion: null,
           created_at: "2026-12-02T17:00:00Z",
           updated_at: "2026-12-02T17:00:30Z",
-          html_url: "https://github.com/ardia-browser/ardia/actions/runs/987654321",
-          logs_url: "https://api.github.com/repos/ardia-browser/ardia/actions/runs/987654321/logs",
+          html_url: "https://github.com/SomeMedic/Yukon/actions/runs/987654321",
+          logs_url: "https://api.github.com/repos/SomeMedic/Yukon/actions/runs/987654321/logs",
           head_sha: "deadbeef1234567890abcdef1234567890abcdef",
           head_branch: "secret/internal-hotfix-branch",
           actor: { login: "secret-maintainer-handle" },
@@ -666,12 +666,12 @@ test("zero-leak invariant strips all sensitive GitHub fields, URLs, SHAs, runner
         {
           id: 987654322,
           event: "workflow_dispatch",
-          display_title: "Prepare Android GitHub APK draft https://github.com/ardia-browser/ardia/actions/runs/987654321",
+          display_title: "Prepare Android GitHub APK draft https://github.com/SomeMedic/Yukon/actions/runs/987654321",
           status: "in_progress",
           conclusion: null,
           created_at: "2026-12-02T17:00:00Z",
           updated_at: "2026-12-02T17:00:30Z",
-          html_url: "https://github.com/ardia-browser/ardia/actions/runs/987654322",
+          html_url: "https://github.com/SomeMedic/Yukon/actions/runs/987654322",
         },
       ],
     },
@@ -683,7 +683,7 @@ test("zero-leak invariant strips all sensitive GitHub fields, URLs, SHAs, runner
           conclusion: "success",
           runner_name: "blacksmith-12vcpu-macos-27-internal-42",
           runner_group_name: "private-release-runners",
-          html_url: "https://github.com/ardia-browser/ardia/actions/runs/987654321/job/555555",
+          html_url: "https://github.com/SomeMedic/Yukon/actions/runs/987654321/job/555555",
           steps: [
             { name: "ERROR: MACOS_CERTIFICATE_P12 failed at /Users/runner/keychain.db", status: "completed", conclusion: "failure" },
           ],
@@ -730,7 +730,7 @@ test("zero-leak invariant strips all sensitive GitHub fields, URLs, SHAs, runner
         }
         const urls = serialized.match(/https?:\/\/[^\s")]+/g) ?? [];
         for (const url of urls) {
-          assert.equal(allowReleaseNotesUrl && url === "https://ardia.dev/release-notes", true, `unexpected URL in embed: ${url}`);
+          assert.equal(allowReleaseNotesUrl && url === "https://github.com/SomeMedic/Yukon/releases", true, `unexpected URL in embed: ${url}`);
         }
       }
     }
@@ -787,7 +787,7 @@ test("anonymous polling budgets interval across all workflow and job requests an
       701: [{ name: "preflight", status: "in_progress", conclusion: null }],
     },
     overrides: {
-      "/repos/ardia-browser/ardia/actions/runs/701/jobs": () =>
+      "/repos/SomeMedic/Yukon/actions/runs/701/jobs": () =>
         Response.json(
           { jobs: [{ name: "preflight", status: "in_progress", conclusion: null }] },
           { headers: { "X-RateLimit-Remaining": "8", "X-RateLimit-Reset": String(resetSeconds) } },
@@ -964,7 +964,7 @@ test("active runs pushed off page 1 keep polling by run ID until terminal", asyn
   const { fetcher } = makeGitHubMock({
     ...state,
     overrides: {
-      "/repos/ardia-browser/ardia/actions/runs/901": () =>
+      "/repos/SomeMedic/Yukon/actions/runs/901": () =>
         Response.json({ event: "workflow_dispatch", ...byIdRun }),
     },
   });
@@ -1014,7 +1014,7 @@ test("completed success run renders terminal status even when jobs API returns 5
     },
     jobs: {},
     overrides: {
-      "/repos/ardia-browser/ardia/actions/runs/951/jobs": () => new Response("unavailable", { status: 503 }),
+      "/repos/SomeMedic/Yukon/actions/runs/951/jobs": () => new Response("unavailable", { status: 503 }),
     },
   });
 
@@ -1559,9 +1559,9 @@ test("a failed release keeps its last measured progress when jobs are unavailabl
   const { fetcher } = makeGitHubMock({
     ...state,
     overrides: {
-      "/repos/ardia-browser/ardia/actions/runs/950/jobs": () =>
+      "/repos/SomeMedic/Yukon/actions/runs/950/jobs": () =>
         jobsDown ? new Response("unavailable", { status: 503 }) : undefined,
-      "/repos/ardia-browser/ardia/actions/runs/951/jobs": () => new Response("unavailable", { status: 503 }),
+      "/repos/SomeMedic/Yukon/actions/runs/951/jobs": () => new Response("unavailable", { status: 503 }),
     },
   });
   const tracker = new ReleaseStatusTracker(async () => channel, "tok", fetcher, () => clock);
@@ -1630,7 +1630,7 @@ test("ambiguous legacy embed stays unclaimed after one same-second run becomes t
       982: [{ name: "preflight", status: "in_progress", conclusion: null }],
     },
     overrides: {
-      "/repos/ardia-browser/ardia/actions/runs/982/jobs": () => {
+      "/repos/SomeMedic/Yukon/actions/runs/982/jobs": () => {
         if (runBFails) {
           runBFails = false;
           return new Response("unavailable", { status: 503 });
@@ -1678,7 +1678,7 @@ test("failed Android and iOS runs render Release paused when jobs return 503 and
     },
     jobs: {},
     overrides: {
-      "/repos/ardia-browser/ardia/actions/runs/985/jobs": () => {
+      "/repos/SomeMedic/Yukon/actions/runs/985/jobs": () => {
         if (failJobs) return new Response("unavailable", { status: 503 });
         return Response.json({
           jobs: [
@@ -1694,7 +1694,7 @@ test("failed Android and iOS runs render Release paused when jobs return 503 and
           ],
         });
       },
-      "/repos/ardia-browser/ardia/actions/runs/986/jobs": () => {
+      "/repos/SomeMedic/Yukon/actions/runs/986/jobs": () => {
         if (failJobs) return new Response("unavailable", { status: 503 });
         return Response.json({
           jobs: [{ name: "publish", status: "completed", conclusion: "success" }],

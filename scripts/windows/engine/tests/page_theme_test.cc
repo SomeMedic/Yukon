@@ -1,4 +1,4 @@
-#include "ardia/win/page_theme.h"
+#include "yukon/win/page_theme.h"
 
 #include <cassert>
 #include <iostream>
@@ -7,7 +7,7 @@
 
 namespace {
 
-using namespace ardia_win::page_theme;
+using namespace yukon_win::page_theme;
 
 void TestAPageWithoutAThemeColorTakesItsSampledHeader() {
   const std::optional<Sample> shown =

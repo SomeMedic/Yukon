@@ -8,7 +8,7 @@
 -keep class * implements com.sun.jna.Structure$ByValue { *; }
 -dontwarn java.awt.**
 
--keep class com.ardia.mobile.** { *; }
+-keep class com.yukon.mobile.** { *; }
 -keep class uniffi.** { *; }
 
 -keepclassmembers class * {
@@ -18,9 +18,9 @@
 -keepclasseswithmembernames,includedescriptorclasses class * {
     native <methods>;
 }
--keep class com.ardia.talk.Phonon { *; }
--keep interface com.ardia.talk.Phonon$Sink { *; }
--keep class * implements com.ardia.talk.Phonon$Sink { *; }
+-keep class com.yukon.talk.Phonon { *; }
+-keep interface com.yukon.talk.Phonon$Sink { *; }
+-keep class * implements com.yukon.talk.Phonon$Sink { *; }
 
 -keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { <init>(); }
 -keep class * extends androidx.glance.appwidget.GlanceAppWidget { <init>(); }

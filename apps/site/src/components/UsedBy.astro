@@ -5,9 +5,9 @@ import { USED_BY_COMPANIES } from "../data/usedBy";
 
 <div class="used-by" id="used-by" role="group" aria-labelledby="used-by-title" data-shot="used-by">
   <div class="wrap">
-    <h3 id="used-by-title">Where Ardia users work</h3>
+    <h3 id="used-by-title">Where Yukon users work</h3>
 
-    <ul class="used-by-grid" role="list" aria-label="Companies where people use Ardia">
+    <ul class="used-by-grid" role="list" aria-label="Companies where people use Yukon">
       {
         USED_BY_COMPANIES.map((company) => (
           <li class="used-by-item">
@@ -72,10 +72,10 @@ import { USED_BY_COMPANIES } from "../data/usedBy";
   @media (max-width: 1020px), (hover: none), (pointer: coarse), (prefers-reduced-transparency: reduce), print {
     .used-by {
       --overlap: 0px;
-      padding-top: var(--ardia-space-tight);
+      padding-top: var(--yukon-space-tight);
     }
 
-    .used-by h3 { margin-bottom: var(--ardia-space-page); }
+    .used-by h3 { margin-bottom: var(--yukon-space-page); }
   }
 
   :global(:root[data-look="ink"]) .used-by {
@@ -86,8 +86,8 @@ import { USED_BY_COMPANIES } from "../data/usedBy";
   h3 {
     display: flex;
     align-items: center;
-    gap: var(--ardia-space-page);
-    margin-bottom: var(--ardia-space-large);
+    gap: var(--yukon-space-page);
+    margin-bottom: var(--yukon-space-large);
     font-size: clamp(1rem, 0.9rem + 0.4vw, 1.2rem);
     line-height: 1.25;
     letter-spacing: -0.02em;
@@ -107,7 +107,7 @@ import { USED_BY_COMPANIES } from "../data/usedBy";
     --columns: 8;
     display: grid;
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -120,7 +120,7 @@ import { USED_BY_COMPANIES } from "../data/usedBy";
     justify-content: center;
     min-width: 0;
     min-height: clamp(54px, 5vw, 68px);
-    padding: var(--ardia-space-tight) var(--ardia-space-micro);
+    padding: var(--yukon-space-tight) var(--yukon-space-micro);
     border-radius: var(--radius-mark, 4px);
     background-color: var(--control-wash);
   }
@@ -240,7 +240,7 @@ import { USED_BY_COMPANIES } from "../data/usedBy";
       height: 18px;
     }
     .used-by-name {
-      margin-inline-start: clamp(var(--ardia-space-hairline), 100cqi - 118px, 9px);
+      margin-inline-start: clamp(var(--yukon-space-hairline), 100cqi - 118px, 9px);
       font-size: 0.875rem;
     }
   }

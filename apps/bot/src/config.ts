@@ -40,8 +40,8 @@ function parseOtelHeaders(raw: string | undefined, ingestKey: string | undefined
       }
     }
   }
-  if (ingestKey && !headers["x-ardia-ingest"]) {
-    headers["x-ardia-ingest"] = ingestKey;
+  if (ingestKey && !headers["x-yukon-ingest"]) {
+    headers["x-yukon-ingest"] = ingestKey;
   }
   return headers;
 }
@@ -85,12 +85,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BotConfig {
     codexToken: env.CODEX_TOKEN?.trim() || env.CODEX_ACCESS_TOKEN?.trim() || undefined,
     codexRefreshToken: env.CODEX_REFRESH_TOKEN?.trim() || undefined,
     codexAccountId: env.CODEX_ACCOUNT_ID?.trim() || undefined,
-    otelServiceName: env.OTEL_SERVICE_NAME?.trim() || "ardia-discord-bot",
+    otelServiceName: env.OTEL_SERVICE_NAME?.trim() || "yukon-discord-bot",
     otelEndpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT?.trim() || undefined,
     otelTracesEndpoint: env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?.trim() || undefined,
     otelMetricsEndpoint: env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT?.trim() || undefined,
     otelLogsEndpoint,
-    otelHeaders: parseOtelHeaders(env.OTEL_EXPORTER_OTLP_HEADERS, env.ARDIA_INGEST_KEY?.trim()),
+    otelHeaders: parseOtelHeaders(env.OTEL_EXPORTER_OTLP_HEADERS, env.YUKON_INGEST_KEY?.trim()),
     otelConsoleDebug: env.OTEL_CONSOLE_DEBUG === "1" || env.OTEL_CONSOLE_DEBUG === "true",
     maxToolSteps: parsePositiveInt(env.MAX_TOOL_STEPS, 6),
     maxContextMessages: parsePositiveInt(env.MAX_CONTEXT_MESSAGES, 8),

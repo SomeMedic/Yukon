@@ -7,7 +7,7 @@
   scripts/agent/ci-status --wait <pr> --until green|red|done [--head SHA] [--deadline SECS]
   scripts/agent/ci-status --run <id> --wait [--deadline SECS]     until that run completes
 
-Readers only read <cache>/<owner>--<repo>@<code>/status.json (cache: ~/.cache/ardia-ci, or AC_CI_CACHE; <code> is a hash
+Readers only read <cache>/<owner>--<repo>@<code>/status.json (cache: ~/.cache/yukon-ci, or AC_CI_CACHE; <code> is a hash
 of this script, so a poller left running from other code never answers this copy's readers). The first reader of
 a repository on a Mac starts its one poller (`ci-status --serve`, held by a file lock, gone after 20 idle minutes);
 a reader that finds the poller gone starts it again. Every 60 s the poller makes one GraphQL call, for the 30 most
@@ -51,7 +51,7 @@ import sys
 import time
 import traceback
 
-CACHE_ROOT = os.environ.get("AC_CI_CACHE") or os.path.expanduser("~/.cache/ardia-ci")
+CACHE_ROOT = os.environ.get("AC_CI_CACHE") or os.path.expanduser("~/.cache/yukon-ci")
 with open(os.path.abspath(__file__), "rb") as own_source:
     CODE = hashlib.sha1(own_source.read()).hexdigest()[:12]
 POLL = float(os.environ.get("AC_CI_POLL", "60"))
@@ -78,7 +78,7 @@ def repository():
         return configured
     url = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
     found = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?$", url)
-    return found.group(1) if found else "ardia-browser/ardia"
+    return found.group(1) if found else "SomeMedic/Yukon"
 
 
 def cache_dir(repo):

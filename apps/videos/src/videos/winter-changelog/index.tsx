@@ -1,7 +1,7 @@
 import { productDemoChangelog } from "../../templates/ProductChangelog";
 
 const film = productDemoChangelog({
-  release: "ardia.dev",
+  release: "yukon.invalid",
   score: "launch/winter.wav",
   source: "launch/winter.mp4",
   shots: [

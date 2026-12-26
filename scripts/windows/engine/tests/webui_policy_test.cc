@@ -1,7 +1,7 @@
-#include "ardia/desktop/ac_desktop_telemetry_policy.h"
-#include "ardia/desktop/generated/ac_desktop_routes.h"
-#include "ardia/desktop/ac_desktop_webui_process_policy.h"
-#include "ardia/win/webui/webui_policy.h"
+#include "yukon/desktop/ac_desktop_telemetry_policy.h"
+#include "yukon/desktop/generated/ac_desktop_routes.h"
+#include "yukon/desktop/ac_desktop_webui_process_policy.h"
+#include "yukon/win/webui/webui_policy.h"
 
 #include <cassert>
 #include <iostream>
@@ -10,7 +10,7 @@
 
 namespace {
 
-using namespace ardia_win;
+using namespace yukon_win;
 
 void TestDocumentNames() {
   assert(ValidWindowsDocumentName("telemetry.json"));
@@ -97,9 +97,9 @@ void TestDocumentNames() {
   assert(!EngineOwnedWindowsDocumentName("shell-recovery.json.tmp"));
   assert(!EngineOwnedWindowsDocumentName("shell-recovery-prev.json"));
   for (const char* recovery :
-       {ardia::desktop_webui_process::kShellRecoveryDocument,
-        ardia::desktop_webui_process::kPreviousShellRecoveryDocument}) {
-    assert(ardia::desktop_webui_process::ShellRecoveryDocument(recovery));
+       {yukon::desktop_webui_process::kShellRecoveryDocument,
+        yukon::desktop_webui_process::kPreviousShellRecoveryDocument}) {
+    assert(yukon::desktop_webui_process::ShellRecoveryDocument(recovery));
     assert(EngineOwnedWindowsDocumentName(recovery));
   }
   assert(WritableWindowsDocumentName("launch-look.json"));
@@ -195,9 +195,9 @@ void TestBootstrapScript() {
   const std::string script = BootstrapAssignmentScript(
       "{\"documents\":{\"__proto__\":\"{\\\"polluted\\\":true}\",\"ok.json\":\"1\"}}");
   assert(script ==
-         "globalThis.__ardiaBootstrap=JSON.parse(\"{\\\"documents\\\":{\\\"__proto__"
+         "globalThis.__yukonBootstrap=JSON.parse(\"{\\\"documents\\\":{\\\"__proto__"
          "\\\":\\\"{\\\\\\\"polluted\\\\\\\":true}\\\",\\\"ok.json\\\":\\\"1\\\"}}\");");
-  assert(script.starts_with("globalThis.__ardiaBootstrap=JSON.parse(\""));
+  assert(script.starts_with("globalThis.__yukonBootstrap=JSON.parse(\""));
   assert(script.ends_with("\");"));
   assert(script.find("={") == std::string::npos);
 }
@@ -214,7 +214,7 @@ void TestDownloadCommands() {
   assert(DownloadCommandForRoute("history.query").empty());
   assert(DownloadCommandForRoute("").empty());
   size_t command_routes = 0;
-  for (const auto& route : ardia::desktop_routes::kRoutes) {
+  for (const auto& route : yukon::desktop_routes::kRoutes) {
     const bool command_service = route.service == "ac_downloads_command";
     assert(command_service == !DownloadCommandForRoute(route.name).empty());
     command_routes += command_service ? 1 : 0;
@@ -276,13 +276,13 @@ void TestStartupMigrationGate() {
 }
 
 void TestCanonicalPathContainment() {
-  assert(NormalizeWinFinalPath(L"\\\\?\\C:\\app\\ardia-ui") ==
-         L"C:\\app\\ardia-ui");
-  assert(NormalizeWinFinalPath(L"\\\\?\\C:\\app\\ardia-ui\\") ==
-         L"C:\\app\\ardia-ui");
+  assert(NormalizeWinFinalPath(L"\\\\?\\C:\\app\\yukon-ui") ==
+         L"C:\\app\\yukon-ui");
+  assert(NormalizeWinFinalPath(L"\\\\?\\C:\\app\\yukon-ui\\") ==
+         L"C:\\app\\yukon-ui");
   assert(NormalizeWinFinalPath(L"\\\\?\\C:\\") == L"C:\\");
-  assert(NormalizeWinFinalPath(L"\\\\?\\UNC\\server\\share\\ardia-ui\\") ==
-         L"\\\\server\\share\\ardia-ui");
+  assert(NormalizeWinFinalPath(L"\\\\?\\UNC\\server\\share\\yukon-ui\\") ==
+         L"\\\\server\\share\\yukon-ui");
   assert(NormalizeWinFinalPath(L"\\\\?\\unc\\server\\share") ==
          L"\\\\server\\share");
   assert(NormalizeWinFinalPath(
@@ -303,24 +303,24 @@ void TestCanonicalPathContainment() {
   assert(!NormalizeWinFinalPath(L"C:\\app\\\\index.html"));
   assert(!NormalizeWinFinalPath(std::wstring_view(L"C:\\app\0evil", 11)));
 
-  assert(IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\ardia-ui",
-                                      L"\\\\?\\C:\\app\\ardia-ui\\index.html"));
+  assert(IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\yukon-ui",
+                                      L"\\\\?\\C:\\app\\yukon-ui\\index.html"));
   assert(IsStrictlyWithinWinDirectory(
-      L"\\\\?\\C:\\app\\ardia-ui\\",
-      L"\\\\?\\c:\\app\\ardia-ui\\assets\\app.js"));
-  assert(IsStrictlyWithinWinDirectory(L"c:\\App\\ardia-ui",
-                                      L"C:\\App\\ardia-ui\\a.png"));
-  assert(!IsStrictlyWithinWinDirectory(L"C:\\App\\ardia-ui",
-                                       L"C:\\App\\ARDIA-UI\\a.png"));
+      L"\\\\?\\C:\\app\\yukon-ui\\",
+      L"\\\\?\\c:\\app\\yukon-ui\\assets\\app.js"));
+  assert(IsStrictlyWithinWinDirectory(L"c:\\App\\yukon-ui",
+                                      L"C:\\App\\yukon-ui\\a.png"));
+  assert(!IsStrictlyWithinWinDirectory(L"C:\\App\\yukon-ui",
+                                       L"C:\\App\\YUKON-UI\\a.png"));
   assert(!IsStrictlyWithinWinDirectory(
-      L"\\\\?\\C:\\app\\ardia-ui\\",
-      L"\\\\?\\c:\\APP\\ARDIA-UI\\assets\\app.js"));
+      L"\\\\?\\C:\\app\\yukon-ui\\",
+      L"\\\\?\\c:\\APP\\YUKON-UI\\assets\\app.js"));
   assert(IsStrictlyWithinWinDirectory(
-      L"\\\\?\\UNC\\files\\ardia\\ui",
-      L"\\\\?\\UNC\\FILES\\ARDIA\\ui\\assets\\app.js"));
+      L"\\\\?\\UNC\\files\\yukon\\ui",
+      L"\\\\?\\UNC\\FILES\\YUKON\\ui\\assets\\app.js"));
   assert(!IsStrictlyWithinWinDirectory(
-      L"\\\\?\\UNC\\files\\ardia\\ui",
-      L"\\\\?\\UNC\\FILES\\ARDIA\\UI\\assets\\app.js"));
+      L"\\\\?\\UNC\\files\\yukon\\ui",
+      L"\\\\?\\UNC\\FILES\\YUKON\\UI\\assets\\app.js"));
   assert(IsStrictlyWithinWinDirectory(
       L"\\\\?\\Volume{abcdef01-1111-1111-1111-111111111111}\\ui",
       L"\\\\?\\Volume{ABCDEF01-1111-1111-1111-111111111111}\\ui\\a.js"));
@@ -332,16 +332,16 @@ void TestCanonicalPathContainment() {
       L"\\\\?\\Volume{11111111-1111-1111-1111-111111111111}\\",
       L"\\\\?\\Volume{11111111-1111-1111-1111-111111111111}\\a\\b.js"));
 
-  assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\ardia-ui",
-                                       L"\\\\?\\C:\\app\\ardia-ui"));
-  assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\ardia-ui",
-                                       L"\\\\?\\C:\\app\\ardia-ui\\"));
-  assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\ardia-ui",
-                                       L"\\\\?\\C:\\app\\ardia-ui-evil\\x.js"));
-  assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\ardia-ui",
+  assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\yukon-ui",
+                                       L"\\\\?\\C:\\app\\yukon-ui"));
+  assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\yukon-ui",
+                                       L"\\\\?\\C:\\app\\yukon-ui\\"));
+  assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\yukon-ui",
+                                       L"\\\\?\\C:\\app\\yukon-ui-evil\\x.js"));
+  assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\yukon-ui",
                                        L"\\\\?\\C:\\elsewhere\\secret.json"));
-  assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\ardia-ui",
-                                       L"\\\\?\\D:\\app\\ardia-ui\\index.html"));
+  assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\C:\\app\\yukon-ui",
+                                       L"\\\\?\\D:\\app\\yukon-ui\\index.html"));
   assert(!IsStrictlyWithinWinDirectory(L"\\\\?\\UNC\\srv\\share",
                                        L"\\\\?\\UNC\\srv\\share-evil\\x.js"));
   assert(!IsStrictlyWithinWinDirectory(L"C:\\", L"C:\\"));
@@ -423,14 +423,14 @@ void TestStartupMigrationPolicy() {
                          }));
 
   assert(QuoteWinCommandArg(L"--from-rnw") == L"--from-rnw");
-  assert(QuoteWinCommandArg(L"C:\\Program Files\\Ardia\\bin.exe") ==
-         L"\"C:\\Program Files\\Ardia\\bin.exe\"");
+  assert(QuoteWinCommandArg(L"C:\\Program Files\\Yukon\\bin.exe") ==
+         L"\"C:\\Program Files\\Yukon\\bin.exe\"");
   assert(QuoteWinCommandArg(L"C:\\dir with space\\") ==
          L"\"C:\\dir with space\\\\\"");
   assert(QuoteWinCommandArg(L"") == L"\"\"");
-  assert(BuildWinCommandLine(L"C:\\Program Files\\Ardia\\ardia-webui-migrate.exe",
+  assert(BuildWinCommandLine(L"C:\\Program Files\\Yukon\\yukon-webui-migrate.exe",
                              *custom_args) ==
-         L"\"C:\\Program Files\\Ardia\\ardia-webui-migrate.exe\" --from-rnw "
+         L"\"C:\\Program Files\\Yukon\\yukon-webui-migrate.exe\" --from-rnw "
          L"--rnw-data \"C:\\rnw data\" --webui-data \"C:\\webui data\" "
          L"--test-instance");
 }
@@ -455,7 +455,7 @@ void TestWinRenameHelpers() {
 }
 
 void TestDesktopTelemetryPolicy() {
-  namespace telemetry = ardia::desktop_telemetry_policy;
+  namespace telemetry = yukon::desktop_telemetry_policy;
   const std::string valid_key = "ak_app_0123456789abcdef01234567";
   assert(telemetry::IngestKeyAcceptable(valid_key));
   assert(!telemetry::IngestKeyAcceptable(""));

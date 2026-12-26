@@ -1,21 +1,21 @@
-# Ardia on NixOS
+# Yukon on NixOS
 
-The user guide lives at [ardia.dev/docs/linux#nixos](https://ardia.dev/docs/linux#nixos). This page adds
+The user guide lives at [yukon.invalid/docs/linux#nixos](https://yukon.invalid/docs/linux#nixos). This page adds
 runtime details and maintainer notes.
 
 On x86_64 or ARM64 (`aarch64`) Linux with flakes enabled, try the latest packaged stable release:
 
 ```sh
-nix run github:ardia-browser/ardia
-nix build github:ardia-browser/ardia#ardia
-./result/bin/ardia-cli --version
+nix run github:SomeMedic/Yukon
+nix build github:SomeMedic/Yukon#yukon
+./result/bin/yukon-cli --version
 ```
 
-To try Nightly, quit Ardia first. Both channels use the same profile by default.
+To try Nightly, quit Yukon first. Both channels use the same profile by default.
 
 ```sh
-nix run github:ardia-browser/ardia#nightly
-nix build github:ardia-browser/ardia#nightly
+nix run github:SomeMedic/Yukon#nightly
+nix build github:SomeMedic/Yukon#nightly
 ```
 
 From a checkout, use `nix run .` or `nix run .#nightly`. Each package uses its official
@@ -27,20 +27,20 @@ Building it does not compile Chromium or require a checkout of the engine.
 Add this input alongside your existing nixpkgs input:
 
 ```nix
-inputs.ardia = {
-  url = "github:ardia-browser/ardia";
+inputs.yukon = {
+  url = "github:SomeMedic/Yukon";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 ```
 
-Bind `ardia` in your outputs function, e.g. `outputs = { nixpkgs, ardia, ... }: ...`.
+Bind `yukon` in your outputs function, e.g. `outputs = { nixpkgs, yukon, ... }: ...`.
 Add one of these inline modules to the corresponding `modules` list there.
 
 For NixOS:
 
 ```nix
 ({ pkgs, ... }: {
-  environment.systemPackages = [ ardia.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+  environment.systemPackages = [ yukon.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 })
 ```
 
@@ -48,19 +48,19 @@ For Home Manager:
 
 ```nix
 ({ pkgs, ... }: {
-  home.packages = [ ardia.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+  home.packages = [ yukon.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 })
 ```
 
 For Nightly, replace `.default` with `.nightly` in either example.
 Install one channel at a time because both provide the same commands and desktop files.
-Rebuild your configuration. Ardia registers as a handler for HTML and HTTP(S).
+Rebuild your configuration. Yukon registers as a handler for HTML and HTTP(S).
 It leaves your default browser unchanged.
 
 ## Runtime
 
-- Run `ardia` to open the browser. The launcher selects Wayland in a Wayland
-  session. Use `ardia --ozone-platform=x11` for X11 or XWayland after quitting Ardia.
+- Run `yukon` to open the browser. The launcher selects Wayland in a Wayland
+  session. Use `yukon --ozone-platform=x11` for X11 or XWayland after quitting Yukon.
 - Chromium uses the unprivileged user namespace sandbox. The launcher refuses
   to start when it cannot set up a sandbox. No setuid helper is installed.
 - GPUI requires a Vulkan driver. On NixOS enable `hardware.graphics.enable`
@@ -68,24 +68,24 @@ It leaves your default browser unchanged.
   on the driver, codec and Chromium. Check the driver with `vainfo`.
 - Run a Secret Service provider such as GNOME Keyring in your desktop session
   and unlock it before using the browser.
-- Use `ardia-cli --help` or `ardia tabs`. Commands that control the browser
-  require a running instance with CLI control enabled. Use `ardia plugins list`
+- Use `yukon-cli --help` or `yukon tabs`. Commands that control the browser
+  require a running instance with CLI control enabled. Use `yukon plugins list`
   to inspect plugins. Plugins that ship their own native binaries may need
   separate Nix packaging.
 
 ## Updates and checks
 
-Nix installs the browser and CLI together. The default and `#ardia` outputs
+Nix installs the browser and CLI together. The default and `#yukon` outputs
 use the [stable pin](stable.json). The `#nightly` output uses the
-[nightly pin](nightly.json). Ardia may announce a release before its pin advances.
+[nightly pin](nightly.json). Yukon may announce a release before its pin advances.
 The channel in Settings controls update notifications. To change the installed
-channel, change the Nix output and restart Ardia after rebuilding.
+channel, change the Nix output and restart Yukon after rebuilding.
 
-- For NixOS or Home Manager, run `nix flake update ardia` in your configuration
+- For NixOS or Home Manager, run `nix flake update yukon` in your configuration
   directory, using your input name if it differs. Rebuild your configuration.
   To roll back, revert the lock change and rebuild.
-- If you use `nix run`, quit Ardia and run `nix run --refresh github:ardia-browser/ardia`
-  for Stable or `nix run --refresh github:ardia-browser/ardia#nightly` for Nightly.
+- If you use `nix run`, quit Yukon and run `nix run --refresh github:SomeMedic/Yukon`
+  for Stable or `nix run --refresh github:SomeMedic/Yukon#nightly` for Nightly.
 
 For maintainers, the post-publish command
 `.agents/skills/release/scripts/site-version.mjs <version>` updates
@@ -97,5 +97,5 @@ a fresh profile to check the native UI:
 
 ```sh
 profile=$(mktemp -d)
-ARDIA_DATA_DIR="$profile" nix run . -- --user-data-dir="$profile/Chromium"
+YUKON_DATA_DIR="$profile" nix run . -- --user-data-dir="$profile/Chromium"
 ```

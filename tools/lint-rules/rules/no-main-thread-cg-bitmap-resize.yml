@@ -1,10 +1,10 @@
 id: no-main-thread-cg-bitmap-resize
 language: cpp
 severity: error
-message: "[ardia perf] Move bitmap rasterization to a worker queue before publishing on the main thread"
+message: "[yukon perf] Move bitmap rasterization to a worker queue before publishing on the main thread"
 files:
-  - crates/ardia-engine/src/macos/**/*.mm
-  - crates/ardia-engine/src/macos/**/*.m
+  - crates/yukon-engine/src/macos/**/*.mm
+  - crates/yukon-engine/src/macos/**/*.m
 rule:
   all:
     - kind: call_expression

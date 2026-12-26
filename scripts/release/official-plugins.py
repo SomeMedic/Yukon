@@ -27,15 +27,15 @@ SHA = re.compile(r"^[0-9a-f]{64}$")
 FILE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 RELEASE = re.compile(r"^https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/releases/download/[A-Za-z0-9._-]+$")
 ARTIFACTS = {
-    "macos-arm64": "the plugin folder Ardia fetches on Install on macOS",
+    "macos-arm64": "the plugin folder Yukon fetches on Install on macOS",
     "macos-arm64-standalone": "the macOS arm64 standalone command",
     "linux-arm64": "the Linux arm64 plugin folder",
     "linux-arm64-standalone": "the Linux arm64 standalone command",
-    "linux-x64": "the plugin folder Ardia fetches on Install on Linux",
+    "linux-x64": "the plugin folder Yukon fetches on Install on Linux",
     "linux-x64-standalone": "the standalone command's tarball the Linux package bundles",
-    "windows-x64": "the plugin folder Ardia fetches on Install on Windows x64",
+    "windows-x64": "the plugin folder Yukon fetches on Install on Windows x64",
     "windows-x64-standalone": "the Windows x64 standalone command",
-    "windows-arm64": "the plugin folder Ardia fetches on Install on Windows arm64",
+    "windows-arm64": "the plugin folder Yukon fetches on Install on Windows arm64",
     "windows-arm64-standalone": "the Windows arm64 standalone command",
     "installer": "install.sh",
 }
@@ -54,14 +54,14 @@ DOWNLOAD_ATTEMPTS = 3
 RETRY_DELAY_BASE = 0.25
 RETRYABLE_HTTP_STATUS = {408, 429, 500, 502, 503, 504}
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-KNOWN_LEGACY_ROOTS = {"Library/Application Support/Ardia/CLI"}
+KNOWN_LEGACY_ROOTS = {"Library/Application Support/Yukon/CLI"}
 COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 ANCHOR = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,39}$")
 REGISTRY_VERSION = 1
-DESCRIPTION = """Reads and verifies the official plugins pinned in apps/browser/official-plugins.json. Ardia doesn't bundle them:
+DESCRIPTION = """Reads and verifies the official plugins pinned in apps/browser/official-plugins.json. Yukon doesn't bundle them:
 Install fetches the pinned plugin folder for the current platform and checks it against the pin the app is signed with.
 Every byte a script takes from a release goes through fetch(), which refuses an artifact whose SHA-256 isn't the pinned
-one, a plugin folder that isn't <name>/ with its plugin.json, and a standalone command that isn't ardia-cli-<version>/.
+one, a plugin folder that isn't <name>/ with its plugin.json, and a standalone command that isn't yukon-cli-<version>/.
 
   check                         the pin file is well formed, and apps/cli/install.sh is the pinned installer
   published <name> <artifact>   exits 0 when that artifact has a pinned SHA-256, 1 while it isn't published yet
@@ -69,8 +69,8 @@ one, a plugin folder that isn't <name>/ with its plugin.json, and a standalone c
   fetch <name> <artifact> <out> one pinned plugin folder, standalone command or installer, verified (a
                                 windows-* plugin folder must name only programs Windows runs: .exe, .com, .cmd, .bat)
   fixtures <out dir>            every published macos-arm64 artifact, verified, under its own file name: the local
-                                copy the release smoke hands a hidden instance (ARDIA_INSTANCE officialPluginsFrom)
-  signed-pin                    prints the pin as export-sign.sh puts it in Info.plist (ArdiaOfficialPlugins): the
+                                copy the release smoke hands a hidden instance (YUKON_INSTANCE officialPluginsFrom)
+  signed-pin                    prints the pin as export-sign.sh puts it in Info.plist (YukonOfficialPlugins): the
                                 file itself, less artifacts that aren't published yet, with each plugin's "trusted"
                                 artifacts and bundled payload digests from earlier releases (official-plugins-history.json)
   history-check                 checks official-plugins-history.json against every v* tag: each tag that pinned a
@@ -78,12 +78,12 @@ one, a plugin folder that isn't <name>/ with its plugin.json, and a standalone c
                                 payload digest of the copy it bundled
   history-check --upcoming <tag> checks the current pin against that history entry before the tag exists
   registry                      prints the program registry (reserved names, legacy installs) the pin implies, the
-                                JSON export-sign.sh puts in Info.plist as ArdiaProgramRegistry
+                                JSON export-sign.sh puts in Info.plist as YukonProgramRegistry
   verify-registry <json>        checks a recorded registry against the pin
   pin [--jobs N] [--write-installer <path>] <name> <version>  writes the SHA-256s of <version>'s artifacts into the pin file;
                                 for cli it also pins the linux-arm64 and windows-x64/arm64 archives once a release
                                 publishes them, and requires them in every later release
-  linux-cli [--cpu x64|arm64] <app version> <out> the pinned standalone ardia command, verified and renamed ardia-cli-<app version>, the
+  linux-cli [--cpu x64|arm64] <app version> <out> the pinned standalone yukon command, verified and renamed yukon-cli-<app version>, the
                                 name and top folder the Linux engine's installer expects (ac_linux_cli.cc)
 
 --from <dir|url> reads artifacts from a folder or URL (https:// or loopback http://) instead of the plugin's GitHub release."""
@@ -330,7 +330,7 @@ def layout_problem(plugin, key, path):
     if key in PLUGIN_FOLDERS:
         top = plugin["name"]
     elif key in STANDALONE:
-        top = f"ardia-cli-{plugin['version']}"
+        top = f"yukon-cli-{plugin['version']}"
     else:
         return None
     try:
@@ -545,7 +545,7 @@ def linux_cli(pin, app_version, out, origin=None, cpu="x64"):
     out = Path(out)
     with tempfile.TemporaryDirectory() as scratch:
         fetched = fetch(plugin, f"linux-{cpu}-standalone", Path(scratch) / "pinned.tar.gz", origin)
-        old, new = f"ardia-cli-{plugin['version']}", f"ardia-cli-{app_version}"
+        old, new = f"yukon-cli-{plugin['version']}", f"yukon-cli-{app_version}"
         renamed = lambda name: new + name[len(old):] if name == old or name.startswith(old + "/") else fail(f"{name!r} isn't inside {old}/")
         with tarfile.open(fetched, "r:gz") as source, gzip.GzipFile(out, "wb", mtime=0) as archive, tarfile.open(fileobj=archive, mode="w") as target:
             for member in source.getmembers():
@@ -561,7 +561,7 @@ def linux_cli(pin, app_version, out, origin=None, cpu="x64"):
                     member.linkname = renamed(member.linkname)
                 target.addfile(member, body)
     Path(f"{out}.sha256").write_text(f"{sha256_of(out)}  {out.name}\n", encoding="ascii")
-    print(f"{out}: cli {plugin['version']}, verified, as ardia-cli-{app_version}")
+    print(f"{out}: cli {plugin['version']}, verified, as yukon-cli-{app_version}")
 
 
 def check(pin):

@@ -14,7 +14,7 @@ export const deploy = ({ secret, service }: any) => ({
         NODE_ENV: "production",
         INFERENCE_MODE: "codex",
         MODEL_ID: "gpt-6-luna",
-        OTEL_SERVICE_NAME: "ardia-discord-bot",
+        OTEL_SERVICE_NAME: "yukon-discord-bot",
         COLLECTOR_HOST: service(SERVICES.collector).hostname(),
         DISCORD_BOT_TOKEN: secret(SECRETS.discordBotToken),
         CODEX_AUTH_JSON: secret(SECRETS.discordBotCodexAuthJson),

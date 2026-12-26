@@ -5,7 +5,7 @@ usage="usage: linux-guest-provision.sh [--node-major N]
   Runs inside an Ubuntu 24.04 arm64 test VM (Tart, Rosetta share mounted at /media/rosetta) as a sudoer. Registers
   Rosetta for x86_64 ELF binaries, adds amd64 multiarch, and installs X11 (Xvfb, XFCE, xdotool, scrot, ffmpeg,
   mesa-utils), native Wayland (sway, wl-clipboard, grim, wtype, seatd), the amd64 Chromium/GPUI runtime libraries an
-  x64 Ardia package needs, and Node from nodejs.org (checksum-verified) so scripts/linux/smoke-gpui.mjs runs natively.
+  x64 Yukon package needs, and Node from nodejs.org (checksum-verified) so scripts/linux/smoke-gpui.mjs runs natively.
   Safe to rerun; prints a JSON readiness summary on its last line."
 node_major=24
 while [ "$#" -gt 0 ]; do
@@ -58,7 +58,7 @@ amd64=(
 sudo apt-get install -y -qq --no-install-recommends "${native[@]}" "${amd64[@]/%/:amd64}" >/dev/null
 
 if [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" != 0 ]; then
-  echo "kernel.apparmor_restrict_unprivileged_userns=0" | sudo tee /etc/sysctl.d/60-ardia-test-lab-userns.conf >/dev/null
+  echo "kernel.apparmor_restrict_unprivileged_userns=0" | sudo tee /etc/sysctl.d/60-yukon-test-lab-userns.conf >/dev/null
   sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
 fi
 

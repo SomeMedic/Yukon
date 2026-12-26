@@ -7,7 +7,7 @@ With --keys it types one chord instead, such as ctrl+t or Escape: the keys are
 pressed in order and released in reverse, and go wherever the keyboard focus is.
 With --free-keys it takes the keyboard from every window (X focus PointerRoot),
 so X sends each key to whatever is under the pointer.
-The Linux smoke test uses it to right-click Ardia's sidebar, click its page and
+The Linux smoke test uses it to right-click Yukon's sidebar, click its page and
 open the command bar on X11 without xdotool."""
 
 import argparse

@@ -2,10 +2,10 @@
 # Quick nightly perf gate: a nightly candidate against the previous published nightly, seven rows, two interleaved
 # rounds of `native-bench --quick` under the perflab lock (about 12-15 minutes on mini).
 #
-#   scripts/benchmarks/desktop/quick-gate.sh <candidate: Ardia.app, .dmg or .zip> [options]
+#   scripts/benchmarks/desktop/quick-gate.sh <candidate: Yukon.app, .dmg or .zip> [options]
 #     --previous <version>   the control nightly (default: the newest published nightly that isn't the candidate)
 #     --control <app>        use this app as the control instead of downloading one
-#     --out <dir>            work folder (default: $HOME/ardia-scratch/qg-<candidate version, -nightly. as n>); its
+#     --out <dir>            work folder (default: $HOME/yukon-scratch/qg-<candidate version, -nightly. as n>); its
 #                            deepest control socket path must fit macOS's 103-byte Unix socket limit
 #     --port <n>             DevTools port for the instances (default 9387)
 #
@@ -51,13 +51,13 @@ unpack() {
   local from="$1" into="$2"
   rm -rf "$into" && mkdir -p "$into"
   case "$from" in
-    *.app) ditto --noextattr --noqtn "$from" "$into/Ardia.app" ;;
+    *.app) ditto --noextattr --noqtn "$from" "$into/Yukon.app" ;;
     *.zip) ditto -x -k "$from" "$into" ;;
     *.dmg)
       local mount
       mount="$(mktemp -d /tmp/quick-gate-mount.XXXXXX)"
       hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$from" >/dev/null || die "couldn't mount $from"
-      ditto --noextattr --noqtn "$mount/Ardia.app" "$into/Ardia.app"
+      ditto --noextattr --noqtn "$mount/Yukon.app" "$into/Yukon.app"
       hdiutil detach "$mount" >/dev/null 2>&1 || true
       rmdir "$mount" 2>/dev/null || true ;;
     *) die "the candidate is an .app, .dmg or .zip: $from" ;;
@@ -74,12 +74,12 @@ unpack() {
 version=""
 [[ "$candidate" == *.app ]] && [ -d "$candidate" ] && version="$(info "$candidate" CFBundleShortVersionString || true)"
 work_name="${version:-$(basename "$candidate" | sed -E 's/\.(app|dmg|zip)$//; s/^[Aa][Rr][Dd][Ii][Aa]-//')}"
-out="${out:-$HOME/ardia-scratch/qg-${work_name//-nightly./n}}"
+out="${out:-$HOME/yukon-scratch/qg-${work_name//-nightly./n}}"
 [[ "$out" = /* ]] || out="$PWD/$out"
 mkdir -p "$out" || code=64 die "couldn't create --out $out"
 out="$(cd -P "$out" && printf '%s/' "$PWD")" || code=64 die "couldn't resolve --out"
 out="${out%/}"
-deepest_socket="$out/round2/candidate/data/launch-9/ArdiaControl.sock"
+deepest_socket="$out/round2/candidate/data/launch-9/YukonControl.sock"
 [ "$(printf %s "$deepest_socket" | LC_ALL=C wc -c)" -le 103 ] ||
   code=64 die "--out $out is too deep: $deepest_socket would pass macOS's 103-byte Unix socket path limit, so the bench could never reach the app; pass a shorter --out"
 sweep_refusal="$(node --input-type=module -e 'const { pathToFileURL } = await import("node:url"); const { markerProblem } = await import(pathToFileURL(process.argv[2])); process.stdout.write(markerProblem(process.argv[1]) ?? "")' "$out" "$here/bench-sweep.mjs")" ||
@@ -95,8 +95,8 @@ else
     previous="$(node "$here/quick-gate-previous.mjs" "$version")" || die "couldn't list the published nightlies (above)"
     [ -n "$previous" ] || die "no published nightly other than $version to compare with"
   fi
-  dmg="$out/Ardia-$previous.dmg"
-  [ -s "$dmg" ] || curl -fsSL -o "$dmg" "https://github.com/ardia-browser/ardia/releases/download/v$previous/Ardia-$previous.dmg" ||
+  dmg="$out/Yukon-$previous.dmg"
+  [ -s "$dmg" ] || curl -fsSL -o "$dmg" "https://github.com/SomeMedic/Yukon/releases/download/v$previous/Yukon-$previous.dmg" ||
     die "couldn't download v$previous's DMG"
   ctrl_app="$(unpack "$dmg" "$out/control")" || exit 10
 fi
@@ -166,8 +166,8 @@ for r in 1 2; do
   note="quick-gate: round $r: $(tail -1 "$dir.quiet.log")"
   echo "$note"
   notes+=("$note")
-  if ! in_own_group "$dir.log" caffeinate -d -i "${bench[@]}" --prepared --app "$out/prep/candidate/app/Ardia.app" \
-    --control "$out/prep/control/app/Ardia.app" "${labels[@]}" --out "$dir"; then
+  if ! in_own_group "$dir.log" caffeinate -d -i "${bench[@]}" --prepared --app "$out/prep/candidate/app/Yukon.app" \
+    --control "$out/prep/control/app/Yukon.app" "${labels[@]}" --out "$dir"; then
     code=$((12 + r)) die "round $r failed ($dir.log)"
   fi
   echo "quick-gate: round $r done"

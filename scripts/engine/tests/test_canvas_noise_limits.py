@@ -146,7 +146,7 @@ class CanvasNoiseLimitsTests(unittest.TestCase):
         if compiler() is None:
             self.fail("clang++ or g++ is required to build the canvas noise harness")
         tested = {}
-        with tempfile.TemporaryDirectory(prefix="ardia-canvas-noise-") as scratch:
+        with tempfile.TemporaryDirectory(prefix="yukon-canvas-noise-") as scratch:
             scratch = pathlib.Path(scratch)
             for platform in ("linux", "mac"):
                 with self.subTest(platform=platform):

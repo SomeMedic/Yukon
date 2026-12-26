@@ -1,30 +1,30 @@
 # Config files
 
-Ardia can be set up from plain files, dotfiles style, and from the `ardia` command (`spec/cli.md`). Closes #716.
+Yukon can be set up from plain files, dotfiles style, and from the `yukon` command (`spec/cli.md`). Closes #716.
 
 ## Where
 
-The config folder is `~/.config/ardia/`. An instance started with `ARDIA_DATA_DIR` uses `<data dir>/config` instead,
+The config folder is `~/.config/yukon/`. An instance started with `YUKON_DATA_DIR` uses `<data dir>/config` instead,
 so test instances never read the owner's files. On macOS no other environment variable picks it (a Finder-launched app
 never sees the shell's `XDG_CONFIG_HOME`, so honouring it would make the app and the CLI disagree). The app resolves it
-in `ArdiaLaunchConfig`; the CLI resolves it the same way from `--data-dir` / `$ARDIA_DATA_DIR`.
+in `YukonLaunchConfig`; the CLI resolves it the same way from `--data-dir` / `$YUKON_DATA_DIR`.
 
-On Linux, GPUI reads `${XDG_CONFIG_HOME:-~/.config}/ardia/` (an absolute `XDG_CONFIG_HOME` only).
-The WebUI and CLI 0.11.0 use the nested `config/` folder under that root, or `$ARDIA_CONFIG_HOME/ardia/config/`
+On Linux, GPUI reads `${XDG_CONFIG_HOME:-~/.config}/yukon/` (an absolute `XDG_CONFIG_HOME` only).
+The WebUI and CLI 0.11.0 use the nested `config/` folder under that root, or `$YUKON_CONFIG_HOME/yukon/config/`
 when an absolute override is set. If the GPUI config omits `theme`, an installed Linux app also reads and watches
 the CLI theme choice and its sibling `themes/` folder. An explicit GPUI choice, including `null`, takes precedence.
 An explicit data directory keeps its own `config/` folder.
 
-[shared_table.json](../crates/ardia-app/src/plugins/folders/shared_table.json) is the one list of cases for this rule.
-The app's test beside it reads it. The `ardia` command tests against a copy of the file in ardia-browser/plugins
+[shared_table.json](../crates/yukon-app/src/plugins/folders/shared_table.json) is the one list of cases for this rule.
+The app's test beside it reads it. The `yukon` command tests against a copy of the file in SomeMedic/Yukon-plugins
 (#15845); released commands up to 0.12.1 still use the nested folder. Change the rule there first, then in both programs.
 
-`hooks.json` on Linux is the first one found in: `${XDG_CONFIG_HOME:-~/.config}/ardia/`, the nested `config/` folder
-above, `~/.config/ardia/`. The app logs when it leaves another one unused. No other file has this fallback: settings
+`hooks.json` on Linux is the first one found in: `${XDG_CONFIG_HOME:-~/.config}/yukon/`, the nested `config/` folder
+above, `~/.config/yukon/`. The app logs when it leaves another one unused. No other file has this fallback: settings
 and plugins come only from the app's own folder.
 
 ```
-~/.config/ardia/
+~/.config/yukon/
   config.json          settings and the theme choice
   hooks.json           automation hooks (spec/automation.md)
   themes/<name>.json   colour overrides
@@ -33,7 +33,7 @@ and plugins come only from the app's own folder.
   theme.schema.json    written by the app
 ```
 
-Ardia never creates the folder. `ardia config init` does, or the user does.
+Yukon never creates the folder. `yukon config init` does, or the user does.
 
 ## config.json
 
@@ -59,7 +59,7 @@ Ardia never creates the folder. `ardia config init` does, or the user does.
   one the user added in Settings).
 - `switchToExistingTab` controls **Settings › Tabs › Links › Switch to existing tabs**. It defaults to `off`.
   Use `sameWindow` to look for an open tab in the link’s destination window or `everywhere` to include other
-  windows in the same profile and container. Links routed to Peek, Little Ardia or installed apps keep their usual
+  windows in the same profile and container. Links routed to Peek, Little Yukon or installed apps keep their usual
   behavior. A window specified by a `link.opening` hook limits the search to that window. A URL rewritten by a
   `tab.opening` hook requires an exact match.
   For ordinary links, a page that adds a query within ten seconds of opening without adding a history entry can
@@ -81,7 +81,7 @@ Ardia never creates the folder. `ardia config init` does, or the user does.
   `pagedown`) or in glyphs (`⌘⇧T`, what `formatShortcut` prints). `""` unbinds the command. A command left out keeps
   whatever it has. Fixed commands can't be rebound. The app translates to its stored form (`[key, ...modifiers]`); a
   command's own default shortcut drops its override. Each profile also has `switchProfile:<profile id>` and
-  `newLittleArdia:<profile id>` (ids from `ardia call profiles.list`); the file takes them for any id, so a profile
+  `newLittleYukon:<profile id>` (ids from `yukon call profiles.list`); the file takes them for any id, so a profile
   made later picks its key up, while `settings.set` refuses an id no profile has. Each entry stands alone: a bad one
   is reported and skipped, the others apply.
 - `mouseShortcuts` maps a command id to a mouse button in its stored form: `["mouse:middle"]`, `["mouse:4"]` or
@@ -91,13 +91,13 @@ Ardia never creates the folder. `ardia config init` does, or the user does.
 - `dragWindowFromAnySite` (`false`) lets a drag on a blank part of the top 54 pt of any http or https page move the
   window on the Mac, whatever the page frame is. Off, that works only on borderless pages and plain layout elements.
   Links, buttons, text, images and anything the page drags or listens to for the mouse keep the press.
-- `littleArdiaStaysOnTop` (`true`, not synced) is Settings › Tabs › Links › Keep Little Ardia on top of other
-  windows, shown on the Mac, Windows and Linux with X11. Set it to `false` to open new Little Ardia windows at the
+- `littleYukonStaysOnTop` (`true`, not synced) is Settings › Tabs › Links › Keep Little Yukon on top of other
+  windows, shown on the Mac, Windows and Linux with X11. Set it to `false` to open new Little Yukon windows at the
   normal level, so they go behind the app you click. Windows already open keep their level, and the pin in Little
-  Ardia's bar changes one window. Wayland has no way to keep a window on top, so there the key does nothing.
+  Yukon's bar changes one window. Wayland has no way to keep a window on top, so there the key does nothing.
 - `appIconTintWithTheme` (`true`; this Mac only, not synced) is Settings › Appearance › Look › Tint the Default icon
   with the profile color, shown on the Mac under App Icon. On, the Winter (default) Dock icon takes the active
-  profile's theme color and follows profile switches. Off, it stays the neutral icon that ships with Ardia across
+  profile's theme color and follows profile switches. Off, it stays the neutral icon that ships with Yukon across
   every profile, and turning it back on re-tints it at once. Other icons, Tinted and Clear icon styles, and dev
   builds never tint.
 - `slidingTabHighlight` (`true`) slides the selected tab's highlight to the tab you switch to, in the sidebar and in
@@ -107,20 +107,20 @@ Ardia never creates the folder. `ardia config init` does, or the user does.
   right-click that doesn't draw still opens the page's menu, on release.
 - `middleClickAutoscroll` (`false`) turns on Chromium's middle-click autoscroll on the Mac, as Chrome has on Windows
   and Linux: press the middle button on a page, then move the pointer to scroll. The engine reads it only at launch,
-  so a change takes effect after Ardia quits and reopens.
+  so a change takes effect after Yukon quits and reopens.
 - On macOS, `openLinksInApps` (`true`, synced) is Settings › Tabs › Links › Open links in installed apps.
-  Ardia opens links in an installed app when the origin and profile match, just like Open in App. This applies
-  to links from other apps when Ardia is the default browser and plain mouse clicks on `_blank` links that
+  Yukon opens links in an installed app when the origin and profile match, just like Open in App. This applies
+  to links from other apps when Yukon is the default browser and plain mouse clicks on `_blank` links that
   open a foreground tab or a new window. An Air Traffic rule or hook that opens a link as a new window
   takes precedence, and Shift-clicks keep opening a window or Peek.
   Typed or pasted addresses, keyboard and scripted opens, named targets, ⌘-clicks, middle clicks, private
   windows, WebKit tabs and links inside the app's own window keep opening as before. Set it to `false` to turn it off.
-- `launchActions` is a list of up to 20 Ardia command ids (`"newTab"`, or `"selectTab:2"` for a variant) that the app
+- `launchActions` is a list of up to 20 Yukon command ids (`"newTab"`, or `"selectTab:2"` for a variant) that the app
   runs itself, once per launch, after the session is restored and the first window is up, in the focused window: no
   CLI control and no LaunchAgent needed. `"launchActions": ["newTab"]` keeps your tabs and lands on a new tab.
-  Only commands the ardia command may run (`spec/automation.md`) are accepted; an unknown id or variant makes the
+  Only commands the yukon command may run (`spec/automation.md`) are accepted; an unknown id or variant makes the
   whole setting invalid, with a message naming it (`config.json: launchActions: fooBar isn't a command`). Actions
-  from the safe list (`newTab`, `newWindow`, `newLittleArdia`, `focusCommandBar`, `toggleSidebar`, `nextTab`,
+  from the safe list (`newTab`, `newWindow`, `newLittleYukon`, `focusCommandBar`, `toggleSidebar`, `nextTab`,
   `previousTab`, `selectTab`, `selectLastTab`) run at once; any other waits for approval in Settings › Advanced ›
   Automation. Re-reading config.json never runs them again. The setting isn't synced: it belongs to this Mac.
 - `theme` is a theme name (`^[a-z0-9][a-z0-9_-]*$`, the file `themes/<name>.json`) or `null`. A bad value, or a
@@ -172,20 +172,20 @@ row in it) is reported and skipped, the others apply.
   address.
 - `title` names the provider on its chip and on each of its rows (default: the template's host).
 
-**Approval.** A `suggest` endpoint and every global provider stay off until approved in Ardia. The approval is for
+**Approval.** A `suggest` endpoint and every global provider stay off until approved in Yukon. The approval is for
 the exact definition: editing the entry needs a new one. Static keyword lists and URL templates send nothing and
 need none. Pending ones appear in Settings › Advanced › Automation; in code they're `pendingOmniboxProviders()` and
 `approveOmniboxProvider(key)` (`apps/browser/src/state/omnibox/`); approvals are kept in the app's data dir with
 the other automation approvals and listed in Settings › Advanced › Automation (`spec/automation.md` › Approvals).
 
-**Safety.** Rows only open `http` and `https` URLs (never `javascript:`, `data:`, `file:`, `chrome:` or Ardia's own
+**Safety.** Rows only open `http` and `https` URLs (never `javascript:`, `data:`, `file:`, `chrome:` or Yukon's own
 pages). Titles are capped at 120 characters and subtitles at 160, with control and bidi characters removed, and each
-row shows the destination's host and the provider's title, which Ardia sets. Icons are `https` URLs or
+row shows the destination's host and the provider's title, which Yukon sets. Icons are `https` URLs or
 `data:image` (png, jpeg, gif, webp, ico) up to 16 KB. Suggestion requests carry only what you typed: no cookies,
 referrer, page, history or profile. They go only to `https` URLs on a plain DNS hostname: no IP
 literal of any form (dotted, short, octal, hex or decimal IPv4, IPv6), no percent-encoding, user info or backslash,
 a canonical port, and not `localhost` or a private suffix (`.local`, `.internal`, `.lan`, `.home.arpa`, `.test`,
-`.onion`…). A DNS name that resolves to a private or loopback address is not blocked: Ardia checks the URL, not
+`.onion`…). A DNS name that resolves to a private or loopback address is not blocked: Yukon checks the URL, not
 what the name resolves to. They wait 120 ms after the last key, are cancelled by the next key, give up after 1.5 s, keep at most 4
 requests in flight, and are cached for 5 minutes per profile. A reply over 128 KB (by its Content-Length, or as soon
 as JS sees more than that arrive) is aborted and dropped. That's early cancellation, not a hard memory bound:
@@ -195,8 +195,8 @@ isn't allowed is dropped. Remote, program and extension providers never run in a
 templates do. A test instance (`.agents/guides/architecture.md` › Launch variables) may also use `http://127.0.0.1` (written
 exactly so) endpoints, for fixtures; other builds refuse them.
 
-**Extensions' `chrome.omnibox` keywords** don't reach Ardia's bar yet. The engine lists them (`ac_search_engines.cc`,
-`isOmniboxExtension`), but Ardia's location bar has no `OmniboxController`, so nothing calls
+**Extensions' `chrome.omnibox` keywords** don't reach Yukon's bar yet. The engine lists them (`ac_search_engines.cc`,
+`isOmniboxExtension`), but Yukon's location bar has no `OmniboxController`, so nothing calls
 `ExtensionOmniboxEventRouter::OnInputStarted/OnInputChanged/OnInputCancelled/OnInputEntered` or listens to
 `OmniboxSuggestionsWatcher`. Wiring them needs engine calls (`ac_omnibox_input_*` wrapping those statics, plus an
 `extensions.omniboxSuggestions` event from the watcher and the stored default suggestion). Accepting a row would also
@@ -220,12 +220,12 @@ and `compact`. Compact shows the search field and can also show pinned tab rows.
 - `openTabs.hidePinned` sets the pinned-tab default when `commandBarShowPinned` is unset. `openTabs.hideTopApps` leaves
   out Top Apps (the tiles) in Expanded. Compact lists only pinned tab rows when enabled. Typing still finds open tabs.
 - `openTabs.limit` (0–20, default 8) is how many open tabs it lists; 0 lists none.
-- Any other key, or a value of the wrong type, makes the whole setting invalid. `{}` is Ardia's default.
+- Any other key, or a value of the wrong type, makes the whole setting invalid. `{}` is Yukon's default.
 
 ### Press motion and folder style
 
 `settings.pressMotion`, `settings.folderStyle` and `settings.liveFolderIcon` bring back how 0.2.47-nightly.6 felt and looked. They have no
-Settings row: plugins (github.com/ardia-browser/plugins, `nightly6-feel`) and people write them here.
+Settings row: plugins (github.com/SomeMedic/Yukon-plugins, `nightly6-feel`) and people write them here.
 
 ```json
 "pressMotion": "bounce", "folderStyle": "neutral", "liveFolderIcon": "service"
@@ -249,29 +249,29 @@ Settings row: plugins (github.com/ardia-browser/plugins, `nightly6-feel`) and pe
 
 ### The file wins
 
-`config.json` is read-only to the app. Ardia never writes it, so there is nothing to race with.
+`config.json` is read-only to the app. Yukon never writes it, so there is nothing to race with.
 
-- At launch, and every time `config.json` or the active theme changes on disk, Ardia applies every file setting
+- At launch, and every time `config.json` or the active theme changes on disk, Yukon applies every file setting
   whose value is valid and differs from the current one, through `updateSettings` (so it syncs like a change made in
   Settings).
 - A change made in the app, or one that arrives from device sync, stands until the next launch or the next change to
   the file, which puts the file's value back. Sync arrivals don't trigger a re-apply, so two Macs with different
   files can't ping-pong.
-- Taking a key out of the file stops the file from setting it; Ardia keeps the current value. To go back to the
+- Taking a key out of the file stops the file from setting it; Yukon keeps the current value. To go back to the
   default, set the default value.
 - Applying is idempotent: a change event means "read the file again and reconcile", never "something changed once".
-  Several Ardia instances can share the folder.
+  Several Yukon instances can share the folder.
 
 ### Files and links
 
 The config folder, `config.json`, `themes/` and theme files may be symlinks (a dotfiles repo); reads follow them.
-Ardia reads only regular files (checked after resolving), at most 1 MB, opened non-blocking so a FIFO can't hang the
+Yukon reads only regular files (checked after resolving), at most 1 MB, opened non-blocking so a FIFO can't hang the
 watcher. The watcher re-resolves the folder when it changes and notices it appearing after launch.
 
 On Linux the reads and the watcher are native (`ac_linux_config_core.cc`, `ac_linux_config.cc`): reads also refuse
 text that isn't UTF-8, and the watcher is inotify. It watches the resolved folder, the folder of each watched file and
 of its resolved target, `themes/` and its target, and the folder's parent for the folder itself appearing, going or
-being re-linked. It resolves links itself, so every link on the way (`config -> ~/dotfiles/current/ardia`,
+being re-linked. It resolves links itself, so every link on the way (`config -> ~/dotfiles/current/yukon`,
 `current -> release-a`) and a link's missing target are watched too: re-linking `current`, or creating the target of a
 dangling theme link, applies at once. Replacing a real directory further up a link's target (renaming
 `~/dotfiles/themes`'s parent aside and putting another in its place) isn't noticed until the next change, as on
@@ -285,17 +285,17 @@ a launch.
 
 ### Errors
 
-A file that doesn't parse, an unknown key, a wrong value or a missing theme never breaks anything: Ardia applies what
+A file that doesn't parse, an unknown key, a wrong value or a missing theme never breaks anything: Yukon applies what
 is valid, skips the rest (a bad value skips that whole setting), logs it and shows one toast that sums them up
 ("config.json has a problem: selectedTabGlow must be full, soft or off"; past two, "and N more"). The toast stays
 until the file is fixed or you dismiss it; it comes back only for a new problem, waits for another toast (an Undo,
 say) to finish instead of replacing it, and goes away by itself once the files are clean. An unparseable theme file
-keeps the last good version of that theme. `ardia config check` reports the same problems.
+keeps the last good version of that theme. `yukon config check` reports the same problems.
 
 ## Themes
 
 A theme is `<config folder>/themes/NAME.json`; `config.json`'s `theme` picks one. It holds colour roles per
-appearance and four look blocks. Every key is optional, and a block left out is Ardia's own look.
+appearance and four look blocks. Every key is optional, and a block left out is Yukon's own look.
 
 ```json
 {
@@ -314,7 +314,7 @@ appearance and four look blocks. Every key is optional, and a block left out is 
 - `dark` and `light` take any colour role of `colorRoles` (`apps/browser/src/components/ui/tokens.ts`). Colours are
   `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `rgb(r,g,b)` or `rgba(r,g,b,a)` (r, g, b integers 0–255, a 0–1). Number roles are
   finite: `grain` and the `…Opacity` roles 0–1, the `…Radius` roles 0–100. `tabSelectedBorder` takes two colours.
-- The file's roles replace Ardia's in the base palettes, before anything else. Profile colours and custom profile
+- The file's roles replace Yukon's in the base palettes, before anything else. Profile colours and custom profile
   themes keep adding what they add today (backdrop, tint, accent); incognito uses the dark palette, with the file's
   dark roles, plus its tint.
 
@@ -336,7 +336,7 @@ Fonts and text sizes in the interface. Web pages keep their own fonts.
 | `sizes.large` | 13–27 | 17 | large headings, the command bar's field |
 | `weights.regular`, `.medium`, `.semibold`, `.bold` | `"100"`–`"900"` in steps of 100, string or number | `"400"`, `"500"`, `"600"`, `"700"` | what each weight name draws with |
 
-The seven sizes are Ardia's text sizes everywhere in the chrome; line heights scale with them.
+The seven sizes are Yukon's text sizes everywhere in the chrome; line heights scale with them.
 
 ### metrics
 
@@ -378,17 +378,17 @@ downloads button) and `profile` (the profile name in the sidebar header and the 
 
 An object from an SF Symbol name to the one to draw instead, both lowercase letters, digits and dots
 (`"sidebar.left": "rectangle.lefthalf.inset.filled"`). Default `{}`. It replaces the symbol everywhere in the chrome
-and in Ardia's context menus. A name macOS doesn't have draws nothing.
+and in Yukon's context menus. A name macOS doesn't have draws nothing.
 
 ### How a theme applies
 
 - Each bad key or value is reported on its own, in the app's words (`metrics.rowHeight must be a number from 24 to
   56`, `layout.hide has "toolbar", which isn't a part (pinned, newTab, …)`), and the valid rest still applies. A bad
-  key falls back to Ardia's value for that key only. Keys other than `$schema`, `dark`, `light`, `type`, `metrics`,
+  key falls back to Yukon's value for that key only. Keys other than `$schema`, `dark`, `light`, `type`, `metrics`,
   `layout` and `icons`, and names that aren't roles or look keys, are reported (the schema has
   `additionalProperties: false`).
 - A file that doesn't parse keeps the last good version of that theme.
-- `theme: null`, no `theme` key, a missing theme file or no `config.json` means Ardia's own palette and look.
+- `theme: null`, no `theme` key, a missing theme file or no `config.json` means Yukon's own palette and look.
 - Saving the active theme's file, or switching themes, restyles every window at once: no restart, and no page
   reloads. The effective base palette carries a revision, and every cache and snapshot built from roles or the look
   depends on it.
@@ -400,65 +400,65 @@ every launch, and into the config folder whenever it exists, rewriting only when
 rename, replacing a symlinked schema rather than writing through it). A config folder that appears later gets the
 files it lacks. A launch reads `config.json` before it writes any of them, and a write that fails is only logged.
 On Linux an existing config folder, wherever `XDG_CONFIG_HOME` puts it, also gets copies in its
-`config-schema/` and in the `ardia` command's older folder when that exists: `$ARDIA_CONFIG_HOME/ardia/config/` for an
-absolute `ARDIA_CONFIG_HOME`, else its own `config/`.
+`config-schema/` and in the `yukon` command's older folder when that exists: `$YUKON_CONFIG_HOME/yukon/config/` for an
+absolute `YUKON_CONFIG_HOME`, else its own `config/`.
 They are generated from the accepted setting keys (`CONFIG_SETTING_KEYS`, each with its row in
 `setting_schemas.json` and its value in `Settings::default()`; `shortcuts` and `launchActions` list the command ids
-this platform accepts), the theme roles (each role's `default` is Ardia's dark or light value) and the look
-ranges, parts and defaults in `ardia-theme`.
+this platform accepts), the theme roles (each role's `default` is Yukon's dark or light value) and the look
+ranges, parts and defaults in `yukon-theme`.
 They help editors and the CLI; the app always validates with its own code. `plugin.schema.json` isn't written yet:
 there is no schema for manifest 3.
 
-They use only this subset, which `ardia` checks itself without a JSON Schema library (other keywords are ignored):
+They use only this subset, which `yukon` checks itself without a JSON Schema library (other keywords are ignored):
 `type` (one or a list), `enum`, `const`, `default`, `description`, `minimum`, `maximum`, `exclusiveMinimum`,
 `pattern`, `items`, `prefixItems`, `minItems`, `maxItems`, `properties`, `additionalProperties` (boolean or schema),
 `propertyNames`, `required`, `anyOf`.
 
-## The ardia command
+## The yukon command
 
-None of these need Ardia running; they read and write the files, and a running Ardia picks the change up at once.
+None of these need Yukon running; they read and write the files, and a running Yukon picks the change up at once.
 Keys, values and defaults come from the schemas in the config folder, else `<data dir>/config-schema/` (the
-`--data-dir` / `$ARDIA_DATA_DIR` one, else the installed app's). With neither, `set` writes without checking and says
+`--data-dir` / `$YUKON_DATA_DIR` one, else the installed app's). With neither, `set` writes without checking and says
 so. Exit codes: 0 done, 1 a check failed or the input is wrong.
 
-- `ardia config path` prints the config folder.
-- `ardia config init` creates the folder, a `config.json` (`$schema`, `theme: null`, `settings: {}`) and the schemas
+- `yukon config path` prints the config folder.
+- `yukon config init` creates the folder, a `config.json` (`$schema`, `theme: null`, `settings: {}`) and the schemas
   it can find. It never overwrites a file.
-- `ardia config get [KEY] [--json]` prints one setting from the file (exit 1 if the file doesn't set it), or the whole
+- `yukon config get [KEY] [--json]` prints one setting from the file (exit 1 if the file doesn't set it), or the whole
   file. KEY is a setting name, or `shortcuts.<command id>`.
-- `ardia config set KEY VALUE` parses VALUE as JSON, else takes it as a string (also when the JSON value fails the
+- `yukon config set KEY VALUE` parses VALUE as JSON, else takes it as a string (also when the JSON value fails the
   check and the string passes), checks it, and writes it, creating `config.json` first if needed. It rewrites
-  the file even when the value is already there, so a running Ardia re-applies it. An unknown
+  the file even when the value is already there, so a running Yukon re-applies it. An unknown
   key names the closest ones; a wrong value names what's allowed. The left-out settings are refused with or
   without a schema, and `cmd+shift+t` shortcuts are parsed (modifier and key names) so typos fail; glyph
   shortcuts pass if the schema allows them.
-- `ardia config unset KEY` removes it from the file. Ardia keeps the current value. A key the file doesn't set
+- `yukon config unset KEY` removes it from the file. Yukon keeps the current value. A key the file doesn't set
   is a no-op (exit 0); a name that isn't a setting is an error.
-- `ardia config list [--json]` lists every key with its type or allowed values, default and file value.
-- `ardia config edit` opens `config.json` (created first if needed) in `$VISUAL`, `$EDITOR` (split like a shell
+- `yukon config list [--json]` lists every key with its type or allowed values, default and file value.
+- `yukon config edit` opens `config.json` (created first if needed) in `$VISUAL`, `$EDITOR` (split like a shell
   word list), else `vi` (as git does), waits for the editor to exit, then runs `check`.
-- `ardia config check [--json]` checks `config.json` and the theme it names. Theme problems use the app's wording;
+- `yukon config check [--json]` checks `config.json` and the theme it names. Theme problems use the app's wording;
   the theme schema supplies the role names, each role's kind (from its `default`), the look blocks' keys, ranges,
   parts and defaults. Without a schema, roles are checked by the kind of value given and the look blocks against
-  the ranges built into `ardia`. `--json` prints
+  the ranges built into `yukon`. `--json` prints
   `{"ok", "files": [{"file", "problems": [{"key", "message"}]}], "warnings"}`.
-- `ardia theme new NAME [--from THEME]` writes `themes/NAME.json` with every role and every look key that has a
-  default (so no `type.family`, `metrics.sidebarWidth` or `layout.newTab`), from Ardia's defaults or from another
-  theme, whose values win key by key. The file passes `ardia theme check`. It never overwrites.
-- `ardia theme use NAME|none` sets `theme` in `config.json`, creating it first if needed.
-- `ardia theme list [--json]` lists the themes and marks the active one.
-- `ardia theme check [NAME|FILE] [--json]` checks a theme (default: the active one).
-- `ardia theme set KEY VALUE [--theme NAME]` writes one key to the active theme (or NAME), the way `config set`
+- `yukon theme new NAME [--from THEME]` writes `themes/NAME.json` with every role and every look key that has a
+  default (so no `type.family`, `metrics.sidebarWidth` or `layout.newTab`), from Yukon's defaults or from another
+  theme, whose values win key by key. The file passes `yukon theme check`. It never overwrites.
+- `yukon theme use NAME|none` sets `theme` in `config.json`, creating it first if needed.
+- `yukon theme list [--json]` lists the themes and marks the active one.
+- `yukon theme check [NAME|FILE] [--json]` checks a theme (default: the active one).
+- `yukon theme set KEY VALUE [--theme NAME]` writes one key to the active theme (or NAME), the way `config set`
   does: VALUE is parsed as JSON, else taken as a string, the whole theme is checked with the new value, and a
   problem under that key refuses it and leaves the file as it was (problems elsewhere in the file don't block it).
   KEY is a dotted path whose first part is the block: `dark.accent`, `type.sizes.body`, `metrics.radius.row`,
   `layout.hide`. Under `icons` everything after `icons.` is one SF Symbol name (`icons.chevron.down`). Missing
   blocks are created; the file keeps its key order and is rewritten even when the value is unchanged, so a running
-  Ardia re-applies it. With no active theme and no `--theme`, it creates `themes/custom.json` (`$schema` plus the
+  Yukon re-applies it. With no active theme and no `--theme`, it creates `themes/custom.json` (`$schema` plus the
   key) and makes it the active theme, saying so on stderr. Without a schema it writes unchecked and says so.
-- `ardia theme get [KEY] [--theme NAME] [--json]` prints one key from the theme, or the whole file. A key the file
-  doesn't set exits 1 with Ardia's default when the schema has one.
-- `ardia theme unset KEY [--theme NAME]` removes the key and the blocks it leaves empty, so Ardia's own value comes
+- `yukon theme get [KEY] [--theme NAME] [--json]` prints one key from the theme, or the whole file. A key the file
+  doesn't set exits 1 with Yukon's default when the schema has one.
+- `yukon theme unset KEY [--theme NAME]` removes the key and the blocks it leaves empty, so Yukon's own value comes
   back. A key the file doesn't set is a no-op (exit 0). `get` and `unset` exit 1 when no theme is active and no
   `--theme` is given, and a theme name that doesn't exist names the closest ones.
 

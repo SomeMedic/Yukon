@@ -5,7 +5,7 @@
 #   tree.sh seed --platform <p> --root <dir> --generation <g>      a fresh tree: Helium at its pins, steps 1, 3 (with
 #                                                                   its stamp and capture), 4, the series sync build
 #                                                                   runs and 2; then writes the marker warm checks.
-#                                                                   Steps 1, 3 and 4 leave a stamp in .ardia-ci-seed,
+#                                                                   Steps 1, 3 and 4 leave a stamp in .yukon-ci-seed,
 #                                                                   so a rerun skips them and the sync brings it to the
 #                                                                   checkout's series before gn gen
 #   tree.sh warm --platform <p> --root <dir> --generation <g>      fails fast when the tree is cold or another
@@ -112,9 +112,9 @@ clone_pinned() {
 
 seed_step() {
   local name=$1; shift
-  if [ -f "$root/.ardia-ci-seed/$name" ]; then echo "tree.sh: seed step $name already done"; return 0; fi
+  if [ -f "$root/.yukon-ci-seed/$name" ]; then echo "tree.sh: seed step $name already done"; return 0; fi
   "$@"
-  mkdir -p "$root/.ardia-ci-seed" && touch "$root/.ardia-ci-seed/$name"
+  mkdir -p "$root/.yukon-ci-seed" && touch "$root/.yukon-ci-seed/$name"
 }
 
 fresh_series_tree() {
@@ -186,7 +186,7 @@ case "$cmd" in
   seed)
     [ -n "$generation" ] || { echo "tree.sh: --generation is required" >&2; exit 64; }
     mkdir -p "$root"
-    if [ -f "$root/.ardia-ci-tree.json" ]; then
+    if [ -f "$root/.yukon-ci-tree.json" ]; then
       echo "tree.sh: $root is already seeded; build resumes it"
       exit 0
     fi
@@ -201,7 +201,7 @@ case "$cmd" in
         clone_pinned "$win/helium-pins.ini" helium-chromium "$root/helium"
         clone_pinned "$win/helium-pins.ini" helium-windows "$root/helium-windows"
         depot_tools
-        if [ ! -f "$root/.ardia-ci-seed/sync" ]; then
+        if [ ! -f "$root/.yukon-ci-seed/sync" ]; then
           if ! locked "$win/01-sync.sh" --apply </dev/null; then
             [ -d "$CHROMIUM_SRC/.git" ] || { echo "tree.sh: the first Windows checkout failed before its hooks" >&2; exit 1; }
             echo "tree.sh: the first checkout's toolchain hooks fail until toolchain.sh has run (01-sync.sh says so); running it next"
@@ -217,19 +217,19 @@ case "$cmd" in
         ;;
     esac
     python3 -I -c 'import json,sys; print(json.dumps({"platform": sys.argv[1], "generation": sys.argv[2]}))' \
-      "$platform" "$generation" >"$root/.ardia-ci-tree.json"
+      "$platform" "$generation" >"$root/.yukon-ci-tree.json"
     ;;
   base)
     [ -n "$dest" ] || { echo "tree.sh: --dest is required" >&2; exit 64; }
     case "$os" in mac | linux) ;; *) echo "tree.sh: base packs only mac and linux trees" >&2; exit 64 ;; esac
-    [ ! -e "$root/.ardia-ci-tree.json" ] || { echo "tree.sh: $root is a seeded tree; base needs a fresh one" >&2; exit 64; }
-    [ ! -e "$root/.ardia-ci-seed" ] || { echo "tree.sh: $root holds another run's steps; base needs a fresh one" >&2; exit 64; }
+    [ ! -e "$root/.yukon-ci-tree.json" ] || { echo "tree.sh: $root is a seeded tree; base needs a fresh one" >&2; exit 64; }
+    [ ! -e "$root/.yukon-ci-seed" ] || { echo "tree.sh: $root holds another run's steps; base needs a fresh one" >&2; exit 64; }
     mkdir -p "$root" "$dest"
     fresh_series_tree
     locked python3 "$repo/scripts/engine/series-base-pack.py" pack --platform "$os" --cpu "$cpu" --base "$base" --src "$CHROMIUM_SRC" --dest "$dest"
     ;;
   warm)
-    marker=$root/.ardia-ci-tree.json
+    marker=$root/.yukon-ci-tree.json
     [ -f "$marker" ] || { echo "::error::the $platform tree is cold: a maintainer runs the Engine seed workflow"; exit 1; }
     python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d.get("generation")==sys.argv[2] and d.get("platform")==sys.argv[3] else 1)' \
       "$marker" "$generation" "$platform" || { echo "::error::the $platform tree is another generation: reseed it"; exit 1; }
@@ -245,7 +245,7 @@ case "$cmd" in
       bounded "$repo/scripts/agent/engine-build" --as ci --wait 60 --synced --write-args chrome_framework
       touch -c "$CHROMIUM_SRC/$out/Chromium Framework.framework/Versions/Current/Chromium Framework"
     elif [ "$os" = win ]; then
-      if [ -f "$root/.ardia-ci-tree.json" ]; then
+      if [ -f "$root/.yukon-ci-tree.json" ]; then
         prune_win_toolchain
         rm -rf "$root/package"
       fi

@@ -76,14 +76,14 @@ test("anything that starts Node, or that can't be read, still gets Node and ast-
 });
 
 test("the real crates whose tests start Node keep it", notWindows, () => {
-  for (const name of ["ardia-app", "ardia-engine", "ardia-omnibox", "ardia-state", "ardia-telemetry", "ardia-webkit"]) {
+  for (const name of ["yukon-app", "yukon-engine", "yukon-omnibox", "yukon-state", "yukon-telemetry", "yukon-webkit"]) {
     assert.equal(needed(`cargo test -p ${name}`, REPO), "needed=true\n", name);
   }
-  assert.equal(needed("cargo test -p ardia-sync-merge", REPO), "needed=false\n");
+  assert.equal(needed("cargo test -p yukon-sync-merge", REPO), "needed=false\n");
 });
 
 test("agent-check installs Node and ast-grep unless main's copy of the script says no", () => {
-  const { steps } = YAML.parse(readFileSync(join(REPO, ".github/workflows/agent-check.yml"), "utf8")).jobs.run;
+  const { steps } = YAML.parse(readFileSync(join(REPO, ".github/workflow-templates/agent-check.yml"), "utf8")).jobs.run;
   const at = steps.findIndex((step) => step.id === "node");
   assert.match(steps[at].run, /^\.agent-check-tools\/scripts\/ci\/agent-check-node\.sh \| tee -a "\$GITHUB_OUTPUT"$/);
   const gated = steps.filter((step) => step.if === "steps.node.outputs.needed != 'false'");

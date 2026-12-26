@@ -13,7 +13,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
-public static class ArdiaLauncherIdentity {
+public static class YukonLauncherIdentity {
   const int RT_ICON = 3;
   const int RT_GROUP_ICON = 14;
   const int RT_VERSION = 16;
@@ -253,24 +253,24 @@ public static class ArdiaLauncherIdentity {
 "@
 
 $wanted = [ordered]@{
-  CompanyName = "Ardia"
-  CompanyShortName = "Ardia"
-  FileDescription = "Ardia"
-  ProductName = "Ardia"
-  ProductShortName = "Ardia"
-  InternalName = "Ardia"
-  OriginalFilename = "Ardia.exe"
-  LegalCopyright = "Ardia, built on Chromium. Copyright The Chromium Authors and Ardia's contributors."
+  CompanyName = "Yukon"
+  CompanyShortName = "Yukon"
+  FileDescription = "Yukon"
+  ProductName = "Yukon"
+  ProductShortName = "Yukon"
+  InternalName = "Yukon"
+  OriginalFilename = "Yukon.exe"
+  LegalCopyright = "Yukon, built on Chromium. Copyright The Chromium Authors and Yukon's contributors."
 }
 
 function Get-Mismatches($reading, $images) {
   $problems = @()
   if (-not $reading.First) { $problems += "it has no icon group" }
-  elseif (-not [ArdiaLauncherIdentity]::SameImages($reading.First.Images, $images)) {
+  elseif (-not [YukonLauncherIdentity]::SameImages($reading.First.Images, $images)) {
     $label = if ($reading.First.Name) { $reading.First.Name } else { "#$($reading.First.Id)" }
-    $problems += "its first icon group ($label) is not Ardia.ico"
+    $problems += "its first icon group ($label) is not Yukon.ico"
   }
-  $strings = [ArdiaLauncherIdentity]::VersionStrings($reading.Version)
+  $strings = [YukonLauncherIdentity]::VersionStrings($reading.Version)
   if ($strings.Count -eq 0) { $problems += "it has no version strings" }
   foreach ($key in $wanted.Keys) {
     if ($strings.ContainsKey($key) -and $strings[$key] -ne $wanted[$key]) { $problems += "its $key is '$($strings[$key])'" }
@@ -282,30 +282,30 @@ function Get-Mismatches($reading, $images) {
 if (-not (Test-Path -LiteralPath $Icon -PathType Leaf)) { throw "'$Icon' does not exist" }
 if (-not (Test-Path -LiteralPath $To -PathType Leaf)) { throw "'$To' does not exist" }
 $target = (Resolve-Path -LiteralPath $To).Path
-$images = [ArdiaLauncherIdentity]::ReadIco((Resolve-Path -LiteralPath $Icon).Path)
-$reading = [ArdiaLauncherIdentity]::Read($target)
+$images = [YukonLauncherIdentity]::ReadIco((Resolve-Path -LiteralPath $Icon).Path)
+$reading = [YukonLauncherIdentity]::Read($target)
 $before = @(Get-Mismatches $reading $images)
 
 if ($Check) {
-  if ($before.Count) { Write-Host "launcher-identity: $target is not Ardia's: $($before -join '; ')"; exit 1 }
-  Write-Host "launcher-identity: $target carries Ardia's icon ($($images.Count) images) and name"
+  if ($before.Count) { Write-Host "launcher-identity: $target is not Yukon's: $($before -join '; ')"; exit 1 }
+  Write-Host "launcher-identity: $target carries Yukon's icon ($($images.Count) images) and name"
   exit 0
 }
 
 if ($before.Count -eq 0) {
-  Write-Host "launcher-identity: $target already carries Ardia's icon and name"
+  Write-Host "launcher-identity: $target already carries Yukon's icon and name"
   exit 0
 }
 
-$iconRight = $reading.First -and [ArdiaLauncherIdentity]::SameImages($reading.First.Images, $images)
+$iconRight = $reading.First -and [YukonLauncherIdentity]::SameImages($reading.First.Images, $images)
 $newImages = if ($iconRight) { $null } else { $images }
 $replacements = New-Object 'System.Collections.Generic.Dictionary[string,string]'
 foreach ($key in $wanted.Keys) { $replacements[$key] = $wanted[$key] }
-$newVersion = if ($reading.Version) { [ArdiaLauncherIdentity]::WithStrings($reading.Version, $replacements) } else { $null }
-[ArdiaLauncherIdentity]::Write($target, $reading, $newImages, $newVersion)
+$newVersion = if ($reading.Version) { [YukonLauncherIdentity]::WithStrings($reading.Version, $replacements) } else { $null }
+[YukonLauncherIdentity]::Write($target, $reading, $newImages, $newVersion)
 
-$after = @(Get-Mismatches ([ArdiaLauncherIdentity]::Read($target)) $images)
+$after = @(Get-Mismatches ([YukonLauncherIdentity]::Read($target)) $images)
 if ($after.Count) { Write-Host "launcher-identity: wrote $target but it still differs: $($after -join '; ')"; exit 1 }
 $fixed = $before -join "; "
-Write-Host "launcher-identity: $target now carries Ardia's icon and name (was: $fixed)"
+Write-Host "launcher-identity: $target now carries Yukon's icon and name (was: $fixed)"
 exit 0

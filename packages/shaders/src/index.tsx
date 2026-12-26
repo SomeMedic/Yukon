@@ -1,4 +1,4 @@
-import type { ThemeBackdropProps, ThemeTexture } from "@ardia/core";
+import type { ThemeBackdropProps, ThemeTexture } from "@yukon/core";
 import { requireNativeModule, requireNativeViewManager } from "expo-modules-core";
 import type { ViewProps } from "react-native";
 import type { ShadersModules } from "./generated/native";
@@ -22,11 +22,11 @@ export type WindowBackdropProps = ViewProps &
     grainScale?: number;
   };
 
-const NativeBackdrop = requireNativeViewManager<WindowBackdropProps>("ArdiaWindowBackdrop");
+const NativeBackdrop = requireNativeViewManager<WindowBackdropProps>("YukonWindowBackdrop");
 
 const nativeModule = <Name extends keyof ShadersModules>(name: Name) => requireNativeModule<ShadersModules[Name]>(name);
 
-const BackdropModule = nativeModule("ArdiaWindowBackdrop");
+const BackdropModule = nativeModule("YukonWindowBackdrop");
 
 export function holdThemedWindowsKeyLook(on: boolean) {
   void BackdropModule.holdKeyLook(on);
@@ -48,7 +48,7 @@ export type PowerUpProps = ViewProps & {
 
 type NativePowerUpProps = Omit<PowerUpProps, "palette" | "halo"> & { palette?: string[]; haloFrame: number[] };
 
-const NativePowerUp = requireNativeViewManager<NativePowerUpProps>("ArdiaPowerUp");
+const NativePowerUp = requireNativeViewManager<NativePowerUpProps>("YukonPowerUp");
 
 export function PowerUp({ palette = "pink", halo = null, ...props }: PowerUpProps) {
   return (
@@ -70,7 +70,7 @@ export type ThemeSwatchProps = ViewProps & {
   angle?: number;
 };
 
-const NativeThemeSwatch = requireNativeViewManager<ThemeSwatchProps>("ArdiaThemeSwatch");
+const NativeThemeSwatch = requireNativeViewManager<ThemeSwatchProps>("YukonThemeSwatch");
 
 export function ThemeSwatch({ grain = 0, padLightness = -1, angle = 135, style, ...props }: ThemeSwatchProps) {
   return <NativeThemeSwatch pointerEvents="none" grain={grain} padLightness={padLightness} angle={angle} style={style} {...props} />;

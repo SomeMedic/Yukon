@@ -1,28 +1,28 @@
 # The control socket
 
-The `ardia` command (github.com/ardia-browser/plugins, `plugins/cli`) drives Ardia through one Unix socket,
-`<data dir>/ArdiaControl.sock`: newline-delimited JSON, one request per line (`{"id", "method", "params"}`), one reply
+The `yukon` command (github.com/SomeMedic/Yukon-plugins, `plugins/cli`) drives Yukon through one Unix socket,
+`<data dir>/YukonControl.sock`: newline-delimited JSON, one request per line (`{"id", "method", "params"}`), one reply
 per request (`{"id", "result"}` or `{"id", "error": {"code", "message"}}`), and events on subscribed connections
 (`{"event", "time", "data"}`). The `cliControl` setting gates the socket and defaults to on. The official **Command Line**
-switch in Settings › Plugins sets it. Where the plugin is not installed, **Let programs control Ardia**
+switch in Settings › Plugins sets it. Where the plugin is not installed, **Let programs control Yukon**
 in Settings › Advanced sets it. The contract with the command (protocol numbers, `hello`) is in
 `spec/cli.md` › The contract.
 
-On macOS a client that isn't the bundled `ardia` (or another hardened program signed with Ardia's Team ID) is held
+On macOS a client that isn't the bundled `yukon` (or another hardened program signed with Yukon's Team ID) is held
 before its first line is read until the user allows it in the doorbell; a client that's refused reads one line,
 `{"id": null, "error": {"code": "refused", "message": …}}`, and the socket closes. Who gets in, how approvals are kept
 and revoked, and the test-instance rule are in `spec/automation.md` › Who the program is. Every admitted connection is
 the owner: the methods below don't vary by client. `usage_counts.cli_socket_doorbells_shown` and
 `cli_socket_doorbell_<outcome>` (`once`, `half_hour`, `always`, `deny`, `unshown`, `timeout`, `left`, `stopped`,
 `unsaved`) count the doorbells a window really showed and how every ask ended; one that closed unanswered has no count of its own. A program the socket admitted can ask it for the engine's DevTools
-token (`control.devtoolsEndpoint`, › The DevTools token) instead of reading `ArdiaControl.json`.
+token (`control.devtoolsEndpoint`, › The DevTools token) instead of reading `YukonControl.json`.
 
 GPUI on Windows uses the same wire format on the local named pipe
-`\\.\pipe\ardia-control-<user SID>-<data-folder key>`. Its profile's `ardia.pipes` file lists up to eight
+`\\.\pipe\yukon-control-<user SID>-<data-folder key>`. Its profile's `yukon.pipes` file lists up to eight
 additional 32-character IDs, one per line. Append `-` and an ID to the primary pipe name to try another slot
 when the primary is busy. Each name has a kernel limit of one server instance.
 When a connection ends, its name waits until the program has read what is in the pipe or has left, for at most 2 s, and
-all names together for at most 250 ms when Ardia stops. A program paused for longer loses what it hadn't read. The
+all names together for at most 250 ms when Yukon stops. A program paused for longer loses what it hadn't read. The
 connection then ends with `ERROR_PIPE_NOT_CONNECTED` (233). The app publishes the IDs
 after reserving the slots and keeps serving the primary name if it cannot write the file. Before forwarding
 links, the app verifies the server's user and the profile lock owner's PID. A connection refused due to
@@ -30,8 +30,8 @@ capacity receives an error with `id: null` and `code: busy`. The launcher can re
 that interrupts its first write within the handoff deadline. After it writes the full request, a lost acknowledgment ends
 forwarding because the link may already have opened.
 
-This page is the map of the whole profile against the socket: every data point Ardia keeps, where it lives, and which
-methods read and change it. The goal is full control: anything a person can see or change in Ardia, the command can
+This page is the map of the whole profile against the socket: every data point Yukon keeps, where it lives, and which
+methods read and change it. The goal is full control: anything a person can see or change in Yukon, the command can
 read and change, through the same store actions the UI calls, so every invariant, sync write, undo, saved document and
 UI update still happens.
 
@@ -46,12 +46,12 @@ UI update still happens.
   that holds its schema and its handler together (`control_ops/table.rs`, checked by `control_ops/schema.rs`). An
   unknown key is `bad_request`, at the top level and inside nested closed objects (`subscribe`'s `idle`), and numbers
   must be finite (`1e999` doesn't parse and is refused). Values the schema leaves open (`apply`'s `ops`,
-  `settings.set`'s `values`) are the handler's to check. All these files are in `crates/ardia-app/src`, as is every
-  other path on this page that names no folder. `ardia methods` prints it and `ardia call <method> [params]` calls any
+  `settings.set`'s `values`) are the handler's to check. All these files are in `crates/yukon-app/src`, as is every
+  other path on this page that names no folder. `yukon methods` prints it and `yukon call <method> [params]` calls any
   of them.
 - **Control off means no more writes.** `control_admits` (`ipc.rs`) checks consent when a request arrives. A handler
   that answers later keeps a `Serving` (`control_ops/targets.rs`) and calls `still()` before the writes that follow a
-  wait; it answers `failed` "Control was turned off before Ardia made the change, so nothing changed." when control went
+  wait; it answers `failed` "Control was turned off before Yukon made the change, so nothing changed." when control went
   off or the client left meanwhile. `apply` runs its ops in one go on the main thread and checks control before each;
   ops that already ran stay (no rollback) and are reported in `results` and `applied`, so read those before retrying.
   Turning control off closes every program's connection, so a client whose request was still running sees the stream
@@ -60,11 +60,11 @@ UI update still happens.
 - **A request lives only while its connection and consent do.** While a request runs, `answer_parsed` (`ipc_wire.rs`)
   looks every 100 ms whether its connection is still live and its peer still there (`peer_hung_up`), and abandons the
   request when either is gone (`usage_counts.cli_socket_left_while_served`, which also counts a subscriber found gone
-  when Ardia next tries to send it an event). A client that shuts down only its writing side and waits, as
+  when Yukon next tries to send it an event). A client that shuts down only its writing side and waits, as
   `printf … | nc -U` does, still gets its answer, waiting as long as the method allows (300 s for a default
   `tabs.handoff`). An abandoned request or one past its time writes nothing more (`request_ticket.rs`), and a history
   search that resumes after its client left makes no handles (`still_answering` in `control_ops/history.rs`).
-- **A question leaves with its client.** While a confirmation that a request caused is up, Ardia checks that the client
+- **A question leaves with its client.** While a confirmation that a request caused is up, Yukon checks that the client
   is there and control is on (`ask_for_caller` in `control_ops/kit.rs`, `close_in` in `control_ops/windows.rs`). When
   either goes, the call ends and `windows.close` frees its one-close-per-window claim, so a later close asks again. The
   question of `windows.close` is taken away too (`close_warnings/macos.rs`, `close_warnings/platform.rs`). Where a dialog
@@ -77,8 +77,8 @@ UI update still happens.
   present, so two closes at once keep exactly one window to reopen. A close that is cancelled or refused (a tab arrived during the animation, or nobody could see the question) drops
   any last-window marker while a regular window is open, so the marker only ever sits on
   the true last regular window. Every confirmation the socket can cause (`windows.close`, `profiles.delete`,
-  `extensions.uninstall`, `sync.removeRemoteProfile`) is asked only where a person can see it: when Ardia would
-  have to ask and nobody could see the question (no window of it is visible, or Ardia runs as a background instance), it
+  `extensions.uninstall`, `sync.removeRemoteProfile`) is asked only where a person can see it: when Yukon would
+  have to ask and nobody could see the question (no window of it is visible, or Yukon runs as a background instance), it
   answers `refused` instead of waiting on a dialog nobody can answer, and it never falls back to an app-modal alert. The
   reply comes only after the user answers. `run` keeps its contract (the reply comes at dispatch, and a prompt the
   command shows belongs to the UI it runs), so a background instance runs no command at all: `run` answers `refused` "run isn't available in background
@@ -91,7 +91,7 @@ UI update still happens.
   can't claim Finder showed the file. A visible instance answers `downloads.open` once Launch Services has opened the
   file, off the main thread (#8820), and waits up to 110 s for it, since a Gatekeeper prompt holds that answer until the
   person decides; a refused open fails as "opening … failed". `run` resolves its command, window and tab in one place (`plan_run` in
-  `control_methods.rs`). `littleArdia.close` and `windows.close` on a Little Ardia reply
+  `control_methods.rs`). `littleYukon.close` and `windows.close` on a Little Yukon reply
   only once the window is closed, so a Cancel on its quit prompt answers `refused`, `profiles.update
   {syncTabs: false}` retires the open-tab records as the Settings switch does, `settings.set
   {tabLayout}` and `settings.reset {keys: ["tabLayout"]}` move open windows as Settings does, even
@@ -100,11 +100,11 @@ UI update still happens.
 - **Store actions only.** Writes dispatch the store actions the UI dispatches (`AppCoordinator::dispatch_action`), or
   call the service that owns the data where it lives outside the store.
 - **Irreversible data loss asks the user.** `profiles.delete` and `extensions.uninstall` call the same actions the UI
-  does, which show Ardia's confirmation on the last focused window; the reply waits for the answer (`{deleted}` /
-  `{removed}`), and is `refused` when nobody can see the question: no window is open to ask in, or Ardia runs in the
-  background (`ARDIA_BACKGROUND`) without the `appDialog` test hook, where the alert would be suppressed and read as
+  does, which show Yukon's confirmation on the last focused window; the reply waits for the answer (`{deleted}` /
+  `{removed}`), and is `refused` when nobody can see the question: no window is open to ask in, or Yukon runs in the
+  background (`YUKON_BACKGROUND`) without the `appDialog` test hook, where the alert would be suppressed and read as
   Cancel.
-- **Launch handoff.** An Ardia instance can send `open_window {private, urls, more}` with up to 64 links
+- **Launch handoff.** An Yukon instance can send `open_window {private, urls, more}` with up to 64 links
   per line, including the last batch with `more: false`. Each JSON line including its newline must fit in 1 MiB.
   The reply lists zero-based `accepted` positions in that batch after opening decisions, without promising
   that pages finished loading. With `more: true`, pass the returned `continuation` in the next request on
@@ -137,7 +137,7 @@ UI update still happens.
   includes every non-incognito space.
 - **Errors** are a `ControlError` (`ipc.rs`): `bad_request` (params don't match the schema, or a value is wrong),
   `unknown_method`, `no_window` (no such window, tab, profile, group, split, bookmark or download the command may use),
-  `refused` (Ardia won't do that, with the reason), `failed` (it tried and it didn't happen), `password_manager_plugin`
+  `refused` (Yukon won't do that, with the reason), `failed` (it tried and it didn't happen), `password_manager_plugin`
   (the profile's passwords are kept by a password-manager plugin, see Secrets). A new code needs a new protocol number
   unless only methods new in the same release answer it: `password_manager_plugin` comes only from `passwords.list` and
   `passwords.remove`, which are new here, so the protocol stays 4. A request `id` is a safe integer or a well-formed string (no lone surrogate) of at most 256 UTF-8
@@ -146,7 +146,7 @@ UI update still happens.
 - **A whole number may carry a decimal point.** In `params`, `1.0`, `20.0` or `3e0` is read as `1`, `20` or `3` wherever
   it appears, as the old app's JS did, so `devtools.send {session: 3.0}` reaches session 3 and `devtools.logpoint {line: 20.0}`
   line 20. A decimal is first read as the nearest double, as JS reads it, so `0.9999999999999999` stays a fraction and
-  `1.0000000000000001` becomes `1` (`usage_counts.cli_whole_decimals` counts the requests where Ardia turned a parameter
+  `1.0000000000000001` becomes `1` (`usage_counts.cli_whole_decimals` counts the requests where Yukon turned a parameter
   into an integer). The request `id` doesn't get this: on the GPUI app an `id` of `1.0` is refused like `1.5`. A call that
   reaches a method's check without that rewrite (a plugin's `browser.call`, say) and still holds a whole decimal in an
   `integer` field is counted once in `usage_counts.cli_whole_decimals_unconverted` when the check accepts it (never the
@@ -180,12 +180,12 @@ UI update still happens.
   20,000-page window it says `reason: "window"`. A follow-up with `nextOffset` works inside both; nothing past the
   budget can be paged to until the engine query takes a starting point (an `engine/` change). Without a query or time range it reads only `offset + limit + 1` pages; with one it reads the
   window and filters it. `truncated: true` means history goes past the window (pages older than the newest 20,000
-  aren't searched or paged to: an `offset` past it returns no items). `total` is exact only when Ardia read all of
+  aren't searched or paged to: an `offset` past it returns no items). `total` is exact only when Yukon read all of
   history: `null` when it read just enough for this page and one more, or when the window was cut off. `nextOffset`
   is `null` at the end of the results or of the window. The engine's query takes a page cap but still loads every
   visit before applying it (`ac_history.cc`); pushing the cap into the query is an `engine/` change, due with the next
   engine build.
-- **The 1 MiB line.** Every line Ardia writes on the socket is at most 1 MiB (1,048,576 bytes), measured as sent: the
+- **The 1 MiB line.** Every line Yukon writes on the socket is at most 1 MiB (1,048,576 bytes), measured as sent: the
   escaped JSON, its envelope and the newline. That is the limit every shipped command reads (`MAX_LINE` in the
   command's own code; a longer line drops the connection) (`fitted_reply` in `control_protocol.rs`, `event_line` in
   `control_events.rs`):
@@ -197,7 +197,7 @@ UI update still happens.
     `changed` (as counts if the ids don't fit);
   - an event keeps 64 bytes free for the `dropped` marker; one that wouldn't fit goes out with its scalar fields, each
     list as `{count}` and `truncated: true`;
-  - a decide request that wouldn't fit isn't sent: Ardia goes on as if nobody answered (its default);
+  - a decide request that wouldn't fit isn't sent: Yukon goes on as if nobody answered (its default);
   - an error message is cut to 4 KiB.
 - **What waits for a program** (`control_events/outbox.rs`, the same on macOS, Linux and Windows). Each connection has
   one queue for its events and decide messages (requests and cancels, any line starting `{"decide":`):
@@ -205,7 +205,7 @@ UI update still happens.
     and the next event written starts with `"dropped": <n>`. If adding the marker would push that event over 1 MiB, it
     goes out unmarked and the count moves to the next event.
   - A queued decide message is never dropped. A decide request that doesn't fit even without the events isn't sent:
-    Ardia goes on as if nobody answered.
+    Yukon goes on as if nobody answered.
   - Replies don't use this queue. The thread that worked one out writes it: at most 32 at once on macOS and Linux, one
     on Windows.
   - Each connection has its own writer, so one program that doesn't read never holds up another or the app.
@@ -217,11 +217,11 @@ UI update still happens.
   `cli_socket_call_failures` when it answers an error: counts only, never which method's params
   (`note_socket_call` in `ipc_wire.rs`).
 - **Protocol.** Adding methods doesn't change the protocol: an older command never calls them, a newer command finds
-  them in `methods` and gets `unknown_method` from an older Ardia. The protocol stays 4.
+  them in `methods` and gets `unknown_method` from an older Yukon. The protocol stays 4.
 
 ## Inventory
 
-The workspace store (`crates/ardia-state/src/store.rs`) is saved in `session.json`. ✅ means the socket reads and
+The workspace store (`crates/yukon-state/src/store.rs`) is saved in `session.json`. ✅ means the socket reads and
 changes it today, 🔍 read only, 🗺️ designed below, ⛔ deliberately not exposed.
 
 | Area | What it holds | Where it persists | Socket |
@@ -233,7 +233,7 @@ changes it today, 🔍 read only, 🗺️ designed below, ⛔ deliberately not e
 | Spaces (profiles) | name, colour, icon, theme, shared data, Top Apps sharing, open-tab sync, order, default | `session.json` (`profiles`, `profileOrder`, `settings.defaultProfileId`), Chrome profile dirs | ✅ `profiles.*` |
 | Splits | panes, orientation, sizes, stacks | `session.json` (`splits`) | ✅ `splits.*` |
 | Peek | the page peeked from each tab | memory | ✅ `peek.*` |
-| Little Ardia | small windows and their profile | `session.json` (`windows` of kind `small`) | ✅ `littleArdia.*` |
+| Little Yukon | small windows and their profile | `session.json` (`windows` of kind `small`) | ✅ `littleYukon.*` |
 | Recently closed | closed tabs, windows, groups, deleted groups, cleaned-up tabs | `session.json` | ✅ `closed.*` |
 | Bookmarks | folders, links, bar order, favicons | Chrome's Bookmarks file per profile (`bookmarks-cache.json` mirror) | ✅ `bookmarks.*` |
 | History | url, title, visits, last visit, visit times | Chrome's History database per profile | ✅ `history.*` |
@@ -250,7 +250,7 @@ changes it today, 🔍 read only, 🗺️ designed below, ⛔ deliberately not e
 | Autofill | addresses, cards | Chrome's Web Data | 🔍 `autofill.list` (no card numbers); ⛔ card numbers |
 | Cookies and site data | cookies, storage per origin | Chrome's Cookies and storage | ✅ `sites.clearData`; ⛔ cookie values |
 | Favicons | icon per page | Chrome's Favicons database, app cache | 🔍 `favicons.get` |
-| Shared folders | groups backed by a folder, their identities | `shared-folders.json`, `.ardia-folder.json` | 🔍 `sharedFolders.list`; 🗺️ share, add, sync, stop |
+| Shared folders | groups backed by a folder, their identities | `shared-folders.json`, `.yukon-folder.json` | 🔍 `sharedFolders.list`; 🗺️ share, add, sync, stop |
 | Live folders | pull request and document folders, their items, hidden and read state, connected accounts | `live.json` | ✅ `live.*`; ⛔ account tokens |
 | Sidebar layout | width, side, pinned collapsed, auto-hide | `settings` (`sidebarWidth`, `sidebarSide`, `autoHideTabs`), profiles (`pinnedCollapsed`) | ✅ through `settings.set`, `profiles.update`, `windows.setLayout` |
 | Presets and themes | setup codes, profile looks, theme files | `settings`, `themes/*.json`, profiles (`theme`) | ✅ `profiles.setLook`, `presets.apply`, `presets.describe` |
@@ -260,7 +260,7 @@ changes it today, 🔍 read only, 🗺️ designed below, ⛔ deliberately not e
 | Air traffic (link routing rules) | rules per source app, Everything Else | `air-traffic.json` | ✅ `airTraffic.*` |
 | Hooks, config, approvals | hook rules, config.json, approvals | `hooks.json`, `config.json`, `automation-approvals.json` | files the user edits; ⛔ approvals |
 | Prompts on screen | permission, save password, save address or card prompts per tab | memory (`prompts.rs`) | ✅ `permissions.*`, `passwords.prompts`/`respond`, `autofill.prompts`/`respond` |
-| Native menus | the menu bar | `control_ops/menus.rs`, `control_ops/menus/macos.rs` | ✅ `menus.bar`, `menus.runBar`; `menus.open` is always empty; menus on screen (`<select>` popups, live context menus, Ardia's menus, WebKit's) aren't socket-visible; 🗺️ the color popup, payment and WebAuthn sheets; ⛔ macOS's own sheets |
+| Native menus | the menu bar | `control_ops/menus.rs`, `control_ops/menus/macos.rs` | ✅ `menus.bar`, `menus.runBar`; `menus.open` is always empty; menus on screen (`<select>` popups, live context menus, Yukon's menus, WebKit's) aren't socket-visible; 🗺️ the color popup, payment and WebAuthn sheets; ⛔ macOS's own sheets |
 | Telemetry, reports, onboarding, release notes | the app's own bookkeeping | their documents | ⛔ not profile data |
 
 ## Methods
@@ -282,34 +282,34 @@ changes it today, 🔍 read only, 🗺️ designed below, ⛔ deliberately not e
 | `run` | yes | Runs a menu command in a window or on a tab |
 | `offscreen` | yes | Moves a tab the command opened off-screen |
 | `subscribe` | yes | Events and decide hooks this connection serves: `{events, fullUrls?, idle?, hooks?}` |
-| `input` | yes | Test input for a window, only with `ARDIA_TEST_INPUT=1`: `{ queued, window }`. `drag`, `down`, `up`, `click`, `scroll`, `key`, `keydown` and `keyup` read `"native": true`; `move`, `leave`, `pinch` and `text` ignore it. Those native steps, `insert_text`, `mark_text`, `unmark_text` and `focus_view` are macOS only; on Linux and Windows a request with one is `refused` and none of it is sent |
-| `answer` | yes | Answers a decide hook: `{decide, answer?}`; Ardia acts on the answer |
+| `input` | yes | Test input for a window, only with `YUKON_TEST_INPUT=1`: `{ queued, window }`. `drag`, `down`, `up`, `click`, `scroll`, `key`, `keydown` and `keyup` read `"native": true`; `move`, `leave`, `pinch` and `text` ignore it. Those native steps, `insert_text`, `mark_text`, `unmark_text` and `focus_view` are macOS only; on Linux and Windows a request with one is `refused` and none of it is sent |
+| `answer` | yes | Answers a decide hook: `{decide, answer?}`; Yukon acts on the answer |
 
 ### Added here
 
 | Area | Read | Write |
 | --- | --- | --- |
-| tabs | `tabs.list {window?, profile?}`, `tabs.get {tab}` | `tabs.focus {tab}` → `{ok, tab, window, focused}` (activates the tab, brings its window to the front, refuses background instances, and fails unless focus is confirmed), `tabs.navigate {tab, url}`, `tabs.reload`, `tabs.back`, `tabs.forward`, `tabs.duplicate`, `tabs.setPinnedUrl {tab, url?}`, `tabs.returnToPinnedUrl`, `tabs.hold {session, tabs, seconds?}` → `{held, gone, seconds, engineKeeps?}` and `tabs.release {session}`: a session keeps the tabs it drives loaded (Memory Saver's `cliSession` veto, and their profile isn't unloaded) and in the engine it attached to: a held tab that lands on a site routed to the other engine (a WebKit rule, protected video in WebKit) stays where it is, so the command's session isn't detached by the move (#2336; counted as `usage_counts.engine_site_moves_kept_for_cli`), and the site's engine applies again on the first navigation after the hold ends. Hold a tab before navigating it, or its first page can move before the hold lands. On macOS Chromium's own discards keep them too: the app hands the engine each held tab with the wall-clock time its hold ends (`until`, in ms), which the engine turns into its own deadline when the update arrives (so time an update spends queued never lengthens a hold; at most 300 s), on every change and every 10 s while any hold lasts (`engine.setCliHeldTabs {tabs: [{tabId, until}]}`, an empty list when the socket stops), `tabs.hold` answers only once the engine has them and `tabs.release` only once the engine has let them go, with `engineKeeps: true` only when the engine marked every held tab and the hold is still running when the answer goes out (false when it didn't answer within 3 s, refused, found no page for a tab, or the hold had already ended) (only Ardia's own budget keeps the tabs then; macOS only), and the engine's discard veto keeps a tab with kept-by code 103 until that deadline (so a hold the app forgets, for example across a JS reload, still ends) through Memory Saver's timer, urgent and frozen-memory discards and a queued idle-profile unload, while the tab menu's Sleep Tab still puts one to sleep. On Linux and Windows Chromium keeps them only while a debugger is attached. Each call replaces that session's list and lasts at most 300 s on the app's own clock, so the session renews while it works. One session's release never ends another's hold, at most 4 sessions hold at once, a hold nobody renews runs out, and the socket stopping ends them all. `tabs.hold {…, untilDisconnect: true}` ties the hold to the connection that sent it instead of a timer: it needs no renewing (`seconds` answers null), the app renews the engine's 300 s deadline itself every 10 s, and it ends the moment that connection closes, whatever ended the command (a crash or SIGKILL closes the socket too), or at `tabs.release` from that connection; it belongs to the connection as well as the session name, so another connection using the same name keeps its own holds and can neither replace nor release this one, a caller with no connection of its own is refused, and a timed hold still outlives the one-shot connection that sent it. `live: true` (macOS) also keeps the held tabs drawing and laying out in the background, so screenshots, hover and hit tests work without showing them: the engine raises the tab's capturer count with `stay_hidden` false while the hold lasts (`engine.setCliHeldTabs {tabs: [{tabId, until, live}]}`) and drops it when the hold ends, the tab is released, or its own deadline passes. `tabs.consoleDelta {tab, after?, generation?, limit?}` → `{entries, generation, reset, next, last, dropped, withheld, errors, more}` (macOS) reads the console warnings, errors and uncaught exceptions the engine has kept for the tab since it joined a tab strip (the last 200, text cut to 2048 bytes): pass the reply's `next` as `after` and its `generation` as `generation` (a replaced ring or a watermark past its end starts over with `reset: true`), `dropped` counts entries that left the ring unread, `withheld` those from frames Chrome's DevTools policy keeps from inspection, a tab the policy keeps from inspection is refused, and each entry has `seq`, `level`, `exception`, `mainFrame`, `text`, `source`, `line` and `time`. `tabs.diagnostics` and `tabs.input` (macOS, below) read a tab's console and network log and send it trusted input with no debugger attached. `tabs.handoff {tab, reason, doneHint?, seconds?, focus?}` → `{tab, outcome, waitedMs, url, title}` hands the tab to the person for a step only they can do (a CAPTCHA, a passkey, a one-time code, a site's sign-in approval): Ardia shows the tab, raises its window (unless `focus: false`) and puts a card over the page with the reason, the hint, Cancel and Done, and the reply waits for them, from 1 to 600 seconds (default 300): `done`, `cancelled`, `timeout`, or `closed` when the tab or the connection goes. A background instance, a tab outside a browser window, a tab already handed over and a fifth waiting tab are refused; the card goes with the answer, when the tab closes, when the connection ends and when control turns off (see › Handing a tab to the person). `tabs.challenge {tab}` → `{tab, present, provider, kind, state, frame, box, frames, skipped, stale, reason, tookMs}` names a bot challenge on the tab without changing the page (see › Seeing a bot challenge). `tabs.clone {tab?, background?, preserveState?, session?, untilDisconnect?}` → `{tabId, windowId, url, title, background, sourceTabId, preserved, session, untilDisconnect, tab}` forks a tab into an agent-owned background copy with its history, session storage and scroll, and `tabs.closeClone {tab, session?}` closes only such a copy (see › Forking a tab into a background clone). |
+| tabs | `tabs.list {window?, profile?}`, `tabs.get {tab}` | `tabs.focus {tab}` → `{ok, tab, window, focused}` (activates the tab, brings its window to the front, refuses background instances, and fails unless focus is confirmed), `tabs.navigate {tab, url}`, `tabs.reload`, `tabs.back`, `tabs.forward`, `tabs.duplicate`, `tabs.setPinnedUrl {tab, url?}`, `tabs.returnToPinnedUrl`, `tabs.hold {session, tabs, seconds?}` → `{held, gone, seconds, engineKeeps?}` and `tabs.release {session}`: a session keeps the tabs it drives loaded (Memory Saver's `cliSession` veto, and their profile isn't unloaded) and in the engine it attached to: a held tab that lands on a site routed to the other engine (a WebKit rule, protected video in WebKit) stays where it is, so the command's session isn't detached by the move (#2336; counted as `usage_counts.engine_site_moves_kept_for_cli`), and the site's engine applies again on the first navigation after the hold ends. Hold a tab before navigating it, or its first page can move before the hold lands. On macOS Chromium's own discards keep them too: the app hands the engine each held tab with the wall-clock time its hold ends (`until`, in ms), which the engine turns into its own deadline when the update arrives (so time an update spends queued never lengthens a hold; at most 300 s), on every change and every 10 s while any hold lasts (`engine.setCliHeldTabs {tabs: [{tabId, until}]}`, an empty list when the socket stops), `tabs.hold` answers only once the engine has them and `tabs.release` only once the engine has let them go, with `engineKeeps: true` only when the engine marked every held tab and the hold is still running when the answer goes out (false when it didn't answer within 3 s, refused, found no page for a tab, or the hold had already ended) (only Yukon's own budget keeps the tabs then; macOS only), and the engine's discard veto keeps a tab with kept-by code 103 until that deadline (so a hold the app forgets, for example across a JS reload, still ends) through Memory Saver's timer, urgent and frozen-memory discards and a queued idle-profile unload, while the tab menu's Sleep Tab still puts one to sleep. On Linux and Windows Chromium keeps them only while a debugger is attached. Each call replaces that session's list and lasts at most 300 s on the app's own clock, so the session renews while it works. One session's release never ends another's hold, at most 4 sessions hold at once, a hold nobody renews runs out, and the socket stopping ends them all. `tabs.hold {…, untilDisconnect: true}` ties the hold to the connection that sent it instead of a timer: it needs no renewing (`seconds` answers null), the app renews the engine's 300 s deadline itself every 10 s, and it ends the moment that connection closes, whatever ended the command (a crash or SIGKILL closes the socket too), or at `tabs.release` from that connection; it belongs to the connection as well as the session name, so another connection using the same name keeps its own holds and can neither replace nor release this one, a caller with no connection of its own is refused, and a timed hold still outlives the one-shot connection that sent it. `live: true` (macOS) also keeps the held tabs drawing and laying out in the background, so screenshots, hover and hit tests work without showing them: the engine raises the tab's capturer count with `stay_hidden` false while the hold lasts (`engine.setCliHeldTabs {tabs: [{tabId, until, live}]}`) and drops it when the hold ends, the tab is released, or its own deadline passes. `tabs.consoleDelta {tab, after?, generation?, limit?}` → `{entries, generation, reset, next, last, dropped, withheld, errors, more}` (macOS) reads the console warnings, errors and uncaught exceptions the engine has kept for the tab since it joined a tab strip (the last 200, text cut to 2048 bytes): pass the reply's `next` as `after` and its `generation` as `generation` (a replaced ring or a watermark past its end starts over with `reset: true`), `dropped` counts entries that left the ring unread, `withheld` those from frames Chrome's DevTools policy keeps from inspection, a tab the policy keeps from inspection is refused, and each entry has `seq`, `level`, `exception`, `mainFrame`, `text`, `source`, `line` and `time`. `tabs.diagnostics` and `tabs.input` (macOS, below) read a tab's console and network log and send it trusted input with no debugger attached. `tabs.handoff {tab, reason, doneHint?, seconds?, focus?}` → `{tab, outcome, waitedMs, url, title}` hands the tab to the person for a step only they can do (a CAPTCHA, a passkey, a one-time code, a site's sign-in approval): Yukon shows the tab, raises its window (unless `focus: false`) and puts a card over the page with the reason, the hint, Cancel and Done, and the reply waits for them, from 1 to 600 seconds (default 300): `done`, `cancelled`, `timeout`, or `closed` when the tab or the connection goes. A background instance, a tab outside a browser window, a tab already handed over and a fifth waiting tab are refused; the card goes with the answer, when the tab closes, when the connection ends and when control turns off (see › Handing a tab to the person). `tabs.challenge {tab}` → `{tab, present, provider, kind, state, frame, box, frames, skipped, stale, reason, tookMs}` names a bot challenge on the tab without changing the page (see › Seeing a bot challenge). `tabs.clone {tab?, background?, preserveState?, session?, untilDisconnect?}` → `{tabId, windowId, url, title, background, sourceTabId, preserved, session, untilDisconnect, tab}` forks a tab into an agent-owned background copy with its history, session storage and scroll, and `tabs.closeClone {tab, session?}` closes only such a copy (see › Forking a tab into a background clone). |
 | windows | `windows.get {window}`, `windows.geometry {window}` | `windows.create {profile?, url?, layout?, container?, private?}` (`container` is one of the profile's containers by id, or by its name when exactly one has it, case and outer spaces aside; its first tab opens in it, counted as `usage_counts.cli_container_windows_opened`; `private` is above in › Private stays private), `windows.close`, `windows.focus`, `windows.setLayout {window, layout?, tabsShown?}`, `windows.switchProfile`, `windows.merge`, `windows.setFrame {window, frame}`, `windows.setMaximized {window, on}`, `windows.setFullScreen {window, on}` |
 | closed | `closed.list {window?}` | `closed.restore {id, window?}`, `closed.clear {window?}` → `{cleared}`; both act on the window's profile, the last focused main window when `window` is left out, and answer `no_window` when there's none |
-| profiles | `profiles.list`, `profiles.containers {profile?}` → `{profile, containers: [{id, name, color, icon}]}` | `profiles.create`, `profiles.update`, `profiles.setLook`, `profiles.reorder`, `profiles.setDefault`, `profiles.delete {profile}` (Ardia asks the user first) |
+| profiles | `profiles.list`, `profiles.containers {profile?}` → `{profile, containers: [{id, name, color, icon}]}` | `profiles.create`, `profiles.update`, `profiles.setLook`, `profiles.reorder`, `profiles.setDefault`, `profiles.delete {profile}` (Yukon asks the user first) |
 | splits | `splits.list {window?}` | `splits.create {tabs, orientation?}`, `splits.separate`, `splits.removeTab`, `splits.resize {split, sizes}`, `splits.flip`, `splits.setOrientation` |
 | peek | `peek.list` | `peek.open {tab, url}`, `peek.close {tab}`, `peek.toTab {window}` |
-| littleArdia | (in `windows`) | `littleArdia.open {url?, profile?}`, `littleArdia.close`, `littleArdia.toMain` |
+| littleYukon | (in `windows`) | `littleYukon.open {url?, profile?}`, `littleYukon.close`, `littleYukon.toMain` |
 | spaces | `spaces.list {limit?, offset?}` (paged, a space is a profile's tabs: `{id, name, profileId, color, icon, active, default, windowIds, tabCount, pinnedCount, groupCount}`), `tabGroups.list {space?, limit?, offset?}` (`{id, title, color, icon, spaceId, windowId, collapsed, pinned, parentId, tabIds, tabs: [{id, url, title, active, clipped?}]}`, at most 200 tabs and about 768 KiB of them a group, URLs cut at 2,048 characters and titles at 512, then `truncated` and `tabCount`) | none (groups change through `apply`'s `group.*` ops) |
 | bookmarks | `bookmarks.tree {profile?, folder?, depth?}`, `bookmarks.search {profile?, folder?, query, limit?, offset?}` (each row with `folderPath`, the titles of the folders it sits in), `bookmarks.get {id}` | `bookmarks.add`, `bookmarks.addFolder`, `bookmarks.update`, `bookmarks.move {ids, parent, index?}`, `bookmarks.remove {ids}` |
 | history | `history.search {profile?, query?, since?, until?, limit?, offset?}` (rows `{id, url, title, visits, lastVisit, clipped?}`) | `history.remove {profile?, ids \| urls}`, `history.clear {profile?, since?}` |
 | downloads | `downloads.list {profile?, state?, limit?, offset?}` (live progress for running downloads, optional `failureReason` such as `accessDenied` or `diskFull` for failed downloads), `downloads.settings {profile?}` | `downloads.pause`, `downloads.resume`, `downloads.cancel`, `downloads.keep`, `downloads.open`, `downloads.reveal`, `downloads.remove`, `downloads.clear`, `downloads.setSettings` |
 | settings | `settings.get {keys?}`, `settings.schema` | `settings.set {values}`, `settings.reset {keys}` |
 | search | `search.engines` (`default` is the engine searches use, an extension's when one controls it, with `controlledBy`) | `search.setDefault {id}` (`refused` while an extension controls it, as Settings disables the picker; so is `settings.set {searchEngine}`), `search.add`, `search.update`, `search.remove` |
-| sites | `sites.origins {profile?}`, `sites.get {origin, profile?}`, `sites.zoomLevels {profile?}`, `sites.adBlocker` → `{enabled, allowedSites}` | `sites.set {origin, type, value}`, `sites.reset {origin}`, `sites.setZoom {host, zoom}`, `sites.clearData {site}`, `sites.allowAds {site}` → `{site, trusted, covers, enabled, allowedSites}` and `sites.blockAds {site}` → `{site, removed, trusted, coveredBy?, enabled, allowedSites}`: the built-in uBlock Origin's trusted sites, the list Site Controls' Block Ads & Trackers switch edits (shared by every profile, from the next load). `allowAds` trusts the site and its subdomains, as the switch does (`covers` says so); the site can't be a public suffix (Chromium's list, private section included) or an IP address, so `co.uk`, `github.io` and `s3.amazonaws.com` are refused, while a name under a top-level domain the list doesn't know, like `wiki.intranet.corp`, counts as one site, as Chromium counts it. `blockAds` takes out exactly that entry (`contentBlocker.removeAllowed`): never a broader entry or one uBlock ships with; it answers `removed`, and `trusted` with `coveredBy` when a broader entry still lets the site through, and is refused naming the broader entry when the site itself isn't listed. An Ardia whose host lacks these calls refuses both with `refused` |
-| extensions | `extensions.list {profile?}` | `extensions.install {profile?, webStore}` (the user adds it on the store page; `folder` is refused), `extensions.configure {id, siteAccess \| incognito \| userScripts}` (exactly one; `specificSites` is refused), `extensions.setEnabled {id, enabled}`, `extensions.setPinned`, `extensions.reload`, `extensions.uninstall` (Ardia asks the user first) |
+| sites | `sites.origins {profile?}`, `sites.get {origin, profile?}`, `sites.zoomLevels {profile?}`, `sites.adBlocker` → `{enabled, allowedSites}` | `sites.set {origin, type, value}`, `sites.reset {origin}`, `sites.setZoom {host, zoom}`, `sites.clearData {site}`, `sites.allowAds {site}` → `{site, trusted, covers, enabled, allowedSites}` and `sites.blockAds {site}` → `{site, removed, trusted, coveredBy?, enabled, allowedSites}`: the built-in uBlock Origin's trusted sites, the list Site Controls' Block Ads & Trackers switch edits (shared by every profile, from the next load). `allowAds` trusts the site and its subdomains, as the switch does (`covers` says so); the site can't be a public suffix (Chromium's list, private section included) or an IP address, so `co.uk`, `github.io` and `s3.amazonaws.com` are refused, while a name under a top-level domain the list doesn't know, like `wiki.intranet.corp`, counts as one site, as Chromium counts it. `blockAds` takes out exactly that entry (`contentBlocker.removeAllowed`): never a broader entry or one uBlock ships with; it answers `removed`, and `trusted` with `coveredBy` when a broader entry still lets the site through, and is refused naming the broader entry when the site itself isn't listed. An Yukon whose host lacks these calls refuses both with `refused` |
+| extensions | `extensions.list {profile?}` | `extensions.install {profile?, webStore}` (the user adds it on the store page; `folder` is refused), `extensions.configure {id, siteAccess \| incognito \| userScripts}` (exactly one; `specificSites` is refused), `extensions.setEnabled {id, enabled}`, `extensions.setPinned`, `extensions.reload`, `extensions.uninstall` (Yukon asks the user first) |
 | media | `media.list` | `media.control {tab, action, seconds?}` |
 | sync | `sync.status`, `sync.devices {profile?}` | `sync.now`, `sync.setType {type, on}`, `sync.setProfile {profile, on}`, `sync.setOpenTabs {profile, on}`, `sync.addRemoteProfile {syncId}`, `sync.removeRemoteProfile {syncId}`, `sync.sendTab {tab, device}` |
 | passwords, autofill | `passwords.list {profile?}`, `autofill.list {profile?}` | `passwords.remove {origin, username}` |
 | pins (tile folders) | `pins.folders {window?}` | `pins.createFolder {tabs, name?}`, `pins.renameFolder {folder, name}`, `pins.removeFolder {folder}`, `pins.addToFolder {folder, tabs}`, `pins.removeFromFolder {tabs}` |
 | favicons | `favicons.get {url, profile?}` | none |
-| features | `features.status` → `{platform, updates, adBlocker, syncCopy}`: what Settings shows for the features a packaged build must ship working, read without changing anything from the state and copy Settings renders. `updates` says whether the updater has `started` and whether this platform starts one at launch (`startsOnLaunch`: macOS and Windows; Linux never does yet, so there `buildNotSetUp` is reported without one); it is only peeked at, never made or settled, so the call can't start an updater or a channel switch. `backendStart` is `started`, `failed` or `notTried` (a scratch instance or a build without a feed) once it exists. Once started it has `configured` and `notSetUp` for this instance (a scratch `ARDIA_DATA_DIR` instance is never set up unless `ARDIA_UPDATE_FEED` is set), and `buildConfigured`, `backendAvailable` and `buildNotSetUp` for an ordinary launch of the same build (macOS: `SUFeedURL` and `SUPublicEDKey` in the bundle and a Sparkle framework that loads; Windows: an installed copy; Linux: never yet). `adBlocker` has `loaded`, `ready`, `enabled`, `settingsAvailable` (Settings › Content Blocking's toggles answer, not greyed out), `lists`, `enabledLists`, `failedLists`, `networkFilters`, `cosmeticFilters` and `error`, a fixed code (`unavailable`), never the engine's text. `syncCopy` lists the sentences Settings › Sync builds from its platform words, the Sync row's off-state line for an ordinary launch's default folder among them. `scripts/verify-packaged-features.mjs` reads it on every packaged build | none |
+| features | `features.status` → `{platform, updates, adBlocker, syncCopy}`: what Settings shows for the features a packaged build must ship working, read without changing anything from the state and copy Settings renders. `updates` says whether the updater has `started` and whether this platform starts one at launch (`startsOnLaunch`: macOS and Windows; Linux never does yet, so there `buildNotSetUp` is reported without one); it is only peeked at, never made or settled, so the call can't start an updater or a channel switch. `backendStart` is `started`, `failed` or `notTried` (a scratch instance or a build without a feed) once it exists. Once started it has `configured` and `notSetUp` for this instance (a scratch `YUKON_DATA_DIR` instance is never set up unless `YUKON_UPDATE_FEED` is set), and `buildConfigured`, `backendAvailable` and `buildNotSetUp` for an ordinary launch of the same build (macOS: `SUFeedURL` and `SUPublicEDKey` in the bundle and a Sparkle framework that loads; Windows: an installed copy; Linux: never yet). `adBlocker` has `loaded`, `ready`, `enabled`, `settingsAvailable` (Settings › Content Blocking's toggles answer, not greyed out), `lists`, `enabledLists`, `failedLists`, `networkFilters`, `cosmeticFilters` and `error`, a fixed code (`unavailable`), never the engine's text. `syncCopy` lists the sentences Settings › Sync builds from its platform words, the Sync row's off-state line for an ordinary launch's default folder among them. `scripts/verify-packaged-features.mjs` reads it on every packaged build | none |
 | sharedFolders | `sharedFolders.list` | none yet; `share`, `add`, `sync` and `stop` are designed under Next |
 | live | `live.list {profile?}`, `live.items {folder, limit?, offset?}` | `live.create {kind, profile?, sources?, name?}`, `live.update {folder, name?, icon?, color?, collapsed?, sources?, filters?, query?, groupStacks?, showCompleted?}`, `live.remove`, `live.refresh`, `live.hide {folder, items}`, `live.unhide`, `live.markRead {folder, items?}`, `live.setRepoHidden {folder, repo, hidden}`, `live.open {folder, item, window?}` |
 | presets | `presets.describe {code}` | `presets.apply {code, window?}` |
@@ -329,8 +329,8 @@ Five keys `config.json` can't take are set here with the checks their Settings r
 | `pageEngine` | `chromium` or `webkit`; `webkit` only where WebKit ships (macOS). The same write the pop-up in Settings › Advanced makes |
 | `websiteEngines` | `{site: engine}`, each site typed as the Add Rule sheet takes it (`netflix.com` or a full address) and stored as its scheme, host and port. Rules cover subdomains with the same scheme and port. The most specific host wins before the streaming list. A value that isn't a website address is `bad_request`. The whole map is replaced, as each sheet edit replaces one rule |
 | `protectedVideoInWebKit` | A boolean, the Streaming sites row; macOS only |
-| `newTabUrl` | Empty (Ardia's New Tab), or an `http(s)` address, `about:blank` or an Ardia page: the address Settings marks invalid is refused here, not saved. Stored trimmed |
-| `customSearchUrl` | The legacy one-URL engine that `search.engines` lists as `custom`: empty clears it (and if it was the default, the default goes back to Ardia's, as removing an engine does, unless the same call chooses `searchEngine`); otherwise an `http(s)` URL with `%s`, and only while no other engine uses the keyword `custom` |
+| `newTabUrl` | Empty (Yukon's New Tab), or an `http(s)` address, `about:blank` or an Yukon page: the address Settings marks invalid is refused here, not saved. Stored trimmed |
+| `customSearchUrl` | The legacy one-URL engine that `search.engines` lists as `custom`: empty clears it (and if it was the default, the default goes back to Yukon's, as removing an engine does, unless the same call chooses `searchEngine`); otherwise an `http(s)` URL with `%s`, and only while no other engine uses the keyword `custom` |
 
 One `settings.set` is checked as the settings would end up: adding `customSearchUrl` and choosing `searchEngine:
 "custom"` together works, clearing it while choosing `custom` is `bad_request`, and a `searchEngine` named in the
@@ -345,7 +345,7 @@ the extension (`extensions.setEnabled`, `extensions.uninstall`).
 Each area is its own file in `control_ops`: `pins.rs`, `favicons.rs`, `shared_folders.rs`, `live.rs`, `presets.rs` and
 `air_traffic.rs`, and counts in its own family (`pins`, `favicons`, `shared_folders`, `live`, `presets`, `air_traffic`).
 
-- **Tile folders** (`crates/ardia-state/src/actions/tile_folders.rs`, the same transforms the sidebar's drag and Rename/Remove Folder menu
+- **Tile folders** (`crates/yukon-state/src/actions/tile_folders.rs`, the same transforms the sidebar's drag and Rename/Remove Folder menu
   apply). A folder lives in one window's Top Apps for the profile the window shows, so `pins.folders` takes a window;
   `pins.createFolder` pins its tabs as tiles, and every tab must be in one main window and its profile. Removing a
   folder, or a tab from it, leaves the tabs pinned as tiles, as the menu does; a folder left with one tab dissolves.
@@ -386,12 +386,12 @@ Each area is its own file in `control_ops`: `pins.rs`, `favicons.rs`, `shared_fo
   one huge item never turns its page into an error; open it with `live.open`.
 - **Presets.** `presets.apply` is Settings › Apply a setup code: the code's settings, and its colour
   and pinned apps on the given or focused main window's profile. `presets.describe` decodes a code without applying it.
-- **Air Traffic Control** (`crates/ardia-state/src/air_traffic.rs`). Rules are `{from, when, profile, open, group}`: `from` an app
+- **Air Traffic Control** (`crates/yukon-state/src/air_traffic.rs`). Rules are `{from, when, profile, open, group}`: `from` an app
   (`{name, bundleId?}`, any app when null), `when` a condition (`any`, `site` with `host`, `pattern`, `contains` or
   `equals` with `text`) checked as the Settings pane checks it, `profile` null for the profile used last, `group` a key
   from `airTraffic.rules` and only with `open: "tab"`. `moveRule` takes the new index and saves the new order in one
   write; `setFallback {open: null}`
-  puts Everything Else back to Ardia's usual choice; `test` is the pane's link tester.
+  puts Everything Else back to Yukon's usual choice; `test` is the pane's link tester.
 
 ### Events
 
@@ -407,7 +407,7 @@ every event (`event_line`, `control_events/outbox.rs`).
 
 ### Sync
 
-The sync methods call the sync engine as Settings does (`crates/ardia-app/src/control_ops/sync.rs`), and each refuses while sync is off, unavailable or
+The sync methods call the sync engine as Settings does (`crates/yukon-app/src/control_ops/sync.rs`), and each refuses while sync is off, unavailable or
 locked. The writes (`sync.now`, every `sync.set*`, `sync.addRemoteProfile`, `sync.removeRemoteProfile` and `sync.sendTab`) also refuse while sync is starting (its
 saved state isn't loaded yet) or turning off (Settings still shows it on during the last pass), so an `ok` is never
 dropped afterwards. `sync.now` answers after a pass that started after the call: when a pass is already running it
@@ -453,7 +453,7 @@ since Chromium rereads an unpacked extension's folder by path, so only an engine
 The install sheet that Settings and Web Store prompts show keys each request, so its Add button and Return confirm
 that request only. Once Add is pressed the sheet shows Adding… with Cancel greyed out, and nothing else replaces it:
 a Web Store prompt that arrives meanwhile waits and shows after, in its own window if that can still show a sheet and
-isn't private, otherwise in another open main window or Little Ardia window (both host the install sheet) that isn't closing
+isn't private, otherwise in another open main window or Little Yukon window (both host the install sheet) that isn't closing
 (mid-animation or marked for close), or it is declined. If the window under a sheet closes before Chromium
 answers a failed add, no error sheet is left behind for it.
 
@@ -485,10 +485,10 @@ Incognito write is read back, so a change Chromium declines without an error ans
 
 The socket lists both methods on all desktop platforms. The native services (`tabs.diagnostics` → `ac_tab_diagnostics`,
 `tabs.input` → `ac_tab_input`) currently ship on macOS. Neither attaches a DevTools session, raises the debugger
-infobar, shows the tab, focuses its window or activates Ardia.
+infobar, shows the tab, focuses its window or activates Yukon.
 
 When the engine lacks either service, the socket returns `failed` with the exact message
-`This Ardia's engine can't do that yet; update Ardia.` The CLI uses this signal to disable that native method
+`This Yukon's engine can't do that yet; update Yukon.` The CLI uses this signal to disable that native method
 and fall back to CDP. An ambiguous failure after sending input must keep its own error to avoid repeating an action.
 
 - `tabs.diagnostics {tab, since?, kind?, onlyErrors?, limit?, clear?}` → `{tab, nextSeq, console, network, dropped, more,
@@ -525,9 +525,9 @@ and fall back to CDP. An ambiguous failure after sending input must keep its own
   inside it. The page gets page focus (as a click gives it) but the window and the app don't, and a background tab
   stays hidden to its page: while input is in flight the engine keeps it painting with a hidden capturer
   (`stay_hidden`), released 3 s after the last input. Keys go with `skip_if_unhandled`, so an unhandled key never
-  reaches Ardia's menus or shortcuts (⌘W closes nothing). A right click or a Control-click would open Ardia's own
+  reaches Yukon's menus or shortcuts (⌘W closes nothing). A right click or a Control-click would open Yukon's own
   context menu and a wheel with Control or Command would zoom, so those are `bad_request`. Only web pages take input
-  (http, https, file, about:blank, for the main frame and the focused frame): Ardia's own and `chrome:` pages are
+  (http, https, file, about:blank, for the main frame and the focused frame): Yukon's own and `chrome:` pages are
   `refused`. A never-painted background page drops input, so the app first sends the same input with
   `prime` (`ac_tab_input`): the engine checks it, starts the hidden capturer and answers once the page commits a frame
   (`painted`), or after 1 s with `painted: false`, which the socket answers as `failed`. A painted prime also returns a token (at most 16 wait per tab;
@@ -539,7 +539,7 @@ and fall back to CDP. An ambiguous failure after sending input must keep its own
   capturer lapsed in between it answers `not_painting`, answered as `failed`; the app never primes again on its own,
   since a new prime could name a different page). A new primary page (a navigation or a back-forward cache restore) clears the tab's tokens, held buttons and
   painted state and answers a waiting prime as not painted. Nothing waits in the engine. A
-  call already on its way to the engine when control is turned off is still sent, as for every socket method. The context menu key (and Shift+F10) would open Ardia's own menu, so it is `bad_request` too; Ardia's
+  call already on its way to the engine when control is turned off is still sent, as for every socket method. The context menu key (and Shift+F10) would open Yukon's own menu, so it is `bad_request` too; Yukon's
   error pages and `about:blank` documents that inherit a browser page's origin don't take input. `acked` is true once the renderer itself answered this call's last event within 2 s (an
   answer from the browser, which filtered it, counts as not acked; for `wheel` that is the event carrying the delta,
   and a wheel merged with its own end event counts as answered with it; a `move` merged into a later one doesn't); `text` has no event to answer, so it answers
@@ -553,7 +553,7 @@ and fall back to CDP. An ambiguous failure after sending input must keep its own
 ### Handing a tab to the person
 
 `tabs.handoff {tab, reason, doneHint?, seconds?, focus?}` → `{tab, outcome, waitedMs, url, title}` is for the step a
-model won't take and a person can: a CAPTCHA, a passkey, a one-time code, a site's sign-in approval. Ardia brings the
+model won't take and a person can: a CAPTCHA, a passkey, a one-time code, a site's sign-in approval. Yukon brings the
 tab into view, raises its window (unless `focus: false`) and shows a card over the page reading "Your turn in <host>"
 with the `reason` (one line, 200 characters at most, control and bidi control characters dropped), the `doneHint`
 under it, and Cancel and Done. The host is read from the tab's address each time the card draws, so a sign-in that
@@ -563,13 +563,13 @@ The reply waits for the person: `done`, `cancelled`, `timeout` (after `seconds`,
 before the socket gives up on the request), or `closed` when the tab closes, and carries the tab's `url` and `title`
 at that moment (`null` when it closed). The card goes with the answer.
 
-The card belongs to the tab, not the page: a CAPTCHA that reloads, or a page Ardia rebuilds under the same tab, keeps
+The card belongs to the tab, not the page: a CAPTCHA that reloads, or a page Yukon rebuilds under the same tab, keeps
 it. A frozen copy of a pinned tab hands over the live page it swaps in, and the reply's `tab` names that page.
 
-Only a person in front of Ardia can answer, so a background instance refuses (`refused`, "A handoff needs the person
-in front of Ardia"), as do a tab in Little Ardia or any window other than a browser window, a window whose layout a
+Only a person in front of Yukon can answer, so a background instance refuses (`refused`, "A handoff needs the person
+in front of Yukon"), as do a tab in Little Yukon or any window other than a browser window, a window whose layout a
 plugin replaced (it has no page area to put the card in), a tab already handed over and a fifth tab waiting at once; a
-refused call doesn't move the person. A test instance launched with `ARDIA_TEST
+refused call doesn't move the person. A test instance launched with `YUKON_TEST
 controlHandoff=shown` shows the card in the background, so a hidden run can film it and answer it with `input`. The card belongs to the connection that
 asked: when that connection closes the card goes at once (a client that only closes its writing half still gets the
 reply). Turning control off takes every card away and closes the program's
@@ -582,13 +582,13 @@ page with the site, Cancel and Done, so it stops covering the challenge;
 the call keeps waiting, and the pill's Done and Cancel answer exactly as the card's. A press or key that lands within
 a second of the agent's own `tabs.click` or `tabs.input` on that tab is the agent's echo and never folds the card.
 
-When Ardia isn't the active app or the window the tab is in now isn't the key window, Ardia posts one system
+When Yukon isn't the active app or the window the tab is in now isn't the key window, Yukon posts one system
 notification, "Your turn in <host>" with the reason (re-checking the tab's window and key state after the permission
 check, so a window that came forward meanwhile posts nothing). Every handoff uses the same notification id, so when
 multiple handoffs wait at once a second handoff replaces the earlier one's text instead of stacking, and an older
 handoff's permission answer arriving late never replaces a newer one's notice, and the notification goes when the handoff
 it speaks for ends. A click on it shows the tab
-first and then brings Ardia forward. A handoff never asks for notification permission: without it nothing is posted
+first and then brings Yukon forward. A handoff never asks for notification permission: without it nothing is posted
 and the card still works.
 
 While a connection holds tabs (`tabs.hold`), each held tab that the command can use draws a quiet accent ring on its
@@ -617,7 +617,7 @@ never navigated, reloaded or re-rendered. The copy then loads in the background 
 (hold it with `tabs.hold {live: true}` to keep it drawing).
 
 The eligibility rule is the control socket's own: a tab in a private window or private profile answers `no_window` as
-if it didn't exist; a Peek, a tab outside a normal window or Little Ardia, and a New Tab with no page are `refused` with
+if it didn't exist; a Peek, a tab outside a normal window or Little Yukon, and a New Tab with no page are `refused` with
 the reason. When the engine can't copy the page's state (a tab whose page is unloaded, a WebKit page, or Windows until #6646
 wires `duplicateTab` in its host) the call is `refused` and leaves no tab behind; the first two are refused before any
 copy is made unless `preserveState` is false, which opens the same
@@ -634,10 +634,10 @@ copy (the agent may still be using it), and a copy the person closes is forgotte
 
 `tabs.challenge {tab}` → `{tab, present, provider, kind, state, frame, box, frames, skipped, stale, reason, tookMs}`
 tells an agent that a page is showing a bot challenge, so it hands the tab to the person with `tabs.handoff` instead of
-clicking into it. It is a read and never solves anything. Ardia opens a full DevTools session on the tab (the one
+clicking into it. It is a read and never solves anything. Yukon opens a full DevTools session on the tab (the one
 `devtools.attach` uses, under an owner of its own for this one call), auto-attaches to its cross-site iframes, reads every
 frame in an isolated world the page's scripts can't see or change, and closes the session before it answers, within
-1.5 s. What it looks for is one table in `crates/ardia-app/src/control_ops/challenge.rs`: widget selectors and frame
+1.5 s. What it looks for is one table in `crates/yukon-app/src/control_ops/challenge.rs`: widget selectors and frame
 addresses for reCAPTCHA (`checkbox`, `image`), hCaptcha (`checkbox`, `image`), Cloudflare Turnstile (`turnstile`,
 `checkbox`), Cloudflare's managed interstitial (`cloudflare`, `interstitial`), GeeTest (`slider`) and Arkose
 (`puzzle`), with each provider's answer token. A widget counts when it is inside the viewport and, for an iframe, when
@@ -651,8 +651,8 @@ drawn in the page (without credentials, `data:` and `javascript:` addresses as t
 most), and `box` its rectangle in the frame that shows it. An unknown challenge answers
 `present: false` rather than a guess.
 
-`present: false` comes with a `reason` when Ardia couldn't look: `policy` when an administrator turned DevTools off,
-`webui` (and `skipped: ["webui"]`) for Ardia's own and `chrome://` pages, `nopage` for a tab with no Chromium page
+`present: false` comes with a `reason` when Yukon couldn't look: `policy` when an administrator turned DevTools off,
+`webui` (and `skipped: ["webui"]`) for Yukon's own and `chrome://` pages, `nopage` for a tab with no Chromium page
 (including WebKit tabs), `timeout`,
 `closed` or `failed`. It reads at most 16 frames (`skipped: ["frames"]` past that) and names a frame it couldn't read
 in `skipped: ["unread"]`. Detection inspects the main frame and its direct cross-site iframes (nested cross-site iframes
@@ -672,7 +672,7 @@ same provider's next step (a checkbox opening its image puzzle) sends only the `
 challenge already open when the first subscriber arrives is announced on the first look. A read that couldn't see the
 main frame answers `failed` and leaves the last challenge as it was, and so does a read that missed a frame and found
 nothing; neither sends `cleared`. A look whose caller stopped being allowed in the meantime records and sends
-nothing. While a connection subscribes to either, Ardia looks at each of the
+nothing. While a connection subscribes to either, Yukon looks at each of the
 tabs held with `tabs.hold` and the tabs with a `devtools.attach` session (skipping any tab whose handoff card is still
 expanded, and dropping a look already under way when its card opens, so background attaches don't disturb the widget
 before Take over) every 2 s from the start of its last look. It runs at most 4 looks at once, and fewer when other
@@ -688,7 +688,7 @@ When `tabs.challenge` (or `challenge.shown`) reports an open challenge, the agen
 waits: the person is then the only one who acts, and their outcome is the reply. An agent doesn't click, drag, screenshot
 or reload its way through a challenge, through `tabs.click`, `tabs.input` or CDP input over `devtools.attach`.
 
-Ardia itself never reads or answers a challenge. There is no OCR, no bundled model and no token forging.
+Yukon itself never reads or answers a challenge. There is no OCR, no bundled model and no token forging.
 
 ### Window geometry
 
@@ -711,7 +711,7 @@ that window is still running (one at a time per window). It is `failed` ("Timed 
 ### Window health
 
 `debug.windows` (read-only, no params) answers `{windows: [...]}` with one row per open window, private ones included:
-`category` (`main`, `little`, `private`, `settings`, `onboarding`, `import`, `intro`, `inspector`), `platform_key`, `platform_main`, `gpui_active`, `ardia_focused`,
+`category` (`main`, `little`, `private`, `settings`, `onboarding`, `import`, `intro`, `inspector`), `platform_key`, `platform_main`, `gpui_active`, `yukon_focused`,
 `visible`, `display_link_attached`, `drawables_parked`, `pending_presents`, `first_frame_drawn`, `frame_count`,
 `last_frame_age_ms`, `queued_keys`, `stall_recoveries`, `stalled_with` and `renderer`. `stall_recoveries` counts how often
 the window restarted its frame source because it owed the screen a frame (dirty, or a drawn frame never presented) for
@@ -720,12 +720,12 @@ dispatches (platform keys and mouse, keys forwarded from native views, input-met
 timer or wakeup. A restart counts only when it arms a frame source; a stall it doesn't end is restarted again at most
 every 2 s. A refused restart is retried after 250 ms, then 500 ms, 1 s and 2 s while it keeps being refused, and a present starts that wait over at 250 ms. Never while hidden or occluded (macOS draws
 the owed frame directly where a `CAMetalDisplayLink` drives the window, because a new link can stay as silent as the old
-one, and attaches a link again when more frames are due; with `ARDIA_GPUI_DIRECT_PRESENT=0` or a `CVDisplayLink` it only
+one, and attaches a link again when more frames are due; with `YUKON_GPUI_DIRECT_PRESENT=0` or a `CVDisplayLink` it only
 restarts the link; other platforms don't restart and report 0). Where the owed frame is drawn directly, the third restart in a row also gives the window a new Metal layer; in a row means at most 10 s after the one before, with fewer than 30 frames from the link in between. `stalled_with` is one number whose bits are the presentation flags set at the last restart, in fixed order: 1 `display_link_attached`, 2 `display_link_paused`, 4 `frame_demand_pending`, 8 `gesture_mode`, 16 `pending_material_motion`, 32 `presents_with_transaction`, 64 `uses_chrome_surfaces`, 128 `chrome_surfaces_bound`, 256 `observing_commit`, 512 `deferred_presents_pending`; 0 when it never restarted. A number, not a list of names, so telemetry's string limit can't cut it. Both ride on
 `app_stuck` too. On the Mac `renderer` says which presentation path the window's
 Metal renderer is on and what it holds back: `presentation` (`idle_detached`, `animated_display_link`, or
 `cv_display_link` while a `CVDisplayLink` drives it instead of `CAMetalDisplayLink`: before macOS 15, while the frame tap
-films a hidden window, or with `ARDIA_GPUI_METAL_DISPLAY_LINK=0`), `gesture_mode`, `pending_material_motion`,
+films a hidden window, or with `YUKON_GPUI_METAL_DISPLAY_LINK=0`), `gesture_mode`, `pending_material_motion`,
 `presents_with_transaction` (whether the layer presents with the Core Animation transaction, which a chrome transaction or
 bound chrome surfaces also turn on), `uses_chrome_surfaces`, `chrome_surfaces_bound`,
 `observing_commit` (a deferred present waits for the next Core Animation commit), `unpresented_frames`,
@@ -733,7 +733,7 @@ bound chrome surfaces also turn on), `uses_chrome_surfaces`, `chrome_surfaces_bo
 `link_frames_deferred` (display link frames dropped because glass layers moved), `composited_frames`, `composited_live`
 and `composited_placed`; elsewhere it is `null`. Only flags, counts and that fixed name, and it stays off `app_stuck`.
 A row never carries a window id, tab, URL, title or profile, so a private window is
-only the category `private`. Plugins can't call it, whatever their grants: a row of a private window would reach a plugin without the Private Windows grant. Rows come from `ardia_profile::expect`'s health table, which the shell refreshes at most
+only the category `private`. Plugins can't call it, whatever their grants: a row of a private window would reach a plugin without the Private Windows grant. Rows come from `yukon_profile::expect`'s health table, which the shell refreshes at most
 every 250 ms while it pumps, on every activation change and just before an expectation's deadline; the platform fields
 come from GPUI's `Window::presentation_health` (key, main, on screen, display link, parked drawables, pending presents on
 the Mac; GPUI's active and visibility state elsewhere). The same fields ride on the `app_stuck` event.
@@ -751,12 +751,12 @@ The method took an `origin` before and silently cleared more than that origin; i
 ## Plugin sessions
 
 Plugins must never reach these store methods: a plugin acts through the mediated browse verbs, each of which asks the
-user or stays inside what the plugin was granted. Today the socket can't tell a plugin from the owner's `ardia`
+user or stays inside what the plugin was granted. Today the socket can't tell a plugin from the owner's `yukon`
 command: both connect to the same socket as the same user, and a plugin flag a client sends is only its own claim.
 
-**Design (not built):** when Ardia starts a plugin activity, it mints a random per-activity credential and hands it to
+**Design (not built):** when Yukon starts a plugin activity, it mints a random per-activity credential and hands it to
 the plugin's CLI child on an inherited file descriptor (never an environment variable, a file, or
-`ArdiaControl.json`, which every process of the user can read). The child sends it in `hello` as `session`; the socket
+`YukonControl.json`, which every process of the user can read). The child sends it in `hello` as `session`; the socket
 looks it up, marks the connection `plugin`, and drops the credential when the activity ends or the connection closes.
 A connection without one is the owner's. A plugin connection may call `hello`, `methods` and the mediated browse verbs
 as they land, and nothing else: no `apply`, `run`, `subscribe`, `answer`, `plugins.*`, and none of the store methods
@@ -765,9 +765,9 @@ above. Until the credential exists every connection is `owner`.
 ## The DevTools token
 
 `control.devtoolsEndpoint` takes nothing and answers `{port, token, generation}`: the loopback port, the token and the
-generation of the engine's token connection, the one `ardia browse` speaks CDP over (`spec/cli.md`). It's how the
-command gets the token without reading `ArdiaControl.json`, so the token reaches only programs the socket let in: the
-bundled `ardia` and Ardia's other signed code, programs you allowed in the doorbell, and, in test instances, any
+generation of the engine's token connection, the one `yukon browse` speaks CDP over (`spec/cli.md`). It's how the
+command gets the token without reading `YukonControl.json`, so the token reaches only programs the socket let in: the
+bundled `yukon` and Yukon's other signed code, programs you allowed in the doorbell, and, in test instances, any
 process of the user, as for every method. The engine's server restarting moves `generation`; a client keeps the
 generation it was given and asks again when a connection is refused.
 
@@ -778,13 +778,13 @@ generation it was given and asks again when a connection is refused.
   starting each line, native checks the approval, so a line queued behind a slow reader never starts after it ends; a line already being written then is finished, as for every reply, and the token in it was
   given while the approval held.
 - **A token lives as long as its approval and control connection** (GPUI app, #5814). The engine hands out more than one
-  token (`ac_cli_devtools_endpoint {grant?, until?}`, `ac_cli_token_grants.cc`): its own server token only to Ardia's
+  token (`ac_cli_devtools_endpoint {grant?, until?}`, `ac_cli_token_grants.cc`): its own server token only to Yukon's
   own code and same-user test instances, and a per-connection granted token for every program the doorbell lets in
   (carrying the 30-minute deadline when the approval has one, and proving the grant id in the reply so an older engine
   that ignores `grant` is refused). Removing or evicting the approval, turning off program control, the deadline
   passing, or the control connection closing revokes that token (`ac_cli_token_revoke {grant}`): the engine refuses it
   from then on, checks liveness synchronously on every CDP command and event, and closes every DevTools connection
-  opened with it. A granted connection never falls back to `ArdiaControl.json`. The file still holds the server token
+  opened with it. A granted connection never falls back to `YukonControl.json`. The file still holds the server token
   until #3928 moves it off disk, so a program that reads the file isn't held by this.
 - **Control off** answers `failed` "Control is off.", when the request arrives and again when the read comes back.
   Turning it off hangs up every program's connection and revokes the tokens those connections were given
@@ -792,22 +792,22 @@ generation it was given and asks again when a connection is refused.
   the grant is revoked.
 - **Where it comes from.** The engine call `ac_cli_devtools_endpoint` when the engine has it (it answers
   `{port, generation, token}` through `call_service_secret`; `ipc/devtools.rs`);
-  the engine's shared status (`ac_cli_control`) is never trusted to carry the token. Until the engine has that call, `ArdiaControl.json`, read by the app only if it is a regular file
+  the engine's shared status (`ac_cli_control`) is never trusted to carry the token. Until the engine has that call, `YukonControl.json`, read by the app only if it is a regular file
   of the user's with no group or other bits, not a link, at most 64 KiB, and its `port`, `generation` and `pid` match
   the running server (`endpoint_from_status` in `control_methods.rs`; Windows has no such fallback). A server
   that stops just after the read leaves a token that opens nothing; the next connection fails and the client asks
   again.
 - **Errors.** `failed` when the token connection isn't running, the token can't be read, or the server restarted
-  while Ardia read it (ask again). On Windows it is also `failed` when the engine can't take a token back
-  (`ipc/platform/windows.rs`). An Ardia older than the method answers `unknown_method`. A command that reads the token from here should fall
+  while Yukon read it (ask again). On Windows it is also `failed` when the engine can't take a token back
+  (`ipc/platform/windows.rs`). An Yukon older than the method answers `unknown_method`. A command that reads the token from here should fall
   back to the file only on an `unknown_method` reply carrying its own request's `id`; a `refused` line with `id: null`
   is the doorbell turning the program away, and the file isn't a way around that.
 - **Containment.** The token goes from the engine's secret reply into that one reply line. Telemetry counts only the
   outcome (`note_devtools_endpoint` in `engine_cli_counts.rs`).
-- **Rollout.** The command doesn't ask for it yet: it reads `ArdiaControl.json`. Next, the command asks here and falls
+- **Rollout.** The command doesn't ask for it yet: it reads `YukonControl.json`. Next, the command asks here and falls
   back to the file as above; then the engine stops writing the token into the file.
 - **Private stays private on the token connection too** (#5813). A target in a private profile, a WebUI page, a
-  `chrome://`, `chrome-untrusted://`, `devtools://`, `chrome-search://` or `ardia://` address, or one the DevTools
+  `chrome://`, `chrome-untrusted://`, `devtools://`, `chrome-search://` or `yukon://` address, or one the DevTools
   availability policy blocks, is refused the way `devtools.attach` refuses it (`ac_cli_token_policy.cc`): no attach by
   any path (a `/devtools/page/<id>` socket, flattened `Target.attachToTarget`, auto-attach), a session detached when its
   page navigates there, left out of `Target.getTargets`, `getTargetInfo` and the `setDiscoverTargets` events (a target
@@ -831,23 +831,23 @@ generation it was given and asks again when a connection is refused.
 network, last four and expiry), and removes a saved login, behind the same consent as every other method. It never returns a password, a full card number or a cookie value. When the profile's password manager is a plugin
 (Settings › Profiles › Passwords, `manager_title` in `control_ops/secrets.rs`, following profiles that
 share data and private windows' own profile), `passwords.list` and `passwords.remove` answer `password_manager_plugin`
-"This profile's passwords are kept by <plugin>; Ardia's own password store isn't used.": Ardia's store is empty or
+"This profile's passwords are kept by <plugin>; Yukon's own password store isn't used.": Yukon's store is empty or
 stale then, so an empty list would mislead. `cli_socket_password_manager_refusals` counts those refusals (never which
 plugin or profile).
 
 **Why:** "every single data point" covers knowing what is saved and cleaning it up, and those reads carry nothing an
-attacker could log in with. Revealing a password in Ardia's own UI asks macOS for the user's password or Touch ID
+attacker could log in with. Revealing a password in Yukon's own UI asks macOS for the user's password or Touch ID
 (`unlockPasswordsFor`); a socket method that did the same would put that system prompt on screen with no context of
 which program asked, and anything that can reach the socket (every process of the user) could ask. Cookie values are
-the user's live sessions on every site. Both are a different consent than "control Ardia".
+the user's live sessions on every site. Both are a different consent than "control Yukon".
 
 **Next, if the owner wants it:** `passwords.reveal {origin, username}` behind its own switch in Settings › Advanced
-(off by default) and the macOS re-auth on every call, with Ardia's own sheet naming the program first. It follows the
+(off by default) and the macOS re-auth on every call, with Yukon's own sheet naming the program first. It follows the
 same rule: a profile whose passwords a plugin keeps answers `password_manager_plugin`, naming the plugin.
 
 ## Native UI: prompts and menus
 
-Some of what a person answers in Ardia isn't a page and isn't in a store: a permission prompt already on screen, a
+Some of what a person answers in Yukon isn't a page and isn't in a store: a permission prompt already on screen, a
 `<select>` popup, a context menu, the menu bar. DevTools can't answer them (issue #2812, rows 3, 14,
 16 and 17), so the socket does, through the same decision path the native UI uses. Every method here is in `methods`
 with its schema, refuses plugin sessions at the dispatcher check point, stops writing when control is turned off, and
@@ -862,16 +862,16 @@ Autofill prompts are answered as described below.
 | Method | Mutates | What it does, and the path it takes |
 | --- | --- | --- |
 | `permissions.prompts` | no | The prompt each tab shows (`{id, window, tab, origin, permissions, queued}`); `queued` counts the prompts waiting behind it |
-| `permissions.respond {id, decision}` | yes | **Refused for now**, for every decision, with a message naming the engine work: the engine reports nothing about what an answer did (an answered prompt posts no dismissal; embedded-prompt dismiss branches, policy, embargo, storage-access scoping and omitted kinds can all differ from what was asked), and a setting read back can't tell an answer from a setting that already matched. Needs a resolve result and a one-time grant (`ac_permissions.mm`, below). `no_window` for a prompt not on screen. The prompt on screen answers as before, and the refusal and the method's description say so: the person answers it, or, when they ask an agent to, `ardia computer` clicks it on a Mac (after `ardia computer setup`) |
-| `passwords.prompts` | no | Save and update password prompts: `id` (Ardia's, new for every prompt a tab shows), origin, state, username, at most 20 of the usernames an update offers as `{id, name}` and `usernameCount`; never the password or its length. A username's `id` is a token of the prompt's id and that username (`u-` and 16 hex digits), never a position, so it can't name a username of another prompt; `name` is cut to 256 characters |
-| `passwords.respond {tab, id, decision, usernameId?}` | yes | **Refused for now**, with a message naming the engine work: the engine names no offer and doesn't say whether an answer took, and an app-side number can outlive its offer (Chromium's manual-save fallback replaces the form without a new bubble, and a queued Save can follow a Dismiss). Needs an offer id and a resolve result (`ac_password_prompt.mm`, below). `no_window` when the tab shows no prompt or another one. The prompt on screen answers as before, and the refusal and the method's description say so: the person answers it, or, when they ask an agent to, `ardia computer` clicks it on a Mac (after `ardia computer setup`) |
-| `autofill.prompts` | no | Save address, update address and save card prompts: the engine's `id`, origin, `kind`, `fields` (for an update: which of name, address, email, phone, other change) and a `description` Ardia writes from those. Never the engine's text (an update's summary holds the name and street), the address lines or the card |
+| `permissions.respond {id, decision}` | yes | **Refused for now**, for every decision, with a message naming the engine work: the engine reports nothing about what an answer did (an answered prompt posts no dismissal; embedded-prompt dismiss branches, policy, embargo, storage-access scoping and omitted kinds can all differ from what was asked), and a setting read back can't tell an answer from a setting that already matched. Needs a resolve result and a one-time grant (`ac_permissions.mm`, below). `no_window` for a prompt not on screen. The prompt on screen answers as before, and the refusal and the method's description say so: the person answers it, or, when they ask an agent to, `yukon computer` clicks it on a Mac (after `yukon computer setup`) |
+| `passwords.prompts` | no | Save and update password prompts: `id` (Yukon's, new for every prompt a tab shows), origin, state, username, at most 20 of the usernames an update offers as `{id, name}` and `usernameCount`; never the password or its length. A username's `id` is a token of the prompt's id and that username (`u-` and 16 hex digits), never a position, so it can't name a username of another prompt; `name` is cut to 256 characters |
+| `passwords.respond {tab, id, decision, usernameId?}` | yes | **Refused for now**, with a message naming the engine work: the engine names no offer and doesn't say whether an answer took, and an app-side number can outlive its offer (Chromium's manual-save fallback replaces the form without a new bubble, and a queued Save can follow a Dismiss). Needs an offer id and a resolve result (`ac_password_prompt.mm`, below). `no_window` when the tab shows no prompt or another one. The prompt on screen answers as before, and the refusal and the method's description say so: the person answers it, or, when they ask an agent to, `yukon computer` clicks it on a Mac (after `yukon computer setup`) |
+| `autofill.prompts` | no | Save address, update address and save card prompts: the engine's `id`, origin, `kind`, `fields` (for an update: which of name, address, email, phone, other change) and a `description` Yukon writes from those. Never the engine's text (an update's summary holds the name and street), the address lines or the card |
 | `autofill.respond {tab, id, decision}` | yes | `accept`, `decline`, `dismiss`. `no_window` when the tab now shows another prompt or its page is gone; `failed` when the engine's prompt id no longer matches or it stays open after the answer |
-| `menus.open` | no | Always `[]`: no menu on screen (a page's context menu, a `<select>` popup, Ardia's own menus) says which tab and window it belongs to, so none is listed. The menu bar is reached through `menus.bar` |
+| `menus.open` | no | Always `[]`: no menu on screen (a page's context menu, a `<select>` popup, Yukon's own menus) says which tab and window it belongs to, so none is listed. The menu bar is reached through `menus.bar` |
 | `menus.choose {menu, path, ref?}` | yes | **Hidden from `methods`** (`UNLISTED` in `control_ops/menus.rs`); kept for older clients. Every id answers `no_window`, "There's no open menu with that id". To run a menu bar item, use `menus.runBar` with a row from `menus.bar` |
 | `menus.dismiss {menu}` | yes | Every id answers `no_window`, as `menus.choose` does |
 | `menus.bar` | no | A **static catalog** of the Mac menu bar, built from the menus' definition (`menu_bar_rows` in `control_ops/menus/macos.rs`), never from the live `NSMenu`. Each row has its path in that definition, `ref`, its title, its shortcut (`key`), and its `command` and `arg` when `run` takes it or its AppKit `action`; no enabled or checked state and no page titles. A menu that holds only open windows, profiles, closed tabs or extensions, and Services, is one row with `dynamic: true` and no items; a menu with some of those lists its static items followed by one `dynamic` row. `refused` while any private window is open, and on Linux and Windows, which have no menu bar to read |
-| `menus.runBar {path, ref, window?}` | yes | Runs a row of `menus.bar`, found by its `ref` (its `path` must match). A `dynamic` row, a submenu or a separator doesn't run. An Ardia command goes to `run` (`control_run`) with all its refusals: a background Ardia, a command that needs the person or changes the engine, a setting `config.json` can't set. Any other item is a window item (Minimize, Zoom, Enter Full Screen, Minimize All, Arrange in Front, Keep Window on Top: `WINDOW_ACTIONS` in `control_ops/menus.rs`) and runs only in a visible Ardia and only when the named window, or the last focused one, is the key window. An item that only works along the responder chain (Undo, Copy, Paste, Select All, spelling and substitutions) is refused, and so is everything else (Quit, Hide, Close Window, Check for Updates). Everything is refused while any private window is open |
+| `menus.runBar {path, ref, window?}` | yes | Runs a row of `menus.bar`, found by its `ref` (its `path` must match). A `dynamic` row, a submenu or a separator doesn't run. An Yukon command goes to `run` (`control_run`) with all its refusals: a background Yukon, a command that needs the person or changes the engine, a setting `config.json` can't set. Any other item is a window item (Minimize, Zoom, Enter Full Screen, Minimize All, Arrange in Front, Keep Window on Top: `WINDOW_ACTIONS` in `control_ops/menus.rs`) and runs only in a visible Yukon and only when the named window, or the last focused one, is the key window. An item that only works along the responder chain (Undo, Copy, Paste, Select All, spelling and substitutions) is refused, and so is everything else (Quit, Hide, Close Window, Check for Updates). Everything is refused while any private window is open |
 
 **Events:** `permission.prompted` (`{id, windowId, tabId, origin, permissions, queued}`), `password.prompted`
 (`{id, windowId, tabId, origin, state, username, usernames, usernameCount}`, the same capped list; named only, not in `"*"`), `menu.opened` (`{id, kind, windowId, tabId, items}`, `items` being a count), `challenge.shown` and `challenge.cleared` (`{windowId, tabId, profile, url, title, provider, kind, state}`, named only, not in `"*"`, see › Seeing a bot challenge). There is no close event: a captured menu never shows on screen, and its drop sends nothing. None of
@@ -884,7 +884,7 @@ every instance. They are `openFile`, `exportBookmarks`, `savePage`, `print`, `pr
 `clearBrowsingData` (its dialog), `importBrowserData` (the import wizard), `cast` (the device picker), `pinExtensions`
 (its dialog), `autofill` (the suggestions picker), `share` (the share picker or a compose sheet), `emailPageLocation`
 (a Mail compose window), `tabSwitcher`, `openProfileMenu`, `hideElement` (the element picker), `toolTour`,
-`showOnboarding`, `reportProblem`, `searchWithLittleArdia` (the floating search bar), `changeTabIcon` (the icon picker), `caretBrowsing` (its confirmation), `bookmarkAllTabs`
+`showOnboarding`, `reportProblem`, `searchWithLittleYukon` (the floating search bar), `changeTabIcon` (the icon picker), `caretBrowsing` (its confirmation), `bookmarkAllTabs`
 (its dialog creates the bookmarks only when the person finishes it) and `renameTab` (a pinned tile's rename is a native
 prompt; the socket renames tabs with `apply`'s `tab.rename` op). Checked and
 left to run, because they finish on their own or only open a window or page: the Settings, Keyboard Shortcuts,
@@ -894,7 +894,7 @@ navigation, tab, group, split, sidebar, DevTools and profile-switching commands.
 
 **Commands this system can't run.** A command that can't work on this operating system, or in this build, is left out of
 `commands`, and `run` answers `refused` with the reason, such as "std:hideOtherApplications: can't run here: Hiding apps
-works only on macOS." The list is `Availability::of` in `crates/ardia-state/src/commands/availability.rs`; the command bar,
+works only on macOS." The list is `Availability::of` in `crates/yukon-state/src/commands/availability.rs`; the command bar,
 menus, Settings › Shortcuts and default keys read the same list. Command names stay the same on every system.
 
 **Opening a file the socket names is allowed.** `apply`'s `open` op, `windows.create` and `tabs.navigate` load `file:`
@@ -902,9 +902,9 @@ URLs (`file:///…` and `file://localhost/…` both pass `openable_url` in `cont
 design: it loads a file the caller named, in a tab, and opens no picker. `downloads.open`, which hands a download to an
 external app, is in `control_ops/downloads.rs` (#2811).
 
-**What `run` already covered.** `run` and the `commands` catalogue cover every Ardia command in the menu bar; what was
+**What `run` already covered.** `run` and the `commands` catalogue cover every Yukon command in the menu bar; what was
 missing was the menu as data (which items exist, under which menus, with which shortcuts) and the menu items that
-aren't Ardia commands (Window). `menus.bar` and `menus.runBar` add only those, from the static catalog.
+aren't Yukon commands (Window). `menus.bar` and `menus.runBar` add only those, from the static catalog.
 
 **Page menus.** When the engine hands a page's context menu to the app (`run_context_menu` in `policy.rs`), subscribers
 get `menu.opened` with the tab, its window and how many items the menu has (`note_page_menu` in `control_events.rs`), and
@@ -912,7 +912,7 @@ nothing else: the menu isn't kept, so there is nothing to list or pick from. The
 it came from, and nothing the app can read (the main world's `document.activeElement` included, which the page controls)
 binds an edit to that frame. The app doesn't watch AppKit menu tracking, so no other menu gets an event.
 
-**Needs engine code (joins the engine/next build or a later key).** These change `engine/ardiacore/src/ardia/core`,
+**Needs engine code (joins the engine/next build or a later key).** These change `engine/yukoncore/src/yukon/core`,
 which is frozen outside the engine/next build (#2328, #2808), so they move the engine key and aren't in this change.
 Until they land, answering permission and password prompts is refused and page menus can't be picked from.
 
@@ -920,7 +920,7 @@ Needed for the full feature:
 - *Frame-bound captured menu commands* (`ac_context_menu.mm`), for `menus.choose` on a captured menu.
   `ACContextMenu::ShowThroughHost` keeps, per tab, the menu's `ContextMenuParams`, the `GlobalRenderFrameHostId` it was
   built for and that frame's `document_token`, for 60 s, and passes a token for it in the `runContextMenu:` dictionary
-  (`@"menu"`). A new `-[ArdiaCoreTab runContextMenuCommand:(int)command menu:(NSString *)token flags:(int)flags]`
+  (`@"menu"`). A new `-[YukonCoreTab runContextMenuCommand:(int)command menu:(NSString *)token flags:(int)flags]`
   rebuilds an `ACContextMenu` for that frame with those params and calls `ExecuteCommand` when `IsCommandIdEnabled`,
   returning NO when the frame is gone, its document changed, the token was replaced or the time ran out. The app then
   has to keep the menu it is handed, which it doesn't today.
@@ -930,13 +930,13 @@ Needed for the full feature:
   manual-save fallback included), kept on the `WebContents` as user data; `ResolvePasswordPrompt(contents, action,
   username, password, offer)` returns `bool`: false when `offer` isn't the current one, the bubble was already
   answered, or `action` isn't one of the current state's buttons (`save`/`never` pending, `update`/`nope` pending
-  update). `-[ArdiaCoreTab resolvePasswordPrompt:username:password:offer:]` returns that `BOOL`. Until then: listed,
+  update). `-[YukonCoreTab resolvePasswordPrompt:username:password:offer:]` returns that `BOOL`. Until then: listed,
   answering refused.
 - *A permission resolve result and a one-time grant* (`ac_permissions.mm`), for `permissions.respond`.
   `ACPermissionPrompt::Resolve(result, remember)` returns what it did (`kAccepted`, `kAcceptedOnce`, `kDenied`,
   `kDismissed`, or `kNotCurrent` when `!Current()` or already answered), including what `Apply`'s embedded-prompt and
   already-allowed branches turned the answer into; `ResolvePermission(request_id, result, remember)` passes it out,
-  and `+[ArdiaCoreEngine resolvePermission:result:remember:]` returns it as a string. `Apply` takes an explicit
+  and `+[YukonCoreEngine resolvePermission:result:remember:]` returns it as a string. `Apply` takes an explicit
   `acceptOnce` that refuses (`kNotCurrent`) unless every request `DoesSupportTemporaryGrants`, instead of falling back
   to a lasting `Accept`, and `AskHost` names an unknown kind `other` rather than leaving it out. Until then: listed,
   answering refused.
@@ -953,9 +953,9 @@ page never reaches it on desktop: `WebContentsDelegate::OpenColorChooser` is com
 (`content/public/browser/web_contents_delegate.h`), and nothing on the browser side calls `ColorPanelHost`, so
 `color_panel_bridge.mm` is unused. Clicking `<input type=color>` opens Blink's own HTML picker
 (`ColorChooserPopupUIController`, `color_picker.js`) in a page popup window, measured in a hidden instance as a new
-230×248 window owned by Ardia. That popup isn't a DevTools target and its layout is Blink's private HTML, so the app
+230×248 window owned by Yukon. That popup isn't a DevTools target and its layout is Blink's private HTML, so the app
 can't choose in it reliably by synthesizing clicks. **Designed, needs engine code (joins #2808 or a later key):** a
-hook where `RenderWidgetHostImpl` shows the page popup for a color input (`g_ardia_page_popup_shown`) that hands the
+hook where `RenderWidgetHostImpl` shows the page popup for a color input (`g_yukon_page_popup_shown`) that hands the
 app the popup's widget, plus `ac_color_popup_set_value(widget, rgb)` calling the popup's own
 `pagePopupController.setValue` path, as a person's choice in it does; the socket then gets `menus.open` entries of kind
 `color` and `menus.chooseColor {menu, color}`. Whether DevTools key events reach the open popup (a person can type a
@@ -965,16 +965,16 @@ hex value into it) wasn't measured here; row 14's run found no keyboard path for
 
 | Sheet | Who shows it | Socket |
 | --- | --- | --- |
-| Save or update password, save address or card | Ardia (`prompts.rs`, from `ac_password_prompt.mm` and `ac_autofill_prompt.mm`) | ✅ listed and answered above |
-| Payment sheet (`PaymentRequest.show()`) | Chromium's views dialog (`PaymentRequestDialogView`, from `ChromePaymentRequestDelegate::ShowDialog`), not Ardia | 🗺️ needs engine code |
+| Save or update password, save address or card | Yukon (`prompts.rs`, from `ac_password_prompt.mm` and `ac_autofill_prompt.mm`) | ✅ listed and answered above |
+| Payment sheet (`PaymentRequest.show()`) | Chromium's views dialog (`PaymentRequestDialogView`, from `ChromePaymentRequestDelegate::ShowDialog`), not Yukon | 🗺️ needs engine code |
 | Chrome's WebAuthn sheet (choose a passkey, phone, security key) | Chromium's views dialog (`AuthenticatorRequestDialogView`) | 🗺️ needs engine code |
 | iCloud Keychain passkey sheet, Touch ID, the macOS password prompt | macOS (`ASAuthorizationController`, `LAContext`) | ⛔ macOS owns it; the socket can't list or answer it |
 | Print preview | Chrome's `chrome://print` dialog (`PrintPreviewDialogController`) | CLI: attach to the `chrome://print` target once #2808 opens `chrome://` targets |
 
-**Payment sheet, designed.** Ardia doesn't own it today: `ChromePaymentRequestDelegate::ShowDialog` builds Chromium's
-views dialog over the page. To answer it the engine needs a hook beside `g_ardia_create_permission_prompt`
-(`g_ardia_payment_dialog`) that hands the sheet's state to the app: merchant origin, total and its label, the payment
-apps on offer (by name, never their instruments). The app then shows Ardia's own sheet, and the socket gets
+**Payment sheet, designed.** Yukon doesn't own it today: `ChromePaymentRequestDelegate::ShowDialog` builds Chromium's
+views dialog over the page. To answer it the engine needs a hook beside `g_yukon_create_permission_prompt`
+(`g_yukon_payment_dialog`) that hands the sheet's state to the app: merchant origin, total and its label, the payment
+apps on offer (by name, never their instruments). The app then shows Yukon's own sheet, and the socket gets
 `payments.sheets` and `payments.respond {id, decision: pay|cancel, app?}`. Paying with an installed payment app only
 starts that app (its window asks for anything secret); the socket never sees card data. This is engine work and joins
 #2808's build (or a later engine key); it is not in this change. Until then `PaymentRequest.show()` behaves as Chromium
@@ -982,10 +982,10 @@ does, and the test page's `https://127.0.0.1/pay` method has no app, so it rejec
 sheet.
 
 **Passkeys, designed.** Chrome's own WebAuthn sheet is views UI and needs the same kind of engine hook
-(`g_ardia_authenticator_dialog`) before Ardia can list its steps (choose a passkey, use a phone, a security key) and the
+(`g_yukon_authenticator_dialog`) before Yukon can list its steps (choose a passkey, use a phone, a security key) and the
 socket can pick one. Creating or using a passkey then goes to macOS: the iCloud Keychain sheet and Touch ID belong to
 macOS, can't be answered by any app, and shouldn't be: they are the proof that the owner is present. So the socket stops
-at listing Ardia's own step, and the owner touches the sensor. A virtual authenticator (`WebAuthn.addVirtualAuthenticator`
+at listing Yukon's own step, and the owner touches the sensor. A virtual authenticator (`WebAuthn.addVirtualAuthenticator`
 over DevTools) remains the way to test, never the owner's real keys.
 
 ## DevTools inspection
@@ -998,7 +998,7 @@ results instead of raw protocol data. Every method is in `methods` with its sche
 | `devtools.perfTrace` | Records a trace (`Tracing.start`/`Tracing.end`, `durationMs` 250–30000) and answers FCP, LCP, TTFB, TBT, INP and CLS with insights: `lcp-breakdown` (TTFB, load delay, load duration, render delay), `cls-culprits` (worst session window, shifted nodes, fonts or images that finished just before), `inp-breakdown` (input delay, processing, presentation), `long-tasks` (with the script or function that ran longest), `render-blocking`, `document-latency`, `network-bottlenecks`. `reload` only on a tab the command opened |
 | `devtools.perfInsight` | The same analysis for trace events you pass (`[…]` or `{traceEvents}`, within the 1 MiB line) |
 | `devtools.issues` | A tab's DevTools Issues (CORS, cookies and SameSite, CSP, mixed content, deprecations, …), each with an explanation, a fix and the affected request, element, source line or cookie (name, domain, path; never the value or raw cookie line). Or explains `issues` you pass |
-| `devtools.stackTrace` | An error and its `Error.cause` chain with every frame mapped through source maps. Maps come only from what you pass: `sourceMaps` (a map, its JSON or a `data:` URL) or `scripts` (a script's text, whose inline `data:` map is read). Ardia fetches nothing |
+| `devtools.stackTrace` | An error and its `Error.cause` chain with every frame mapped through source maps. Maps come only from what you pass: `sourceMaps` (a map, its JSON or a `data:` URL) or `scripts` (a script's text, whose inline `data:` map is read). Yukon fetches nothing |
 | `devtools.causeChainFunction` | A function declaration for `Runtime.callFunctionOn` on an error that answers its cause chain in the shape `devtools.stackTrace` takes |
 | `devtools.styles` | For the first element matching `selector`, which declaration wins each property (selector, specificity, origin, stylesheet line), each overridden one with why it lost, and the computed value |
 | `devtools.logpoint`, `devtools.logpoints`, `devtools.clearLogpoint` | Non-pausing logpoints on a tab the command opened; `url` may be an original source path named by a script's inline `data:` source map, and then the logpoint binds to that one script (`Debugger.setBreakpoint` by script id), not to every script sharing its URL. A logpoint the tab won't remove stays listed so it can be cleared again. The condition wraps the expression so it always answers `false`, so the page never pauses. The expression and condition are **not** a sandbox: they run as the page's own JavaScript where the line runs, with the page's privileges, and can change page state, so keep them to reads. At most 50 per connection; they end when the connection closes, control stops, or their tab's inspection session ends (when the tab closes, for example) |
@@ -1022,7 +1022,7 @@ always has `truncated`; everything else is added only then).
 - `eventsDropped` counts DevTools events. One `Tracing.dataCollected` event holds many trace entries.
 - It adds up what this limit dropped, what the engine says it dropped, and events the engine cut because they were over
   16 MiB. Each is counted once.
-- It's `null` when some may be gone but the number can't be known. Either Ardia's queue for all engine events overflowed,
+- It's `null` when some may be gone but the number can't be known. Either Yukon's queue for all engine events overflowed,
   or on Windows and Linux a single event was still over 16 MiB when it reached the app. Neither tells which session lost
   any, so every open inspection says so.
 - Not included: what the engine dropped after the last event it sent.
@@ -1041,8 +1041,8 @@ and never for a private window's page.
 resets another client's overrides, sends only the same `INSPECTION_METHODS` list again in the engine (an inspect session
 refuses anything else and any child `sessionId`), and pushes the tab's events back (`engine.cliDevTools`; events up to
 16 MiB arrive whole on every OS). A tab with no live page, such as a sleeping one, has nothing to attach to:
-`perfTrace`, `issues`, `styles` and `logpoint` then answer `failed` with "This Ardia can't open a DevTools inspection
-session on a tab yet.", on every OS. Ardia's app makes no request for a source map itself.
+`perfTrace`, `issues`, `styles` and `logpoint` then answer `failed` with "This Yukon can't open a DevTools inspection
+session on a tab yet.", on every OS. Yukon's app makes no request for a source map itself.
 
 **Why not the DevTools frontend's own trace engine.** `third_party/devtools-frontend`'s `models/trace` handlers and
 insights depend on its `core/i18n`, `core/platform` and `lantern` modules. Bundling them into the app's Hermes bundle
@@ -1065,7 +1065,7 @@ question), on macOS (`supported` in `file_arms/mod.rs`; Linux and Windows answer
 
 | Method | Mutates | What it does |
 | --- | --- | --- |
-| `files.armUpload {tab, paths, once?, seconds?}` | yes | The next file chooser the tab's current document opens is answered with `paths` (regular files; more than one only when the chooser takes several), without a panel, in a visible Ardia as in a background one. Only that tab, in the window it was armed in, and only a frame of the document's own origin is answered; another tab, another origin's frame and an opaque frame get Chromium's own chooser, and a new document in the tab (a navigation, a reload, back or forward) ends the arm with `reason: "navigated"`. On the GPUI app the engine names the asking tab, frame origin and document (`armedFileChooser`, `spec/engine/api.md`); a window's open panel is never answered |
+| `files.armUpload {tab, paths, once?, seconds?}` | yes | The next file chooser the tab's current document opens is answered with `paths` (regular files; more than one only when the chooser takes several), without a panel, in a visible Yukon as in a background one. Only that tab, in the window it was armed in, and only a frame of the document's own origin is answered; another tab, another origin's frame and an opaque frame get Chromium's own chooser, and a new document in the tab (a navigation, a reload, back or forward) ends the arm with `reason: "navigated"`. On the GPUI app the engine names the asking tab, frame origin and document (`armedFileChooser`, `spec/engine/api.md`); a window's open panel is never answered |
 | `files.armDownload {tab?, path, once?, seconds?}` | yes | The next download (of the tab's profile, or of any regular profile without `tab`) lands at `path` without asking where. `path` is a file that doesn't exist yet in a folder that does, or an existing folder, where each download keeps its own name (`once: false` keeps answering, numbering names that are taken) |
 | `files.arms {arms?}` | no | Arms from the last ten minutes: `state` (`armed`, `answered`, `claimed`, `downloading`, `finished`, `failed`, `cancelled`, `expired`, `cleared`), `reason`, `chosen` for uploads, and for downloads each `{downloadId, state, path, bytes, reason?}` (a failed placement names where the file was left in `path`) |
 | `files.disarm {arms?}` | yes | Stops the named arms, or every waiting one |
@@ -1086,15 +1086,15 @@ no `.` or `..`.
   couldn't be protected against a swap after the check. A path whose own name is a symbolic link is refused too
   (folders above it may be links; they're resolved). When armed, each is opened without following a link (`O_NOFOLLOW`),
   checked to be a regular file on the open descriptor, and copied from that descriptor (an APFS clone when it can be)
-  into `file-arms/<arm>/` in Ardia's data folder (`ARDIA_DATA_DIR`, or `~/Library/Application Support/<bundle id>` in
-  a normal launch), a `0700` folder only Ardia writes. The chooser is answered with that copy, so a path swapped for a
+  into `file-arms/<arm>/` in Yukon's data folder (`YUKON_DATA_DIR`, or `~/Library/Application Support/<bundle id>` in
+  a normal launch), a `0700` folder only Yukon writes. The chooser is answered with that copy, so a path swapped for a
   link, a pipe or another file after the check can't reach the page.
 - *How long the app keeps track.* The app keeps an answered upload arm for the copies' whole 30 minutes (plus a
   minute), so its tab closing at any point in that time still removes them, and keeps an answered download arm for the
   native staging handoff's hour, so a download that saves into its staging folder late is still claimed and placed.
 - *How long copies stay.* A page may send a chosen file long after choosing it, so copies of an arm that answered a
   chooser stay until the first of: its tab closes, control turns off, 30 minutes pass since that arm last answered
-  (a timer set for that deadline removes them, whether or not anything else happens in Ardia meanwhile), or Ardia
+  (a timer set for that deadline removes them, whether or not anything else happens in Yukon meanwhile), or Yukon
   quits (the next launch removes what's left, before any new arm). An arm that never
   answered drops its copies as soon as it ends (expired, cleared, failed), even when it was reusable (`once: false`):
   what decides is whether it ever answered, not whether it still waits.
@@ -1108,14 +1108,14 @@ no `.` or `..`.
   else back (`sourceLeft` says when it couldn't). Nothing already at the target is ever replaced. Placing runs off the main thread.
 
 **How a panel is answered.** Only the Mac arms files (`supported` in `file_arms/mod.rs`). The engine bridge wraps
-`NSSavePanel`'s sheet (`armed_panels` in `crates/ardia-engine/src/macos/bridge.mm`) and asks the app (`answer_panel` in
+`NSSavePanel`'s sheet (`armed_panels` in `crates/yukon-engine/src/macos/bridge.mm`) and asks the app (`answer_panel` in
 `file_arms/mod.rs`). A panel is answered from an arm only when Chromium opened it (its call stack), its window is a
-regular Ardia window whose profile isn't off the record, and an arm of the
+regular Yukon window whose profile isn't off the record, and an arm of the
 right kind waits for it: a tab arm when its tab is held by that very window and the window still shows that tab's
 profile (a window switched to another profile isn't answered for the first one's tab), an any-tab download arm for
 any regular window (a tab arm wins, then the newest). A save panel must also be a download picker: Chromium's framework
 ships without symbols, so the call stack can't name the picker, and Chromium opens other save panels from the same
-code (password export, certificate export, DevTools, a page's `showSaveFilePicker`). Ardia counts a save panel as a
+code (password export, certificate export, DevTools, a page's `showSaveFilePicker`). Yukon counts a save panel as a
 download's only when a download of the profile that panel's window shows is waiting for its target (the engine's
 download event, which names the profile but not the tab, arrived with no path yet, in the last two minutes) and the
 panel carries no message and no file-type pop-up (Chromium's download picker passes no title and at most one file
@@ -1131,14 +1131,14 @@ apart: Save Page As for a page that can't be saved complete builds exactly the d
 path and file name are empty; the name the panel shows can come from the server's `Content-Disposition`). So if the
 person opens that Save Page As in the same profile within those 20 seconds, before the new download's own picker, it
 can take the arm: the page is saved at the armed path and the download's picker then shows normally. Closing that gap
-needs the engine to mark its download picker. Any other save panel leaves the arm untouched and runs as it would have. A private window, a window Ardia doesn't know, and a free-standing panel are
+needs the engine to mark its download picker. Any other save panel leaves the arm untouched and runs as it would have. A private window, a window Yukon doesn't know, and a free-standing panel are
 never answered from an arm, and an armed answer is logged without the window's title or the file name. Anything else
-runs as before: shown in a visible Ardia, logged and answered from `file-chooser.txt` in a background one. An upload arm is answered at Chromium's `RunFileChooser` callback (`tab:answerFileChooser:`) rather than by intercepting `NSOpenPanel`, so it is bound to the exact tab, native tab instance, window, committed document count, and non-opaque document origin present when armed (fenced frames are excluded): a chooser from another tab in the same window or a cross-origin or opaque frame is ignored without consuming the arm, and a navigation, tab replacement, or window move clears the arm (`cleared`, `navigated` or `tabMoved`). One waiting upload arm is allowed per tab (`tabBusy` names the waiting arm). The native registry checks this under its lock, so two requests racing each other can't both get in. On Chromium, an upload arm that matches the armed document but can't be honoured (two files for a one-file chooser, or a folder chooser) cancels the chooser and ends `failed` with the reason (`oneFileOnly` or `wantsFolder`), rather than showing a panel the person didn't expect. On WebKit, a folder chooser is left unanswered (`NotArmed`) so the normal native panel shows and the upload arm remains armed; a multi-file arm on a single-file chooser still cancels and ends `failed` with `oneFileOnly`. JavaScript's File System Access `showOpenFilePicker()` uses a separate Chromium path and does not receive armed files.
+runs as before: shown in a visible Yukon, logged and answered from `file-chooser.txt` in a background one. An upload arm is answered at Chromium's `RunFileChooser` callback (`tab:answerFileChooser:`) rather than by intercepting `NSOpenPanel`, so it is bound to the exact tab, native tab instance, window, committed document count, and non-opaque document origin present when armed (fenced frames are excluded): a chooser from another tab in the same window or a cross-origin or opaque frame is ignored without consuming the arm, and a navigation, tab replacement, or window move clears the arm (`cleared`, `navigated` or `tabMoved`). One waiting upload arm is allowed per tab (`tabBusy` names the waiting arm). The native registry checks this under its lock, so two requests racing each other can't both get in. On Chromium, an upload arm that matches the armed document but can't be honoured (two files for a one-file chooser, or a folder chooser) cancels the chooser and ends `failed` with the reason (`oneFileOnly` or `wantsFolder`), rather than showing a panel the person didn't expect. On WebKit, a folder chooser is left unanswered (`NotArmed`) so the normal native panel shows and the upload arm remains armed; a multi-file arm on a single-file chooser still cancels and ends `failed` with `oneFileOnly`. JavaScript's File System Access `showOpenFilePicker()` uses a separate Chromium path and does not receive armed files.
 
 **How a download lands.**
 - *When the profile asks where to save*, the save panel is answered with a file in a fresh `0700` staging folder
-  (`.ardia-arm-<arm>-XXXXXX`) inside the target's folder, never with the target itself (when that path would pass the
-  system's 1,024-byte limit, a shorter `.ardia-XXXXXX` folder there, then a `0700` folder under Ardia's own
+  (`.yukon-arm-<arm>-XXXXXX`) inside the target's folder, never with the target itself (when that path would pass the
+  system's 1,024-byte limit, a shorter `.yukon-XXXXXX` folder there, then a `0700` folder under Yukon's own
   `download-staging`, and the staged name is shortened to fit, keeping its extension; a folder arm still names the
   placed file with the name the download wanted), so Chromium can't overwrite a
   file that appears there meanwhile. When the download finishes, the file is published to the target as above and the
@@ -1163,7 +1163,7 @@ runs as before: shown in a visible Ardia, logged and answered from `file-chooser
   automatic download already claimed spent, and an automatic download can't claim an arm a save panel already
   answered. A path inside any arm's staging folder belongs to that arm alone: the registry checks every arm's staging
   folders before anything else, so another arm asked first refuses it rather than taking it as
-  an automatic download. Ardia takes the first download in the
+  an automatic download. Yukon takes the first download in the
   tab's profile (or any regular profile) that started at or after the moment it was armed (by the download's own
   start time, to the millisecond and with no slack, so a profile announcing its past downloads as it loads can't
   take a waiting arm); another tab of that profile starting one at the
@@ -1177,7 +1177,7 @@ runs as before: shown in a visible Ardia, logged and answered from `file-chooser
 ## Driving a tab from the engine
 
 macOS and Linux (`drivesTabsFromEngine`; #4055). The engine answers these itself, in the browser process
-(`//chrome/browser/ardia` `ac_cli_*.cc`, shared by both platforms), so `ardia browse` can drive a running Ardia over this
+(`//chrome/browser/yukon` `ac_cli_*.cc`, shared by both platforms), so `yukon browse` can drive a running Yukon over this
 socket with no `--remote-debugging-port` and no token connection, and with no approval prompt per tab: the socket already
 checked the peer (same user, and on macOS who the program is), which is the same trust `control.devtoolsEndpoint` hands
 the token on. Plugin sessions can't call any of them.
@@ -1189,7 +1189,7 @@ the token on. Plugin sessions can't call any of them.
 | `devtools.batch {session, commands, stopOnError?, parallel?}` | Up to 64 commands on one session, answered as `{results, completed, stopped, overBudget}` with each sent command's outcome at its own index. Runs sequentially and stops at the first error unless `stopOnError: false`. Pass `parallel: true` to run up to 8 commands concurrently and continue through errors (implies `stopOnError: false`). All results share one budget sized so the reply fits on one 1 MiB line: a result that doesn't fit, or that the engine refuses as too large for a line, comes back as `{error: {code: "over_budget"}}`, `overBudget` is `true`, and no further command is sent; in parallel mode the commands already running still finish and keep their entries. `devtools.send` answers a reply the engine refuses as too large with the error code `reply_too_large` |
 | `devtools.detach {session}`, `devtools.sessions` | Ends one; lists this connection's |
 | `tabs.snapshot {tab, maxRefs?, maxTextBytes?, interactiveOnly?, wholePage?, occlusion?}` | The page as a compact list read in the engine from Chromium's accessibility tree of each frame (`Accessibility.getFullAXTree`) and its layout (`DOMSnapshot.captureSnapshot`) through the tab's own DevTools session and its iframes' child sessions, stitched into one tree: at most 24 frames, in frame-tree order, each checked against the DevTools policy, the private-profile rule and WebUI before it is read (a refused frame and everything in it are left out). Cross-site iframes in their own process and closed shadow roots are included, since the accessibility tree is the flat tree. Each row: `ref` (`e12`), `role`, `name`, `value`, `box` (CSS pixels from the viewport's top left), `depth`, `frame`, states (`disabled`, `checked`, `expanded`, `focused`, `offscreen`), and for interactive rows `fp` (a hash of role and name) and `node` (the DOM node id, DevTools' `backendNodeId`). A password field, and an input whose `autocomplete` names a card (`cc-*`), a one-time code or a password, is listed with `redacted: true` and no value, and nothing under it is listed. A frame whose layout couldn't be read lists no values at all and redacts every editable field in it, and so does a node the layout read never saw (added between the two reads, `DocRead::known`), and a frame whose layout and accessibility tree describe different documents (it navigated mid-read) is left out. Only the planned frames' documents are read. An iframe scaled by CSS has its content scaled to match. `truncated` is also set when the page has more than 20,000 accessibility nodes. With a modal dialog open only the topmost is listed (`scope: "modal"`, `modal: {ref, name}`) unless `wholePage`. Up to 40 interactive rows in view are hit-tested, and one covered by something else says `occludedBy` with the covering layer's ref (`blocker: true` on that row). Budgets: 400 rows and 64 KiB of text by default, names cut to 200 bytes, at most 24 frames (`counts.framesTruncated` says more were left out) |
-| `tabs.waitSettled {tab, timeoutMs?, quietMs?, longRequestMs?, maxInflight?, idle?, frame?}` | A barrier: no navigation in flight (Chromium's own `NavigationHandle`s), the page done loading, no request started since the wait began still running for `quietMs` (a request already running when the wait began can't be seen until it finishes, and its finishing starts the quiet period over, so call it right after the action you're waiting on) (requests over `longRequestMs` and event streams don't hold it; cross-site iframes counted through flattened child sessions), then the main thread idle (`requestIdleCallback` in an isolated world, at most 2 s) and the next frame committed (`InsertVisualStateCallback`, at most 1 s). A navigation or a new request during the last two starts it over from the quiet period, and so does an idle callback that only ran on its timeout or a frame that didn't commit within its second, so `settled: true` means all four held at once. Events the engine had to drop count as activity (`network.eventsDropped`), and a navigation to a page Ardia won't read ends the wait. Past `timeoutMs` (default 10 s, at most 60 s) it answers `settled: false` with `waitingOn`; it ends early with an error if the tab closes or this connection does |
+| `tabs.waitSettled {tab, timeoutMs?, quietMs?, longRequestMs?, maxInflight?, idle?, frame?}` | A barrier: no navigation in flight (Chromium's own `NavigationHandle`s), the page done loading, no request started since the wait began still running for `quietMs` (a request already running when the wait began can't be seen until it finishes, and its finishing starts the quiet period over, so call it right after the action you're waiting on) (requests over `longRequestMs` and event streams don't hold it; cross-site iframes counted through flattened child sessions), then the main thread idle (`requestIdleCallback` in an isolated world, at most 2 s) and the next frame committed (`InsertVisualStateCallback`, at most 1 s). A navigation or a new request during the last two starts it over from the quiet period, and so does an idle callback that only ran on its timeout or a frame that didn't commit within its second, so `settled: true` means all four held at once. Events the engine had to drop count as activity (`network.eventsDropped`), and a navigation to a page Yukon won't read ends the wait. Past `timeoutMs` (default 10 s, at most 60 s) it answers `settled: false` with `waitingOn`; it ends early with an error if the tab closes or this connection does |
 | `tabs.hitTest {tab, ref \| x, y}` | What a click there would reach, across frames: `DOM.getNodeForLocation` in the main frame, then inside the cross-site iframe at the point in that iframe's own session. When the element is covered, `blocked: true`, `blocker` is the covering layer (the topmost ancestor of what's hit that doesn't hold the target) with its box, and `dismiss` is the button inside it most likely to close it (close, then reject, then accept, by a fixed word list), with up to 4 `choices` |
 | `tabs.click {tab, ref \| x, y, force?, button?, clickCount?, modifiers?}` | Scrolls the element into view (and waits for a smooth scroll to stop), runs the same hit test, and clicks with trusted mouse input (`Input.dispatchMouseEvent`, so `isTrusted` is true and the browser routes it into iframes). When something covers the target it answers `clicked: false` with `blocker` and `dismiss` instead, unless `force`. It also refuses (`reason: "unverified"`) when the hit test reaches nothing it can match to the page, and checks the point again after moving the pointer, before pressing (`reason: "moved"`), so a hover layer or modal that appears meanwhile isn't clicked; a click on a frame the DevTools policy, a private profile or WebUI keeps out is refused (`reason: "refused"`), `force` included. `clickCount` 2 or 3 sends that many press and release pairs (click counts 1, 2, 3), so `dblclick` handlers run as for a person; before each later pair it hit-tests the point again and stops with an error if the clicked frame went away, a frame the policy keeps out appeared in the tab or is now under the point, or (unless `force`) the point now lands in another frame. The check after the pointer moves is the last one: `Input.dispatchMouseEvent` names a point, not an element, so a page that moves something under that point in the few milliseconds before the renderer handles the press can still take it; the browser process can't close that window, and the reply says what was there when it last looked |
 | `tabs.screenshot {tab, format?, quality?, clip?, scale?, maxEdge?, freshFrame?}` | Copies the tab's compositor surface (`CopyFromSurface`) while holding a capturer count so a tab that isn't on screen, in a minimized or covered window, on another Space or behind a locked screen still draws. By default (`freshFrame: true`) it asks the page for a fresh frame first; `freshFrame: false` reuses the active surface on a visible tab only after an earlier fresh-frame capture of the same frame tree was copied and Viz reported a forced redraw, asked for after the last change, presented (a copy alone can read the previous frame), and never while any frame runs in another process (a cross-site iframe); it falls back to a fresh frame after any navigation in any frame, frame change, hide, policy change or empty copy. `maxEdge` (64 to 8192) shrinks the longest edge on the GPU via `CopyFromSurface` (sharing Chromium's scaled-surface behavior with `scale`). At most 4 captures read back and encode at once across the engine, with up to 16 more waiting at most 10 s for a slot. JPEG 80 unless `png` or `webp` (WebP uses Chromium's fast encoder: lossless at quality 100, otherwise method 2, retried with method 3 only when the image is over the size limit); at most 8192 pixels a side, and refused when the encoded image wouldn't fit a 1 MiB line (ask for jpeg, webp, a lower quality, a clip, a smaller scale or `maxEdge`). It ends when the connection closes. A tab with any frame the DevTools policy, a private profile or WebUI keeps out isn't captured at all (checked before, during and after the copy, and for `Page.captureScreenshot` on a session too, again when its image comes back) |

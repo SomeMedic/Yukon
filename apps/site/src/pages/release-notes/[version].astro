@@ -30,13 +30,13 @@ const { release: r, newer, older } = Astro.props;
 const home = homeUrl(Astro.site);
 const index = new URL("release-notes/", home).href;
 const url = new URL(releasePath(r.version), home).href;
-const name = `Ardia ${r.version}`;
+const name = `Yukon ${r.version}`;
 const headline = r.headline.replace(/\.$/, "");
 const title = `${name} release notes: ${headline}`.length <= 70 ? `${name} release notes: ${headline}` : `${name} release notes`;
 const longDate = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const published = isoDate(r.date);
 const isCurrent = r.version === VERSION;
-const organization = { "@type": "Organization", name: "Ardia", url: home, logo: new URL("apple-touch-icon.png", home).href };
+const organization = { "@type": "Organization", name: "Yukon", url: home, logo: new URL("apple-touch-icon.png", home).href };
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -51,10 +51,10 @@ const jsonLd = [
     inLanguage: "en",
     author: organization,
     publisher: organization,
-    isPartOf: { "@type": "CollectionPage", name: "Ardia release notes", url: index },
+    isPartOf: { "@type": "CollectionPage", name: "Yukon release notes", url: index },
     about: {
       "@type": "SoftwareApplication",
-      name: "Ardia",
+      name: "Yukon",
       softwareVersion: r.version,
       applicationCategory: "BrowserApplication",
       operatingSystem: "macOS",
@@ -76,7 +76,7 @@ const jsonLd = [
       </nav>
       <header class="top">
         <p class="meta">
-          <span class="version"><span class="visually-hidden">Ardia </span>{r.version}</span>
+          <span class="version"><span class="visually-hidden">Yukon </span>{r.version}</span>
           {r.nightly && <span class="tag">Nightly</span>}
           <time datetime={published}>{longDate.format(r.date)}</time>
         </p>
@@ -138,9 +138,9 @@ const jsonLd = [
     </article>
 
     <section class="end" aria-labelledby="end-title">
-        <h2 class="poster end-title" id="end-title">{isCurrent ? "Latest release" : "More from Ardia"}</h2>
+        <h2 class="poster end-title" id="end-title">{isCurrent ? "Latest release" : "More from Yukon"}</h2>
         <p class="end-line">
-          Ardia is a free, open-source Chromium browser.{" "}
+          Yukon is a free, open-source Chromium browser.{" "}
           <a class="link" href={`${base}/benchmarks/`}>Compare performance</a>, or <a class="link" href={`${base}/try/`}>try the sidebar</a> first.
         </p>
         <DownloadButton location="release_notes" class="not-phone" />
@@ -170,14 +170,14 @@ const jsonLd = [
   }
   .top {
     max-width: 56rem;
-    margin-block: var(--ardia-space-section);
+    margin-block: var(--yukon-space-section);
   }
   .meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ardia-space-hairline) var(--ardia-space-small);
-    margin-bottom: var(--ardia-space-small);
+    gap: var(--yukon-space-hairline) var(--yukon-space-small);
+    margin-bottom: var(--yukon-space-small);
     color: var(--ink-2);
   }
   .version {
@@ -186,7 +186,7 @@ const jsonLd = [
     font-variant-numeric: tabular-nums;
   }
   .tag {
-    padding: 1px var(--ardia-space-tight);
+    padding: 1px var(--yukon-space-tight);
     border-radius: var(--radius-pill);
     background: var(--control-wash);
     font-size: var(--t-fine);
@@ -198,11 +198,11 @@ const jsonLd = [
   }
   .nightly-note {
     max-width: 40em;
-    margin-top: var(--ardia-space-page);
+    margin-top: var(--yukon-space-page);
     color: var(--ink-2);
   }
   .live {
-    margin-top: var(--ardia-space-page);
+    margin-top: var(--yukon-space-page);
   }
   .end {
     background: var(--paper-deep);
@@ -215,15 +215,15 @@ const jsonLd = [
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: clamp(10px, 1.4vw, 18px);
     max-width: var(--notes-width);
-    margin-top: var(--ardia-space-section);
-    padding-top: var(--ardia-space-medium);
+    margin-top: var(--yukon-space-section);
+    padding-top: var(--yukon-space-medium);
     border-top: 1px solid var(--rule);
   }
   .turn {
     display: flex;
     flex-direction: column;
-    gap: var(--ardia-space-tight);
-    padding: var(--ardia-space-page) 18px 18px;
+    gap: var(--yukon-space-tight);
+    padding: var(--yukon-space-page) 18px 18px;
     border-radius: var(--radius-control);
     border: 1px solid var(--rule-strong);
     background: var(--paper-highlight);
@@ -271,7 +271,7 @@ const jsonLd = [
   }
 
   .end-line {
-    margin: var(--ardia-space-medium) 0 30px;
+    margin: var(--yukon-space-medium) 0 30px;
     max-width: 30em;
     font-size: var(--t-lede);
     color: var(--ink-2);

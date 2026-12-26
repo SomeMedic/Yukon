@@ -5,8 +5,8 @@
  
  bool BrowserView::IsFullscreen() const {
 +  if (BrowserWindowInterface* owner =
-+          g_ardia_linux_companion_owner
-+              ? g_ardia_linux_companion_owner(browser_.get())
++          g_yukon_linux_companion_owner
++              ? g_yukon_linux_companion_owner(browser_.get())
 +              : nullptr) {
 +    return owner->GetWindow() && owner->GetWindow()->IsFullscreen();
 +  }
@@ -18,8 +18,8 @@
  void BrowserView::ProcessFullscreen(bool fullscreen, const int64_t display_id) {
    CHECK(!base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState));
 +  if (BrowserWindowInterface* owner =
-+          g_ardia_linux_companion_owner
-+              ? g_ardia_linux_companion_owner(browser_.get())
++          g_yukon_linux_companion_owner
++              ? g_yukon_linux_companion_owner(browser_.get())
 +              : nullptr) {
 +    base::WeakPtr<BrowserView> weak_this = GetAsWeakPtr();
 +    views::Widget* owner_widget =
@@ -36,6 +36,6 @@
 +    }
 +    return;
 +  }
-   if (g_ardia_linux_present_companion &&
-       g_ardia_linux_present_companion(browser_.get(), false)) {
+   if (g_yukon_linux_present_companion &&
+       g_yukon_linux_present_companion(browser_.get(), false)) {
      return;

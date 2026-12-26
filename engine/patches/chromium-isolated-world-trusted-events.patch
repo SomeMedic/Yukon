@@ -165,7 +165,7 @@ index 514da18..4c4a945 100644
      DOMWrapperWorld::SetNonMainWorldHumanReadableName(world->GetWorldId(),
                                                        name);
 +#if BUILDFLAG(IS_WIN)
-+    if (name == "ardia-links") {
++    if (name == "yukon-links") {
 +      world->ignore_untrusted_ui_events_ = true;
 +    }
 +#endif

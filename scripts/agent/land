@@ -12,7 +12,7 @@ from the PR board, not GitHub. This repository merges by hand: once the Land gat
 
 The board is board.json on the pr-board branch, which the PR shepherd workflow rewrites every 5 minutes from
 GitHub's own state (the Land gate verdict, checks, review threads, conflicts, auto-merge, stalled reasons). It is read
-with `git fetch` into one shared cache per Mac (~/.cache/ardia-board, or LAND_BOARD_CACHE), which costs no REST or
+with `git fetch` into one shared cache per Mac (~/.cache/yukon-board, or LAND_BOARD_CACHE), which costs no REST or
 GraphQL quota; fetches within 60 s of each other reuse the last one. Queuing auto-merge is two GraphQL calls, and when GitHub
 would merge at once instead (before the Land gate is required) it says so and merges nothing. --watch
 asks GitHub only when the PR has left the board (merged or closed), at most every 10 minutes.
@@ -36,8 +36,8 @@ import subprocess
 import sys
 import time
 
-REPO = os.environ.get("LAND_REPO", "ardia-browser/ardia")
-CACHE = os.environ.get("LAND_BOARD_CACHE") or os.path.expanduser("~/.cache/ardia-board")
+REPO = os.environ.get("LAND_REPO", "SomeMedic/Yukon")
+CACHE = os.environ.get("LAND_BOARD_CACHE") or os.path.expanduser("~/.cache/yukon-board")
 BOARD_FILE = os.environ.get("LAND_BOARD_FILE")
 BOARD_REMOTE = os.environ.get("LAND_BOARD_REMOTE") or f"https://github.com/{REPO}.git"
 BOARD_BRANCH = "pr-board"

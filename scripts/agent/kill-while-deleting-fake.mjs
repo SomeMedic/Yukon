@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as wait } from "node:timers/promises";
 
-const faults = (process.env.FAKE_ARDIA ?? "").split(",");
-const data = process.env.ARDIA_DATA_DIR;
+const faults = (process.env.FAKE_YUKON ?? "").split(",");
+const data = process.env.YUKON_DATA_DIR;
 const chromium = join(data, "Chromium");
 const file = join(data, "session.json");
 const state = JSON.parse(readFileSync(file, "utf8"));
@@ -20,7 +20,7 @@ let open = 1;
 let saves = 0;
 
 const folderOf = (id) => join(chromium, `Profile ${state.profiles[id]?.dataId ?? id}`);
-const boxOf = (folder, box) => join(folder, "Storage", "ext", `ardia-container-${box}`, "def");
+const boxOf = (folder, box) => join(folder, "Storage", "ext", `yukon-container-${box}`, "def");
 function database(folder, name, sql, run) {
   mkdirSync(folder, { recursive: true });
   const made = new DatabaseSync(join(folder, name));
@@ -87,7 +87,7 @@ async function remove(id) {
   return { deleted: true };
 }
 
-const STARTING = { code: "failed", message: "Ardia didn't answer in time; the request may still run." };
+const STARTING = { code: "failed", message: "Yukon didn't answer in time; the request may still run." };
 let starting = true;
 
 const methods = {
@@ -96,7 +96,7 @@ const methods = {
       starting = false;
       throw STARTING;
     }
-    return { app: "Ardia" };
+    return { app: "Yukon" };
   },
   status: () => ({ started: true, windows: open }),
   "profiles.list": () => Object.values(state.profiles).map(({ id, name }) => ({ id, name })),
@@ -115,7 +115,7 @@ const methods = {
   "profiles.delete": ({ profile }) => remove(profile),
 };
 
-const path = join(data, "ArdiaControl.sock");
+const path = join(data, "YukonControl.sock");
 rmSync(path, { force: true });
 net.createServer((socket) => {
   socket.on("error", () => {});

@@ -1,28 +1,28 @@
 SPDX-License-Identifier: GPL-3.0-only
 
-Helium shows as Ardia, and Helium's own services, update feed and crash server can't be reached.
-Applied first in the series, on the tree 03-helium.py leaves (strings already renamed by ardia_namesub.py,
-icons already replaced from ardia_resources.txt); it covers what those can't reach, literals in source:
+Helium shows as Yukon, and Helium's own services, update feed and crash server can't be reached.
+Applied first in the series, on the tree 03-helium.py leaves (strings already renamed by yukon_namesub.py,
+icons already replaced from yukon_resources.txt); it covers what those can't reach, literals in source:
 - Helium's internal-page scheme alias is unregistered: the engine neither registers, rewrites nor shows it, and shows
-  chrome:// as chrome:// (the app shows those as ardia:// and owns ardia:// itself, as before Helium);
-- the crash product is Ardia, there is no crash upload URL and no switch to set one; the browser update feed is empty;
+  chrome:// as chrome:// (the app shows those as yukon:// and owns yukon:// itself, as before Helium);
+- the crash product is Yukon, there is no crash upload URL and no switch to set one; the browser update feed is empty;
 - Helium services are off for good: ShouldAccessServices is false whatever the prefs say, every services URL is
   an unresolvable placeholder, the settings row that opens them is gone and the page's input has no Helium host;
 - extension update pings are enabled for no domain (they were for helium.computer);
-- chrome://credits names Ardia and its source repository; Helium's GPL-3.0 licence entry stays in the list;
-- chrome://crashes files bugs on Ardia's issue tracker; the Safari import dialog has no help link (it pointed at
+- chrome://credits names Yukon and its source repository; Helium's GPL-3.0 licence entry stays in the list;
+- chrome://crashes files bugs on Yukon's issue tracker; the Safari import dialog has no help link (it pointed at
   Helium's wiki);
-- screenshots save as ardia_screenshot*.png; the Web Store's button says "Add to Ardia";
-- chrome://flags: descriptions say Ardia, Helium's flag ids are ardia-*, and the updater channel and update server
+- screenshots save as yukon_screenshot*.png; the Web Store's button says "Add to Yukon";
+- chrome://flags: descriptions say Yukon, Helium's flag ids are yukon-*, and the updater channel and update server
   flags are gone (the app has its own updater), as are the Proxy server and Proxy bypass list flags (on a real profile
-  ArdiaCore drops --proxy-server from the browser's command line, after chrome://flags apply);
-- cr:chrome-product is Ardia's mark (the one-color mark, with a cut between the hills), as are the product
-  vector icons and logos ardia_resources.txt copies in;
+  YukonCore drops --proxy-server from the browser's command line, after chrome://flags apply);
+- cr:chrome-product is Yukon's mark (the one-color mark, with a river through the ridge), as are the product
+  vector icons and logos yukon_resources.txt copies in;
 - Helium's indigo palette is undone (helium-color-scheme.patch reversed): chrome:// pages and dialogs use
-  Chromium's colours, as Ardia does today;
-- the onboarding page and Helium's uBlock Origin aren't registered (Ardia has its own onboarding and its own uBlock
+  Chromium's colours, as Yukon does today;
+- the onboarding page and Helium's uBlock Origin aren't registered (Yukon has its own onboarding and its own uBlock
   Origin; chromium-helium-onboarding-off.patch and chromium-helium-ublock-off.patch leave out their paks);
-- chrome/app/theme/chromium/BRANDING is Chromium's again (Ardia builds with chrome/app/theme/ardia/BRANDING).
+- chrome/app/theme/chromium/BRANDING is Chromium's again (Yukon builds with chrome/app/theme/yukon/BRANDING).
 --- a/chrome/app/chrome_crash_reporter_client.cc
 +++ b/chrome/app/chrome_crash_reporter_client.cc
 @@ -141,7 +141,7 @@
@@ -30,7 +30,7 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
    CHECK(product_info);
  
 -  const char* product_name = "Helium";
-+  const char* product_name = "Ardia";
++  const char* product_name = "Yukon";
  
  #if BUILDFLAG(IS_ANDROID)
    std::string_view version = version_info::GetVersionNumber();
@@ -156,12 +156,12 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
      const GURL& url) {
    if (!url.has_host() || url.HostIsIPAddress()) {
 -    return u"helium_screenshot.png";
-+    return u"ardia_screenshot.png";
++    return u"yukon_screenshot.png";
    }
  
    return base::ASCIIToUTF16(
 -      base::StrCat({"helium_screenshot_", url.GetHost(), ".png"}));
-+      base::StrCat({"ardia_screenshot_", url.GetHost(), ".png"}));
++      base::StrCat({"yukon_screenshot_", url.GetHost(), ".png"}));
  }
  
  void ScreenshotCapturedBubble::DownloadButtonPressed() {
@@ -213,7 +213,7 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
      additional: commentLines.join('\n'),
    };
 -  let href = 'https://github.com/imputnet/helium/issues/new';
-+  let href = 'https://github.com/mantrakp04/ardia/issues/new';
++  let href = 'https://github.com/mantrakp04/yukon/issues/new';
    for (const param in params) {
      href = appendParam(href, param, params[param]!);
    }
@@ -224,13 +224,13 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
            };
          } else {
 -          console.warn('Helium: unverified Chrome eligibility check: ' +
-+          console.warn('Ardia: unverified Chrome eligibility check: ' +
++          console.warn('Yukon: unverified Chrome eligibility check: ' +
                String(key));
          }
          eligibilityCandidates.set(key, override);
          if (eligibilityCandidates.size > 1) {
 -          console.warn('Helium: ambiguous Chrome eligibility check: ' +
-+          console.warn('Ardia: ambiguous Chrome eligibility check: ' +
++          console.warn('Yukon: ambiguous Chrome eligibility check: ' +
                Array.from(eligibilityCandidates.keys(), String).join(', '));
          }
        } else {
@@ -241,7 +241,7 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
    const replaceDownloadButtonText = (el) => {
      if (el.nodeType === Node.TEXT_NODE) {
 -      const replacement = el.nodeValue.replace(CHROME_NAME_REGEX, 'Helium');
-+      const replacement = el.nodeValue.replace(CHROME_NAME_REGEX, 'Ardia');
++      const replacement = el.nodeValue.replace(CHROME_NAME_REGEX, 'Yukon');
        if (replacement === el.nodeValue) {
          return false;
        }
@@ -293,17 +293,17 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
              1,
              "Automatic component updates are now available. They're managed by the same toggle that enables automatic browser updates.\n"
 -            "From now on, you'll be notified about major changes to Helium services. Even though these notifications are extremely rare, you can choose to ignore them and accept all future changes automatically."
-+            "From now on, you'll be notified about major changes to Ardia services. Even though these notifications are extremely rare, you can choose to ignore them and accept all future changes automatically."
++            "From now on, you'll be notified about major changes to Yukon services. Even though these notifications are extremely rare, you can choose to ignore them and accept all future changes automatically."
            },
            {
              2,
 -            "Helium can now detect network sign-in pages, like the ones on hotel or airport Wi-Fi. When a secure website fails to load, Helium sends an empty request to its connectivity check server to see whether the network wants you to sign in first. It has its own toggle in Helium services settings."
-+            "Ardia can now detect network sign-in pages, like the ones on hotel or airport Wi-Fi. When a secure website fails to load, Ardia sends an empty request to its connectivity check server to see whether the network wants you to sign in first. It has its own toggle in Ardia services settings."
++            "Yukon can now detect network sign-in pages, like the ones on hotel or airport Wi-Fi. When a secure website fails to load, Yukon sends an empty request to its connectivity check server to see whether the network wants you to sign in first. It has its own toggle in Yukon services settings."
            },
            {
              3,
 -            "Push notifications are now available. When a website you've allowed to send notifications subscribes to them, Helium keeps a connection to the Helium push server to receive them."
-+            "Push notifications are now available. When a website you've allowed to send notifications subscribes to them, Ardia keeps a connection to the Ardia push server to receive them."
++            "Push notifications are now available. When a website you've allowed to send notifications subscribes to them, Yukon keeps a connection to the Yukon push server to receive them."
            }
        });
 --- a/components/omnibox/browser/builtin_provider.cc
@@ -484,8 +484,8 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
      {
 -      'opensource_project': 'Helium',
 -      'opensource_link': 'https://github.com/imputnet/helium',
-+      'opensource_project': 'Ardia',
-+      'opensource_link': 'https://github.com/mantrakp04/ardia',
++      'opensource_project': 'Yukon',
++      'opensource_link': 'https://github.com/mantrakp04/yukon',
      },
      escape=False,
    )
@@ -901,7 +901,7 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
 -      <g id="chrome-product" viewBox="0 0 56 56">
 -        <path d="M33.3232 52.0297L28 56L22.6768 52.0297L25.0958 33.0855L10.0649 44.6731L4 42L4.74054 35.3577L22.1898 28L4.74054 20.6423L4 14L10.0649 11.3269L25.0958 22.9145L22.6768 3.97031L28 0L33.3232 3.97031L30.9042 22.9145L45.9351 11.3269L52 14L51.2595 20.6423L33.8102 28L51.2595 35.3577L52 42L45.9351 44.6731L30.9042 33.0855L33.3232 52.0297Z"/>
 +      <g id="chrome-product" viewBox="0 0 24 24">
-+        <path d="M1.61 18.84C2.74 18.49 3.86 18.08 4.95 17.62C6.04 17.15 7.1 16.63 8.14 16.05C9.17 15.47 10.17 14.83 11.13 14.14C12.09 13.45 13.01 12.71 13.89 11.91C14.14 11.69 14.35 11.5 14.55 11.31C14.78 11.09 15 10.89 15.21 10.7C15.44 10.5 15.67 10.31 15.91 10.14C16.14 9.97 16.4 9.81 16.67 9.68C16.94 9.55 17.21 9.44 17.51 9.37C17.85 9.29 18.19 9.25 18.54 9.26C18.89 9.27 19.23 9.32 19.57 9.42C19.9 9.52 20.22 9.66 20.51 9.84C20.81 10.03 21.08 10.25 21.32 10.5C21.56 10.75 21.76 11.03 21.93 11.34C22.05 11.57 22.15 11.81 22.23 12.06C22.31 12.31 22.37 12.57 22.4 12.82C22.44 13.08 22.47 13.34 22.48 13.61C22.49 13.85 22.5 14.11 22.5 14.39C22.5 14.59 22.5 14.81 22.5 15.17C22.5 15.3 22.5 15.42 22.5 15.54C22.5 16.13 22.5 16.48 22.5 16.8C22.49 17.22 22.49 17.6 22.47 17.95C22.45 18.31 22.42 18.64 22.37 18.96C22.33 19.25 22.26 19.53 22.18 19.79C22.1 20.04 21.99 20.27 21.88 20.49C21.81 20.6 21.74 20.71 21.66 20.82C21.59 20.93 21.5 21.03 21.41 21.13C21.33 21.23 21.23 21.33 21.13 21.41C21.03 21.5 20.93 21.59 20.82 21.66C20.71 21.74 20.6 21.81 20.49 21.88C20.27 21.99 20.04 22.1 19.79 22.18C19.53 22.26 19.25 22.33 18.96 22.37C18.64 22.42 18.31 22.45 17.95 22.47C17.6 22.49 17.22 22.49 16.8 22.5C16.48 22.5 16.13 22.5 15.54 22.5C13.18 22.5 10.82 22.5 8.46 22.5C7.87 22.5 7.52 22.5 7.2 22.5C6.78 22.49 6.4 22.49 6.05 22.47C5.69 22.45 5.36 22.42 5.04 22.37C4.75 22.33 4.47 22.26 4.21 22.18C3.96 22.1 3.73 21.99 3.51 21.88C3.4 21.81 3.29 21.74 3.18 21.66C3.07 21.59 2.97 21.5 2.87 21.41C2.77 21.33 2.67 21.23 2.59 21.13C2.5 21.03 2.41 20.93 2.34 20.82C2.26 20.71 2.19 20.6 2.12 20.49C2.01 20.27 1.9 20.04 1.82 19.79C1.74 19.53 1.67 19.25 1.63 18.96C1.62 18.92 1.62 18.88 1.61 18.84ZM12.1 12.11L11.31 11.9L10.66 11.67L9.98 11.36L8.58 10.65L7.91 10.34L7.07 10L6.37 9.8L5.98 9.73L5.63 9.7L4.94 9.73L4.6 9.8L4.22 9.9L3.59 10.18L3.25 10.38L2.93 10.62L2.64 10.89L2.38 11.19L2.15 11.51L1.95 11.85L1.79 12.21L1.65 12.63L1.55 13.17L1.5 13.8L1.5 16.64L1.52 17.79L3.08 17.26L4.55 16.68L5.85 16.08L7.26 15.37L8.62 14.58L9.94 13.72L10.99 12.97ZM15.81 5.31C15.81 7.42 14.1 9.12 12 9.12C9.9 9.12 8.19 7.42 8.19 5.31C8.19 3.21 9.9 1.5 12 1.5C14.1 1.5 15.81 3.21 15.81 5.31Z"></path>
++        <path d="M1.081 12.9 C1.7 11.851 3.797 9.865 4.938 9.116 C5.351 8.854 5.689 8.911 6.138 9.154  L7.281 9.846 C7.584 10.019 8.005 10.011 8.368 9.751 C10.108 8.665 13.181 5.408 14.865 3.346 C15.278 2.859 15.67 2.768 16.084 3.273 C17.357 4.808 19.868 7.581 21.308 9.227 L22.319 10.932 C21.946 10.651 21.159 10.784 20.203 11.027 C17.095 11.851 13.668 12.824 11.851 13.386 C11.438 13.516 11.176 13.443 10.708 13.273 C8.759 12.524 5.914 11.514 4.489 11.046 C4.376 12.205 7.897 13.2 9.173 14.754 C10.07 15.578 7.768 16.141 5.519 17.9 C4.114 16.889 2.486 15.895 1.454 14.735 C0.986 14.192 0.762 13.592 1.081 12.9 Z M11.57 21.027 C10.465 20.692 11.795 16.046 13.254 14.735 C14.322 13.705 19.641 11.589 21.251 11.308 C22.022 11.176 22.546 11.251 22.751 11.776 C23.649 13.968 22.619 14.641 21.795 15.241 C19.492 16.981 13.235 21.289 11.57 21.027 Z"></path>
        </g>
        <g id="close">
          <path d="m12 13.273-4.102 4.102a.816.816 0 0 1-.625.262.91.91 0 0 1-.625-.285.879.879 0 0 1 0-1.278L10.727 12 6.625 7.898a.83.83 0 0 1-.262-.636.914.914 0 0 1 .285-.637.879.879 0 0 1 1.278 0L12 10.727l4.102-4.102a.87.87 0 0 1 .636-.273.87.87 0 0 1 .637.273.87.87 0 0 1 .273.637.87.87 0 0 1-.273.636L13.273 12l4.102 4.102c.184.183.273.39.273.625 0 .23-.09.441-.273.625a.87.87 0 0 1-.637.273.87.87 0 0 1-.636-.273Zm0 0"></path>
@@ -912,7 +912,7 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
 -      <g id="chrome-product" viewBox="0 0 56 56">
 -        <path d="M33.3232 52.0297L28 56L22.6768 52.0297L25.0958 33.0855L10.0649 44.6731L4 42L4.74054 35.3577L22.1898 28L4.74054 20.6423L4 14L10.0649 11.3269L25.0958 22.9145L22.6768 3.97031L28 0L33.3232 3.97031L30.9042 22.9145L45.9351 11.3269L52 14L51.2595 20.6423L33.8102 28L51.2595 35.3577L52 42L45.9351 44.6731L30.9042 33.0855L33.3232 52.0297Z"/>
 +      <g id="chrome-product" viewBox="0 0 24 24">
-+        <path d="M1.61 18.84C2.74 18.49 3.86 18.08 4.95 17.62C6.04 17.15 7.1 16.63 8.14 16.05C9.17 15.47 10.17 14.83 11.13 14.14C12.09 13.45 13.01 12.71 13.89 11.91C14.14 11.69 14.35 11.5 14.55 11.31C14.78 11.09 15 10.89 15.21 10.7C15.44 10.5 15.67 10.31 15.91 10.14C16.14 9.97 16.4 9.81 16.67 9.68C16.94 9.55 17.21 9.44 17.51 9.37C17.85 9.29 18.19 9.25 18.54 9.26C18.89 9.27 19.23 9.32 19.57 9.42C19.9 9.52 20.22 9.66 20.51 9.84C20.81 10.03 21.08 10.25 21.32 10.5C21.56 10.75 21.76 11.03 21.93 11.34C22.05 11.57 22.15 11.81 22.23 12.06C22.31 12.31 22.37 12.57 22.4 12.82C22.44 13.08 22.47 13.34 22.48 13.61C22.49 13.85 22.5 14.11 22.5 14.39C22.5 14.59 22.5 14.81 22.5 15.17C22.5 15.3 22.5 15.42 22.5 15.54C22.5 16.13 22.5 16.48 22.5 16.8C22.49 17.22 22.49 17.6 22.47 17.95C22.45 18.31 22.42 18.64 22.37 18.96C22.33 19.25 22.26 19.53 22.18 19.79C22.1 20.04 21.99 20.27 21.88 20.49C21.81 20.6 21.74 20.71 21.66 20.82C21.59 20.93 21.5 21.03 21.41 21.13C21.33 21.23 21.23 21.33 21.13 21.41C21.03 21.5 20.93 21.59 20.82 21.66C20.71 21.74 20.6 21.81 20.49 21.88C20.27 21.99 20.04 22.1 19.79 22.18C19.53 22.26 19.25 22.33 18.96 22.37C18.64 22.42 18.31 22.45 17.95 22.47C17.6 22.49 17.22 22.49 16.8 22.5C16.48 22.5 16.13 22.5 15.54 22.5C13.18 22.5 10.82 22.5 8.46 22.5C7.87 22.5 7.52 22.5 7.2 22.5C6.78 22.49 6.4 22.49 6.05 22.47C5.69 22.45 5.36 22.42 5.04 22.37C4.75 22.33 4.47 22.26 4.21 22.18C3.96 22.1 3.73 21.99 3.51 21.88C3.4 21.81 3.29 21.74 3.18 21.66C3.07 21.59 2.97 21.5 2.87 21.41C2.77 21.33 2.67 21.23 2.59 21.13C2.5 21.03 2.41 20.93 2.34 20.82C2.26 20.71 2.19 20.6 2.12 20.49C2.01 20.27 1.9 20.04 1.82 19.79C1.74 19.53 1.67 19.25 1.63 18.96C1.62 18.92 1.62 18.88 1.61 18.84ZM12.1 12.11L11.31 11.9L10.66 11.67L9.98 11.36L8.58 10.65L7.91 10.34L7.07 10L6.37 9.8L5.98 9.73L5.63 9.7L4.94 9.73L4.6 9.8L4.22 9.9L3.59 10.18L3.25 10.38L2.93 10.62L2.64 10.89L2.38 11.19L2.15 11.51L1.95 11.85L1.79 12.21L1.65 12.63L1.55 13.17L1.5 13.8L1.5 16.64L1.52 17.79L3.08 17.26L4.55 16.68L5.85 16.08L7.26 15.37L8.62 14.58L9.94 13.72L10.99 12.97ZM15.81 5.31C15.81 7.42 14.1 9.12 12 9.12C9.9 9.12 8.19 7.42 8.19 5.31C8.19 3.21 9.9 1.5 12 1.5C14.1 1.5 15.81 3.21 15.81 5.31Z"></path>
++        <path d="M1.081 12.9 C1.7 11.851 3.797 9.865 4.938 9.116 C5.351 8.854 5.689 8.911 6.138 9.154  L7.281 9.846 C7.584 10.019 8.005 10.011 8.368 9.751 C10.108 8.665 13.181 5.408 14.865 3.346 C15.278 2.859 15.67 2.768 16.084 3.273 C17.357 4.808 19.868 7.581 21.308 9.227 L22.319 10.932 C21.946 10.651 21.159 10.784 20.203 11.027 C17.095 11.851 13.668 12.824 11.851 13.386 C11.438 13.516 11.176 13.443 10.708 13.273 C8.759 12.524 5.914 11.514 4.489 11.046 C4.376 12.205 7.897 13.2 9.173 14.754 C10.07 15.578 7.768 16.141 5.519 17.9 C4.114 16.889 2.486 15.895 1.454 14.735 C0.986 14.192 0.762 13.592 1.081 12.9 Z M11.57 21.027 C10.465 20.692 11.795 16.046 13.254 14.735 C14.322 13.705 19.641 11.589 21.251 11.308 C22.022 11.176 22.546 11.251 22.751 11.776 C23.649 13.968 22.619 14.641 21.795 15.241 C19.492 16.981 13.235 21.289 11.57 21.027 Z"></path>
        </g>
        <g id="close">
          <path

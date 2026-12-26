@@ -1,11 +1,11 @@
-#include "chrome/browser/ardia/ac_cli_control_file_policy.h"
+#include "chrome/browser/yukon/ac_cli_control_file_policy.h"
 
 #include <cassert>
 #include <iostream>
 
 namespace {
 
-using namespace ardia::cli_control_file;
+using namespace yukon::cli_control_file;
 
 const std::wstring kUser = L"S-1-5-21-1004336348-1177238915-682003330-1001";
 const std::wstring kOtherUser = L"S-1-5-21-1004336348-1177238915-682003330-1002";
@@ -16,7 +16,7 @@ const std::wstring kEveryone = L"S-1-1-0";
 const std::wstring kAuthenticatedUsers = L"S-1-5-11";
 const std::wstring kCreatorOwner = L"S-1-3-0";
 const std::wstring kFolderPath =
-    L"\\\\?\\C:\\Users\\me\\AppData\\Local\\Ardia\\User Data";
+    L"\\\\?\\C:\\Users\\me\\AppData\\Local\\Yukon\\User Data";
 
 constexpr uint32_t kFullControl = 0x1F01FF;
 constexpr uint32_t kReadAndExecute = 0x1200A9;
@@ -52,7 +52,7 @@ Entry Folder(std::vector<Ace> extra = {}) {
 }
 
 Entry File() {
-  return {0x20, 1, kPersistentAcls, kFolderPath + L"\\.ArdiaControl.json.0f",
+  return {0x20, 1, kPersistentAcls, kFolderPath + L"\\.YukonControl.json.0f",
           {kUser, true, true, {Allow(kUser, kFileAllAccess)}}};
 }
 
@@ -66,16 +66,16 @@ bool Accepts(const Entry& folder, const Identity& who = kStandard) {
 
 void TestLocalDrivePaths() {
   assert(IsLocalDrivePath(kFolderPath));
-  assert(IsLocalDrivePath(L"\\\\?\\d:\\Ardia"));
+  assert(IsLocalDrivePath(L"\\\\?\\d:\\Yukon"));
   assert(IsLocalDrivePath(L"\\\\?\\Z:\\"));
-  assert(!IsLocalDrivePath(L"\\\\?\\UNC\\server\\share\\Ardia"));
-  assert(!IsLocalDrivePath(L"\\\\server\\share\\Ardia"));
-  assert(!IsLocalDrivePath(L"\\\\?\\Volume{4c1b02c1-d990-11dc-99ae-806e6f6e6963}\\Ardia"));
-  assert(!IsLocalDrivePath(L"\\\\.\\C:\\Ardia"));
-  assert(!IsLocalDrivePath(L"C:\\Ardia"));
+  assert(!IsLocalDrivePath(L"\\\\?\\UNC\\server\\share\\Yukon"));
+  assert(!IsLocalDrivePath(L"\\\\server\\share\\Yukon"));
+  assert(!IsLocalDrivePath(L"\\\\?\\Volume{4c1b02c1-d990-11dc-99ae-806e6f6e6963}\\Yukon"));
+  assert(!IsLocalDrivePath(L"\\\\.\\C:\\Yukon"));
+  assert(!IsLocalDrivePath(L"C:\\Yukon"));
   assert(!IsLocalDrivePath(L"\\\\?\\C:"));
-  assert(!IsLocalDrivePath(L"\\\\?\\C:Ardia"));
-  assert(!IsLocalDrivePath(L"\\\\?\\1:\\Ardia"));
+  assert(!IsLocalDrivePath(L"\\\\?\\C:Yukon"));
+  assert(!IsLocalDrivePath(L"\\\\?\\1:\\Yukon"));
   assert(!IsLocalDrivePath(L"\\\\?\\"));
   assert(!IsLocalDrivePath(L""));
 }
@@ -118,7 +118,7 @@ void TestFolderShape() {
   assert(Refuses(link, kStandard, "is a link"));
 
   Entry share = Folder();
-  share.final_path = L"\\\\?\\UNC\\server\\share\\Ardia\\User Data";
+  share.final_path = L"\\\\?\\UNC\\server\\share\\Yukon\\User Data";
   assert(Refuses(share, kStandard, "isn't on a local drive"));
 
   Entry unresolved = Folder();

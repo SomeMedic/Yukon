@@ -12,8 +12,8 @@ const USAGE = `usage: scripts/release/preflight.mjs <version> [--mode release|dr
 Checks in a few seconds what would stop the release of <version> later, with one
 network request (the published appcast):
   the version fits a channel; apps/site/src/content/release-notes/<version>.md exists, has a body
-  and its frontmatter reads; ARDIA_VERSION, ARDIA_BUILD and ARDIA_MIN_MACOS each
-  have exactly one value in version.env and ARDIA_VERSION is <version>; the GPUI
+  and its frontmatter reads; YUKON_VERSION, YUKON_BUILD and YUKON_MIN_MACOS each
+  have exactly one value in version.env and YUKON_VERSION is <version>; the GPUI
   app's Info.plist template takes both from the build;
   official-plugins-history.json matches the pinned plugins for v<version> in
   release and dry-run modes; the build number
@@ -24,7 +24,7 @@ network request (the published appcast):
                      still the newest build (publish.sh --dry-run takes that one; it
                      refuses a stable that isn't above the latest stable)
   --mode candidate   release.sh --rc: the version already being released only warns,
-                     the notes may be missing and ARDIA_VERSION may differ (the
+                     the notes may be missing and YUKON_VERSION may differ (the
                      candidate then takes the next build number)
   --feed             the published appcast: a URL, a file or none (default
                      $APPCAST_BASE, else the latest release's appcast.xml)
@@ -214,9 +214,9 @@ export async function preflight({ version, mode = "release", feed, feedOut, valu
 
   const versionPath = join(root, "version.env");
   const versionText = existsSync(versionPath) ? readFileSync(versionPath, "utf8") : "";
-  const marketing = versionSettings(versionText, "ARDIA_VERSION");
-  const build = versionSettings(versionText, "ARDIA_BUILD");
-  const deployment = versionSettings(versionText, "ARDIA_MIN_MACOS");
+  const marketing = versionSettings(versionText, "YUKON_VERSION");
+  const build = versionSettings(versionText, "YUKON_BUILD");
+  const deployment = versionSettings(versionText, "YUKON_MIN_MACOS");
   let releaseBuild = null;
   const single = (setting, name) => {
     if (setting.count === 0) fail(`version.env sets no ${name}`);
@@ -224,20 +224,20 @@ export async function preflight({ version, mode = "release", feed, feedOut, valu
     else return setting.distinct[0];
     return null;
   };
-  const projectVersion = single(marketing, "ARDIA_VERSION");
-  const projectBuild = single(build, "ARDIA_BUILD");
-  const minMacos = single(deployment, "ARDIA_MIN_MACOS");
-  if (minMacos !== null && !/^[1-9]\d*\.0$/.test(minMacos)) fail(`ARDIA_MIN_MACOS isn't one whole macOS version: ${minMacos}`);
-  if (projectBuild !== null && !/^[1-9]\d*$/.test(projectBuild)) fail(`ARDIA_BUILD is ${projectBuild}, not a whole number`);
+  const projectVersion = single(marketing, "YUKON_VERSION");
+  const projectBuild = single(build, "YUKON_BUILD");
+  const minMacos = single(deployment, "YUKON_MIN_MACOS");
+  if (minMacos !== null && !/^[1-9]\d*\.0$/.test(minMacos)) fail(`YUKON_MIN_MACOS isn't one whole macOS version: ${minMacos}`);
+  if (projectBuild !== null && !/^[1-9]\d*$/.test(projectBuild)) fail(`YUKON_BUILD is ${projectBuild}, not a whole number`);
   if (projectVersion !== null && projectBuild !== null && /^[1-9]\d*$/.test(projectBuild)) {
     if (projectVersion === version) {
       releaseBuild = Number(projectBuild);
-      pass(`version.env: ARDIA_VERSION ${projectVersion}, ARDIA_BUILD ${projectBuild}`);
+      pass(`version.env: YUKON_VERSION ${projectVersion}, YUKON_BUILD ${projectBuild}`);
     } else if (mode === "candidate") {
       releaseBuild = Number(projectBuild) + 1;
-      note(`ARDIA_VERSION is ${projectVersion}: the candidate builds as ${version}, build ${releaseBuild}`);
+      note(`YUKON_VERSION is ${projectVersion}: the candidate builds as ${version}, build ${releaseBuild}`);
     } else {
-      fail(`ARDIA_VERSION is ${projectVersion}: commit the bump to ${version} (and ARDIA_BUILD) in version.env first`);
+      fail(`YUKON_VERSION is ${projectVersion}: commit the bump to ${version} (and YUKON_BUILD) in version.env first`);
     }
   }
 
@@ -252,7 +252,7 @@ export async function preflight({ version, mode = "release", feed, feedOut, valu
     else fail(history.error?.message || history.stderr.trim() || `couldn't check official plugin history for v${version}`);
   }
 
-  const plistPath = join(root, "crates/ardia-app/resources/Info.plist");
+  const plistPath = join(root, "crates/yukon-app/resources/Info.plist");
   const plist = existsSync(plistPath) ? readFileSync(plistPath, "utf8") : "";
   const shortVersion = plistString(plist, "CFBundleShortVersionString");
   const bundleVersion = plistString(plist, "CFBundleVersion");
@@ -283,7 +283,7 @@ export async function preflight({ version, mode = "release", feed, feedOut, valu
       if (facts.newestOther === null || releaseBuild > facts.newestOther) {
         pass(`build ${releaseBuild} is above every other build in the feed (${facts.items} items, newest other ${facts.newestOther ?? "none"})`);
       } else {
-        fail(`the build number (${releaseBuild}) must be above every build in the feed, nightly or stable (newest: ${facts.newestOther}): bump ARDIA_BUILD in version.env`);
+        fail(`the build number (${releaseBuild}) must be above every build in the feed, nightly or stable (newest: ${facts.newestOther}): bump YUKON_BUILD in version.env`);
       }
       if (channel === "stable" && facts.latestStable && compareVersions(version, facts.latestStable) <= 0) {
         const message = `${version} isn't above the latest stable release in the feed (${facts.latestStable}): publish.sh refuses it, publishing it as latest would move every download and feed backward`;

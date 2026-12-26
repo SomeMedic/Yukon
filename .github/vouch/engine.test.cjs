@@ -269,16 +269,16 @@ function fakeEngines({ outside = [], invitations = [], members = [], failRemove 
   };
 }
 
-async function sync({ engines, ardiaCollaborators = [], limit = "0" }) {
-  process.env.ENGINES_REPO = "ardia-browser/engines";
+async function sync({ engines, yukonCollaborators = [], limit = "0" }) {
+  process.env.ENGINES_REPO = "SomeMedic/Yukon-engines";
   process.env.ENGINES_TOKEN = "t";
   process.env.DRY_RUN = "false";
   process.env.MAX_OUTSIDE_COLLABORATORS = limit;
-  const github = { paginate: async () => ardiaCollaborators, rest: { repos: { listCollaborators: "c" } } };
+  const github = { paginate: async () => yukonCollaborators, rest: { repos: { listCollaborators: "c" } } };
   const c = core();
   c.warning = () => {};
   try {
-    return await engine.engineAccessSync({ github, context: { repo: { owner: "ardia-browser", repo: "ardia" }, payload: {} }, core: c, getOctokit: () => engines });
+    return await engine.engineAccessSync({ github, context: { repo: { owner: "yukon-browser", repo: "yukon" }, payload: {} }, core: c, getOctokit: () => engines });
   } catch (error) {
     return { error };
   }
@@ -298,7 +298,7 @@ test("an elevated invitation is cut to read, and its accepted grant too", async 
   });
   await sync({ engines });
   assert.deepEqual(engines.named("updateInvitation").map((c) => c.params), [
-    { owner: "ardia-browser", repo: "engines", invitation_id: 7, permissions: "read" },
+    { owner: "yukon-browser", repo: "engines", invitation_id: 7, permissions: "read" },
   ]);
   assert.equal(engines.named("add").filter((c) => c.params.username === VOUCHED).length, 0);
 });

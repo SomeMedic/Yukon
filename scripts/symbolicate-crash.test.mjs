@@ -17,7 +17,7 @@ const OLD_APP_UUID = "5b5b5b5b-1111-2222-3333-444444444444";
 const SPARKLE_UUID = "6c6c6c6c-1111-2222-3333-444444444444";
 const INTEL_FRAMEWORK_UUID = "8d8d8d8d-1111-2222-3333-444444444444";
 const INTEL_APP_UUID = "9e9e9e9e-1111-2222-3333-444444444444";
-const APP_DWARF = "Ardia.app.dSYM/Contents/Resources/DWARF/Ardia";
+const APP_DWARF = "Yukon.app.dSYM/Contents/Resources/DWARF/Yukon";
 
 const stubs = {
   gh: `#!/usr/bin/env bash
@@ -93,8 +93,8 @@ const run = (script, args, extra = {}) =>
 
 const makeApp = (name, uuid, dsymUuid = uuid, arch = "") => {
   const out = join(work, `out-${name}`);
-  const app = join(out, "Ardia.app");
-  if (uuid) writeImage(app, "Contents/MacOS/Ardia", uuid, arch);
+  const app = join(out, "Yukon.app");
+  if (uuid) writeImage(app, "Contents/MacOS/Yukon", uuid, arch);
   writeImage(join(app, "Contents/Frameworks/Chromium Framework.framework/Versions/A"), "Chromium Framework", FRAMEWORK_UUID);
   const dsyms = join(out, "dSYMs");
   mkdirSync(dsyms, { recursive: true });
@@ -110,7 +110,7 @@ const publishApp = (version, uuid, arch = "") => {
   const { app, dsyms } = makeApp(`app-${version}${suffix}`, uuid, uuid, arch);
   const dir = join(assets, `v${version}`);
   mkdirSync(dir, { recursive: true });
-  packedApps[`${version}${suffix}`] = run(packSymbols, ["--app", app, dsyms, join(dir, `Ardia-${version}${suffix}-symbols.tar.xz`), join(dir, `Ardia-${version}${suffix}-uuids.txt`)]);
+  packedApps[`${version}${suffix}`] = run(packSymbols, ["--app", app, dsyms, join(dir, `Yukon-${version}${suffix}-symbols.tar.xz`), join(dir, `Yukon-${version}${suffix}-uuids.txt`)]);
 };
 
 const publishIntelEngine = (tag, images) => {
@@ -118,7 +118,7 @@ const publishIntelEngine = (tag, images) => {
   const short = tag.replace(/^engine-/, "");
   const dir = join(assets, tag);
   mkdirSync(dir, { recursive: true });
-  const packed = run(packSymbols, [framework, dsyms, join(dir, `ArdiaCore-${short}-mac-x64-symbols.tar.xz`), join(dir, `ArdiaCore-${short}-mac-x64-uuids.txt`)]);
+  const packed = run(packSymbols, [framework, dsyms, join(dir, `YukonCore-${short}-mac-x64-symbols.tar.xz`), join(dir, `YukonCore-${short}-mac-x64-uuids.txt`)]);
   assert.equal(packed.status, 0, packed.stderr);
 };
 
@@ -127,7 +127,7 @@ const publish = (tag, images) => {
   const short = tag.replace(/^engine-/, "");
   const dir = join(assets, tag);
   mkdirSync(dir, { recursive: true });
-  const packed = run(packSymbols, [framework, dsyms, join(dir, `ArdiaCore-${short}-symbols.tar.xz`), join(dir, `ArdiaCore-${short}-uuids.txt`)]);
+  const packed = run(packSymbols, [framework, dsyms, join(dir, `YukonCore-${short}-symbols.tar.xz`), join(dir, `YukonCore-${short}-uuids.txt`)]);
   assert.equal(packed.status, 0, packed.stderr);
   return dir;
 };
@@ -165,13 +165,13 @@ before(() => {
     "Helpers/chrome_crashpad_handler": "99999999-8888-7777-6666-555555555555",
   });
   const mismatched = publish("engine-dddddddddddd", { "Chromium Framework": "dddddddd-dddd-dddd-dddd-dddddddddddd" });
-  cpSync(join(assets, "engine-aaaaaaaaaaaa/ArdiaCore-aaaaaaaaaaaa-symbols.tar.xz"), join(mismatched, "ArdiaCore-dddddddddddd-symbols.tar.xz"));
+  cpSync(join(assets, "engine-aaaaaaaaaaaa/YukonCore-aaaaaaaaaaaa-symbols.tar.xz"), join(mismatched, "YukonCore-dddddddddddd-symbols.tar.xz"));
   publishIntelEngine("engine-aaaaaaaaaaaa", { "Chromium Framework": INTEL_FRAMEWORK_UUID });
   publishApp("0.2.47-nightly.5", APP_UUID);
   publishApp("0.2.47-nightly.5", INTEL_APP_UUID, "x86_64");
   publishApp("0.2.46", OLD_APP_UUID);
   mkdirSync(join(assets, "v0.2.45"), { recursive: true });
-  writeFileSync(join(assets, "v0.2.45/Ardia-0.2.45.dmg"), "dmg");
+  writeFileSync(join(assets, "v0.2.45/Yukon-0.2.45.dmg"), "dmg");
   const pages = [
     ["engine-bbbbbbbbbbbb", "v0.2.43", "engine-cccccccccccc", ...apps(0, 97)],
     apps(100, 100),
@@ -184,13 +184,13 @@ after(() => rmSync(work, { recursive: true, force: true }));
 
 test("pack-symbols names each image's dSYM by UUID and packs those dSYMs", () => {
   const dir = join(assets, "engine-aaaaaaaaaaaa");
-  const rows = readFileSync(join(dir, "ArdiaCore-aaaaaaaaaaaa-uuids.txt"), "utf8").trimEnd().split("\n");
+  const rows = readFileSync(join(dir, "YukonCore-aaaaaaaaaaaa-uuids.txt"), "utf8").trimEnd().split("\n");
   assert.deepEqual(rows, [
     `${FRAMEWORK_UUID}\tarm64\t${FRAMEWORK_DWARF}`,
     `99999999-8888-7777-6666-555555555555\tarm64\t${dwarfOf("Helpers/chrome_crashpad_handler")}`,
     `${LIBRARY_UUID}\tarm64\t${dwarfOf("Libraries/libfoo.dylib")}`,
   ]);
-  const members = execFileSync("tar", ["-tJf", join(dir, "ArdiaCore-aaaaaaaaaaaa-symbols.tar.xz")], { encoding: "utf8" }).trimEnd().split("\n");
+  const members = execFileSync("tar", ["-tJf", join(dir, "YukonCore-aaaaaaaaaaaa-symbols.tar.xz")], { encoding: "utf8" }).trimEnd().split("\n");
   for (const rel of ["Chromium Framework", "Helpers/chrome_crashpad_handler", "Libraries/libfoo.dylib"]) assert.ok(members.includes(dwarfOf(rel)), members.join("\n"));
   assert.ok(members.every((m) => m.split("/")[0].endsWith(".dSYM")), members.join("\n"));
 });
@@ -265,7 +265,7 @@ test("concurrent runs on one cache each download and unpack their own copy", asy
     assert.ok(existsSync(join(shared, "engine-aaaaaaaaaaaa/symbols", dwarfOf(rel))), rel);
   }
   assert.deepEqual(readdirSync(shared).filter((name) => name.startsWith(".run")), []);
-  assert.deepEqual(readdirSync(join(shared, "engine-aaaaaaaaaaaa")).sort(), ["ArdiaCore-aaaaaaaaaaaa-uuids.txt", "symbols"]);
+  assert.deepEqual(readdirSync(join(shared, "engine-aaaaaaaaaaaa")).sort(), ["YukonCore-aaaaaaaaaaaa-uuids.txt", "symbols"]);
 });
 
 test("--tag goes straight to one engine release", () => {
@@ -282,7 +282,7 @@ test("--tag goes straight to one engine release", () => {
 
   const none = run(symbolicate, ["--tag", "engine-cccccccccccc", "--cache", cold, FRAMEWORK_UUID, "0x54cc"]);
   assert.notEqual(none.status, 0);
-  assert.match(none.stderr, /engine-cccccccccccc has no ArdiaCore-cccccccccccc-uuids\.txt/);
+  assert.match(none.stderr, /engine-cccccccccccc has no YukonCore-cccccccccccc-uuids\.txt/);
 });
 
 test("an offset atos cannot name is reported, not hidden", () => {
@@ -301,7 +301,7 @@ test("an image no engine release lists is an error that says so", () => {
 
 test("symbols that don't hold the UUID their release lists are refused", () => {
   writeFileSync(
-    join(assets, "engine-dddddddddddd/ArdiaCore-dddddddddddd-uuids.txt"),
+    join(assets, "engine-dddddddddddd/YukonCore-dddddddddddd-uuids.txt"),
     `dddddddd-dddd-dddd-dddd-dddddddddddd\tarm64\t${FRAMEWORK_DWARF}\n`,
   );
   const result = run(symbolicate, ["--tag", "engine-dddddddddddd", "--cache", join(work, "cache-mismatch"), "dddddddd-dddd-dddd-dddd-dddddddddddd", "0x1"]);
@@ -328,16 +328,16 @@ test("--help prints the header", () => {
   assert.equal(result.status, 0);
   assert.match(result.stdout, /^Names the frames of a native crash/);
   assert.match(result.stdout, /scripts\/symbolicate-crash\.sh \[--tag <release-tag>\]/);
-  assert.match(result.stdout, /Ardia \+ 0x18828/);
-  assert.match(result.stdout, /Ardia-<version>-uuids\.txt/);
+  assert.match(result.stdout, /Yukon \+ 0x18828/);
+  assert.match(result.stdout, /Yukon-<version>-uuids\.txt/);
 });
 
 test("publish-engine.sh copies the dSYMs with the framework, packs them before stripping and uploads them", () => {
   const source = readFileSync(join(scripts, "publish-engine.sh"), "utf8");
-  const copy = source.indexOf('"$framework" "$work/Ardia.app/Contents/Frameworks/" "$(dirname "$framework")" "$out/dsyms")');
+  const copy = source.indexOf('"$framework" "$work/Yukon.app/Contents/Frameworks/" "$(dirname "$framework")" "$out/dsyms")');
   const locked = source.indexOf('locked" chromium --wait 500 -- "${copy[@]}"');
-  const pack = source.indexOf('pack-symbols.sh" "$work/Ardia.app/Contents/Frameworks/Chromium Framework.framework" "$out/dsyms" "$symbols_archive" "$uuids_file"');
-  const strip = source.indexOf('strip-engine.sh" "$work/Ardia.app" "$out/symbols"');
+  const pack = source.indexOf('pack-symbols.sh" "$work/Yukon.app/Contents/Frameworks/Chromium Framework.framework" "$out/dsyms" "$symbols_archive" "$uuids_file"');
+  const strip = source.indexOf('strip-engine.sh" "$work/Yukon.app" "$out/symbols"');
   assert.ok(copy > 0 && locked > copy, "the dSYMs are copied in the same locked command as the framework");
   assert.ok(pack > locked && strip > pack, "pack-symbols.sh runs on the copies, before strip-engine.sh");
   assert.match(source, /^symbols_archive="\$out\/\$\(engine_symbols_name "\$tag" "\$cpu"\)"$/m);
@@ -351,51 +351,51 @@ test("the release names the symbolicate script looks for are the ones publish-en
   const names = execFileSync("bash", ["-c", `. "${join(scripts, "lib/releases.sh")}"; engine_symbols_name engine-4f3a9c0d1e2b; engine_uuids_name engine-4f3a9c0d1e2b`], {
     encoding: "utf8",
   }).trimEnd().split("\n");
-  assert.deepEqual(names, ["ArdiaCore-4f3a9c0d1e2b-symbols.tar.xz", "ArdiaCore-4f3a9c0d1e2b-uuids.txt"]);
+  assert.deepEqual(names, ["YukonCore-4f3a9c0d1e2b-symbols.tar.xz", "YukonCore-4f3a9c0d1e2b-uuids.txt"]);
   const perCpu = execFileSync("bash", ["-c", `. "${join(scripts, "lib/releases.sh")}"; for cpu in arm64 x64; do engine_symbols_name engine-4f3a9c0d1e2b $cpu; engine_uuids_name engine-4f3a9c0d1e2b $cpu; done`], {
     encoding: "utf8",
   }).trimEnd().split("\n");
   assert.deepEqual(perCpu, [
-    "ArdiaCore-4f3a9c0d1e2b-symbols.tar.xz",
-    "ArdiaCore-4f3a9c0d1e2b-uuids.txt",
-    "ArdiaCore-4f3a9c0d1e2b-mac-x64-symbols.tar.xz",
-    "ArdiaCore-4f3a9c0d1e2b-mac-x64-uuids.txt",
+    "YukonCore-4f3a9c0d1e2b-symbols.tar.xz",
+    "YukonCore-4f3a9c0d1e2b-uuids.txt",
+    "YukonCore-4f3a9c0d1e2b-mac-x64-symbols.tar.xz",
+    "YukonCore-4f3a9c0d1e2b-mac-x64-uuids.txt",
   ]);
 });
 
 test("pack-symbols --app names the app's own dSYM by UUID and packs only that dSYM", () => {
   for (const [version, packed] of Object.entries(packedApps)) assert.equal(packed.status, 0, `${version}: ${packed.stderr}`);
   const dir = join(assets, "v0.2.47-nightly.5");
-  assert.equal(readFileSync(join(dir, "Ardia-0.2.47-nightly.5-uuids.txt"), "utf8"), `${APP_UUID}\tarm64\t${APP_DWARF}\n`);
-  const members = execFileSync("tar", ["-tJf", join(dir, "Ardia-0.2.47-nightly.5-symbols.tar.xz")], { encoding: "utf8" }).trimEnd().split("\n");
+  assert.equal(readFileSync(join(dir, "Yukon-0.2.47-nightly.5-uuids.txt"), "utf8"), `${APP_UUID}\tarm64\t${APP_DWARF}\n`);
+  const members = execFileSync("tar", ["-tJf", join(dir, "Yukon-0.2.47-nightly.5-symbols.tar.xz")], { encoding: "utf8" }).trimEnd().split("\n");
   assert.ok(members.includes(APP_DWARF), members.join("\n"));
-  assert.ok(members.every((m) => m.split("/")[0] === "Ardia.app.dSYM"), members.join("\n"));
+  assert.ok(members.every((m) => m.split("/")[0] === "Yukon.app.dSYM"), members.join("\n"));
 });
 
 test("pack-symbols --app refuses an app whose dSYM is missing or from another build, and an app without its executable", () => {
   const stale = makeApp("stale-app", APP_UUID, OLD_APP_UUID);
   const refused = run(packSymbols, ["--app", stale.app, stale.dsyms, join(work, "sa.tar.xz"), join(work, "sa.txt")]);
   assert.notEqual(refused.status, 0);
-  assert.match(refused.stderr, new RegExp(`no dSYM in .* holds Ardia's UUID ${APP_UUID} \\(arm64\\)`));
+  assert.match(refused.stderr, new RegExp(`no dSYM in .* holds Yukon's UUID ${APP_UUID} \\(arm64\\)`));
   assert.equal(existsSync(join(work, "sa.txt")), false);
   assert.equal(existsSync(join(work, "sa.tar.xz")), false);
 
   const missing = makeApp("missing-app", APP_UUID, "");
   const none = run(packSymbols, ["--app", missing.app, missing.dsyms, join(work, "ma.tar.xz"), join(work, "ma.txt")]);
   assert.notEqual(none.status, 0);
-  assert.match(none.stderr, /no dSYM in .* holds Ardia's UUID/);
+  assert.match(none.stderr, /no dSYM in .* holds Yukon's UUID/);
 
   const bare = makeApp("bare-app", "", APP_UUID);
   const empty = run(packSymbols, ["--app", bare.app, bare.dsyms, join(work, "ba.tar.xz"), join(work, "ba.txt")]);
   assert.notEqual(empty.status, 0);
-  assert.match(empty.stderr, /holds no Contents\/MacOS\/Ardia/);
+  assert.match(empty.stderr, /holds no Contents\/MacOS\/Yukon/);
 
   const nowhere = run(packSymbols, ["--app", join(work, "nowhere.app"), stale.dsyms, join(work, "nw.tar.xz"), join(work, "nw.txt")]);
   assert.notEqual(nowhere.status, 0);
   assert.match(nowhere.stderr, /no app at/);
 });
 
-test("an Ardia image's UUID and offsets resolve through the app release that lists it, skipping releases without symbols", () => {
+test("an Yukon image's UUID and offsets resolve through the app release that lists it, skipping releases without symbols", () => {
   const result = run(symbolicate, ["--cache", cache, APP_UUID.toUpperCase(), "+0x75564", "0x16420", "0x18828"]);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(
@@ -405,13 +405,13 @@ test("an Ardia image's UUID and offsets resolve through the app release that lis
   assert.match(result.stderr, new RegExp(`${APP_DWARF.replaceAll(".", "\\.")} \\(${APP_UUID}, arm64\\) from v0\\.2\\.47-nightly\\.5`));
   const log = readFileSync(env.STUB_LOG, "utf8");
   assert.ok(log.includes(`atos -arch arm64 -o ${join(cache, "v0.2.47-nightly.5/symbols", APP_DWARF)} -offset 0x75564 0x16420 0x18828\n`), log);
-  assert.deepEqual(downloads("Ardia-0.2.47-nightly.5-symbols.tar.xz").map((line) => line.split(" ")[3]), ["v0.2.47-nightly.5"]);
+  assert.deepEqual(downloads("Yukon-0.2.47-nightly.5-symbols.tar.xz").map((line) => line.split(" ")[3]), ["v0.2.47-nightly.5"]);
 
   const older = run(symbolicate, ["--cache", cache, OLD_APP_UUID, "0x10"]);
   assert.equal(older.status, 0, older.stderr);
   assert.match(older.stderr, /from v0\.2\.46/);
-  assert.equal(downloads("Ardia-0.2.47-nightly.5-uuids.txt").length, 1);
-  assert.deepEqual(downloads("Ardia-0.2.45-uuids.txt"), []);
+  assert.equal(downloads("Yukon-0.2.47-nightly.5-uuids.txt").length, 1);
+  assert.deepEqual(downloads("Yukon-0.2.45-uuids.txt"), []);
 });
 
 test("--tag goes straight to one app release", () => {
@@ -421,7 +421,7 @@ test("--tag goes straight to one app release", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stderr, /from v0\.2\.47-nightly\.5/);
   assert.doesNotMatch(readFileSync(env.STUB_LOG, "utf8").slice(logged), /gh api/);
-  assert.deepEqual(readdirSync(join(cold, "v0.2.47-nightly.5")).sort(), ["Ardia-0.2.47-nightly.5-uuids.txt", "symbols"]);
+  assert.deepEqual(readdirSync(join(cold, "v0.2.47-nightly.5")).sort(), ["Yukon-0.2.47-nightly.5-uuids.txt", "symbols"]);
 
   const wrong = run(symbolicate, ["--tag", "v0.2.47-nightly.5", "--cache", cold, OLD_APP_UUID, "0x1"]);
   assert.notEqual(wrong.status, 0);
@@ -429,7 +429,7 @@ test("--tag goes straight to one app release", () => {
 
   const none = run(symbolicate, ["--tag", "v0.2.45", "--cache", cold, APP_UUID, "0x1"]);
   assert.notEqual(none.status, 0);
-  assert.match(none.stderr, /v0\.2\.45 has no Ardia-0\.2\.45-uuids\.txt/);
+  assert.match(none.stderr, /v0\.2\.45 has no Yukon-0\.2\.45-uuids\.txt/);
 });
 
 test("the app's symbol names come from the version, with or without the tag's v", () => {
@@ -438,7 +438,7 @@ test("the app's symbol names come from the version, with or without the tag's v"
     ["-c", `. "${join(scripts, "lib/releases.sh")}"; app_symbols_name 0.2.47-nightly.5; app_uuids_name v0.2.47; release_symbols_name v0.2.47; release_uuids_name engine-4f3a9c0d1e2b`],
     { encoding: "utf8" },
   ).trimEnd().split("\n");
-  assert.deepEqual(names, ["Ardia-0.2.47-nightly.5-symbols.tar.xz", "Ardia-0.2.47-uuids.txt", "Ardia-0.2.47-symbols.tar.xz", "ArdiaCore-4f3a9c0d1e2b-uuids.txt"]);
+  assert.deepEqual(names, ["Yukon-0.2.47-nightly.5-symbols.tar.xz", "Yukon-0.2.47-uuids.txt", "Yukon-0.2.47-symbols.tar.xz", "YukonCore-4f3a9c0d1e2b-uuids.txt"]);
 });
 
 test("release.sh packs the archive's dSYM from the exported app after verify.sh and before packaging", () => {
@@ -452,12 +452,12 @@ test("release.sh packs the archive's dSYM from the exported app after verify.sh 
 test("publish.sh refuses a dist without both of the app's symbol files, dry run included", () => {
   const publishScript = join(scripts, "../.claude/skills/release/scripts/publish.sh");
   const version = "0.2.48-nightly.1";
-  const symbols = `Ardia-${version}-symbols.tar.xz`;
-  const uuids = `Ardia-${version}-uuids.txt`;
+  const symbols = `Yukon-${version}-symbols.tar.xz`;
+  const uuids = `Yukon-${version}-uuids.txt`;
   const distWith = (name, files) => {
     const dist = join(work, `publish-${name}`);
     mkdirSync(dist, { recursive: true });
-    for (const file of [`Ardia-${version}.dmg`, `Ardia-${version}.zip`, "appcast.xml", ...files]) writeFileSync(join(dist, file), "x");
+    for (const file of [`Yukon-${version}.dmg`, `Yukon-${version}.zip`, "appcast.xml", ...files]) writeFileSync(join(dist, file), "x");
     return dist;
   };
   const publishFrom = (dist) => spawnSync(publishScript, [version, "--dry-run"], { encoding: "utf8", env: { ...env, RELEASE_DIST: dist } });
@@ -503,21 +503,21 @@ const artifactPaths = (job, verb, artifact) => {
 };
 
 test("the Release workflow carries the app's dSYM from the unsigned build through release-symbols to publish", () => {
-  const workflow = readFileSync(join(scripts, "../.github/workflows/release.yml"), "utf8");
+  const workflow = readFileSync(join(scripts, "../.github/workflow-templates/release.yml"), "utf8");
   const jobs = workflowJobs(workflow);
   assert.match(jobs.build, /--phase build/);
   const signer = jobs["sign-package"];
   assert.match(signer, /scripts\/lib\/pack-symbols\.sh --app "\$app" "\$archive\/dSYMs" "\$DIST\/\$\(app_symbols_name "\$VERSION"\)" "\$DIST\/\$\(app_uuids_name "\$VERSION"\)"/);
   const symbols = artifactPaths(signer, "upload", "release-symbols");
   const dist = "${{ steps.paths.outputs.dist }}";
-  for (const name of ["Ardia-${{ inputs.version }}-symbols.tar.xz", "Ardia-${{ inputs.version }}-uuids.txt"]) {
+  for (const name of ["Yukon-${{ inputs.version }}-symbols.tar.xz", "Yukon-${{ inputs.version }}-uuids.txt"]) {
     assert.ok(symbols.includes(`${dist}/${name}`), `the release-symbols artifact doesn't list ${name}:\n${symbols.join("\n")}`);
   }
   const buildSteps = signer.split(/\n(?=      - )/);
   const buildGate = buildSteps.findIndex((step) => step.includes("name: The app's symbols"));
   const symbolsUpload = buildSteps.findIndex((step) => step.includes("actions/upload-artifact@") && /\n\s+name: release-symbols\n/.test(`${step}\n`));
   assert.ok(buildGate > 0 && buildGate < symbolsUpload, "sign-package checks the app's symbols before it uploads the release-symbols artifact");
-  assert.match(buildSteps[buildGate], /for file in "\$DIST\/Ardia-\$VERSION-symbols\.tar\.xz" "\$DIST\/Ardia-\$VERSION-uuids\.txt"; do\n\s+\[ -f "\$file" \] && \[ -s "\$file" \] \|\| \{[^\n]*exit 1; \}/);
+  assert.match(buildSteps[buildGate], /for file in "\$DIST\/Yukon-\$VERSION-symbols\.tar\.xz" "\$DIST\/Yukon-\$VERSION-uuids\.txt"; do\n\s+\[ -f "\$file" \] && \[ -s "\$file" \] \|\| \{[^\n]*exit 1; \}/);
   assert.doesNotMatch(buildSteps[buildGate], /\n\s+if:/);
 
   assert.match(jobs.publish, /fetch release-symbols "dist\/\$VERSION" 1/);
@@ -527,31 +527,31 @@ test("the Release workflow carries the app's dSYM from the unsigned build throug
   const tag = publishSteps.findIndex((step) => step.includes("name: Tag"));
   const publishStep = publishSteps.findIndex((step) => step.includes("name: Publish"));
   assert.ok(download > 0 && publishGate > download && publishGate < tag && tag < publishStep, "publish checks the app's symbols after the download and before it tags");
-  assert.match(publishSteps[publishGate], /for file in "dist\/\$VERSION\/Ardia-\$VERSION-symbols\.tar\.xz" "dist\/\$VERSION\/Ardia-\$VERSION-uuids\.txt"; do\n\s+\[ -f "\$file" \] && \[ -s "\$file" \] \|\| \{[^\n]*exit 1; \}/);
+  assert.match(publishSteps[publishGate], /for file in "dist\/\$VERSION\/Yukon-\$VERSION-symbols\.tar\.xz" "dist\/\$VERSION\/Yukon-\$VERSION-uuids\.txt"; do\n\s+\[ -f "\$file" \] && \[ -s "\$file" \] \|\| \{[^\n]*exit 1; \}/);
   assert.doesNotMatch(publishSteps[publishGate], /\n\s+if:/);
   assert.match(jobs.publish, /RELEASE_DIST="\$GITHUB_WORKSPACE\/dist\/\$VERSION"/);
 
   const releaseScript = readFileSync(join(scripts, "release.sh"), "utf8");
-  assert.match(releaseScript, /^\[ "\$phase" = sign \] && \[ -n "\$build_input" \] && archive="\$build_input\/Ardia\.xcarchive"$/m);
+  assert.match(releaseScript, /^\[ "\$phase" = sign \] && \[ -n "\$build_input" \] && archive="\$build_input\/Yukon\.xcarchive"$/m);
 });
 
 test("unpack-build.py keeps the archive's dSYMs, so the sign job packs the app's symbols from them", () => {
   const version = "0.2.47-nightly.5";
   const tree = join(work, "build-tree");
-  const contents = join(tree, "Ardia.xcarchive/Products/Applications/Ardia.app/Contents");
+  const contents = join(tree, "Yukon.xcarchive/Products/Applications/Yukon.app/Contents");
   mkdirSync(contents, { recursive: true });
   writeFileSync(
     join(contents, "Info.plist"),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser</string><key>CFBundleExecutable</key><string>Ardia</string><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.yukon.browser</string><key>CFBundleExecutable</key><string>Yukon</string><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>\n`,
   );
-  writeImage(join(tree, "Ardia.xcarchive/dSYMs"), APP_DWARF, APP_UUID);
+  writeImage(join(tree, "Yukon.xcarchive/dSYMs"), APP_DWARF, APP_UUID);
   writeFileSync(join(tree, "provenance.txt"), `version ${version}\n`);
   const tarball = join(work, "build.tar");
-  execFileSync("tar", ["-cf", tarball, "-C", tree, "Ardia.xcarchive", "provenance.txt"], { env: { ...env, COPYFILE_DISABLE: "1" } });
+  execFileSync("tar", ["-cf", tarball, "-C", tree, "Yukon.xcarchive", "provenance.txt"], { env: { ...env, COPYFILE_DISABLE: "1" } });
   const unpacked = join(work, "build-in");
   const result = spawnSync("python3", ["-I", join(scripts, "../.github/release/unpack-build.py"), tarball, unpacked, version], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(existsSync(join(unpacked, "Ardia.xcarchive/dSYMs", APP_DWARF)));
+  assert.ok(existsSync(join(unpacked, "Yukon.xcarchive/dSYMs", APP_DWARF)));
 });
 
 const hasRealTools =
@@ -581,12 +581,12 @@ test("real atos names an executable's frames (__TEXT at 0x100000000) and a dylib
     xcrun("clang", "-arch", "arm64", ...extra, object, "-o", output);
   };
 
-  const app = join(real, "Ardia.app");
-  const executable = join(app, "Contents/MacOS/Ardia");
+  const app = join(real, "Yukon.app");
+  const executable = join(app, "Contents/MacOS/Yukon");
   build("int symbolication_probe(int x) { return x * 3 + 1; }\nint main(int argc, char **argv) { return symbolication_probe(argc); }\n", executable, []);
   const appDsyms = join(real, "app-dsyms");
   mkdirSync(appDsyms);
-  xcrun("dsymutil", executable, "-o", join(appDsyms, "Ardia.app.dSYM"));
+  xcrun("dsymutil", executable, "-o", join(appDsyms, "Yukon.app.dSYM"));
 
   const framework = join(real, "Chromium Framework.framework");
   const library = join(framework, "Versions/A/Chromium Framework");
@@ -607,9 +607,9 @@ test("real atos names an executable's frames (__TEXT at 0x100000000) and a dylib
     assert.equal(result.status, 0, result.stderr);
   };
   mkdirSync(join(realAssets, "v9.9.9"), { recursive: true });
-  pack(["--app", app, appDsyms, join(realAssets, "v9.9.9/Ardia-9.9.9-symbols.tar.xz"), join(realAssets, "v9.9.9/Ardia-9.9.9-uuids.txt")]);
+  pack(["--app", app, appDsyms, join(realAssets, "v9.9.9/Yukon-9.9.9-symbols.tar.xz"), join(realAssets, "v9.9.9/Yukon-9.9.9-uuids.txt")]);
   mkdirSync(join(realAssets, "engine-eeeeeeeeeeee"), { recursive: true });
-  pack([framework, frameworkDsyms, join(realAssets, "engine-eeeeeeeeeeee/ArdiaCore-eeeeeeeeeeee-symbols.tar.xz"), join(realAssets, "engine-eeeeeeeeeeee/ArdiaCore-eeeeeeeeeeee-uuids.txt")]);
+  pack([framework, frameworkDsyms, join(realAssets, "engine-eeeeeeeeeeee/YukonCore-eeeeeeeeeeee-symbols.tar.xz"), join(realAssets, "engine-eeeeeeeeeeee/YukonCore-eeeeeeeeeeee-uuids.txt")]);
 
   const symbolicateReal = (tag, binary, name) => {
     const offset = crashOffset(binary, name);
@@ -618,8 +618,8 @@ test("real atos names an executable's frames (__TEXT at 0x100000000) and a dylib
     assert.doesNotMatch(result.stderr, /couldn't name/);
     return { offset, line: result.stdout.trimEnd() };
   };
-  const ardia = symbolicateReal("v9.9.9", executable, "symbolication_probe");
-  assert.match(ardia.line, new RegExp(`^${ardia.offset}\\tsymbolication_probe \\(in Ardia\\) \\(Ardia\\.c:1\\)$`));
+  const yukon = symbolicateReal("v9.9.9", executable, "symbolication_probe");
+  assert.match(yukon.line, new RegExp(`^${yukon.offset}\\tsymbolication_probe \\(in Yukon\\) \\(Yukon\\.c:1\\)$`));
   const engine = symbolicateReal("engine-eeeeeeeeeeee", library, "framework_probe");
   assert.match(engine.line, new RegExp(`^${engine.offset}\\tframework_probe \\(in Chromium Framework\\) \\(Chromium Framework\\.c:1\\)$`));
 });
@@ -631,7 +631,7 @@ test("an Intel image's UUID resolves through the mac-x64 engine or x86_64 app si
   assert.match(engine.stderr, new RegExp(`DWARF/Chromium Framework \\(${INTEL_FRAMEWORK_UUID}, x86_64\\) from engine-aaaaaaaaaaaa`));
   const log = readFileSync(env.STUB_LOG, "utf8");
   assert.ok(log.includes(`atos -arch x86_64 -o ${join(shared, "engine-aaaaaaaaaaaa/symbols-mac-x64", FRAMEWORK_DWARF)} -offset 0x10\n`), log);
-  assert.equal(downloads("ArdiaCore-aaaaaaaaaaaa-mac-x64-symbols.tar.xz").length, 1);
+  assert.equal(downloads("YukonCore-aaaaaaaaaaaa-mac-x64-symbols.tar.xz").length, 1);
 
   const app = run(symbolicate, ["--cache", shared, INTEL_APP_UUID, "0x20"]);
   assert.equal(app.status, 0, app.stderr);
@@ -651,7 +651,7 @@ test("an Intel image's UUID resolves through the mac-x64 engine or x86_64 app si
 test("releases without a -uuids.txt sidecar are skipped before expanding variants while still counting as searched", () => {
   const emptyReleases = join(work, "releases-empty");
   mkdirSync(emptyReleases, { recursive: true });
-  const emptyTags = Array.from({ length: 100 }, (_, i) => ({ tag_name: `v0.1.${i}`, assets: [{ name: `Ardia-0.1.${i}.dmg` }] }));
+  const emptyTags = Array.from({ length: 100 }, (_, i) => ({ tag_name: `v0.1.${i}`, assets: [{ name: `Yukon-0.1.${i}.dmg` }] }));
   writeFileSync(join(emptyReleases, "page-1.json"), JSON.stringify(emptyTags));
   const result = run(symbolicate, ["--cache", join(work, "cache-empty"), "00000000-0000-0000-0000-000000000000", "0x1"], { STUB_RELEASES: emptyReleases });
   assert.notEqual(result.status, 0);

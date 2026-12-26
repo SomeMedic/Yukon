@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage='usage: scripts/linux/rpm-install-test.sh [--cpu x64|arm64] <Ardia-<version>-linux-<cpu>.rpm> [--older <older .rpm>] [<image>...]
+usage='usage: scripts/linux/rpm-install-test.sh [--cpu x64|arm64] <Yukon-<version>-linux-<cpu>.rpm> [--older <older .rpm>] [<image>...]
 
 Signs the .rpm and an older build with a throwaway key the way the release
 does (scripts/linux/rpm/sign-release.sh, on the host when it has gpg, rpmsign
@@ -9,34 +9,34 @@ ubuntu:24.04), then installs them
 in fresh containers (docker or podman) with the distribution'"'"'s own package
 manager, dnf on Fedora and AlmaLinux and zypper on openSUSE, and checks that:
 rpm -K verifies both with that key and not with another; on a fresh system
-with https://ardia.dev/rpm/ardia.repo (dnf config-manager) or
-https://ardia.dev/rpm/ardia-zypper.repo (zypper addrepo) added, dnf install
+with https://yukon.invalid/rpm/yukon.repo (dnf config-manager) or
+https://yukon.invalid/rpm/yukon-zypper.repo (zypper addrepo) added, dnf install
 and zypper install refuse a repomd.xml changed after signing and a package
 signed by another key, then install this one with gpgcheck and repo_gpgcheck
 on (dnf importing the key from gpgkey; zypper runs this last, with the key
 already imported); zypper refuses the
-.rpm until its key is imported (rpm --import https://ardia.dev/rpm/ardia.asc)
+.rpm until its key is imported (rpm --import https://yukon.invalid/rpm/yukon.asc)
 and then installs it without --allow-unsigned-rpm; installing it subscribes the
-system to https://ardia.dev/rpm/stable/ (/etc/yum.repos.d/ardia.repo and
-/etc/zypp/repos.d/ardia.repo, %config(noreplace), scripts/linux/rpm/ardia.repo
-and ardia-zypper.repo), from which the older build
+system to https://yukon.invalid/rpm/stable/ (/etc/yum.repos.d/yukon.repo and
+/etc/zypp/repos.d/yukon.repo, %config(noreplace), scripts/linux/rpm/yukon.repo
+and yukon-zypper.repo), from which the older build
 upgrades to this one with gpgcheck and repo_gpgcheck on (dnf upgrade, zypper
 refresh and update), while a repomd.xml changed after signing and a package
 signed by another key are refused; its dependencies resolve, every library
-ardia, libardia_app.so and the plugin host need is found, the retired ardia-ui
-is gone, ardia --version runs, chrome-sandbox is setuid root, the desktop
-entries validate and run /usr/bin/ardia, the icon and the polkit policy are
-there without the self-update action, ardia-update leaves updates to the
+yukon, libyukon_app.so and the plugin host need is found, the retired yukon-ui
+is gone, yukon --version runs, chrome-sandbox is setuid root, the desktop
+entries validate and run /usr/bin/yukon, the icon and the polkit policy are
+there without the self-update action, yukon-update leaves updates to the
 package manager (kind: managed), rpm --verify passes, the AppArmor profile is
 written only where AppArmor reads the 4.0 ABI, an older build upgrades to this
-one from its file (its own files go, one ardia stays), removing it leaves the
+one from its file (its own files go, one yukon stays), removing it leaves the
 file system as it was before the install (the desktop and icon caches the
-distribution regenerates aside) but for an edited ardia.repo, which rpm keeps
-as ardia.repo.rpmsave.
+distribution regenerates aside) but for an edited yukon.repo, which rpm keeps
+as yukon.repo.rpmsave.
 
 The repository is served over HTTPS by a sidecar container
 (scripts/linux/rpm/test-repo-server.py, in python:3.13-alpine) that answers for
-ardia.dev, github.com and release-assets.githubusercontent.com on a private
+yukon.invalid, github.com and release-assets.githubusercontent.com on a private
 container network, with a throwaway certificate authority the test container
 trusts: it redirects as infra/site/nginx.conf and GitHub'"'"'s release downloads
 do, so the packaged repository files are what is tested. Each image gets its own
@@ -45,7 +45,7 @@ network and server, and the images run side by side.
   --older RPM   the build to upgrade from; by default one is made from this
                 .rpm with the version before it (X becomes X-nightly.1,
                 X-nightly.N becomes X-nightly.N-1), a file only it carries and,
-                as builds before the rename did, the browser at lib/ardia/chrome
+                as builds before the rename did, the browser at lib/yukon/chrome
                 with the AppArmor profile attached there,
                 with linux_formats.py rpm in a fedora container; only that
                 made build is checked for its file before and after
@@ -62,7 +62,7 @@ endpoint and mirrors, and each install 3 times, and each image pull is tried 3 t
 so one network flake does not fail the test. dnf does not retry a missing
 dependency or a disk with less than 200 MB free, and the failure says whether
 the dependencies, the download or the disk was the cause. Images named in
-ARDIA_PREFETCHED_IMAGES (space-separated, set by CI after it pulls them) are
+YUKON_PREFETCHED_IMAGES (space-separated, set by CI after it pulls them) are
 not pulled again. It needs openssl on the host.'
 
 rpm_file=""
@@ -92,11 +92,11 @@ command -v openssl >/dev/null || { echo "rpm-install-test.sh: openssl is require
 here=$(cd "$(dirname "$0")" && pwd -P)
 signer=ubuntu:24.04
 server_image=python:3.13-alpine
-tag="ardia-rpm-test-$$"
+tag="yukon-rpm-test-$$"
 
 pull() {
   local attempt
-  [[ " ${ARDIA_PREFETCHED_IMAGES:-} " != *" $1 "* ]] || return 0
+  [[ " ${YUKON_PREFETCHED_IMAGES:-} " != *" $1 "* ]] || return 0
   for attempt in 1 2 3; do
     if "$engine" pull -q "$1" >/dev/null; then return 0; fi
     echo "pull $1 failed (attempt $attempt of 3)"
@@ -129,12 +129,12 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 chmod 0755 "$work"
 
-if [[ ${ARDIA_RPM_PREPARE_TOOLS:-} == 1 && ${#images[@]} == 1 ]]; then
+if [[ ${YUKON_RPM_PREPARE_TOOLS:-} == 1 && ${#images[@]} == 1 ]]; then
   (
     pull "${images[0]}"
     trap 'timeout -k 5 15 "$engine" rm -f "$tag-tools" >/dev/null 2>&1 || true' EXIT
-    "$here/prepare-install-tools.sh" "$engine" "${images[0]}" "$tag-tools" "$ARDIA_RPM_CACHE_MOUNT" rpm
-    "$engine" commit --change 'ENV ARDIA_TOOLS_READY=1' "$tag-tools" "$tag-tools"
+    "$here/prepare-install-tools.sh" "$engine" "${images[0]}" "$tag-tools" "$YUKON_RPM_CACHE_MOUNT" rpm
+    "$engine" commit --change 'ENV YUKON_TOOLS_READY=1' "$tag-tools" "$tag-tools"
   ) &
   prepare_pid=$!
   pids+=("$prepare_pid")
@@ -151,10 +151,10 @@ fi
 
 (
   mkdir -m 0755 "$work/tls"
-  openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/tls/ca.key" -out "$work/tls/ca.pem" -days 2 -subj '/CN=Ardia rpm test CA' \
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/tls/ca.key" -out "$work/tls/ca.pem" -days 2 -subj '/CN=Yukon rpm test CA' \
     -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign' >/dev/null 2>&1
-  openssl req -newkey rsa:2048 -nodes -keyout "$work/tls/server.key" -out "$work/tls/server.csr" -subj '/CN=ardia.dev' >/dev/null 2>&1
-  printf '%s\n' 'subjectAltName=DNS:ardia.dev,DNS:github.com,DNS:release-assets.githubusercontent.com,DNS:control.test' \
+  openssl req -newkey rsa:2048 -nodes -keyout "$work/tls/server.key" -out "$work/tls/server.csr" -subj '/CN=yukon.invalid' >/dev/null 2>&1
+  printf '%s\n' 'subjectAltName=DNS:yukon.invalid,DNS:github.com,DNS:release-assets.githubusercontent.com,DNS:control.test' \
     'basicConstraints=CA:FALSE' 'extendedKeyUsage=serverAuth' > "$work/tls/server.ext"
   openssl x509 -req -in "$work/tls/server.csr" -CA "$work/tls/ca.pem" -CAkey "$work/tls/ca.key" -CAcreateserial \
     -out "$work/tls/server.pem" -days 2 -extfile "$work/tls/server.ext" >/dev/null 2>&1 || { echo "FAIL openssl could not make the test certificate"; exit 1; }
@@ -182,11 +182,11 @@ if [ -z "$older" ]; then
       fi
       mkdir -p "$work/tree"
       (cd "$work/tree" && rpm2cpio "$rpm_file" | cpio -idm --quiet)
-      echo "$older_version" > "$work/tree/usr/lib/ardia/VERSION"
-      echo older > "$work/tree/usr/lib/ardia/older-build-only"
-      cp -p "$work/tree/usr/lib/ardia/ardia" "$work/tree/usr/lib/ardia/chrome"
-      sed -i "s|^profile ardia /usr/lib/ardia/ardia |profile ardia /usr/lib/ardia/chrome |" "$work/tree/usr/share/ardia/apparmor/ardia"
-      grep -q "^profile ardia /usr/lib/ardia/chrome " "$work/tree/usr/share/ardia/apparmor/ardia" || { echo "FAIL could not attach the older build's AppArmor profile to chrome"; exit 1; }
+      echo "$older_version" > "$work/tree/usr/lib/yukon/VERSION"
+      echo older > "$work/tree/usr/lib/yukon/older-build-only"
+      cp -p "$work/tree/usr/lib/yukon/yukon" "$work/tree/usr/lib/yukon/chrome"
+      sed -i "s|^profile yukon /usr/lib/yukon/yukon |profile yukon /usr/lib/yukon/chrome |" "$work/tree/usr/share/yukon/apparmor/yukon"
+      grep -q "^profile yukon /usr/lib/yukon/chrome " "$work/tree/usr/share/yukon/apparmor/yukon" || { echo "FAIL could not attach the older build's AppArmor profile to chrome"; exit 1; }
       python3 -I "$here/linux_formats.py" rpm --cpu "$cpu" --fast --tree "$work/tree" --version "$older_version" --destination "$work/older.rpm" >/dev/null
       chmod 0644 "$work/older.rpm"
       echo "older build $older_version"
@@ -224,11 +224,11 @@ OLDER
       rpm2cpio /pkg/new.rpm > /tmp/payload.cpio
       cpio -idm --quiet < /tmp/payload.cpio
       rm /tmp/payload.cpio
-      echo "$older" > usr/lib/ardia/VERSION
-      echo older > usr/lib/ardia/older-build-only
-      cp -p usr/lib/ardia/ardia usr/lib/ardia/chrome
-      sed -i "s|^profile ardia /usr/lib/ardia/ardia |profile ardia /usr/lib/ardia/chrome |" usr/share/ardia/apparmor/ardia
-      grep -q "^profile ardia /usr/lib/ardia/chrome " usr/share/ardia/apparmor/ardia || { echo "could not attach the older build'"'"'s AppArmor profile to chrome"; exit 1; }
+      echo "$older" > usr/lib/yukon/VERSION
+      echo older > usr/lib/yukon/older-build-only
+      cp -p usr/lib/yukon/yukon usr/lib/yukon/chrome
+      sed -i "s|^profile yukon /usr/lib/yukon/yukon |profile yukon /usr/lib/yukon/chrome |" usr/share/yukon/apparmor/yukon
+      grep -q "^profile yukon /usr/lib/yukon/chrome " usr/share/yukon/apparmor/yukon || { echo "could not attach the older build'"'"'s AppArmor profile to chrome"; exit 1; }
       python3 -I /scripts/linux_formats.py rpm --cpu "$cpu" --fast --tree /tmp/tree --version "$older" --destination /out/older.rpm >/dev/null
       chmod 0644 /out/older.rpm
       echo "older build $older"
@@ -241,7 +241,7 @@ if [ "$host_can_sign" = 1 ]; then
   echo "== signing both builds and building the test repositories on host"
   sign_rc=0
   if [ -n "$older_pid" ]; then
-    ARDIA_RPM_OLDER_STATUS="$work/older.status" "$here/rpm/test-repo-build.sh" "$rpm_file" "$older" "$work/served" || sign_rc=$?
+    YUKON_RPM_OLDER_STATUS="$work/older.status" "$here/rpm/test-repo-build.sh" "$rpm_file" "$older" "$work/served" || sign_rc=$?
     older_rc=0
     wait "$older_pid" || older_rc=$?
     cat "$work/older.log"
@@ -270,8 +270,8 @@ else
 fi
 served=$work/served
 new_version=$(cat "$served/good/latest")
-signed_new="$served/good/v$new_version/Ardia-$new_version-linux-$cpu.rpm"
-signed_older=$(find "$served/older" -name "Ardia-*-linux-$cpu.rpm" | awk 'NR == 1')
+signed_new="$served/good/v$new_version/Yukon-$new_version-linux-$cpu.rpm"
+signed_older=$(find "$served/older" -name "Yukon-*-linux-$cpu.rpm" | awk 'NR == 1')
 
 tls_rc=0
 wait "$tls_pid" || tls_rc=$?
@@ -279,17 +279,17 @@ if [ "$tls_rc" != 0 ]; then
   cat "$work/tls.log"
   exit "$tls_rc"
 fi
-if [ -n "${ARDIA_RPM_PREPARED_WAIT_FILE:-}" ]; then
+if [ -n "${YUKON_RPM_PREPARED_WAIT_FILE:-}" ]; then
   deadline=$((SECONDS + 600))
-  until [ -f "$ARDIA_RPM_PREPARED_WAIT_FILE" ] || (( SECONDS >= deadline )); do sleep 0.2; done
-  if [ -n "${ARDIA_RPM_PREPARED_LOG:-}" ] && [ -f "$ARDIA_RPM_PREPARED_LOG" ]; then
-    cat "$ARDIA_RPM_PREPARED_LOG"
+  until [ -f "$YUKON_RPM_PREPARED_WAIT_FILE" ] || (( SECONDS >= deadline )); do sleep 0.2; done
+  if [ -n "${YUKON_RPM_PREPARED_LOG:-}" ] && [ -f "$YUKON_RPM_PREPARED_LOG" ]; then
+    cat "$YUKON_RPM_PREPARED_LOG"
   fi
-  if [ ! -f "$ARDIA_RPM_PREPARED_WAIT_FILE" ]; then
+  if [ ! -f "$YUKON_RPM_PREPARED_WAIT_FILE" ]; then
     echo "FAIL prepared container timed out"
     exit 1
   fi
-  prep_rc=$(cat "$ARDIA_RPM_PREPARED_WAIT_FILE")
+  prep_rc=$(cat "$YUKON_RPM_PREPARED_WAIT_FILE")
   [ "$prep_rc" = 0 ] || { echo "FAIL prepared container exited with status $prep_rc"; exit "$prep_rc"; }
 fi
 pids=()
@@ -302,18 +302,18 @@ check() {
     return 1
   fi
   "$engine" network create "$network" >/dev/null || { echo "FAIL $image: could not make a container network"; return 1; }
-  "$engine" run -d --name "$tag-server-$index" --network "$network" --network-alias ardia.dev --network-alias github.com \
+  "$engine" run -d --name "$tag-server-$index" --network "$network" --network-alias yukon.invalid --network-alias github.com \
     --network-alias release-assets.githubusercontent.com --network-alias control.test \
     -v "$served:/srv:ro" -v "$work/tls:/tls:ro" -v "$here/rpm/test-repo-server.py:/server.py:ro" \
     "$server_image" python3 -I /server.py --root /srv --cert /tls/server.pem --key /tls/server.key >/dev/null \
     || { echo "FAIL $image: could not start the test repository"; return 1; }
   local status=0 mounts=(-v "$here/install-test-deps.sh:/install-test-deps.sh:ro")
-  if [ -n "${ARDIA_RPM_CACHE_MOUNT:-}" ]; then mounts+=(-v "$ARDIA_RPM_CACHE_MOUNT"); fi
+  if [ -n "${YUKON_RPM_CACHE_MOUNT:-}" ]; then mounts+=(-v "$YUKON_RPM_CACHE_MOUNT"); fi
   "$engine" run --rm --name "$tag-check-$index" --network "$network" -e GENERATED_OLDER="$generated_older" \
     "${mounts[@]}" \
-    -v "$signed_new:/pkg/new.rpm:ro" -v "$signed_older:/pkg/older.rpm:ro" -v "$served/ardia.asc:/keys/ardia.asc:ro" \
-    -v "$served/keys/foreign.asc:/keys/foreign.asc:ro" -v "$here/rpm/ardia.repo:/expected/ardia.repo:ro" \
-    -v "$here/rpm/ardia-zypper.repo:/expected/ardia-zypper.repo:ro" \
+    -v "$signed_new:/pkg/new.rpm:ro" -v "$signed_older:/pkg/older.rpm:ro" -v "$served/yukon.asc:/keys/yukon.asc:ro" \
+    -v "$served/keys/foreign.asc:/keys/foreign.asc:ro" -v "$here/rpm/yukon.repo:/expected/yukon.repo:ro" \
+    -v "$here/rpm/yukon-zypper.repo:/expected/yukon-zypper.repo:ro" \
     -v "$work/tls/ca.pem:/tls/ca.pem:ro" -v "$here/rpm/install-check.sh:/install-check.sh:ro" \
     "$image" bash /install-check.sh || status=$?
   if [ "$status" != 0 ]; then
@@ -331,7 +331,7 @@ if [ "${#images[@]}" = 1 ]; then
   if [ -n "${prepare_pid:-}" ]; then
     if wait "$prepare_pid"; then
       images[0]="$tag-tools"
-      ARDIA_PREFETCHED_IMAGES="${ARDIA_PREFETCHED_IMAGES:-} $tag-tools"
+      YUKON_PREFETCHED_IMAGES="${YUKON_PREFETCHED_IMAGES:-} $tag-tools"
     else
       echo "Preparing tools failed, installing in the test container"
     fi

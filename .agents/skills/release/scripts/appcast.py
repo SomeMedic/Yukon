@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Reads and edits Ardia's Sparkle appcast: the one parser the release scripts share.
+"""Reads and edits Yukon's Sparkle appcast: the one parser the release scripts share.
 
   appcast.py item <feed> <version>                       print the version's item
   appcast.py channel <feed> <version>                    print its channel (stable when it has none)
   appcast.py enclosure <feed> <version>                  print its zip's EdDSA signature and length
   appcast.py deltas <feed> <version>                     print each of its deltas: from-build, url, length, EdDSA signature
   appcast.py delta-bases <feed> <version> <count>        print the zips to build deltas from: build, url, length, EdDSA signature
-  appcast.py only <feed> <version> <out>                 write a feed holding the version's item alone, its channel titled Ardia
+  appcast.py only <feed> <version> <out>                 write a feed holding the version's item alone, its channel titled Yukon
   appcast.py newest-build <feed>                         print the highest sparkle:version, or nothing
   appcast.py check-above <feed> <version>                fail unless the version's build is above every other one
-  appcast.py merge <published> <built> <version> <out>   put the built item onto the published feed, its channel titled Ardia
+  appcast.py merge <published> <built> <version> <out>   put the built item onto the published feed, its channel titled Yukon
   appcast.py strip-phased <feed> <version> <out>         drop the version's phased rollout interval
   appcast.py retarget <feed> <version> <url> <length> <signature>   print a feed of that item alone, pointing at url, without deltas
 """
@@ -120,7 +120,7 @@ def delta_bases(path, version, count):
         print(build(item), url, length, signature)
 
 
-CHANNEL_TITLE = "Ardia"
+CHANNEL_TITLE = "Yukon"
 
 
 def titled(head):

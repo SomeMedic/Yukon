@@ -22,7 +22,7 @@ export function previousStable(releases, candidate) {
   if (!stableParts(candidate)) throw new Error(`the candidate ${candidate} isn't a stable version`);
   const below = releases
     .filter((release) => release && !release.draft && !release.prerelease && stableParts(release.tag_name))
-    .filter((release) => (release.assets ?? []).some((asset) => asset.name === `Ardia-${release.tag_name.replace(/^v/, "")}.dmg`))
+    .filter((release) => (release.assets ?? []).some((asset) => asset.name === `Yukon-${release.tag_name.replace(/^v/, "")}.dmg`))
     .map((release) => release.tag_name.replace(/^v/, ""))
     .filter((version) => compareStable(version, candidate) < 0)
     .sort(compareStable);
@@ -59,7 +59,7 @@ if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[
     process.exit(64);
   }
   try {
-    process.stdout.write(await findPreviousStable(candidate, githubPages(process.env.STABLE_GATE_REPO ?? "ardia-browser/ardia")));
+    process.stdout.write(await findPreviousStable(candidate, githubPages(process.env.STABLE_GATE_REPO ?? "SomeMedic/Yukon")));
   } catch (error) {
     console.error(`stable-gate-previous: ${error.message}`);
     process.exit(1);

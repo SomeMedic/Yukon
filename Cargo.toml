@@ -1,39 +1,39 @@
 [workspace]
 resolver = "2"
 members = [
-  "crates/ardia-theme",
-  "crates/ardia-motion",
-  "crates/ardia-state",
-  "crates/ardia-engine",
-  "crates/ardia-engine-ipc",
-  "crates/ardia-import-readers",
-  "crates/ardia-fs",
-  "crates/ardia-platform",
-  "crates/ardia-units",
-  "crates/ardia-doctor",
-  "crates/ardia-sync",
-  "crates/ardia-webkit",
-  "crates/ardia-ui",
-  "crates/ardia-app",
-  "crates/ardia-app-host",
-  "crates/ardia-telemetry",
-  "crates/ardia-flight-recorder",
-  "crates/ardia-profile",
-  "crates/ardia-shell",
-  "crates/ardia-sync-merge",
-  "crates/ardia-browsing-core",
-  "crates/ardia-sync-protocol",
-  "crates/ardia-omnibox",
-  "crates/ardia-content-rules",
-  "crates/ardia-mobile-sync",
-  "crates/ardia-mobile-store",
-  "crates/ardia-storage",
-  "crates/ardia-mobile-ux",
-  "crates/ardia-mobile",
-  "crates/ardia-uniffi-bindgen",
-  "crates/ardia-hotpatch",
-  "crates/ardia-test-features",
-  "crates/ardia-dev-dylib",
+  "crates/yukon-theme",
+  "crates/yukon-motion",
+  "crates/yukon-state",
+  "crates/yukon-engine",
+  "crates/yukon-engine-ipc",
+  "crates/yukon-import-readers",
+  "crates/yukon-fs",
+  "crates/yukon-platform",
+  "crates/yukon-units",
+  "crates/yukon-doctor",
+  "crates/yukon-sync",
+  "crates/yukon-webkit",
+  "crates/yukon-ui",
+  "crates/yukon-app",
+  "crates/yukon-app-host",
+  "crates/yukon-telemetry",
+  "crates/yukon-flight-recorder",
+  "crates/yukon-profile",
+  "crates/yukon-shell",
+  "crates/yukon-sync-merge",
+  "crates/yukon-browsing-core",
+  "crates/yukon-sync-protocol",
+  "crates/yukon-omnibox",
+  "crates/yukon-content-rules",
+  "crates/yukon-mobile-sync",
+  "crates/yukon-mobile-store",
+  "crates/yukon-storage",
+  "crates/yukon-mobile-ux",
+  "crates/yukon-mobile",
+  "crates/yukon-uniffi-bindgen",
+  "crates/yukon-hotpatch",
+  "crates/yukon-test-features",
+  "crates/yukon-dev-dylib",
   "third_party/gpui/gpui",
   "third_party/gpui/gpui_macos",
   "third_party/gpui/gpui_platform",
@@ -81,33 +81,33 @@ empty_enum_variants_with_brackets = "deny"
 match_wildcard_for_single_variants = "deny"
 
 [workspace.dependencies]
-ardia-theme = { path = "crates/ardia-theme" }
-ardia-state = { path = "crates/ardia-state" }
-ardia-engine = { path = "crates/ardia-engine" }
-ardia-ui = { path = "crates/ardia-ui" }
-ardia-telemetry = { path = "crates/ardia-telemetry" }
-ardia-flight-recorder = { path = "crates/ardia-flight-recorder" }
-ardia-profile = { path = "crates/ardia-profile" }
-ardia-shell = { path = "crates/ardia-shell" }
-ardia-sync-merge = { path = "crates/ardia-sync-merge" }
-ardia-browsing-core = { path = "crates/ardia-browsing-core" }
-ardia-sync-protocol = { path = "crates/ardia-sync-protocol" }
-ardia-omnibox = { path = "crates/ardia-omnibox" }
-ardia-content-rules = { path = "crates/ardia-content-rules" }
-ardia-mobile-store = { path = "crates/ardia-mobile-store" }
-ardia-mobile-ux = { path = "crates/ardia-mobile-ux" }
-ardia-sync-core = { path = "packages/core-rs/crates/ardia-sync-core", default-features = false }
-ardia-import-readers = { path = "crates/ardia-import-readers" }
-ardia-fs = { path = "crates/ardia-fs" }
-ardia-platform = { path = "crates/ardia-platform" }
-ardia-units = { path = "crates/ardia-units" }
-ardia-sync = { path = "crates/ardia-sync" }
-ardia-webkit = { path = "crates/ardia-webkit" }
-ardia-dev-dylib = { path = "crates/ardia-dev-dylib" }
-ardia-import-core = { path = "packages/core-rs/crates/ardia-import-core" }
-ardia-crypto = { path = "packages/core-rs/crates/ardia-crypto", default-features = false }
-ardia-update-core = { path = "packages/core-rs/crates/ardia-update-core", default-features = false }
-ardia-shell-migration = { path = "packages/core-rs/crates/ardia-shell-migration" }
+yukon-theme = { path = "crates/yukon-theme" }
+yukon-state = { path = "crates/yukon-state" }
+yukon-engine = { path = "crates/yukon-engine" }
+yukon-ui = { path = "crates/yukon-ui" }
+yukon-telemetry = { path = "crates/yukon-telemetry" }
+yukon-flight-recorder = { path = "crates/yukon-flight-recorder" }
+yukon-profile = { path = "crates/yukon-profile" }
+yukon-shell = { path = "crates/yukon-shell" }
+yukon-sync-merge = { path = "crates/yukon-sync-merge" }
+yukon-browsing-core = { path = "crates/yukon-browsing-core" }
+yukon-sync-protocol = { path = "crates/yukon-sync-protocol" }
+yukon-omnibox = { path = "crates/yukon-omnibox" }
+yukon-content-rules = { path = "crates/yukon-content-rules" }
+yukon-mobile-store = { path = "crates/yukon-mobile-store" }
+yukon-mobile-ux = { path = "crates/yukon-mobile-ux" }
+yukon-sync-core = { path = "packages/core-rs/crates/yukon-sync-core", default-features = false }
+yukon-import-readers = { path = "crates/yukon-import-readers" }
+yukon-fs = { path = "crates/yukon-fs" }
+yukon-platform = { path = "crates/yukon-platform" }
+yukon-units = { path = "crates/yukon-units" }
+yukon-sync = { path = "crates/yukon-sync" }
+yukon-webkit = { path = "crates/yukon-webkit" }
+yukon-dev-dylib = { path = "crates/yukon-dev-dylib" }
+yukon-import-core = { path = "packages/core-rs/crates/yukon-import-core" }
+yukon-crypto = { path = "packages/core-rs/crates/yukon-crypto", default-features = false }
+yukon-update-core = { path = "packages/core-rs/crates/yukon-update-core", default-features = false }
+yukon-shell-migration = { path = "packages/core-rs/crates/yukon-shell-migration" }
 gpui = { path = "third_party/gpui/gpui" }
 gpui_macos = { path = "third_party/gpui/gpui_macos" }
 gpui_platform = { path = "third_party/gpui/gpui_platform" }
@@ -147,13 +147,13 @@ panic = "unwind"
 debug = "line-tables-only"
 incremental = false
 
-[profile.mobile.package.ardia-omnibox]
+[profile.mobile.package.yukon-omnibox]
 opt-level = 3
 
-[profile.mobile.package.ardia-mobile-sync]
+[profile.mobile.package.yukon-mobile-sync]
 opt-level = 3
 
-[profile.mobile.package.ardia-sync-merge]
+[profile.mobile.package.yukon-sync-merge]
 opt-level = 3
 
 [profile.dev]
@@ -170,16 +170,16 @@ debug = "line-tables-only"
 [profile.test.package.gpui]
 opt-level = 1
 
-[profile.test.package.ardia-state]
+[profile.test.package.yukon-state]
 opt-level = 2
 
-[profile.test.package.ardia-sync]
+[profile.test.package.yukon-sync]
 opt-level = 2
 
-[profile.test.package.ardia-sync-merge]
+[profile.test.package.yukon-sync-merge]
 opt-level = 2
 
-[profile.test.package.ardia-storage]
+[profile.test.package.yukon-storage]
 opt-level = 2
 
 [profile.dev-hot]
@@ -215,11 +215,11 @@ debug = 0
 opt-level = 2
 debug = 0
 
-[profile.dev-fast.package.ardia-state]
+[profile.dev-fast.package.yukon-state]
 opt-level = 2
 debug = 0
 
-[profile.dev-fast.package.ardia-engine]
+[profile.dev-fast.package.yukon-engine]
 opt-level = 2
 debug = 0
 

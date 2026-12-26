@@ -11,13 +11,13 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 CORE_RS = HERE.parents[1]
-LINUX = REPO / 'engine/ardiacore-linux/src'
+LINUX = REPO / 'engine/yukoncore-linux/src'
 FIXTURES = REPO / 'packages/sync/tests/fixtures'
 VECTORS = FIXTURES / 'sync-vectors'
 CASES = HERE.parent / 'phrase-cases.json'
 PASSWORD_READS = HERE.parent / 'password-read-cases.json'
-REQUIRED = os.environ.get('ARDIA_REQUIRE_LINUX_CROSSCHECK') == '1'
-SOURCES = [LINUX / 'ardia/linux/ac_linux_sync_keys.cc', HERE / 'vectors.cc']
+REQUIRED = os.environ.get('YUKON_REQUIRE_LINUX_CROSSCHECK') == '1'
+SOURCES = [LINUX / 'yukon/linux/ac_linux_sync_keys.cc', HERE / 'vectors.cc']
 
 
 def h(data):
@@ -32,7 +32,7 @@ def load(path):
 
 def unavailable(why):
     if REQUIRED:
-        raise AssertionError(f'{why}, and ARDIA_REQUIRE_LINUX_CROSSCHECK=1 asks for the cross-check')
+        raise AssertionError(f'{why}, and YUKON_REQUIRE_LINUX_CROSSCHECK=1 asks for the cross-check')
     raise unittest.SkipTest(why)
 
 
@@ -43,11 +43,11 @@ def core_library():
     if cargo is None:
         unavailable('cargo is unavailable')
     target = pathlib.Path(os.environ.get('CARGO_TARGET_DIR') or CORE_RS / 'target')
-    built = subprocess.run([cargo, 'build', '--locked', '--quiet', '-p', 'ardia-ffi', '--target-dir', str(target)],
+    built = subprocess.run([cargo, 'build', '--locked', '--quiet', '-p', 'yukon-ffi', '--target-dir', str(target)],
                            cwd=CORE_RS, capture_output=True, text=True, timeout=540)
     assert built.returncode == 0, built.stderr
     system = ['-lpthread', '-ldl', '-lm'] if platform.system() == 'Linux' else []
-    return [str(target / 'debug/libardia_core.a'), *system]
+    return [str(target / 'debug/libyukon_core.a'), *system]
 
 
 class LinuxSyncVectorTests(unittest.TestCase):
@@ -56,11 +56,11 @@ class LinuxSyncVectorTests(unittest.TestCase):
         compiler = shutil.which('clang++') or shutil.which('c++')
         if compiler is None:
             unavailable('C++ compiler is unavailable')
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-linux-sync-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-linux-sync-')
         cls.binary = pathlib.Path(cls.scratch.name) / 'linux-sync-vectors'
         headers = pathlib.Path(cls.scratch.name) / 'headers'
-        (headers / 'ardia/core_rs').mkdir(parents=True)
-        (headers / 'ardia/core_rs/include').symlink_to(CORE_RS / 'include', target_is_directory=True)
+        (headers / 'yukon/core_rs').mkdir(parents=True)
+        (headers / 'yukon/core_rs/include').symlink_to(CORE_RS / 'include', target_is_directory=True)
         library = core_library()
         sanitize = ['-fsanitize=address,undefined', '-fno-omit-frame-pointer'] if platform.system() == 'Linux' else []
         built = subprocess.run([compiler, '-std=c++20', '-Wall', '-Wextra', '-Werror', '-g', *sanitize, '-I', str(LINUX),

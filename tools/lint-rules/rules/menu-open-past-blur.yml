@@ -2,7 +2,7 @@ id: menu-open-past-blur
 language: rust
 severity: error
 message: "a window view closes its menus on Escape but leaves them open when the window loses key"
-note: "An in-window menu stays drawn over the window while another app is in front and never dismisses on its own. Close the same menus from cx.observe_window_activation, as BrowserWindowView::window_left_key, LittleArdiaWindowView::window_left_key and SettingsWindowView::close_menus_left_open do."
+note: "An in-window menu stays drawn over the window while another app is in front and never dismisses on its own. Close the same menus from cx.observe_window_activation, as BrowserWindowView::window_left_key, LittleYukonWindowView::window_left_key and SettingsWindowView::close_menus_left_open do."
 ignores:
   - third_party/**
 rule:

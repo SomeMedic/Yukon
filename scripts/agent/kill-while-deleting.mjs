@@ -7,15 +7,15 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 
-import { Ardia, Case, LONGEST_SOCKET_PATH, addFiles, changedFiles, cookieFolder, cookies, copyCase, countFiles, files, inOwnThread, mentions, socketOf, stamp, stopAll, sums, until, visits, wait, whyNotSafe } from "./kill-while-deleting-lib.mjs";
+import { Yukon, Case, LONGEST_SOCKET_PATH, addFiles, changedFiles, cookieFolder, cookies, copyCase, countFiles, files, inOwnThread, mentions, socketOf, stamp, stopAll, sums, until, visits, wait, whyNotSafe } from "./kill-while-deleting-lib.mjs";
 
 const USAGE = `usage: node scripts/agent/kill-while-deleting.mjs --app PATH [--jobs N] [--only TEXT] [--report FILE] [--keep]
 
-Deletes made-up profiles in the real Ardia, kills Ardia with SIGKILL on the way, starts it again and looks at what is left.
-PATH is Ardia.app on a Mac, or the ardia binary of an unpacked Linux build (under xvfb-run and scripts/linux/keyring-session
+Deletes made-up profiles in the real Yukon, kills Yukon with SIGKILL on the way, starts it again and looks at what is left.
+PATH is Yukon.app on a Mac, or the yukon binary of an unpacked Linux build (under xvfb-run and scripts/linux/keyring-session
 when there is no desktop). An old Linux build that ignores the throwaway folder is refused before it starts. A build signed for distribution refuses the test hook that answers the question.
 
-Everything happens in a throwaway folder in the home folder. Ardia runs hidden, and no real profile is read or written.
+Everything happens in a throwaway folder in the home folder. Yukon runs hidden, and no real profile is read or written.
 
 Two deletions, each from a copy of the same prepared folder, with a neighbour profile beside them:
   own     a profile with its own data. The neighbour must stay the same byte for byte.
@@ -97,22 +97,22 @@ async function prepare(app, root) {
   });
   await new Promise((done) => { server.listen(0, "127.0.0.1", done); });
   const site = `http://127.0.0.1:${server.address().port}`;
-  const ardia = await Ardia.start(app, home, join(root, "prepare.log"));
+  const yukon = await Yukon.start(app, home, join(root, "prepare.log"));
   try {
     const windows = [];
     for (const { profile: owner, page, container } of PAGES) {
-      windows.push(await ardia.ask("windows.create", { profile: owner, url: `${site}/${page}`, ...(container ? { container } : {}) }));
+      windows.push(await yukon.ask("windows.create", { profile: owner, url: `${site}/${page}`, ...(container ? { container } : {}) }));
     }
     await until(async () => {
-      const tabs = await ardia.ask("list_tabs");
+      const tabs = await yukon.ask("list_tabs");
       return PAGES.every(({ page }) => tabs.some((tab) => tab.url === `${site}/${page}` && tab.title === page && !tab.loading));
     }, 60, "every made-up page", 200);
     await settle(1500);
-    for (const window of windows) await ardia.ask("windows.close", { window: window.id ?? window.window });
+    for (const window of windows) await yukon.ask("windows.close", { window: window.id ?? window.window });
     await settle(500);
-    await ardia.quit();
+    await yukon.quit();
   } finally {
-    if (!ardia.ended) await ardia.kill();
+    if (!yukon.ended) await yukon.kill();
     server.close();
   }
   const folders = {};
@@ -139,7 +139,7 @@ async function attempt({ app, prepared, folders, root, scenario, name, number, f
   const { id, names, cookies: own } = SCENARIOS[scenario];
   const label = `${scenario} ${point.name}${number ? ` try ${number + 1}` : ""}`;
   const home = copyCase(prepared, join(root, folder));
-  const log = join(home.root, "ardia.log");
+  const log = join(home.root, "yukon.log");
   const problems = [];
   const expect = (good, problem) => { if (!good) problems.push(problem); };
   const near = join(home.engine, folders.neighbour);
@@ -151,7 +151,7 @@ async function attempt({ app, prepared, folders, root, scenario, name, number, f
   const container = scenario === "shared" ? cookieFolder(near, "guest_box", home.root) : null;
   const held = () => cookies(mine, home.root).filter((name) => own.includes(name));
 
-  let ardia = await Ardia.start(app, home, log);
+  let yukon = await Yukon.start(app, home, log);
   let after;
   try {
     await settle(1500);
@@ -162,13 +162,13 @@ async function attempt({ app, prepared, folders, root, scenario, name, number, f
     const question = join(home.data, "dialog.json");
     rmSync(question, { force: true });
     writeFileSync(`${question}.pick`, "confirm");
-    const answer = ardia.send("profiles.delete", { profile: id });
-    const refused = answer.then((reply) => { if (reply.error && !existsSync(question)) throw new Error(`Ardia never asked: ${reply.error.message}`); });
+    const answer = yukon.send("profiles.delete", { profile: id });
+    const refused = answer.then((reply) => { if (reply.error && !existsSync(question)) throw new Error(`Yukon never asked: ${reply.error.message}`); });
     refused.catch(() => {});
     await Promise.race([until(() => existsSync(question), 20, "the question", 0), refused.then(() => new Promise(() => {}))]);
     let unreached = null;
     await point.reach({ home, id, going }).catch((problem) => { unreached = problem.message; });
-    await ardia.kill();
+    await yukon.kill();
     rmSync(question, { force: true });
     const session = home.session();
     const named = Boolean(session.profiles[id]);
@@ -177,22 +177,22 @@ async function attempt({ app, prepared, folders, root, scenario, name, number, f
     after = { named, noted: (session.profileDataToDelete ?? []).some((note) => note.profile === id), staged: home.staged().length > 0, whole, unreached };
     expect(!named || whole, `the save wasn't finished, but data of ${id} was already gone`);
   } finally {
-    if (!ardia.ended) await ardia.kill();
+    if (!yukon.ended) await yukon.kill();
   }
 
-  ardia = await Ardia.start(app, home, log);
+  yukon = await Yukon.start(app, home, log);
   try {
-    const listed = (await ardia.ask("profiles.list")).map((one) => one.id);
-    expect(listed.includes(id) === after.named, `after the next start Ardia ${after.named ? "doesn't list" : "still lists"} ${id}`);
-    expect(listed.includes("neighbour") && listed.includes("default"), `Ardia lists only ${listed}`);
+    const listed = (await yukon.ask("profiles.list")).map((one) => one.id);
+    expect(listed.includes(id) === after.named, `after the next start Yukon ${after.named ? "doesn't list" : "still lists"} ${id}`);
+    expect(listed.includes("neighbour") && listed.includes("default"), `Yukon lists only ${listed}`);
     if (!after.named) {
       const settled = () => { try { return !home.session().profileDataToDelete?.length; } catch { return false; } };
       await until(() => settled() && (scenario === "shared" || home.gone(folders.gone)), 20 * PACE, "the end of the deletion", 200).catch((problem) => problems.push(problem.message));
     }
     await settle(1000);
-    await ardia.quit();
+    await yukon.quit();
   } finally {
-    if (!ardia.ended) await ardia.kill();
+    if (!yukon.ended) await yukon.kill();
   }
 
   const session = home.session();
@@ -239,14 +239,14 @@ export function verdict(results, wanted) {
 }
 
 async function run({ app, jobs, only, report, keep }) {
-  const root = realpathSync(mkdtempSync(join(homedir(), ".ardia-kill-")));
+  const root = realpathSync(mkdtempSync(join(homedir(), ".yukon-kill-")));
   const started = Date.now();
   const cases = Object.keys(SCENARIOS).flatMap((scenario) => POINTS.map((point) => ({ scenario, point }))).filter(({ scenario, point }) => `${scenario} ${point.name}`.includes(only));
   if (!cases.length) throw new Error(`no case is called ${only}`);
   const longest = socketOf(join(root, "c999"));
   if (Buffer.byteLength(longest) > LONGEST_SOCKET_PATH) {
     rmSync(root, { recursive: true, force: true });
-    throw new Error(`the home folder's path is too long for Ardia's control socket: ${longest}`);
+    throw new Error(`the home folder's path is too long for Yukon's control socket: ${longest}`);
   }
   let attempts = 0;
   const results = [];

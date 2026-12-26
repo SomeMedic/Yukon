@@ -1,6 +1,6 @@
 import { DISCORD, DMG, DMG_SIZE, MIN_MACOS, REPO, VERSION } from "./release";
 
-const PLUGINS_REPO = "https://github.com/ardia-browser/plugins";
+const PLUGINS_REPO = "https://github.com/SomeMedic/Yukon-plugins";
 
 export const OPERATING_SYSTEMS = [
   `${MIN_MACOS} or later (Apple Silicon)`,
@@ -17,14 +17,14 @@ export const FEATURE_LIST = [
   "Full uBlock Origin built in with Google background services removed",
   "One-click Arc importer for spaces, pinned tabs, folders, splits, themes, passwords, cookies and Air Traffic Control rules",
   "Optional Command Line plugin for scripts, Claude Code and Codex",
-  "Split view up to three panes, Peek link previews, Little Ardia quick windows and auto Picture-in-Picture",
+  "Split view up to three panes, Peek link previews, Little Yukon quick windows and auto Picture-in-Picture",
   "End-to-end encrypted sync through your own iCloud Drive or chosen folder",
 ];
 
 export const organizationJsonLd = (home: string) => ({
   "@context": "https://schema.org",
   "@type": "Organization",
-  name: "Ardia",
+  name: "Yukon",
   url: home,
   logo: new URL("apple-touch-icon.png", home).href,
   founder: { "@type": "Person", name: "Mantra Patel" },
@@ -34,8 +34,8 @@ export const organizationJsonLd = (home: string) => ({
 export const softwareAppJsonLd = (home: string, description: string) => ({
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "Ardia",
-  alternateName: "Ardia Browser",
+  name: "Yukon",
+  alternateName: "Yukon Browser",
   description,
   url: home,
   image: new URL("og.png", home).href,
@@ -54,27 +54,27 @@ export const softwareAppJsonLd = (home: string, description: string) => ({
     priceCurrency: "USD",
   },
   featureList: FEATURE_LIST,
-  author: { "@type": "Organization", name: "Ardia", url: home },
-  publisher: { "@type": "Organization", name: "Ardia", url: home },
+  author: { "@type": "Organization", name: "Yukon", url: home },
+  publisher: { "@type": "Organization", name: "Yukon", url: home },
   sameAs: [REPO, PLUGINS_REPO, DISCORD],
 });
 
 export const breadcrumbs = (home: string, ...crumbs: [name: string, url: string][]) => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
-  itemListElement: [["Ardia", home], ...crumbs].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })),
+  itemListElement: [["Yukon", home], ...crumbs].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })),
 });
 
-export const aboutArdiaPage = ({ home, url, title, description }: { home: string; url: string; title: string; description: string }) => ({
+export const aboutYukonPage = ({ home, url, title, description }: { home: string; url: string; title: string; description: string }) => ({
   "@context": "https://schema.org",
   "@type": "WebPage",
   name: title,
   description,
   url,
-  isPartOf: { "@type": "WebSite", name: "Ardia", url: home },
+  isPartOf: { "@type": "WebSite", name: "Yukon", url: home },
   about: {
     "@type": "SoftwareApplication",
-    name: "Ardia",
+    name: "Yukon",
     applicationCategory: "BrowserApplication",
     operatingSystem: OPERATING_SYSTEMS,
     softwareVersion: VERSION,
@@ -136,11 +136,11 @@ export const computerUseDatasetJsonLd = ({
   source: string;
   summary: string;
 }) => {
-  const org = { "@type": "Organization", name: "Ardia", url: home };
+  const org = { "@type": "Organization", name: "Yukon", url: home };
   return {
     "@context": "https://schema.org",
     "@type": "Dataset",
-    name: "Browser agent token benchmarks: Ardia CLI vs Aside vs OpenCode Browse",
+    name: "Browser agent token benchmarks: Yukon CLI vs Aside vs OpenCode Browse",
     description: `${summary} ${runs} cold runs across ${taskCount} local web app tasks with Claude Code (Opus 5.5) and Codex (GPT-6.1 Sol).`,
     url,
     creator: org,
@@ -152,8 +152,8 @@ export const computerUseDatasetJsonLd = ({
       "browser automation benchmark",
       "Claude Code browser CLI",
       "Codex browser CLI",
-      "ardia browse",
-      "ardia computer",
+      "yukon browse",
+      "yukon computer",
       "Aside",
       "OpenCode Browse",
       "agent token efficiency",

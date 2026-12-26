@@ -2,11 +2,11 @@
 # The nightly's quick perf gate on the bench Mac: CI's dry-run candidate against the previous published nightly.
 #
 #   .claude/skills/release/scripts/nightly-gate.sh <version> <dry-run id> [--host mini] [--previous <version>] [--fresh]
-#   .claude/skills/release/scripts/nightly-gate.sh <version> --dmg <Ardia-<version>.dmg> [--host mini] [--fresh]
+#   .claude/skills/release/scripts/nightly-gate.sh <version> --dmg <Yukon-<version>.dmg> [--host mini] [--fresh]
 #
 # Fetches the dry run's DMG here (only its bytes out of the release artifact over parallel Range reads, falling back
 # to gh run download: scripts/release/candidate-dmg.sh) and the control nightly's DMG (gh), copies both and this
-# checkout's perf tooling to <host> (~/ardia-scratch/ng/<key>/<attempt>), so the bench Mac never needs to reach GitHub, runs
+# checkout's perf tooling to <host> (~/yukon-scratch/ng/<key>/<attempt>), so the bench Mac never needs to reach GitHub, runs
 # scripts/benchmarks/desktop/quick-gate.sh --control
 # there detached under the perflab lock, waits for it (NIGHTLY_GATE_DEADLINE seconds, default 2400), prints the verdict
 # table and exits with the gate's status: 0 pass, 1 a row fails (don't publish; report the rows), 2 invalid (rerun),
@@ -38,14 +38,14 @@ fi
 [ -s "$dmg" ] || { echo "nightly-gate: no DMG to gate" >&2; exit 10; }
 dmg_sha="$(shasum -a 256 "$dmg" | awk '{ print $1 }')"
 if [ -z "$previous" ]; then
-  previous="$(gh api --paginate "repos/ardia-browser/ardia/releases?per_page=100" --jq ".[] | select((.draft | not) and (.tag_name | test(\"^v[0-9.]+-nightly\\\\.[0-9]+$\")) and .tag_name != \"v$version\") | .published_at + \" \" + .tag_name" | sort | awk 'END { print $2 }')" ||
+  previous="$(gh api --paginate "repos/SomeMedic/Yukon/releases?per_page=100" --jq ".[] | select((.draft | not) and (.tag_name | test(\"^v[0-9.]+-nightly\\\\.[0-9]+$\")) and .tag_name != \"v$version\") | .published_at + \" \" + .tag_name" | sort | awk 'END { print $2 }')" ||
     { echo "nightly-gate: couldn't list the published nightlies" >&2; exit 10; }
   previous="${previous#v}"
   [ -n "$previous" ] || { echo "nightly-gate: no published nightly other than $version to compare with" >&2; exit 10; }
 fi
 prev_id="${previous//[^A-Za-z0-9._-]/_}"
 key="$(printf '%s:%s:%s' "$version" "$dmg_sha" "$prev_id" | shasum -a 256 | cut -c1-6)"
-base="ardia-scratch/ng/$key"
+base="yukon-scratch/ng/$key"
 attempt=""
 if [ "$fresh" = 0 ]; then
   existing="$(ssh "$host" bash -s -- "$base" <<'EOF'
@@ -92,12 +92,12 @@ EOF
   esac
 fi
 if [ -z "$attempt" ]; then
-  control_dmg="$local_dir/control/Ardia-$previous.dmg"
+  control_dmg="$local_dir/control/Yukon-$previous.dmg"
   if [ ! -s "$control_dmg" ]; then
     mkdir -p "$local_dir/control"
     control_part="$control_dmg.part.$$"
     trap 'rm -f "$control_part"' EXIT
-    if ! gh release download "v$previous" -R ardia-browser/ardia -p "Ardia-$previous.dmg" -O "$control_part" --clobber || [ ! -s "$control_part" ]; then
+    if ! gh release download "v$previous" -R SomeMedic/Yukon -p "Yukon-$previous.dmg" -O "$control_part" --clobber || [ ! -s "$control_part" ]; then
       echo "nightly-gate: couldn't download v$previous's DMG" >&2
       exit 10
     fi
@@ -109,7 +109,7 @@ set -euo pipefail
 dir="$HOME/$1"
 mkdir -p "$dir/repo"
 if [ ! -d "$dir/repo/.git" ]; then git -C "$dir/repo" init -q; fi
-touch "$HOME/ardia-scratch/ng/.metadata_never_index"
+touch "$HOME/yukon-scratch/ng/.metadata_never_index"
 printf '%s\n' "$dir"
 EOF
 )" || exit 10

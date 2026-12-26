@@ -11,13 +11,13 @@ const scratch = mkdtempSync(join(tmpdir(), "render-reach-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
 const searchPath = [astGrepFolder(), process.env.PATH].filter(Boolean).join(delimiter);
-const app = `crates/${"ardia-app"}/src`;
+const app = `crates/${"yukon-app"}/src`;
 const coordinator = (body) => `pub struct AppCoordinator { pub count: usize }\nimpl AppCoordinator {\n${body}\n}\n`;
 const reads = `std::fs::read_to_string("a").ok();`;
 
 function astGrepFolder() {
   if (spawnSync("ast-grep", ["--version"]).status === 0) return "";
-  const version = /@ast-grep\/cli@([\d.]+)/.exec(readFileSync(join(root, ".github/workflows/gpui.yml"), "utf8"))[1];
+  const version = /@ast-grep\/cli@([\d.]+)/.exec(readFileSync(join(root, ".github/workflow-templates/gpui.yml"), "utf8"))[1];
   const prefix = join(scratch, "ast-grep");
   mkdirSync(prefix);
   const install = spawnSync("npm", ["install", "--no-save", "--no-package-lock", "--prefix", prefix, `@ast-grep/cli@${version}`], { encoding: "utf8" });
@@ -73,29 +73,29 @@ test("blind spot: methods are followed on fields, parameters, variables, closure
 
 test("blind spot: calls into other crates are followed, through re-exports and platform modules too", () => {
   finds({
-    [`crates/${"ardia-notes"}/src/lib.rs`]: `pub mod text;\n#[cfg_attr(target_os = "macos", path = "macos.rs")]\nmod platform;\npub use platform::sync;\npub mod backend;\npub use backend::*;\n`,
-    [`crates/${"ardia-notes"}/src/backend/keys.rs`]: `pub fn secret() { ${reads} }\n`,
-    [`crates/${"ardia-notes"}/src/backend.rs`]: "use crate::platform as host;\npub use host::*;\npub mod nested {\n    pub use super::host::folder::*;\n}\npub mod keys;\ninclude!(\"shared/extra.rs\");\npub fn uses_included() { beside() }\nuse crate::platform::folder::flush_private;\n",
-    [`crates/${"ardia-notes"}/src/backend/child.rs`]: "use super::*;\npub fn borrows() { flush_private() }\n",
-    [`crates/${"ardia-notes"}/src/shared/extra.rs`]: `pub fn included() { host::folder::flush_included() }\npub fn beside() { ${reads} }\n`,
-    [`crates/${"ardia-notes"}/src/text.rs`]: `pub fn read_lossy() { ${reads} }\n`,
-    [`crates/${"ardia-notes"}/src/platform.rs`]: "pub fn sync() {}\n",
-    [`crates/${"ardia-notes"}/src/macos.rs`]: `#[path = "folder/macos.rs"]\npub mod folder;\npub fn sync() { ${reads} }\n`,
-    [`crates/${"ardia-notes"}/src/folder/macos.rs`]: `pub fn flush() { ${reads} }\npub fn flush_again() { ${reads} }\npub fn flush_included() { ${reads} }\npub fn flush_nested() { ${reads} }\npub fn flush_private() { ${reads} }\n`,
-    [`crates/${"ardia-notes"}/src/user.rs`]: "pub fn tidy() { crate::platform::folder::flush() }\n",
-    [`crates/${"ardia-app"}/Cargo.toml`]: "[dependencies]\nardia-notes.workspace = true\n",
-    [`crates/${"ardia-notes"}/src/engine.rs`]: `pub struct Engine;\nimpl Engine { pub fn stop(&self) { ${reads} } }\n`,
-    [`crates/${"ardia-phone"}/src/lib.rs`]: "pub struct Engine;\nimpl Engine { pub fn stop(&self) {} }\n",
-    [`${app}/view.rs`]: "use ardia_notes::text;\nfn on_click(cx: &mut App, engine: &crate::shared::Engine) {\n    text::read_lossy();\n    ardia_notes::sync();\n    ardia_notes::user::tidy();\n    ardia_notes::keys::secret();\n    ardia_notes::backend::folder::flush_again();\n    ardia_notes::included();\n    ardia_notes::uses_included();\n    ardia_notes::backend::child::borrows();\n    ardia_notes::backend::nested::flush_nested();\n    engine.stop();\n}\n",
+    [`crates/${"yukon-notes"}/src/lib.rs`]: `pub mod text;\n#[cfg_attr(target_os = "macos", path = "macos.rs")]\nmod platform;\npub use platform::sync;\npub mod backend;\npub use backend::*;\n`,
+    [`crates/${"yukon-notes"}/src/backend/keys.rs`]: `pub fn secret() { ${reads} }\n`,
+    [`crates/${"yukon-notes"}/src/backend.rs`]: "use crate::platform as host;\npub use host::*;\npub mod nested {\n    pub use super::host::folder::*;\n}\npub mod keys;\ninclude!(\"shared/extra.rs\");\npub fn uses_included() { beside() }\nuse crate::platform::folder::flush_private;\n",
+    [`crates/${"yukon-notes"}/src/backend/child.rs`]: "use super::*;\npub fn borrows() { flush_private() }\n",
+    [`crates/${"yukon-notes"}/src/shared/extra.rs`]: `pub fn included() { host::folder::flush_included() }\npub fn beside() { ${reads} }\n`,
+    [`crates/${"yukon-notes"}/src/text.rs`]: `pub fn read_lossy() { ${reads} }\n`,
+    [`crates/${"yukon-notes"}/src/platform.rs`]: "pub fn sync() {}\n",
+    [`crates/${"yukon-notes"}/src/macos.rs`]: `#[path = "folder/macos.rs"]\npub mod folder;\npub fn sync() { ${reads} }\n`,
+    [`crates/${"yukon-notes"}/src/folder/macos.rs`]: `pub fn flush() { ${reads} }\npub fn flush_again() { ${reads} }\npub fn flush_included() { ${reads} }\npub fn flush_nested() { ${reads} }\npub fn flush_private() { ${reads} }\n`,
+    [`crates/${"yukon-notes"}/src/user.rs`]: "pub fn tidy() { crate::platform::folder::flush() }\n",
+    [`crates/${"yukon-app"}/Cargo.toml`]: "[dependencies]\nyukon-notes.workspace = true\n",
+    [`crates/${"yukon-notes"}/src/engine.rs`]: `pub struct Engine;\nimpl Engine { pub fn stop(&self) { ${reads} } }\n`,
+    [`crates/${"yukon-phone"}/src/lib.rs`]: "pub struct Engine;\nimpl Engine { pub fn stop(&self) {} }\n",
+    [`${app}/view.rs`]: "use yukon_notes::text;\nfn on_click(cx: &mut App, engine: &crate::shared::Engine) {\n    text::read_lossy();\n    yukon_notes::sync();\n    yukon_notes::user::tidy();\n    yukon_notes::keys::secret();\n    yukon_notes::backend::folder::flush_again();\n    yukon_notes::included();\n    yukon_notes::uses_included();\n    yukon_notes::backend::child::borrows();\n    yukon_notes::backend::nested::flush_nested();\n    engine.stop();\n}\n",
   }, ["beside", "flush", "flush_again", "flush_included", "flush_nested", "flush_private", "read_lossy", "secret", "stop", "sync"]);
 });
 
 test("blind spot: a full path to a type picks its crate when two crates have a type of that name", () => {
   finds({
-    [`crates/${"ardia-notes"}/src/lib.rs`]: `pub struct Identity;\nimpl Identity { pub fn of(path: &str) -> Self { ${reads} Identity } }\n`,
-    [`crates/${"ardia-phone"}/src/lib.rs`]: "pub struct Identity;\nimpl Identity { pub fn of(path: &str) -> Self { Identity } }\n",
-    [`crates/${"ardia-app"}/Cargo.toml`]: "[dependencies]\nardia-notes.workspace = true\nardia-phone.workspace = true\n",
-    [`${app}/view.rs`]: "fn on_click(cx: &mut App) { ardia_notes::Identity::of(\"a\"); }\n",
+    [`crates/${"yukon-notes"}/src/lib.rs`]: `pub struct Identity;\nimpl Identity { pub fn of(path: &str) -> Self { ${reads} Identity } }\n`,
+    [`crates/${"yukon-phone"}/src/lib.rs`]: "pub struct Identity;\nimpl Identity { pub fn of(path: &str) -> Self { Identity } }\n",
+    [`crates/${"yukon-app"}/Cargo.toml`]: "[dependencies]\nyukon-notes.workspace = true\nyukon-phone.workspace = true\n",
+    [`${app}/view.rs`]: "fn on_click(cx: &mut App) { yukon_notes::Identity::of(\"a\"); }\n",
   }, ["of"]);
 });
 
@@ -203,7 +203,7 @@ test("blind spot: work a worker posts back to the main thread is main-thread wor
 
 test("guard: a name shared with another type, crate, module or variable is not followed", () => {
   finds({
-    [`crates/${"ardia-sync"}/src/lib.rs`]: `pub struct Session;\nimpl Session { pub fn send(&self) { ${reads} } }\npub struct Tidy;\nimpl Default for Tidy { fn default() -> Self { ${reads} Tidy } }\n`,
+    [`crates/${"yukon-sync"}/src/lib.rs`]: `pub struct Session;\nimpl Session { pub fn send(&self) { ${reads} } }\npub struct Tidy;\nimpl Default for Tidy { fn default() -> Self { ${reads} Tidy } }\n`,
     [`${app}/fs.rs`]: `pub fn write() { ${reads} }\n`,
     [`${app}/names.rs`]: `use std::fs;
 struct Session;
@@ -273,11 +273,11 @@ test("blind spot: an accepted function still fails for a caller that isn't liste
 });
 
 test("blind spot: a shared file helper counts as a blocking call in each function that uses it", () => {
-  const helper = `crates/${"ardia-fs"}/src/durable.rs`;
+  const helper = `crates/${"yukon-fs"}/src/durable.rs`;
   const files = {
-    [`crates/${"ardia-fs"}/src/lib.rs`]: "pub mod durable;\n",
+    [`crates/${"yukon-fs"}/src/lib.rs`]: "pub mod durable;\n",
     [helper]: `pub fn replace() { execute() }\nfn execute() { ${reads} }\npub fn name() {}\n`,
-    [`${app}/folders.rs`]: "fn on_click(cx: &mut App) { save(); ardia_fs::durable::name(); }\nfn save() {\n    ardia_fs::durable::replace();\n    std::thread::spawn(|| ardia_fs::durable::replace());\n}\n",
+    [`${app}/folders.rs`]: "fn on_click(cx: &mut App) { save(); yukon_fs::durable::name(); }\nfn save() {\n    yukon_fs::durable::replace();\n    std::thread::spawn(|| yukon_fs::durable::replace());\n}\n",
   };
   const { findings } = finds(files, ["save"]);
   assert.deepEqual(findings.map((finding) => finding.entry), [`${app}/folders.rs::save from on_click replace`]);
@@ -286,16 +286,16 @@ test("blind spot: a shared file helper counts as a blocking call in each functio
 
 test("guard: a shared helper that blocks on another operating system only isn't reported", () => {
   const files = (caller) => ({
-    [`crates/${"ardia-fs"}/src/lib.rs`]: `#[cfg_attr(target_os = "macos", path = "macos.rs")]\n#[cfg_attr(target_os = "linux", path = "linux.rs")]\nmod platform;\npub fn tidy() { platform::sync() }\n`,
-    [`crates/${"ardia-fs"}/src/macos.rs`]: `pub fn sync() { ${reads} }\n`,
-    [`crates/${"ardia-fs"}/src/linux.rs`]: "pub fn sync() {}\n",
-    [`${app}/view/${caller}.rs`]: "fn on_click(cx: &mut App) { ardia_fs::tidy(); }\n",
+    [`crates/${"yukon-fs"}/src/lib.rs`]: `#[cfg_attr(target_os = "macos", path = "macos.rs")]\n#[cfg_attr(target_os = "linux", path = "linux.rs")]\nmod platform;\npub fn tidy() { platform::sync() }\n`,
+    [`crates/${"yukon-fs"}/src/macos.rs`]: `pub fn sync() { ${reads} }\n`,
+    [`crates/${"yukon-fs"}/src/linux.rs`]: "pub fn sync() {}\n",
+    [`${app}/view/${caller}.rs`]: "fn on_click(cx: &mut App) { yukon_fs::tidy(); }\n",
   });
   finds(files("linux"), []);
   finds(files("macos"), ["on_click"]);
   const shared = {
     ...files("linux"),
-    [`${app}/save.rs`]: "pub fn save() { ardia_fs::tidy() }\n",
+    [`${app}/save.rs`]: "pub fn save() { yukon_fs::tidy() }\n",
     [`${app}/view/linux.rs`]: "fn on_click(cx: &mut App) { crate::save::save(); }\n",
     [`${app}/view/macos.rs`]: "fn on_click(cx: &mut App) { crate::save::save(); }\n",
   };
@@ -304,8 +304,8 @@ test("guard: a shared helper that blocks on another operating system only isn't 
 
 test("blind spot: a blocking call written directly in a posted closure is reported, and the worker's own isn't", () => {
   const { findings } = finds({
-    [`crates/${"ardia-fs"}/src/lib.rs`]: `pub fn replace() { ${reads} }\n`,
-    [`${app}/reader.rs`]: `fn runs_on_a_worker(app: Weak<Reader>) {\n    std::fs::write("a", "b").ok();\n    app.post(|_| { ${reads} ardia_fs::replace(); });\n}\n`,
+    [`crates/${"yukon-fs"}/src/lib.rs`]: `pub fn replace() { ${reads} }\n`,
+    [`${app}/reader.rs`]: `fn runs_on_a_worker(app: Weak<Reader>) {\n    std::fs::write("a", "b").ok();\n    app.post(|_| { ${reads} yukon_fs::replace(); });\n}\n`,
   }, ["runs_on_a_worker"]);
   assert.equal(findings[0].entry, `${app}/reader.rs::runs_on_a_worker from main read_to_string+replace`);
 });

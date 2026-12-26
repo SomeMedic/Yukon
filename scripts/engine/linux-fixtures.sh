@@ -36,97 +36,97 @@ shard = int(sys.argv[1])
 shards = int(sys.argv[2])
 group_order = {"chromium": 0, "patches": 1, "desktop": 2, "node": 3, "module": 4}
 weights = {
-    "ardiacore-linux-import-1": 35,
-    "ardiacore-linux-import-2": 56,
-    "ardiacore-desktop-test_shared_ops-SharedDesktopOpsTests-test_window_tab_and_engine_ops_compile_and_pass_against_stubs": 37,
-    "ardiacore-desktop-test_shared_ops-SharedDesktopOpsTests-test_desktop_tab_observer_media_session_with_sanitizers": 20,
-    "chromium-ardia-test_cli_media_lean-CliMediaLeanTests-test_screenshot_fast_paths_compile_and_pass_under_sanitizers": 47,
-    "chromium-ardia-test_cli_media_lean-CliMediaLeanTests-test_lean_mode_leases_respect_tab_and_frame_policy_under_sanitizers": 5,
-    "chromium-ardia-test_cli_media_lean-CliMediaLeanTests-test_page_script_report_waits_for_commit_and_clears_on_release": 4,
-    "chromium-ardia-test_cli_media_lean-CliMediaLeanTests-test_popup_lands_where_viz_copies_it_under_clip_and_max_edge": 1,
-    "chromium-ardia-test_cli_agentic_track_b-CliAgenticTrackBTests-test_screenshot_som_ref_crop_and_hash_under_sanitizers": 28,
-    "chromium-ardia-test_cli_agentic_track_b-CliAgenticTrackBTests-test_atomic_act_settle_observe_under_sanitizers": 18,
-    "chromium-ardia-test_cli_agentic_track_b-CliAgenticTrackBTests-test_page_delta_and_ref_store_under_sanitizers": 17,
-    "chromium-ardia-test_cli_agentic_track_b-CliAgenticTrackBTests-test_network_ring_and_page_signals_under_sanitizers": 13,
-    "chromium-ardia-test_cli_fastpaths-CliFastpathsTests-test_page_reads_hit_probes_clicks_and_settles_take_their_fast_paths": 69,
-    "chromium-ardia-test_cli_fastpaths-CliFastpathsTests-test_token_commands_dispatch_the_canonical_bytes_they_were_validated_as": 5,
-    "chromium-ardia-test_cli_fastpaths-CliFastpathsTests-test_cdp_session_drops_events_without_copying_them_and_holds_a_queued_byte_budget": 4,
+    "yukoncore-linux-import-1": 35,
+    "yukoncore-linux-import-2": 56,
+    "yukoncore-desktop-test_shared_ops-SharedDesktopOpsTests-test_window_tab_and_engine_ops_compile_and_pass_against_stubs": 37,
+    "yukoncore-desktop-test_shared_ops-SharedDesktopOpsTests-test_desktop_tab_observer_media_session_with_sanitizers": 20,
+    "chromium-yukon-test_cli_media_lean-CliMediaLeanTests-test_screenshot_fast_paths_compile_and_pass_under_sanitizers": 47,
+    "chromium-yukon-test_cli_media_lean-CliMediaLeanTests-test_lean_mode_leases_respect_tab_and_frame_policy_under_sanitizers": 5,
+    "chromium-yukon-test_cli_media_lean-CliMediaLeanTests-test_page_script_report_waits_for_commit_and_clears_on_release": 4,
+    "chromium-yukon-test_cli_media_lean-CliMediaLeanTests-test_popup_lands_where_viz_copies_it_under_clip_and_max_edge": 1,
+    "chromium-yukon-test_cli_agentic_track_b-CliAgenticTrackBTests-test_screenshot_som_ref_crop_and_hash_under_sanitizers": 28,
+    "chromium-yukon-test_cli_agentic_track_b-CliAgenticTrackBTests-test_atomic_act_settle_observe_under_sanitizers": 18,
+    "chromium-yukon-test_cli_agentic_track_b-CliAgenticTrackBTests-test_page_delta_and_ref_store_under_sanitizers": 17,
+    "chromium-yukon-test_cli_agentic_track_b-CliAgenticTrackBTests-test_network_ring_and_page_signals_under_sanitizers": 13,
+    "chromium-yukon-test_cli_fastpaths-CliFastpathsTests-test_page_reads_hit_probes_clicks_and_settles_take_their_fast_paths": 69,
+    "chromium-yukon-test_cli_fastpaths-CliFastpathsTests-test_token_commands_dispatch_the_canonical_bytes_they_were_validated_as": 5,
+    "chromium-yukon-test_cli_fastpaths-CliFastpathsTests-test_cdp_session_drops_events_without_copying_them_and_holds_a_queued_byte_budget": 4,
     "patches-build-test_linux_engine-FetcherTests": 32,
     "patches-build-test_linux_engine-PublisherTests": 7,
     "patches-build-test_linux_engine-RuntimeSelectionTests": 1,
     "patches-build-test_linux_engine-MacDispatchTests": 1,
     "patches-build-test_linux_engine-UploadTests": 3,
     "patches-build-test_linux_engine-CpuTests": 1,
-    "ardiacore-linux-test_page_host_join": 61,
-    "ardiacore-linux-test_document_close": 27,
-    "ardiacore-linux-test_page_state": 37,
-    "ardiacore-linux-test_hand_off": 61,
-    "ardiacore-linux-test_utility_close-UtilityCloseTests-test_request_targets_renderer_but_ack_and_reject_cannot_cross_windows": 43,
-    "ardiacore-linux-test_utility_close-UtilityCloseTests-test_private_window_close_requests_only_come_from_the_window_or_its_opener": 20,
-    "ardiacore-linux-test_documents": 36,
-    "ardiacore-linux-test_sync": 38,
-    "ardiacore-linux-test_dialogs": 14,
-    "ardiacore-linux-test_media_policy": 15,
-    "chromium-ardia-test_cli_track_c-CliTrackCTests-test_mojo_snapshot_and_hit_probe_parity_and_fallback": 28,
-    "chromium-ardia-test_cli_track_c-CliTrackCTests-test_agent_tab_interceptors_policy_and_host": 4,
-    "chromium-ardia-test_cli_track_c-CliTrackCTests-test_mac_close_uses_the_browser_dialog_until_the_user_answers": 2,
-    "ardiacore-linux-test_live": 35,
-    "ardiacore-linux-test_launch_switches": 27,
-    "ardiacore-linux-test_downloads": 11,
-    "ardiacore-linux-test_calendar": 11,
-    "ardiacore-linux-test_tab_glue": 8,
-    "ardiacore-linux-test_extensions": 14,
-    "ardiacore-linux-test_app_host": 14,
-    "ardiacore-linux-test_desktop_core": 7,
-    "ardiacore-desktop-test_desktop_layer-RulesetHoldTests": 46,
-    "ardiacore-desktop-test_desktop_layer-ExtensionWindowsTests": 8,
-    "ardiacore-desktop-test_desktop_layer-StandaloneHeaderTests": 9,
-    "ardiacore-desktop-test_desktop_layer-TabRevealTests": 6,
+    "yukoncore-linux-test_page_host_join": 61,
+    "yukoncore-linux-test_document_close": 27,
+    "yukoncore-linux-test_page_state": 37,
+    "yukoncore-linux-test_hand_off": 61,
+    "yukoncore-linux-test_utility_close-UtilityCloseTests-test_request_targets_renderer_but_ack_and_reject_cannot_cross_windows": 43,
+    "yukoncore-linux-test_utility_close-UtilityCloseTests-test_private_window_close_requests_only_come_from_the_window_or_its_opener": 20,
+    "yukoncore-linux-test_documents": 36,
+    "yukoncore-linux-test_sync": 38,
+    "yukoncore-linux-test_dialogs": 14,
+    "yukoncore-linux-test_media_policy": 15,
+    "chromium-yukon-test_cli_track_c-CliTrackCTests-test_mojo_snapshot_and_hit_probe_parity_and_fallback": 28,
+    "chromium-yukon-test_cli_track_c-CliTrackCTests-test_agent_tab_interceptors_policy_and_host": 4,
+    "chromium-yukon-test_cli_track_c-CliTrackCTests-test_mac_close_uses_the_browser_dialog_until_the_user_answers": 2,
+    "yukoncore-linux-test_live": 35,
+    "yukoncore-linux-test_launch_switches": 27,
+    "yukoncore-linux-test_downloads": 11,
+    "yukoncore-linux-test_calendar": 11,
+    "yukoncore-linux-test_tab_glue": 8,
+    "yukoncore-linux-test_extensions": 14,
+    "yukoncore-linux-test_app_host": 14,
+    "yukoncore-linux-test_desktop_core": 7,
+    "yukoncore-desktop-test_desktop_layer-RulesetHoldTests": 46,
+    "yukoncore-desktop-test_desktop_layer-ExtensionWindowsTests": 8,
+    "yukoncore-desktop-test_desktop_layer-StandaloneHeaderTests": 9,
+    "yukoncore-desktop-test_desktop_layer-TabRevealTests": 6,
     "patches-build-test_platform_tooling": 8,
     "patches-build-test_viz_compositor_hang_watchdog": 10,
     "patches-build-test_blink_memory_monitor_off": 5,
     "patches-build-test_user_script_listener_per_profile": 4,
-    "ardiacore-linux-test_page_messages": 29,
-    "chromium-ardia-test_cookies_import": 6,
-    "chromium-ardia-test_site_storage": 15,
-    "chromium-ardia-test_display_media_gestures": 4,
-    "chromium-ardia-test_profile_deletion": 8,
-    "ardiacore-linux-test_config_core": 12,
-    "chromium-ardia-test_container_partitions": 6,
-    "chromium-ardia-test_passwords_logins": 7,
-    "chromium-ardia-test_secret_reply": 4,
-    "chromium-ardia-test_reauth_linux": 14,
-    "chromium-ardia-test_passwords_replace": 16,
+    "yukoncore-linux-test_page_messages": 29,
+    "chromium-yukon-test_cookies_import": 6,
+    "chromium-yukon-test_site_storage": 15,
+    "chromium-yukon-test_display_media_gestures": 4,
+    "chromium-yukon-test_profile_deletion": 8,
+    "yukoncore-linux-test_config_core": 12,
+    "chromium-yukon-test_container_partitions": 6,
+    "chromium-yukon-test_passwords_logins": 7,
+    "chromium-yukon-test_secret_reply": 4,
+    "chromium-yukon-test_reauth_linux": 14,
+    "chromium-yukon-test_passwords_replace": 16,
     "patches-build-test_browser_lifetime": 3,
-    "ardiacore-linux-test_site_controls": 18,
-    "ardiacore-linux-test_tab_sleep": 8,
-    "ardiacore-linux-test_kept_awake": 6,
-    "chromium-ardia-test_passkey_defaults": 3,
+    "yukoncore-linux-test_site_controls": 18,
+    "yukoncore-linux-test_tab_sleep": 8,
+    "yukoncore-linux-test_kept_awake": 6,
+    "chromium-yukon-test_passkey_defaults": 3,
     "patches-build-test_linux_distro_packages": 5,
-    "ardiacore-linux-test_document_validation": 8,
-    "ardiacore-linux-test_page_commands": 14,
-    "chromium-ardia-test_linux_port": 1,
-    "ardiacore-desktop-test_desktop_layer-WebUIProcessPolicyTests": 6,
-    "ardiacore-desktop-test_desktop_layer-DesktopProfileOpsTests": 10,
+    "yukoncore-linux-test_document_validation": 8,
+    "yukoncore-linux-test_page_commands": 14,
+    "chromium-yukon-test_linux_port": 1,
+    "yukoncore-desktop-test_desktop_layer-WebUIProcessPolicyTests": 6,
+    "yukoncore-desktop-test_desktop_layer-DesktopProfileOpsTests": 10,
 }
 shared_builds = {
-    "ardiacore-linux-test_document_close",
-    "ardiacore-linux-test_hand_off",
-    "ardiacore-linux-test_page_host_join",
-    "ardiacore-linux-test_page_state",
+    "yukoncore-linux-test_document_close",
+    "yukoncore-linux-test_hand_off",
+    "yukoncore-linux-test_page_host_join",
+    "yukoncore-linux-test_page_state",
 }
-imports = {"ardiacore-linux-test_import", "ardiacore-linux-test_import_followups", "ardiacore-linux-test_import_zen"}
+imports = {"yukoncore-linux-test_import", "yukoncore-linux-test_import_followups", "yukoncore-linux-test_import_zen"}
 
 split_classes = {"patches-build-test_linux_engine"}
 split_methods = shared_builds | imports | {
-    "ardiacore-linux-test_documents",
-    "ardiacore-linux-test_utility_close",
-    "ardiacore-linux-test_sync",
-    "chromium-ardia-test_cli_track_c",
-    "ardiacore-desktop-test_shared_ops",
-    "chromium-ardia-test_cli_media_lean",
-    "chromium-ardia-test_cli_agentic_track_b",
-    "chromium-ardia-test_cli_fastpaths",
+    "yukoncore-linux-test_documents",
+    "yukoncore-linux-test_utility_close",
+    "yukoncore-linux-test_sync",
+    "chromium-yukon-test_cli_track_c",
+    "yukoncore-desktop-test_shared_ops",
+    "chromium-yukon-test_cli_media_lean",
+    "chromium-yukon-test_cli_agentic_track_b",
+    "chromium-yukon-test_cli_fastpaths",
 }
 
 def targets(kind, name, path):
@@ -155,10 +155,10 @@ def targets(kind, name, path):
 tasks = []
 import_methods = []
 for kind, prefix, directory in [
-    ("chromium", "chromium-ardia", "engine/chromium/src/chrome/browser/ardia/tests"),
+    ("chromium", "chromium-yukon", "engine/chromium/src/chrome/browser/yukon/tests"),
     ("patches", "patches-build", "engine/patches/build/tests"),
-    ("desktop", "ardiacore-desktop", "engine/ardiacore-desktop/tests"),
-    ("module", "ardiacore-linux", "engine/ardiacore-linux/tests"),
+    ("desktop", "yukoncore-desktop", "engine/yukoncore-desktop/tests"),
+    ("module", "yukoncore-linux", "engine/yukoncore-linux/tests"),
 ]:
     for path in sorted(pathlib.Path(directory).glob("test_*.py")):
         name = f"{prefix}-{path.stem}"
@@ -177,13 +177,13 @@ for kind, prefix, directory in [
             tasks.append((kind, label, target))
 
 for i in range(min(2, len(import_methods))):
-    tasks.append(("module", f"ardiacore-linux-import-{i + 1}", import_methods[i::2]))
+    tasks.append(("module", f"yukoncore-linux-import-{i + 1}", import_methods[i::2]))
 
 def needs_toolchain(task):
-    return task[1] == "ardiacore-linux-test_live" or task[1].startswith("ardiacore-linux-test_sync-")
+    return task[1] == "yukoncore-linux-test_live" or task[1].startswith("yukoncore-linux-test_sync-")
 
-bootstrap = pathlib.Path("engine/ardiacore-linux/tests/bootstrap.test.mjs")
-node_task = ("node", "ardiacore-linux-bootstrap", str(bootstrap)) if bootstrap.is_file() else None
+bootstrap = pathlib.Path("engine/yukoncore-linux/tests/bootstrap.test.mjs")
+node_task = ("node", "yukoncore-linux-bootstrap", str(bootstrap)) if bootstrap.is_file() else None
 
 loads = [0] * shards
 buckets = [[] for _ in range(shards)]
@@ -220,7 +220,7 @@ for kind, name, target in chosen:
     elif sys.argv[3] == "1":
         for method in target:
             label = method.replace(".", "-")
-            print(f"{kind} ardiacore-linux-{label} {method}")
+            print(f"{kind} yukoncore-linux-{label} {method}")
     else:
         print(kind, name, *target)
 ' "$1" "$2" "$list_only"
@@ -322,7 +322,7 @@ sys.exit(0 if paths and all(is_pure_file(item) for item in paths) else 1)
     name=${file//\//-}
     # shellcheck disable=SC2016
     case "$file" in
-      engine/ardiacore-linux/tests/*.py|engine/ardiacore-desktop/tests/*.py) start "$name" bash -c 'cd "$1" && exec python3 -m unittest "$2"' bash "$(dirname "$file")" "$(basename "$file" .py)" ;;
+      engine/yukoncore-linux/tests/*.py|engine/yukoncore-desktop/tests/*.py) start "$name" bash -c 'cd "$1" && exec python3 -m unittest "$2"' bash "$(dirname "$file")" "$(basename "$file" .py)" ;;
       *.py) start "$name" python3 -m unittest discover -s "$(dirname "$file")" -p "$(basename "$file")" ;;
       *.mjs) start "$name" node --test "$file" ;;
       *) echo "$usage" >&2; exit 64 ;;
@@ -362,16 +362,16 @@ if [ -n "$task_list" ]; then
     case "$kind" in
       chromium|patches)
         dir=engine/patches/build/tests
-        if [ "$kind" = chromium ]; then dir=engine/chromium/src/chrome/browser/ardia/tests; fi
+        if [ "$kind" = chromium ]; then dir=engine/chromium/src/chrome/browser/yukon/tests; fi
         case "$target" in
           *.py) timeout 900 python3 -m unittest discover -s "$dir" -p "$target" ;;
           *) PYTHONPATH="$dir${PYTHONPATH:+:$PYTHONPATH}" timeout 900 python3 -m unittest "$target" ;;
         esac ;;
-      desktop) cd engine/ardiacore-desktop/tests && timeout 900 python3 -m unittest "$target" ;;
+      desktop) cd engine/yukoncore-desktop/tests && timeout 900 python3 -m unittest "$target" ;;
       node) timeout 900 node --test "$target" ;;
       module)
         shift 3
-        cd engine/ardiacore-linux/tests && timeout 600 python3 -m unittest "$@" ;;
+        cd engine/yukoncore-linux/tests && timeout 600 python3 -m unittest "$@" ;;
     esac >"$logs/$name.log" 2>&1
     status=$?
     echo "$status $kind $name $(( $(date +%s) - begun )) $(date +%s)"' sh "$logs")
@@ -414,12 +414,12 @@ summarize_group() {
   fi
 }
 
-summarize_group chromium chromium-ardia-tests chromium-ardia- "$chromium_modules" ""
+summarize_group chromium chromium-yukon-tests chromium-yukon- "$chromium_modules" ""
 summarize_group patches patches-build-tests patches-build- "$patches_modules" ""
-summarize_group desktop ardiacore-desktop-tests ardiacore-desktop- "$desktop_targets" ""
+summarize_group desktop yukoncore-desktop-tests yukoncore-desktop- "$desktop_targets" ""
 if [ -n "$modules" ]; then
   module_count=$(wc -w <<<"$modules" | tr -d ' ')
-  summarize_group module ardiacore-linux-tests ardiacore-linux- "$modules" " ($module_count modules, shard $shard of $shards)"
+  summarize_group module yukoncore-linux-tests yukoncore-linux- "$modules" " ($module_count modules, shard $shard of $shards)"
 fi
 
 if [ "${#failed[@]}" -gt 0 ]; then

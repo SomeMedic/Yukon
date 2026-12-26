@@ -53,7 +53,7 @@ address is verified, so nobody can claim a vault for an email they don't own. Th
 characters), so any SMTP relay or mail API with an HTTPS endpoint works. Verification on without a webhook
 refuses to start.
 
-Then install the plugin (copy `extras/plugins/cloud-vault` to `~/.config/ardia/plugins/cloud-vault`), turn it
+Then install the plugin (copy `extras/plugins/cloud-vault` to `~/.config/yukon/plugins/cloud-vault`), turn it
 on, and enter `http://localhost:3000` as the server on its sign-in screen. Only loopback addresses may use http.
 
 ## Test
@@ -68,8 +68,8 @@ the server end to end, then scan every stored row for plaintext. No external dat
 
 ## Deploy on Hexclave
 
-`infra/vault/hexclave.deploy.ts` declares the `vault` deployment group: `ardia-vault` (serverless, public,
-2 to 4 instances, built from this folder's `Dockerfile`) and `ardia-vault-db` (Postgres 17 with a 10 GB
+`infra/vault/hexclave.deploy.ts` declares the `vault` deployment group: `yukon-vault` (serverless, public,
+2 to 4 instances, built from this folder's `Dockerfile`) and `yukon-vault-db` (Postgres 17 with a 10 GB
 volume, private). Production sets `VAULT_REQUIRE_EMAIL_VERIFICATION=1`, so before the first deploy add four
 secrets to the Hexclave project:
 

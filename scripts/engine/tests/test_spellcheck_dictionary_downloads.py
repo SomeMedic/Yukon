@@ -202,7 +202,7 @@ class SpellcheckDictionaryDownloadTests(unittest.TestCase):
     def test_spellcheck_url_and_reenable_reload_fail_on_revert(self):
         if compiler() is None:
             self.fail("clang++ or g++ is required to build the spellcheck dictionary harness")
-        with tempfile.TemporaryDirectory(prefix="ardia-spellcheck-dict-") as scratch:
+        with tempfile.TemporaryDirectory(prefix="yukon-spellcheck-dict-") as scratch:
             scratch = pathlib.Path(scratch)
             before_helper, after_helper, helper_touching = patched_file_versions("linux", HELPER, scratch)
             before_service, after_service, service_touching = patched_file_versions("linux", SERVICE, scratch)

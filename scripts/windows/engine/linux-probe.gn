@@ -6,12 +6,12 @@ mojom("page_mojom") {
 
 source_set("compile_probe") {
   sources = LINUX_PROBE_SOURCES
-  sources += [ "$root_gen_dir/ardia/linux/host_bootstrap.h" ]
+  sources += [ "$root_gen_dir/yukon/linux/host_bootstrap.h" ]
   deps = [
     ":page_mojom",
-    "//ardia/desktop",
-    "//ardia/win:launch_switches",
-    "//ardia/win:webui_bootstrap",
+    "//yukon/desktop",
+    "//yukon/win:launch_switches",
+    "//yukon/win:webui_bootstrap",
     "//base",
     "//base:i18n",
     "//chrome/app:command_ids",
@@ -20,7 +20,7 @@ source_set("compile_probe") {
     "//chrome/browser:icon_loader",
     "//chrome/browser:icon_manager",
     "//chrome/browser:primitives",
-    "//chrome/browser/ardia",
+    "//chrome/browser/yukon",
     "//chrome/browser/autofill",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/devtools",

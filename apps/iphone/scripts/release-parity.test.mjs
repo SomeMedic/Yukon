@@ -11,7 +11,7 @@ const IPHONE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = join(IPHONE, "..", "..");
 const EXPO = join(ROOT, "apps", "phone", "ios");
 const contract = JSON.parse(readFileSync(join(IPHONE, "Config", "release-contract.json"), "utf8"));
-const hasExpo = existsSync(join(EXPO, "Ardia.xcodeproj", "project.pbxproj"));
+const hasExpo = existsSync(join(EXPO, "Yukon.xcodeproj", "project.pbxproj"));
 
 const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'" };
 
@@ -93,7 +93,7 @@ export function expand(value, settings) {
 }
 
 function projectOf(dir, overrides) {
-  const targets = parseProject(readFileSync(join(dir, "Ardia.xcodeproj", "project.pbxproj"), "utf8"));
+  const targets = parseProject(readFileSync(join(dir, "Yukon.xcodeproj", "project.pbxproj"), "utf8"));
   const resolved = {};
   for (const [name, { productType, settings }] of Object.entries(targets)) {
     const all = { ...settings, ...overrides };
@@ -112,7 +112,7 @@ function projectOf(dir, overrides) {
         return file ? parsePlist(readFileSync(join(dir, file), "utf8")) : {};
       },
       entitlements: (defaultBrowser) => {
-        const file = expand(all.CODE_SIGN_ENTITLEMENTS, { ...all, ARDIA_DEFAULT_BROWSER: defaultBrowser }).replace(/^<SRCROOT>\//, "");
+        const file = expand(all.CODE_SIGN_ENTITLEMENTS, { ...all, YUKON_DEFAULT_BROWSER: defaultBrowser }).replace(/^<SRCROOT>\//, "");
         return parsePlist(readFileSync(join(dir, file), "utf8"));
       },
       expandIn: (value) => expand(value, all),
@@ -121,7 +121,7 @@ function projectOf(dir, overrides) {
   return resolved;
 }
 
-const native = () => projectOf(IPHONE, { ARDIA_IDENTITY: contract.identity });
+const native = () => projectOf(IPHONE, { YUKON_IDENTITY: contract.identity });
 const expo = () => projectOf(EXPO, {});
 const allTargets = [contract.app, ...contract.extensions];
 
@@ -177,12 +177,12 @@ test("the native project is the generator's output", () => {
 
 test("the native replacement build keeps the shipping app's identity", () => {
   const { app, info } = checkIdentity(native(), "native");
-  assert.equal(app.expandIn(info.ArdiaIdentity), contract.identity);
+  assert.equal(app.expandIn(info.YukonIdentity), contract.identity);
   const tasks = info.BGTaskSchedulerPermittedIdentifiers.map((task) => app.expandIn(task));
   for (const task of contract.backgroundTasks) assert.ok(tasks.includes(task), `native lacks the background task ${task}`);
   assert.deepEqual([...info.UIBackgroundModes].sort(), [...contract.backgroundModes].sort());
   for (const entry of contract.extensions) {
-    assert.equal(native()[entry.target].plist("ArdiaIdentity"), "$(ARDIA_IDENTITY)", `${entry.target} must carry ArdiaIdentity`);
+    assert.equal(native()[entry.target].plist("YukonIdentity"), "$(YUKON_IDENTITY)", `${entry.target} must carry YukonIdentity`);
   }
   for (const icon of contract.alternateIcons) {
     assert.ok(existsSync(join(IPHONE, "App", "Assets.xcassets", `${icon}.appiconset`)), `native has no ${icon}.appiconset`);
@@ -244,7 +244,7 @@ test("native App Intents and Siri phrases avoid Apple platform names refused by 
     if (entry.isDirectory()) return swiftFiles(full);
     return entry.name.endsWith(".swift") ? [full] : [];
   });
-  const roots = [join(IPHONE, "App"), join(IPHONE, "ArdiaUI", "Sources")];
+  const roots = [join(IPHONE, "App"), join(IPHONE, "YukonUI", "Sources")];
   for (const file of roots.flatMap(swiftFiles)) {
     const source = readFileSync(file, "utf8");
     if (!source.includes("import AppIntents")) continue;
@@ -266,13 +266,13 @@ test("native App Intents and Siri phrases avoid Apple platform names refused by 
 
 const STAGE = join(IPHONE, "scripts", "stage-content-rules");
 const CHECK = join(IPHONE, "scripts", "check-content-rules");
-const UBOL = join(ROOT, "crates", "ardia-app", "resources");
+const UBOL = join(ROOT, "crates", "yukon-app", "resources");
 const SHIPPED_LISTS = ["annoyances-cookies", "easylist", "easyprivacy", "pgl", "ublock-filters"];
 
-function ardiaPhases() {
-  const text = readFileSync(join(IPHONE, "Ardia.xcodeproj", "project.pbxproj"), "utf8");
+function yukonPhases() {
+  const text = readFileSync(join(IPHONE, "Yukon.xcodeproj", "project.pbxproj"), "utf8");
   const targets = [...text.matchAll(/^\t\t[0-9A-F]{24} = \{\n\t\t\tisa = PBXNativeTarget;\n([\s\S]*?)^\t\t\};$/gm)].map(([, body]) => body);
-  const target = targets.find((body) => /^\t\t\tname = Ardia;$/m.test(body));
+  const target = targets.find((body) => /^\t\t\tname = Yukon;$/m.test(body));
   const ids = [...target.match(/buildPhases = \(([\s\S]*?)\);/)[1].matchAll(/([0-9A-F]{24})/g)].map(([value]) => value);
   return ids.map((phaseId) => {
     const line = text.match(new RegExp(`^\\t\\t${phaseId} = \\{(isa = .*)\\};$`, "m"))[1];
@@ -286,7 +286,7 @@ function ardiaPhases() {
 }
 
 function seededVendor(t, { without = [], empty = [] } = {}) {
-  const vendor = mkdtempSync(join(tmpdir(), "ardia-ubol-"));
+  const vendor = mkdtempSync(join(tmpdir(), "yukon-ubol-"));
   t.after(() => rmSync(vendor, { recursive: true, force: true }));
   const version = readFileSync(join(UBOL, "ubol-webkit.sh"), "utf8").match(/^UBOL_VERSION="([^"]+)"/m)[1];
   const digest = createHash("sha256").update(readFileSync(join(UBOL, "ubol-webkit.py"))).digest("hex").slice(0, 16);
@@ -311,7 +311,7 @@ function stage(vendor, dest, ...args) {
 }
 
 function fakeApp(t, files) {
-  const dir = mkdtempSync(join(tmpdir(), "ardia-app-"));
+  const dir = mkdtempSync(join(tmpdir(), "yukon-app-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   if (files) mkdirSync(join(dir, "ContentRules"));
   for (const [name, text] of Object.entries(files ?? {})) writeFileSync(join(dir, "ContentRules", name), text);
@@ -319,19 +319,19 @@ function fakeApp(t, files) {
 }
 
 test("the native app stages its built-in filter lists into the bundle after the resources", () => {
-  const phases = ardiaPhases();
+  const phases = yukonPhases();
   const at = phases.findIndex((phase) => phase.name === "Stage Content Rules");
-  assert.ok(at > phases.findIndex((phase) => phase.isa === "PBXResourcesBuildPhase"), "the Ardia target has no Stage Content Rules phase after its resources");
+  assert.ok(at > phases.findIndex((phase) => phase.isa === "PBXResourcesBuildPhase"), "the Yukon target has no Stage Content Rules phase after its resources");
   assert.equal(phases[at].isa, "PBXShellScriptBuildPhase");
   assert.match(phases[at].script, /"\$SRCROOT\/scripts\/stage-content-rules"/);
   assert.match(phases[at].script, /"\$TARGET_BUILD_DIR\/\$UNLOCALIZED_RESOURCES_FOLDER_PATH\/ContentRules"/);
   assert.match(phases[at].script, /"\$CONFIGURATION" = Release/);
-  assert.equal(native().Ardia.read("ENABLE_USER_SCRIPT_SANDBOXING"), "NO");
+  assert.equal(native().Yukon.read("ENABLE_USER_SCRIPT_SANDBOXING"), "NO");
   assert.ok(statSync(STAGE).mode & 0o100, "stage-content-rules is not executable");
 });
 
 test("staging ships the lists uBlock Origin Lite enables by default plus the cookie banner list", (t) => {
-  const dest = join(mkdtempSync(join(tmpdir(), "ardia-stage-")), "ContentRules");
+  const dest = join(mkdtempSync(join(tmpdir(), "yukon-stage-")), "ContentRules");
   t.after(() => rmSync(dirname(dest), { recursive: true, force: true }));
   const result = stage(seededVendor(t), dest);
   assert.equal(result.status, 0, result.stderr);
@@ -342,7 +342,7 @@ test("staging ships the lists uBlock Origin Lite enables by default plus the coo
 
 test("staging fails on a missing or empty list and a Debug build only warns", (t) => {
   for (const broken of [{ without: ["easylist"] }, { empty: ["easyprivacy"] }]) {
-    const dest = join(mkdtempSync(join(tmpdir(), "ardia-stage-")), "ContentRules");
+    const dest = join(mkdtempSync(join(tmpdir(), "yukon-stage-")), "ContentRules");
     t.after(() => rmSync(dirname(dest), { recursive: true, force: true }));
     const vendor = seededVendor(t, broken);
     const failed = stage(vendor, dest);
@@ -356,14 +356,14 @@ test("staging fails on a missing or empty list and a Debug build only warns", (t
   }
 });
 
-test("ARDIA_SKIP_CONTENT_RULES=1 skips optional Debug staging cleanly while Release still enforces rules", (t) => {
-  const dest = join(mkdtempSync(join(tmpdir(), "ardia-skip-")), "ContentRules");
+test("YUKON_SKIP_CONTENT_RULES=1 skips optional Debug staging cleanly while Release still enforces rules", (t) => {
+  const dest = join(mkdtempSync(join(tmpdir(), "yukon-skip-")), "ContentRules");
   t.after(() => rmSync(dirname(dest), { recursive: true, force: true }));
   const broken = seededVendor(t, { without: ["easylist"] });
-  const env = { ...process.env, UBOL_VENDOR_DIR: broken, ARDIA_SKIP_CONTENT_RULES: "1" };
+  const env = { ...process.env, UBOL_VENDOR_DIR: broken, YUKON_SKIP_CONTENT_RULES: "1" };
   const skipped = spawnSync(STAGE, ["--optional", dest], { encoding: "utf8", env });
   assert.equal(skipped.status, 0, skipped.stderr);
-  assert.match(skipped.stdout, /ARDIA_SKIP_CONTENT_RULES=1/);
+  assert.match(skipped.stdout, /YUKON_SKIP_CONTENT_RULES=1/);
   assert.equal(existsSync(dest), false);
   const release = spawnSync(STAGE, [dest], { encoding: "utf8", env });
   assert.notEqual(release.status, 0);
@@ -371,12 +371,12 @@ test("ARDIA_SKIP_CONTENT_RULES=1 skips optional Debug staging cleanly while Rele
 });
 
 test("a copy that fails midway leaves no half-written list in the bundle", (t) => {
-  const bin = mkdtempSync(join(tmpdir(), "ardia-bin-"));
+  const bin = mkdtempSync(join(tmpdir(), "yukon-bin-"));
   t.after(() => rmSync(bin, { recursive: true, force: true }));
   writeFileSync(join(bin, "cp"), '#!/bin/sh\nfor last; do :; done\nprintf half > "$last"\nexit 1\n', { mode: 0o755 });
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
   for (const args of [[], ["--optional"]]) {
-    const dest = join(mkdtempSync(join(tmpdir(), "ardia-stage-")), "ContentRules");
+    const dest = join(mkdtempSync(join(tmpdir(), "yukon-stage-")), "ContentRules");
     t.after(() => rmSync(dirname(dest), { recursive: true, force: true }));
     const result = spawnSync(STAGE, [...args, dest], { encoding: "utf8", env: { ...env, UBOL_VENDOR_DIR: seededVendor(t) } });
     assert.deepEqual(existsSync(dest) ? readdirSync(dest) : [], [], `${args.join(" ") || "a Release build"} left a half-written file in the bundle`);
@@ -386,7 +386,7 @@ test("a copy that fails midway leaves no half-written list in the bundle", (t) =
 });
 
 test("staging replaces a list the bundle already holds with the new one", (t) => {
-  const dest = join(mkdtempSync(join(tmpdir(), "ardia-stage-")), "ContentRules");
+  const dest = join(mkdtempSync(join(tmpdir(), "yukon-stage-")), "ContentRules");
   t.after(() => rmSync(dirname(dest), { recursive: true, force: true }));
   mkdirSync(dest);
   writeFileSync(join(dest, "easylist.rules"), "an older easylist");
@@ -430,5 +430,5 @@ test("the compile cache limit check reads shell, xcconfig, project and YAML sett
 });
 
 test("the iPhone app keeps the switch that lets it draw at 120 Hz", () => {
-  assert.equal(parsePlist(readFileSync(join(IPHONE, "Config", "Ardia-Info.plist"), "utf8")).CADisableMinimumFrameDurationOnPhone, true);
+  assert.equal(parsePlist(readFileSync(join(IPHONE, "Config", "Yukon-Info.plist"), "utf8")).CADisableMinimumFrameDurationOnPhone, true);
 });

@@ -1,15 +1,15 @@
 #!/bin/bash
 # build-release-apk <out dir> --version RELEASE [--abi arm64-v8a[,x86_64]] [--phonon DIR] [--format apk|aab] [--prebuilt]
-# Builds the native Compose and Rust app as an unsigned release: package com.ardia.browser.android, the
+# Builds the native Compose and Rust app as an unsigned release: package com.yukon.browser.android, the
 # versionName and versionCode android-version.ts gives for RELEASE (0.2.47 or 0.2.47-nightly.2), Talk to Me's engine
 # and the commit and release version stamped in its resources. --format apk (default) builds the direct GitHub APK
-# (-PardiaUpgradeTarget=store, with the in-app updater); --format aab builds the Google Play App Bundle
-# (-PardiaUpgradeTarget=play, without REQUEST_INSTALL_PACKAGES or the in-app updater). --prebuilt tells Gradle the
+# (-PyukonUpgradeTarget=store, with the in-app updater); --format aab builds the Google Play App Bundle
+# (-PyukonUpgradeTarget=play, without REQUEST_INSTALL_PACKAGES or the in-app updater). --prebuilt tells Gradle the
 # Android Rust core in packages/mobile-core/android/core is already built. It builds only from a clean checkout and
 # fails when the build changes a tracked or untracked file. Writes <out dir>/android-<RELEASE>.<ext> and
 # android-<RELEASE>.txt beside it. Talk to Me's engine comes from --phonon (a build-phonon-android folder) or is built
 # with scripts/phonon/build-phonon-android for the ABIs. Gradle's output goes to a private folder under TMPDIR that
-# is removed afterwards. ARDIA_GRADLE_WORKERS caps Gradle's workers (4). Uses ANDROID_HOME's newest build-tools.
+# is removed afterwards. YUKON_GRADLE_WORKERS caps Gradle's workers (4). Uses ANDROID_HOME's newest build-tools.
 set -euo pipefail
 if [ $# -lt 1 ] || [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
   sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
@@ -46,7 +46,7 @@ if [ -z "$phonon" ]; then
   phonon="$(bash "$root/scripts/phonon/build-phonon-android" --abi "$abis" --print-dir)"
 fi
 [ -d "$phonon" ] || { echo "build-release-apk: no Talk to Me engine at $phonon" >&2; exit 1; }
-build="$(umask 077 && mktemp -d "${TMPDIR:-/tmp}/ardia-android-release.XXXXXX")"
+build="$(umask 077 && mktemp -d "${TMPDIR:-/tmp}/yukon-android-release.XXXXXX")"
 trap 'rm -rf "$build"' EXIT
 target="store" task=":app:assembleRelease"
 if [ "$format" = aab ]; then
@@ -55,12 +55,12 @@ if [ "$format" = aab ]; then
 fi
 gradle_extra=()
 if [ "$prebuilt" = 1 ]; then
-  gradle_extra+=(-Pardia.core.prebuilt=true)
+  gradle_extra+=(-Pyukon.core.prebuilt=true)
 fi
 echo "building $name (versionCode $code, $format/$target) for $abis from $commit"
-(cd "$root/apps/android" && ./gradlew --no-daemon --console=plain -q --build-cache --parallel --max-workers="${ARDIA_GRADLE_WORKERS:-4}" \
-  -PardiaBuildRoot="$build" -PardiaUpgradeTarget="$target" -PardiaCommit="$commit" \
-  -PardiaVersionName="$name" -PardiaVersionCode="$code" -PardiaPhononDir="$phonon" -Pardia.core.abis="$abis" \
+(cd "$root/apps/android" && ./gradlew --no-daemon --console=plain -q --build-cache --parallel --max-workers="${YUKON_GRADLE_WORKERS:-4}" \
+  -PyukonBuildRoot="$build" -PyukonUpgradeTarget="$target" -PyukonCommit="$commit" \
+  -PyukonVersionName="$name" -PyukonVersionCode="$code" -PyukonPhononDir="$phonon" -Pyukon.core.abis="$abis" \
   ${gradle_extra[@]+"${gradle_extra[@]}"} "$task")
 if [ -n "$(changes)" ] || [ "$(git -C "$root" rev-parse HEAD)" != "$commit" ]; then
   echo "build-release-apk: the checkout changed during the build, so the artifact isn't $commit alone:" >&2

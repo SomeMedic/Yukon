@@ -10,7 +10,7 @@ const HELP = `Give a release the CI machines first. Every tool reads one switch 
   scripts/agent/ci-lane normal                                    give them back now
   scripts/agent/ci-lane wait                                      return once nobody holds them
 
-scripts/agent/run waits here before it starts a CI run. ARDIA_CI_LANE=release lets a release's own runs through.
+scripts/agent/run waits here before it starts a CI run. YUKON_CI_LANE=release lets a release's own runs through.
 The switch is lane.json on the ci-lane branch of origin. When it can't be read, nothing waits.`;
 const BRANCH = "refs/heads/ci-lane";
 const WITHOUT_A_TRACE = ["--quiet", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance", "--refmap="];
@@ -95,7 +95,7 @@ export async function cli([command, ...rest], { cwd = process.cwd(), env = proce
     return 0;
   }
   if (command === "wait" && !rest.length) {
-    if (env.ARDIA_CI_LANE !== "release") await waitForLane(git, { now, ...clock });
+    if (env.YUKON_CI_LANE !== "release") await waitForLane(git, { now, ...clock });
     return 0;
   }
   if (command === "normal" && !rest.length) {

@@ -5,24 +5,24 @@ usage() {
   cat <<'USAGE'
 Usage: install.sh [--prefix DIR] [--destdir DIR]
 
-Installs an extracted Ardia Linux package.
+Installs an extracted Yukon Linux package.
 
   --prefix DIR   absolute install prefix (default /usr)
   --destdir DIR  staging root for distribution packages (default none)
 
-Ardia goes under PREFIX/lib/ardia with PREFIX/bin/ardia, its desktop entries
-(the hidden ones name Little Ardia, Settings and Import windows) and icon. The new lib/ardia is copied beside the old one and swapped in with
-renames (one atomic exchange where mv has --exchange), so a running Ardia keeps
-the files it has open and a failed copy leaves the old install whole. Run as root without --destdir, it makes lib/ardia/chrome-sandbox
+Yukon goes under PREFIX/lib/yukon with PREFIX/bin/yukon, its desktop entries
+(the hidden ones name Little Yukon, Settings and Import windows) and icon. The new lib/yukon is copied beside the old one and swapped in with
+renames (one atomic exchange where mv has --exchange), so a running Yukon keeps
+the files it has open and a failed copy leaves the old install whole. Run as root without --destdir, it makes lib/yukon/chrome-sandbox
 setuid root, Chromium's sandbox where user namespaces are unavailable. The polkit
 policy always goes to DESTDIR/usr/share/polkit-1/actions, whatever the prefix.
-Its update action names PREFIX/lib/ardia/ardia-update and is left out unless every
-folder from / down to PREFIX/lib/ardia is owned by root and writable only by
+Its update action names PREFIX/lib/yukon/yukon-update and is left out unless every
+folder from / down to PREFIX/lib/yukon is owned by root and writable only by
 root (with --destdir: unless PREFIX is /usr), since it runs that helper as
 root without a password.
 Without --destdir it must run as root, and installed files are owned by root.
 On a host whose AppArmor reads the 4.0 ABI (Ubuntu 24.04 and later), an install
-without --destdir also writes /etc/apparmor.d/ardia and loads it, so the
+without --destdir also writes /etc/apparmor.d/yukon and loads it, so the
 sandbox may create the user namespaces Ubuntu otherwise denies.
 USAGE
 }
@@ -55,17 +55,17 @@ if [[ -z "$destdir" && "$(id -u)" != 0 ]]; then
 fi
 
 source_root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-for required in lib/ardia/ardia share/polkit-1/actions/dev.ardia.linux.policy share/applications/ardia.desktop share/apparmor.d/ardia; do
+for required in lib/yukon/yukon share/polkit-1/actions/dev.yukon.linux.policy share/applications/yukon.desktop share/apparmor.d/yukon; do
   if [[ ! -e "$source_root/$required" ]]; then
-    echo "install.sh: $source_root is not an extracted Ardia package (missing $required)" >&2
+    echo "install.sh: $source_root is not an extracted Yukon package (missing $required)" >&2
     exit 1
   fi
 done
 
 target="$destdir$prefix"
-installed="$target/lib/ardia"
-staged="$target/lib/ardia.new-$$"
-retired="$target/lib/ardia.old-$$"
+installed="$target/lib/yukon"
+staged="$target/lib/yukon.new-$$"
+retired="$target/lib/yukon.old-$$"
 launcher=""
 
 pid_alive() { local why; [[ "$1" =~ ^[1-9][0-9]{0,9}$ ]] && (( $1 <= 2147483647 )) || return 1; why=$(LC_ALL=C; kill -0 "$1" 2>&1) || [[ "$why" == *"Operation not permitted"* ]]; }
@@ -80,11 +80,11 @@ finish() {
 trap finish EXIT
 
 install -d -m 0755 "$target/lib" "$target/bin" "$target/share/applications"
-for leftover in "$target"/lib/ardia.new-* "$target"/lib/ardia.old-*; do
+for leftover in "$target"/lib/yukon.new-* "$target"/lib/yukon.old-*; do
   [[ -e "$leftover" || -L "$leftover" ]] || continue
   owner_pid=${leftover##*-}
   if [[ "$owner_pid" =~ ^[0-9]+$ ]] && ! pid_alive "$owner_pid"; then
-    if [[ "$leftover" == */ardia.old-* && ! -e "$installed" && ! -L "$installed" ]]; then
+    if [[ "$leftover" == */yukon.old-* && ! -e "$installed" && ! -L "$installed" ]]; then
       mv -T -- "$leftover" "$installed"
       continue
     fi
@@ -92,7 +92,7 @@ for leftover in "$target"/lib/ardia.new-* "$target"/lib/ardia.old-*; do
   fi
 done
 rm -rf -- "$staged" "$retired"
-cp -R --preserve=mode,timestamps,links "$source_root/lib/ardia" "$staged"
+cp -R --preserve=mode,timestamps,links "$source_root/lib/yukon" "$staged"
 if [[ "$(id -u)" == 0 ]]; then
   chown -R 0:0 "$staged"
   if [[ -z "$destdir" && -f "$staged/chrome-sandbox" ]]; then
@@ -110,15 +110,15 @@ fi
 rm -rf -- "$retired"
 
 launcher=$(mktemp)
-printf '#!/usr/bin/env sh\nexec "%s/lib/ardia/ardia-launch" "$@"\n' "$prefix" > "$launcher"
-install -m 0755 "$launcher" "$target/bin/ardia"
+printf '#!/usr/bin/env sh\nexec "%s/lib/yukon/yukon-launch" "$@"\n' "$prefix" > "$launcher"
+install -m 0755 "$launcher" "$target/bin/yukon"
 
-for entry in "$source_root"/share/applications/ardia*.desktop; do
-  sed "s|^Exec=ardia |Exec=$prefix/bin/ardia |" "$entry" > "$launcher"
+for entry in "$source_root"/share/applications/yukon*.desktop; do
+  sed "s|^Exec=yukon |Exec=$prefix/bin/yukon |" "$entry" > "$launcher"
   install -m 0644 "$launcher" "$target/share/applications/${entry##*/}"
 done
 
-icon=share/icons/hicolor/256x256/apps/ardia.png
+icon=share/icons/hicolor/256x256/apps/yukon.png
 if [[ -f "$source_root/$icon" ]]; then
   install -D -m 0644 "$source_root/$icon" "$target/$icon"
 fi
@@ -128,10 +128,10 @@ update_action_is_safe() {
     [[ "$prefix" == /usr ]]
     return
   fi
-  local runtime="$prefix/lib/ardia" folder uid mode
+  local runtime="$prefix/lib/yukon" folder uid mode
   [[ "$(readlink -f -- "$runtime")" == "$runtime" ]] || return 1
   local helper
-  for helper in ardia-update ardia-update-verify; do
+  for helper in yukon-update yukon-update-verify; do
     [[ -f "$runtime/$helper" && ! -L "$runtime/$helper" ]] || return 1
     [[ "$(stat -c '%u %a' -- "$runtime/$helper")" == "0 755" ]] || return 1
   done
@@ -146,19 +146,19 @@ update_action_is_safe() {
 }
 
 if update_action_is_safe; then
-  sed "s|>/usr/lib/ardia/ardia-update<|>$prefix/lib/ardia/ardia-update<|" \
-    "$source_root/share/polkit-1/actions/dev.ardia.linux.policy" > "$launcher"
+  sed "s|>/usr/lib/yukon/yukon-update<|>$prefix/lib/yukon/yukon-update<|" \
+    "$source_root/share/polkit-1/actions/dev.yukon.linux.policy" > "$launcher"
 else
-  echo "install.sh: $prefix/lib/ardia or a folder above it isn't root-owned and writable only by root, so Ardia won't update itself there" >&2
-  sed '/<action id="dev.ardia.linux.update">/,/<\/action>/d' \
-    "$source_root/share/polkit-1/actions/dev.ardia.linux.policy" > "$launcher"
+  echo "install.sh: $prefix/lib/yukon or a folder above it isn't root-owned and writable only by root, so Yukon won't update itself there" >&2
+  sed '/<action id="dev.yukon.linux.update">/,/<\/action>/d' \
+    "$source_root/share/polkit-1/actions/dev.yukon.linux.policy" > "$launcher"
 fi
-install -D -m 0644 "$launcher" "$destdir/usr/share/polkit-1/actions/dev.ardia.linux.policy"
+install -D -m 0644 "$launcher" "$destdir/usr/share/polkit-1/actions/dev.yukon.linux.policy"
 
 if [[ -z "$destdir" && -e /etc/apparmor.d/abi/4.0 ]]; then
-  sed "s|/usr/lib/ardia/ardia|$prefix/lib/ardia/ardia|" "$source_root/share/apparmor.d/ardia" > "$launcher"
-  install -m 0644 "$launcher" /etc/apparmor.d/ardia
+  sed "s|/usr/lib/yukon/yukon|$prefix/lib/yukon/yukon|" "$source_root/share/apparmor.d/yukon" > "$launcher"
+  install -m 0644 "$launcher" /etc/apparmor.d/yukon
   if command -v apparmor_parser >/dev/null && [[ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" == Y ]]; then
-    apparmor_parser -r /etc/apparmor.d/ardia
+    apparmor_parser -r /etc/apparmor.d/yukon
   fi
 fi

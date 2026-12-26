@@ -127,7 +127,7 @@ test("the runner's half refuses any machine but a GitHub-hosted runner and chang
 });
 
 test("the CI machines that scripts/agent/run starts are accepted", () => {
-  const label = readFileSync(join(root, ".github/workflows/agent-check.yml"), "utf8").match(/inputs\.runner == 'ubuntu' && '([^']+)'/)[1];
+  const label = readFileSync(join(root, ".github/workflow-templates/agent-check.yml"), "utf8").match(/inputs\.runner == 'ubuntu' && '([^']+)'/)[1];
   assert.equal(label, BLACKSMITH_RUNNER);
   const name = `${label}-i3wurequz77uddtb`;
   const accepted = (env) => python("import json; print(json.dumps(film.on_a_throwaway_runner()))", env);
@@ -219,10 +219,10 @@ test("a recording that never starts or ends early fails, and the other side's is
 });
 
 test("crashes in Kotlin and in native code count, another app's don't", (t) => {
-  const java = "E AndroidRuntime: FATAL EXCEPTION: main\nE AndroidRuntime: Process: com.shivamhwp.ardiarust, PID: 7033\nE AndroidRuntime: java.lang.IllegalStateException";
-  const native = "F DEBUG   : pid: 7033, tid: 7050, name: ardia-core  >>> com.shivamhwp.ardiarust <<<\nF DEBUG   : signal 11 (SIGSEGV)";
+  const java = "E AndroidRuntime: FATAL EXCEPTION: main\nE AndroidRuntime: Process: com.shivamhwp.yukonrust, PID: 7033\nE AndroidRuntime: java.lang.IllegalStateException";
+  const native = "F DEBUG   : pid: 7033, tid: 7050, name: yukon-core  >>> com.shivamhwp.yukonrust <<<\nF DEBUG   : signal 11 (SIGSEGV)";
   for (const log of [java, native]) assert.match(filmed(t, { replies: { "logcat -d -b crash": [0, log] } }).problems[0], /^crashed: /);
-  const other = native.replace("com.shivamhwp.ardiarust", "com.google.android.webview:sandboxed_process0");
+  const other = native.replace("com.shivamhwp.yukonrust", "com.google.android.webview:sandboxed_process0");
   assert.deepEqual(filmed(t, { replies: { "logcat -d -b crash": [0, other] } }).problems, []);
 });
 
@@ -274,11 +274,11 @@ sys.stdout.write("\\n" + json.dumps([status, errors.getvalue()]))`).split("\n").
 test("a finished run is collected by its id or address, with the same verdict", (t) => {
   const result = (after) => JSON.stringify({ before: ["the bug"], after, failed: null });
   const sides = { "before.mp4": "before,", "after.mp4": "after" };
-  for (const run of ["42", "https://github.com/ardia-browser/ardia/actions/runs/42", "https://github.com/ardia-browser/ardia/actions/runs/42/job/7"]) {
+  for (const run of ["42", "https://github.com/SomeMedic/Yukon/actions/runs/42", "https://github.com/SomeMedic/Yukon/actions/runs/42/job/7"]) {
     const good = collected(t, run, { ...sides, "result.json": result([]) });
     assert.deepEqual([good.status, good.video, good.kept], [0, "before,after", "before,"], good.errors);
     assert.match(good.asked, /^run download 42 /);
-    assert.equal(good.asked.includes("--repo ardia-browser/ardia"), run.startsWith("https:"));
+    assert.equal(good.asked.includes("--repo SomeMedic/Yukon"), run.startsWith("https:"));
   }
   const bad = collected(t, "42", { ...sides, "result.json": result(["tap Tabs: nothing there"]) });
   assert.deepEqual([bad.status, bad.video], [1, "before,after"]);

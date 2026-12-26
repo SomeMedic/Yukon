@@ -16,7 +16,7 @@ SPEC.loader.exec_module(MODULE)
 SAMPLE_LOCK = """version = 4
 
 [[package]]
-name = "ardia-mobile"
+name = "yukon-mobile"
 version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-app"
+name = "yukon-app"
 version = "0.3.0"
 dependencies = [
  "base64 0.23.1",
@@ -67,7 +67,7 @@ checksum = "eee555"
 
 SAMPLE_MANIFEST = """[workspace]
 resolver = "2"
-members = ["crates/ardia-mobile", "crates/ardia-app"]
+members = ["crates/yukon-mobile", "crates/yukon-app"]
 
 [workspace.package]
 edition = "2024"
@@ -94,10 +94,10 @@ opt-level = 1
 inherits = "dev"
 opt-level = 0
 
-[profile.test.package.ardia-app]
+[profile.test.package.yukon-app]
 opt-level = 2
 
-[profile.test.package.ardia-mobile]
+[profile.test.package.yukon-mobile]
 opt-level = 1
 """
 
@@ -110,24 +110,24 @@ components = ["rustfmt", "clippy"]
 class MobileLockHashTest(unittest.TestCase):
     def test_desktop_lock_churn_does_not_change_hash(self):
         base = MODULE.compute_mobile_lock_hash(
-            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
         )
         edited_desktop = SAMPLE_LOCK.replace('version = "2.0.0"', 'version = "2.1.0"').replace("eee555", "fff666")
         self.assertEqual(
             base,
             MODULE.compute_mobile_lock_hash(
-                edited_desktop, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+                edited_desktop, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
             ),
         )
 
     def test_removing_desktop_duplicate_version_keeps_canonical_hash(self):
         base = MODULE.compute_mobile_lock_hash(
-            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
         )
         deduped = """version = 4
 
 [[package]]
-name = "ardia-mobile"
+name = "yukon-mobile"
 version = "0.3.0"
 dependencies = [
  "base64",
@@ -158,44 +158,44 @@ checksum = "ddd444"
         self.assertEqual(
             base,
             MODULE.compute_mobile_lock_hash(
-                deduped, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+                deduped, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
             ),
         )
 
     def test_transitive_mobile_dep_change_changes_hash(self):
         base = MODULE.compute_mobile_lock_hash(
-            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
         )
         bumped_leaf = SAMPLE_LOCK.replace('version = "0.5.0"', 'version = "0.5.1"')
         self.assertNotEqual(
             base,
             MODULE.compute_mobile_lock_hash(
-                bumped_leaf, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+                bumped_leaf, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
             ),
         )
         bumped_checksum = SAMPLE_LOCK.replace("ddd444", "ddd999")
         self.assertNotEqual(
             base,
             MODULE.compute_mobile_lock_hash(
-                bumped_checksum, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+                bumped_checksum, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
             ),
         )
 
     def test_manifest_desktop_edits_ignored_and_mobile_edits_detected(self):
         base = MODULE.compute_mobile_lock_hash(
-            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
         )
         desktop_manifest = (
             SAMPLE_MANIFEST
-            .replace('members = ["crates/ardia-mobile", "crates/ardia-app"]', 'members = ["crates/ardia-mobile", "crates/ardia-app", "crates/ardia-extra"]')
+            .replace('members = ["crates/yukon-mobile", "crates/yukon-app"]', 'members = ["crates/yukon-mobile", "crates/yukon-app", "crates/yukon-extra"]')
             .replace('desktop-only = "2.0"', 'desktop-only = "3.0"')
             .replace('[profile.dev-fast]\ninherits = "dev"\nopt-level = 0', '[profile.dev-fast]\ninherits = "dev"\nopt-level = 1')
-            .replace('[profile.test.package.ardia-app]\nopt-level = 2', '[profile.test.package.ardia-app]\nopt-level = 3')
+            .replace('[profile.test.package.yukon-app]\nopt-level = 2', '[profile.test.package.yukon-app]\nopt-level = 3')
         )
         self.assertEqual(
             base,
             MODULE.compute_mobile_lock_hash(
-                SAMPLE_LOCK, desktop_manifest, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+                SAMPLE_LOCK, desktop_manifest, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
             ),
         )
         for changed in (
@@ -207,19 +207,19 @@ checksum = "ddd444"
             self.assertNotEqual(
                 base,
                 MODULE.compute_mobile_lock_hash(
-                    SAMPLE_LOCK, changed, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+                    SAMPLE_LOCK, changed, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
                 ),
             )
 
     def test_toolchain_change_changes_hash(self):
         base = MODULE.compute_mobile_lock_hash(
-            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
         )
         bumped = SAMPLE_TOOLCHAIN.replace("1.100.0", "1.101.0")
         self.assertNotEqual(
             base,
             MODULE.compute_mobile_lock_hash(
-                SAMPLE_LOCK, SAMPLE_MANIFEST, bumped, roots=("ardia-mobile",)
+                SAMPLE_LOCK, SAMPLE_MANIFEST, bumped, roots=("yukon-mobile",)
             ),
         )
 
@@ -238,14 +238,14 @@ checksum = "ddd444"
         self.assertEqual(default_hash, fallback_hash)
         self.assertRegex(default_hash, r"^[0-9a-f]{64}$")
         packages, names = MODULE.closure_packages(MODULE.parse_toml(lock_text))
-        self.assertIn("ardia-mobile", names)
-        self.assertIn("ardia-uniffi-bindgen", names)
-        self.assertNotIn("ardia-app", names)
+        self.assertIn("yukon-mobile", names)
+        self.assertIn("yukon-uniffi-bindgen", names)
+        self.assertNotIn("yukon-app", names)
         self.assertNotIn("gpui", names)
         self.assertGreater(len(packages), 100)
 
     def test_mobile_root_crates_cover_workflow_crate_paths(self):
-        workflow_text = (REPO / ".github/workflows/mobile-core.yml").read_text(encoding="utf-8")
+        workflow_text = (REPO / ".github/workflow-templates/mobile-core.yml").read_text(encoding="utf-8")
         dirs = sorted(set(re.findall(r"(?:crates|packages/core-rs/crates)/([a-z0-9-]+)/\*\*", workflow_text)))
         self.assertGreaterEqual(len(dirs), 10)
         for rel in dirs:
@@ -257,13 +257,13 @@ checksum = "ddd444"
 
     def test_mobile_local_closure_covered_by_all_mobile_workflows_and_build_core(self):
         lock_text = (REPO / "Cargo.lock").read_text(encoding="utf-8")
-        packages, _ = MODULE.closure_packages(MODULE.parse_toml(lock_text), roots=("ardia-mobile", "ardia-uniffi-bindgen"))
+        packages, _ = MODULE.closure_packages(MODULE.parse_toml(lock_text), roots=("yukon-mobile", "yukon-uniffi-bindgen"))
         local_crates = sorted(pkg["name"] for pkg in packages if not pkg["source"])
-        self.assertIn("ardia-flight-recorder", local_crates)
-        self.assertIn("ardia-mobile-ux", local_crates)
-        mobile_core = (REPO / ".github/workflows/mobile-core.yml").read_text(encoding="utf-8")
-        ios_release = (REPO / ".github/workflows/ios-release.yml").read_text(encoding="utf-8")
-        android_release = (REPO / ".github/workflows/android-release.yml").read_text(encoding="utf-8")
+        self.assertIn("yukon-flight-recorder", local_crates)
+        self.assertIn("yukon-mobile-ux", local_crates)
+        mobile_core = (REPO / ".github/workflow-templates/mobile-core.yml").read_text(encoding="utf-8")
+        ios_release = (REPO / ".github/workflow-templates/ios-release.yml").read_text(encoding="utf-8")
+        android_release = (REPO / ".github/workflow-templates/android-release.yml").read_text(encoding="utf-8")
         build_core = (REPO / "scripts/mobile/build-core.sh").read_text(encoding="utf-8")
         for crate_name in local_crates:
             self.assertIn(crate_name, MODULE.MOBILE_ROOT_CRATES)
@@ -284,13 +284,13 @@ checksum = "ddd444"
 
     def test_profile_package_wildcard_override_changes_hash(self):
         base = MODULE.compute_mobile_lock_hash(
-            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+            SAMPLE_LOCK, SAMPLE_MANIFEST, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
         )
         with_wildcard = SAMPLE_MANIFEST + '\n[profile.mobile-ci.package."*"]\nopt-level = 1\n'
         self.assertNotEqual(
             base,
             MODULE.compute_mobile_lock_hash(
-                SAMPLE_LOCK, with_wildcard, SAMPLE_TOOLCHAIN, roots=("ardia-mobile",)
+                SAMPLE_LOCK, with_wildcard, SAMPLE_TOOLCHAIN, roots=("yukon-mobile",)
             ),
         )
 
@@ -317,11 +317,11 @@ checksum = "ddd444"
                     "--toolchain",
                     "",
                     "--roots",
-                    "ardia-mobile",
+                    "yukon-mobile",
                 ],
                 text=True,
             ).strip()
-            expected = MODULE.compute_mobile_lock_hash(SAMPLE_LOCK, roots=("ardia-mobile",))
+            expected = MODULE.compute_mobile_lock_hash(SAMPLE_LOCK, roots=("yukon-mobile",))
             self.assertEqual(cli_out, expected)
 
 

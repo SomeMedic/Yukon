@@ -34,7 +34,7 @@ struct NativePopoverProbe {
     method_exchangeImplementations(
       class_getInstanceMethod(NSScreen.self, #selector(getter: NSScreen.visibleFrame))!,
       class_getInstanceMethod(NSScreen.self, #selector(NSScreen.countedVisibleFrame))!)
-    let updates = { for _ in 0..<20 { ardiaPopoverUpdate(update) } }
+    let updates = { for _ in 0..<20 { yukonPopoverUpdate(update) } }
     let steady = freeAreaReads(during: updates)
     precondition(steady == 0, "20 updates read the free area \(steady) times")
     let noticed = freeAreaReads {
@@ -432,15 +432,15 @@ struct NativePopoverProbe {
       func show(from window: NSWindow? = nil) {
         app.events = []
         app.selected = window ?? app.anchor
-        ardiaPopoverShow(payload(y: 530), context, nil) { context, text in
+        yukonPopoverShow(payload(y: 530), context, nil) { context, text in
           let app = Unmanaged<PopoverTestApp>.fromOpaque(context!).takeUnretainedValue()
           app.events.append(String(cString: text!))
         }
       }
       show()
       let afterShow = app.events
-      ardiaPopoverUpdate(payload(y: 540))
-      ardiaPopoverClose()
+      yukonPopoverUpdate(payload(y: 540))
+      yukonPopoverClose()
       precondition(afterShow == ["closed"] && app.events == afterShow, "\(kind) must close exactly once")
 
       app.anchor.level = NSWindow.Level(rawValue: -1000000)
@@ -449,7 +449,7 @@ struct NativePopoverProbe {
       show()
       precondition(app.events.isEmpty, "\(kind) must open before switching windows")
       checkShownChrome(kind, width: kind == "site" ? 288 : 300)
-      ardiaPopoverUpdate(payload(y: 520).replacingOccurrences(of: "\"dark\":false", with: "\"dark\":true"))
+      yukonPopoverUpdate(payload(y: 520).replacingOccurrences(of: "\"dark\":false", with: "\"dark\":true"))
       checkShownChrome(kind, width: kind == "site" ? 288 : 300)
       if kind == "downloads" { checkFreeAreaReads(payload(y: 520)) }
       app.selected = NSWindow()

@@ -10,10 +10,10 @@ provenance.txt records as dropped is left out, and the app library'"'"'s
 its own file, and every file matches its .sha256. A shipped .rpm must be the one
 scripts/linux/rpm/sign-release.sh signed (the sha256 on provenance.txt'"'"'s
 "rpm signed <fingerprint> <sha256>" line), and a stable (no -<channel>.<n>)
-ships its dnf and zypper repository beside it: every ardia-rpm-repodata-* file
+ships its dnf and zypper repository beside it: every yukon-rpm-repodata-* file
 scripts/linux/rpm/repodata.py finds offering that .rpm, with the repomd.xml and
 .asc sign-release.sh verified (provenance.txt'"'"'s "rpm repo <sha256> <sha256>"
-line), the .asc verifying with scripts/linux/rpm/ardia.asc where gpg is
+line), the .asc verifying with scripts/linux/rpm/yukon.asc where gpg is
 installed. On success it prints each asset to upload, one path per line. The
 Release workflow runs it before it tags, and publish.sh runs it again to collect
 the uploads.'
@@ -33,22 +33,22 @@ provenance="$linux/provenance.txt"
 [ -f "$provenance" ] || fail "$linux has no provenance.txt"
 grep -q '^engine key [0-9a-f]\{40\} (exact[,)]' "$provenance" && ! grep -q 'uncommitted changes' "$provenance" \
   || fail "$linux is a Linux test build (an inexact engine or uncommitted changes, $provenance), not a release"
-files=("Ardia-$version-linux-${cpu}.tar.xz" "Ardia-$version-linux-${cpu}.AppImage" "ardia-bin-$version$suffix.src.tar.gz")
+files=("Yukon-$version-linux-${cpu}.tar.xz" "Yukon-$version-linux-${cpu}.AppImage" "yukon-bin-$version$suffix.src.tar.gz")
 if [ "$cpu" = x64 ] || ! grep -q '^cli dropped:' "$provenance"; then
-  files+=("ardia-cli-$version-linux-${cpu}.tar.gz")
+  files+=("yukon-cli-$version-linux-${cpu}.tar.gz")
 fi
 if grep -q '^symbols [0-9a-f]\{64\}  ' "$provenance"; then
-  files+=("Ardia-$version-linux-${cpu}-symbols.tar.xz")
+  files+=("Yukon-$version-linux-${cpu}-symbols.tar.xz")
 elif grep -q '^symbols dropped' "$provenance"; then
   echo "note: $(grep -m1 '^symbols dropped' "$provenance"): the release ships without the app library's symbols" >&2
 fi
-rpm_name="Ardia-$version-linux-${cpu}.rpm"
+rpm_name="Yukon-$version-linux-${cpu}.rpm"
 rpm_shipped=0
 for format in deb rpm flatpak; do
   if grep -q "^$format dropped" "$provenance"; then
     echo "note: $(grep -m1 "^$format dropped" "$provenance"): the release ships without the .$format" >&2
   else
-    files+=("Ardia-$version-linux-${cpu}.$format")
+    files+=("Yukon-$version-linux-${cpu}.$format")
     [ "$format" != rpm ] || rpm_shipped=1
   fi
 done
@@ -80,13 +80,13 @@ if [ "$rpm_shipped" = 1 ]; then
   case $version in
     *-*) ;;
     *)
-      listing=$(python3 -I "$here/rpm/repodata.py" check --cpu "$cpu" --dir "$linux" --version "$version" --sha256 "$signed_digest" --key "$here/rpm/ardia.asc") \
+      listing=$(python3 -I "$here/rpm/repodata.py" check --cpu "$cpu" --dir "$linux" --version "$version" --sha256 "$signed_digest" --key "$here/rpm/yukon.asc") \
         || fail "$linux has no whole, signed dnf and zypper repository for the signed .rpm (above; scripts/linux/rpm/sign-release.sh writes it)"
       pair=$(sed -n 's/^rpm repo \([0-9a-f]\{64\}\) \([0-9a-f]\{64\}\)$/\1 \2/p' "$provenance" | tail -1)
       [ -n "$pair" ] \
         || fail "$provenance has no \"rpm repo <sha256> <sha256>\" line, the repomd.xml and .asc sign-release.sh verified: sign it again with scripts/linux/rpm/sign-release.sh"
-      [ "$pair" = "$(digest_of "$linux/ardia-rpm${suffix}-repodata-repomd.xml") $(digest_of "$linux/ardia-rpm${suffix}-repodata-repomd.xml.asc")" ] \
-        || fail "$linux's ardia-rpm-repodata-repomd.xml and .asc aren't the pair sign-release.sh verified ($provenance): sign it again with scripts/linux/rpm/sign-release.sh"
+      [ "$pair" = "$(digest_of "$linux/yukon-rpm${suffix}-repodata-repomd.xml") $(digest_of "$linux/yukon-rpm${suffix}-repodata-repomd.xml.asc")" ] \
+        || fail "$linux's yukon-rpm-repodata-repomd.xml and .asc aren't the pair sign-release.sh verified ($provenance): sign it again with scripts/linux/rpm/sign-release.sh"
       while read -r kind value _; do
         [ "$kind" != file ] || repodata+=("$value")
       done <<<"$listing"

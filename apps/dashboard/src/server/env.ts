@@ -10,7 +10,7 @@ function readDevFiles(): Record<string, string> {
   if (devFileValues) return devFileValues;
   const values: Record<string, string> = {};
   for (const name of DEV_ENV_FILES) {
-    const file = join(homedir(), ".config/ardia", name);
+    const file = join(homedir(), ".config/yukon", name);
     if (!existsSync(file)) continue;
     for (const line of readFileSync(file, "utf8").split("\n")) {
       const match = /^\s*([A-Z0-9_]+)=(.*)$/.exec(line);

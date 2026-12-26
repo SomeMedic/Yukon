@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::Path;
 
-use ardia_crypto::{BoringSsl, Crypto};
-use ardia_update_core::{
+use yukon_crypto::{BoringSsl, Crypto};
+use yukon_update_core::{
     installer_in_windows_manifest, package_in_linux_manifest, verify_linux_update, verify_windows_update, Channel, Package,
     PackageKind, UpdateError, WindowsCpu, WindowsUpdate,
 };
@@ -35,7 +35,7 @@ fn same(result: Result<Package, UpdateError>, want: &Value, name: &str) {
 #[test]
 fn every_manifest_vector_gives_its_outcome_through_boringssl() {
     assert_eq!(
-        core::any::type_name::<ardia_crypto::Backend>(),
+        core::any::type_name::<yukon_crypto::Backend>(),
         core::any::type_name::<BoringSsl>()
     );
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../update-vectors.json");

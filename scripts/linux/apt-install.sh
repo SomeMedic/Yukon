@@ -2,13 +2,13 @@
 set -euo pipefail
 
 usage="usage: apt-install.sh [--installed] <package>...
-  Installs Ubuntu packages without their Recommends. With ARDIA_APT_CACHE (the linux-setup action's cache folder), it
+  Installs Ubuntu packages without their Recommends. With YUKON_APT_CACHE (the linux-setup action's cache folder), it
   first puts back the package lists and .debs a run saved there, installs from them without touching the mirror, and
-  runs apt-get update only when that isn't enough or the lists are older than ARDIA_APT_LISTS_MAX_DAYS (default 6), so
+  runs apt-get update only when that isn't enough or the lists are older than YUKON_APT_LISTS_MAX_DAYS (default 6), so
   they never outlive a week's cache key; afterwards it keeps the lists, when they were fetched and every .deb in the
-  folder for the cache to save. Single-install jobs can set ARDIA_APT_OFFLINE=1 to cache just the verified archives
-  and resolve dependencies from them without loading mirror indexes. On disposable CI hosts, ARDIA_APT_EATMYDATA=1
-  uses eatmydata when installed. ARDIA_APT_NO_DOCS defaults to ARDIA_APT_EATMYDATA and skips documentation
+  folder for the cache to save. Single-install jobs can set YUKON_APT_OFFLINE=1 to cache just the verified archives
+  and resolve dependencies from them without loading mirror indexes. On disposable CI hosts, YUKON_APT_EATMYDATA=1
+  uses eatmydata when installed. YUKON_APT_NO_DOCS defaults to YUKON_APT_EATMYDATA and skips documentation
   except copyright files when set to 1. Prints sizes and apt timings.
   --installed changes nothing: it exits 0 when dpkg has every package fully installed, and otherwise names the first one
   that isn't and exits 1. A plain name means this machine's architecture, or a package made for all of them, whatever
@@ -32,7 +32,7 @@ if [ "${1:-}" = --installed ] && [ "$#" -gt 1 ]; then
   exit
 fi
 [ "$#" -gt 0 ] && [ "$1" != --installed ] || { echo "$usage" >&2; exit 2; }
-cache="${ARDIA_APT_CACHE:-}"
+cache="${YUKON_APT_CACHE:-}"
 log="$(mktemp "${RUNNER_TEMP:-/tmp}/apt-install.XXXXXX")"
 prev_debs=""
 trap 'rm -rf "$log" ${prev_debs:+"$prev_debs"}' EXIT
@@ -55,11 +55,11 @@ apt_options=(
 package_command=(sudo DEBIAN_FRONTEND=noninteractive)
 dpkg_options=(--force-unsafe-io)
 offline=0
-if [ -n "$cache" ] && [ "${ARDIA_APT_OFFLINE:-0}" = 1 ]; then
+if [ -n "$cache" ] && [ "${YUKON_APT_OFFLINE:-0}" = 1 ]; then
   offline=1
   package_command+=(NEEDRESTART_SUSPEND=1)
 fi
-if [ "${ARDIA_APT_NO_DOCS:-${ARDIA_APT_EATMYDATA:-0}}" = 1 ]; then
+if [ "${YUKON_APT_NO_DOCS:-${YUKON_APT_EATMYDATA:-0}}" = 1 ]; then
   dpkg_options+=(
     '--path-exclude=/usr/share/doc/*'
     '--path-include=/usr/share/doc/*/copyright'
@@ -70,12 +70,12 @@ fi
 for option in "${dpkg_options[@]}"; do
   apt_options+=(-o "DPkg::Options::=$option")
 done
-if [ "${ARDIA_APT_EATMYDATA:-0}" = 1 ] && [ -x /usr/bin/eatmydata ]; then
+if [ "${YUKON_APT_EATMYDATA:-0}" = 1 ] && [ -x /usr/bin/eatmydata ]; then
   package_command+=(/usr/bin/eatmydata)
 fi
 
-apt_timeout="${ARDIA_APT_TIMEOUT_SECONDS:-180}"
-[[ "$apt_timeout" =~ ^[1-9][0-9]*$ ]] || { echo "ARDIA_APT_TIMEOUT_SECONDS must be a positive integer" >&2; exit 2; }
+apt_timeout="${YUKON_APT_TIMEOUT_SECONDS:-180}"
+[[ "$apt_timeout" =~ ^[1-9][0-9]*$ ]] || { echo "YUKON_APT_TIMEOUT_SECONDS must be a positive integer" >&2; exit 2; }
 run_with_timeout() {
   if command -v timeout >/dev/null; then
     timeout "$apt_timeout" "$@"
@@ -122,7 +122,7 @@ update() {
 }
 install() { apt_get install install -y --no-install-recommends "$@"; }
 
-max_age=$(( ${ARDIA_APT_LISTS_MAX_DAYS:-6} * 86400 ))
+max_age=$(( ${YUKON_APT_LISTS_MAX_DAYS:-6} * 86400 ))
 fetched_at=0
 [ -z "$cache" ] || [ ! -f "$cache/lists-fetched" ] || fetched_at="$(cat "$cache/lists-fetched")"
 [[ "$fetched_at" =~ ^[0-9]+$ ]] || fetched_at=0
@@ -160,9 +160,9 @@ seed_needed_archives() {
 }
 
 offline_dpkg_install() {
-  [ -z "${ARDIA_APT_CACHE_EXTRA:-}" ] || return 1
+  [ -z "${YUKON_APT_CACHE_EXTRA:-}" ] || return 1
   local started=$SECONDS status=0
-  if [ "${ARDIA_APT_REPLACE_OSS:-0}" = 1 ] && compgen -G "$cache/debs/libasound2t64_*.deb" >/dev/null &&
+  if [ "${YUKON_APT_REPLACE_OSS:-0}" = 1 ] && compgen -G "$cache/debs/libasound2t64_*.deb" >/dev/null &&
       installed liboss4-salsa-asound2 2>/dev/null; then
     sudo dpkg --purge --force-depends liboss4-salsa-asound2 || return 1
   fi
@@ -184,9 +184,9 @@ offline_install() {
 }
 
 if [ "$offline" = 1 ]; then
-  read -ra cache_extra <<<"${ARDIA_APT_CACHE_EXTRA:-}"
+  read -ra cache_extra <<<"${YUKON_APT_CACHE_EXTRA:-}"
   requested=$(printf '%s\n' "$@" ${cache_extra[@]+"${cache_extra[@]}"} | LC_ALL=C sort -u)
-  if [ "${ARDIA_APT_REFRESH_CACHE:-false}" != true ] && cache_matches; then
+  if [ "${YUKON_APT_REFRESH_CACHE:-false}" != true ] && cache_matches; then
     if offline_install "$@"; then
       exit 0
     fi
@@ -202,7 +202,7 @@ if [ "$offline" = 1 ]; then
   fi
   fetched_at=0
   update
-  if [ "${ARDIA_APT_CACHE_READ_ONLY:-false}" = true ] || [ -n "${ARDIA_APT_CACHE_EXTRA:-}" ]; then
+  if [ "${YUKON_APT_CACHE_READ_ONLY:-false}" = true ] || [ -n "${YUKON_APT_CACHE_EXTRA:-}" ]; then
     if [ "$prev_valid" = 1 ]; then
       seed_needed_archives "$cache/debs" "$archives" 1 "$@"
     fi
@@ -238,7 +238,7 @@ if [ -n "$cache" ] && [ -d "$cache/lists" ] && [ -n "$(ls -A "$cache/lists" 2>/d
     sudo cp "$cache/lists/"* "$lists/"
     cached_lists=1
   else
-    echo "apt: the cached package lists are over ${ARDIA_APT_LISTS_MAX_DAYS:-6} days old: updating them from the mirror"
+    echo "apt: the cached package lists are over ${YUKON_APT_LISTS_MAX_DAYS:-6} days old: updating them from the mirror"
   fi
 fi
 if [ -n "$cache" ] && [ -d "$cache/debs" ]; then
@@ -254,7 +254,7 @@ else
   install "$@"
 fi
 
-if [ -n "$cache" ] && [ "${ARDIA_APT_CACHE_READ_ONLY:-false}" != true ]; then
+if [ -n "$cache" ] && [ "${YUKON_APT_CACHE_READ_ONLY:-false}" != true ]; then
   sudo apt-get -qq autoclean
   rm -rf "$cache/debs" "$cache/lists"
   mkdir -p "$cache/debs" "$cache/lists"

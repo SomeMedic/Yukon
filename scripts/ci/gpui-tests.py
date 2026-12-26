@@ -99,45 +99,45 @@ MACOS_APP_CASES = (
     "window_layers",
 )
 MACOS_HARNESSES = {
-    "ardia-app": ("macos_harnesses",),
-    "ardia-engine": (
+    "yukon-app": ("macos_harnesses",),
+    "yukon-engine": (
         "appkit_main_thread",
         "framework_load",
     ),
-    "ardia-ui": ("scale", "shots"),
+    "yukon-ui": ("scale", "shots"),
     "gpui_macos": ("window_zoom",),
 }
 NON_MACOS_HARNESSES = {
-    "ardia-app": frozenset({"refusal_dialog_attached"}),
-    "ardia-app-host": frozenset({"fake_engine"}),
-    "ardia-test-features": frozenset({"focused_attached_windows"}),
+    "yukon-app": frozenset({"refusal_dialog_attached"}),
+    "yukon-app-host": frozenset({"fake_engine"}),
+    "yukon-test-features": frozenset({"focused_attached_windows"}),
 }
 LINUX_HARNESSES = (
     ("gpui_platform", "attached_linux"),
-    ("ardia-app", "refusal_dialog_attached"),
-    ("ardia-app-host", "fake_engine"),
-    ("ardia-ui", "shots"),
+    ("yukon-app", "refusal_dialog_attached"),
+    ("yukon-app-host", "fake_engine"),
+    ("yukon-ui", "shots"),
 )
 WINDOWS_ATTACHED = ("gpui_platform", "attached_windows")
 WINDOWS_HARNESSES = (
     WINDOWS_ATTACHED,
-    ("ardia-app", "refusal_dialog_attached"),
-    ("ardia-app-host", "fake_engine"),
+    ("yukon-app", "refusal_dialog_attached"),
+    ("yukon-app-host", "fake_engine"),
 )
-WINDOWS_FOCUSED_ATTACHED = ("ardia-test-features", "focused_attached_windows")
+WINDOWS_FOCUSED_ATTACHED = ("yukon-test-features", "focused_attached_windows")
 WINDOWS_PLATFORM_HARNESSES = (WINDOWS_ATTACHED,)
 MACOS_HEADLESS_HARNESSES = frozenset({
-    ("ardia-engine", "appkit_main_thread"),
-    ("ardia-engine", "framework_load"),
-    ("ardia-ui", "scale"),
-    ("ardia-ui", "shots"),
+    ("yukon-engine", "appkit_main_thread"),
+    ("yukon-engine", "framework_load"),
+    ("yukon-ui", "scale"),
+    ("yukon-ui", "shots"),
     ("gpui_macos", "window_zoom"),
 })
-MACOS_OWN_LANE_HARNESSES = frozenset({("ardia-app", "webkit_native"), ("ardia-app", "webkit_tab_stores")})
+MACOS_OWN_LANE_HARNESSES = frozenset({("yukon-app", "webkit_native"), ("yukon-app", "webkit_tab_stores")})
 MACOS_SCALE_PARTS = ("owner", "auto-hiding-sidebar", "tabs-on-top")
 WINDOWS_RACE_LAB_PREFIX = "race_lab::"
 WINDOWS_RACE_LAB_THREADS = 2
-MACOS_ENGINE_PROBES = "ardia-engine/integration/macos::"
+MACOS_ENGINE_PROBES = "yukon-engine/integration/macos::"
 MACOS_ENGINE_PROBE_WEIGHTS = (
     ("macos::kept_panels::", 1400),
     ("macos::pip_auto_reopen::", 600),
@@ -145,11 +145,11 @@ MACOS_ENGINE_PROBE_WEIGHTS = (
 )
 MACOS_ISOLATED_TESTS = (
     MACOS_ENGINE_PROBES,
-    "ardia-app/ardia_app/platform::messaging::tests::macos::launch_sync_writes_manifests_synchronously_before_returning_and_hits_warm_stamp",
-    "ardia-app/ardia_app/platform::power_up::platform::glow_timing::",
-    "ardia-app/integration/dev_hot_tokens::",
-    "ardia-app/integration/platform::dev_hot_tokens::",
-    "ardia-app/integration/profile_move_decline::",
+    "yukon-app/yukon_app/platform::messaging::tests::macos::launch_sync_writes_manifests_synchronously_before_returning_and_hits_warm_stamp",
+    "yukon-app/yukon_app/platform::power_up::platform::glow_timing::",
+    "yukon-app/integration/dev_hot_tokens::",
+    "yukon-app/integration/platform::dev_hot_tokens::",
+    "yukon-app/integration/profile_move_decline::",
     "gpui_apple/gpui_apple/metal_renderer::tests::a_hidden_window_keeps_exactly_its_current_chrome",
     "gpui_macos/gpui_macos/metal_prewarm::tests::first_",
     "gpui_macos/gpui_macos/window::layout_writes::",
@@ -265,7 +265,7 @@ LIBTEST_SINGLETON_WEIGHTS = (
     ("groups_placement_io_scale::scale_benchmarks_groups_placement_cycle_pin_unload_and_bookmarks", 870),
     ("tests::top_apps_boundary::a_row_swept_across_balanced_", 860),
     ("tests::window_buttons::linux_window_buttons_never_sit_on_a_side_panel_", 850),
-    ("tests::keyboard_owner::no_three_moves_of_the_keyboard_leave_ardia_waiting_for_a_key_the_page_hears", 800),
+    ("tests::keyboard_owner::no_three_moves_of_the_keyboard_leave_yukon_waiting_for_a_key_the_page_hears", 800),
     ("tests::top_apps_boundary::a_row_swept_across_", 730),
     ("tests::peek_glass::chip_glass_and_its_shadow_cut_out_", 680),
     ("tests::ntp_placement::command_t_in_minimalism_after_an_engine_backed_new_tab_", 650),
@@ -346,9 +346,9 @@ LIBTEST_SINGLETON_WEIGHTS = (
 )
 LINUX_HARNESS_SECONDS = {
     ("gpui_platform", "attached_linux"): 32,
-    ("ardia-app", "refusal_dialog_attached"): 3,
-    ("ardia-app-host", "fake_engine"): 5,
-    ("ardia-ui", "shots"): 22,
+    ("yukon-app", "refusal_dialog_attached"): 3,
+    ("yukon-app-host", "fake_engine"): 5,
+    ("yukon-ui", "shots"): 22,
 }
 LINUX_WEIGHT_PER_HARNESS_SECOND = 200
 LIBTEST_SECRET_SERVICE_WEIGHT = 8
@@ -360,43 +360,43 @@ LIBTEST_FAILURE = re.compile(r"^---- (\S+) stdout ----$", re.MULTILINE)
 LIBTEST_LATE_OUTCOME = re.compile(r"^(?:ok|FAILED|ignored)\b")
 UTF8_OUTPUT = {"encoding": "utf-8", "errors": "replace"}
 LIBTEST_LIST_SUMMARY = re.compile(r"^(\d+) tests?, \d+ benchmarks?$", re.MULTILINE)
-MACOS_APP_HARNESS = ("ardia-app", "macos_harnesses")
+MACOS_APP_HARNESS = ("yukon-app", "macos_harnesses")
 MACOS_ATTACHED_HARNESSES = frozenset({("gpui_platform", "attached_macos")})
-MACOS_RENDERER_FREE_SCALE = ("ardia-ui", "scale")
+MACOS_RENDERER_FREE_SCALE = ("yukon-ui", "scale")
 MACOS_ATTACHED_COMPATIBLE_TARGETS = frozenset({
-    ("ardia-fs", "ardia_fs"),
-    ("ardia-hotpatch", "ardia-hotpatch"),
-    ("ardia-import-readers", "ardia_import_readers"),
-    ("ardia-platform", "ardia_platform"),
-    ("ardia-profile", "ardia_profile"),
-    ("ardia-sync", "ardia_sync"),
+    ("yukon-fs", "yukon_fs"),
+    ("yukon-hotpatch", "yukon-hotpatch"),
+    ("yukon-import-readers", "yukon_import_readers"),
+    ("yukon-platform", "yukon_platform"),
+    ("yukon-profile", "yukon_profile"),
+    ("yukon-sync", "yukon_sync"),
     ("gpui", "gpui"),
 })
 MACOS_ATTACHED_COMPATIBLE_MODULES = (
-    "ardia-app/integration/platform::bundle_script::",
-    "ardia-app/ardia_app/platform::adversarial_tests::macos::",
-    "ardia-app/ardia_app/platform::folder_watch::tests::",
-    "ardia-app/ardia_app/platform::update_prewarm::tests::",
+    "yukon-app/integration/platform::bundle_script::",
+    "yukon-app/yukon_app/platform::adversarial_tests::macos::",
+    "yukon-app/yukon_app/platform::folder_watch::tests::",
+    "yukon-app/yukon_app/platform::update_prewarm::tests::",
 )
 FILESYSTEM_CALL = re.compile(
     r"\b(?:symlink(?:_dir|_file)?|link_dir|links::link|hard_link|canonicalize|same_folder(?:_in)?|dir_identity_match)\("
 )
-MACOS_ONLY_TEST_CRATES = frozenset({"gpui_macos", "gpui_apple", "ardia-webkit", "ardia-hotpatch", "ardia-platform"})
-WINDOWS_ONLY_TEST_CRATES = frozenset({"gpui_windows", "ardia-platform"})
+MACOS_ONLY_TEST_CRATES = frozenset({"gpui_macos", "gpui_apple", "yukon-webkit", "yukon-hotpatch", "yukon-platform"})
+WINDOWS_ONLY_TEST_CRATES = frozenset({"gpui_windows", "yukon-platform"})
 LINUX_TESTS_MANIFEST = "manifest.json"
 LINUX_TESTS_ARCHIVE = "linux-tests.tar.zst"
 LINUX_ZSTD_WINDOW = "--long=27"
 STICKY_PRUNE_CUTOFF_SECONDS = 43200
 CLIPPY_INCREMENTAL_UNITS = (
-    ("ardia_app-", 2), ("ardia_ui-", 1), ("integration-", 2), ("macos_harnesses-", 1),
-    ("ardia_engine-", 2), ("ardia_state-", 1), ("ardia_webkit-", 2),
+    ("yukon_app-", 2), ("yukon_ui-", 1), ("integration-", 2), ("macos_harnesses-", 1),
+    ("yukon_engine-", 2), ("yukon_state-", 1), ("yukon_webkit-", 2),
 )
 MACOS_INCREMENTAL_UNITS = (
-    ("ardia_app-", 2), ("ardia_ui-", 2), ("ardia_state-", 2), ("ardia_engine-", 2), ("ardia_webkit-", 2),
+    ("yukon_app-", 2), ("yukon_ui-", 2), ("yukon_state-", 2), ("yukon_engine-", 2), ("yukon_webkit-", 2),
     ("integration-", 2), ("macos_harnesses-", 1),
 )
 WINDOWS_INCREMENTAL_UNITS = (
-    ("ardia_app-", 2), ("ardia_ui-", 2), ("ardia_state-", 2), ("ardia_engine-", 2), ("integration-", 1),
+    ("yukon_app-", 2), ("yukon_ui-", 2), ("yukon_state-", 2), ("yukon_engine-", 2), ("integration-", 1),
 )
 WINDOWS_TEST_INCREMENTAL_UNITS = (*WINDOWS_INCREMENTAL_UNITS, ("gpui-", 2))
 WINDOWS_TESTS_MANIFEST = "manifest.json"
@@ -427,14 +427,14 @@ def expected_macos_harnesses(packages, *, run_visual=False, run_attached=False, 
         missing = sorted(set(MACOS_HARNESSES.get(package, ())) - actual)
         if missing:
             raise ValueError(f"{package} is missing declared macOS harness(es): {missing}")
-    if "ardia-app" in packages:
-        harnesses += [("ardia-app", name) for name in MACOS_HARNESSES["ardia-app"]]
-    if "ardia-engine" in packages:
-        harnesses += [("ardia-engine", name) for name in MACOS_HARNESSES["ardia-engine"]]
+    if "yukon-app" in packages:
+        harnesses += [("yukon-app", name) for name in MACOS_HARNESSES["yukon-app"]]
+    if "yukon-engine" in packages:
+        harnesses += [("yukon-engine", name) for name in MACOS_HARNESSES["yukon-engine"]]
     if "gpui_macos" in packages:
         harnesses += [("gpui_macos", name) for name in MACOS_HARNESSES["gpui_macos"]]
-    if run_visual and "ardia-ui" in packages:
-        harnesses += [("ardia-ui", name) for name in MACOS_HARNESSES["ardia-ui"]]
+    if run_visual and "yukon-ui" in packages:
+        harnesses += [("yukon-ui", name) for name in MACOS_HARNESSES["yukon-ui"]]
     if run_attached:
         harnesses.append(("gpui_platform", "attached_macos"))
     return harnesses
@@ -471,14 +471,14 @@ def capture(command, show=False, *, env=None):
 def package_flags(packages, harnesses=()):
     build_packages = sorted(set(packages) | {pkg for pkg, _ in harnesses})
     flags = [arg for package in build_packages for arg in ("-p", package)]
-    for package in ("ardia-import-readers", "ardia-fs", "ardia-platform", "ardia-sync", "ardia-webkit", "ardia-state", "ardia-theme"):
+    for package in ("yukon-import-readers", "yukon-fs", "yukon-platform", "yukon-sync", "yukon-webkit", "yukon-state", "yukon-theme"):
         if package in build_packages:
             flags += ["--features", f"{package}/test-hooks"]
-    if "ardia-test-features" in build_packages:
-        flags += ["--features", "ardia-test-features/harnesses"]
+    if "yukon-test-features" in build_packages:
+        flags += ["--features", "yukon-test-features/harnesses"]
     harness_set = set(harnesses)
-    if ("ardia-app", "refusal_dialog_attached") in harness_set:
-        flags += ["--features", "ardia-app/attached-harness"]
+    if ("yukon-app", "refusal_dialog_attached") in harness_set:
+        flags += ["--features", "yukon-app/attached-harness"]
     if ("gpui_platform", "attached_linux") in harness_set:
         flags += ["--features", "gpui_platform/x11"]
     return flags
@@ -502,13 +502,13 @@ def cargo_profile_flags(*, focused_macos=False, focused=False):
             "--config", "profile.test.package.gpui.opt-level=1",
         ]
         if focused or focused_macos:
-            for package in ("ardia-state", "ardia-storage", "ardia-sync", "ardia-sync-merge"):
+            for package in ("yukon-state", "yukon-storage", "yukon-sync", "yukon-sync-merge"):
                 flags += ["--config", f"profile.test.package.{package}.opt-level=0"]
         else:
             flags += [
-                "--config", "profile.test.package.ardia-state.opt-level=2",
-                "--config", "profile.test.package.ardia-sync.opt-level=2",
-                "--config", "profile.test.package.ardia-sync-merge.opt-level=2",
+                "--config", "profile.test.package.yukon-state.opt-level=2",
+                "--config", "profile.test.package.yukon-sync.opt-level=2",
+                "--config", "profile.test.package.yukon-sync-merge.opt-level=2",
             ]
         extra = os.environ.get("GPUI_TEST_EXTRA_CONFIG", "").strip()
         if extra:
@@ -643,7 +643,7 @@ def cargo_units(directory, active, *, test_cache=False):
                         copy.samefile(artifact) or filecmp.cmp(copy, artifact, shallow=False)
                     ):
                         selected = True
-                        if package == "ardia-app" and path.stem == "bin-ardia":
+                        if package == "yukon-app" and path.stem == "bin-yukon":
                             active.add(copy)
             else:
                 unit = folder
@@ -959,10 +959,10 @@ def prune_stale_artifacts(active, directories=None, *, focused_packages=(), cuto
         if cutoff is not None:
             for directory in directories or [debug]:
                 prune_orphaned_build_units(directory, cutoff)
-        for name in ("ardia", "ardia.exe"):
+        for name in ("yukon", "yukon.exe"):
             app = debug / name
             if app in active and app.is_file() and any(
-                output in active and output.is_file() for output in debug.glob(f"build/ardia-app/*/out/{name}")
+                output in active and output.is_file() for output in debug.glob(f"build/yukon-app/*/out/{name}")
             ):
                 removed["promoted app"] += app.stat().st_size
                 app.unlink()
@@ -1093,8 +1093,8 @@ def prune_sticky(root, *, budget=20 * 2**30, package_messages=()):
     if package_messages:
         app, verifier = package_messages
         graphs = (
-            sticky_package_graph(app, (root / "target", root / "target-zigbuild"), "libardia_app_host.rlib"),
-            sticky_package_graph(verifier, root / "core-rs-target", "ardia-update-verify"),
+            sticky_package_graph(app, (root / "target", root / "target-zigbuild"), "libyukon_app_host.rlib"),
+            sticky_package_graph(verifier, root / "core-rs-target", "yukon-update-verify"),
         )
         for active, trees in graphs:
             prune_package_profiles(active, trees, linux=True)
@@ -1310,8 +1310,8 @@ def build_artifacts(messages):
 def prune_bundle(messages):
     active = build_artifacts(messages)
     debug = target_root() / "debug"
-    if not any(path in active and path.is_file() for path in (debug / "ardia", debug / "ardia.exe")):
-        raise ValueError("missing built Ardia executable")
+    if not any(path in active and path.is_file() for path in (debug / "yukon", debug / "yukon.exe")):
+        raise ValueError("missing built Yukon executable")
     prune_stale_artifacts(active, complete_graph=True)
     prune_compiler_outputs(debug, active, test_artifacts=active, macos=True)
     shutil.rmtree(target_root() / "macos-incremental", ignore_errors=True)
@@ -1321,8 +1321,8 @@ def prune_release(messages, target_dir, profile):
     active = build_artifacts(messages)
     root = Path(target_dir).resolve()
     profile_dir = (root / profile).resolve()
-    if not (profile_dir / "ardia" in active and (profile_dir / "ardia").is_file()):
-        raise ValueError("missing built Ardia release executable")
+    if not (profile_dir / "yukon" in active and (profile_dir / "yukon").is_file()):
+        raise ValueError("missing built Yukon release executable")
     directories = []
     for candidate in (root / "release", profile_dir):
         resolved = candidate.resolve()
@@ -1516,7 +1516,7 @@ def build_all_tests(
                         runtime.add(Path(message["executable"]))
         if reason == "build-script-executed":
             package_id = message.get("package_id", "").replace("\\", "/")
-            if "/ardia-app#" in package_id or "#ardia-app@" in package_id:
+            if "/yukon-app#" in package_id or "#yukon-app@" in package_id:
                 translate_builds.append(message)
         elif reason == "compiler-artifact" and message.get("executable"):
             profile = message.get("profile") or {}
@@ -1548,9 +1548,9 @@ def build_all_tests(
         gate.finish()
     if require_translate_shim:
         if not translate_builds or any("translate_shim" not in build.get("cfgs", ()) for build in translate_builds):
-            raise ValueError("ardia-app must build and link the translation shim on macOS")
+            raise ValueError("yukon-app must build and link the translation shim on macOS")
         if any("popover_shim" not in build.get("cfgs", ()) for build in translate_builds):
-            raise ValueError("ardia-app must build and link the native popovers on macOS")
+            raise ValueError("yukon-app must build and link the native popovers on macOS")
     missing = [pair for pair in expected_harnesses if pair not in harnesses]
     if missing:
         raise ValueError(f"compiled test build omitted harness binary: {missing}")
@@ -1825,14 +1825,14 @@ def run_logged(command, *, cwd, env, timeout, label, capture_output=True, cancel
 
 DID_NOTHING = re.compile(r"^(?:[\w-]+: )?(?:skipped\b|skipping\b|[\w-]+ rendered nothing\b).*$", re.MULTILINE)
 IDLE_HARNESSES = {"framework_load": "#13277"}
-ISSUES_URL = "https://github.com/ardia-browser/ardia/issues"
-GOLDEN_IMAGES = ("ardia-ui", "shots")
+ISSUES_URL = "https://github.com/SomeMedic/Yukon/issues"
+GOLDEN_IMAGES = ("yukon-ui", "shots")
 
 
 def golden_images_env():
     out = Path(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir()) / "ui-goldens"
     fonts = REPO / "third_party/gpui/gpui_linux/src/linux/test-fonts.conf"
-    return {"ARDIA_GOLDENS": "check", "ARDIA_GOLDENS_OUT": str(out), "FONTCONFIG_FILE": str(fonts)}
+    return {"YUKON_GOLDENS": "check", "YUKON_GOLDENS_OUT": str(out), "FONTCONFIG_FILE": str(fonts)}
 
 
 def linux_harnesses(packages, *, run_harnesses=False, run_visual=False):
@@ -2239,16 +2239,16 @@ def discover_selectors(package, root=REPO, *, platform="macos"):
     crate_dir = package_dir(package, root)
     filesystem = platform == "macos" and package in planner_cfg_helpers().MACOS_FILESYSTEM_CRATES
     src_prefixes, src_tests = scan_source_tree(crate_dir / "src", platform, filesystem=filesystem)
-    if platform == "macos" and package == "ardia-fs":
+    if platform == "macos" and package == "yukon-fs":
         src_prefixes.update({"atomic::", "beneath::", "file_coordination::", "opened_file::", "posix::"})
-    if platform == "windows" and package == "ardia-fs":
+    if platform == "windows" and package == "yukon-fs":
         src_prefixes.update({"atomic::", "beneath::", "opened_file::"})
-    if platform in ("macos", "windows") and package == "ardia-app":
+    if platform in ("macos", "windows") and package == "yukon-app":
         src_tests.update({
             ("host_window::conformance", "native_bridge_conforms_for_absent_windows_and_current_capabilities"),
             ("popup_host::conformance", "native_host_matches_the_current_desktop"),
         })
-    if platform == "windows" and package == "ardia-app":
+    if platform == "windows" and package == "yukon-app":
         src_tests.update({
             ("hosted_desktop::tests", "nothing_starts_after_a_quit_that_ran_out_of_time_to_save"),
             ("hosted_desktop::tests", "what_starts_after_a_quit_starts_once_the_session_is_saved"),
@@ -2568,7 +2568,7 @@ def libtest_test_weight(name, package=""):
             return weight
     if "secret_service" in name:
         return LIBTEST_SECRET_SERVICE_WEIGHT
-    if package == "ardia-ui":
+    if package == "yukon-ui":
         return 2
     return 1
 
@@ -2691,8 +2691,8 @@ def macos_libtest_jobs(standard, packages, *, focused=False, selectors=None, can
             )
         elif job.package == "gpui_apple" and job.target == "gpui_apple" and len(job.names) == 1:
             job.weight = MACOS_APPLE_SINGLETON_WEIGHTS.get(job.names[0], job.weight)
-        elif job.package == "ardia-app":
-            if job.target == "ardia_app" and len(job.names) == 1:
+        elif job.package == "yukon-app":
+            if job.target == "yukon_app" and len(job.names) == 1:
                 job.weight = MACOS_APP_SINGLETON_WEIGHTS.get(job.names[0], job.weight)
             for pattern, weight in MACOS_LIBTEST_WEIGHTS:
                 if weight > job.weight and any(pattern in name for name in job.names):
@@ -2746,7 +2746,7 @@ def unix_libtest_jobs(standard, packages, *, macos, selectors=None, cancelled=No
         singletons = [
             name for name in names if name not in serial_set and (
                 is_singleton_libtest(name) or (macos and f"{pkg}/{target}/{name}".startswith(MACOS_ISOLATED_TESTS))
-                or (macos and (pkg, target) == ("ardia-app", "ardia_app") and name in MACOS_APP_SINGLETON_WEIGHTS)
+                or (macos and (pkg, target) == ("yukon-app", "yukon_app") and name in MACOS_APP_SINGLETON_WEIGHTS)
             )
         ]
         isolated = serial_set | set(singletons)
@@ -2756,7 +2756,7 @@ def unix_libtest_jobs(standard, packages, *, macos, selectors=None, cancelled=No
             for chunk in libtest_chunks(serial, LIBTEST_RACE_CHUNK_TESTS)
         ]
         jobs += [LibtestJob(pkg, target, exe, manifest_dir, [name]) for name in singletons]
-        size = MACOS_INTEGRATION_CHUNK_TESTS if macos and (pkg, target) == ("ardia-app", "integration") else chunk_size
+        size = MACOS_INTEGRATION_CHUNK_TESTS if macos and (pkg, target) == ("yukon-app", "integration") else chunk_size
         jobs += [LibtestJob(pkg, target, exe, manifest_dir, chunk) for chunk in libtest_chunks(rest, size)]
     if not expected and not macos:
         raise ValueError(
@@ -2785,7 +2785,7 @@ def windows_libtest_jobs(standard, packages, *, focused=False, portable_packages
             skipped = {name for name in skipped if is_selected(selectors[pkg], target, name)}
         ignored |= {f"{pkg}/{target}/{name}" for name in skipped}
         expected |= {f"{pkg}/{target}/{name}" for name in names}
-        race = [name for name in names if pkg == "ardia-app" and "lib" in kinds and name.startswith(WINDOWS_RACE_LAB_PREFIX)]
+        race = [name for name in names if pkg == "yukon-app" and "lib" in kinds and name.startswith(WINDOWS_RACE_LAB_PREFIX)]
         racing = set(race)
         singletons = [
             name for name in names
@@ -3393,7 +3393,7 @@ LIBRARY_KINDS = {"lib", "rlib", "dylib", "cdylib", "staticlib", "proc-macro"}
 
 
 def test_feature_packages(unify_packages):
-    return {"ardia-test-features"} if unify_packages else set()
+    return {"yukon-test-features"} if unify_packages else set()
 
 
 def build_scoped_tests(packages, harnesses, unify_packages, *, require_translate_shim=False, **options):
@@ -3447,7 +3447,7 @@ def focused_test_batches(workspace, packages, harnesses, selectors, *, platform,
     features = test_feature_packages(unify_packages)
     cargo_harnesses = {pair: pair for pair in harnesses}
     if (
-        platform == "windows" and features and "ardia-app" in allowed
+        platform == "windows" and features and "yukon-app" in allowed
         and "gpui_platform" not in allowed and WINDOWS_ATTACHED in cargo_harnesses
     ):
         cargo_harnesses[WINDOWS_ATTACHED] = WINDOWS_FOCUSED_ATTACHED
@@ -3536,7 +3536,7 @@ def build_focused_windows_tests(packages, harnesses, *, unify_packages=(), porta
         flags = package_flags(batch, [pair for pair in WINDOWS_HARNESSES if pair[0] in batch])
         cargo_harnesses = {pair: pair for pair in expected}
         if WINDOWS_FOCUSED_ATTACHED[1] in targets:
-            flags += ["--features", "ardia-test-features/focused-windows"]
+            flags += ["--features", "yukon-test-features/focused-windows"]
             cargo_harnesses[WINDOWS_ATTACHED] = WINDOWS_FOCUSED_ATTACHED
         if not targets or "--lib" in targets:
             library_packages.update(batch)
@@ -3625,7 +3625,7 @@ def build_windows_tests(
     executables = {pair: val for pair, val in executables.items() if pair not in custom or pair in allowed_harnesses}
     standard = [entry for entry in standard if not ("test" in entry[2] and (entry[0], entry[1]) in custom)]
     runtime -= dead_harnesses
-    runtime.discard(target_root(root) / "debug" / "ardia.exe")
+    runtime.discard(target_root(root) / "debug" / "yukon.exe")
     files = runtime_files(runtime | {exe for exe, _ in executables.values()} | {entry[3] for entry in standard})
     out_dir.mkdir(parents=True, exist_ok=True)
     archive = out_dir / WINDOWS_TESTS_ARCHIVE
@@ -3855,7 +3855,7 @@ def macos_harness_commands(targets, executables):
     for pair in targets:
         if pair == MACOS_APP_HARNESS:
             for name in MACOS_APP_CASES:
-                commands[("ardia-app", name)] = (*executables[pair], name)
+                commands[("yukon-app", name)] = (*executables[pair], name)
         else:
             commands[pair] = executables[pair]
     return commands
@@ -3873,9 +3873,9 @@ def split_macos_harnesses(harnesses):
 def headless_lanes(executables, headless, **options):
     lanes = []
     for pair in headless:
-        if pair == MACOS_RENDERER_FREE_SCALE and "ARDIA_SCALE_SESSION_DIR" not in os.environ:
+        if pair == MACOS_RENDERER_FREE_SCALE and "YUKON_SCALE_SESSION_DIR" not in os.environ:
             lanes += [
-                [harness_job(executables, pair, env_extra={"ARDIA_SCALE_PART": part}, **options)]
+                [harness_job(executables, pair, env_extra={"YUKON_SCALE_PART": part}, **options)]
                 for part in MACOS_SCALE_PARTS
             ]
         else:
@@ -3903,7 +3903,7 @@ def build_macos_tests(packages, harnesses, all_tests, unify_packages, active, st
         options.update(on_executable=streaming.linked, cancelled=streaming.cancelled)
     if all_tests:
         executables, standard, _ = build_scoped_tests(
-            packages, harnesses, unify_packages, require_translate_shim=("ardia-app" in packages), **options,
+            packages, harnesses, unify_packages, require_translate_shim=("yukon-app" in packages), **options,
         )
         return executables, standard, {}
 
@@ -3923,8 +3923,8 @@ def build_macos_tests(packages, harnesses, all_tests, unify_packages, active, st
             flags, expected, target_flags=targets, manifest_names=manifest_names, package_bins=bins, **options,
             focused_macos=True,
             require_translate_shim=(
-                "ardia-app" in packages and "ardia-app" in batch
-                and ("--lib" in targets or any(pkg == "ardia-app" for pkg, _ in expected))
+                "yukon-app" in packages and "yukon-app" in batch
+                and ("--lib" in targets or any(pkg == "yukon-app" for pkg, _ in expected))
             ),
         )
         executables.update(built)
@@ -4107,8 +4107,8 @@ def macos_prune_packages(packages, targets, *, all_tests=False):
         return set(packages)
     target_set = set(targets)
     prunable = set(packages)
-    if "ardia-ui" in prunable and not all(("ardia-ui", name) in target_set for name in MACOS_HARNESSES["ardia-ui"]):
-        prunable.discard("ardia-ui")
+    if "yukon-ui" in prunable and not all(("yukon-ui", name) in target_set for name in MACOS_HARNESSES["yukon-ui"]):
+        prunable.discard("yukon-ui")
     if "gpui_platform" in prunable and not MACOS_ATTACHED_HARNESSES.issubset(target_set):
         prunable.discard("gpui_platform")
     return prunable

@@ -1,7 +1,7 @@
 id: blocking-in-render
 language: rust
 severity: error
-message: "[ardia perf] blocking call in a render body or window-open path stalls the frame on the main thread"
+message: "[yukon perf] blocking call in a render body or window-open path stalls the frame on the main thread"
 note: "Read files, sockets, the keychain and engine replies off the main thread (background_spawn, then cx.notify) and render from cached state. Listener closures and spawned tasks are not flagged."
 ignores:
   - crates/**/tests/**

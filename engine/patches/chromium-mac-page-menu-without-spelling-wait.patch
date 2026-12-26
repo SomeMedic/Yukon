@@ -2,8 +2,8 @@ Mac only. A page's context menu no longer waits for macOS's spelling service (#1
 constructor asked `-[NSSpellChecker hasLearnedWord:]` on the main thread whether the person had added the text to their
 dictionary. The answer only decides whether the menu shows "Remove from Dictionary".
 - Nothing is asked where that item is never shown: for a link, a misspelled word or a password field.
-- ArdiaCore asks on a worker before it builds the menu (`ac_context_menu.mm`) and passes the answer in the params'
-  `ardia_user_added_word` property. Without that property the constructor asks as before.
+- YukonCore asks on a worker before it builds the menu (`ac_context_menu.mm`) and passes the answer in the params'
+  `yukon_user_added_word` property. Without that property the constructor asks as before.
 
 --- a/chrome/browser/ui/cocoa/renderer_context_menu/render_view_context_menu_mac.h
 +++ b/chrome/browser/ui/cocoa/renderer_context_menu/render_view_context_menu_mac.h
@@ -11,7 +11,7 @@ dictionary. The answer only decides whether the menu shows "Remove from Dictiona
  
    ~RenderViewContextMenuMac() override;
  
-+  static constexpr char kUserAddedWordProperty[] = "ardia_user_added_word";
++  static constexpr char kUserAddedWordProperty[] = "yukon_user_added_word";
 +  static bool MayOfferRemoveFromDictionary(
 +      const content::ContextMenuParams& params);
 +

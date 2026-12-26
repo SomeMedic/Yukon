@@ -158,7 +158,7 @@ fn a_knocked_out_shadow_leaves_its_element_untouched_and_shades_only_outside() {
     let Some(mut harness) = Harness::new() else {
         assert!(
             std::env::var_os("CI").is_none()
-                || std::env::var_os("ARDIA_ALLOW_NO_GPU_TESTS").is_some(),
+                || std::env::var_os("YUKON_ALLOW_NO_GPU_TESTS").is_some(),
             "shadow knockout pixel test requires Direct3D 11 or WARP in CI"
         );
         eprintln!("skipped: no Direct3D 11 device");
@@ -913,7 +913,7 @@ impl Harness {
             Err(error) => {
                 assert!(
                     std::env::var_os("CI").is_none()
-                        || std::env::var_os("ARDIA_ALLOW_NO_GPU_TESTS").is_some(),
+                        || std::env::var_os("YUKON_ALLOW_NO_GPU_TESTS").is_some(),
                     "DirectXRenderPipelines::new failed in CI: {error:#}"
                 );
                 eprintln!("no pipelines: {error:#}");

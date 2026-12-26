@@ -12,7 +12,7 @@ import { NO_BUILD_IDS, compareBuilds, comparisonSql, crashedVersion, formatCompa
 
 export const USAGE = `usage: node scripts/agent/release-health.mjs --version <ver> [options]
 
-Post-release ClickHouse telemetry health verdict for a shipped Ardia desktop version.
+Post-release ClickHouse telemetry health verdict for a shipped Yukon desktop version.
 Runs event-indexed queries against telemetry.events via scripts/telemetry-sql.mjs.
 A Mac crash counts under the version its build ID was published with, because its report can name a newer one.
 The published build IDs are downloaded once and kept in dist/frame-symbols.
@@ -255,7 +255,7 @@ function unwrapJsonArrayField(value) {
 
 export function sanitizeCrashText(raw, maxLength = 120) {
   const cleaned = unwrapJsonArrayField(raw)
-    .replace(/\b(?:https?|file|chrome|chrome-extension|ardia):\/\/[^\s"'<>]+/gi, "[url]")
+    .replace(/\b(?:https?|file|chrome|chrome-extension|yukon):\/\/[^\s"'<>]+/gi, "[url]")
     .replace(/\bmailto:[^\s"'<>]+/gi, "[url]")
     .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[email]")
     .replace(/\/(?:Users|home)\/[^/\s"'<>]+/g, "[home]")

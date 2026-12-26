@@ -19,14 +19,14 @@ import { isWindowsPackage, windowsDeps } from "./film-flow-windows.mjs";
 export const DEFAULT_FPS = 60;
 export const HIGH_FPS = 120;
 export const CONTROL_PROTOCOL = 4;
-export const SOCKET_NAME = "ArdiaControl.sock";
+export const SOCKET_NAME = "YukonControl.sock";
 export const MAX_DATA_DIR_BYTES = 82;
 export const DEFAULT_FRAME = [80, 80, 1280, 800];
 export const SIDE_BY_SIDE_FRAMES = [[80, 80, 636, 800], [724, 80, 636, 800]];
 export const MODES = ["dark", "light", "both"];
 export const LAUNCHSERVICES_HELPER = fileURLToPath(new URL("../lib/launchservices.sh", import.meta.url));
 
-const filmPlatform = () => process.env.ARDIA_FILM_PLATFORM || process.platform;
+const filmPlatform = () => process.env.YUKON_FILM_PLATFORM || process.platform;
 const PLATFORMS = Object.freeze({
   darwin: { takes: "a .app bundle path", isPackage: (path) => path.endsWith(".app"), deps: () => ({}) },
   linux: { takes: "a Linux package, as .tar.xz or its extracted folder", isPackage: isLinuxPackage, deps: linuxDeps, filmsTheWholeScreen: true },
@@ -36,7 +36,7 @@ const platformOf = (name) => PLATFORMS[name] ?? PLATFORMS.darwin;
 const DECIDED_TELEMETRY = Object.freeze({ sharing: false, installId: null, decidedAt: 1, askDoneAt: 1 });
 const UNDECIDED_TELEMETRY = Object.freeze({ sharing: false, installId: null });
 
-const INSTALLED_ROOTS = [/^\/applications(\/|$)/i, /^\/system(\/|$)/i, /^\/(opt|usr)\/(lib|share)?\/?ardia/i, /\\appdata\\local\\programs\\ardia(\\|$)/i];
+const INSTALLED_ROOTS = [/^\/applications(\/|$)/i, /^\/system(\/|$)/i, /^\/(opt|usr)\/(lib|share)?\/?yukon/i, /\\appdata\\local\\programs\\yukon(\\|$)/i];
 
 const swipeAt = { x: 700, y: 420 };
 const swipeStep = (phase, dx) => ({ type: "scroll", native: true, ...swipeAt, dx, phase });
@@ -152,7 +152,7 @@ export const SCENARIOS = Object.freeze({
   omnibox: {
     name: "omnibox",
     description: "Open command bar (Cmd+L), type a query, then dismiss with Escape",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fps: DEFAULT_FPS,
     window: "main",
     seed: {
@@ -164,7 +164,7 @@ export const SCENARIOS = Object.freeze({
       { type: "wait", ms: 350, label: "settle-initial" },
       { type: "rpc", method: "input", params: { actions: [{ type: "key", key: "cmd-l" }] }, label: "open-omnibox" },
       { type: "wait", ms: 300, label: "settle-open" },
-      { type: "rpc", method: "input", params: { actions: [{ type: "text", text: "ardia://settings" }] }, label: "type-query" },
+      { type: "rpc", method: "input", params: { actions: [{ type: "text", text: "yukon://settings" }] }, label: "type-query" },
       { type: "wait", ms: 400, label: "settle-suggestions" },
       { type: "rpc", method: "input", params: { actions: [{ type: "key", key: "escape" }] }, label: "dismiss-omnibox" },
       { type: "wait", ms: 350, label: "settle-dismissed" },
@@ -178,7 +178,7 @@ export const SCENARIOS = Object.freeze({
   sidebar: {
     name: "sidebar",
     description: "Collapse and re-expand the sidebar with Cmd+S",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fps: DEFAULT_FPS,
     window: "main",
     seed: {
@@ -202,7 +202,7 @@ export const SCENARIOS = Object.freeze({
   "sidebar-peek": {
     name: "sidebar-peek",
     description: "Reveal the hidden sidebar by hovering the left edge, then hide it by moving away, twice",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fps: DEFAULT_FPS,
     window: "main",
     seed: {
@@ -312,7 +312,7 @@ export const SCENARIOS = Object.freeze({
   "sidebar-outer-edge": {
     name: "sidebar-outer-edge",
     description: "Reveal the hidden sidebar, let the pointer leave past its outer window edge, come back, then leave and enter the page (both builds need the input method's leave action, so a before build predating it must be this branch with the sidebar change reverted)",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fps: DEFAULT_FPS,
     window: "main",
     seed: {
@@ -363,7 +363,7 @@ export const SCENARIOS = Object.freeze({
   "ntp-whats-sent": {
     name: "ntp-whats-sent",
     description: "Click What's Sent in the New Tab sharing ask and watch Settings open to the What's sent row",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fps: DEFAULT_FPS,
     window: "settings",
     seed: {
@@ -389,7 +389,7 @@ export const SCENARIOS = Object.freeze({
   "settings-updates": {
     name: "settings-updates",
     description: "Open Settings General pane and scroll to the Updates section",
-    route: "ardia://settings/general",
+    route: "yukon://settings/general",
     fps: DEFAULT_FPS,
     window: "settings",
     seed: {
@@ -398,7 +398,7 @@ export const SCENARIOS = Object.freeze({
       env: {},
     },
     actions: [
-      { type: "rpc", method: "open_url", params: { url: "ardia://settings/general" }, label: "open-settings-general" },
+      { type: "rpc", method: "open_url", params: { url: "yukon://settings/general" }, label: "open-settings-general" },
       { type: "wait", ms: 500, label: "settle-settings" },
       {
         type: "rpc",
@@ -423,7 +423,7 @@ export const SCENARIOS = Object.freeze({
   "settings-general": {
     name: "settings-general",
     description: "Open Settings General pane and inspect top and scrolled layout",
-    route: "ardia://settings/general",
+    route: "yukon://settings/general",
     fps: DEFAULT_FPS,
     window: "settings",
     seed: {
@@ -432,7 +432,7 @@ export const SCENARIOS = Object.freeze({
       env: {},
     },
     actions: [
-      { type: "rpc", method: "open_url", params: { url: "ardia://settings/general" }, label: "open-settings-general" },
+      { type: "rpc", method: "open_url", params: { url: "yukon://settings/general" }, label: "open-settings-general" },
       { type: "wait", ms: 500, label: "settle-general" },
       {
         type: "rpc",
@@ -453,7 +453,7 @@ export const SCENARIOS = Object.freeze({
   "settings-profile-theme": {
     name: "settings-profile-theme",
     description: "Edit the profile theme in Settings > Profiles: move the main color, add a color, raise intensity, turn up grain, remove the color, pick a preset and open the precise editor",
-    route: "ardia://settings/profiles",
+    route: "yukon://settings/profiles",
     fps: DEFAULT_FPS,
     holdSec: 2,
     window: "settings",
@@ -463,7 +463,7 @@ export const SCENARIOS = Object.freeze({
       env: {},
     },
     actions: [
-      { type: "rpc", method: "open_url", params: { url: "ardia://settings/profiles" }, label: "open-settings-profiles" },
+      { type: "rpc", method: "open_url", params: { url: "yukon://settings/profiles" }, label: "open-settings-profiles" },
       { type: "wait", ms: 1200, label: "settle-profiles" },
       {
         type: "rpc",
@@ -501,7 +501,7 @@ export const SCENARIOS = Object.freeze({
   "settings-filter-lists": {
     name: "settings-filter-lists",
     description: "Open Settings Filter lists at launch and hold it past the 20 s blocker call while uBlock Origin's start stalls",
-    route: "ardia://settings/filterlists",
+    route: "yukon://settings/filterlists",
     fps: DEFAULT_FPS,
     holdSec: 27,
     window: "settings",
@@ -511,7 +511,7 @@ export const SCENARIOS = Object.freeze({
       env: {},
     },
     actions: [
-      { type: "rpc", method: "open_url", params: { url: "ardia://settings/filterlists" }, label: "open-filter-lists" },
+      { type: "rpc", method: "open_url", params: { url: "yukon://settings/filterlists" }, label: "open-filter-lists" },
       { type: "wait", ms: 26000, label: "outlast-the-blocker-call" },
     ],
     keyframes: [
@@ -522,7 +522,7 @@ export const SCENARIOS = Object.freeze({
   "settings-strip-modes": {
     name: "settings-strip-modes",
     description: "Open Settings Tabs with top tabs and watch the Simple and Genius strip previews loop",
-    route: "ardia://settings/tabs",
+    route: "yukon://settings/tabs",
     fps: DEFAULT_FPS,
     window: "settings",
     seed: {
@@ -531,7 +531,7 @@ export const SCENARIOS = Object.freeze({
       env: {},
     },
     actions: [
-      { type: "rpc", method: "open_url", params: { url: "ardia://settings/tabs" }, label: "open-settings-tabs" },
+      { type: "rpc", method: "open_url", params: { url: "yukon://settings/tabs" }, label: "open-settings-tabs" },
       { type: "wait", ms: 4200, label: "watch-previews" },
     ],
     keyframes: [
@@ -543,7 +543,7 @@ export const SCENARIOS = Object.freeze({
   "group-merge": {
     name: "group-merge",
     description: "Group two tabs in a second window, then Merge All Windows into the filmed one and watch whether the group arrives whole",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fps: DEFAULT_FPS,
     window: "main",
     seed: {
@@ -552,11 +552,11 @@ export const SCENARIOS = Object.freeze({
       env: {},
     },
     actions: [
-      { type: "rpc", method: "new_tab", params: { url: "ardia://history" }, saveAs: "home", label: "open-home-tab" },
+      { type: "rpc", method: "new_tab", params: { url: "yukon://history" }, saveAs: "home", label: "open-home-tab" },
       { type: "wait", ms: 500, label: "settle-home" },
-      { type: "rpc", method: "windows.create", params: { url: "ardia://bookmarks" }, saveAs: "other", label: "open-other-window" },
-      { type: "rpc", method: "new_tab", params: { window: "$other.id", url: "ardia://downloads", background: true }, saveAs: "second", label: "open-second-tab" },
-      { type: "rpc", method: "new_tab", params: { window: "$other.id", url: "ardia://newtab", background: true }, saveAs: "third", label: "open-third-tab" },
+      { type: "rpc", method: "windows.create", params: { url: "yukon://bookmarks" }, saveAs: "other", label: "open-other-window" },
+      { type: "rpc", method: "new_tab", params: { window: "$other.id", url: "yukon://downloads", background: true }, saveAs: "second", label: "open-second-tab" },
+      { type: "rpc", method: "new_tab", params: { window: "$other.id", url: "yukon://newtab", background: true }, saveAs: "third", label: "open-third-tab" },
       {
         type: "rpc",
         method: "apply",
@@ -577,7 +577,7 @@ export const SCENARIOS = Object.freeze({
   peek: {
     name: "peek",
     description: "Shift-click a link near the top left to Peek it, close it, then Peek and close a link near the bottom right, so the card grows out of and folds back into each link",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fps: DEFAULT_FPS,
     window: "main",
     seed: {
@@ -606,7 +606,7 @@ export const SCENARIOS = Object.freeze({
   "split-view": {
     name: "split-view",
     description: "Open two tabs, join them in a horizontal split view, and resize panes",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fps: DEFAULT_FPS,
     window: "main",
     seed: {
@@ -615,8 +615,8 @@ export const SCENARIOS = Object.freeze({
       env: {},
     },
     actions: [
-      { type: "rpc", method: "new_tab", params: { url: "ardia://history" }, saveAs: "leftTab", label: "open-left-tab" },
-      { type: "rpc", method: "new_tab", params: { url: "ardia://bookmarks" }, saveAs: "rightTab", label: "open-right-tab" },
+      { type: "rpc", method: "new_tab", params: { url: "yukon://history" }, saveAs: "leftTab", label: "open-left-tab" },
+      { type: "rpc", method: "new_tab", params: { url: "yukon://bookmarks" }, saveAs: "rightTab", label: "open-right-tab" },
       { type: "wait", ms: 350, label: "settle-tabs" },
       {
         type: "rpc",
@@ -711,14 +711,14 @@ export const SCENARIOS = Object.freeze({
   },
   "update-button": {
     name: "update-button",
-    description: "Show pending Update button via ARDIA_TEST_PENDING_UPDATE and toggle address bar placement",
-    route: "ardia://newtab",
+    description: "Show pending Update button via YUKON_TEST_PENDING_UPDATE and toggle address bar placement",
+    route: "yukon://newtab",
     fps: DEFAULT_FPS,
     window: "main",
     seed: {
       sidebarOpen: true,
       settings: { tabLayout: "sidebar", addressBar: "sidebar" },
-      env: { ARDIA_TEST_PENDING_UPDATE: "99.0.0" },
+      env: { YUKON_TEST_PENDING_UPDATE: "99.0.0" },
     },
     actions: [
       { type: "wait", ms: 450, label: "settle-sidebar-update-button" },
@@ -736,7 +736,7 @@ export const SCENARIOS = Object.freeze({
   "minimalism-top-tabs": {
     name: "minimalism-top-tabs",
     description: "With top tabs, turn Minimalism on so the toolbar leaves and only the tabs and the page remain, open the command bar with Cmd+L, then turn Minimalism off again",
-    route: "ardia://history",
+    route: "yukon://history",
     fps: DEFAULT_FPS,
     window: "main",
     seed: {
@@ -766,7 +766,7 @@ export const SCENARIOS = Object.freeze({
   "media-marquee": {
     name: "media-marquee",
     description: "Play a silent clip with a long title in a background tab so the sidebar player's title scrolls, then scroll the tab list: an ambient loop holds still through the gesture and resumes where it stopped",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fps: DEFAULT_FPS,
     window: "main",
     seed: {
@@ -779,7 +779,7 @@ export const SCENARIOS = Object.freeze({
       ...Array.from({ length: 40 }, (_, n) => ({
         type: "rpc",
         method: "new_tab",
-        params: { url: "ardia://newtab", background: true },
+        params: { url: "yukon://newtab", background: true },
         label: `open-filler-${n}`,
       })),
       { type: "rpc", method: "new_tab", params: { url: MEDIA_PAGE }, saveAs: "media", label: "open-media" },
@@ -800,7 +800,7 @@ export const SCENARIOS = Object.freeze({
   "page-loading": {
     name: "page-loading",
     description: "Open a page whose headers arrive after 1.5 s and whose body then streams for 6 s, so the address-field load fill, the toolbar Stop button and the page loading glow show for the whole load and clear once it ends",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fixture: "slow-page",
     fps: DEFAULT_FPS,
     window: "main",
@@ -825,7 +825,7 @@ export const SCENARIOS = Object.freeze({
   "page-loading-bursts": {
     name: "page-loading-bursts",
     description: "Open a page whose stylesheets all start at once and then arrive in uneven bursts with quiet gaps between them (Chromium leaves images out of its load progress), so the address-field load fill gets progress reports the way a busy site sends them",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fixture: "bursty-page",
     fps: DEFAULT_FPS,
     window: "main",
@@ -850,7 +850,7 @@ export const SCENARIOS = Object.freeze({
   "tab-clone": {
     name: "tab-clone",
     description: "An agent forks the person's scrolled tab and clicks in its copy: tabs.clone keeps the person's tab active and untouched while the copy carries the same session storage and scroll; before, tabs.duplicate took over the person's view",
-    route: "ardia://newtab",
+    route: "yukon://newtab",
     fps: HIGH_FPS,
     window: "main",
     seed: {
@@ -979,7 +979,7 @@ export const SCENARIOS = Object.freeze({
   "settings-rule-drag": {
     name: "settings-rule-drag",
     description: "Seed three link-routing rules, open Settings > Automations and drag the first rule below the others, holding mid-drag so the dragged rule's chip and its shadow show",
-    route: "ardia://settings/automations",
+    route: "yukon://settings/automations",
     fps: DEFAULT_FPS,
     window: "settings",
     seed: {
@@ -992,7 +992,7 @@ export const SCENARIOS = Object.freeze({
       addRule("alpha"),
       addRule("bravo"),
       addRule("charlie"),
-      { type: "rpc", method: "open_url", params: { url: "ardia://settings/automations" }, label: "open-automations" },
+      { type: "rpc", method: "open_url", params: { url: "yukon://settings/automations" }, label: "open-automations" },
       { type: "wait", ms: 1500, label: "settle-automations" },
       {
         type: "rpc",
@@ -1195,10 +1195,10 @@ export function checkDataDir(dataDir, home = homedir()) {
   const realHome = realizePath(home);
   const resolved = realizePath(dataDir);
   if (!isPathInsideOrEqual(resolved, realHome) || resolved === realHome) {
-    throw new Error(`scratch ARDIA_DATA_DIR must sit under ${realHome}: ${resolved}`);
+    throw new Error(`scratch YUKON_DATA_DIR must sit under ${realHome}: ${resolved}`);
   }
   if (Buffer.byteLength(resolved) > MAX_DATA_DIR_BYTES) {
-    throw new Error(`scratch ARDIA_DATA_DIR is ${Buffer.byteLength(resolved)} bytes; ${SOCKET_NAME} requires <= ${MAX_DATA_DIR_BYTES}: ${resolved}`);
+    throw new Error(`scratch YUKON_DATA_DIR is ${Buffer.byteLength(resolved)} bytes; ${SOCKET_NAME} requires <= ${MAX_DATA_DIR_BYTES}: ${resolved}`);
   }
   return resolved;
 }
@@ -1289,7 +1289,7 @@ export function pickScratchSpec({ scratchRoot, home = homedir(), runId }) {
   const candidates = scratchRoot
     ? [{ parent: realizePath(scratchRoot), prefix: "ff-" }]
     : [
-        { parent: join(realHome, "ardia-scratch"), prefix: "ff-" },
+        { parent: join(realHome, "yukon-scratch"), prefix: "ff-" },
         { parent: realHome, prefix: ".ff-" },
       ];
   const suffixLen = Math.max(6, String(runId ?? "").length);
@@ -1452,10 +1452,10 @@ export function computeSyncOffsets({ beforeAnchorSec = 0, afterAnchorSec = 0, le
 
 export function buildLaunchEnv({ dataDir, frameTapDir, extraEnv = {} }) {
   return {
-    ARDIA_BACKGROUND: "1",
-    ARDIA_DATA_DIR: dataDir,
-    ARDIA_TEST_INPUT: "1",
-    ARDIA_FRAME_TAP: frameTapDir,
+    YUKON_BACKGROUND: "1",
+    YUKON_DATA_DIR: dataDir,
+    YUKON_TEST_INPUT: "1",
+    YUKON_FRAME_TAP: frameTapDir,
     ...extraEnv,
   };
 }
@@ -1464,9 +1464,9 @@ const openWith = (args) => (args.length ? ["--args", ...args] : []);
 
 export function buildOpenArgs({ appCopy, env, logPath }) {
   const restEnv = Object.entries(env)
-    .filter(([key, value]) => key !== "ARDIA_BACKGROUND" && value !== undefined && value !== null)
+    .filter(([key, value]) => key !== "YUKON_BACKGROUND" && value !== undefined && value !== null)
     .flatMap(([key, value]) => ["--env", `${key}=${value}`]);
-  return ["-g", "-n", "--env", "ARDIA_BACKGROUND=1", ...restEnv, "--stdout", logPath, "--stderr", logPath, appCopy, ...openWith(testCopyArgs([], { env }))];
+  return ["-g", "-n", "--env", "YUKON_BACKGROUND=1", ...restEnv, "--stdout", logPath, "--stderr", logPath, appCopy, ...openWith(testCopyArgs([], { env }))];
 }
 
 export function buildSessionSeed({ scenario, mode }) {
@@ -1502,7 +1502,7 @@ export function buildSessionSeed({ scenario, mode }) {
       id: tabId,
       windowId,
       profileId: "default",
-      url: scenario.route.startsWith("ardia://settings") ? "" : scenario.route,
+      url: scenario.route.startsWith("yukon://settings") ? "" : scenario.route,
       title: "New Tab",
       favicon: null,
       pinned: false,
@@ -1624,7 +1624,7 @@ function buildSidePlan({ runScratch, mode, sideKey, sourceApp, scenario, home })
   const dataDir = checkDataDir(join(runScratch, `${modeTag}-${sideTag}`), home);
   const frameTapDir = join(dataDir, "tap");
   const appCopyDir = join(dataDir, "app");
-  const appCopy = join(appCopyDir, "Ardia.app");
+  const appCopy = join(appCopyDir, "Yukon.app");
   const logPath = join(dataDir, "app.log");
   const env = buildLaunchEnv({ dataDir, frameTapDir, extraEnv: scenario.seed?.env ?? {} });
   const openArgs = buildOpenArgs({ appCopy, env, logPath });
@@ -2052,7 +2052,7 @@ function appPids(executable) {
 function executableOf(appPath) {
   const plist = join(appPath, "Contents/Info.plist");
   const extracted = spawnSync("plutil", ["-extract", "CFBundleExecutable", "raw", plist], { encoding: "utf8", timeout: 10_000 });
-  const name = extracted.status === 0 && extracted.stdout.trim() ? extracted.stdout.trim() : "ardia";
+  const name = extracted.status === 0 && extracted.stdout.trim() ? extracted.stdout.trim() : "yukon";
   return join(appPath, "Contents/MacOS", name);
 }
 

@@ -2,8 +2,8 @@
 import json, os, re, shlex, subprocess, sys, time
 
 MAIN_REF = "refs/heads/main"
-OWNER_OVERRIDE = "ARDIA_ALLOW_PUSH_TO_MAIN"
-OVERRIDE_LOG = "ardia-main-push-overrides.log"
+OWNER_OVERRIDE = "YUKON_ALLOW_PUSH_TO_MAIN"
+OVERRIDE_LOG = "yukon-main-push-overrides.log"
 OPERATORS = "();&|\n"
 PREFIXES = {"!", "{", "command", "do", "else", "env", "exec", "if", "nohup", "sudo", "then", "time", "while"}
 
@@ -127,7 +127,7 @@ def cuts_history(subcommand, args):
 
 def blocked_command(payload):
     home = git("-C", os.path.dirname(os.path.realpath(__file__)), "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if not home or os.environ.get("ARDIA_AGENT_GUARDS") != "1":
+    if not home or os.environ.get("YUKON_AGENT_GUARDS") != "1":
         return None
     for subcommand, args, where in git_calls(payload["tool_input"]["command"], payload.get("cwd") or os.getcwd()):
         if wipes(subcommand, args) and git("-C", where, "rev-parse", "--absolute-git-dir") == home:

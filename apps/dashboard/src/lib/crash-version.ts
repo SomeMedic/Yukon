@@ -6,7 +6,7 @@ export const CRASHED_VERSION_SQL = `multiIf(LogAttributes['crashed_version'] != 
 
 export type BuildVersions = ReadonlyMap<string, string>;
 
-const APP_BUILD_SQL = "lower(JSONExtractString(arrayFirst(i -> JSONExtractString(i, 'name') = 'Ardia', JSONExtractArrayRaw(LogAttributes['crash_images'])), 'uuid'))";
+const APP_BUILD_SQL = "lower(JSONExtractString(arrayFirst(i -> JSONExtractString(i, 'name') = 'Yukon', JSONExtractArrayRaw(LogAttributes['crash_images'])), 'uuid'))";
 
 export function crashedVersionSql(builds: BuildVersions): string {
   if (!builds.size) return CRASHED_VERSION_SQL;
@@ -15,6 +15,6 @@ export function crashedVersionSql(builds: BuildVersions): string {
 }
 
 export function versionThatRan(builds: BuildVersions, imagesJson: string, label: string): { version: string; reported: string } {
-  const version = builds.get(imageUuids(imagesJson).get("Ardia") ?? "") ?? label;
+  const version = builds.get(imageUuids(imagesJson).get("Yukon") ?? "") ?? label;
   return { version, reported: version === label ? "" : label };
 }

@@ -11,11 +11,11 @@ import { classifyNoise } from "../noise";
 import { OTEL_APP_SOURCE, OTEL_SITE, otelDateSpan, otelLogs } from "../sql";
 import { windowInfo } from "../series";
 
-const CLI = `(ServiceName = 'ardia-cli' AND ServiceVersion != '0.0.0-selftest')`;
+const CLI = `(ServiceName = 'yukon-cli' AND ServiceVersion != '0.0.0-selftest')`;
 const CLI_FAILED = `(Event = 'cli_command' AND ${CLI} AND LogAttributes['exit_code'] NOT IN ('', '0'))`;
 const WHERE = `multiIf(${OTEL_SITE}, 'site', ${CLI}, 'cli', 'app')`;
 const TYPE = `if(Event = 'cli_command', concat('exit ', LogAttributes['exit_code']), coalesce(nullIf(JSONExtractString(LogAttributes['$exception_types'], 1), ''), nullIf(JSONExtractString(LogAttributes['$exception_list'], 1, 'type'), ''), 'Error'))`;
-const MESSAGE = `if(Event = 'cli_command', trimRight(concat('ardia ', LogAttributes['command'], ' ', LogAttributes['subcommand'])), substring(coalesce(nullIf(JSONExtractString(LogAttributes['$exception_values'], 1), ''), JSONExtractString(LogAttributes['$exception_list'], 1, 'value')), 1, 300))`;
+const MESSAGE = `if(Event = 'cli_command', trimRight(concat('yukon ', LogAttributes['command'], ' ', LogAttributes['subcommand'])), substring(coalesce(nullIf(JSONExtractString(LogAttributes['$exception_values'], 1), ''), JSONExtractString(LogAttributes['$exception_list'], 1, 'value')), 1, 300))`;
 const FILTER = `((Event = '$exception' AND (${OTEL_SITE} OR ${OTEL_APP_SOURCE} OR ${CLI})) OR ${CLI_FAILED})`;
 
 type Where = "site" | "app" | "cli";
@@ -143,7 +143,7 @@ export async function errorsLogs(range: RangeKey, signal?: AbortSignal) {
   const rows = await query(
     `SELECT toString(ServiceName), toString(SeverityText), substring(Body, 1, 240) AS text, count(), max(toUnixTimestamp64Milli(Timestamp))
      FROM telemetry.otel_logs
-     WHERE Event = '' AND ServiceName NOT IN ('ardia-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest' AND ${otelDateSpan(w.start)}
+     WHERE Event = '' AND ServiceName NOT IN ('yukon-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest' AND ${otelDateSpan(w.start)}
      GROUP BY ServiceName, SeverityText, text
      ORDER BY 4 DESC, 5 DESC, 1, 2, text
      LIMIT 60`,

@@ -73,9 +73,9 @@ async function devTools(child, userDataDir) {
 }
 
 export function launch(home, raw) {
-  const env = { ...process.env, ...launchEnv("ardia", { home, port: 0 }), LLVM_PROFILE_FILE: join(raw, PROFRAW_NAME) };
-  const userDataDir = join(env.ARDIA_DATA_DIR, "Chromium");
-  const extra = [...TRAINING_ARGS, "--headless", "--ardia-background", `--ardia-data-dir=${env.ARDIA_DATA_DIR}`,
+  const env = { ...process.env, ...launchEnv("yukon", { home, port: 0 }), LLVM_PROFILE_FILE: join(raw, PROFRAW_NAME) };
+  const userDataDir = join(env.YUKON_DATA_DIR, "Chromium");
+  const extra = [...TRAINING_ARGS, "--headless", "--yukon-background", `--yukon-data-dir=${env.YUKON_DATA_DIR}`,
     "--disable-sync", "--disable-background-networking", "--disable-component-update",
     "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"];
   return { env, userDataDir, args: launchArgs("chromium", { home, port: 0, userDataDir, extra }) };

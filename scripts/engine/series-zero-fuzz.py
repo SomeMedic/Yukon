@@ -7,7 +7,7 @@
 The base is the tree as Helium, its substitutions and our branding leave it (step 3), cut down to the files the series
 touches: series-base-pack.py packs it on a builder and scripts/engine/series-bases.tsv pins it by Chromium version,
 Helium commits, platform and CPU, as engine/patches/build/env.sh and helium-pins.ini give them. The archive is fetched
-from its GitHub release into --cache (default $XDG_CACHE_HOME/ardia/series-base) and checked against the table's
+from its GitHub release into --cache (default $XDG_CACHE_HOME/yukon/series-base) and checked against the table's
 sha256 and the manifest's per-file sha256. --tarball (one per platform) or --base (one platform) check a local archive
 or base directory instead.
 
@@ -51,7 +51,7 @@ import series_base  # noqa: E402
 
 packer = importlib.import_module("series-base-pack")
 
-DEFAULT_REPO = os.environ.get("ARDIA_SERIES_BASE_REPO", "ardia-browser/ardia")
+DEFAULT_REPO = os.environ.get("YUKON_SERIES_BASE_REPO", "SomeMedic/Yukon")
 REPACK = "re-run scripts/engine/series-base-pack.py on the builder (spec/engine/build.md, \"The series base archive\")"
 FETCH_ATTEMPTS = 4
 FETCH_BACKOFF_BASE = 1.0

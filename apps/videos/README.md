@@ -1,4 +1,4 @@
-# Ardia Videos
+# Yukon Videos
 
 Read [DESIGN.md](DESIGN.md) before planning a shoot.
 
@@ -31,7 +31,7 @@ The [Daybreak recording](public/launch/daybreak.mp4) uses a scratch window with 
 
 Use [winter-changelog](src/videos/winter-changelog/index.tsx) as the example. A folder with an `index.tsx` under `src/videos/` registers automatically. Pass one recording, a closing line and a shot list to `productDemoChangelog`. Source frames start at zero and the end is exclusive. Each pose specifies left, top and width on the 1920 × 1080 design canvas, then yaw and roll in degrees. A settle interval confines a move to those local frames. Omit the caption for uninterrupted footage.
 
-[The winter recording](public/launch/winter.mp4) shows an isolated Ardia window with staged travel pages. The traffic lights come from the same take before macOS displayed its capture indicator. The edit trims the loading flash from Peek. Page photography comes from Unsplash under the [Unsplash License](https://unsplash.com/license) — [Field notes](https://images.unsplash.com/photo-1469474968028-56623f02e42e), [Winter walks](https://images.unsplash.com/photo-1477601263568-180e2c6d046e) and [Lake Braies](https://images.unsplash.com/photo-1470770841072-f978cf4d019e).
+[The winter recording](public/launch/winter.mp4) shows an isolated Yukon window with staged travel pages. The traffic lights come from the same take before macOS displayed its capture indicator. The edit trims the loading flash from Peek. Page photography comes from Unsplash under the [Unsplash License](https://unsplash.com/license) — [Field notes](https://images.unsplash.com/photo-1469474968028-56623f02e42e), [Winter walks](https://images.unsplash.com/photo-1477601263568-180e2c6d046e) and [Lake Braies](https://images.unsplash.com/photo-1470770841072-f978cf4d019e).
 
 The optional `score` field accepts a local path under `public/` for both templates. The [original winter score](public/launch/winter.wav) uses soft keys, glass tones and a bass pulse. Its cues follow the tab change, Peek, Split View, the divider and the mark. Compose to the cut and leave room for the end of the last note.
 

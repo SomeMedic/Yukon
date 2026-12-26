@@ -2,17 +2,17 @@
 import PackageDescription
 
 let package = Package(
-  name: "ArdiaSyncCore",
+  name: "YukonSyncCore",
   platforms: [.macOS(.v14), .iOS(.v17)],
   products: [
-    .library(name: "ArdiaSyncCore", targets: ["ArdiaSyncCore"]),
-    .library(name: "ArdiaCoreRS", targets: ["ArdiaCoreRS"]),
+    .library(name: "YukonSyncCore", targets: ["YukonSyncCore"]),
+    .library(name: "YukonCoreRS", targets: ["YukonCoreRS"]),
     .executable(name: "legacy-migration", targets: ["LegacyMigrationTool"]),
   ],
   targets: [
-    .binaryTarget(name: "ArdiaCoreRS", path: "ios/Frameworks/ArdiaCoreRS.xcframework"),
-    .target(name: "ArdiaSyncCore", dependencies: ["ArdiaCoreRS"], path: "ios/Core"),
-    .executableTarget(name: "LegacyMigrationTool", dependencies: ["ArdiaSyncCore"], path: "tools/legacy-migration"),
-    .testTarget(name: "ArdiaSyncCoreTests", dependencies: ["ArdiaSyncCore"], path: "tests", exclude: ["fixtures"]),
+    .binaryTarget(name: "YukonCoreRS", path: "ios/Frameworks/YukonCoreRS.xcframework"),
+    .target(name: "YukonSyncCore", dependencies: ["YukonCoreRS"], path: "ios/Core"),
+    .executableTarget(name: "LegacyMigrationTool", dependencies: ["YukonSyncCore"], path: "tools/legacy-migration"),
+    .testTarget(name: "YukonSyncCoreTests", dependencies: ["YukonSyncCore"], path: "tests", exclude: ["fixtures"]),
   ]
 )

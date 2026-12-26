@@ -1,11 +1,11 @@
-The host shows a tab's page prompts itself. Four hooks the platform layer sets (ArdiaCore's ac_permissions.mm,
+The host shows a tab's page prompts itself. Four hooks the platform layer sets (YukonCore's ac_permissions.mm,
 ac_host_visibility.mm and ac_external_apps.mm on the Mac, the Linux layer's ac_linux_permission_prompts.cc and
-ac_linux_external_apps.cc, //ardia/win's external_apps.cc on Windows), each a null pointer, and Chrome as it was, until
-set: g_ardia_create_permission_prompt makes a tab's permission prompt (or says to drop it), g_ardia_permission_tab_shown
+ac_linux_external_apps.cc, //yukon/win's external_apps.cc on Windows), each a null pointer, and Chrome as it was, until
+set: g_yukon_create_permission_prompt makes a tab's permission prompt (or says to drop it), g_yukon_permission_tab_shown
 tells PermissionRequestManager whether the host shows the tab (1 shown, 0 hidden, -1 Chrome's own reading),
-g_ardia_file_system_restore_prompt asks the File System Access restore question, and g_ardia_external_protocol_dialog
+g_yukon_file_system_restore_prompt asks the File System Access restore question, and g_yukon_external_protocol_dialog
 asks before a link opens another app, with the user gesture and the program Chrome names. Each file declares its own
-hook, so no Chromium target depends on an Ardia header.
+hook, so no Chromium target depends on an Yukon header.
 
 --- a/chrome/browser/ui/views/permissions/permission_prompt_factory.cc
 +++ b/chrome/browser/ui/views/permissions/permission_prompt_factory.cc
@@ -15,12 +15,12 @@ hook, so no Chromium target depends on an Ardia header.
  }  // namespace
 +
 +extern std::unique_ptr<permissions::PermissionPrompt> (
-+    *g_ardia_create_permission_prompt)(
++    *g_yukon_create_permission_prompt)(
 +    content::WebContents* web_contents,
 +    permissions::PermissionPrompt::Delegate* delegate,
 +    bool* default_handling);
 +std::unique_ptr<permissions::PermissionPrompt> (
-+    *g_ardia_create_permission_prompt)(
++    *g_yukon_create_permission_prompt)(
 +    content::WebContents* web_contents,
 +    permissions::PermissionPrompt::Delegate* delegate,
 +    bool* default_handling) = nullptr;
@@ -31,9 +31,9 @@ hook, so no Chromium target depends on an Ardia header.
  std::unique_ptr<permissions::PermissionPrompt> CreatePermissionPrompt(
      content::WebContents* web_contents,
      permissions::PermissionPrompt::Delegate* delegate) {
-+  if (g_ardia_create_permission_prompt) {
++  if (g_yukon_create_permission_prompt) {
 +    bool default_handling = true;
-+    auto prompt = g_ardia_create_permission_prompt(web_contents, delegate,
++    auto prompt = g_yukon_create_permission_prompt(web_contents, delegate,
 +                                                   &default_handling);
 +    if (prompt) {
 +      return prompt;
@@ -51,15 +51,15 @@ hook, so no Chromium target depends on an Ardia header.
  #include "components/permissions/android/android_permission_util.h"
  #endif
  
-+extern int (*g_ardia_permission_tab_shown)(content::WebContents*);
-+int (*g_ardia_permission_tab_shown)(content::WebContents*) = nullptr;
++extern int (*g_yukon_permission_tab_shown)(content::WebContents*);
++int (*g_yukon_permission_tab_shown)(content::WebContents*) = nullptr;
 +
  namespace permissions {
 +
 +namespace {
-+bool ArdiaTabActive(content::WebContents* contents, bool chrome_says) {
-+  const int shown = g_ardia_permission_tab_shown && contents
-+                        ? g_ardia_permission_tab_shown(contents)
++bool YukonTabActive(content::WebContents* contents, bool chrome_says) {
++  const int shown = g_yukon_permission_tab_shown && contents
++                        ? g_yukon_permission_tab_shown(contents)
 +                        : -1;
 +  return shown < 0 ? chrome_says : shown == 1;
 +}
@@ -73,14 +73,14 @@ hook, so no Chromium target depends on an Ardia header.
    // If `tab_subscriptions_` isn't empty, defer to those listeners instead.
 -  if (!tab_subscriptions_.empty()) {
 +  const bool host_says =
-+      g_ardia_permission_tab_shown &&
-+      g_ardia_permission_tab_shown(web_contents()) >= 0;
++      g_yukon_permission_tab_shown &&
++      g_yukon_permission_tab_shown(web_contents()) >= 0;
 +  if (!tab_subscriptions_.empty() && !host_says) {
      return;
    }
    bool prior_tab_is_active_ = tab_is_active_;
 -  tab_is_active_ = visibility != content::Visibility::HIDDEN;
-+  tab_is_active_ = ArdiaTabActive(
++  tab_is_active_ = YukonTabActive(
 +      web_contents(), visibility != content::Visibility::HIDDEN);
    if (prior_tab_is_active_ != tab_is_active_) {
      OnTabActiveChanged();
@@ -91,7 +91,7 @@ hook, so no Chromium target depends on an Ardia header.
    }
 -  tab_is_active_ = tab_interface->IsActivated();
 +  tab_is_active_ =
-+      ArdiaTabActive(web_contents(), tab_interface->IsActivated());
++      YukonTabActive(web_contents(), tab_interface->IsActivated());
    tab_insert_subscription_ = tab_interface->RegisterDidInsert(
        base::BindRepeating(&PermissionRequestManager::OnTabAttached,
                            weak_factory_.GetWeakPtr()));
@@ -100,7 +100,7 @@ hook, so no Chromium target depends on an Ardia header.
      tabs::TabInterface* tab_interface) {
    const bool prior_tab_is_active_ = tab_is_active_;
 -  tab_is_active_ = is_active;
-+  tab_is_active_ = ArdiaTabActive(web_contents(), is_active);
++  tab_is_active_ = YukonTabActive(web_contents(), is_active);
    if (prior_tab_is_active_ != tab_is_active_) {
      OnTabActiveChanged();
    }
@@ -110,11 +110,11 @@ hook, so no Chromium target depends on an Ardia header.
    std::move(callback_).Run(permissions::PermissionAction::DISMISSED);
  }
  
-+extern bool (*g_ardia_file_system_restore_prompt)(
++extern bool (*g_yukon_file_system_restore_prompt)(
 +    const FileSystemAccessPermissionRequestManager::RequestData& request,
 +    base::OnceCallback<void(permissions::PermissionAction)>& callback,
 +    content::WebContents* web_contents);
-+bool (*g_ardia_file_system_restore_prompt)(
++bool (*g_yukon_file_system_restore_prompt)(
 +    const FileSystemAccessPermissionRequestManager::RequestData& request,
 +    base::OnceCallback<void(permissions::PermissionAction)>& callback,
 +    content::WebContents* web_contents) = nullptr;
@@ -123,8 +123,8 @@ hook, so no Chromium target depends on an Ardia header.
      const FileSystemAccessPermissionRequestManager::RequestData& request,
      base::OnceCallback<void(permissions::PermissionAction)> callback,
      content::WebContents* web_contents) {
-+  if (g_ardia_file_system_restore_prompt &&
-+      g_ardia_file_system_restore_prompt(request, callback, web_contents)) {
++  if (g_yukon_file_system_restore_prompt &&
++      g_yukon_file_system_restore_prompt(request, callback, web_contents)) {
 +    return;
 +  }
    FileSystemAccessRestorePermissionBubbleView::CreateAndShow(
@@ -136,14 +136,14 @@ hook, so no Chromium target depends on an Ardia header.
  #include "components/web_modal/web_contents_modal_dialog_manager.h"
  #endif
  
-+extern bool (*g_ardia_external_protocol_dialog)(
++extern bool (*g_yukon_external_protocol_dialog)(
 +    const GURL& url,
 +    content::WebContents* web_contents,
 +    bool has_user_gesture,
 +    const std::optional<url::Origin>& initiating_origin,
 +    content::WeakDocumentPtr initiator_document,
 +    const std::u16string& program_name);
-+bool (*g_ardia_external_protocol_dialog)(
++bool (*g_yukon_external_protocol_dialog)(
 +    const GURL& url,
 +    content::WebContents* web_contents,
 +    bool has_user_gesture,
@@ -158,8 +158,8 @@ hook, so no Chromium target depends on an Ardia header.
      const std::u16string& program_name,
      ExternalProtocolHandler::Delegate* delegate) {
    CHECK(web_contents, base::NotFatalUntil::M161);
-+  if (!delegate && g_ardia_external_protocol_dialog &&
-+      g_ardia_external_protocol_dialog(url, web_contents, has_user_gesture,
++  if (!delegate && g_yukon_external_protocol_dialog &&
++      g_yukon_external_protocol_dialog(url, web_contents, has_user_gesture,
 +                                       initiating_origin, initiator_document,
 +                                       program_name)) {
 +    return;

@@ -50,8 +50,8 @@ export const stable0253: Scene[] = [
     before: "Opens it again",
     after: "Switches to it",
     steps: {
-      before: [{ do: "open", url: "https://ardia.dev/#again", icon: "ardia" }],
-      after: [{ do: "close", tabs: ["ardia.dev/#again"] }, { do: "activate", tab: "ardia.dev" }],
+      before: [{ do: "open", url: "https://yukon.invalid/#again", icon: "yukon" }],
+      after: [{ do: "close", tabs: ["yukon.invalid/#again"] }, { do: "activate", tab: "yukon.invalid" }],
     },
     camera: sidebar,
   },
@@ -119,7 +119,7 @@ export const stable0253: Scene[] = [
     points: ["split view opens things"],
     before: "Over the other page",
     after: "Over your page",
-    steps: { before: [{ do: "split", tabs: ["ardia.dev", "wikipedia"] }, { do: "activate", tab: "ardia.dev" }] },
+    steps: { before: [{ do: "split", tabs: ["yukon.invalid", "wikipedia"] }, { do: "activate", tab: "yukon.invalid" }] },
     props: zoomOverRightThenLeftPage,
   },
   {
@@ -137,8 +137,8 @@ export const stable0253: Scene[] = [
     before: "Kept the old one",
     after: "Fills the new one",
     props: [
-      { kind: "panel", when: "before", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Ardia fills", detail: "old-station-9", mark: "no" }] },
-      { kind: "panel", when: "after", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Ardia fills", detail: "new-harbor-27", mark: "yes" }] },
+      { kind: "panel", when: "before", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Yukon fills", detail: "old-station-9", mark: "no" }] },
+      { kind: "panel", when: "after", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Yukon fills", detail: "new-harbor-27", mark: "yes" }] },
     ],
   },
   {
@@ -167,7 +167,7 @@ export const stable0253: Scene[] = [
     ],
   },
   {
-    points: ["ardia warns about a tab"],
+    points: ["yukon warns about a tab"],
     before: "No warning",
     after: "You decide",
     props: [{ kind: "panel", when: "after", title: "This tab uses a lot of power", rows: [{ text: "Deep Focus | Spotify Playlist" }], buttons: ["Keep Running", "Put to Sleep"], at: { top: "24px", left: "auto", right: "24px" } }],

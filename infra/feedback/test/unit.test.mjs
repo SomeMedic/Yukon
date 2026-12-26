@@ -137,7 +137,7 @@ test("scrubText removes emails, secrets, URL queries and home paths", () => {
   const ghp = `ghp_${"a1B2".repeat(9)}`;
   const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U";
   const cases = [
-    ["mail me at jane.doe+ardia@example.co.uk please", "mail me at [email] please"],
+    ["mail me at jane.doe+yukon@example.co.uk please", "mail me at [email] please"],
     [`token ${ghp} leaked`, "token [secret] leaked"],
     [`github_pat_${"x".repeat(30)}`, "[secret]"],
     ["key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123", "key [secret]"],
@@ -203,16 +203,16 @@ test("issueFor puts only public-safe fields in the issue", () => {
     contact: "jane@x.io", page_address: "https://secret.example/a", diagnostics: { tabs: 400 },
     attachments: [{ name: "recording.mp4", bytes: 1, type: "video/mp4" }], install_id: INSTALL,
   };
-  const issue = issueFor(report, "https://dash.ardia.dev");
+  const issue = issueFor(report, "https://dash.yukon.invalid");
   assert.deepEqual(issue.labels, ["feedback", "bug"]);
   assert.deepEqual(issueFor({ ...report, kind: "bug" }, "https://d").labels, ["feedback", "bug"]);
   assert.deepEqual(issueFor({ ...report, kind: "idea" }, "https://d").labels, ["feedback", "enhancement"]);
   assert.deepEqual(issueFor({ ...report, kind: "other" }, "https://d").labels, ["feedback"]);
   assert.equal(issue.title, "Slow @\u200bbob");
   assert.match(issue.body, /Typing lags at \/Users\/\[user\]\/x, mail \[email\]/);
-  assert.match(issue.body, /\| Version \| Ardia 0\.2\.45 \(45\\\|12\) nightly \|/);
+  assert.match(issue.body, /\| Version \| Yukon 0\.2\.45 \(45\\\|12\) nightly \|/);
   assert.match(issue.body, /\| macOS \| 26\.1 \|/);
-  assert.match(issue.body, /https:\/\/dash\.ardia\.dev\/feedback\/FB-AB23/);
+  assert.match(issue.body, /https:\/\/dash\.yukon\.invalid\/feedback\/FB-AB23/);
   for (const secret of ["jane@x.io", "secret.example", "recording.mp4", "400", INSTALL, "arm64"]) assert.ok(!issue.body.includes(secret), secret);
   const leaky = issueFor({ ...report, title: "password=hunter2", description: 'password="part1\\"part2"\nAuthorization: Digest username="bob",\n  response="secretresponse"\ncurl --password hunter3 -H "X-Api-Key: short-secret"\nCookie: session="shortsecret"; other=anothersecret\ncurl --password "part3"\'part4\' x\ncurl --password part5\\ part6\nPASSWORD="part7\npart8"\nAuthorization: Digest realm="api",\n  username*=UTF-8\'\'bob,\n  response="part9",\n  opaque="part10"' }, "https://d");
   const leaky2 = issueFor({ ...report, title: "t", description: ["private_key: -----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIKEYBODY91\n-----END PRIVATE KEY-----", "curl --password \\\nforgedPass91 https://example.com", "access_tokens:\n- forgedToken93", "curl -udemo:forgedPass94 https://example.com", 'const body = "{\\"password\\":\\"forgedPass95\\"}";', "DATABASE_URL=postgresql://demo:forgedPass96@localhost:5432/app", 'PASSWORD="""\nfirstSegment97"\nsecondSegment98\n"""', "curl -H 'Authorization: Bearer forgedToken99' https://example.com", "1. open a tab"].join("\n") }, "https://d");
@@ -237,9 +237,9 @@ test("feedbackEvent has the shape of other events", () => {
   const attachments = [{ name: "recording.mp4", bytes: 9, type: "video/mp4", received: true }];
   const body = feedbackEvent(report, { attachments, issue: { number: 12, url: "https://github.com/x/y/issues/12" }, completedAtMs: 1762516800000 });
   const [resource] = body.resourceLogs;
-  assert.deepEqual(resource.resource.attributes[0], { key: "service.name", value: { stringValue: "ardia-feedback" } });
+  assert.deepEqual(resource.resource.attributes[0], { key: "service.name", value: { stringValue: "yukon-feedback" } });
   const record = resource.scopeLogs[0].logRecords[0];
-  assert.equal(resource.scopeLogs[0].scope.name, "ardia.analytics");
+  assert.equal(resource.scopeLogs[0].scope.name, "yukon.analytics");
   assert.equal(record.body.stringValue, "feedback_submitted");
   assert.equal(record.timeUnixNano, "1762516800000000000");
   const attrs = Object.fromEntries(record.attributes.map((a) => [a.key, a.value]));

@@ -584,7 +584,7 @@ class GitHubApiTest(ArtifactStoreTestBase):
     def test_api_identifies_engine_ci(self):
         self.request(io.BytesIO(b"{}"))
         request = self.urlopen.call_args.args[0]
-        self.assertEqual(request.get_header("User-agent"), f"ardia-engine-ci ({artifact_store.REPO})")
+        self.assertEqual(request.get_header("User-agent"), f"yukon-engine-ci ({artifact_store.REPO})")
 
     def test_api_waits_for_primary_limit_reset_within_budget(self):
         for reset, delay in (("1012", 13.0), ("1829", 830.0), ("invalid", 0.5)):
@@ -861,7 +861,7 @@ class FetchTreeFallbackTest(ArtifactStoreTestBase):
             "head_branch": "main",
             "head_repository": {"id": 1},
             "repository": {"id": 1},
-            "path": ".github/workflows/engine-ci.yml",
+            "path": ".github/workflow-templates/engine-ci.yml",
         }
         record.update(changes)
         return record
@@ -923,7 +923,7 @@ class FetchTreeFallbackTest(ArtifactStoreTestBase):
             49133335022: self.run_record(49133335022),
             49116553373: self.run_record(49116553373),
             49000000001: self.run_record(49000000001, event="workflow_dispatch",
-                                         path=".github/workflows/engine-seed.yml"),
+                                         path=".github/workflow-templates/engine-seed.yml"),
         }
         idx_new = self.signed_index("49133335022-1")
         idx_prev = self.signed_index("49116553373-1")
@@ -1001,7 +1001,7 @@ class FetchTreeFallbackTest(ArtifactStoreTestBase):
             300: self.run_record(300),
             200: self.run_record(200),
             100: self.run_record(100),
-            50: self.run_record(50, event="workflow_dispatch", path=".github/workflows/engine-seed.yml"),
+            50: self.run_record(50, event="workflow_dispatch", path=".github/workflow-templates/engine-seed.yml"),
         }
         idx_300 = self.signed_index("300-1", base_count=2)
         idx_200 = self.signed_index("200-1", base_count=2)
@@ -1073,8 +1073,8 @@ class FetchTreeFallbackTest(ArtifactStoreTestBase):
 
     def test_skips_duplicate_failed_part_keys_across_index_and_seed_index(self):
         runs = {
-            100: self.run_record(100, event="workflow_dispatch", path=".github/workflows/engine-seed.yml"),
-            50: self.run_record(50, event="workflow_dispatch", path=".github/workflows/engine-seed.yml"),
+            100: self.run_record(100, event="workflow_dispatch", path=".github/workflow-templates/engine-seed.yml"),
+            50: self.run_record(50, event="workflow_dispatch", path=".github/workflow-templates/engine-seed.yml"),
         }
         idx_100 = self.signed_index("100-1-4", base_count=1)
         idx_50 = self.signed_index("50-1-4", base_count=1)
@@ -1222,9 +1222,9 @@ class FetchTreeFallbackTest(ArtifactStoreTestBase):
         runs = {
             500: self.run_record(500, event="pull_request"),
             400: self.run_record(400, head_repository={"id": 999}),
-            300: self.run_record(300, path=".github/workflows/other.yml"),
+            300: self.run_record(300, path=".github/workflow-templates/other.yml"),
             200: self.run_record(200),
-            100: self.run_record(100, event="schedule", path=".github/workflows/engine-ci.yml"),
+            100: self.run_record(100, event="schedule", path=".github/workflow-templates/engine-ci.yml"),
         }
         idx_200 = self.signed_index("200-1", base_count=1)
         idx_100 = self.signed_index("100-1", base_count=1)
@@ -1838,7 +1838,7 @@ class KeepAliveAndInlineDigestsTest(ArtifactStoreTestBase):
         run_rec = {
             "id": 200, "event": "push", "head_branch": "main",
             "head_repository": {"id": 1}, "repository": {"id": 1},
-            "path": ".github/workflows/engine-ci.yml",
+            "path": ".github/workflow-templates/engine-ci.yml",
         }
         art_idx = {"id": 10, "name": f"{prefix}-index", "created_at": "2026-12-20T00:00:00Z", "expired": False,
                    "size_in_bytes": 512, "workflow_run": {"id": 200}}
@@ -2076,7 +2076,7 @@ class KeepAliveAndInlineDigestsTest(ArtifactStoreTestBase):
     def test_engine_ci_wires_shallow_pr_checkout_and_streaming_mac_unpack(self):
         import subprocess
         repo_root = pathlib.Path(__file__).resolve().parents[4]
-        workflow = (repo_root / ".github/workflows/engine-ci.yml").read_text()
+        workflow = (repo_root / ".github/workflow-templates/engine-ci.yml").read_text()
         pr_tree = workflow.split("  pr-tree:\n", 1)[1].split("  pr-mac:\n", 1)[0]
         pr_mac = workflow.split("  pr-mac:\n", 1)[1].split("  keepalive:\n", 1)[0]
         main_mac = workflow.split("  main-mac:\n", 1)[1].split("  tables:\n", 1)[0]

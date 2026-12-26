@@ -102,10 +102,10 @@ function devArtifact(l, platform, { id = RUN, tamper = false, checksum = true, e
   writeFileSync(join(folder, "engine-key"), `${KEY}\n`);
   let archive;
   if (platform === "win-x64") {
-    archive = engineZip(folder, "ardia-chromium-win-x64.zip");
-    if (checksum) writeFileSync(join(folder, "SHA256SUMS"), `${sha256(archive)}  ardia-chromium-win-x64.zip\n`);
+    archive = engineZip(folder, "yukon-chromium-win-x64.zip");
+    if (checksum) writeFileSync(join(folder, "SHA256SUMS"), `${sha256(archive)}  yukon-chromium-win-x64.zip\n`);
   } else {
-    const name = platform === "mac-arm64" ? `ArdiaCore-${KEY.slice(0, 12)}.tar.xz` : `ArdiaCore-${KEY.slice(0, 12)}-linux-x64.tar.xz`;
+    const name = platform === "mac-arm64" ? `YukonCore-${KEY.slice(0, 12)}.tar.xz` : `YukonCore-${KEY.slice(0, 12)}-linux-x64.tar.xz`;
     archive = engineTar(l.dir, name);
     cpSync(archive, join(folder, name));
     archive = join(folder, name);
@@ -113,7 +113,7 @@ function devArtifact(l, platform, { id = RUN, tamper = false, checksum = true, e
     const symbols = name.replace(".tar.xz", "-symbols.tar.xz");
     writeFileSync(join(folder, symbols), "symbols");
     writeFileSync(join(folder, `${symbols}.sha256`), `${createHash("sha256").update("symbols").digest("hex")}  ${symbols}\n`);
-    if (platform === "mac-arm64") writeFileSync(join(folder, `ArdiaCore-${KEY.slice(0, 12)}-uuids.txt`), "uuids");
+    if (platform === "mac-arm64") writeFileSync(join(folder, `YukonCore-${KEY.slice(0, 12)}-uuids.txt`), "uuids");
   }
   if (tamper) writeFileSync(archive, "tampered");
   if (extra) extra(folder);
@@ -126,7 +126,7 @@ test("--help documents --run, --out and the repository --run reads", () => {
   assert.match(r.stdout, /--run <id>/);
   assert.match(r.stdout, /--out <dir>/);
   assert.match(r.stdout, /engine-dev-<platform>/);
-  assert.match(r.stdout, /ARDIA_CI_REPO/);
+  assert.match(r.stdout, /YUKON_CI_REPO/);
 });
 
 test("--pr and --run are one or the other, and --run wants a run id", () => {
@@ -160,7 +160,7 @@ for (const platform of ["mac-arm64", "linux-x64", "win-x64"])
       assert.equal(r.status, 0, r.stderr);
       assert.equal(r.stdout.trim(), out);
       if (platform === "win-x64") assert.equal(readFileSync(join(out, "chrome-win/chrome.exe"), "utf8"), "engine");
-      else assert.match(readFileSync(join(out, "Chromium Framework.framework/Resources/Info.plist"), "utf8"), /^engine ArdiaCore-/);
+      else assert.match(readFileSync(join(out, "Chromium Framework.framework/Resources/Info.plist"), "utf8"), /^engine YukonCore-/);
       const record = JSON.parse(readFileSync(join(out, "ci-engine.json"), "utf8"));
       assert.equal(record.run, RUN);
       assert.equal(record.attempt, `${RUN}-2`);
@@ -168,7 +168,7 @@ for (const platform of ["mac-arm64", "linux-x64", "win-x64"])
       assert.equal(record.platform, platform);
       assert.equal(record.claimed_key, KEY);
       assert.ok(record.files.some((f) => /\.(tar\.xz|zip)$/.test(f.name) && /^[0-9a-f]{64}$/.test(f.sha256)));
-      assert.match(readFileSync(join(l.fixtures, "calls.log"), "utf8"), new RegExp(`run download ${RUN} -R ardia-browser/ardia -n engine-dev-${platform}`));
+      assert.match(readFileSync(join(l.fixtures, "calls.log"), "utf8"), new RegExp(`run download ${RUN} -R SomeMedic/Yukon -n engine-dev-${platform}`));
     } finally {
       l.cleanup();
     }
@@ -181,7 +181,7 @@ test("--run's default folder is the cache's run-<id> entry, apart from pull requ
     devArtifact(l, "linux-x64");
     const r = l.fetch("--run", String(RUN), "--platform", "linux-x64");
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout.trim(), join(l.dir, "cache", "ardia", "ci-engines", `run-${RUN}`, `linux-x64-${HEAD.slice(0, 12)}`));
+    assert.equal(r.stdout.trim(), join(l.dir, "cache", "yukon", "ci-engines", `run-${RUN}`, `linux-x64-${HEAD.slice(0, 12)}`));
   } finally {
     l.cleanup();
   }
@@ -195,7 +195,7 @@ test("--run refuses an artifact whose archive or a listed file doesn't match its
     const out = join(l.dir, "engine");
     const r = l.fetch("--run", String(RUN), "--platform", "mac-arm64", "--out", out);
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /ArdiaCore-bbbbbbbbbbbb\.tar\.xz doesn't match its SHA-256/);
+    assert.match(r.stderr, /YukonCore-bbbbbbbbbbbb\.tar\.xz doesn't match its SHA-256/);
     assert.ok(!existsSync(out));
   } finally {
     l.cleanup();
@@ -209,7 +209,7 @@ test("--run refuses an engine archive no checksum file covers", () => {
     devArtifact(l, "win-x64", { checksum: false });
     const r = l.fetch("--run", String(RUN), "--platform", "win-x64", "--out", join(l.dir, "engine"));
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /no \.sha256 or SHA256SUMS in the artifact covers ardia-chromium-win-x64\.zip/);
+    assert.match(r.stderr, /no \.sha256 or SHA256SUMS in the artifact covers yukon-chromium-win-x64\.zip/);
   } finally {
     l.cleanup();
   }
@@ -241,7 +241,7 @@ test("--run names what's wrong with a run that has no engine-dev artifact to giv
     [{ workflowName: "Checks" }, /is a 'Checks' run, not Engine CI/],
     [{ event: "pull_request" }, /started by pull_request.*for a pull request use --pr/],
     [{}, /has no engine-dev-linux-x64 artifact.*3-day retention/],
-    [null, /no run \d+ in ardia-browser\/ardia, or you can't see it/],
+    [null, /no run \d+ in yukon-browser\/yukon, or you can't see it/],
   ];
   for (const [run, message] of cases) {
     const l = lab();
@@ -261,11 +261,11 @@ test("--pr still takes the newest manifest from the engines repo and checks ever
   try {
     const release = join(l.fixtures, "release-pr-12");
     mkdirSync(release, { recursive: true });
-    const archive = engineTar(l.dir, `ArdiaCore-${KEY.slice(0, 12)}-linux-x64.tar.xz`);
+    const archive = engineTar(l.dir, `YukonCore-${KEY.slice(0, 12)}-linux-x64.tar.xz`);
     const asset = `linux-x64-${HEAD.slice(0, 12)}-77-1-${KEY.slice(0, 12)}.tar.xz`;
     cpSync(archive, join(release, asset));
     const manifest = (attempt) => ({ format: 1, pr: 12, platform: "linux-x64", head: HEAD, attempt, claimed_key: KEY,
-      files: [{ name: `ArdiaCore-${KEY.slice(0, 12)}-linux-x64.tar.xz`, asset, sha256: sha256(archive), size: readFileSync(archive).length }] });
+      files: [{ name: `YukonCore-${KEY.slice(0, 12)}-linux-x64.tar.xz`, asset, sha256: sha256(archive), size: readFileSync(archive).length }] });
     writeFileSync(join(release, "manifest-linux-x64-77-1.json"), JSON.stringify(manifest("77-1")));
     writeFileSync(join(release, "manifest-linux-x64-5-9.json"), JSON.stringify({ ...manifest("5-9"), files: [] }));
     writeFileSync(join(release, "assets.txt"), ["manifest-linux-x64-5-9.json", "manifest-linux-x64-77-1.json", asset].join("\n"));
@@ -276,7 +276,7 @@ test("--pr still takes the newest manifest from the engines repo and checks ever
     assert.equal(JSON.parse(readFileSync(join(l.dir, "engine", "ci-engine.json"), "utf8")).attempt, "77-1");
     const fallback = l.fetch("--pr", "12", "--platform", "linux-x64");
     assert.equal(fallback.status, 0, fallback.stderr);
-    assert.equal(fallback.stdout.trim(), join(l.dir, "cache", "ardia", "ci-engines", "pr-12", `linux-x64-${HEAD.slice(0, 12)}`));
+    assert.equal(fallback.stdout.trim(), join(l.dir, "cache", "yukon", "ci-engines", "pr-12", `linux-x64-${HEAD.slice(0, 12)}`));
     writeFileSync(join(release, asset), "tampered");
     const tampered = l.fetch("--pr", "12", "--platform", "linux-x64", "--dest", join(l.dir, "engine2"));
     assert.equal(tampered.status, 1);
@@ -509,7 +509,7 @@ test("--run takes a large artifact in ranges, and falls back to gh when storage 
   assert.equal(fetched.status, 0, fetched.stderr);
   assert.equal(fetched.stdout.trim(), out);
   assert.ok(existsSync(join(out, "Chromium Framework.framework/Resources/Info.plist")));
-  assert.equal(server.api.path, "/repos/ardia-browser/ardia/actions/artifacts/91/zip");
+  assert.equal(server.api.path, "/repos/SomeMedic/Yukon/actions/artifacts/91/zip");
   assert.ok(server.seen.length > 2);
   assert.doesNotMatch(calls(), /run download/);
   const refused = await start(await storage(t, body, { fail: () => ({ status: 404 }) }), "--run", String(RUN)).done;
@@ -591,16 +591,16 @@ test("--pr takes a large release asset in ranges and still checks it against the
   assert.equal(spawnSync("tar", ["-cJf", archive, "-C", stage, "Chromium Framework.framework"]).status, 0);
   const body = readFileSync(archive);
   writeFileSync(join(release, "manifest-linux-x64-77-1.json"), JSON.stringify({ format: 1, pr: 12, platform: "linux-x64", head: HEAD, attempt: "77-1", claimed_key: KEY,
-    files: [{ name: "ArdiaCore-linux-x64.tar.xz", asset: "asset.tar.xz", sha256: sha256(archive), size: body.length }] }));
-  writeFileSync(join(release, "assets.txt"), "manifest-linux-x64-77-1.json https://api.github.com/repos/ardia-browser/engines/releases/assets/6\nasset.tar.xz https://api.github.com/repos/ardia-browser/engines/releases/assets/7\n");
+    files: [{ name: "YukonCore-linux-x64.tar.xz", asset: "asset.tar.xz", sha256: sha256(archive), size: body.length }] }));
+  writeFileSync(join(release, "assets.txt"), "manifest-linux-x64-77-1.json https://api.github.com/repos/SomeMedic/Yukon-engines/releases/assets/6\nasset.tar.xz https://api.github.com/repos/SomeMedic/Yukon-engines/releases/assets/7\n");
   const server = await storage(t, body);
   const fetched = await start(server, "--pr", "12").done;
   assert.equal(fetched.status, 0, fetched.stderr);
-  assert.equal(server.api.path, "/repos/ardia-browser/engines/releases/assets/7");
+  assert.equal(server.api.path, "/repos/SomeMedic/Yukon-engines/releases/assets/7");
   assert.doesNotMatch(calls(), /-p asset\.tar\.xz/);
   const other = Buffer.from(body);
   other[body.length - 1] ^= 1;
   const tampered = await start(await storage(t, other), "--pr", "12").done;
   assert.equal(tampered.status, 1);
-  assert.match(tampered.stderr, /ArdiaCore-linux-x64\.tar\.xz doesn't match its SHA-256/);
+  assert.match(tampered.stderr, /YukonCore-linux-x64\.tar\.xz doesn't match its SHA-256/);
 });

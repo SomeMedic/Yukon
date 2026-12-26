@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const HELP = `Builds the onboarding intro's meadow from ardia.dev's hero scene.
+const HELP = `Builds the onboarding intro's meadow from yukon.invalid's hero scene.
 
   node scripts/meadow.mjs           write assets/meadow (index.html, posters.json and the posters) and windows/meadow/page.ts
   node scripts/meadow.mjs --check   fail if either differs from what the site's sources build
@@ -82,7 +82,7 @@ const STYLE = `html,body{margin:0;width:100%;height:100%;overflow:hidden;backgro
 const MAC_LOOK = {
   csp: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
   body: ' aria-hidden="true"',
-  title: '<span class="line"><span class="icon"></span></span><span class="line"><span class="wordmark">Ardia</span></span><span class="line"><span class="tagline">Your new home on the internet</span></span>',
+  title: '<span class="line"><span class="icon"></span></span><span class="line"><span class="wordmark">Yukon</span></span><span class="line"><span class="tagline">Your new home on the internet</span></span>',
   shim: "",
   scripts: true,
 };

@@ -151,8 +151,8 @@ export function describePrune(result, target) {
 
 export function agentFolderRoots(home = os.homedir()) {
   return [
-    { dir: path.join(home, "ardia", "target"), accepts: (name) => /^agent-run-[\w.-]+$/.test(name) },
-    { dir: path.join(home, "ardia-remote", "target"), accepts: (name) => !name.startsWith(".") },
+    { dir: path.join(home, "yukon", "target"), accepts: (name) => /^agent-run-[\w.-]+$/.test(name) },
+    { dir: path.join(home, "yukon-remote", "target"), accepts: (name) => !name.startsWith(".") },
   ];
 }
 

@@ -1,0 +1,9 @@
+{
+ "object": "user",
+ "id": "bot1",
+ "name": "Yukon",
+ "type": "bot",
+ "bot": {
+  "workspace_name": "Acme"
+ }
+}

@@ -16,7 +16,7 @@ type ExplorerSearch = {
 };
 
 export const Route = createFileRoute("/_app/explorer")({
-  head: () => ({ meta: [{ title: "SQL & MCP · Ardia" }] }),
+  head: () => ({ meta: [{ title: "SQL & MCP · Yukon" }] }),
   validateSearch: (search: Record<string, unknown>): ExplorerSearch => ({
     tab: search.tab === "mcp" ? "mcp" : "sql",
     sql: typeof search.sql === "string" && search.sql.trim() ? search.sql : undefined,
@@ -27,19 +27,19 @@ export const Route = createFileRoute("/_app/explorer")({
 const TEMPLATES = [
   {
     label: "DAU by version",
-    sql: `SELECT toString(AppVersion) AS version, count() AS pings, countIf(LogAttributes['first'] = 'true') AS new_installs\nFROM telemetry.otel_logs FINAL\nWHERE Event = 'daily_active'\n  AND ServiceName = 'ardia-app'\n  AND Lib = 'ardia-daily'\n  AND LogAttributes['$environment'] = 'production'\n  AND toDate(Timestamp) >= today() - 7 AND toDate(Timestamp) <= today()\nGROUP BY version\nORDER BY pings DESC\nLIMIT 25`,
+    sql: `SELECT toString(AppVersion) AS version, count() AS pings, countIf(LogAttributes['first'] = 'true') AS new_installs\nFROM telemetry.otel_logs FINAL\nWHERE Event = 'daily_active'\n  AND ServiceName = 'yukon-app'\n  AND Lib = 'yukon-daily'\n  AND LogAttributes['$environment'] = 'production'\n  AND toDate(Timestamp) >= today() - 7 AND toDate(Timestamp) <= today()\nGROUP BY version\nORDER BY pings DESC\nLIMIT 25`,
   },
   {
     label: "Top freezes",
-    sql: `SELECT LogAttributes['signature'] AS signature, uniq(DistinctId) AS users, count() AS freezes, round(sum(toUInt64OrZero(LogAttributes['freeze_ms'])) / 1000, 1) AS frozen_sec, any(LogAttributes['activity']) AS activity\nFROM telemetry.otel_logs\nWHERE Event = 'app_freeze'\n  AND ServiceName IN ('ardia-app', 'netnyahoo-app')\n  AND toDate(Timestamp) >= today() - 7 AND toDate(Timestamp) <= today()\n  AND LogAttributes['signature'] != ''\nGROUP BY signature\nORDER BY users DESC, frozen_sec DESC\nLIMIT 25`,
+    sql: `SELECT LogAttributes['signature'] AS signature, uniq(DistinctId) AS users, count() AS freezes, round(sum(toUInt64OrZero(LogAttributes['freeze_ms'])) / 1000, 1) AS frozen_sec, any(LogAttributes['activity']) AS activity\nFROM telemetry.otel_logs\nWHERE Event = 'app_freeze'\n  AND ServiceName IN ('yukon-app', 'netnyahoo-app')\n  AND toDate(Timestamp) >= today() - 7 AND toDate(Timestamp) <= today()\n  AND LogAttributes['signature'] != ''\nGROUP BY signature\nORDER BY users DESC, frozen_sec DESC\nLIMIT 25`,
   },
   {
     label: "RAM & CPU by chip",
-    sql: `SELECT LogAttributes['arch'] AS arch, count() AS samples, round(quantile(0.5)(toFloat64OrZero(LogAttributes['total_mb']))) AS mem_p50_mb, round(quantile(0.9)(toFloat64OrZero(LogAttributes['total_mb']))) AS mem_p90_mb, round(quantile(0.5)(toFloat64OrZero(LogAttributes['browser_cpu_pct'])), 2) AS cpu_p50_pct\nFROM telemetry.otel_logs\nWHERE Event = 'perf_memory'\n  AND ServiceName IN ('ardia-app', 'netnyahoo-app')\n  AND toDate(Timestamp) >= today() - 7 AND toDate(Timestamp) <= today()\n  AND toFloat64OrZero(LogAttributes['total_mb']) > 0\nGROUP BY arch\nORDER BY samples DESC`,
+    sql: `SELECT LogAttributes['arch'] AS arch, count() AS samples, round(quantile(0.5)(toFloat64OrZero(LogAttributes['total_mb']))) AS mem_p50_mb, round(quantile(0.9)(toFloat64OrZero(LogAttributes['total_mb']))) AS mem_p90_mb, round(quantile(0.5)(toFloat64OrZero(LogAttributes['browser_cpu_pct'])), 2) AS cpu_p50_pct\nFROM telemetry.otel_logs\nWHERE Event = 'perf_memory'\n  AND ServiceName IN ('yukon-app', 'netnyahoo-app')\n  AND toDate(Timestamp) >= today() - 7 AND toDate(Timestamp) <= today()\n  AND toFloat64OrZero(LogAttributes['total_mb']) > 0\nGROUP BY arch\nORDER BY samples DESC`,
   },
   {
     label: "Referrer conv.",
-    sql: `SELECT if(ref IN ('', '$direct'), 'Direct', ref) AS referrer, countIf(mac_v = 1) AS mac_visitors, countIf(mac_v = 1 AND dl = 1) AS downloads, round(100.0 * downloads / nullIf(mac_visitors, 0), 1) AS conv_pct\nFROM (\n  SELECT DistinctId, argMinIf(toString(ReferringDomain), Timestamp, Event = '$pageview') AS ref, max(Event = '$pageview' AND Os = 'Mac OS X' AND DeviceType = 'Desktop') AS mac_v, max(Event = 'download_clicked') AS dl\n  FROM telemetry.otel_logs\n  WHERE Event IN ('$pageview', 'download_clicked') AND ServiceName = 'ardia-site' AND toDate(Timestamp) >= today() - 7 AND toDate(Timestamp) <= today()\n  GROUP BY DistinctId\n)\nGROUP BY referrer\nHAVING mac_visitors >= 20\nORDER BY mac_visitors DESC\nLIMIT 20`,
+    sql: `SELECT if(ref IN ('', '$direct'), 'Direct', ref) AS referrer, countIf(mac_v = 1) AS mac_visitors, countIf(mac_v = 1 AND dl = 1) AS downloads, round(100.0 * downloads / nullIf(mac_visitors, 0), 1) AS conv_pct\nFROM (\n  SELECT DistinctId, argMinIf(toString(ReferringDomain), Timestamp, Event = '$pageview') AS ref, max(Event = '$pageview' AND Os = 'Mac OS X' AND DeviceType = 'Desktop') AS mac_v, max(Event = 'download_clicked') AS dl\n  FROM telemetry.otel_logs\n  WHERE Event IN ('$pageview', 'download_clicked') AND ServiceName = 'yukon-site' AND toDate(Timestamp) >= today() - 7 AND toDate(Timestamp) <= today()\n  GROUP BY DistinctId\n)\nGROUP BY referrer\nHAVING mac_visitors >= 20\nORDER BY mac_visitors DESC\nLIMIT 20`,
   },
   {
     label: "Partitions",
@@ -131,15 +131,15 @@ function ExplorerPage() {
   };
   const explainIsCurrent = explainMutation.variables === sql;
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://dash.ardia.dev";
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://dash.yukon.invalid";
   const mcpUrl = `${origin}/mcp`;
   const displayToken = minted?.token ?? "<MINT_ADMIN_TOKEN_ABOVE>";
 
-  const claudeCmd = `claude mcp add --transport http ardia-clickhouse "${mcpUrl}" --header "Authorization: Bearer ${displayToken}"`;
+  const claudeCmd = `claude mcp add --transport http yukon-clickhouse "${mcpUrl}" --header "Authorization: Bearer ${displayToken}"`;
   const cursorJson = JSON.stringify(
     {
       mcpServers: {
-        "ardia-clickhouse": {
+        "yukon-clickhouse": {
           url: mcpUrl,
           headers: { Authorization: `Bearer ${displayToken}` },
         },
@@ -163,7 +163,7 @@ function ExplorerPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `ardia-query-${Date.now()}.csv`;
+    a.download = `yukon-query-${Date.now()}.csv`;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };

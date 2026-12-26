@@ -10,7 +10,7 @@ const helper = JSON.stringify(new URL("./test-folder.mjs", import.meta.url).href
 function run(parent, body, env = {}) {
   const text = `import { testFolder } from ${helper}; import { mkdirSync, writeFileSync } from "node:fs"; import { join } from "node:path"; ${body}`;
   const clean = { ...process.env, TMPDIR: parent, TEMP: parent, TMP: parent };
-  delete clean.ARDIA_KEEP_TEST_FOLDERS;
+  delete clean.YUKON_KEEP_TEST_FOLDERS;
   return spawnSync(process.execPath, ["--input-type=module", "-e", text], { encoding: "utf8", env: { ...clean, ...env } });
 }
 const twoFolders = 'const a = testFolder("one-"); mkdirSync(join(a, "deep")); writeFileSync(join(a, "deep/file"), "x"); testFolder("two-", a); testFolder("three-");';
@@ -30,9 +30,9 @@ test("only its own folders are deleted", () => {
   assert.deepEqual(readdirSync(parent), ["one-of-somebody-else"]);
 });
 
-test("ARDIA_KEEP_TEST_FOLDERS keeps them and says where they are", () => {
+test("YUKON_KEEP_TEST_FOLDERS keeps them and says where they are", () => {
   const parent = testFolder("test-folder-");
-  const ended = run(parent, twoFolders, { ARDIA_KEEP_TEST_FOLDERS: "1" });
+  const ended = run(parent, twoFolders, { YUKON_KEEP_TEST_FOLDERS: "1" });
   assert.equal(readdirSync(parent).length, 2);
   assert.match(ended.stderr, /kept for debugging:\n.*one-/);
 });

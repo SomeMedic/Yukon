@@ -6,7 +6,7 @@ import { zip } from "./zip";
 const repoRoot = `${process.cwd()}/../..`;
 const siteRoot = process.cwd();
 
-const markSource = readFileSync(`${siteRoot}/src/assets/ardia-mark.svg`, "utf8");
+const markSource = readFileSync(`${siteRoot}/src/assets/yukon-mark.svg`, "utf8");
 const markBox = markSource.match(/viewBox="([^"]+)"/)![1]!;
 const markPath = (id: string) => markSource.match(new RegExp(`<path id="${id}" d="([^"]+)"`))![1]!;
 
@@ -27,21 +27,21 @@ export const MARK_SVGS: Record<string, string> = {
 const svgToPng = (svg: string) => sharp(Buffer.from(svg), { density: 144 }).resize({ width: 2048 }).png({ compressionLevel: 9 }).toBuffer();
 
 const builders: Record<string, () => Promise<Buffer> | Buffer> = {
-  "ardia-app-icon.svg": () =>
+  "yukon-app-icon.svg": () =>
     readFileSync(`${siteRoot}/src/assets/app-icon.svg`),
-  "ardia-app-icon.png": () =>
-    readFileSync(`${repoRoot}/crates/ardia-app/resources/AppIcon.appiconset/icon_512x512_2x.png`),
-  "ardia-mark-painted.png": () =>
-    sharp(`${siteRoot}/src/assets/ardia-mark.png`).trim({ threshold: 16 }).png({ compressionLevel: 9 }).toBuffer(),
+  "yukon-app-icon.png": () =>
+    readFileSync(`${repoRoot}/crates/yukon-app/resources/AppIcon.appiconset/icon_512x512_2x.png`),
+  "yukon-mark-painted.png": () =>
+    sharp(`${siteRoot}/src/assets/yukon-mark.png`).trim({ threshold: 16 }).png({ compressionLevel: 9 }).toBuffer(),
   ...Object.fromEntries(
     Object.entries(MARK_SVGS).flatMap(([id, svg]) => [
-      [`ardia-${id}.svg`, () => Buffer.from(svg)],
-      [`ardia-${id}.png`, () => svgToPng(svg)],
+      [`yukon-${id}.svg`, () => Buffer.from(svg)],
+      [`yukon-${id}.png`, () => svgToPng(svg)],
     ]),
   ),
   ...Object.fromEntries(
     SHOTS.map(({ id }) => [
-      `ardia-screenshot-${id}.jpg`,
+      `yukon-screenshot-${id}.jpg`,
       () => sharp(`${siteRoot}/src/assets/shots/${id}.webp`).jpeg({ quality: 92, mozjpeg: true }).toBuffer(),
     ]),
   ),
@@ -57,7 +57,7 @@ export const pressFile = (name: string) => {
 
 const readme = () =>
   [
-    "Ardia press kit",
+    "Yukon press kit",
     "",
     SHORT,
     "",
@@ -69,13 +69,13 @@ const readme = () =>
     ...COLOURS.map((c) => `${c.name} ${c.hex}: ${c.use}`),
     "",
     "Use the logos as they are: no redrawing, recoloring, stretching or effects.",
-    "Ardia isn’t affiliated with Google or The Browser Company. Arc, Dia and Chrome are their trademarks.",
+    "Yukon isn’t affiliated with Google or The Browser Company. Arc, Dia and Chrome are their trademarks.",
     `More at https://${SITE}/press`,
     "",
   ].join("\n");
 
 const zipEntryPath = (name: string) =>
-  name.startsWith("ardia-screenshot-") ? `screenshots/${name}` : `logo/${name}`;
+  name.startsWith("yukon-screenshot-") ? `screenshots/${name}` : `logo/${name}`;
 
 let kit: Promise<Buffer> | undefined;
 export const pressZip = () =>

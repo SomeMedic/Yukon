@@ -5,7 +5,7 @@
    content::WebContents* GetInspectedWebContents() override;
    void ActivateWindow() override;
 +  void CloseWindow() override;
-+  static inline void (*ardia_devtools_changed)(content::WebContents*) = nullptr;
++  static inline void (*yukon_devtools_changed)(content::WebContents*) = nullptr;
 
    void MainWebContentRenderFrameHostChanged(
        content::RenderFrameHost* old_frame,
@@ -13,7 +13,7 @@
    void RunFileChooser(content::RenderFrameHost* render_frame_host,
                        scoped_refptr<content::FileSelectListener> listener,
                        const blink::mojom::FileChooserParams& params) override;
-+  void NotifyArdiaDevToolsChanged();
++  void NotifyYukonDevToolsChanged();
    void Close(DevToolsClosedByAction closed_by);
 
    // content::DevToolsUIBindings::Delegate overrides
@@ -27,7 +27,7 @@
    auto it = std::ranges::find(instances, this);
    CHECK(it != instances.end());
    instances.erase(it);
-+  NotifyArdiaDevToolsChanged();
++  NotifyYukonDevToolsChanged();
 
    if (!close_callback_.is_null()) {
      std::move(close_callback_).Run();
@@ -35,7 +35,7 @@
    // There is no inspected_web_contents in case of various workers.
    if (inspected_web_contents) {
      Observe(inspected_web_contents);
-+    NotifyArdiaDevToolsChanged();
++    NotifyYukonDevToolsChanged();
    }
 
  #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
@@ -43,9 +43,9 @@
  #endif
  }
 
-+void DevToolsWindow::NotifyArdiaDevToolsChanged() {
-+  if (ardia_devtools_changed && GetInspectedWebContents()) {
-+    ardia_devtools_changed(GetInspectedWebContents());
++void DevToolsWindow::NotifyYukonDevToolsChanged() {
++  if (yukon_devtools_changed && GetInspectedWebContents()) {
++    yukon_devtools_changed(GetInspectedWebContents());
 +  }
 +}
 +

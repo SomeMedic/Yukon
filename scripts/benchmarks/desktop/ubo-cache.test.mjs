@@ -15,12 +15,12 @@ test("the engine counts as saved only when all three selfies are in both storage
   assert.equal(engineSaved({ local: [...UBO_ENGINE_KEYS, "selfieMagic"], indexedDB: UBO_ENGINE_KEYS }), true);
 });
 
-test("Ardia's uBO saves its engine under its own selfie names (ubo.sh renames them), and those count too, but never a mix", () => {
-  const [stock, ardia] = UBO_ENGINE_KEY_SETS;
-  assert.deepEqual(ardia, ["cache/selfie/staticArdia2Main", "cache/selfie/staticArdia2NetFilteringEngine", "cache/selfie/staticArdia2ExtFilteringEngine"]);
-  assert.equal(engineSaved({ local: ardia, indexedDB: ardia }), true);
-  assert.equal(engineSaved({ local: ardia, indexedDB: stock }), false);
-  assert.equal(engineSaved({ local: [ardia[0], ...stock.slice(1)], indexedDB: [ardia[0], ...stock.slice(1)] }), false);
+test("Yukon's uBO saves its engine under its own selfie names (ubo.sh renames them), and those count too, but never a mix", () => {
+  const [stock, yukon] = UBO_ENGINE_KEY_SETS;
+  assert.deepEqual(yukon, ["cache/selfie/staticYukon2Main", "cache/selfie/staticYukon2NetFilteringEngine", "cache/selfie/staticYukon2ExtFilteringEngine"]);
+  assert.equal(engineSaved({ local: yukon, indexedDB: yukon }), true);
+  assert.equal(engineSaved({ local: yukon, indexedDB: stock }), false);
+  assert.equal(engineSaved({ local: [yukon[0], ...stock.slice(1)], indexedDB: [yukon[0], ...stock.slice(1)] }), false);
 });
 
 test("the store is uBO's own extension settings folder, and its size is the sum of its files", () => {

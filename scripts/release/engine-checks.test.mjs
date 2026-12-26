@@ -121,11 +121,11 @@ function engineFramework(name, binary, helper = "/usr/bin/true") {
 
 test("signing compares the framework's binary with the pinned engine's, not just its label", { skip: !onMac && "needs codesign" }, () => {
   const published = engineFramework("published", "/usr/bin/true");
-  const archive = join(dir, "ArdiaCore-test.tar.xz");
+  const archive = join(dir, "YukonCore-test.tar.xz");
   assert.equal(spawnSync("tar", ["-cJf", archive, "-C", join(dir, "published"), "Chromium Framework.framework"]).status, 0);
   const sha = spawnSync("shasum", ["-a", "256", archive], { encoding: "utf8" }).stdout.split(" ")[0];
   const resigned = engineFramework("resigned", "/usr/bin/true");
-  spawnSync("codesign", ["--force", "--sign", "-", "--identifier", "com.ardia.resigned", join(resigned, "Versions", "C", "Chromium Framework")]);
+  spawnSync("codesign", ["--force", "--sign", "-", "--identifier", "com.yukon.resigned", join(resigned, "Versions", "C", "Chromium Framework")]);
   const same = run(`framework_is_published_engine ${JSON.stringify(resigned)} ${JSON.stringify(archive)} ${sha} || exit 1`);
   assert.equal(same.status, 0, `the same engine, signed again: ${same.stderr}`);
   const other = engineFramework("other", "/usr/bin/false");

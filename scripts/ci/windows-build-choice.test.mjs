@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { requirePackage } from "../lib/packages.cjs";
 
 const YAML = requirePackage("yaml");
-const workflow = (name) => YAML.parse(readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8"));
+const workflow = (name) => YAML.parse(readFileSync(new URL(`../../.github/workflow-templates/${name}`, import.meta.url), "utf8"));
 const { on, jobs } = workflow("windows.yml");
 const linux = workflow("linux.yml").jobs;
 
@@ -22,8 +22,8 @@ const holds = (condition, context) => {
 const runs = ({ event, build, version = "", fork = false, scope = {}, of = jobs }) => {
   const github = {
     event_name: event,
-    repository: "ardia-browser/ardia",
-    event: event === "pull_request" ? { pull_request: { head: { repo: { full_name: fork ? "someone/ardia" : "ardia-browser/ardia" } } } } : {},
+    repository: "SomeMedic/Yukon",
+    event: event === "pull_request" ? { pull_request: { head: { repo: { full_name: fork ? "someone/yukon" : "SomeMedic/Yukon" } } } } : {},
   };
   const inputs = { ...(build === undefined ? {} : { build }), version };
   const outputs = { run: "true", full: "true", package_build: "true", arm64_build: "true", ...scope };

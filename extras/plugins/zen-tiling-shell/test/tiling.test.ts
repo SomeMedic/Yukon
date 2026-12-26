@@ -157,7 +157,7 @@ test("wiring once follows commands and tab events and opens a second tab when al
   assert.equal(wire(shell, host, events), false, "a second wire is a no-op");
   await settle();
   const store = storeFor(shell, host, "w1");
-  assert.deepEqual(opened, ["ardia://newtab"]);
+  assert.deepEqual(opened, ["yukon://newtab"]);
   assert.deepEqual(store.state, { panes: ["a", "new-1"], focus: 1 });
   fired.command.fire({ command: "zen.focusNext" });
   assert.equal(store.state.focus, 0);
@@ -227,7 +227,7 @@ test("pressing Split twice while a new tab is still opening opens only one tab",
   const store = new Store("w1");
   store.set({ panes: ["a", "b"], focus: 0 });
   await Promise.all([run(store, host, "split"), run(store, host, "split")]);
-  assert.deepEqual(opened, ["ardia://newtab"]);
+  assert.deepEqual(opened, ["yukon://newtab"]);
   assert.deepEqual(store.state.panes, ["a", "new-1", "b"]);
   assert.equal(store.opening, false);
 });

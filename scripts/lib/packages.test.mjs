@@ -57,7 +57,7 @@ test("what the setup said is passed on when the package loads", () => {
 test("a link that was cut short is finished before anything loads from it", () => {
   const { root, install } = checkout();
   install("tool");
-  const marker = join(root, "node_modules", ".ardia-linked-deps.json");
+  const marker = join(root, "node_modules", ".yukon-linked-deps.json");
   writeFileSync(marker, JSON.stringify({ state: "linking" }));
   let links = 0;
   const link = () => writeFileSync(marker, JSON.stringify({ state: "linked", links: ++links }));
@@ -69,7 +69,7 @@ test("a link that was cut short is finished before anything loads from it", () =
 test("nothing loads from a cut-short link that can't be finished", () => {
   const { root, install } = checkout();
   install("tool");
-  writeFileSync(join(root, "node_modules", ".ardia-linked-deps.json"), JSON.stringify({ state: "linking" }));
+  writeFileSync(join(root, "node_modules", ".yukon-linked-deps.json"), JSON.stringify({ state: "linking" }));
   assert.throws(() => requirePackage("tool", { root, link: () => "no cached install" }), /are incomplete and couldn't be finished; run scripts\/agent\/worktree-setup .+\nno cached install/);
 });
 
@@ -81,7 +81,7 @@ test("a package that can't be linked names the fix and why; an error inside a pa
 });
 
 test("no root check or script it imports loads an npm package except through requirePackage", () => {
-  const tracked = execFileSync("git", ["-C", REPO, "ls-files", "-z", "scripts", "engine/*.mjs", "apps/docs/scripts", "apps/browser/src", ".github", "packages/ardiacore/tests"], { encoding: "utf8" }).split("\0");
+  const tracked = execFileSync("git", ["-C", REPO, "ls-files", "-z", "scripts", "engine/*.mjs", "apps/docs/scripts", "apps/browser/src", ".github", "packages/yukoncore/tests"], { encoding: "utf8" }).split("\0");
   const bare = /^\s*(?:import|export)\b[^"'\n]*\bfrom\s*["'](?![./]|node:|#)([^"']+)["']|^import\s*["'](?![./]|node:)([^"']+)["']|\brequire\(["'](yaml|typescript|playwright|esbuild)["']\)/gm;
   const { builtinModules } = process.getBuiltinModule("node:module");
   const offenders = [];

@@ -4,7 +4,7 @@ These tests guard the places where data the user didn't type reaches a privilege
 messages and events, values a page returns from evaluated script, other devices' sync records, links from other apps,
 plugin calls and the control socket. They run in the normal checks (`pnpm run test:root`, the packages'
 portable tests and CI on every pull request) and add about 9 seconds. [Outbound secrets](#outbound-secrets) covers
-the reverse: secrets Ardia holds never leaving through telemetry, logs, sync files or the control socket.
+the reverse: secrets Yukon holds never leaving through telemetry, logs, sync files or the control socket.
 
 0.2.48 fixed a picked selector with a line break in it, which the content blocker stored as an extra filter line. The
 value had passed a check that was right for the input it expected. These tests check what the privileged
@@ -17,10 +17,10 @@ wrong for an awkward one fails here and not in a release.
 | --- | --- | --- |
 | Boundary table | `apps/browser/src/boundaries.json`, `apps/browser/src/boundaries.test.mjs` | Entry points written in the forms listed under [What the table detects](#what-the-table-detects), plus hand-kept rows for native gates. Each row names its source and its guard, and the files and symbols it cites must still exist. A new entry point in a detected form with no row fails, so does a changed call count, and so does a page script listening for a custom DOM event |
 | Hostile inputs | `scripts/security/hostile-inputs.mjs` | One shared list: CR, LF, CRLF, FF, VT, NEL, U+2028/2029, NUL, BOM, lone surrogates, overlong strings, uBlock filter syntax (scriptlets, exceptions, HTML and header filters, network options, preparser directives, procedural and action operators), script, data, file and engine URL schemes, path traversal, Object prototype keys and wrong types |
-| uBlock compile | `apps/browser/src/state/site/hidingRuleSink.test.mjs`, `scripts/lib/ublock-pinned.mjs` | Uses the uBlock Origin release `packages/ardiacore/scripts/ubo.sh` pins. It appends each rule the picker could save to a user list as `appendUserFilters` does, runs Ardia's shipped cleanup from `ubo.sh` in Chromium, then parses as a trusted source (as uBlock treats My filters) and compiles with uBlock's own cosmetic engine. Each rule adds exactly one host-specific plain cosmetic record, or one line uBlock refuses that the blockers' own `querySelector` check refuses too; existing rules compile as before |
-| Real browser | `apps/browser/src/state/site/elementPicker.test.mjs`, `packages/ardiacore/tests/page-script-synthetic-input.test.mjs` | Headless Chromium. Every element the real picker picks on a varied page (ids, test ids, classes, custom and non-ASCII tag names, tables, deep paths) saves; the picker refuses a planted picker object and ignores synthetic input; a page that rewrites the helpers the picker calls still gets only inert rules saved. The real `page_script.js`, with the screen-share picker shim on, sends no gesture-gated message (new-tab link notes, Peek, link drops, screen share) or Hide Element message for dispatched events, scripted clicks, `window.open` or `getDisplayMedia` without activation, or the old Hide Element event; the same harness sees a real click, a real share request and a real link drag get through |
+| uBlock compile | `apps/browser/src/state/site/hidingRuleSink.test.mjs`, `scripts/lib/ublock-pinned.mjs` | Uses the uBlock Origin release `packages/yukoncore/scripts/ubo.sh` pins. It appends each rule the picker could save to a user list as `appendUserFilters` does, runs Yukon's shipped cleanup from `ubo.sh` in Chromium, then parses as a trusted source (as uBlock treats My filters) and compiles with uBlock's own cosmetic engine. Each rule adds exactly one host-specific plain cosmetic record, or one line uBlock refuses that the blockers' own `querySelector` check refuses too; existing rules compile as before |
+| Real browser | `apps/browser/src/state/site/elementPicker.test.mjs`, `packages/yukoncore/tests/page-script-synthetic-input.test.mjs` | Headless Chromium. Every element the real picker picks on a varied page (ids, test ids, classes, custom and non-ASCII tag names, tables, deep paths) saves; the picker refuses a planted picker object and ignores synthetic input; a page that rewrites the helpers the picker calls still gets only inert rules saved. The real `page_script.js`, with the screen-share picker shim on, sends no gesture-gated message (new-tab link notes, Peek, link drops, screen share) or Hide Element message for dispatched events, scripted clicks, `window.open` or `getDisplayMedia` without activation, or the old Hide Element event; the same harness sees a real click, a real share request and a real link drag get through |
 
-`scripts/lib/test-chromium.mjs` finds the browser: `ARDIA_TEST_CHROMIUM`, a headless shell in Playwright's cache, or the
+`scripts/lib/test-chromium.mjs` finds the browser: `YUKON_TEST_CHROMIUM`, a headless shell in Playwright's cache, or the
 system Chrome GitHub's Linux runners ship. It needs no npm package. `scripts/lib/ublock-pinned.mjs` keeps only the uBlock zip in its cache (CI caches
 the same zip), checks its SHA-256 on every run, unpacks it into a fresh temporary folder that the test removes when it
 ends, and retries a download that fails on the network. Locally, a missing browser or no network skips those cases. A
@@ -100,7 +100,7 @@ once by reverting the fix's lines in your checkout before you commit the case.
 ## Outbound secrets
 
 The table above guards what comes in. Secrets need the opposite guard: a password, a token or a recovery phrase that
-Ardia holds must never go out through telemetry, a log line, a crash report, a sync file or the control socket.
+Yukon holds must never go out through telemetry, a log line, a crash report, a sync file or the control socket.
 
 **The rule.** A secret stays in a type that hides it from the moment it enters until the one call that needs the
 plaintext. None of these types implements `Serialize`, so putting one in a payload struct doesn't compile. All but
@@ -108,17 +108,17 @@ plaintext. None of these types implements `Serialize`, so putting one in a paylo
 
 | Type | Holds |
 | --- | --- |
-| `SecretValue` (`crates/ardia-engine/src/services.rs`) | The engine's answer to a secret call, such as a revealed password. Its text is wiped when it is dropped. `expose` and deref give the plain JSON value, which can be serialized, so keep that inside the call that needs it |
-| `Secret` (`crates/ardia-ui/src/settings/data.rs`) | A password or card number on its way from a Settings field |
-| `PhraseText` (`crates/ardia-ui/src/sync_api.rs`) | The recovery phrase in the sync sheets |
-| `SyncKeys` (`crates/ardia-mobile-sync/src/keys.rs`) | Sync keys |
-| `Zeroizing<String>` | Plaintext in transit, wiped when it is dropped. Its `Debug` **does** print the text, so a struct with such a field writes its own `Debug`, as `ImportedCard` and `Cookie` do in `crates/ardia-import-readers` |
+| `SecretValue` (`crates/yukon-engine/src/services.rs`) | The engine's answer to a secret call, such as a revealed password. Its text is wiped when it is dropped. `expose` and deref give the plain JSON value, which can be serialized, so keep that inside the call that needs it |
+| `Secret` (`crates/yukon-ui/src/settings/data.rs`) | A password or card number on its way from a Settings field |
+| `PhraseText` (`crates/yukon-ui/src/sync_api.rs`) | The recovery phrase in the sync sheets |
+| `SyncKeys` (`crates/yukon-mobile-sync/src/keys.rs`) | Sync keys |
+| `Zeroizing<String>` | Plaintext in transit, wiped when it is dropped. Its `Debug` **does** print the text, so a struct with such a field writes its own `Debug`, as `ImportedCard` and `Cookie` do in `crates/yukon-import-readers` |
 
 **Text that may hold a secret.** A provider can echo a credential in an error message, where no type protects it.
-- Telemetry: `clean_properties` and `scrub_text` (`crates/ardia-telemetry/src/sanitize.rs`) take out GitHub, GitLab, OpenAI
+- Telemetry: `clean_properties` and `scrub_text` (`crates/yukon-telemetry/src/sanitize.rs`) take out GitHub, GitLab, OpenAI
   and Anthropic (`sk-`), Stripe, Slack, Google (`AIza`, `ya29.`, `1//0`) and AWS keys, JWTs, Bearer and Basic
   credentials, `password=`-style pairs, private key blocks and long random runs. The tests are in the same file.
-- Control socket: `crates/ardia-app/src/control_ops/redact.rs` scrubs page console text and addresses with its own
+- Control socket: `crates/yukon-app/src/control_ops/redact.rs` scrubs page console text and addresses with its own
   redaction rules (separate from telemetry's `sanitize.rs`, so unlabeled tokens such as bare `sk-` keys are covered by
   telemetry rather than the socket redactor), with its cases in `control_ops/fixtures/redaction.json`.
 
@@ -132,11 +132,11 @@ Passwords and recovery phrases have no shape a scrubber can find, so for them th
 These need a running app or a native build and are left to `.agents/guides/testing.md`'s acceptance runs and the Swift and C++
 tests:
 
-- Native gates: the Mac's pick confirmation (`ArdiaWebView+ContextMenu.mm`), main-frame and origin checks in
-  `ArdiaWebView+PageMessages.mm`, WebKit's `frameInfo` checks, the control socket's peer check, plugin pin and archive
+- Native gates: the Mac's pick confirmation (`YukonWebView+ContextMenu.mm`), main-frame and origin checks in
+  `YukonWebView+PageMessages.mm`, WebKit's `frameInfo` checks, the control socket's peer check, plugin pin and archive
   verification (`packages/shell/plugin-tests`), import readers (`packages/import`), native messaging cleanup and the
   launch environment. The boundary table lists them so a change there is still reviewed.
-- Linux's and Windows' native sinks. The Linux C++ guard has its own scenarios in `engine/ardiacore-linux/tests`;
+- Linux's and Windows' native sinks. The Linux C++ guard has its own scenarios in `engine/yukoncore-linux/tests`;
   on Windows only the pure policies in `scripts/windows/engine/tests` (the updater, window policy and `tab.command`
   `evaluate` reply) run here, from `hostileInputs.test.mjs`, and the rest of the host needs a Windows build.
 - Anything that needs a real origin, such as the Chrome Web Store helper, or an OS prompt.

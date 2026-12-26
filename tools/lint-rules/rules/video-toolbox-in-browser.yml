@@ -1,7 +1,7 @@
 id: video-toolbox-in-browser
 language: rust
 severity: error
-message: "VideoToolbox in the browser process races Chromium's own decoder setup and crashed Ardia with SIGBUS (#10751)"
+message: "VideoToolbox in the browser process races Chromium's own decoder setup and crashed Yukon with SIGBUS (#10751)"
 note: "Ask the engine: decoding runs in Chromium's GPU process, which owns VideoToolbox. Nothing in crates/ may link or call it."
 files:
   - crates/**/*.rs

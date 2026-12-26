@@ -4003,7 +4003,7 @@ mod wayland_wire_string_tests {
 
     #[test]
     fn normal_title_is_untouched() {
-        let title = "Ardia — New Tab";
+        let title = "Yukon — New Tab";
         assert_eq!(truncate_wayland_wire_string(title), title);
         assert!(
             wayland_string_message_bytes(&truncate_wayland_wire_string(title))

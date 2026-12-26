@@ -3,13 +3,13 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 usage="usage: linux-vm.sh <command> [args]   (runs on the Mac that hosts the Tart VM)
-  up                 clone ARDIA_LAB_LINUX_IMAGE (default ghcr.io/cirruslabs/ubuntu:latest) into the VM if missing, boot it
-                     headless with the Rosetta share, pin the guest's ssh host key in ARDIA_LAB_ROOT/known_hosts/<vm> (read
+  up                 clone YUKON_LAB_LINUX_IMAGE (default ghcr.io/cirruslabs/ubuntu:latest) into the VM if missing, boot it
+                     headless with the Rosetta share, pin the guest's ssh host key in YUKON_LAB_ROOT/known_hosts/<vm> (read
                      only through the Tart guest agent, never trusted off the network; a fresh clone gets a fresh pin), add
-                     this Mac's lab key ARDIA_LAB_VM_KEY (default ~/.ssh/vm_ed25519, made if missing) through the same agent
+                     this Mac's lab key YUKON_LAB_VM_KEY (default ~/.ssh/vm_ed25519, made if missing) through the same agent
                      if the guest lacks it, and turn off password logins
   provision          run linux-guest-provision.sh in the guest (X11 + Wayland + amd64 GPUI runtime + Node)
-  ssh-config         add a 'Host <alias>' block (default alias linux-vm, ARDIA_LAB_VM_ALIAS) to ~/.ssh/config that
+  ssh-config         add a 'Host <alias>' block (default alias linux-vm, YUKON_LAB_VM_ALIAS) to ~/.ssh/config that
                      reaches the VM through 'tart ip', so 'ssh linux-vm' works without passwords
   ssh [cmd...]       run a command in the guest
   put SRC DST        copy a file into the guest
@@ -17,10 +17,10 @@ usage="usage: linux-vm.sh <command> [args]   (runs on the Mac that hosts the Tar
   ip                 print the guest's address
   status             print one JSON line: vm, exists, state, ip, ssh
   stop               stop the VM
-  VM name: ARDIA_LAB_LINUX_VM (default ardia-linux-test)."
+  VM name: YUKON_LAB_LINUX_VM (default yukon-linux-test)."
 
-image="${ARDIA_LAB_LINUX_IMAGE:-ghcr.io/cirruslabs/ubuntu:latest}"
-alias_name="${ARDIA_LAB_VM_ALIAS:-linux-vm}"
+image="${YUKON_LAB_LINUX_IMAGE:-ghcr.io/cirruslabs/ubuntu:latest}"
+alias_name="${YUKON_LAB_VM_ALIAS:-linux-vm}"
 vm_log="$lab_root/logs/$linux_vm.run.log"
 known_hosts="$lab_root/known_hosts/$linux_vm"
 host_opts=(-o "HostKeyAlias=$linux_vm" -o "UserKnownHostsFile=\"$known_hosts\"" -o StrictHostKeyChecking=yes)
@@ -76,11 +76,11 @@ keys=~/.ssh/authorized_keys
 touch "$keys"
 grep -v "^[[:space:]]*#" "$keys" | grep -F -- "$1" >/dev/null && exit 0
 [ -z "$(tail -c 1 "$keys")" ] || echo >>"$keys"
-printf "%s ardia-test-lab-vm\n" "$1" >>"$keys"'
+printf "%s yukon-test-lab-vm\n" "$1" >>"$keys"'
 
 install_key() {
   local addr="$1" attempt public="" said=""
-  [ -f "$linux_vm_key" ] || ssh-keygen -q -t ed25519 -N "" -C ardia-test-lab-vm -f "$linux_vm_key"
+  [ -f "$linux_vm_key" ] || ssh-keygen -q -t ed25519 -N "" -C yukon-test-lab-vm -f "$linux_vm_key"
   for attempt in 1 2 3 4 5 6 7 8 9 10; do
     key_works "$addr" && return 0
     [ -n "$public" ] || public="$({ cat "$linux_vm_key.pub" || ssh-keygen -y -P "" -f "$linux_vm_key"; } 2>/dev/null | cut -d" " -f1,2)" || public=""
@@ -97,7 +97,7 @@ keys_only() {
   ssh "${ssh_opts[@]}" "$linux_vm_user@$addr" 'bash -s' <<'GUEST'
 set -euo pipefail
 sudo -n true || { echo "the guest user needs passwordless sudo to lock down ssh" >&2; exit 1; }
-printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-ardia-lab-keys-only.conf >/dev/null
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-yukon-lab-keys-only.conf >/dev/null
 echo "$(id -un):$(openssl rand -base64 24)" | sudo chpasswd
 sudo systemctl reload ssh 2>/dev/null || sudo systemctl reload sshd
 settings="$(sudo sshd -T)"
@@ -121,7 +121,7 @@ case "$cmd" in
       rm -f "$known_hosts"
       touch "$known_hosts.regenerate"
       tart clone "$image" "$linux_vm"
-      tart set "$linux_vm" --cpu "${ARDIA_LAB_VM_CPUS:-4}" --memory "${ARDIA_LAB_VM_MEMORY_MB:-6144}" --disk-size "${ARDIA_LAB_VM_DISK_GB:-40}" --display 1600x1000
+      tart set "$linux_vm" --cpu "${YUKON_LAB_VM_CPUS:-4}" --memory "${YUKON_LAB_VM_MEMORY_MB:-6144}" --disk-size "${YUKON_LAB_VM_DISK_GB:-40}" --display 1600x1000
     fi
     if [ "$(state)" != running ]; then
       ask_build_gate "a Tart VM"
@@ -143,8 +143,8 @@ case "$cmd" in
     config="$HOME/.ssh/config"
     mkdir -p "$HOME/.ssh"
     touch "$config"
-    begin="# >>> ardia-test-lab $alias_name"
-    end="# <<< ardia-test-lab $alias_name"
+    begin="# >>> yukon-test-lab $alias_name"
+    end="# <<< yukon-test-lab $alias_name"
     tart_bin="$(command -v tart)"
     addr="$(guest)" || die "$linux_vm isn't running; linux-vm.sh up first, so its host key gets pinned"
     block="$(printf '%s\nHost %s\n  User %s\n  IdentityFile "%s"\n  IdentitiesOnly yes\n  HostKeyAlias %s\n  UserKnownHostsFile "%s"\n  StrictHostKeyChecking yes\n  LogLevel ERROR\n  ProxyCommand /bin/sh -c '"'"'exec nc "$("%s" ip %s --wait 60)" 22'"'"'\nHost *\n%s' \

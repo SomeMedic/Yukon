@@ -4,11 +4,11 @@ import { splitReplyingTo, tweetSegments, videoTimestampLabel } from "./tweet-tex
 
 test("t.co links show their display URL and point at the expanded URL", () => {
   const segments = tweetSegments("try this https://t.co/abc123 now", {
-    urls: [{ url: "https://t.co/abc123", expanded_url: "https://ardia.dev/download", display_url: "ardia.dev/download" }],
+    urls: [{ url: "https://t.co/abc123", expanded_url: "https://yukon.invalid/download", display_url: "yukon.invalid/download" }],
   });
   assert.deepEqual(segments, [
     { kind: "text", text: "try this " },
-    { kind: "link", text: "ardia.dev/download", href: "https://ardia.dev/download" },
+    { kind: "link", text: "yukon.invalid/download", href: "https://yukon.invalid/download" },
     { kind: "text", text: " now" },
   ]);
 });

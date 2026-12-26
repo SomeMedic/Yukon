@@ -1,0 +1,13 @@
+[package]
+name = "yukon-sync-vectors"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+yukon-crypto = { workspace = true, features = ["rustcrypto", "ed25519"] }
+yukon-sync-core = { workspace = true, features = ["rustcrypto"] }
+base64.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true

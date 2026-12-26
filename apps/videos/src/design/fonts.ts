@@ -13,7 +13,7 @@ export function loadDesignFonts() {
     return;
   }
   started = true;
-  const handle = delayRender("Ardia design fonts");
+  const handle = delayRender("Yukon design fonts");
   Promise.all(
     FACES.map(([family, file, descriptors]) => {
       const face = new FontFace(family, `url(${staticFile(file)}) format("woff2")`, descriptors);

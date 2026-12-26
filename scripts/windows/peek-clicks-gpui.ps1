@@ -6,8 +6,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Ardia.exe"
-if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "'$App' has no Ardia.exe" }
+$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Yukon.exe"
+if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "'$App' has no Yukon.exe" }
 
 Add-Type -TypeDefinition @"
 using System;
@@ -107,7 +107,7 @@ public static class PeekInput {
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $outRoot = (Resolve-Path -LiteralPath $Out).Path
-$dataDir = Join-Path ([System.IO.Path]::GetTempPath()) "ardia-peek-$([guid]::NewGuid().ToString('N'))"
+$dataDir = Join-Path ([System.IO.Path]::GetTempPath()) "yukon-peek-$([guid]::NewGuid().ToString('N'))"
 $utf8 = New-Object System.Text.UTF8Encoding $false
 $downloads = Join-Path $env:USERPROFILE "Downloads"
 
@@ -156,12 +156,12 @@ function Wait-Pumping([int]$milliseconds) {
 }
 
 function Find-ControlPipe([string]$dir, [string]$sid) {
-  $pipesFile = Join-Path $dir "ardia.pipes"
+  $pipesFile = Join-Path $dir "yukon.pipes"
   if (-not (Test-Path -LiteralPath $pipesFile -PathType Leaf)) { return $null }
   $slot = (Get-Content -LiteralPath $pipesFile -ErrorAction SilentlyContinue | Where-Object { $_.Trim().Length -eq 32 } | Select-Object -First 1)
   if (-not $slot) { return $null }
   $slot = $slot.Trim()
-  $prefix = "\\.\pipe\ardia-control-$sid-"
+  $prefix = "\\.\pipe\yukon-control-$sid-"
   $suffix = "-$slot"
   $match = [System.IO.Directory]::GetFiles("\\.\pipe\") | Where-Object {
     $_.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) -and $_.EndsWith($suffix, [System.StringComparison]::OrdinalIgnoreCase)
@@ -209,7 +209,7 @@ function Open-Links([string]$path) {
   if (-not $opened.tab) { throw "new_tab returned no tab id" }
   $deadline = (Get-Date).AddSeconds(30)
   while ((Get-Date) -lt $deadline) {
-    if ($script:proc.HasExited) { throw "Ardia.exe exited with code $($script:proc.ExitCode)" }
+    if ($script:proc.HasExited) { throw "Yukon.exe exited with code $($script:proc.ExitCode)" }
     $tab = Find-Tab $opened.tab
     if ($tab -and $tab.title -eq "Peek Links" -and -not $tab.loading) {
       $rect = [PeekInput]::PageRect($script:proc.Id)
@@ -364,10 +364,10 @@ try {
   $psi.UseShellExecute = $false
   $psi.RedirectStandardOutput = $true
   $psi.RedirectStandardError = $true
-  $psi.EnvironmentVariables["ARDIA_DATA_DIR"] = $dataDir
-  $psi.EnvironmentVariables["RUST_LOG"] = "info,ardia_app=debug"
-  $psi.EnvironmentVariables.Remove("ARDIA_BACKGROUND")
-  $psi.EnvironmentVariables.Remove("ARDIA_TEST_INPUT")
+  $psi.EnvironmentVariables["YUKON_DATA_DIR"] = $dataDir
+  $psi.EnvironmentVariables["RUST_LOG"] = "info,yukon_app=debug"
+  $psi.EnvironmentVariables.Remove("YUKON_BACKGROUND")
+  $psi.EnvironmentVariables.Remove("YUKON_TEST_INPUT")
   $script:proc = New-Object System.Diagnostics.Process
   $script:proc.StartInfo = $psi
   if (-not $script:proc.Start()) { throw "could not start $exe" }
@@ -379,12 +379,12 @@ try {
   $pipeName = $null
   while ((Get-Date) -lt $deadline) {
     Pump-Http
-    if ($script:proc.HasExited) { throw "Ardia.exe exited early with code $($script:proc.ExitCode)" }
+    if ($script:proc.HasExited) { throw "Yukon.exe exited early with code $($script:proc.ExitCode)" }
     $pipeName = Find-ControlPipe $dataDir $sid
     if ($pipeName) { break }
     Start-Sleep -Milliseconds 100
   }
-  if (-not $pipeName) { throw "Ardia.exe did not expose a control pipe within $TimeoutSeconds s" }
+  if (-not $pipeName) { throw "Yukon.exe did not expose a control pipe within $TimeoutSeconds s" }
 
   $pipe = New-Object System.IO.Pipes.NamedPipeClientStream(".", $pipeName, [System.IO.Pipes.PipeDirection]::InOut, [System.IO.Pipes.PipeOptions]::Asynchronous)
   $pipe.Connect(10000)
@@ -394,13 +394,13 @@ try {
 
   $hello = $null
   while (-not $hello) {
-    try { $hello = Invoke-Control "hello" @{ protocol = 4 } } catch { if ("$_" -notmatch "Ardia didn't answer in time" -or (Get-Date) -ge $deadline) { throw } }
+    try { $hello = Invoke-Control "hello" @{ protocol = 4 } } catch { if ("$_" -notmatch "Yukon didn't answer in time" -or (Get-Date) -ge $deadline) { throw } }
   }
-  if ($hello.app -ne "Ardia") { throw "hello returned app='$($hello.app)'" }
+  if ($hello.app -ne "Yukon") { throw "hello returned app='$($hello.app)'" }
   $statusDeadline = (Get-Date).AddSeconds(30)
   $status = $null
   while ((Get-Date) -lt $statusDeadline) {
-    try { $status = Invoke-Control "status" @{} } catch { if ("$_" -notmatch "Ardia didn't answer in time") { throw } }
+    try { $status = Invoke-Control "status" @{} } catch { if ("$_" -notmatch "Yukon didn't answer in time") { throw } }
     if ($status.started -and $status.windows -ge 1) { break }
     Wait-Pumping 100
   }
@@ -456,7 +456,7 @@ try {
     foreach ($log in @((Join-Path $outRoot "stderr.log"), (Join-Path $outRoot "launch.log"))) {
       try {
         if (Test-Path -LiteralPath $log -PathType Leaf) {
-          $linkLines = @(Get-Content -LiteralPath $log | Where-Object { $_ -match "peek|openWindow|ardia links|link" } | Select-Object -Last 60)
+          $linkLines = @(Get-Content -LiteralPath $log | Where-Object { $_ -match "peek|openWindow|yukon links|link" } | Select-Object -Last 60)
           if ($linkLines.Count) {
             Write-Host "--- link lines in $(Split-Path -Leaf $log) ---"
             $linkLines | ForEach-Object { Write-Host $_ }

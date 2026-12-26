@@ -14,8 +14,8 @@ const SLOT = /^agent-run-(cargo-(?:build|check)-\d{1,2})$/;
 const LOCKED = path.join(path.dirname(fileURLToPath(import.meta.url)), "locked");
 
 export function idleHoursFrom(env = process.env, override = null) {
-  const source = override === null ? "ARDIA_BUILD_FOLDER_IDLE_HOURS" : "--idle-hours";
-  const text = String(override ?? env.ARDIA_BUILD_FOLDER_IDLE_HOURS ?? "").trim();
+  const source = override === null ? "YUKON_BUILD_FOLDER_IDLE_HOURS" : "--idle-hours";
+  const text = String(override ?? env.YUKON_BUILD_FOLDER_IDLE_HOURS ?? "").trim();
   if (text === "") return DEFAULT_IDLE_HOURS;
   if (Number(text) === 0 && override === null) return 0;
   if (!(Number(text) >= MIN_IDLE_HOURS)) throw new RangeError(`${source} takes ${MIN_IDLE_HOURS} hours or more, not ${JSON.stringify(text)}`);
@@ -25,7 +25,7 @@ export function idleHoursFrom(env = process.env, override = null) {
 export function disposableIdentity(dir) {
   try {
     const { dev, ino } = fs.lstatSync(dir);
-    return fs.readFileSync(path.join(dir, ".ardia-disposable"), "utf8") === `${fs.realpathSync(dir)}\n${dev}:${ino}\n` ? { dev, ino } : null;
+    return fs.readFileSync(path.join(dir, ".yukon-disposable"), "utf8") === `${fs.realpathSync(dir)}\n${dev}:${ino}\n` ? { dev, ino } : null;
   } catch {
     return null;
   }

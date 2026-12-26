@@ -1,5 +1,5 @@
-import ArdiaDeck
-import ArdiaShell
+import YukonDeck
+import YukonShell
 import Observation
 
 @Observable

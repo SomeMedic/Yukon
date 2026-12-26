@@ -43,11 +43,11 @@ function bytes(length, seed) {
 const DMG = bytes(3 * 1024 * 1024 + 4321, 7);
 const SPARKLE = bytes(1024 * 1024, 11);
 const SYMBOLS = bytes(300 * 1024, 13);
-const DMG_NAME = "Ardia-0.2.51-nightly.6.dmg";
+const DMG_NAME = "Yukon-0.2.51-nightly.6.dmg";
 
 function pythonZip(name, { method, comment = "" }) {
   const path = join(work, name);
-  const inputs = { [DMG_NAME]: DMG, "Ardia-0.2.51-nightly.6.zip": SPARKLE, "symbols/Ardia.dSYM.zip": SYMBOLS, "Ardia-0.2.51-nightly.6.delta": bytes(5000, 17) };
+  const inputs = { [DMG_NAME]: DMG, "Yukon-0.2.51-nightly.6.zip": SPARKLE, "symbols/Yukon.dSYM.zip": SYMBOLS, "Yukon-0.2.51-nightly.6.delta": bytes(5000, 17) };
   const sources = Object.entries(inputs).map(([entry, data], index) => {
     const source = join(work, `${name}.${index}.bin`);
     writeFileSync(source, data);
@@ -138,7 +138,7 @@ function zip64(entries) {
 const STORED = pythonZip("stored.zip", { method: "store" });
 const DEFLATED = pythonZip("deflated.zip", { method: "deflate" });
 const COMMENTED = pythonZip("commented.zip", { method: "store", comment: `release PK\x05\x06${"\0".repeat(18)} tail` });
-const ZIP64 = zip64([{ name: "Ardia-0.2.51-nightly.6.zip", data: SPARKLE }, { name: DMG_NAME, data: DMG }, { name: "symbols/Ardia.dSYM.zip", data: SYMBOLS }]);
+const ZIP64 = zip64([{ name: "Yukon-0.2.51-nightly.6.zip", data: SPARKLE }, { name: DMG_NAME, data: DMG }, { name: "symbols/Yukon.dSYM.zip", data: SYMBOLS }]);
 
 function serve(data, options = {}) {
   const state = { requests: [], token: "a", served: 0, cut: new Set(), ...options };
@@ -191,7 +191,7 @@ async function fetchFrom(zip, options = {}, fetchOptions = {}) {
   let resolutions = 0;
   const source = new RangeSource({ resolveUrl: () => { resolutions++; return server.url(); }, backoffMs: 1, sleep: async () => {} });
   try {
-    const result = await fetchEntry(source, { glob: "Ardia-*.dmg", outDir, ...quick, ...fetchOptions });
+    const result = await fetchEntry(source, { glob: "Yukon-*.dmg", outDir, ...quick, ...fetchOptions });
     return { result, server, outDir, resolutions };
   } catch (error) {
     return { error, server, outDir, resolutions };
@@ -270,7 +270,7 @@ test("an expired signed URL is resolved again once, not once per stream", async 
 test("a compressed DMG asks for the whole-artifact fallback before downloading any of it", async () => {
   const { error, server, outDir } = await fetchFrom(DEFLATED);
   assert.ok(error instanceof FallbackError, error?.stack);
-  assert.match(error.message, /Ardia-0\.2\.51-nightly\.6\.dmg is compressed \(method 8\), not stored/);
+  assert.match(error.message, /Yukon-0\.2\.51-nightly\.6\.dmg is compressed \(method 8\), not stored/);
   assert.ok(server.served < 70 * 1024, `fetched ${server.served} bytes`);
   assert.deepEqual(readdirSync(outDir), []);
 });
@@ -282,9 +282,9 @@ test("a server that ignores Range asks for the fallback", async () => {
 });
 
 test("a zip with no matching entry asks for the fallback", async () => {
-  const { error } = await fetchFrom(STORED, {}, { glob: "Ardia-*.pkg" });
+  const { error } = await fetchFrom(STORED, {}, { glob: "Yukon-*.pkg" });
   assert.ok(error instanceof FallbackError, error?.stack);
-  assert.match(error.message, /no entry matches Ardia-\*\.pkg/);
+  assert.match(error.message, /no entry matches Yukon-\*\.pkg/);
 });
 
 test("ZIP64 sizes, offsets and end records are read from their extra fields and records", async () => {
@@ -295,7 +295,7 @@ test("ZIP64 sizes, offsets and end records are read from their extra fields and 
   const { result, error } = await fetchFrom(ZIP64);
   assert.equal(error, undefined, error?.stack);
   assert.ok(readFileSync(result.path).equals(DMG));
-  assert.equal(result.entry.localHeaderOffset, 30 + "Ardia-0.2.51-nightly.6.zip".length + 20 + SPARKLE.length);
+  assert.equal(result.entry.localHeaderOffset, 30 + "Yukon-0.2.51-nightly.6.zip".length + 20 + SPARKLE.length);
 });
 
 test("an end-record signature inside the archive comment isn't mistaken for the real one", async () => {
@@ -326,7 +326,7 @@ test("a zip whose central directory sits beyond the tail is read with one extra 
   const big = zip64([...entries, { name: DMG_NAME, data: DMG }]);
   const server = await serve(big);
   try {
-    const entry = await locateEntry(new RangeSource({ resolveUrl: server.url }), "Ardia-*.dmg");
+    const entry = await locateEntry(new RangeSource({ resolveUrl: server.url }), "Yukon-*.dmg");
     assert.equal(entry.name, DMG_NAME);
     assert.equal(entry.size, DMG.length);
     assert.equal(server.requests.length, 4);
@@ -339,10 +339,10 @@ test("the small helpers read ranges, globs, chunk plans and arguments exactly", 
   assert.deepEqual(contentRange("bytes 5-9/100"), { start: 5, end: 9, total: 100 });
   assert.deepEqual(contentRange("bytes 5-9/*"), { start: 5, end: 9, total: null });
   assert.equal(contentRange("items 1-2/3"), null);
-  assert.ok(globToRegExp("Ardia-*.dmg").test("Ardia-0.2.51-nightly.6.dmg"));
-  assert.ok(!globToRegExp("Ardia-*.dmg").test("sub/Ardia-1.dmg"));
-  assert.ok(!globToRegExp("Ardia-*.dmg").test("Ardia-1.dmg.zip"));
-  assert.ok(!globToRegExp("Ardia-*.dmg").test("ArdiaX1Xdmg"));
+  assert.ok(globToRegExp("Yukon-*.dmg").test("Yukon-0.2.51-nightly.6.dmg"));
+  assert.ok(!globToRegExp("Yukon-*.dmg").test("sub/Yukon-1.dmg"));
+  assert.ok(!globToRegExp("Yukon-*.dmg").test("Yukon-1.dmg.zip"));
+  assert.ok(!globToRegExp("Yukon-*.dmg").test("YukonX1Xdmg"));
   assert.deepEqual(planChunks(100, 25, 10), [{ offset: 0, length: 10, sourceStart: 100 }, { offset: 10, length: 10, sourceStart: 110 }, { offset: 20, length: 5, sourceStart: 120 }]);
   assert.deepEqual(planChunks(0, 0, 10), []);
   assert.equal(parseArgs(["--out", "d", "--match", "*.dmg", "--run", "1"]).streams, 16);
@@ -406,11 +406,11 @@ test("the CLI resolves the live artifact's signed redirect through the API, past
   const github = await fakeGitHub(zipServer, { failFirst: 1 });
   const out = join(work, "cli-out");
   try {
-    const run = await runNode(["--run", "77", "--repo", "o/r", "--out", out, "--match", "Ardia-*.dmg", "--chunk-mb", "1", "--streams", "4"], { GITHUB_API_URL: github.api, GH_TOKEN: "test-token" });
+    const run = await runNode(["--run", "77", "--repo", "o/r", "--out", out, "--match", "Yukon-*.dmg", "--chunk-mb", "1", "--streams", "4"], { GITHUB_API_URL: github.api, GH_TOKEN: "test-token" });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(run.stdout.trim(), join(out, DMG_NAME));
     assert.ok(readFileSync(join(out, DMG_NAME)).equals(DMG));
-    assert.match(run.stderr, /Ardia-0\.2\.51-nightly\.6\.dmg: 3\.2 of the zip's \d+\.\d MB in [\d.]+ s \([\d.]+ MB\/s, 4 streams\), CRC32 [0-9a-f]{8} matches/);
+    assert.match(run.stderr, /Yukon-0\.2\.51-nightly\.6\.dmg: 3\.2 of the zip's \d+\.\d MB in [\d.]+ s \([\d.]+ MB\/s, 4 streams\), CRC32 [0-9a-f]{8} matches/);
     assert.ok(github.seen.some((entry) => entry.url === "/repos/o/r/actions/artifacts/5/zip"));
     assert.equal(github.seen.filter((entry) => entry.url.includes("/runs/77/artifacts")).length, 2);
   } finally {
@@ -424,11 +424,11 @@ test("a temporary failure of the artifact's redirect is retried, while a lasting
   const flaky = await fakeGitHub(zipServer, { zipFailures: [502, 503] });
   const refused = await fakeGitHub(zipServer, { zipFailures: [404, 404, 404] });
   try {
-    const retried = await runNode(["--run", "77", "--repo", "o/r", "--out", join(work, "zip-flaky"), "--match", "Ardia-*.dmg"], { GITHUB_API_URL: flaky.api, GH_TOKEN: "test-token" });
+    const retried = await runNode(["--run", "77", "--repo", "o/r", "--out", join(work, "zip-flaky"), "--match", "Yukon-*.dmg"], { GITHUB_API_URL: flaky.api, GH_TOKEN: "test-token" });
     assert.equal(retried.status, 0, retried.stderr);
     assert.ok(readFileSync(join(work, "zip-flaky", DMG_NAME)).equals(DMG));
     assert.equal(flaky.seen.filter((entry) => entry.url.endsWith("/zip")).length, 3);
-    const fallback = await runNode(["--run", "77", "--repo", "o/r", "--out", join(work, "zip-refused"), "--match", "Ardia-*.dmg"], { GITHUB_API_URL: refused.api, GH_TOKEN: "test-token" });
+    const fallback = await runNode(["--run", "77", "--repo", "o/r", "--out", join(work, "zip-refused"), "--match", "Yukon-*.dmg"], { GITHUB_API_URL: refused.api, GH_TOKEN: "test-token" });
     assert.equal(fallback.status, EXIT_FALLBACK, fallback.stderr);
     assert.match(fallback.stderr, /the artifact download answered 404 without a redirect/);
     assert.equal(refused.seen.filter((entry) => entry.url.endsWith("/zip")).length, 1);
@@ -442,7 +442,7 @@ test("a temporary failure of the artifact's redirect is retried, while a lasting
 test("two overlapping fetches into one folder each write their own unfinished file and both finish whole", async () => {
   const server = await serve(STORED);
   const outDir = mkdtempSync(join(work, "overlap-"));
-  const fetchOnce = () => fetchEntry(new RangeSource({ resolveUrl: server.url, backoffMs: 1, sleep: async () => {} }), { glob: "Ardia-*.dmg", outDir, ...quick });
+  const fetchOnce = () => fetchEntry(new RangeSource({ resolveUrl: server.url, backoffMs: 1, sleep: async () => {} }), { glob: "Yukon-*.dmg", outDir, ...quick });
   try {
     const results = await Promise.allSettled([fetchOnce(), fetchOnce()]);
     assert.deepEqual(results.map((result) => result.status), ["fulfilled", "fulfilled"], results.map((result) => result.reason?.message).join("; "));
@@ -457,10 +457,10 @@ test("the CLI exits 3 for the fallback cases and 1 for a corrupt download", asyn
   const deflated = await serve(DEFLATED);
   const corrupt = await serve(STORED, { corruptAt: STORED.indexOf(DMG.subarray(0, 64)) + 10 });
   try {
-    const fallback = await runNode(["--url", deflated.url(), "--out", join(work, "cli-deflated"), "--match", "Ardia-*.dmg"], {});
+    const fallback = await runNode(["--url", deflated.url(), "--out", join(work, "cli-deflated"), "--match", "Yukon-*.dmg"], {});
     assert.equal(fallback.status, EXIT_FALLBACK, fallback.stderr);
     assert.match(fallback.stderr, /compressed \(method 8\)/);
-    const broken = await runNode(["--url", corrupt.url(), "--out", join(work, "cli-corrupt"), "--match", "Ardia-*.dmg", "--retries", "0"], {});
+    const broken = await runNode(["--url", corrupt.url(), "--out", join(work, "cli-corrupt"), "--match", "Yukon-*.dmg", "--retries", "0"], {});
     assert.equal(broken.status, 1, broken.stderr);
     assert.match(broken.stderr, /CRC32/);
     const usage = await runNode(["--out", "x"], {});
@@ -474,7 +474,7 @@ test("the CLI exits 3 for the fallback cases and 1 for a corrupt download", asyn
 function ghStub(dir, listed) {
   const bin = join(dir, "bin");
   mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, "gh"), `#!/usr/bin/env bash\nprintf '%s\\n' "$*" >> "${join(dir, "gh-calls")}"\nwhile [ $# -gt 0 ]; do [ "$1" = -n ] && name="$2"; [ "$1" = -D ] && out="$2"; shift; done\n[ "$name" = "${listed}" ] || { echo "no artifact matches $name" >&2; exit 1; }\nmkdir -p "$out"\nprintf 'whole' > "$out/${DMG_NAME}"\nprintf 'sparkle' > "$out/Ardia.zip"\n`);
+  writeFileSync(join(bin, "gh"), `#!/usr/bin/env bash\nprintf '%s\\n' "$*" >> "${join(dir, "gh-calls")}"\nwhile [ $# -gt 0 ]; do [ "$1" = -n ] && name="$2"; [ "$1" = -D ] && out="$2"; shift; done\n[ "$name" = "${listed}" ] || { echo "no artifact matches $name" >&2; exit 1; }\nmkdir -p "$out"\nprintf 'whole' > "$out/${DMG_NAME}"\nprintf 'sparkle' > "$out/Yukon.zip"\n`);
   chmodSync(join(bin, "gh"), 0o755);
   return bin;
 }
@@ -526,6 +526,6 @@ test("candidate-dmg.sh exits 10 when the fallback artifact has no DMG either", a
   assert.match(run.stderr, /couldn't resolve run 77's release-dmg artifact after 3 tries/);
   assert.match(run.stderr, /couldn't resolve run 77's release artifact after 3 tries/);
   assert.deepEqual(readdirSync(join(dir, "artifact")), []);
-  assert.match(run.stderr, /run 77's release-dmg artifact has no Ardia-\*\.dmg/);
-  assert.match(run.stderr, /run 77's release artifact has no Ardia-\*\.dmg/);
+  assert.match(run.stderr, /run 77's release-dmg artifact has no Yukon-\*\.dmg/);
+  assert.match(run.stderr, /run 77's release artifact has no Yukon-\*\.dmg/);
 });

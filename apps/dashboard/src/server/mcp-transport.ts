@@ -3,7 +3,7 @@ export const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0]!;
 export const MAX_BATCH_MESSAGES = 16;
 export const MAX_MCP_REQUEST_BYTES = 256 * 1024;
 export const MAX_MCP_RESPONSE_BYTES = 8 * 1024 * 1024;
-export const DEFAULT_DASHBOARD_ORIGIN = "https://dash.ardia.dev";
+export const DEFAULT_DASHBOARD_ORIGIN = "https://dash.yukon.invalid";
 
 export type JsonRpcRequest = {
   jsonrpc: "2.0";

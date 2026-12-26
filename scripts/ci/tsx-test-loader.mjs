@@ -6,7 +6,7 @@ import { requirePackage } from "../lib/packages.cjs";
 
 globalThis.__DEV__ ??= false;
 
-const tsxCache = new URL("../../node_modules/.cache/ardia-test-tsx/", import.meta.url);
+const tsxCache = new URL("../../node_modules/.cache/yukon-test-tsx/", import.meta.url);
 let typescript;
 
 function transpiledTsx(url) {

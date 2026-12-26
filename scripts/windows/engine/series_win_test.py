@@ -191,12 +191,12 @@ class LedgerTest(unittest.TestCase):
             self.rewind([one, two])
 
     def test_every_windows_engine_call_is_defined_outside_non_windows_guards(self):
-        work = os.path.join(self.scratch, 'ardia-layer')
+        work = os.path.join(self.scratch, 'yukon-layer')
         build.prepare_layer(work)
         calls = set(build.engine_calls(work))
         self.assertIn('ac_registrable_domains', calls)
         defined = set()
-        for rel in build.windows_sources(build.ardia_build_file()):
+        for rel in build.windows_sources(build.yukon_build_file()):
             if not rel.endswith('.cc'):
                 continue
             with open(os.path.join(work, rel), encoding='utf-8') as f:
@@ -218,7 +218,7 @@ class LedgerTest(unittest.TestCase):
 
     def test_windows_exports_shared_cli_engine_calls_and_binary_search_dispatch(self):
         with tempfile.TemporaryDirectory(prefix='series-win-calls-') as scratch:
-            work = build.overlaid_layer(os.path.join(scratch, 'ardia'))
+            work = build.overlaid_layer(os.path.join(scratch, 'yukon'))
             calls = set(build.engine_calls(work))
         for expected in (
             'ac_cli_act',

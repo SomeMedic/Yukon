@@ -1,21 +1,21 @@
 $GpuiLayout = @{
-  Launcher = "Ardia.exe"
+  Launcher = "Yukon.exe"
   Engine = "chrome.dll"
   EngineLauncher = "chrome.exe"
-  AppLibrary = "ArdiaApp.dll"
-  BuildIdentity = "Ardia.build.json"
-  UpdateVerifier = "ardia-update-verify.exe"
+  AppLibrary = "YukonApp.dll"
+  BuildIdentity = "Yukon.build.json"
+  UpdateVerifier = "yukon-update-verify.exe"
   UpdateKey = "windows-update.pem"
-  TestMarker = "Ardia.test-build"
-  LegacyUiFolder = "ardia-ui"
-  LegacyUiEntry = "ardia-ui\index.html"
-  LegacyMigrator = "ardia-webui-migrate.exe"
-  AppUserModelId = "Ardia.Browser"
-  Manifest = "ardia-gpui-files.txt"
+  TestMarker = "Yukon.test-build"
+  LegacyUiFolder = "yukon-ui"
+  LegacyUiEntry = "yukon-ui\index.html"
+  LegacyMigrator = "yukon-webui-migrate.exe"
+  AppUserModelId = "Yukon.Browser"
+  Manifest = "yukon-gpui-files.txt"
 }
 
 $GpuiOwnedEntries = @(
-  "ArdiaApp.dll",
+  "YukonApp.dll",
   "Resources\Extensions\ublock.fingerprint"
 )
 
@@ -24,11 +24,11 @@ $GpuiOwnedFolders = @(
 )
 
 $GpuiKeptFiles = @(
-  "Ardia.exe",
-  "ArdiaApp.dll",
-  "Ardia.ico",
-  "Ardia.build.json",
-  "ardia-update-verify.exe",
+  "Yukon.exe",
+  "YukonApp.dll",
+  "Yukon.ico",
+  "Yukon.build.json",
+  "yukon-update-verify.exe",
   "windows-update.pem",
   "chrome.dll",
   "chrome_elf.dll",
@@ -39,13 +39,13 @@ $GpuiKeptFiles = @(
 )
 
 $RetiredLegacyFiles = @(
-  "ardia-plugin-host.exe",
-  "ardia-ui\index.html",
-  "ardia-webui-migrate.exe",
-  "ardia-webui-files.txt",
-  "ardia-rnw-files.txt",
-  "ArdiaApp.winrt.manifest",
-  "Ardia.pri",
+  "yukon-plugin-host.exe",
+  "yukon-ui\index.html",
+  "yukon-webui-migrate.exe",
+  "yukon-webui-files.txt",
+  "yukon-rnw-files.txt",
+  "YukonApp.winrt.manifest",
+  "Yukon.pri",
   "RestartAgent.exe",
   "concrt140_app.dll",
   "msvcp140_app.dll",
@@ -201,7 +201,7 @@ function Get-GpuiInstalledFiles {
     $GpuiLayout.Launcher,
     $GpuiLayout.AppLibrary,
     $GpuiLayout.Engine,
-    "Ardia.ico",
+    "Yukon.ico",
     $GpuiLayout.BuildIdentity,
     $GpuiLayout.UpdateVerifier,
     $GpuiLayout.UpdateKey,

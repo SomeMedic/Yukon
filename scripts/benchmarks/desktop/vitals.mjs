@@ -7,11 +7,11 @@ import { parseArgs } from "node:util";
 import { forgetApps } from "../../lib/launchservices.mjs";
 import { evaluate } from "../perf-ratchet.mjs";
 import { cloneTree } from "./template-cache.mjs";
-import { isArdia, positiveInteger, rotation, serve, wholeSeconds } from "./speedometer.mjs";
+import { isYukon, positiveInteger, rotation, serve, wholeSeconds } from "./speedometer.mjs";
 import { selectBrowsers } from "./vitals/browsers.mjs";
 import { startFixture } from "./vitals/fixture.mjs";
 import { macIdentity } from "./vitals/identity.mjs";
-import { launchBreakdown, removeProfiles, seedArdia, withInstance } from "./vitals/instance.mjs";
+import { launchBreakdown, removeProfiles, seedYukon, withInstance } from "./vitals/instance.mjs";
 import { processProbe } from "./vitals/probes/process.mjs";
 import { markdown, report } from "./vitals/report.mjs";
 import { measureSession, paint, speedometer } from "./vitals/session.mjs";
@@ -20,9 +20,9 @@ const help = `Core Browser Vitals · desktop
 
   node scripts/benchmarks/desktop/vitals.mjs [options]
 
-  --mode dev|release    Ardia by default. Release adds installed rivals and web when a suite is supplied
+  --mode dev|release    Yukon by default. Release adds installed rivals and web when a suite is supplied
   --browser name=path   Repeat for interleaved comparisons. First is control. Optional -tag suffix
-                        ardia, chrome, helium, dia, brave, chromium
+                        yukon, chrome, helium, dia, brave, chromium
   --rounds N            Rotated rounds (default 3)
   --settle S            Seconds after opening 20 pages (default 20)
   --idle S              One quiet sample per round (default 30)
@@ -46,17 +46,17 @@ const { values } = parseArgs({ options: {
 const mac = process.platform === "darwin";
 
 async function prepare(app, fixture) {
-  if (isArdia(app.name)) seedArdia(app.home, fixture.url(0));
+  if (isYukon(app.name)) seedYukon(app.home, fixture.url(0));
   await withInstance(app, async (i) => {
     const url = fixture.url(0);
-    if (!isArdia(i.name)) await i.root.send("Target.createTarget", { url });
+    if (!isYukon(i.name)) await i.root.send("Target.createTarget", { url });
     const seed = await paint(i, url);
     await sleep(20_000);
     for (const p of await i.pages()) if (p.id !== seed.id) await i.root.send("Target.closeTarget", { targetId: p.id });
     await sleep(1000);
   });
   for (const dir of ["udd", "data/Chromium"]) {
-    for (const file of ["SingletonLock", "SingletonSocket", "SingletonCookie", "ardia-profile-owner"]) rmSync(join(app.home, dir, file), { force: true });
+    for (const file of ["SingletonLock", "SingletonSocket", "SingletonCookie", "yukon-profile-owner"]) rmSync(join(app.home, dir, file), { force: true });
   }
   rmSync(join(app.home, "data/Telemetry/local"), { force: true, recursive: true });
 }
@@ -116,7 +116,7 @@ async function run(fixture, selected, options, scratch, apps, web) {
           browser.version ??= i.version.Browser;
           await fn(i);
         }, { home, link: kind === "link" ? fixture.url(21) : undefined });
-        if (kind === "restore" && isArdia(name)) Object.assign(sample.metrics, launchBreakdown(home));
+        if (kind === "restore" && isYukon(name)) Object.assign(sample.metrics, launchBreakdown(home));
       } finally {
         removeProfiles(home, [app]);
       }

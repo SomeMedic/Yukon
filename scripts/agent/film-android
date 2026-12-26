@@ -25,7 +25,7 @@ Takes 15 to 25 minutes and one runner; start one at a time. Needs ffmpeg here to
 
 A scenario is a text file with one step per line:
   setting KEY    turn on a setting by its SettingKey name before filming, such as CLEAR_DATA_ON_EXIT
-  open URL       open a web address in Ardia, as another app would
+  open URL       open a web address in Yukon, as another app would
   tap LABEL      tap the first thing whose text or accessibility label starts with LABEL
   hold LABEL     press and hold such a thing, which opens its menu
   expect LABEL   fail unless such a thing is on screen; absent LABEL fails if one is
@@ -33,7 +33,7 @@ A scenario is a text file with one step per line:
   type TEXT      type into the focused field; enter presses Enter
   back, home     press Back or Home
   recents        open recent apps. Press home first: straight from an app the launcher shows it live, not its picture
-  stop, launch   force-stop Ardia, or start it from its launcher entry
+  stop, launch   force-stop Yukon, or start it from its launcher entry
   shade          open the notification shade; unshade closes it
   wait SECONDS   hold still
   shot NAME      save a screenshot beside the video
@@ -49,10 +49,10 @@ starts. Its recordings are downloaded and stitched, and the result is the same a
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "target/film-android"
-PACKAGE = "com.shivamhwp.ardiarust"
-LAUNCHER = f"{PACKAGE}/com.ardia.browser.android.MainActivity"
+PACKAGE = "com.shivamhwp.yukonrust"
+LAUNCHER = f"{PACKAGE}/com.yukon.browser.android.MainActivity"
 RUNNER = f"{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner"
-PREPARE = "com.ardia.android.film.PrepareApp"
+PREPARE = "com.yukon.android.film.PrepareApp"
 PREPARE_SOURCE = pathlib.Path(__file__).resolve().parent / "film-android-prepare.kt"
 PORT = "5556"
 BLACKSMITH_RUNNER = "blacksmith-8vcpu-ubuntu-2404"
@@ -255,12 +255,12 @@ def boot(sdk, image, device):
 def build(side, prepare):
     gradle = ROOT / "apps/android/app/build.gradle.kts"
     gradle.write_text(gradle.read_text() + TEST_RUNNER)
-    source = ROOT / "apps/android/app/src/androidTest/kotlin/com/ardia/android/film/PrepareApp.kt"
+    source = ROOT / "apps/android/app/src/androidTest/kotlin/com/yukon/android/film/PrepareApp.kt"
     source.parent.mkdir(parents=True, exist_ok=True)
     source.write_text(prepare)
     run([ROOT / "scripts/mobile/build-android-core.sh", "--abi", "x86_64"], OUT / f"{side}-core.log", cwd=ROOT)
     outputs = pathlib.Path(os.environ["RUNNER_TEMP"]) / "film-gradle"
-    run(["./gradlew", "--console=plain", "-Pardia.core.abis=x86_64", "-Pardia.core.prebuilt=true", f"-PardiaBuildRoot={outputs}", "-x", "buildArdiaCore", ":app:assembleDebug", ":app:assembleDebugAndroidTest"], OUT / f"{side}-gradle.log", cwd=ROOT / "apps/android")
+    run(["./gradlew", "--console=plain", "-Pyukon.core.abis=x86_64", "-Pyukon.core.prebuilt=true", f"-PyukonBuildRoot={outputs}", "-x", "buildYukonCore", ":app:assembleDebug", ":app:assembleDebugAndroidTest"], OUT / f"{side}-gradle.log", cwd=ROOT / "apps/android")
     kept = pathlib.Path(os.environ["RUNNER_TEMP"]) / f"film-{side}"
     kept.mkdir(exist_ok=True)
     for name in ("app-debug.apk", "app-debug-androidTest.apk"):
@@ -356,7 +356,7 @@ def on_runner(options):
     try:
         sdk = pathlib.Path(os.environ["ANDROID_HOME"])
         os.environ["PATH"] = f"{sdk / 'platform-tools'}:{os.environ['PATH']}"
-        os.environ.update(JAVA_HOME=os.environ["JAVA_HOME_17_X64"], ARDIA_MOBILE_PROFILE="mobile-ci")
+        os.environ.update(JAVA_HOME=os.environ["JAVA_HOME_17_X64"], YUKON_MOBILE_PROFILE="mobile-ci")
         run(["sudo", "chmod", "666", "/dev/kvm"])
         run(["sudo", "rm", "-rf", "/usr/share/dotnet", "/opt/ghc", "/usr/local/share/boost"])
         prepare, device = PREPARE_SOURCE.read_text(), Device()

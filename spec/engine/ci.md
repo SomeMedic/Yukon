@@ -87,7 +87,7 @@ another branch's overlay, and after main moves the branch starts again from main
 - **Engine store** (`engine-store.yml`, `workflow_run`) is the trusted half. It runs main's code and identifies the PR
   by head repository id, head sha and base branch. It re-decides the policy, takes the artifact of this exact run
   attempt, checks the zip directory before parsing it, decrypts, and checks each size and SHA-256.
-  - It uploads to the private `ardia-browser/engines` repo as assets of the `pr-<n>` prerelease, under names that are
+  - It uploads to the private `SomeMedic/Yukon-engines` repo as assets of the `pr-<n>` prerelease, under names that are
     never replaced. A retried store reuses what's already there.
   - While the PR still has that head, it adds an immutable `manifest-<platform>-<run>-<attempt>.json`. The downloader
     takes the newest one, so nothing is ever overwritten in place.
@@ -123,7 +123,7 @@ another branch's overlay, and after main moves the branch starts again from main
 
 Releases never build an engine: they fetch the prebuilt the engine table pins for their key. Only main publishes one
 (Engine CI's `main-tree` and `main-mac` in the `engine-publish` environment, or `scripts/publish-engine.sh` from
-`origin/main`), and only main adds table rows. Pull request engines live in the private `ardia-browser/engines` repo
+`origin/main`), and only main adds table rows. Pull request engines live in the private `SomeMedic/Yukon-engines` repo
 as `ci-pr-<n>-<run>` and never reach the tables. The release's "The engine is release-eligible" step
 (`scripts/engine/ci/release-eligible.sh`) refuses an adopted engine, a `ci-*` version, and an engine whose recorded
 release isn't its table row. The full design, including the weekly clean-rebuild comparison, is #5081.
@@ -131,13 +131,13 @@ release isn't its table row. The full design, including the weekly clean-rebuild
 ## Contributors
 
 ```
-gh auth login                                        # once; accept the invitation to ardia-browser/engines
-scripts/engine/fetch-ci-engine.sh --pr 1234          # this machine's platform, into ~/.cache/ardia/ci-engines
+gh auth login                                        # once; accept the invitation to SomeMedic/Yukon-engines
+scripts/engine/fetch-ci-engine.sh --pr 1234          # this machine's platform, into ~/.cache/yukon/ci-engines
 scripts/engine/fetch-ci-engine.sh --pr 1234 --install   # macOS, with the PR checked out: the next app build uses it
 scripts/engine/fetch-ci-engine.sh --run 50472769997  # a branch dispatch's engine-dev-<platform> artifact (3 days)
 ```
 
-No token goes anywhere but GitHub. `--install` calls `packages/ardiacore/scripts/fetch-engine.sh --adopt`, which
+No token goes anywhere but GitHub. `--install` calls `packages/yukoncore/scripts/fetch-engine.sh --adopt`, which
 records the engine as `match=exact` with `version=ci-pr-<n>-<run>` (`ci-run-<run>-<attempt>` for `--run`) under this
 checkout's macOS engine key.
 
@@ -151,9 +151,9 @@ checkout's macOS engine key.
 - **Main publishes.** For macOS and Linux, main publishes to the `engine-<key12>` prerelease as `scripts/publish-engine.sh`
   and `scripts/linux/publish-engine.sh` do, and the `tables` job opens one pull request, with its issue, that adds the
   rows to `prebuilt-engines*.tsv`. Every macOS or Linux CPU of one key shares that release under asset names of its
-  own, and each CPU has its own table: `prebuilt-engines.tsv` (`ArdiaCore-<key12>.tar.xz`, arm64),
-  `prebuilt-engines-mac-x64.tsv` (`ArdiaCore-<key12>-mac-x64.tar.xz`), `prebuilt-engines-linux.tsv`
-  (`ArdiaCore-<key12>-linux-x64.tar.xz`) and `prebuilt-engines-linux-arm64.tsv` (`ArdiaCore-<key12>-linux-arm64.tar.xz`).
+  own, and each CPU has its own table: `prebuilt-engines.tsv` (`YukonCore-<key12>.tar.xz`, arm64),
+  `prebuilt-engines-mac-x64.tsv` (`YukonCore-<key12>-mac-x64.tar.xz`), `prebuilt-engines-linux.tsv`
+  (`YukonCore-<key12>-linux-x64.tar.xz`) and `prebuilt-engines-linux-arm64.tsv` (`YukonCore-<key12>-linux-arm64.tar.xz`).
   Windows x64 (`main-tree`) and arm64 (`main-mac`, on a Mac runner) both go to
   `windows-engine-<key12>`, and once that release holds both finished engines, `tables` rewrites
   `scripts/windows/engine/prebuilt.json` to pin them (`windows_pin.py`).
@@ -173,7 +173,7 @@ checkout's macOS engine key.
     straight to `tables`. An incomplete upload may still be in progress during planning, so the locked check
     decides whether to stop for inspection. Scheduled keepalive mounts still cover every live disk.
   - On a fresh publish, the macOS and Linux publishers package once. Windows uploads the ZIP from `tree.sh package`.
-    The Mac framework uses xz preset 6 for releases and 1 for dry runs. `ARDIA_ENGINE_XZ_LEVEL` accepts 0 through 9.
+    The Mac framework uses xz preset 6 for releases and 1 for dry runs. `YUKON_ENGINE_XZ_LEVEL` accepts 0 through 9.
 
 ## One-time setup
 
@@ -181,15 +181,15 @@ In order. The PR that added this lists the same steps. Until step 13, only Engin
 pull request builds, the store, `/engine` and the scheduled access sync wait for the repository variable `ENGINE_CI_ENABLED`,
 and main's own builds and publishing run when either `ENGINE_CI_ENABLED` or `ENGINE_MAIN_PUBLISH` is `true`.
 
-1. **Create the private repo.** Create `ardia-browser/engines` as a private repo with one commit (a README; a release
+1. **Create the private repo.** Create `SomeMedic/Yukon-engines` as a private repo with one commit (a README; a release
    needs a commit to tag), with Issues, Wiki, Projects and Actions off.
 2. **Check seats.** Every outside collaborator on a private repo uses a paid Team seat: the vouched people who aren't
    organization members, about 22 today, at $4 each a month. Buy the seats. You can also set the repository variable
    `ENGINES_MAX_OUTSIDE_COLLABORATORS` to cap the sync.
-3. **Create the GitHub App.** Create an organization-owned App, `ardia-engine-ci`, with no webhook.
+3. **Create the GitHub App.** Create an organization-owned App, `yukon-engine-ci`, with no webhook.
    - Repository permissions: Contents read and write, Administration read and write, Metadata read.
    - Organization permissions: Members read.
-   - Install it on `ardia-browser` for the `engines` repo only.
+   - Install it on `yukon-browser` for the `engines` repo only.
 4. **Set up this repo's environments.** In this repo's Settings › Environments, create `engine-publish`, `engine-store`
    and `engine-access`. Under "Deployment branches and tags", set each to Selected branches: `main`.
 5. **Add the App's ID and key.**
@@ -210,7 +210,7 @@ and main's own builds and publishing run when either `ENGINE_CI_ENABLED` or `ENG
    Blacksmith's own cache, 25 GB per repo today. One Mac tree is about 17 GB, and a week of saves comes to about 40 GB
    with the repo's other caches. GitHub's own cache settings don't apply to Blacksmith runners. Ask Blacksmith support
    (support@blacksmith.sh) for two things:
-   - raise ardia-browser/ardia's cache to 80 GB;
+   - raise SomeMedic/Yukon's cache to 80 GB;
    - confirm that their cache keeps GitHub's branch scoping, so an entry a pull request run saves is never restored by
      a run on `main`.
 10. **Require approval for outside contributors.** In this repo's Settings › Actions › General › "Approval for running

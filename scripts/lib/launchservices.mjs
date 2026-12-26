@@ -5,8 +5,8 @@ import { join, resolve } from "node:path";
 
 const SYSTEM_LSREGISTER = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
 
-export const lsregisterTool = () => process.env.ARDIA_LSREGISTER || SYSTEM_LSREGISTER;
-export const installedApp = () => process.env.ARDIA_INSTALLED_APP || "/Applications/Ardia.app";
+export const lsregisterTool = () => process.env.YUKON_LSREGISTER || SYSTEM_LSREGISTER;
+export const installedApp = () => process.env.YUKON_INSTALLED_APP || "/Applications/Yukon.app";
 
 const realOrResolved = (path) => {
   try {
@@ -18,7 +18,7 @@ const realOrResolved = (path) => {
 
 const inside = (path, folder) => path.toLowerCase().startsWith(`${folder.toLowerCase().replace(/\/+$/, "")}/`);
 
-export function installedCopy(app, installed = installedApp(), home = process.env.ARDIA_LS_HOME || homedir()) {
+export function installedCopy(app, installed = installedApp(), home = process.env.YUKON_LS_HOME || homedir()) {
   const real = realOrResolved(app);
   if (real === realOrResolved(installed)) return true;
   const folders = ["/Applications", join(home, "Applications")].flatMap((folder) => [folder, realOrResolved(folder)]);

@@ -8,13 +8,13 @@ import LocalApps from "../../components/agent-bench/LocalApps.astro";
 import ModelName from "../../components/agent-bench/ModelName.astro";
 import ToolName from "../../components/agent-bench/ToolName.astro";
 import { computerUse } from "../../data/computerUse";
-import { aboutArdiaPage, breadcrumbs } from "../../data/jsonLd";
+import { aboutYukonPage, breadcrumbs } from "../../data/jsonLd";
 import { cliOverlap, liveTasks, matchups } from "../../data/matchups";
 import { REPO } from "../../data/release";
 
 const home = homeUrl(Astro.site);
 const url = new URL("benchmarks/agents/", home).href;
-const title = "How we tested agents in Ardia, Aside, Ego Lite and OpenCode Browse";
+const title = "How we tested agents in Yukon, Aside, Ego Lite and OpenCode Browse";
 const description = `Every number we have from ${liveTasks} live web tasks and ${computerUse.runs} local app runs, how we ran them and what they can’t tell you.`;
 const data = `${REPO}/blob/main/apps/site/src/data`;
 
@@ -27,14 +27,14 @@ const rows = [
 ] as const;
 
 const method = [
-  { term: "Who ran it", text: "We did. We make Ardia, so check our work." },
+  { term: "Who ran it", text: "We did. We make Yukon, so check our work." },
   { term: "Tasks", text: `Real-World Bench, ${liveTasks} tasks on live websites. Both tools in a pair got the same ${liveTasks}. Live sites change, so a rerun can score differently.` },
   { term: "Scoring", text: "Every task is scored out of 100%. Only full marks count as finished. The average score includes partial credit." },
   { term: "Tokens", text: "We add up every billed token, failed attempts included, then divide by the number of finished tasks." },
-  { term: "MCP setup", text: "Ardia MCP and Aside MCP 2.26.1213, both with persistent profiles." },
-  { term: "CLI setup", text: "Ardia CLI and the ego-browser CLI from Ego Lite 2.3.1. We used the latest attempt at each task." },
+  { term: "MCP setup", text: "Yukon MCP and Aside MCP 2.26.1213, both with persistent profiles." },
+  { term: "CLI setup", text: "Yukon CLI and the ego-browser CLI from Ego Lite 2.3.1. We used the latest attempt at each task." },
   { term: "Rescored", text: "We rescored two finance tasks for both MCP tools, using the test date of December 14, 2026." },
-  { term: "Rerun", text: "We reran the Reddit task for Ardia MCP only, with an existing profile." },
+  { term: "Rerun", text: "We reran the Reddit task for Yukon MCP only, with an existing profile." },
   { term: "Timeout", text: "Ego Lite timed out once at 20 minutes. Its token counts are minimums, which is why they have a ≥." },
 ];
 
@@ -49,7 +49,7 @@ const limits = [
 <Base
   title={title}
   description={description}
-  jsonLd={[aboutArdiaPage({ home, url, title, description }), breadcrumbs(home, ["Benchmarks", new URL("benchmarks/", home).href], ["Agents", url])]}
+  jsonLd={[aboutYukonPage({ home, url, title, description }), breadcrumbs(home, ["Benchmarks", new URL("benchmarks/", home).href], ["Agents", url])]}
 >
   <Header home={`${base}/`} current="benchmarks" />
   <main id="main" class="agent-bench">
@@ -86,7 +86,7 @@ const limits = [
             </table>
           ))}
         </div>
-        <h3>Same {liveTasks} tasks, Ardia CLI and Ego Lite</h3>
+        <h3>Same {liveTasks} tasks, Yukon CLI and Ego Lite</h3>
         <dl class="overlap">
           {cliOverlap.map(({ label, count }) => (
             <div>
@@ -177,7 +177,7 @@ const limits = [
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: var(--ardia-space-tight);
+    padding-bottom: var(--yukon-space-tight);
     font-size: 0.9rem;
     color: var(--ink-2);
   }
@@ -188,7 +188,7 @@ const limits = [
   }
   th,
   td {
-    padding: 12px 0 12px var(--ardia-space-page);
+    padding: 12px 0 12px var(--yukon-space-page);
     text-align: right;
     font-weight: 400;
     vertical-align: middle;
@@ -213,13 +213,13 @@ const limits = [
   .overlap {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--ardia-space-large) var(--column-gap);
+    gap: var(--yukon-space-large) var(--column-gap);
     margin: var(--section-stack) 0 0;
   }
   .overlap div {
     display: flex;
     flex-direction: column;
-    padding-top: var(--ardia-space-small);
+    padding-top: var(--yukon-space-small);
     border-top: 1px solid var(--rule);
   }
   .overlap dd {
@@ -240,7 +240,7 @@ const limits = [
   }
   .limits {
     display: grid;
-    gap: var(--ardia-space-small);
+    gap: var(--yukon-space-small);
     max-width: 62ch;
     margin: var(--section-head) 0 0;
     padding-left: 1.1em;
@@ -260,7 +260,7 @@ const limits = [
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: 4px var(--column-gap);
-    padding-block: var(--ardia-space-page);
+    padding-block: var(--yukon-space-page);
     border-top: 1px solid var(--rule);
     color: var(--ink-2);
   }

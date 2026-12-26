@@ -1,5 +1,5 @@
-import ArdiaDesign
-import ArdiaSystem
+import YukonDesign
+import YukonSystem
 import SwiftUI
 import WidgetKit
 
@@ -11,7 +11,7 @@ struct SearchControl: ControlWidget {
       }
     }
     .displayName("Search")
-    .description("Start a search in Ardia.")
+    .description("Start a search in Yukon.")
   }
 }
 
@@ -23,7 +23,7 @@ struct VoiceSearchControl: ControlWidget {
       }
     }
     .displayName("Voice Search")
-    .description("Search Ardia with your voice.")
+    .description("Search Yukon with your voice.")
   }
 }
 
@@ -35,7 +35,7 @@ struct IncognitoTabControl: ControlWidget {
       }
     }
     .displayName("New Incognito Tab")
-    .description("Open a private tab in Ardia.")
+    .description("Open a private tab in Yukon.")
   }
 }
 
@@ -47,7 +47,7 @@ struct OpenWebsiteControl: ControlWidget {
       }
     }
     .displayName("Open Website")
-    .description("Open a website you choose in Ardia.")
+    .description("Open a website you choose in Yukon.")
     .promptsForUserConfiguration()
   }
 }

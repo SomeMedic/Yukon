@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The engine's identity on one platform: one hash of every file that platform's engine is built from. Prebuilt engines
-# are published and looked up under it (packages/ardiacore/prebuilt-engines.tsv for macOS arm64, prebuilt-engines-mac-x64.tsv
+# are published and looked up under it (packages/yukoncore/prebuilt-engines.tsv for macOS arm64, prebuilt-engines-mac-x64.tsv
 # for macOS x64, prebuilt-engines-linux.tsv for Linux x64, prebuilt-engines-linux-arm64.tsv for Linux arm64, the `key` of
 # scripts/windows/engine/prebuilt.json for Windows).
 #
@@ -39,7 +39,7 @@
 # layers, engine/chromium aside, which it copies itself), its trees
 # (engine/chromium/src, engine/patches/build, the offline game, scripts/windows/engine less its checks, their accepted
 # lists, syntax_check.py, tests and prebuilt.json, and less what engine/engine-key.test-paths lists), its files
-# (series.py, the ArdiaCore headers and launch switches it copies, the app's EngineApi.h) and the resource lists,
+# (series.py, the YukonCore headers and launch switches it copies, the app's EngineApi.h) and the resource lists,
 # required and never excluded, with the sources they name. A commit without key-inputs.json is keyed with
 # engine/engine-key.win-v1.json, the first declaration, which keys main from 991f98e9e on. A symlinked input has no
 # key.

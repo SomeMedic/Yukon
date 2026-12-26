@@ -4,7 +4,7 @@
   run-step3.py --apply [--platform linux|mac] [--tree DIR] [other 03-helium.py arguments]
 
 The child's exit code and output pass through unchanged, and nothing is written or deleted before it exits. Once it
-exits 0, the tree's stamp (<tree's parent>/.ardia-step3-<tree name>.json) is replaced by a new one when all of these
+exits 0, the tree's stamp (<tree's parent>/.yukon-step3-<tree name>.json) is replaced by a new one when all of these
 hold, and deleted otherwise:
 - that one run started on a tree no step-3 stage had touched, and finished every stage;
 - it neither narrowed nor changed step 3 (no --only, --from or --no-brand);

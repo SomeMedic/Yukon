@@ -1,6 +1,6 @@
 export const MAX_PANES = 4;
 export const START_PANES = 2;
-export const NEW_TAB_URL = "ardia://newtab";
+export const NEW_TAB_URL = "yukon://newtab";
 
 export type Tiling = { panes: string[]; focus: number };
 export type Action = "split" | "close" | "focusNext" | "focusPrevious";

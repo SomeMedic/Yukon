@@ -92,7 +92,7 @@
 +    const std::wstring base = GetEnvironmentString(variable);
 +    if (base.empty())
 +      continue;
-+    const std::wstring root = WithTrailingSlash(base) + L"Ardia";
++    const std::wstring root = WithTrailingSlash(base) + L"Yukon";
 +    folders.push_back(ResolvedFolder(root));
 +    folders.push_back(ResolvedFolder(root + L"\\User Data"));
 +  }
@@ -178,10 +178,10 @@
 +  std::wstring marker = ExecutableDirectory();
 +  if (marker.empty())
 +    return;
-+  marker.append(L"Ardia.test-build");
++  marker.append(L"Yukon.test-build");
 +  if (::GetFileAttributesW(marker.c_str()) == INVALID_FILE_ATTRIBUTES)
 +    return;
-+  const std::wstring pause = GetEnvironmentString(L"ARDIA_TEST_PIN_PAUSE_MS");
++  const std::wstring pause = GetEnvironmentString(L"YUKON_TEST_PIN_PAUSE_MS");
 +  if (pause.empty())
 +    return;
 +  DWORD milliseconds = 0;
@@ -255,7 +255,7 @@
 +    const std::wstring name = key.substr(SwitchPrefixLength(key));
 +    const std::wstring value =
 +        equals == std::wstring::npos ? std::wstring() : arg.substr(equals + 1);
-+    if (name == L"ardia-shell")
++    if (name == L"yukon-shell")
 +      switches.shell = value;
 +    else if (name == L"type")
 +      switches.process_type = value;
@@ -378,7 +378,7 @@
 +  const std::wstring folder = ExecutableDirectory();
 +  if (folder.empty())
 +    return std::wstring();
-+  const std::wstring library = ExtendedLengthPath(folder + L"ArdiaApp.dll");
++  const std::wstring library = ExtendedLengthPath(folder + L"YukonApp.dll");
 +  return PlainFileExists(library) ? library : std::wstring();
 +}
 +
@@ -433,7 +433,7 @@
 +  if (webui && user_data_dir.empty()) {
 +    const std::wstring local = GetEnvironmentString(L"LOCALAPPDATA");
 +    if (!local.empty())
-+      user_data_dir = WithTrailingSlash(local) + L"Ardia WebUI\\Chromium";
++      user_data_dir = WithTrailingSlash(local) + L"Yukon WebUI\\Chromium";
 +  }
 +
    // Headless Chrome instances are expected to run in parallel with the headful
@@ -647,58 +647,58 @@
 +};
 +
 +constexpr ShellSwitchCase kShellSwitchCases[] = {
-+    {L"chrome.exe --ardia-shell=rnw", 0},
-+    {L"chrome.exe --ARDIA-SHELL=rnw", 0},
-+    {L"chrome.exe --Ardia-Shell=rnw", 0},
-+    {L"chrome.exe -ardia-shell=rnw", 0},
-+    {L"chrome.exe /ardia-shell=rnw", 0},
-+    {L"chrome.exe\t--ardia-shell=rnw", 0},
-+    {L"chrome.exe --ardia-shell=RNW", 1},
-+    {L"chrome.exe --ardia-shell", 1},
-+    {L"chrome.exe --ardia-shell=", 1},
-+    {L"chrome.exe --ardia-shell=rnw --ardia-shell=webui", 1},
-+    {L"chrome.exe --ardia-shell=webui --ARDIA-SHELL=rnw", 0},
-+    {L"chrome.exe -- --ardia-shell=rnw", 1},
-+    {L"chrome.exe --ardia-shell=rnw -- --ardia-shell=webui", 0},
-+    {L"chrome.exe \" -- \" --ardia-shell=rnw", 1},
-+    {L"chrome.exe \"\t--\t\" --ardia-shell=rnw", 1},
-+    {L"chrome.exe \" --ardia-shell=rnw \"", 0},
-+    {L"chrome.exe \"--ardia-shell=rnw\"", 0},
-+    {L"chrome.exe --ardia-shell=\"rnw\"", 0},
-+    {L"chrome.exe \"--ardia-shell=r nw\"", 1},
-+    {L"chrome.exe --ardia-shell=rnw\x3000", 0},
-+    {L"chrome.exe --ardia-shell=rnw\x00A0", 0},
-+    {L"chrome.exe \x3000--ardia-shell=rnw", 0},
-+    {L"chrome.exe ---ardia-shell=rnw", 1},
-+    {L"chrome.exe --ardia-shell==rnw", 1},
-+    {L"chrome.exe --ardia\x2011shell=rnw", 1},
-+    {L"chrome.exe --ardia-shell=r\x00E9" L"nw", 1},
-+    {L"chrome.exe --single-argument --ardia-shell=rnw", 1},
-+    {L"chrome.exe --SINGLE-ARGUMENT --ardia-shell=rnw", 0},
-+    {L"chrome.exe --Single-Argument --ardia-shell=rnw", 0},
-+    {L"chrome.exe /single-argument --ardia-shell=rnw", 1},
-+    {L"chrome.exe -single-argument=x --ardia-shell=rnw", 1},
-+    {L"chrome.exe \" --single-argument\" --ardia-shell=rnw", 1},
-+    {L"chrome.exe --ardia-shell=rnw --single-argument --ardia-shell=webui", 0},
-+    {L"   chrome.exe --ardia-shell=rnw", 0},
-+    {L" --ardia-shell=rnw", 1},
-+    {L"\"--ardia-shell=rnw\" --other", 1},
-+    {L"\"C:\\Program Files\\Ardia\\chrome.exe\" --ardia-shell=rnw", 0},
-+    {L"chrome.exe --user-data-dir=\"C:\\a b\" --ardia-shell=rnw", 0},
-+    {L"chrome.exe --ardia-shell=rnw \"\"", 0},
-+    {L"chrome.exe \"\"--ardia-shell=rnw", kEither},
-+    {L"chrome.exe \"a\"\"b\" --ardia-shell=rnw", kEither},
-+    {L"chrome.exe --ardia-shell=rnw\\\" x", kEither},
-+    {L"chrome.exe \"--ardia-shell=rnw", kEither},
++    {L"chrome.exe --yukon-shell=rnw", 0},
++    {L"chrome.exe --YUKON-SHELL=rnw", 0},
++    {L"chrome.exe --Yukon-Shell=rnw", 0},
++    {L"chrome.exe -yukon-shell=rnw", 0},
++    {L"chrome.exe /yukon-shell=rnw", 0},
++    {L"chrome.exe\t--yukon-shell=rnw", 0},
++    {L"chrome.exe --yukon-shell=RNW", 1},
++    {L"chrome.exe --yukon-shell", 1},
++    {L"chrome.exe --yukon-shell=", 1},
++    {L"chrome.exe --yukon-shell=rnw --yukon-shell=webui", 1},
++    {L"chrome.exe --yukon-shell=webui --YUKON-SHELL=rnw", 0},
++    {L"chrome.exe -- --yukon-shell=rnw", 1},
++    {L"chrome.exe --yukon-shell=rnw -- --yukon-shell=webui", 0},
++    {L"chrome.exe \" -- \" --yukon-shell=rnw", 1},
++    {L"chrome.exe \"\t--\t\" --yukon-shell=rnw", 1},
++    {L"chrome.exe \" --yukon-shell=rnw \"", 0},
++    {L"chrome.exe \"--yukon-shell=rnw\"", 0},
++    {L"chrome.exe --yukon-shell=\"rnw\"", 0},
++    {L"chrome.exe \"--yukon-shell=r nw\"", 1},
++    {L"chrome.exe --yukon-shell=rnw\x3000", 0},
++    {L"chrome.exe --yukon-shell=rnw\x00A0", 0},
++    {L"chrome.exe \x3000--yukon-shell=rnw", 0},
++    {L"chrome.exe ---yukon-shell=rnw", 1},
++    {L"chrome.exe --yukon-shell==rnw", 1},
++    {L"chrome.exe --yukon\x2011shell=rnw", 1},
++    {L"chrome.exe --yukon-shell=r\x00E9" L"nw", 1},
++    {L"chrome.exe --single-argument --yukon-shell=rnw", 1},
++    {L"chrome.exe --SINGLE-ARGUMENT --yukon-shell=rnw", 0},
++    {L"chrome.exe --Single-Argument --yukon-shell=rnw", 0},
++    {L"chrome.exe /single-argument --yukon-shell=rnw", 1},
++    {L"chrome.exe -single-argument=x --yukon-shell=rnw", 1},
++    {L"chrome.exe \" --single-argument\" --yukon-shell=rnw", 1},
++    {L"chrome.exe --yukon-shell=rnw --single-argument --yukon-shell=webui", 0},
++    {L"   chrome.exe --yukon-shell=rnw", 0},
++    {L" --yukon-shell=rnw", 1},
++    {L"\"--yukon-shell=rnw\" --other", 1},
++    {L"\"C:\\Program Files\\Yukon\\chrome.exe\" --yukon-shell=rnw", 0},
++    {L"chrome.exe --user-data-dir=\"C:\\a b\" --yukon-shell=rnw", 0},
++    {L"chrome.exe --yukon-shell=rnw \"\"", 0},
++    {L"chrome.exe \"\"--yukon-shell=rnw", kEither},
++    {L"chrome.exe \"a\"\"b\" --yukon-shell=rnw", kEither},
++    {L"chrome.exe --yukon-shell=rnw\\\" x", kEither},
++    {L"chrome.exe \"--yukon-shell=rnw", kEither},
 +    {L"chrome.exe -", 1},
 +    {L"chrome.exe --", 1},
 +    {L"chrome.exe --=rnw", 1},
 +    {L"", 1},
 +    {L"   ", 1},
 +    {L"chrome.exe --type=renderer", 0},
-+    {L"chrome.exe --type=renderer --ardia-shell=webui", 0},
++    {L"chrome.exe --type=renderer --yukon-shell=webui", 0},
 +    {L"chrome.exe --TYPE=gpu-process", 0},
-+    {L"chrome.exe /type=crashpad-handler --ardia-shell=rnw", 0},
++    {L"chrome.exe /type=crashpad-handler --yukon-shell=rnw", 0},
 +    {L"chrome.exe --type", 1},
 +    {L"chrome.exe --type=", 1},
 +    {L"chrome.exe --type=renderer --type=", 1},
@@ -708,8 +708,8 @@
 +    {L"chrome.exe --headless", 0},
 +    {L"chrome.exe --HEADLESS=new", 0},
 +    {L"chrome.exe /headless", 0},
-+    {L"chrome.exe --headless --ardia-shell=webui", 1},
-+    {L"chrome.exe --headless --ardia-shell=rnw", 0},
++    {L"chrome.exe --headless --yukon-shell=webui", 1},
++    {L"chrome.exe --headless --yukon-shell=rnw", 0},
 +    {L"chrome.exe -- --headless", 1},
 +    {L"chrome.exe --single-argument --headless", 1},
 +};
@@ -736,7 +736,7 @@
 +  return tokens;
 +}
 +
-+TEST_F(UserDataDir, ArdiaShellSwitchMatchesBaseCommandLine) {
++TEST_F(UserDataDir, YukonShellSwitchMatchesBaseCommandLine) {
 +  for (const bool react_native_app_present : {false, true}) {
 +    SetReactNativeAppLibraryPresentForTesting(react_native_app_present);
 +    for (const ShellSwitchCase& c : kShellSwitchCases) {
@@ -745,7 +745,7 @@
 +      const bool early = IsWebUIShellCommandLine(c.command_line);
 +      const base::CommandLine parsed =
 +          base::CommandLine::FromString(c.command_line);
-+      const std::wstring shell = parsed.GetSwitchValueNative("ardia-shell");
++      const std::wstring shell = parsed.GetSwitchValueNative("yukon-shell");
 +      const bool late =
 +          parsed.GetSwitchValueNative("type").empty() && shell != L"rnw" &&
 +          (shell == L"webui" ||
@@ -757,21 +757,21 @@
 +  }
 +}
 +
-+TEST_F(UserDataDir, ArdiaShellDefaultsToWebUIWithoutTheReactNativeApp) {
++TEST_F(UserDataDir, YukonShellDefaultsToWebUIWithoutTheReactNativeApp) {
 +  SetReactNativeAppLibraryPresentForTesting(false);
 +  EXPECT_TRUE(IsWebUIShellCommandLine(L"chrome.exe"));
-+  EXPECT_TRUE(IsWebUIShellCommandLine(L"chrome.exe --ardia-shell=webui"));
-+  EXPECT_FALSE(IsWebUIShellCommandLine(L"chrome.exe --ardia-shell=rnw"));
++  EXPECT_TRUE(IsWebUIShellCommandLine(L"chrome.exe --yukon-shell=webui"));
++  EXPECT_FALSE(IsWebUIShellCommandLine(L"chrome.exe --yukon-shell=rnw"));
 +  EXPECT_FALSE(IsWebUIShellCommandLine(L"chrome.exe --type=renderer"));
 +}
 +
-+TEST_F(UserDataDir, ArdiaShellDefaultsToReactNativeBesideTheReactNativeApp) {
++TEST_F(UserDataDir, YukonShellDefaultsToReactNativeBesideTheReactNativeApp) {
 +  SetReactNativeAppLibraryPresentForTesting(true);
 +  EXPECT_FALSE(IsWebUIShellCommandLine(L"chrome.exe"));
-+  EXPECT_TRUE(IsWebUIShellCommandLine(L"chrome.exe --ardia-shell=webui"));
-+  EXPECT_FALSE(IsWebUIShellCommandLine(L"chrome.exe --ardia-shell=rnw"));
++  EXPECT_TRUE(IsWebUIShellCommandLine(L"chrome.exe --yukon-shell=webui"));
++  EXPECT_FALSE(IsWebUIShellCommandLine(L"chrome.exe --yukon-shell=rnw"));
 +  EXPECT_FALSE(
-+      IsWebUIShellCommandLine(L"chrome.exe --type=renderer --ardia-shell=webui"));
++      IsWebUIShellCommandLine(L"chrome.exe --type=renderer --yukon-shell=webui"));
 +}
 +
 +void ExpectShellProfile(const wchar_t* command_line,
@@ -801,7 +801,7 @@
 +  std::wstring result, invalid;
 +  ASSERT_TRUE(GetUserDataDirectoryImpl(command_line, kFakeInstallConstants,
 +                                       &result, &invalid, nullptr));
-+  EXPECT_EQ(webui, result.ends_with(L"\\Ardia WebUI\\Chromium"));
++  EXPECT_EQ(webui, result.ends_with(L"\\Yukon WebUI\\Chromium"));
 +  EXPECT_EQ(!webui, result.ends_with(kUserDataDirNameSuffix));
 +  EXPECT_EQ(std::wstring(), invalid);
 +}
@@ -817,11 +817,11 @@
 +                                         &result, &invalid, nullptr));
 +    EXPECT_TRUE(IsTemporaryUserDataDirectoryCreatedForHeadless());
 +    EXPECT_THAT(result, HasSubstr(L"\\Headless"));
-+    EXPECT_FALSE(result.ends_with(L"\\Ardia WebUI\\Chromium"));
++    EXPECT_FALSE(result.ends_with(L"\\Yukon WebUI\\Chromium"));
 +    EXPECT_EQ(std::wstring(), invalid);
 +    EXPECT_TRUE(::RemoveDirectory(result.c_str()));
 +  }
-+  EXPECT_TRUE(IsWebUIShellCommandLine(L"m.exe --headless --ardia-shell=webui"));
++  EXPECT_TRUE(IsWebUIShellCommandLine(L"m.exe --headless --yukon-shell=webui"));
 +}
 +
 +TEST_F(UserDataDir, HeadlessAfterTheSwitchTerminatorIsNotHeadless) {
@@ -833,10 +833,10 @@
  
 +TEST_F(UserDataDir, ExtendedLengthPathPrefixesOnlyLongAbsolutePaths) {
 +  const std::wstring tail(MAX_PATH, L'a');
-+  EXPECT_EQ(L"C:\\Ardia\\ArdiaApp.dll",
-+            ExtendedLengthPath(L"C:\\Ardia\\ArdiaApp.dll"));
-+  EXPECT_EQ(L"C:/Ardia/ArdiaApp.dll",
-+            ExtendedLengthPath(L"C:/Ardia/ArdiaApp.dll"));
++  EXPECT_EQ(L"C:\\Yukon\\YukonApp.dll",
++            ExtendedLengthPath(L"C:\\Yukon\\YukonApp.dll"));
++  EXPECT_EQ(L"C:/Yukon/YukonApp.dll",
++            ExtendedLengthPath(L"C:/Yukon/YukonApp.dll"));
 +  EXPECT_EQ(L"\\\\?\\C:\\" + tail, ExtendedLengthPath(L"C:\\" + tail));
 +  EXPECT_EQ(L"\\\\?\\d:\\" + tail + L"\\x",
 +            ExtendedLengthPath(L"d:/" + tail + L"/x"));
@@ -848,9 +848,9 @@
 +            ExtendedLengthPath(L"\\\\?\\C:\\" + tail));
 +  EXPECT_EQ(L"\\\\.\\C:\\" + tail,
 +            ExtendedLengthPath(L"\\\\.\\C:\\" + tail));
-+  EXPECT_EQ(L"Ardia\\" + tail, ExtendedLengthPath(L"Ardia\\" + tail));
-+  EXPECT_EQ(L"Ardia/" + tail + L"/x",
-+            ExtendedLengthPath(L"Ardia/" + tail + L"/x"));
++  EXPECT_EQ(L"Yukon\\" + tail, ExtendedLengthPath(L"Yukon\\" + tail));
++  EXPECT_EQ(L"Yukon/" + tail + L"/x",
++            ExtendedLengthPath(L"Yukon/" + tail + L"/x"));
 +  EXPECT_EQ(L"\\" + tail, ExtendedLengthPath(L"\\" + tail));
 +  EXPECT_EQ(L"C:" + tail, ExtendedLengthPath(L"C:" + tail));
 +  EXPECT_EQ(L"\\\\?\\C:\\a\\" + tail + L"\\y",
@@ -877,7 +877,7 @@
 +  base::ScopedTempDir temp;
 +  ASSERT_TRUE(temp.CreateUniqueTempDir());
 +  const std::wstring root = temp.GetPath().value();
-+  const std::wstring file = root + L"\\ArdiaApp.dll";
++  const std::wstring file = root + L"\\YukonApp.dll";
 +  const std::wstring folder = root + L"\\Folder.dll";
 +  const std::wstring missing = root + L"\\Missing.dll";
 +  const std::wstring dangling = root + L"\\Dangling.dll";
@@ -901,17 +901,17 @@
 +  EXPECT_FALSE(PlainFileExists(std::wstring()));
 +}
 +
-+TEST_F(UserDataDir, ArdiaShellPicksTheProfileForEachLaunch) {
++TEST_F(UserDataDir, YukonShellPicksTheProfileForEachLaunch) {
 +  ExpectShellProfile(L"m.exe", false, true);
 +  ExpectShellProfile(L"m.exe", true, false);
-+  ExpectShellProfile(L"m.exe --ardia-shell=webui", true, true);
-+  ExpectShellProfile(L"m.exe --ardia-shell=rnw", false, false);
++  ExpectShellProfile(L"m.exe --yukon-shell=webui", true, true);
++  ExpectShellProfile(L"m.exe --yukon-shell=rnw", false, false);
 +  ExpectShellProfile(L"m.exe --type=renderer", false, false);
-+  ExpectShellProfile(L"m.exe --type=renderer --ardia-shell=webui", true,
++  ExpectShellProfile(L"m.exe --type=renderer --yukon-shell=webui", true,
 +                     false);
 +}
 +
-+TEST_F(UserDataDir, ArdiaShellTokensMatchCommandLineToArgvW) {
++TEST_F(UserDataDir, YukonShellTokensMatchCommandLineToArgvW) {
 +  for (const ShellSwitchCase& c : kShellSwitchCases) {
 +    SCOPED_TRACE(base::WideToUTF8(c.command_line));
 +    const std::wstring trimmed(

@@ -20,12 +20,12 @@ import { record, scenarios } from "./sync-vectors/scenarios.mjs";
 const HELP = `usage: node scripts/mobile/sync-vectors.mjs [--check]
 
 Runs the TypeScript sync companion and writes the JSON and .nns fixtures that
-crates/ardia-mobile-sync replays. --check regenerates in memory and fails if the
-committed fixtures differ. When crates/ardia-mobile-sync/tests/vectors/rust-folder
+crates/yukon-mobile-sync replays. --check regenerates in memory and fails if the
+committed fixtures differ. When crates/yukon-mobile-sync/tests/vectors/rust-folder
 exists, the files the Rust crate wrote are opened and merged by the TypeScript code.`;
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const out = join(repo, "crates/ardia-mobile-sync/tests/vectors");
+const out = join(repo, "crates/yukon-mobile-sync/tests/vectors");
 const syncFixtures = join(repo, "packages/sync/tests/fixtures/sync-vectors");
 const args = process.argv.slice(2);
 if (args.includes("--help")) {
@@ -41,7 +41,7 @@ const put = (path, data) => files.set(path, typeof data === "string" || Buffer.i
 function cryptoVectors() {
   const inputs = JSON.parse(readFileSync(join(syncFixtures, "inputs.json"), "utf8"));
   const expected = JSON.parse(readFileSync(join(syncFixtures, "expected.json"), "utf8"));
-  const words = wordlist(join(repo, "packages/core-rs/crates/ardia-sync-core/src/wordlist.rs"));
+  const words = wordlist(join(repo, "packages/core-rs/crates/yukon-sync-core/src/wordlist.rs"));
   const scopes = ["app", "p:personal000000000000000000", "p:ünïcode ✓", "local-ish", ""];
   const chains = {};
   for (const [name, hex] of Object.entries(inputs.entropies)) {

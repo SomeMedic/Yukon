@@ -150,8 +150,8 @@ async function holdCargoSlot({ root, env, cleanup }, name, args = []) {
 }
 
 function cargoEnv(env) {
-  const out = { ...env, AC_CARGO_BUILD_SLOTS: "2", AC_CARGO_CHECK_SLOTS: "1", RUSTC_WRAPPER: "", ARDIA_WARM_SEED: "0", ARDIA_TIDY_TARGET: "0", AC_OWNER_MAC_MARKER: join(tmpdir(), "no-owner-mac-marker-here"), AC_CARGO_CAP_FILE: join(tmpdir(), "no-cargo-cap-here") };
-  for (const name of ["AC_LOCKED_CARGO_SLOT", "AC_LOCKED_STARTED", "AC_LOCKED_QUIET_BUSY", "AC_CARGO_FLOOR_GB", "ARDIA_DISK_GUARDED", "CI"]) delete out[name];
+  const out = { ...env, AC_CARGO_BUILD_SLOTS: "2", AC_CARGO_CHECK_SLOTS: "1", RUSTC_WRAPPER: "", YUKON_WARM_SEED: "0", YUKON_TIDY_TARGET: "0", AC_OWNER_MAC_MARKER: join(tmpdir(), "no-owner-mac-marker-here"), AC_CARGO_CAP_FILE: join(tmpdir(), "no-cargo-cap-here") };
+  for (const name of ["AC_LOCKED_CARGO_SLOT", "AC_LOCKED_STARTED", "AC_LOCKED_QUIET_BUSY", "AC_CARGO_FLOOR_GB", "YUKON_DISK_GUARDED", "CI"]) delete out[name];
   return out;
 }
 
@@ -357,7 +357,7 @@ describe("locked", { concurrency }, () => {
 
   test("cargo slots: a caller can't raise the cap with any setting", { skip: !canLock && "needs lockf or flock" }, async (t) => {
     const { root, env } = cappedEnv(t, "");
-    const cap = join(root, "home", ".config", "ardia", "cargo-cap");
+    const cap = join(root, "home", ".config", "yukon", "cargo-cap");
     mkdirSync(dirname(cap), { recursive: true });
     writeFileSync(cap, "cores 1\nbuild-slots 1\ncheck-slots 0\n");
     const asked = { ...env, HOME: join(root, "home"), AC_CARGO_BUILD_SLOTS: "8", AC_CARGO_CHECK_SLOTS: "8", CARGO_BUILD_JOBS: "64", RUST_TEST_THREADS: "64", NEXTEST_TEST_THREADS: "64" };
@@ -710,7 +710,7 @@ describe("locked", { concurrency }, () => {
 
   test("cargo slots: a build below the disk floor isn't started, and the message says how to get space back", { skip: !canLock && "needs lockf or flock" }, async (t) => {
     const { env } = lockRoot(t);
-    const at = (floor, extra = {}) => runCmd(locked, ["cargo", "--", "bash", "-c", 'echo "RAN guarded=${ARDIA_DISK_GUARDED:-no}"; exit 7'], { env: { ...cargoEnv(env), AC_CARGO_FLOOR_GB: floor, ...extra }, timeout: 20_000 });
+    const at = (floor, extra = {}) => runCmd(locked, ["cargo", "--", "bash", "-c", 'echo "RAN guarded=${YUKON_DISK_GUARDED:-no}"; exit 7'], { env: { ...cargoEnv(env), AC_CARGO_FLOOR_GB: floor, ...extra }, timeout: 20_000 });
     const low = await at("99999999");
     assert.equal(low.status, 113, low.stderr);
     assert.equal(low.stdout, "");
@@ -719,7 +719,7 @@ describe("locked", { concurrency }, () => {
     assert.deepEqual(outcome(await at("1")), [7, "RAN guarded=1"]);
     assert.deepEqual(outcome(await at("0")), [7, "RAN guarded=no"]);
     assert.deepEqual(outcome(await at("99999999", { CI: "true" })), [7, "RAN guarded=no"]);
-    assert.deepEqual(outcome(await at("99999999", { ARDIA_DISK_GUARDED: "1" })), [7, "RAN guarded=1"], "the warm sync's own guard isn't doubled");
+    assert.deepEqual(outcome(await at("99999999", { YUKON_DISK_GUARDED: "1" })), [7, "RAN guarded=1"], "the warm sync's own guard isn't doubled");
     assert.equal((await at("some")).status, 64);
   });
 

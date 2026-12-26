@@ -1,17 +1,17 @@
-# Ardia for Android
+# Yukon for Android
 
-The native app uses Compose, WebView and the Rust mobile core. The default build installs as Ardia Rust
-(`com.shivamhwp.ardiarust`), beside the released app. `android-release.yml` ships this app as
-`com.ardia.browser.android`, in place of the older Expo app.
+The native app uses Compose, WebView and the Rust mobile core. The default build installs as Yukon Rust
+(`com.shivamhwp.yukonrust`), beside the released app. `android-release.yml` ships this app as
+`com.yukon.browser.android`, in place of the older Expo app.
 
 ## Build
 
 From the repository root, run `cd apps/android`, then
-`./gradlew :app:assembleDebug :app:testDebugUnitTest :engine:testDebugUnitTest :design:testDebugUnitTest :ardia-mobile:testDebugUnitTest`.
-Use `-Pardia.core.abis=arm64-v8a` for a phone or `-Pardia.core.abis=x86_64` for an Intel emulator.
-`-PardiaBuildRoot=<absolute-directory>` redirects Gradle output.
+`./gradlew :app:assembleDebug :app:testDebugUnitTest :engine:testDebugUnitTest :design:testDebugUnitTest :yukon-mobile:testDebugUnitTest`.
+Use `-Pyukon.core.abis=arm64-v8a` for a phone or `-Pyukon.core.abis=x86_64` for an Intel emulator.
+`-PyukonBuildRoot=<absolute-directory>` redirects Gradle output.
 
-The engine and app share Kotlin sources, the design module (`ardia-design`), the launcher, system and shortcut
+The engine and app share Kotlin sources, the design module (`yukon-design`), the launcher, system and shortcut
 resources (`res-launcher`, `res-system`, `res-shortcuts`) and the development key from `packages/phone/android`.
 The seeded Material palettes come from `packages/phone/src/materialSchemes.ts`. The build reads nothing from
 `apps/phone`.
@@ -28,8 +28,8 @@ fails when a boundary row cites a test CI doesn't run. Robolectric uses the Andr
 
 ## Test an upgrade
 
-Use a disposable profile. Install an Expo development build as `com.ardia.browser.android.dev`, create
-tabs, history and settings, then build with `-PardiaUpgradeTarget=dev` and install the APK as an update.
+Use a disposable profile. Install an Expo development build as `com.yukon.browser.android.dev`, create
+tabs, history and settings, then build with `-PyukonUpgradeTarget=dev` and install the APK as an update.
 That build signs with the public Android debug key in `packages/phone/android/debug.keystore`, the same key
 as the Expo development build, so Android accepts the update. Default and store builds don't use it.
 Uninstalling first deletes the data under test.
@@ -59,7 +59,7 @@ These count migration outcomes and retries, so they do not measure unique phones
 ## Optional features
 
 - Pair by scanning a Mac code or entering a recovery phrase. Select a sync folder or configure Drive with
-  `ARDIA_RUST_GOOGLE_DRIVE_ANDROID_CLIENT_ID` for the development build. Register the exact package and
+  `YUKON_RUST_GOOGLE_DRIVE_ANDROID_CLIENT_ID` for the development build. Register the exact package and
   signing certificate in the same Google project as the Mac client.
 - Only a sync key that is gone or damaged asks people to set up sync again. A key or `pairing.json` that is there but
   can't be read is tried again each minute, with Connect still on screen in case the pairing never can be.
@@ -69,7 +69,7 @@ These count migration outcomes and retries, so they do not measure unique phones
 - Browse for Me and Pinch to Summarize can use a connected ChatGPT plan. Reader supports images, text
   sizes, typefaces and themes.
 - To enable Talk to Me, run `scripts/phonon/build-phonon-android --abi arm64-v8a --print-dir` from
-  the repository root. Pass the printed directory as `-PardiaPhononDir=<directory>` and select the same
+  the repository root. Pass the printed directory as `-PyukonPhononDir=<directory>` and select the same
   ABI when building. The APK includes the engine and its third-party notices.
   Its choices live in the Rust settings. The old `talk_to_me` copies stay until a later launch finds them there,
   because settings are written in the background (#14446). Only turning it off removes that copy at once.
@@ -114,15 +114,15 @@ page (#15935).
 ## Deleting a site from History
 
 "Delete All Visits to This Site" deletes every page whose host is the one the row shows, in all Spaces: `www.`, http or
-https and the port make no difference, and other subdomains stay (`urls_of_site` in `crates/ardia-mobile-store`).
+https and the port make no difference, and other subdomains stay (`urls_of_site` in `crates/yukon-mobile-store`).
 `deleteUrls` takes exact addresses and is only for removals that come from sync (#16480).
 
 ## System entry points
 
-The share sheet, Quick Settings tiles, the Search and Mac Tabs widgets and `ardia://` links match the Expo app.
-Links signed with the key in `no_backup/link-key` act right away. Unsigned `ardia://` links only open the search
-field. The Mac Tabs widget and `ardia://mac-tabs` follow `ardia_sync_offered`. The share sheet and widgets read
-`files/System/snapshot.json`. Sends the sheet couldn't finish stay in the `ardia-share-sends` preferences and retry
+The share sheet, Quick Settings tiles, the Search and Mac Tabs widgets and `yukon://` links match the Expo app.
+Links signed with the key in `no_backup/link-key` act right away. Unsigned `yukon://` links only open the search
+field. The Mac Tabs widget and `yukon://mac-tabs` follow `yukon_sync_offered`. The share sheet and widgets read
+`files/System/snapshot.json`. Sends the sheet couldn't finish stay in the `yukon-share-sends` preferences and retry
 when sync next connects, for up to a day. Expo's snapshot, queue and pinned page shortcuts carry over.
 
 ## Copied and shared links
@@ -133,26 +133,26 @@ share sheet on both phones and fails on a new one.
 
 ## Release
 
-Two distribution targets share `com.ardia.browser.android` and disable debug builds and debug signing:
+Two distribution targets share `com.yukon.browser.android` and disable debug builds and debug signing:
 
-- `-PardiaUpgradeTarget=store` builds the direct GitHub Releases APK (`--format apk`) with `REQUEST_INSTALL_PACKAGES`
+- `-PyukonUpgradeTarget=store` builds the direct GitHub Releases APK (`--format apk`) with `REQUEST_INSTALL_PACKAGES`
   and the in-app GitHub updater (`AppUpdates`).
-- `-PardiaUpgradeTarget=play` builds the Google Play App Bundle (`--format aab`) with `REQUEST_INSTALL_PACKAGES`,
+- `-PyukonUpgradeTarget=play` builds the Google Play App Bundle (`--format aab`) with `REQUEST_INSTALL_PACKAGES`,
   `AppUpdateInstallReceiver`, and the in-app GitHub updater stripped so Google Play owns updates.
 
-Both need `-PardiaVersionName`, `-PardiaVersionCode`, `-PardiaCommit`, the Phonon directory and matching ABIs. For
-Drive use `ARDIA_GOOGLE_DRIVE_ANDROID_CLIENT_ID`.
+Both need `-PyukonVersionName`, `-PyukonVersionCode`, `-PyukonCommit`, the Phonon directory and matching ABIs. For
+Drive use `YUKON_GOOGLE_DRIVE_ANDROID_CLIENT_ID`.
 
 Releases go through the Android Release workflow (or the paired Mobile Release workflow for iOS + Android in parallel):
 
 - `mode: dry-run` / `draft` builds, signs (`sign-release-apk`), checks (`--updater required` on draft) and attaches
-  `Ardia-<version>.apk`, `.apk.txt` and `.apk.sha256` to a draft prerelease `android-v<version>`.
+  `Yukon-<version>.apk`, `.apk.txt` and `.apk.sha256` to a draft prerelease `android-v<version>`.
 - `mode: play-dry-run` / `play-release` builds a stable Google Play `.aab`, signs (`sign-release-aab`), checks
   (`--updater forbidden`, verifying `REQUEST_INSTALL_PACKAGES` is absent) and uploads `android-play-<version>` as an
   artifact.
 - `scripts/release-plan` turns the version into the versionName and versionCode with
   `apps/android/scripts/android-version.ts` and refuses any version at or below a published `android-v` tag.
-- Publishing the draft points ardia.dev at it: `android-site.yml` starts a site deploy from `main`, and every site
+- Publishing the draft points yukon.invalid at it: `android-site.yml` starts a site deploy from `main`, and every site
   deploy from CI runs `site-version.mjs --published`, which picks the newest published stable `android-v` release
   whose APK is uploaded. GitHub runs the workflow from the release's own commit, so for a tag older than
   `android-site.yml`, or after deleting or unpublishing a release, run `gh workflow run deploy.yml -f service=site`.
@@ -160,9 +160,9 @@ Releases go through the Android Release workflow (or the paired Mobile Release w
 To build and check a release locally, start from a clean checkout of the commit:
 
 ```sh
-apps/android/scripts/build-release-apk /tmp/ardia-android --version 1.1.0
-apps/android/scripts/sign-release-apk /tmp/ardia-android/android-1.1.0.apk /tmp/ardia-android/Ardia-1.1.0.apk
-python3 -I apps/android/scripts/check-release-apk /tmp/ardia-android/Ardia-1.1.0.apk --commit "$(git rev-parse HEAD)" \
+apps/android/scripts/build-release-apk /tmp/yukon-android --version 1.1.0
+apps/android/scripts/sign-release-apk /tmp/yukon-android/android-1.1.0.apk /tmp/yukon-android/Yukon-1.1.0.apk
+python3 -I apps/android/scripts/check-release-apk /tmp/yukon-android/Yukon-1.1.0.apk --commit "$(git rev-parse HEAD)" \
   --version 1.1.0 --signer <certificate SHA-256> --updater optional
 ```
 
@@ -172,9 +172,9 @@ disposable profile before publishing an update.
 ## In-app updates
 
 Store builds update themselves the way the Expo app does. A build checks GitHub for a newer `android-v` release
-when its `ardia_release_version` string is stamped and it isn't a debug build. A stable install only takes stable
+when its `yukon_release_version` string is stamped and it isn't a debug build. A stable install only takes stable
 releases. Settings › About shows the update. Tapping Download hands the APK to DownloadManager. Before installing,
-Ardia checks the APK against the release's `.sha256` file and GitHub's digest, then asks Android's installer to
+Yukon checks the APK against the release's `.sha256` file and GitHub's digest, then asks Android's installer to
 confirm. The download, checksum and install code is the Expo app's `AppUpdateHandoff.kt` and
 `AppUpdateInstaller.kt`, shared from `packages/phone/android`. `REQUEST_INSTALL_PACKAGES` and the install receiver
 are declared only in `src/store/AndroidManifest.xml`, so default and dev builds can't install packages.

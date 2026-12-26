@@ -380,9 +380,9 @@ export async function resolveLaunch(
   paths: { pluginDir: string; storageDir: string },
   exists: (path: string) => Promise<boolean>,
 ): Promise<Launch> {
-  const binary = isWindowsPath(paths.pluginDir) ? "ardia-darkline.exe" : "ardia-darkline";
+  const binary = isWindowsPath(paths.pluginDir) ? "yukon-darkline.exe" : "yukon-darkline";
   const bundled = joinPath(paths.pluginDir, "bin", binary);
   const cacheDir = joinPath(paths.storageDir, "tile-cache");
   const found = await exists(bundled).catch(() => false);
-  return { command: found ? bundled : "ardia-darkline", args: ["--cache-dir", cacheDir] };
+  return { command: found ? bundled : "yukon-darkline", args: ["--cache-dir", cacheDir] };
 }

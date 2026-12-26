@@ -82,7 +82,7 @@ test("fails on any tcpdump error, nonzero exit or dropped packet", () => {
 test("fails on packets beyond a helper's last sample, unreadable packets and PID reuse", () => {
   const helpers = new Map();
   const otherPids = new Set();
-  const app = { pid: 4, parent: 1, args: "/scratch/ardia --data-dir=/tmp/profile" };
+  const app = { pid: 4, parent: 1, args: "/scratch/yukon --data-dir=/tmp/profile" };
   const chromium = { pid: 42, parent: 4, args: "/scratch/framework/helper" };
   observeHelpers([app, chromium], app.args, "/scratch/framework/", helpers, otherPids, 1000);
   const rows = new Map();
@@ -189,20 +189,20 @@ test("stops only the owned app and waits until it has exited", async (t) => {
   await stubborn.closed;
 
   const replacement = await start(ready);
-  await assert.rejects(stopOwnedApp(replacement.child.pid, "/scratch/ardia --data-dir=/tmp/profile", { grace: 100, wait: 100 }),
+  await assert.rejects(stopOwnedApp(replacement.child.pid, "/scratch/yukon --data-dir=/tmp/profile", { grace: 100, wait: 100 }),
     { message: `The app (pid ${replacement.child.pid}) did not exit` });
   assert.equal(replacement.child.exitCode, null);
   assert.equal(replacement.child.signalCode, null);
   replacement.child.kill("SIGKILL");
   await replacement.closed;
-  await stopOwnedApp(replacement.child.pid, "/scratch/ardia --data-dir=/tmp/profile", { grace: 0, wait: 0 });
+  await stopOwnedApp(replacement.child.pid, "/scratch/yukon --data-dir=/tmp/profile", { grace: 0, wait: 0 });
 });
 
 const scratch = mkdtempSync(join(tmpdir(), "byte-ledger-test-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 const types = { URL_REQUEST_START_JOB: 1, URL_REQUEST_JOB_BYTES_READ: 2, HTTP_TRANSACTION_READ_RESPONSE_HEADERS: 3 };
 const urlhausURL = "https://curbengh.github.io/malware-filter/urlhaus-filter-vivaldi-online.txt";
-const pageURL = "https://raw.githubusercontent.com/ardia-browser/ardia/0123/Cargo.lock";
+const pageURL = "https://raw.githubusercontent.com/SomeMedic/Yukon/0123/Cargo.lock";
 const privateURL = "https://intranet.private.example/secret/path?token=abc";
 const counts = (sent, received, packets) => ({ sent, received, packets });
 

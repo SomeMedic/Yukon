@@ -22,15 +22,15 @@ const RUN_BY_ANOTHER_WORKFLOW = [
   /^needs origin\/main$/,
   / is a fallback the helper always searches$/,
 ];
-const RUN_BY_HAND = /\bARDIA_TEST_REAL_\w+/;
+const RUN_BY_HAND = /\bYUKON_TEST_REAL_\w+/;
 const COMPARES_WITH_MAC = /process\.platform\s*[!=]==\s*"darwin"/;
 const SAME_ON_LINUX = new Set([
   "scripts/ci/promises.test.mjs",
   "scripts/ci/workflow-paths.test.mjs",
   "scripts/linux/release-assets.test.mjs",
 ]);
-const MAC_WORKFLOW = ".github/workflows/macos-scripts.yml";
-const MAC_SOURCE_PATTERN = /^(?:scripts|engine\/ardiacore|packages\/ardiacore|\.agents\/skills)\/(?!.*\.(?:md|json|tsv|patch)$)/s;
+const MAC_WORKFLOW = ".github/workflow-templates/macos-scripts.yml";
+const MAC_SOURCE_PATTERN = /^(?:scripts|engine\/yukoncore|packages\/yukoncore|\.agents\/skills)\/(?!.*\.(?:md|json|tsv|patch)$)/s;
 const RUN_BY_NO_JOB_YET = [
   /^no v\* tags in this clone$/,
   /^needs cargo and this workspace's dependencies already fetched$/,
@@ -71,7 +71,7 @@ const HEAVY_SECONDS = {
   "scripts/ci/linux-fixture-scope.test.mjs": 18,
   "scripts/gpui-invariants.test.mjs": 18,
   "scripts/linux/smoke-gpui.test.mjs": 18,
-  "packages/ardiacore/tests/ubo-ad-shield.test.mjs": 17,
+  "packages/yukoncore/tests/ubo-ad-shield.test.mjs": 17,
   "scripts/find-replace-page.test.mjs": 17,
   "scripts/linux/smoke-gpui-record.test.mjs": 17,
   "scripts/release/preflight.test.mjs": 17,
@@ -84,8 +84,8 @@ const HEAVY_SECONDS = {
   "scripts/release/smoke-harness.test.mjs": 12,
   "scripts/benchmarks/desktop/processes.test.mjs": 11,
   "scripts/lib/cargo-path.test.mjs": 11,
-  "packages/ardiacore/tests/ubo-dom-watcher.test.mjs": 10,
-  "packages/ardiacore/tests/ubo-hiding-cleanup.test.mjs": 10,
+  "packages/yukoncore/tests/ubo-dom-watcher.test.mjs": 10,
+  "packages/yukoncore/tests/ubo-hiding-cleanup.test.mjs": 10,
   "scripts/agent/run-download.test.mjs": 10,
   "scripts/build-gpui-macos-engine-fallback.test.mjs": 9,
   "scripts/lib/worktree-deps.test.mjs": 9,
@@ -96,30 +96,30 @@ const HEAVY_SECONDS = {
   "scripts/agent/deadline.test.mjs": 8,
   "scripts/agent/guard-git.test.mjs": 8,
   "scripts/agent/locked.test.mjs": 8,
-  "packages/ardiacore/tests/mac-crash-guards-wiring.test.mjs": 7,
+  "packages/yukoncore/tests/mac-crash-guards-wiring.test.mjs": 7,
   "scripts/agent/disk-guard.test.mjs": 7,
   "scripts/lint-render-reach.test.mjs": 7,
   "scripts/release/artifact-entry-fetch.test.mjs": 7,
-  "packages/ardiacore/tests/engine-match.test.mjs": 6,
+  "packages/yukoncore/tests/engine-match.test.mjs": 6,
   "scripts/agent/ci-status.test.mjs": 6,
   "scripts/agent/film-flow-windows.test.mjs": 6,
   "scripts/agent/film-gnome.test.mjs": 6,
   "scripts/agent/run-revert.test.mjs": 6,
   "scripts/symbolicate-crash.test.mjs": 6,
   "scripts/verify-packaged-features.test.mjs": 6,
-  "packages/ardiacore/tests/ubo-my-filters.test.mjs": 5,
+  "packages/yukoncore/tests/ubo-my-filters.test.mjs": 5,
   "scripts/agent/guard-kill.test.mjs": 5,
   "scripts/agent/land.test.mjs": 5,
   "scripts/agent/pick-host.test.mjs": 5,
   "scripts/linux/smoke-logout.test.mjs": 5,
   "scripts/release/update-tap.test.mjs": 5,
-  "packages/ardiacore/tests/fullscreen-own-capture-wiring.test.mjs": 4,
+  "packages/yukoncore/tests/fullscreen-own-capture-wiring.test.mjs": 4,
   "scripts/agent/ci-status-heads.test.mjs": 4,
   "scripts/gpui-checks-touched.test.mjs": 4,
   "scripts/release/intel-workflow.test.mjs": 4,
   "scripts/release/nightly.test.mjs": 4,
   "scripts/release/site-version.test.mjs": 4,
-  "packages/ardiacore/tests/ubo-compiled-lists.test.mjs": 3,
+  "packages/yukoncore/tests/ubo-compiled-lists.test.mjs": 3,
   "scripts/agent/ci-status-limits.test.mjs": 3,
   "scripts/agent/engine-build.test.mjs": 3,
   "scripts/agent/fetch-ci.test.mjs": 3,
@@ -127,7 +127,7 @@ const HEAVY_SECONDS = {
   "scripts/benchmarks/desktop/bench-sweep.test.mjs": 3,
   "scripts/ci/kani.test.mjs": 3,
   "scripts/engine/upstream-pins.test.mjs": 3,
-  "scripts/linux/ardia-launch.test.mjs": 3,
+  "scripts/linux/yukon-launch.test.mjs": 3,
   "scripts/linux/browser-slot.test.mjs": 3,
   "scripts/linux/location-check.test.mjs": 3,
   "scripts/mobile/build-android-core.test.mjs": 3,
@@ -152,7 +152,7 @@ const FULL_RUN_FILES = new Set([
   "pnpm-lock.yaml",
   "pnpm-workspace.yaml",
   ".nvmrc",
-  ".github/workflows/checks.yml",
+  ".github/workflow-templates/checks.yml",
 ]);
 
 const TEST_FILE_PATTERN = /\.test\.[cm]?[jt]sx?$|(?:-test\.mjs|Tests\.swift|Test\.kt)$|(?:^|\/)test_[^/]+\.py$/;
@@ -172,7 +172,7 @@ const ENTRY_GUARDS_SCAN_PATTERN = /\.(?:[cm]?js|m?ts)$/;
 const CONTROL_START_SCAN_PATTERN = /^scripts\/.*\.(?:mjs|ps1)$/s;
 const PRIVACY_SCAN_PATTERN = /^(?:crates|engine|packages|scripts\/windows\/engine)\/|^spec\/privacy\.md$|^apps\/browser\/official-plugins\.json$/;
 const OFFICIAL_PLUGINS_LINUX_IMPORTS = new Set(["scripts/linux/runtime_files.py", "scripts/linux/elf_fixture.py"]);
-const UBO_SOURCE_PATTERN = /^crates\/(?:ardia-app\/resources\/ubo\.sh|ardia-app\/src\/content_blocker\/|ardia-ui\/src\/settings\/data\.rs)/;
+const UBO_SOURCE_PATTERN = /^crates\/(?:yukon-app\/resources\/ubo\.sh|yukon-app\/src\/content_blocker\/|yukon-ui\/src\/settings\/data\.rs)/;
 const MOBILE_OR_CLI_PATTERN = /^apps\/(?:phone|android|iphone|cli)\//;
 const SCANNED_ONLY_APP_PATTERN = /^apps\/(?:bot|dashboard|videos)\//;
 const DOT_CONFIG_PATTERN = /^\.(?:github|agents|claude|config)\//;
@@ -234,11 +234,11 @@ export function selectGlobs({ eventName, fullCi, allGlobs, changedFiles }) {
       selected.add("scripts/engine/op-coverage.test.mjs");
       selected.add("apps/browser/src/boundaries.test.mjs");
       if (UBO_SOURCE_PATTERN.test(file)) {
-        selected.add("packages/ardiacore/tests/ubo-*.test.mjs");
+        selected.add("packages/yukoncore/tests/ubo-*.test.mjs");
       }
-    } else if (file.startsWith("engine/") || file.startsWith("apps/browser/assets/offline-game") || file.startsWith("packages/ardiacore/")) {
+    } else if (file.startsWith("engine/") || file.startsWith("apps/browser/assets/offline-game") || file.startsWith("packages/yukoncore/")) {
       selected.add("engine/*.test.mjs");
-      selected.add("packages/ardiacore/tests/*.test.mjs");
+      selected.add("packages/yukoncore/tests/*.test.mjs");
       selected.add("scripts/engine/*.test.mjs");
       selected.add("scripts/gpui-invariants.test.mjs");
       selected.add("scripts/ci/workflow-paths.test.mjs");
@@ -249,7 +249,7 @@ export function selectGlobs({ eventName, fullCi, allGlobs, changedFiles }) {
       selected.add("scripts/release/shipped-engine.test.mjs");
       selected.add("apps/browser/src/boundaries.test.mjs");
     } else if (file.startsWith("packages/")) {
-      selected.add("packages/ardiacore/tests/*.test.mjs");
+      selected.add("packages/yukoncore/tests/*.test.mjs");
       selected.add("scripts/gpui-invariants.test.mjs");
       selected.add("scripts/ci/workflow-paths.test.mjs");
       selected.add("scripts/ci/parity-tests.test.mjs");
@@ -274,7 +274,7 @@ export function selectGlobs({ eventName, fullCi, allGlobs, changedFiles }) {
     } else if (file.startsWith("apps/browser/")) {
       if (file === "apps/browser/official-plugins.json") selected.add("apps/docs/scripts/cli-examples.test.mjs");
       selected.add("apps/browser/src/boundaries.test.mjs");
-      selected.add("packages/ardiacore/tests/*.test.mjs");
+      selected.add("packages/yukoncore/tests/*.test.mjs");
       selected.add("scripts/release/official-plugins.test.mjs");
       selected.add("scripts/release/official-signatures.test.mjs");
       selected.add("scripts/gpui-invariants.test.mjs");
@@ -286,7 +286,7 @@ export function selectGlobs({ eventName, fullCi, allGlobs, changedFiles }) {
     } else if (SCANNED_ONLY_APP_PATTERN.test(file)) {
       continue;
     } else if (file.startsWith("extras/")) {
-      selected.add("extras/raycast-ardia/src/scripts.test.ts");
+      selected.add("extras/raycast-yukon/src/scripts.test.ts");
       selected.add("scripts/gpui-invariants.test.mjs");
     } else if (DOT_CONFIG_PATTERN.test(file)) {
       selected.add("scripts/ci/*.test.mjs");
@@ -547,7 +547,7 @@ export function knownIssueNotices(output, issues) {
   }
   if (!catalog || typeof catalog !== "object") return [];
   return Object.entries(catalog).flatMap(([issue, entry]) => (entry?.output ?? []).filter((text) => output.includes(text))
-    .map((text) => `::notice::KNOWN ISSUE #${issue}: ${text} has failed before, see https://github.com/ardia-browser/ardia/issues/${issue}`));
+    .map((text) => `::notice::KNOWN ISSUE #${issue}: ${text} has failed before, see https://github.com/SomeMedic/Yukon/issues/${issue}`));
 }
 
 function stopWithChildren(child) {

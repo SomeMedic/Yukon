@@ -3,7 +3,7 @@
 Request `theme` and `uiOverrides` in the plugin’s `capabilities`. Enable the plugin in Settings → Plugins. Each entry in `contributes.themes` takes an `id`, a `name`, optional `sites`, and the same fields as the object passed to `apply`.
 
 ```ts
-import { apply, applyForSite, clear } from "ardia/theme"
+import { apply, applyForSite, clear } from "yukon/theme"
 
 export function compact() {
   apply({

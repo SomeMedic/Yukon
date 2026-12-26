@@ -6,15 +6,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val upgradeTarget = providers.gradleProperty("ardiaUpgradeTarget").orNull
-require(upgradeTarget in listOf(null, "dev", "store", "play")) { "Expected ardiaUpgradeTarget=dev, store or play" }
+val upgradeTarget = providers.gradleProperty("yukonUpgradeTarget").orNull
+require(upgradeTarget in listOf(null, "dev", "store", "play")) { "Expected yukonUpgradeTarget=dev, store or play" }
 val storeUpgrade = upgradeTarget == "store"
 val playStore = upgradeTarget == "play"
 val releaseTarget = storeUpgrade || playStore
 val nativePackage = when (upgradeTarget) {
-    "store", "play" -> "com.ardia.browser.android"
-    "dev" -> "com.ardia.browser.android.dev"
-    else -> "com.shivamhwp.ardiarust"
+    "store", "play" -> "com.yukon.browser.android"
+    "dev" -> "com.yukon.browser.android.dev"
+    else -> "com.shivamhwp.yukonrust"
 }
 val phoneShared = projectDir.resolve("../../../packages/phone")
 
@@ -42,11 +42,11 @@ abstract class GenerateSeededSchemes : DefaultTask() {
             "        \"$name\" to SeededScheme(0xFF${seed.drop(1).uppercase()}, mapOf(${roles(light)}), mapOf(${roles(dark)})),"
         }.toList()
         if (entries.size < 2) throw GradleException("found no seeded schemes in ${schemes.get().asFile}")
-        val out = destination.get().asFile.resolve("com/ardia/android/theme")
+        val out = destination.get().asFile.resolve("com/yukon/android/theme")
         out.mkdirs()
         out.resolve("SeededSchemes.kt").writeText(
             buildString {
-                appendLine("package com.ardia.android.theme")
+                appendLine("package com.yukon.android.theme")
                 appendLine()
                 appendLine("class SeededScheme(val seed: Long, val light: Map<String, Long>, val dark: Map<String, Long>)")
                 appendLine()
@@ -99,7 +99,7 @@ abstract class ShareLauncherIcon : DefaultTask() {
                     "drawable/shortcut_*.xml",
                     "drawable/ic_shortcut_*.xml",
                     "drawable/widget_*.xml",
-                    "drawable/ardia_logo*.xml",
+                    "drawable/yukon_logo*.xml",
                     "layout/widget_*.xml",
                     "xml/*_widget_info.xml",
                     "values/strings.xml",
@@ -110,7 +110,7 @@ abstract class ShareLauncherIcon : DefaultTask() {
             from(shortcuts) {
                 into("xml")
                 val target = targetPackage.get()
-                filter { line: String -> line.replace("android:targetPackage=\"com.ardia.browser.android\"", "android:targetPackage=\"$target\"") }
+                filter { line: String -> line.replace("android:targetPackage=\"com.yukon.browser.android\"", "android:targetPackage=\"$target\"") }
             }
             into(destination)
         }
@@ -144,13 +144,13 @@ abstract class SharePhoneSources : DefaultTask() {
     fun share() {
         files.sync {
             from(source) { include(shared.get()) }
-            into(destination.dir("com/ardia"))
+            into(destination.dir("com/yukon"))
         }
     }
 }
 
 val sharePhoneSources = tasks.register<SharePhoneSources>("sharePhoneSources") {
-    source.set(phoneShared.resolve("android/src/main/java/com/ardia"))
+    source.set(phoneShared.resolve("android/src/main/java/com/yukon"))
     shared.set(
         listOf(
             "sync/GoogleDriveClient.kt",
@@ -197,8 +197,8 @@ val sharePhoneSources = tasks.register<SharePhoneSources>("sharePhoneSources") {
 }
 
 val sharePhoneTests = tasks.register<SharePhoneSources>("sharePhoneTests") {
-    source.set(phoneShared.resolve("android/src/test/java/com/ardia"))
-    shared.set(phoneTests.getValue("app").map { it.removePrefix("com/ardia/") })
+    source.set(phoneShared.resolve("android/src/test/java/com/yukon"))
+    shared.set(phoneTests.getValue("app").map { it.removePrefix("com/yukon/") })
     destination.set(layout.buildDirectory.dir("generated/phone-tests"))
 }
 
@@ -298,11 +298,11 @@ abstract class GenerateMaterialSymbols : DefaultTask() {
 
         fun quote(value: String): String = "\"${value.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")}\""
 
-        val out = destination.get().asFile.resolve("com/ardia/android/ui")
+        val out = destination.get().asFile.resolve("com/yukon/android/ui")
         out.mkdirs()
         out.resolve("MaterialSymbols.kt").writeText(
             buildString {
-                appendLine("package com.ardia.android.ui")
+                appendLine("package com.yukon.android.ui")
                 appendLine()
                 appendLine("import androidx.compose.ui.graphics.Color")
                 appendLine("import androidx.compose.ui.graphics.SolidColor")
@@ -365,11 +365,11 @@ val generateMaterialSymbols = tasks.register<GenerateMaterialSymbols>("generateM
 }
 
 android {
-    namespace = "com.ardia.android"
+    namespace = "com.yukon.android"
     compileSdk = 37
     ndkVersion = "29.0.14206865"
-    val architectures = providers.gradleProperty("ardia.core.abis").orElse("arm64-v8a,x86_64").get().split(",")
-    val phonon = providers.gradleProperty("ardiaPhononDir").orNull?.let { file(it) }
+    val architectures = providers.gradleProperty("yukon.core.abis").orElse("arm64-v8a,x86_64").get().split(",")
+    val phonon = providers.gradleProperty("yukonPhononDir").orNull?.let { file(it) }
     if (releaseTarget) requireNotNull(phonon) { "Build Talk to Me with scripts/phonon/build-phonon-android first" }
     if (phonon != null) {
         require(phonon.resolve("assets/phonon/THIRD_PARTY_NOTICES.txt").isFile())
@@ -382,23 +382,23 @@ android {
     }
     defaultConfig {
         applicationId = nativePackage
-        val clientVariable = if (releaseTarget) "ARDIA_GOOGLE_DRIVE_ANDROID_CLIENT_ID" else "ARDIA_RUST_GOOGLE_DRIVE_ANDROID_CLIENT_ID"
+        val clientVariable = if (releaseTarget) "YUKON_GOOGLE_DRIVE_ANDROID_CLIENT_ID" else "YUKON_RUST_GOOGLE_DRIVE_ANDROID_CLIENT_ID"
         val client = providers.environmentVariable(clientVariable).orElse("").get()
         require(client.isEmpty() || client.matches(Regex("[0-9]+-[A-Za-z0-9_-]+[.]apps[.]googleusercontent[.]com"))) {
             "$clientVariable must be a Google OAuth client ID"
         }
-        buildConfigField("String", "ARDIA_GOOGLE_DRIVE_ANDROID_CLIENT_ID", "\"$client\"")
-        buildConfigField("boolean", "ARDIA_SELF_UPDATE_ENABLED", "$storeUpgrade")
-        manifestPlaceholders["ardiaLabel"] = if (releaseTarget) "Ardia" else "@string/app_name"
+        buildConfigField("String", "YUKON_GOOGLE_DRIVE_ANDROID_CLIENT_ID", "\"$client\"")
+        buildConfigField("boolean", "YUKON_SELF_UPDATE_ENABLED", "$storeUpgrade")
+        manifestPlaceholders["yukonLabel"] = if (releaseTarget) "Yukon" else "@string/app_name"
         minSdk = 29
         targetSdk = 36
-        versionCode = if (releaseTarget) providers.gradleProperty("ardiaVersionCode").get().toInt() else if (upgradeTarget == "dev") 2 else 1
-        versionName = if (releaseTarget) providers.gradleProperty("ardiaVersionName").get() else "0.1.0"
+        versionCode = if (releaseTarget) providers.gradleProperty("yukonVersionCode").get().toInt() else if (upgradeTarget == "dev") 2 else 1
+        versionName = if (releaseTarget) providers.gradleProperty("yukonVersionName").get() else "0.1.0"
         if (releaseTarget) {
-            val commit = providers.gradleProperty("ardiaCommit").orNull
-            require(commit != null && commit.matches(Regex("[0-9a-f]{40}"))) { "A release build needs -PardiaCommit=<the full commit it builds>" }
-            resValue("string", "ardia_build_commit", commit)
-            resValue("string", "ardia_release_version", versionName!!)
+            val commit = providers.gradleProperty("yukonCommit").orNull
+            require(commit != null && commit.matches(Regex("[0-9a-f]{40}"))) { "A release build needs -PyukonCommit=<the full commit it builds>" }
+            resValue("string", "yukon_build_commit", commit)
+            resValue("string", "yukon_release_version", versionName!!)
         }
         ndk {
             abiFilters += architectures
@@ -455,12 +455,12 @@ composeCompiler {
     stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
 }
 
-val mobileCore = project(":ardia-mobile")
+val mobileCore = project(":yukon-mobile")
 
 tasks.withType<Test>().configureEach {
     systemProperty("jna.library.path", mobileCore.projectDir.resolve("core/host").path)
     jvmArgs("--add-exports=java.base/jdk.internal.ref=ALL-UNNAMED")
-    dependsOn(mobileCore.tasks.matching { it.name == "buildArdiaHostCore" })
+    dependsOn(mobileCore.tasks.matching { it.name == "buildYukonHostCore" })
 }
 
 androidComponents {
@@ -487,7 +487,7 @@ dependencies {
     implementation("com.google.zxing:core:3.5.4")
     implementation(project(":design"))
     implementation(project(":engine"))
-    implementation(project(":ardia-mobile"))
+    implementation(project(":yukon-mobile"))
     implementation(platform("androidx.compose:compose-bom:2026.06.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")

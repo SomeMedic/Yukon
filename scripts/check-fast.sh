@@ -6,7 +6,7 @@
 #   3. rustfmt --check on .rs files under crates/ changed since the last run, plus last run's failures (--all-files checks every file)
 # Outside CI, on a Mac whose `xcrun -sdk macosx metal` fails, clippy adds `--features <dep>/runtime_shaders` for the crates
 # that build GPUI's Metal shaders (scripts/lib/runtime-shaders.sh, shared with gpui-checks.sh). GPUI_CHECKS_RUNTIME_SHADERS=1|0 forces it.
-# On a Mac outside CI, clippy also selects ardia-test-features, so it reuses what a workspace build or gpui-checks.sh compiled.
+# On a Mac outside CI, clippy also selects yukon-test-features, so it reuses what a workspace build or gpui-checks.sh compiled.
 # Honours CARGO_TARGET_DIR and CARGO_BUILD_JOBS. Exits 1 when any step fails.
 set -uo pipefail
 
@@ -28,9 +28,9 @@ for arg in "$@"; do
 done
 
 crates=(
-  ardia-theme ardia-state ardia-sync-merge ardia-omnibox ardia-content-rules ardia-engine ardia-engine-ipc ardia-ui ardia-app ardia-telemetry ardia-profile ardia-shell ardia-import-readers ardia-fs ardia-platform ardia-sync ardia-webkit ardia-storage
-  ardia-crypto ardia-ffi ardia-import-core ardia-import-ffi ardia-sync-core ardia-sync-vectors
-  ardia-update-core ardia-update-ffi ardia-shell-migration ardia-apple-ffi
+  yukon-theme yukon-state yukon-sync-merge yukon-omnibox yukon-content-rules yukon-engine yukon-engine-ipc yukon-ui yukon-app yukon-telemetry yukon-profile yukon-shell yukon-import-readers yukon-fs yukon-platform yukon-sync yukon-webkit yukon-storage
+  yukon-crypto yukon-ffi yukon-import-core yukon-import-ffi yukon-sync-core yukon-sync-vectors
+  yukon-update-core yukon-update-ffi yukon-shell-migration yukon-apple-ffi
 )
 
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/check-fast.XXXXXX")"
@@ -97,7 +97,7 @@ if [ "$clippy" -eq 1 ]; then
   packages=()
   selected=()
   for crate in "${crates[@]}"; do [ -d "crates/$crate" ] && packages+=(-p "$crate") && selected+=("$crate"); done
-  if [ "$(uname -s)" = Darwin ] && [ -z "${CI:-}" ]; then packages+=(-p ardia-test-features); fi
+  if [ "$(uname -s)" = Darwin ] && [ -z "${CI:-}" ]; then packages+=(-p yukon-test-features); fi
   if set_shader_flags ${selected[@]+"${selected[@]}"}; then
     step clippy cargo clippy ${packages[@]+"${packages[@]}"} ${shader_flags[@]+"${shader_flags[@]}"} --no-deps --all-targets --message-format=short -- -D warnings
   else

@@ -11,7 +11,7 @@ import "../lib/scratch-git.mjs";
 
 const YAML = requirePackage("yaml");
 
-const workflow = readFileSync(fileURLToPath(new URL("../../.github/workflows/release.yml", import.meta.url)), "utf8");
+const workflow = readFileSync(fileURLToPath(new URL("../../.github/workflow-templates/release.yml", import.meta.url)), "utf8");
 const job = (name) => {
   const start = workflow.indexOf(`\n  ${name}:\n`);
   assert.ok(start >= 0, `release.yml has no ${name} job`);
@@ -28,9 +28,9 @@ const step = (text, name) => {
 test("the Intel engine is fetched with the release checkout's bundler from the table the availability check chose, for the port's engine key", () => {
   const build = job("intel-build");
   const check = step(build, "Intel engine");
-  assert.match(check, /echo "ARDIACORE_ENGINE_TABLE=\$table" >> "\$GITHUB_ENV"/);
+  assert.match(check, /echo "YUKONCORE_ENGINE_TABLE=\$table" >> "\$GITHUB_ENV"/);
   assert.match(check, /echo "key=\$key" >> "\$GITHUB_OUTPUT"/);
-  assert.match(check, /\$GITHUB_WORKSPACE\/packages\/ardiacore\/prebuilt-engines-mac-x64\.tsv/);
+  assert.match(check, /\$GITHUB_WORKSPACE\/packages\/yukoncore\/prebuilt-engines-mac-x64\.tsv/);
   assert.match(check, /git -C "\$tree" rev-parse HEAD\)" = "\$PORT_SHA"/);
   const fetch = step(build, "Start Intel engine download");
   assert.match(fetch, /ENGINE_KEY: \$\{\{ steps\.engine\.outputs\.key \}\}/);
@@ -86,9 +86,9 @@ test("only fresh Mac packaging jobs import Developer ID and notarize once per ta
 
 test("Developer ID seals the app only after its unsigned Chromium framework and Swift shims", () => {
   const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
-  assert.match(read("export-sign.sh"), /export-developer-id\.sh" .*\\\n.*com\.ardia\.browser "\$dist"/);
+  assert.match(read("export-sign.sh"), /export-developer-id\.sh" .*\\\n.*com\.yukon\.browser "\$dist"/);
   const exporter = read("../lib/export-developer-id.sh");
-  assert.match(exporter, /libardia_translate\.dylib.*libardia_popovers\.dylib.*continue/);
+  assert.match(exporter, /libyukon_translate\.dylib.*libyukon_popovers\.dylib.*continue/);
   assert.match(exporter, /prepare-export\.sh[\s\S]*sign --options runtime --entitlements[\s\S]*codesign --verify --strict/);
   assert.match(read("prepare-export.sh"), /sign_as "\$identity" "\$fw"[\s\S]*sign_as "\$identity" --options runtime "\$shim_dylib"/);
   assert.match(read("verify.sh"), /codesign --verify --deep --strict "\$app"/);
@@ -185,7 +185,7 @@ test("a failed Swift build, symbol check or cold fetch blocks both unsigned arch
       writeFileSync(join(dir, "prep/symbols.rc"), String(symbols));
       writeFileSync(join(dir, "prep/dependencies.rc"), String(dependencies));
       const result = spawnSync("bash", ["-ec", gate.run], {
-        cwd: fileURLToPath(new URL("../../", import.meta.url)), env: { ...process.env, RUNNER_TEMP: dir, MATCHED, ARDIA_SWIFT_SHIMS: join(dir, "prep/swift") }, timeout: 5000,
+        cwd: fileURLToPath(new URL("../../", import.meta.url)), env: { ...process.env, RUNNER_TEMP: dir, MATCHED, YUKON_SWIFT_SHIMS: join(dir, "prep/swift") }, timeout: 5000,
       });
       assert.equal(result.status, swift || symbols || (MATCHED ? 0 : dependencies));
     }
@@ -305,7 +305,7 @@ test("publish requires every primary gate or promotion, folds Intel in without b
   assert.equal(download.env.HAS_INTEL, intelStep.if);
   for (const key of ["HAS_INTEL_ZIP", "HAS_INTEL_DMG", "HAS_INTEL_SYMBOLS"]) assert.match(download.env[key], /needs.intel-appcast-deltas.result == 'success'/);
   assert.equal(jobs["intel-appcast-deltas"].if, jobs["intel-launch"].if);
-  assert.equal(intelStep.env.ARDIA_ARCH, "x86_64");
+  assert.equal(intelStep.env.YUKON_ARCH, "x86_64");
   assert.match(intelStep.run, /--dry-run/);
 });
 
@@ -434,18 +434,18 @@ test("both Mac builds reuse only matching Swift invocations and pass Metal throu
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "release-swift-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const name of ["build", "intel-build"]) {
-    const { steps, env: { ARDIA_ARCH } } = jobs[name];
+    const { steps, env: { YUKON_ARCH } } = jobs[name];
     const start = steps.findIndex((s) => s.run?.includes("start_bg swift"));
     assert.ok(start > 0 && start < steps.findIndex((s) => s.id === "gpui-cache"));
-    assert.match(steps[start].run, /ARDIA_SWIFT_SHIMS=.*GITHUB_ENV/);
+    assert.match(steps[start].run, /YUKON_SWIFT_SHIMS=.*GITHUB_ENV/);
     const build = steps.findIndex((s) => s.name === "Build");
     const verify = steps.findIndex((s) => s.run?.includes("wait_bg swift"));
     assert.match(steps[build].run, /scripts\/release.sh/);
     const archive = steps.findIndex((s) => s.run?.includes("start_bg archive"));
     assert.ok(build < archive && archive < verify && verify < steps.findIndex((s) => s.id === "prepare-cache"));
-    assert.match(steps[verify].run, /if \[ -n "\$\{ARDIA_SWIFT_SHIMS:-\}" \]; then wait_bg swift; fi/);
+    assert.match(steps[verify].run, /if \[ -n "\$\{YUKON_SWIFT_SHIMS:-\}" \]; then wait_bg swift; fi/);
     const tree = join(dir, name);
-    const swift = join(tree, "crates/ardia-app/swift");
+    const swift = join(tree, "crates/yukon-app/swift");
     const folder = join(tree, "prepared");
     for (const module of ["translate", "popovers"]) {
       mkdirSync(join(swift, module), { recursive: true });
@@ -456,7 +456,7 @@ if [[ $1 != swiftc ]]; then echo "$*"; exit; fi
 while [[ $1 != -o ]]; do shift; done
 echo compiled > "$2"
 `, { mode: 0o755 });
-    const env = { ...process.env, PATH: tree + ":" + process.env.PATH, GPUI_TREE: tree, ARDIA_ARCH };
+    const env = { ...process.env, PATH: tree + ":" + process.env.PATH, GPUI_TREE: tree, YUKON_ARCH };
     const prepared = spawnSync("scripts/release/swift-shims.py", [folder], { env });
     assert.equal(prepared.status, 0, prepared.stderr.toString());
     env.PATH = folder + ":" + env.PATH;
@@ -468,12 +468,12 @@ echo compiled > "$2"
     assert.equal(xcrun("-sdk", "macosx", "metal"), "-sdk macosx metal\n");
     const source = join(swift, "popovers/A.swift");
     const compile = (flag) => xcrun("swiftc", "-parse-as-library", "-emit-library", "-Xlinker", "-install_name",
-      "-Xlinker", "@rpath/libardia_popovers.dylib", "-module-name", "ArdiaPopovers", "-target", ARDIA_ARCH + "-apple-macos12.0",
-      flag, "-swift-version", "5", "-o", join(tree, "libardia_popovers.dylib"), source);
-    assert.match(compile("-O"), /Reused libardia_popovers/);
+      "-Xlinker", "@rpath/libyukon_popovers.dylib", "-module-name", "YukonPopovers", "-target", YUKON_ARCH + "-apple-macos12.0",
+      flag, "-swift-version", "5", "-o", join(tree, "libyukon_popovers.dylib"), source);
+    assert.match(compile("-O"), /Reused libyukon_popovers/);
     mkdirSync(join(tree, "prep"));
     env.RUNNER_TEMP = tree;
-    env.ARDIA_SWIFT_SHIMS = folder;
+    env.YUKON_SWIFT_SHIMS = folder;
     writeFileSync(join(tree, "prep/swift.rc"), "0");
     writeFileSync(join(tree, "prep/swift.log"), "joined Swift preparation");
     assert.match(compile("-Onone"), /joined Swift preparation/);
@@ -498,13 +498,13 @@ test("pre-tag validation joins failures from each platform and Intel outcomes ga
   });
   const gate = jobs.publish.steps.find((step) => step.id === "linux-assets");
   writeFileSync(join(dir, "scripts/linux/release-assets.sh"), '#!/bin/bash\nexit "$LINUX_STATUS"\n', { mode: 0o755 });
-  writeFileSync(join(dist, "linux/Ardia-1.2.3-linux-x64.tar.xz.sha256"), "a".repeat(64));
+  writeFileSync(join(dist, "linux/Yukon-1.2.3-linux-x64.tar.xz.sha256"), "a".repeat(64));
   writeFileSync(join(intel, "provenance.txt"), "version 1.2.3, build 1\ncommit source\ngpui port port\n");
   writeFileSync(join(intel, "release-notes.md"), "Signed with Developer ID and notarized by Apple:");
-  for (const file of ["symbols.tar.xz", "uuids.txt"]) writeFileSync(join(intel, "Ardia-1.2.3-x86_64-" + file), "x");
-  writeFileSync(join(windows, "Ardia.build.json"), JSON.stringify({ version }));
+  for (const file of ["symbols.tar.xz", "uuids.txt"]) writeFileSync(join(intel, "Yukon-1.2.3-x86_64-" + file), "x");
+  writeFileSync(join(windows, "Yukon.build.json"), JSON.stringify({ version }));
   for (const suffix of ["x64-setup.exe", "arm64-setup.exe", "source.tar.xz", "x64-symbols.zip", "arm64-symbols.zip"]) {
-    const name = "Ardia-1.2.3-windows-" + suffix;
+    const name = "Yukon-1.2.3-windows-" + suffix;
     writeFileSync(join(windows, name), "x");
     writeFileSync(join(windows, name + ".sha256"), createHash("sha256").update("x").digest("hex") + "  " + name + "\n");
   }
@@ -514,19 +514,19 @@ test("pre-tag validation joins failures from each platform and Intel outcomes ga
   });
   const missingDmg = validate();
   assert.equal(missingDmg.status, 1);
-  assert.match(missingDmg.stdout, /the assembled Intel release has no Ardia-1\.2\.3-x86_64\.dmg/);
-  const dmgPath = join(intel, "Ardia-1.2.3-x86_64.dmg");
+  assert.match(missingDmg.stdout, /the assembled Intel release has no Yukon-1\.2\.3-x86_64\.dmg/);
+  const dmgPath = join(intel, "Yukon-1.2.3-x86_64.dmg");
   writeFileSync(dmgPath, "");
   const emptyDmg = validate();
   assert.equal(emptyDmg.status, 1);
-  assert.match(emptyDmg.stdout, /the assembled Intel release has no Ardia-1\.2\.3-x86_64\.dmg/);
+  assert.match(emptyDmg.stdout, /the assembled Intel release has no Yukon-1\.2\.3-x86_64\.dmg/);
   writeFileSync(dmgPath, "x");
   const good = validate();
   assert.equal(good.status, 0, good.stdout + good.stderr);
   const freshGood = validate({ PROMOTED: "false" });
   assert.equal(freshGood.status, 0, freshGood.stdout + freshGood.stderr);
   assert.equal(validate({ LINUX_STATUS: "1" }).status, 1);
-  writeFileSync(join(windows, "Ardia-1.2.3-windows-source.tar.xz"), "changed");
+  writeFileSync(join(windows, "Yukon-1.2.3-windows-source.tar.xz"), "changed");
   const failed = validate({ TAG_SHA: "other" });
   assert.equal(failed.status, 1);
   assert.match(failed.stdout, /promoted Intel provenance.txt does not match commit other/);

@@ -23,7 +23,7 @@ const DESKTOP_HOSTS_ONLY_OPS = new Map([
   ],
   [
     "profile.clearBrowsingData",
-    "macOS calls the ac_browsing_data_clear service behind it directly; ArdiaCore's own clearBrowsingData reports no result",
+    "macOS calls the ac_browsing_data_clear service behind it directly; YukonCore's own clearBrowsingData reports no result",
   ],
 ]);
 const EXTENSION_VIEW_ONLY_OPS = new Set(["setPopupMaxHeight"]);
@@ -176,7 +176,7 @@ export function extractDeclaredOps() {
   const add = (key, source) => {
     if (!declared.has(key)) declared.set(key, source);
   };
-  const commandsCode = production(read("crates/ardia-engine/src/commands.rs"));
+  const commandsCode = production(read("crates/yukon-engine/src/commands.rs"));
   for (const [enumName, scope] of [
     ["TabCommand", "tab"],
     ["TabAction", "tab"],
@@ -206,10 +206,10 @@ export function extractDeclaredOps() {
     }
   }
   for (const file of [
-    "crates/ardia-engine/src/desktop_ops.rs",
-    "crates/ardia-engine/src/desktop.rs",
-    "crates/ardia-engine/src/desktop/clipboard.rs",
-    "crates/ardia-engine/src/wire_engine/mod.rs",
+    "crates/yukon-engine/src/desktop_ops.rs",
+    "crates/yukon-engine/src/desktop.rs",
+    "crates/yukon-engine/src/desktop/clipboard.rs",
+    "crates/yukon-engine/src/wire_engine/mod.rs",
   ]) {
     const code = production(read(file));
     for (const fn of extractFnBlocks(code)) {
@@ -284,8 +284,8 @@ const topLevelObjcDictKeys = (dictBody) => {
 };
 
 export function extractMacHandledOps() {
-  const bridge = stripComments(read("crates/ardia-engine/src/macos/bridge.mm"));
-  const macMod = production(read("crates/ardia-engine/src/macos/mod.rs"));
+  const bridge = stripComments(read("crates/yukon-engine/src/macos/bridge.mm"));
+  const macMod = production(read("crates/yukon-engine/src/macos/mod.rs"));
   const handled = new Set();
   for (const [fnName, scope] of [
     ["EngineOps", "engine"],
@@ -300,10 +300,10 @@ export function extractMacHandledOps() {
     }
   }
   for (const [fnName, scope] of [
-    ["ardia_bridge_engine_call", "engine"],
-    ["ardia_bridge_engine_async", "engine"],
-    ["ardia_bridge_profile_async", "profile"],
-    ["ardia_bridge_tab_async", "tab"],
+    ["yukon_bridge_engine_call", "engine"],
+    ["yukon_bridge_engine_async", "engine"],
+    ["yukon_bridge_profile_async", "profile"],
+    ["yukon_bridge_tab_async", "tab"],
   ]) {
     const body = braceBlock(bridge, new RegExp(`${fnName}\\([^)]*\\)\\s*\\{`), fnName);
     for (const match of body.matchAll(/\[op isEqualToString:@"([A-Za-z0-9_]+)"\]/g)) {
@@ -311,7 +311,7 @@ export function extractMacHandledOps() {
     }
   }
   if (/TabCommand::ResolvePasswordPrompt/.test(macMod)) handled.add("tab.resolvePasswordPrompt");
-  if (/fn native_view_handle[\s\S]*?ardia_bridge_tab_view/.test(macMod)) handled.add("tab.nativeView");
+  if (/fn native_view_handle[\s\S]*?yukon_bridge_tab_view/.test(macMod)) handled.add("tab.nativeView");
   if (/fn ask_before_terminating[\s\S]*?platform::ask_before_terminating/.test(macMod)) {
     handled.add("engine.askBeforeTerminating");
   }
@@ -328,8 +328,8 @@ export function extractMacHandledOps() {
 }
 
 function extractRustRouting() {
-  const desktopCode = production(read("crates/ardia-engine/src/desktop.rs"));
-  const desktopOpsCode = production(read("crates/ardia-engine/src/desktop_ops.rs"));
+  const desktopCode = production(read("crates/yukon-engine/src/desktop.rs"));
+  const desktopOpsCode = production(read("crates/yukon-engine/src/desktop_ops.rs"));
   const tabMethodBody = braceBlock(desktopCode, /fn tab_method\([^)]*\)[^{]*\{/, "tab_method");
   const tabMethodMap = new Map();
   for (const match of tabMethodBody.matchAll(
@@ -371,7 +371,7 @@ function extractRustRouting() {
     }
   }
   const linuxOnlyRustOps = new Set();
-  const clipboardCode = production(read("crates/ardia-engine/src/desktop/clipboard.rs"));
+  const clipboardCode = production(read("crates/yukon-engine/src/desktop/clipboard.rs"));
   for (const fn of [...extractFnBlocks(desktopCode), ...extractFnBlocks(clipboardCode)]) {
     if (!/self\.backend\(\)\s*!=\s*EngineBackend::Linux[\s\S]*?EngineError::Unsupported/.test(fn.body)) {
       continue;
@@ -386,7 +386,7 @@ function extractRustRouting() {
 }
 
 function extractSharedDesktopCpp() {
-  const dir = "engine/ardiacore-desktop/src/ardia/desktop";
+  const dir = "engine/yukoncore-desktop/src/yukon/desktop";
   const allCpp = readdirSync(join(ROOT, dir))
     .filter((f) => f.endsWith(".cc"))
     .sort()
@@ -425,7 +425,7 @@ function extractSharedDesktopCpp() {
 }
 
 function engineOpHooksOf(source, engineOpBody) {
-  const call = engineOpBody.match(/DispatchDesktopEngineOp\([\s\S]*?,[\s\S]*?,\s*(?:ardia::desktop::)?(\w+)\(\)\s*\)/);
+  const call = engineOpBody.match(/DispatchDesktopEngineOp\([\s\S]*?,[\s\S]*?,\s*(?:yukon::desktop::)?(\w+)\(\)\s*\)/);
   if (!call || call[1] === "DesktopEngineOpHooks") return new Set();
   const builder = new RegExp(`DesktopEngineOpHooks\\s+(?:\\w+::)?${call[1]}\\(\\)\\s*\\{`);
   if (!builder.test(source)) return new Set();
@@ -464,13 +464,13 @@ const isTabCallOnlyOp = (op, routing) =>
   TAB_CALL_ONLY_TAB_OPS.has(op) || routing.tabMethodMap.has(op) || routing.directTabCallMap.has(op);
 
 function extractLinuxHandledOps(routing, shared) {
-  const apiMatch = read("engine/ardiacore-linux/src/ardia/linux/public/ardia_engine_api.h").match(
-    /#define\s+ARDIA_ENGINE_API_VERSION\s+(\d+)/,
+  const apiMatch = read("engine/yukoncore-linux/src/yukon/linux/public/yukon_engine_api.h").match(
+    /#define\s+YUKON_ENGINE_API_VERSION\s+(\d+)/,
   );
-  assert.ok(apiMatch, "missing Linux ARDIA_ENGINE_API_VERSION");
+  assert.ok(apiMatch, "missing Linux YUKON_ENGINE_API_VERSION");
   const apiVersion = Number(apiMatch[1]);
   const speaksV2 = apiVersion >= 2;
-  const host = stripComments(read("engine/ardiacore-linux/src/ardia/linux/ac_linux_app_host.cc"));
+  const host = stripComments(read("engine/yukoncore-linux/src/yukon/linux/ac_linux_app_host.cc"));
   const dispatchHostCallBody = braceBlock(host, /void DispatchHostCall\([^)]*\)\s*\{/, "Linux DispatchHostCall");
   const verbBlocks = parseVerbBlocks(dispatchHostCallBody);
   const hasVerbCall = (verb, call) => verbBlocks.get(verb)?.includes(call) ?? false;
@@ -489,7 +489,7 @@ function extractLinuxHandledOps(routing, shared) {
   const windowOpBody = braceBlock(host, /void DispatchWindowOp\([^)]*\)\s*\{/, "Linux DispatchWindowOp");
   const windowOps = parseIfOps(windowOpBody, "op");
   if (windowOpBody.includes("extension_windows_.HandleWindowOp(")) {
-    const extensionWindows = stripComments(read("engine/ardiacore-linux/src/ardia/linux/ac_linux_extension_windows.cc"));
+    const extensionWindows = stripComments(read("engine/yukoncore-linux/src/yukon/linux/ac_linux_extension_windows.cc"));
     const handler = braceBlock(
       extensionWindows,
       /ExtensionWindows::HandleWindowOp\([^)]*\)\s*\{/,
@@ -599,12 +599,12 @@ function extractLinuxHandledOps(routing, shared) {
 
 function extractWindowsHandledOps(routing, shared) {
   const apiMatch = read("scripts/windows/engine/inputs/EngineApi.h").match(
-    /#define\s+ARDIA_ENGINE_API_VERSION\s+(\d+)/,
+    /#define\s+YUKON_ENGINE_API_VERSION\s+(\d+)/,
   );
-  assert.ok(apiMatch, "missing Windows ARDIA_ENGINE_API_VERSION");
+  assert.ok(apiMatch, "missing Windows YUKON_ENGINE_API_VERSION");
   const apiVersion = Number(apiMatch[1]);
   const speaksV2 = apiVersion >= 2;
-  const winDir = "scripts/windows/engine/src/ardia/win";
+  const winDir = "scripts/windows/engine/src/yukon/win";
   const allWinCpp = readdirSync(join(ROOT, winDir))
     .filter((f) => f.endsWith(".cc"))
     .sort()
@@ -789,16 +789,16 @@ function extractWindowsHandledOps(routing, shared) {
   return { apiVersion, handled };
 }
 
-const SERVICE_LAYER = "engine/chromium/src/chrome/browser/ardia";
-const WINDOWS_OVERLAY = "scripts/windows/engine/src/chrome/browser/ardia";
-const MAC_CORE = "engine/ardiacore/src/ardia/core";
+const SERVICE_LAYER = "engine/chromium/src/chrome/browser/yukon";
+const WINDOWS_OVERLAY = "scripts/windows/engine/src/chrome/browser/yukon";
+const MAC_CORE = "engine/yukoncore/src/yukon/core";
 const WINDOWS_CALL_TABLE = `
 import os, sys, tempfile
 sys.path.insert(0, sys.argv[1])
 import series_win
-series_win.ARDIA_LAYER, series_win.LAYER_OVERLAY = sys.argv[2:4]
+series_win.YUKON_LAYER, series_win.LAYER_OVERLAY = sys.argv[2:4]
 with tempfile.TemporaryDirectory() as scratch:
-    print("\\n".join(series_win.engine_calls(series_win.overlaid_layer(os.path.join(scratch, "ardia")))))
+    print("\\n".join(series_win.engine_calls(series_win.overlaid_layer(os.path.join(scratch, "yukon")))))
 `;
 
 const servicesIn = (dir, files) =>
@@ -809,11 +809,11 @@ const servicesIn = (dir, files) =>
 
 const layerSources = (build, os) => {
   const lists = [
-    ...build.matchAll(/^(?:if \((!?)is_(mac|linux|win)\) \{\n  ardia_sources \+=|ardia_sources =) \[([^\]]*)\]/gm),
+    ...build.matchAll(/^(?:if \((!?)is_(mac|linux|win)\) \{\n  yukon_sources \+=|yukon_sources =) \[([^\]]*)\]/gm),
   ];
   assert.equal(
     lists.length,
-    [...build.matchAll(/\bardia_sources\s*[-+]?=/g)].length,
+    [...build.matchAll(/\byukon_sources\s*[-+]?=/g)].length,
     `${SERVICE_LAYER}/BUILD.gn has a source list this check can't read; keep each one directly under a single is_mac, is_linux or is_win`,
   );
   return lists
@@ -930,7 +930,7 @@ test("DesktopEngine ops and engine services stay covered on macOS, Linux, and Wi
   assert.equal(
     allowlist.linuxApiVersion,
     linux.apiVersion,
-    `engine/desktop-unsupported-ops.json linuxApiVersion (${allowlist.linuxApiVersion}) drifted from ardia_engine_api.h (${linux.apiVersion})`,
+    `engine/desktop-unsupported-ops.json linuxApiVersion (${allowlist.linuxApiVersion}) drifted from yukon_engine_api.h (${linux.apiVersion})`,
   );
   assert.equal(
     allowlist.windowsApiVersion,
@@ -984,7 +984,7 @@ test("every engine service the app calls is defined in the engine", () => {
 });
 
 test("Windows counts only the services its own build compiles", () => {
-  const scratch = mkdtempSync(join(tmpdir(), "ardia-op-coverage-"));
+  const scratch = mkdtempSync(join(tmpdir(), "yukon-op-coverage-"));
   try {
     const layer = join(scratch, "layer");
     const overlay = join(scratch, "overlay");
@@ -1029,8 +1029,8 @@ test("the service name check refuses a made-up service and an exception that is 
 
 test("desktop hosts open new tabs in the container the app asked for", () => {
   for (const file of [
-    "engine/ardiacore-linux/src/ardia/linux/ac_linux_app_host.cc",
-    "scripts/windows/engine/src/ardia/win/host.cc",
+    "engine/yukoncore-linux/src/yukon/linux/ac_linux_app_host.cc",
+    "scripts/windows/engine/src/yukon/win/host.cc",
   ]) {
     const calls = [...stripComments(read(file)).matchAll(/\bOpenNewTab\s*\(\s*([^()]{0,60})/g)].map((m) => m[1]);
     assert.ok(calls.length > 0, `${file} no longer opens tabs through DesktopHostCore::OpenNewTab`);
@@ -1283,7 +1283,7 @@ export function extractRustTabOps(sources) {
     if (wireMethod === "mediaCommand" && /kind\s*==\s*"media"/.test(guard)) {
       const media = extractMediaCommandKeys(desktopCode);
       desktop.set("mediaCommand", {
-        rustSource: "crates/ardia-engine/src/desktop.rs:tab_method",
+        rustSource: "crates/yukon-engine/src/desktop.rs:tab_method",
         verb: tabMethodVerb,
         wireOp: "mediaCommand",
         payloadKeys: media.payloadKeys,
@@ -1418,7 +1418,7 @@ export function extractRustTabOps(sources) {
       const verb = extractRustSendVerb(fn.body, `desktop.rs:${fn.name}`);
       const opId = method === "getSecurityInfo" ? "securityInfo" : method;
       const route = {
-        rustSource: `crates/ardia-engine/src/desktop.rs:${fn.name}`,
+        rustSource: `crates/yukon-engine/src/desktop.rs:${fn.name}`,
         verb,
         wireOp: method,
         payloadKeys: parsed.payloadKeys,
@@ -1431,7 +1431,7 @@ export function extractRustTabOps(sources) {
       const parsed = extractFirstJsonObjectAfter(fn.body, m.index + m[0].length);
       if (!parsed || !parsed.opName) continue;
       desktop.set(parsed.opName, {
-        rustSource: `crates/ardia-engine/src/desktop.rs:${fn.name}`,
+        rustSource: `crates/yukon-engine/src/desktop.rs:${fn.name}`,
         verb: tabQueryVerb,
         wireOp: parsed.opName,
         payloadKeys: parsed.payloadKeys,
@@ -1440,7 +1440,7 @@ export function extractRustTabOps(sources) {
     }
     for (const m of fn.body.matchAll(/\bself\.prompt_op\([^,]+,\s*"([A-Za-z0-9_]+)"\)/g)) {
       desktop.set(m[1], {
-        rustSource: `crates/ardia-engine/src/desktop.rs:${fn.name}`,
+        rustSource: `crates/yukon-engine/src/desktop.rs:${fn.name}`,
         verb: promptOpVerb,
         wireOp: m[1],
         payloadKeys: [],
@@ -1451,7 +1451,7 @@ export function extractRustTabOps(sources) {
       const parsed = extractFirstJsonObjectAfter(fn.body, m.index + m[0].length);
       assert.ok(parsed, `expected json!({...}) in desktop.rs:${fn.name} for extension_tab_query ${m[1]}`);
       desktop.set(m[1], {
-        rustSource: `crates/ardia-engine/src/desktop.rs:${fn.name}`,
+        rustSource: `crates/yukon-engine/src/desktop.rs:${fn.name}`,
         verb: extensionPrimaryVerb,
         fallbackVerb: extensionFallbackVerb,
         wireOp: m[1],
@@ -1472,7 +1472,7 @@ export function extractRustTabOps(sources) {
         .map((x) => x[1])
         .filter((k) => !ENVELOPE_KEYS.has(k));
       const entry = {
-        rustSource: `crates/ardia-engine/src/desktop_ops.rs:${fn.name}`,
+        rustSource: `crates/yukon-engine/src/desktop_ops.rs:${fn.name}`,
         verb,
         wireOp: opName,
         payloadKeys: sortedUnique(assigned),
@@ -1500,7 +1500,7 @@ export function extractRustTabOps(sources) {
     const parsed = extractFirstJsonObjectAfter(fn.body, 0);
     if (!parsed || !parsed.opName) continue;
     desktop.set(parsed.opName, {
-      rustSource: `crates/ardia-engine/src/wire_engine/mod.rs:${fn.name}`,
+      rustSource: `crates/yukon-engine/src/wire_engine/mod.rs:${fn.name}`,
       verb: wireTabVerb,
       wireOp: parsed.opName,
       payloadKeys: parsed.payloadKeys,
@@ -1531,7 +1531,7 @@ export function extractRustTabOps(sources) {
       }
     }
   }
-  if (/fn native_view_handle[\s\S]*?ardia_bridge_tab_view/.test(macModCode)) {
+  if (/fn native_view_handle[\s\S]*?yukon_bridge_tab_view/.test(macModCode)) {
     macos.set("nativeView", { dispatch: "ffi", wireOp: null, payloadKeys: [] });
   }
   if (/TabCommand::ResolvePasswordPrompt[\s\S]*?self\.resolve_password/.test(macModCode)) {
@@ -1612,7 +1612,7 @@ export function extractMacBridgeTabKeys(bridgeSource) {
   }
 
   const tabAsync = new Map();
-  const asyncBody = braceBlock(bridge, /ardia_bridge_tab_async\([^)]*\)\s*\{/, "ardia_bridge_tab_async");
+  const asyncBody = braceBlock(bridge, /yukon_bridge_tab_async\([^)]*\)\s*\{/, "yukon_bridge_tab_async");
   for (const match of asyncBody.matchAll(/\bif\s*\(\s*\[op isEqualToString:@"([A-Za-z0-9_]+)"\]\s*\)\s*\{/g)) {
     const openBrace = match.index + match[0].length - 1;
     const closeBrace = balanced(asyncBody, openBrace, "{", "}");
@@ -1820,16 +1820,16 @@ export function extractDesktopCppTabKeys(sources) {
 
 export function loadDesktopTabOpSources() {
   return {
-    commands: read("crates/ardia-engine/src/commands.rs"),
-    desktop: read("crates/ardia-engine/src/desktop.rs"),
-    desktopOps: read("crates/ardia-engine/src/desktop_ops.rs"),
-    wireEngine: read("crates/ardia-engine/src/wire_engine/mod.rs"),
-    macMod: read("crates/ardia-engine/src/macos/mod.rs"),
-    macBridge: read("crates/ardia-engine/src/macos/bridge.mm"),
-    sharedTabCalls: read("engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_tab_calls.cc"),
-    linuxHost: read("engine/ardiacore-linux/src/ardia/linux/ac_linux_app_host.cc"),
-    winTabCalls: read("scripts/windows/engine/src/ardia/win/tab_calls.cc"),
-    winHost: read("scripts/windows/engine/src/ardia/win/host.cc"),
+    commands: read("crates/yukon-engine/src/commands.rs"),
+    desktop: read("crates/yukon-engine/src/desktop.rs"),
+    desktopOps: read("crates/yukon-engine/src/desktop_ops.rs"),
+    wireEngine: read("crates/yukon-engine/src/wire_engine/mod.rs"),
+    macMod: read("crates/yukon-engine/src/macos/mod.rs"),
+    macBridge: read("crates/yukon-engine/src/macos/bridge.mm"),
+    sharedTabCalls: read("engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_tab_calls.cc"),
+    linuxHost: read("engine/yukoncore-linux/src/yukon/linux/ac_linux_app_host.cc"),
+    winTabCalls: read("scripts/windows/engine/src/yukon/win/tab_calls.cc"),
+    winHost: read("scripts/windows/engine/src/yukon/win/host.cc"),
   };
 }
 
@@ -2054,12 +2054,12 @@ export function validateDesktopTabOpSchema({
     } else if (entry.macos.dispatch === "tabAsync") {
       assert.ok(
         macBridge.tabAsync.has(entry.macos.wireOp),
-        `${opId}: macOS bridge.mm ardia_bridge_tab_async missing handler for "${entry.macos.wireOp}"`,
+        `${opId}: macOS bridge.mm yukon_bridge_tab_async missing handler for "${entry.macos.wireOp}"`,
       );
       assert.deepEqual(
         macBridge.tabAsync.get(entry.macos.wireOp),
         entry.macos.payloadKeys,
-        `${opId}: macOS bridge.mm ardia_bridge_tab_async "${entry.macos.wireOp}" reads [${macBridge.tabAsync.get(entry.macos.wireOp).join(", ")}] != schema [${entry.macos.payloadKeys.join(", ")}]`,
+        `${opId}: macOS bridge.mm yukon_bridge_tab_async "${entry.macos.wireOp}" reads [${macBridge.tabAsync.get(entry.macos.wireOp).join(", ")}] != schema [${entry.macos.payloadKeys.join(", ")}]`,
       );
     }
   }
@@ -2093,7 +2093,7 @@ export function validateDesktopTabOpSchema({
     }
     assert.ok(
       OUT_OF_SCOPE_TAB_HANDLERS.macTabAsync.has(opName),
-      `macOS bridge.mm ardia_bridge_tab_async handles "${opName}" which is not declared in spec/engine/desktop-tab-ops.json`,
+      `macOS bridge.mm yukon_bridge_tab_async handles "${opName}" which is not declared in spec/engine/desktop-tab-ops.json`,
     );
   }
 
@@ -2607,7 +2607,7 @@ test("desktop-tab-ops schema checker catches C++, Linux, Windows, and macOS brid
     sortedWithOrphan[key] =
       key === "ghostOp"
         ? {
-            rustSource: "crates/ardia-engine/src/desktop_ops.rs:ghost_op",
+            rustSource: "crates/yukon-engine/src/desktop_ops.rs:ghost_op",
             wireOp: "ghostOp",
             desktop: { verb: "tab.op", wireOp: "ghostOp", payloadKeys: [] },
             macos: { dispatch: "TabOps", wireOp: "ghostOp", payloadKeys: [] },
@@ -2642,7 +2642,7 @@ test("desktop-tab-ops schema checker catches C++, Linux, Windows, and macOS brid
 
   const mutatedMacTabOpOrphan = sources.macBridge.replace(
     '@"reload" :',
-    '@"ghostMacOp" : ^id(ArdiaCoreTab *, NSDictionary *) { return @YES; },\n      @"reload" :',
+    '@"ghostMacOp" : ^id(YukonCoreTab *, NSDictionary *) { return @YES; },\n      @"reload" :',
   );
   assert.notEqual(mutatedMacTabOpOrphan, sources.macBridge);
   assert.throws(
@@ -2657,7 +2657,7 @@ test("desktop-tab-ops schema checker catches C++, Linux, Windows, and macOS brid
   assert.notEqual(mutatedMacAsyncOrphan, sources.macBridge);
   assert.throws(
     () => validateDesktopTabOpSchema(buildValidationContext({ macBridge: mutatedMacAsyncOrphan })),
-    /macOS bridge\.mm ardia_bridge_tab_async handles "ghostMacAsync" which is not declared in spec\/engine\/desktop-tab-ops\.json/,
+    /macOS bridge\.mm yukon_bridge_tab_async handles "ghostMacAsync" which is not declared in spec\/engine\/desktop-tab-ops\.json/,
   );
 
   const mutatedWinMethodOrphan = sources.winTabCalls.replace(
@@ -2691,7 +2691,7 @@ test("desktop-tab-ops schema checker catches C++, Linux, Windows, and macOS brid
   );
 
   const mutatedWinExtViewKey = sources.winHost.replace(
-    "ardia::desktop::WantsDesktopPageView(args)",
+    "yukon::desktop::WantsDesktopPageView(args)",
     'args.FindInt("slot") == 0',
   );
   assert.notEqual(mutatedWinExtViewKey, sources.winHost);

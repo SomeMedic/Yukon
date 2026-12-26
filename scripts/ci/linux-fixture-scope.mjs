@@ -5,12 +5,12 @@ import { fileURLToPath } from "node:url";
 
 export const REPO = fileURLToPath(new URL("../../", import.meta.url));
 export const SUITES = [
-  "engine/ardiacore-linux/tests",
+  "engine/yukoncore-linux/tests",
   "engine/patches/build/tests",
-  "engine/chromium/src/chrome/browser/ardia/tests",
-  "engine/ardiacore-desktop/tests",
+  "engine/chromium/src/chrome/browser/yukon/tests",
+  "engine/yukoncore-desktop/tests",
 ];
-export const DIRECT_ENTRIES = ["engine/ardiacore-linux/tests/bootstrap.test.mjs"];
+export const DIRECT_ENTRIES = ["engine/yukoncore-linux/tests/bootstrap.test.mjs"];
 export const SCOPABLE_EXACT_FILES = new Set([
   "scripts/linux/linux-port.md",
   "spec/engine/build.md",
@@ -79,7 +79,7 @@ function importersOf(path, files) {
 }
 
 export function triggerGlobs(root = REPO) {
-  const lines = readFileSync(join(root, ".github/workflows/linux-engine-fixtures.yml"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const lines = readFileSync(join(root, ".github/workflow-templates/linux-engine-fixtures.yml"), "utf8").replace(/\r\n/g, "\n").split("\n");
   const start = lines.findIndex((line) => /^    paths: &linux$/.test(line));
   if (start < 0) throw new Error("linux-engine-fixtures.yml has no &linux paths list");
   const globs = [];

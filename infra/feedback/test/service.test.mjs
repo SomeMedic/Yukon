@@ -26,7 +26,7 @@ function listen(handler) {
 }
 
 async function localService(options = {}) {
-  const dir = await mkdtemp(join(tmpdir(), "ardia-feedback-test-"));
+  const dir = await mkdtemp(join(tmpdir(), "yukon-feedback-test-"));
   dirs.push(dir);
   const logs = [];
   const handle = createService({
@@ -48,7 +48,7 @@ const report = (over = {}) => ({
 const post = (url, body, { key = APP_INGEST_KEY, token, type = "application/json" } = {}) =>
   fetch(url, {
     method: "POST",
-    headers: { ...(type ? { "Content-Type": type } : {}), ...(key ? { "X-Ardia-Key": key } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { ...(type ? { "Content-Type": type } : {}), ...(key ? { "X-Yukon-Key": key } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 const put = (url, token, body, headers = {}) => fetch(url, { method: "PUT", headers: { Authorization: `Bearer ${token}`, ...headers }, body });
@@ -184,7 +184,7 @@ test("production backends: SeaweedFS, the collector and GitHub", async () => {
     const chunks = [];
     for await (const c of req) chunks.push(c);
     if (!collectorUp) return res.writeHead(503).end("collector down");
-    posted.push({ url: req.url, ingest: req.headers["x-ardia-ingest"], body: JSON.parse(Buffer.concat(chunks)) });
+    posted.push({ url: req.url, ingest: req.headers["x-yukon-ingest"], body: JSON.parse(Buffer.concat(chunks)) });
     res.writeHead(200, { "Content-Type": "application/json" }).end("{}");
   });
   const issuesSeen = [];
@@ -200,13 +200,13 @@ test("production backends: SeaweedFS, the collector and GitHub", async () => {
   const logs = [];
   const handle = createService({
     store: seaweedStore("127.0.0.1", filer.port), events: otlpEvents("127.0.0.1", collector.port),
-    issues: githubIssues("tok", "o/r", github.url), secret: SECRET, publicUrl: () => "https://ardia.example",
+    issues: githubIssues("tok", "o/r", github.url), secret: SECRET, publicUrl: () => "https://yukon.example",
     dashboardUrl: "https://dash.example", rateLimits: false, log: (l) => logs.push(l), later: (fn, ms) => timers.push({ fn, ms }),
   });
   const { url } = await listen(handle);
 
   const created = await (await post(`${url}/api/feedback`, report())).json();
-  assert.equal(created.upload_urls["crash-1.ips"], `https://ardia.example/api/feedback/${created.id}/files/crash-1.ips`);
+  assert.equal(created.upload_urls["crash-1.ips"], `https://yukon.example/api/feedback/${created.id}/files/crash-1.ips`);
   assert.ok(files.has(`/buckets/feedback/${created.id}/report.json`));
   const local = `${url}/api/feedback/${created.id}/files/`;
   assert.equal((await put(`${local}crash-1.ips`, created.upload_token, "hello")).status, 200);
@@ -264,7 +264,7 @@ test("production backends: SeaweedFS, the collector and GitHub", async () => {
 });
 
 test("a report completed while the collector was down sends its event on the next complete after a restart", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "ardia-feedback-test-"));
+  const dir = await mkdtemp(join(tmpdir(), "yukon-feedback-test-"));
   dirs.push(dir);
   let up = false;
   const sent = [];
@@ -293,7 +293,7 @@ test("storage that refuses writes answers 502 upstream:storage, retryable, and l
   const logs = [];
   const handle = createService({
     store: seaweedStore("127.0.0.1", filer.port), events: { describe: () => "none", send: async () => {} }, issues: null, secret: SECRET,
-    publicUrl: () => "https://ardia.example", dashboardUrl: "https://dash.example", rateLimits: false, log: (l) => logs.push(l),
+    publicUrl: () => "https://yukon.example", dashboardUrl: "https://dash.example", rateLimits: false, log: (l) => logs.push(l),
   });
   const { url } = await listen(handle);
   const res = await post(`${url}/api/feedback`, report());
@@ -310,7 +310,7 @@ test("unreachable storage is blamed on storage, and a bug in the service answers
   const logs = [];
   const { url } = await listen(createService({
     store: seaweedStore("127.0.0.1", port), events: { describe: () => "none", send: async () => {} }, issues: null, secret: SECRET,
-    publicUrl: () => "https://ardia.example", dashboardUrl: "https://dash.example", rateLimits: false, log: (l) => logs.push(l),
+    publicUrl: () => "https://yukon.example", dashboardUrl: "https://dash.example", rateLimits: false, log: (l) => logs.push(l),
   }));
   const down = await post(`${url}/api/feedback`, report());
   assert.equal(down.status, 502);

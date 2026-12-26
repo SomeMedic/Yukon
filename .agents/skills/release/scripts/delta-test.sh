@@ -12,7 +12,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib/harness.sh"
 . "$harness_root/scripts/lib/releases.sh"
 if [ "${SMOKE_REAL_IDENTITY:-0}" != 1 ] || [ -z "${GITHUB_ACTIONS:-}" ]; then
-  echo "SKIP  the delta update on the real identity (CI only: it writes Sparkle state under com.ardia.browser)"
+  echo "SKIP  the delta update on the real identity (CI only: it writes Sparkle state under com.yukon.browser)"
   exit 0
 fi
 made="$(mktemp -d "${TMPDIR:-/tmp}/ac-delta-test.XXXXXX")" || exit 1
@@ -20,7 +20,7 @@ work="$(cd "${made:?}" && pwd -P)" || exit 1
 server=""
 cleanup() {
   [ -n "$server" ] && { kill "$server"; wait "$server"; } 2>/dev/null || true
-  ardia_ls_forget "$work"
+  yukon_ls_forget "$work"
   if [[ "${work##*/}" == ac-delta-test.* ]]; then rm -rf "${work:?}"; else echo "error: not deleting $work: it isn't this script's own folder" >&2; fi
 }
 trap cleanup EXIT
@@ -35,7 +35,7 @@ fi
 mkdir -p "$work/feed" "$work/installed" "$work/home"
 ditto "$old" "$work/installed/$(basename "$old")"
 installed="$work/installed/$(basename "$old")"
-for file in "$dist/Ardia-$version.zip" "$dist"/*.delta; do [ -f "$file" ] && cp "$file" "$work/feed/"; done
+for file in "$dist/Yukon-$version.zip" "$dist"/*.delta; do [ -f "$file" ] && cp "$file" "$work/feed/"; done
 serve_dir "$work/feed"
 python3 -I - "$dist/appcast.xml" "$version" "$REPO_URL/releases/download/v$version/" "http://127.0.0.1:$served_port/" > "$work/feed/appcast.xml" <<'PY'
 import re, sys
@@ -56,7 +56,7 @@ HOME="$work/home" CFFIXED_USER_HOME="$work/home" SPARKLE_HOST_WANT_DELTA=1 timeo
   || { sed 's/^/      /' "$work/sparkle.log"; fail "Sparkle didn't install it"; }
 sed 's/^/      /' "$work/sparkle.log"
 codesign --verify --deep --strict "$installed" 2>/dev/null || fail "the installed bundle isn't sealed"
-mkdir -p "$work/new" && ditto -x -k "$dist/Ardia-$version.zip" "$work/new"
+mkdir -p "$work/new" && ditto -x -k "$dist/Yukon-$version.zip" "$work/new"
 new="$(ls -d "$work/new"/*.app | awk 'NR == 1')"
 cdhash() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=//p'; }
 [ -n "$(cdhash "$new")" ] && [ "$(cdhash "$installed")" = "$(cdhash "$new")" ] || fail "the installed bundle isn't the release's"

@@ -1,5 +1,5 @@
 ---
-import winterIcon from "../assets/features/ardia-winter.webp";
+import winterIcon from "../assets/features/yukon-winter.webp";
 import { slab, tilt } from "../data/slab";
 
 const block = slab(170, 40, 25);
@@ -30,18 +30,18 @@ const faces = {
   "webkit-3": ["#f7ac4a", "#f2a03a"],
   "webkit-2": ["#fbdb62", "#f8d047"],
   "webkit-1": ["#5bb0e6", "#3478f6"],
-  "ardia": ["#c3d8ea", "#a5c1dc"],
+  "yukon": ["#c3d8ea", "#a5c1dc"],
 };
 const sides = [
   ...engines.flatMap(({ layers }) => layers.map(({ top, side }) => [top, ...side])),
-  ["ardia", "#9dbad6", "#7f9fc0"],
+  ["yukon", "#9dbad6", "#7f9fc0"],
 ];
 const iconSize = 2 * ((116 - 28) * Math.SQRT1_2 + 28) * 1.03;
 ---
 
 <article class="feature engines" id="engines" aria-labelledby="engines-title" data-engines data-engine="chromium">
   <h3 id="engines-title">One browser. Two engines.</h3>
-  <p>On Mac, run any site in Chromium or WebKit. Ardia remembers which.</p>
+  <p>On Mac, run any site in Chromium or WebKit. Yukon remembers which.</p>
   <div class="art" aria-hidden="true">
     <div class="label"><span data-for="chromium">Chromium</span><span data-for="webkit">WebKit</span></div>
   <svg class="assembly" viewBox="16 0 368 372" aria-hidden="true">
@@ -96,9 +96,9 @@ const iconSize = 2 * ((116 - 28) * Math.SQRT1_2 + 28) * 1.03;
     ))}
     <g transform="translate(200 72)">
       <g class="lid" data-lid>
-        <path d={lid.side} fill="url(#side-ardia)" />
+        <path d={lid.side} fill="url(#side-yukon)" />
         <g clip-path="url(#lid-face)">
-          <path d={lid.top} fill="url(#face-ardia)" />
+          <path d={lid.top} fill="url(#face-yukon)" />
           <image
             href={winterIcon.src}
             x={-iconSize / 2}

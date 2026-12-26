@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { Viewer } from "./admin-gate";
 
-const TOKEN_PREFIX = "ardia_mcp_";
+const TOKEN_PREFIX = "yukon_mcp_";
 const MAX_TTL_SECONDS = 90 * 86_400;
 const MIN_TTL_SECONDS = 300;
 const ADMIN_RECHECK_MS = 60_000;
@@ -22,7 +22,7 @@ export type McpTokenPayload = {
 };
 
 function signingKey(secret: string): Buffer {
-  return createHash("sha256").update(`ardia-dashboard-mcp-v1:${secret}`).digest();
+  return createHash("sha256").update(`yukon-dashboard-mcp-v1:${secret}`).digest();
 }
 
 export function mintSignedMcpToken(

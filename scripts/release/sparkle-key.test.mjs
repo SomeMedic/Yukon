@@ -39,7 +39,7 @@ test("appcast.sh stops before generate_appcast runs when its key file is missing
   chmodSync(join(sparkle, "generate_appcast"), 0o755);
   const dist = join(dir, "dist");
   mkdirSync(dist, { recursive: true });
-  writeFileSync(join(dist, "Ardia-0.3.1.zip"), "zip");
+  writeFileSync(join(dist, "Yukon-0.3.1.zip"), "zip");
   writeFileSync(join(dir, "body.md"), "Notes.\n");
   writeFileSync(join(dir, "base.xml"), "");
   const result = spawnSync("bash", [join(here, "appcast.sh"), dist, "0.3.1", "Headline", join(dir, "body.md"), join(dir, "base.xml")], {

@@ -1,4 +1,4 @@
-An idle browser stops waking itself for Chrome features Ardia never shows. PageResourceMonitor asked for a
+An idle browser stops waking itself for Chrome features Yukon never shows. PageResourceMonitor asked for a
 MemoryInfra dump of every process and a CPU query every 2 minutes, only to record UKM page resource metrics.
 UserPerformanceTuningNotifier held the only ProcessMetricsDecorator interest token, so every process was dumped every
 2 minutes, only to time Chrome's Memory Saver promo. User education polled the idle state every 15 seconds for IPH

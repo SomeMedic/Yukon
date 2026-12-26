@@ -55,7 +55,7 @@ import_identity() {
 }
 
 setup_profile() {
-  local profile="$secrets/ardia.provisionprofile"
+  local profile="$secrets/yukon.provisionprofile"
   decode "$MACOS_PROVISIONING_PROFILE" "$profile"
   security cms -D -i "$profile" >/dev/null 2>&1 || die "MACOS_PROVISIONING_PROFILE isn't a base64 provisioning profile"
 

@@ -9,9 +9,9 @@ import { devtools, launch, sleep } from "./lib/instance.mjs";
 
 const usage = `Checks which presses at the top of a page the window drag would take, as the page's renderer decides it (#1145, #6830).
 
-  node scripts/page-window-drag-check.mjs <Ardia.app> [--port CDP] [--page-port HTTP]
+  node scripts/page-window-drag-check.mjs <Yukon.app> [--port CDP] [--page-port HTTP]
 
-It opens a hidden instance with ARDIA_TEST_INPUT=1 on local pages built like real sites: YouTube's app root and
+It opens a hidden instance with YUKON_TEST_INPUT=1 on local pages built like real sites: YouTube's app root and
 role=banner masthead with delegated click and mouse listeners on the root, body, document and window, GitHub's
 header rendered into a short full-width React root, SvelteKit's display:contents mount, and controls a press must
 keep (a button, a link, text, a role=slider, a full-width scrubber with its own pointerdown, a touch-action:none
@@ -174,7 +174,7 @@ const run = async () => {
     inst = await launch(app, {
       data, port: cdpPort, onboarded: true, session,
       files: { "telemetry.json": { sharing: false, installId: null, decidedAt: 1, askDoneAt: 1 } },
-      env: { ARDIA_TEST_INPUT: "1" },
+      env: { YUKON_TEST_INPUT: "1" },
     });
     control = await GpuiControl.open(data, { timeoutMs: 60000 });
     let target = null;

@@ -25,7 +25,7 @@ use std::{
     time::Duration,
 };
 
-const FORMAT: &str = "ardia-font-index 2 fontdb 0.23.0";
+const FORMAT: &str = "yukon-font-index 2 fontdb 0.23.0";
 const LARGEST_INDEX: u64 = 64 << 20;
 const LONGEST_WAIT_FOR_EVERY_FONT: Duration = Duration::from_millis(150);
 const STRETCHES: [Stretch; 9] = [
@@ -271,15 +271,15 @@ fn index_path(env: impl Fn(&str) -> Option<OsString>, shared: bool) -> Option<Pa
             .map(PathBuf::from)
             .filter(|path| path.is_absolute())
     };
-    if env("ARDIA_DATA_DIR").is_some_and(|value| !value.is_empty()) {
-        let data = folder("ARDIA_DATA_DIR").filter(|data| data.is_dir())?;
+    if env("YUKON_DATA_DIR").is_some_and(|value| !value.is_empty()) {
+        let data = folder("YUKON_DATA_DIR").filter(|data| data.is_dir())?;
         return Some(data.join("Cache/font-index"));
     }
-    if !shared || env("ARDIA_BACKGROUND").is_some_and(|value| !value.is_empty() && value != "0") {
+    if !shared || env("YUKON_BACKGROUND").is_some_and(|value| !value.is_empty() && value != "0") {
         return None;
     }
     let cache = folder("XDG_CACHE_HOME").or_else(|| Some(folder("HOME")?.join(".cache")))?;
-    Some(cache.join("ardia-gpui/font-index"))
+    Some(cache.join("yukon-gpui/font-index"))
 }
 
 fn configure(database: &mut Database) -> Vec<PathBuf> {
@@ -737,7 +737,7 @@ mod tests {
                 .env("FONT_INDEX_TEST", "1")
                 .env("FONTCONFIG_FILE", config)
                 .env("HOME", root.path())
-                .env("ARDIA_DATA_DIR", root.path())
+                .env("YUKON_DATA_DIR", root.path())
                 .env("LANG", "de_DE.UTF-8")
                 .output()
                 .unwrap();
@@ -780,24 +780,24 @@ mod tests {
             index_path(|name| value(name).map(|(_, value)| value.into()), shared)
         };
         let home = ("HOME", "/home/a");
-        let shared = Some(PathBuf::from("/home/a/.cache/ardia-gpui/font-index"));
+        let shared = Some(PathBuf::from("/home/a/.cache/yukon-gpui/font-index"));
         assert_eq!(path(true, &[home]), shared);
         assert_eq!(path(true, &[home, ("XDG_CACHE_HOME", "relative")]), shared);
         assert_eq!(
             path(true, &[home, ("XDG_CACHE_HOME", "/cache")]),
-            Some("/cache/ardia-gpui/font-index".into())
+            Some("/cache/yukon-gpui/font-index".into())
         );
         assert_eq!(path(false, &[home]), None);
-        assert_eq!(path(true, &[home, ("ARDIA_BACKGROUND", "1")]), None);
+        assert_eq!(path(true, &[home, ("YUKON_BACKGROUND", "1")]), None);
         assert_eq!(
-            path(true, &[home, ("ARDIA_DATA_DIR", "/missing/folder")]),
+            path(true, &[home, ("YUKON_DATA_DIR", "/missing/folder")]),
             None
         );
         for shared in [true, false] {
             assert_eq!(
                 path(
                     shared,
-                    &[home, ("ARDIA_BACKGROUND", "1"), ("ARDIA_DATA_DIR", data)]
+                    &[home, ("YUKON_BACKGROUND", "1"), ("YUKON_DATA_DIR", data)]
                 ),
                 Some(Path::new(data).join("Cache/font-index"))
             );
@@ -829,7 +829,7 @@ mod tests {
     #[track_caller]
     fn check_matches([mut full, mut indexed]: [FontSystem; 2]) {
         for family in [
-            Family::Name("Ardia Test Primary"),
+            Family::Name("Yukon Test Primary"),
             Family::SansSerif,
             Family::Monospace,
         ] {
@@ -873,7 +873,7 @@ mod tests {
     fn text_systems(root: &Path) -> [CosmicTextSystem; 2] {
         load(root);
         let texts = systems([full_scan(root), load(root).0])
-            .map(|system| CosmicTextSystem::with_font_system(system, "Ardia Test Primary"));
+            .map(|system| CosmicTextSystem::with_font_system(system, "Yukon Test Primary"));
         assert_eq!(opened(root), Vec::<String>::new());
         texts
     }
@@ -891,7 +891,7 @@ mod tests {
     #[test]
     fn text_is_drawn_with_the_same_fonts_and_opens_no_others() {
         let fonts = [FontWeight::NORMAL, FontWeight::SEMIBOLD, FontWeight::BOLD].map(|weight| {
-            let mut font = gpui::font("Ardia Test Primary");
+            let mut font = gpui::font("Yukon Test Primary");
             font.weight = weight;
             font
         });
@@ -963,7 +963,7 @@ mod tests {
         let root = fixture();
         let (text, _scan) = launch_with_a_held_scan(root.path());
         assert_eq!(opened(root.path()), ["Primary"]);
-        assert_eq!(text.all_font_names(), ["Ardia Test Primary"]);
+        assert_eq!(text.all_font_names(), ["Yukon Test Primary"]);
     }
 
     fn launch_with_a_held_scan(root: &Path) -> (Arc<CosmicTextSystem>, mpsc::Sender<()>) {
@@ -980,7 +980,7 @@ mod tests {
             move || held.recv().unwrap(),
         );
         assert!(late.is_some());
-        let text = CosmicTextSystem::with_font_system(fonts, "Ardia Test Primary");
+        let text = CosmicTextSystem::with_font_system(fonts, "Yukon Test Primary");
         (Arc::new(text.with_late_fonts(late)), release)
     }
 
@@ -989,7 +989,7 @@ mod tests {
         for family in ["Primary", "Mono", "Static"] {
             for weight in [FontWeight::NORMAL, FontWeight::SEMIBOLD, FontWeight::BOLD] {
                 for style in [FontStyle::Normal, FontStyle::Italic] {
-                    let mut font = gpui::font(format!("Ardia Test {family}"));
+                    let mut font = gpui::font(format!("Yukon Test {family}"));
                     font.weight = weight;
                     font.style = style;
                     fonts.push(font);
@@ -1044,7 +1044,7 @@ mod tests {
             assert!(drawn(&text, "ImI", *font_id) == *before, "{font_id:?}");
         }
         let full = FontSystem::new_with_locale_and_db("en-US".into(), full_scan(root.path()));
-        let full = CosmicTextSystem::with_font_system(full, "Ardia Test Primary");
+        let full = CosmicTextSystem::with_font_system(full, "Yukon Test Primary");
         assert_eq!(text.all_font_names(), full.all_font_names());
         for font in &fonts {
             let font_id = text.font_id(font).unwrap();
@@ -1064,7 +1064,7 @@ mod tests {
         for scan_dies in [true, false] {
             let root = fixture();
             let (text, scan) = launch_with_a_held_scan(root.path());
-            let font_id = text.font_id(&gpui::font("Ardia Test Mono")).unwrap();
+            let font_id = text.font_id(&gpui::font("Yukon Test Mono")).unwrap();
             let before = drawn(&text, "ImI", font_id);
             if scan_dies {
                 drop(scan);
@@ -1075,7 +1075,7 @@ mod tests {
             let installed = smol::block_on(text.clone().install_late_fonts().unwrap());
             assert_eq!(installed, !scan_dies);
             assert!(drawn(&text, "ImI", font_id) == before);
-            assert!(text.font_id(&gpui::font("Ardia Test Primary")).is_ok());
+            assert!(text.font_id(&gpui::font("Yukon Test Primary")).is_ok());
         }
     }
 

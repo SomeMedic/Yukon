@@ -3,7 +3,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const DIRECT_PRESENT_ENV: &str = "ARDIA_GPUI_DIRECT_PRESENT";
+const DIRECT_PRESENT_ENV: &str = "YUKON_GPUI_DIRECT_PRESENT";
 pub(super) const BURST_WINDOW: Duration = Duration::from_millis(24);
 pub(super) const DETACH_AFTER: Duration = Duration::from_millis(100);
 

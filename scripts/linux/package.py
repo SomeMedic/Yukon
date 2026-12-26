@@ -23,7 +23,7 @@ import runtime_files
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 CLI_INSTALLER = REPO / 'apps/cli/install.sh'
-UPDATE_HELPER = REPO / 'scripts/linux/ardia-update'
+UPDATE_HELPER = REPO / 'scripts/linux/yukon-update'
 UPDATE_KEY = REPO / 'scripts/linux/linux-update.pem'
 UBO_SEED = REPO / 'scripts/ubo/seed.mjs'
 UBO_SEED_TIMEOUT = 600
@@ -32,8 +32,8 @@ BROWSER_NAME = linux_formats.BROWSER_NAME
 ENGINE_BROWSER_NAME = 'chrome'
 PRE_RENAME_BROWSER_NAME = 'chrome'
 PRE_RENAME_BROWSER_SHIM = '#!/bin/sh\nexec "$(dirname -- "$(readlink -f -- "$0")")/' + BROWSER_NAME + '" "$@"\n'
-HAND_OFF_MARKER = b'Ardia hand-off: '
-LEGACY_UI_DIR = 'ardia-ui'
+HAND_OFF_MARKER = b'Yukon hand-off: '
+LEGACY_UI_DIR = 'yukon-ui'
 UPDATE_VERIFY_TARGETS = {'x64': 'x86_64-unknown-linux-musl', 'arm64': 'aarch64-unknown-linux-musl'}
 ELF_IDENT_64_LE_V1 = b'\x7fELF\x02\x01\x01'
 ELF_HEADER_BYTES = 64
@@ -55,7 +55,7 @@ def check_content_blocker(source):
     manifest = json.loads(manifest_path.read_text())
     key = manifest.get('key')
     if not isinstance(key, str) or not key or manifest.get('manifest_version') != 2:
-        raise ValueError('the content blocker is not the keyed uBlock Origin build from crates/ardia-app/resources/ubo.sh')
+        raise ValueError('the content blocker is not the keyed uBlock Origin build from crates/yukon-app/resources/ubo.sh')
 
 
 def seed_content_blocker(runtime, blocker, cpu=runtime_files.TARGET_CPU, run=subprocess.run, machine=platform.machine):
@@ -107,7 +107,7 @@ def cli_platform(cpu=runtime_files.TARGET_CPU):
 
 
 def cli_tarball_name(version, cpu=runtime_files.TARGET_CPU):
-    return f'ardia-cli-{version}-{cli_platform(cpu)}.tar.gz'
+    return f'yukon-cli-{version}-{cli_platform(cpu)}.tar.gz'
 
 
 def sha256_of(path):
@@ -132,7 +132,7 @@ def check_cli(tarball, version, installer=CLI_INSTALLER, cpu=runtime_files.TARGE
         recorded = (sidecar.read_text().split() or [''])[0]
         if recorded != digest:
             raise ValueError(f'{tarball.name} has sha256 {digest}, but {sidecar.name} says {recorded!r}')
-    top = f'ardia-cli-{version}'
+    top = f'yukon-cli-{version}'
     try:
         with tarfile.open(tarball, 'r:gz') as packed:
             names = packed.getnames()
@@ -143,8 +143,8 @@ def check_cli(tarball, version, installer=CLI_INSTALLER, cpu=runtime_files.TARGE
     stray = [name for name in names if name.rstrip('/') != top and not name.startswith(top + '/')]
     if stray:
         raise ValueError(f'{tarball.name} has entries outside {top}/: ' + ', '.join(stray[:3]))
-    if f'{top}/bin/ardia' not in names:
-        raise ValueError(f'{tarball.name} has no {top}/bin/ardia')
+    if f'{top}/bin/yukon' not in names:
+        raise ValueError(f'{tarball.name} has no {top}/bin/yukon')
     return digest
 
 
@@ -154,10 +154,10 @@ def add_cli(runtime, tarball, digest, installer=CLI_INSTALLER):
     cli.chmod(0o755)
     shutil.copyfile(tarball, cli / tarball.name)
     (cli / tarball.name).chmod(0o644)
-    shutil.copyfile(installer, cli / 'ardia-cli-install.sh')
-    (cli / 'ardia-cli-install.sh').chmod(0o755)
-    (cli / 'ardia-cli.sha256').write_text(f'{digest}  {tarball.name}\n')
-    (cli / 'ardia-cli.sha256').chmod(0o644)
+    shutil.copyfile(installer, cli / 'yukon-cli-install.sh')
+    (cli / 'yukon-cli-install.sh').chmod(0o755)
+    (cli / 'yukon-cli.sha256').write_text(f'{digest}  {tarball.name}\n')
+    (cli / 'yukon-cli.sha256').chmod(0o644)
     return digest
 
 
@@ -186,7 +186,7 @@ def static_executable_problem(data, cpu=runtime_files.TARGET_CPU):
         if start + size > len(data):
             return 'has a segment past the end of the file'
         if kind == PT_INTERP:
-            return f'is dynamically linked: build it for {target}, so it runs wherever Ardia does'
+            return f'is dynamically linked: build it for {target}, so it runs wherever Yukon does'
         loads += kind == PT_LOAD
     if loads == 0:
         return 'has no loadable segment'
@@ -199,7 +199,7 @@ def runs_here(cpu=runtime_files.TARGET_CPU):
 
 def check_update_verify(path, cpu=runtime_files.TARGET_CPU):
     if not path.is_file() or not os.access(path, os.X_OK):
-        raise ValueError(f'no executable ardia-update-verify at {path}')
+        raise ValueError(f'no executable yukon-update-verify at {path}')
     problem = static_executable_problem(path.read_bytes(), cpu=cpu)
     if problem:
         raise ValueError(f'{path} {problem}')
@@ -243,7 +243,7 @@ def stage_runtime(output, app_lib, root, content_blocker=None, version=None, cli
     if version is not None:
         check_version(version)
     if update_verify is not None and not update_verify.is_file():
-        raise ValueError(f'no ardia-update-verify at {update_verify}')
+        raise ValueError(f'no yukon-update-verify at {update_verify}')
     cli_digest = None
     if cli is not None:
         if version is None:
@@ -271,7 +271,7 @@ def stage_runtime(output, app_lib, root, content_blocker=None, version=None, cli
         raise ValueError(f'{ENGINE_BROWSER_NAME} has no second-launch hand-off, which a browser named {BROWSER_NAME} needs: '
                          "Chromium's singleton only recognises a running browser named chrome")
     runtime_files.check_shared_wayland(output)
-    runtime = root / 'lib/ardia'
+    runtime = root / 'lib/yukon'
     runtime.mkdir(parents=True)
     runtime_files.copy(output, runtime)
     if (runtime / 'chrome_sandbox').is_file():
@@ -281,13 +281,13 @@ def stage_runtime(output, app_lib, root, content_blocker=None, version=None, cli
     (runtime / PRE_RENAME_BROWSER_NAME).chmod(0o755)
     shutil.copyfile(app_lib, runtime / APP_LIBRARY_NAME)
     (runtime / APP_LIBRARY_NAME).chmod(0o755)
-    shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'ardia-launch', runtime / 'ardia-launch')
-    (runtime / 'ardia-launch').chmod(0o755)
-    shutil.copyfile(UPDATE_HELPER, runtime / 'ardia-update')
-    (runtime / 'ardia-update').chmod(0o755)
+    shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'yukon-launch', runtime / 'yukon-launch')
+    (runtime / 'yukon-launch').chmod(0o755)
+    shutil.copyfile(UPDATE_HELPER, runtime / 'yukon-update')
+    (runtime / 'yukon-update').chmod(0o755)
     if update_verify is not None:
-        shutil.copyfile(update_verify, runtime / 'ardia-update-verify')
-        (runtime / 'ardia-update-verify').chmod(0o755)
+        shutil.copyfile(update_verify, runtime / 'yukon-update-verify')
+        (runtime / 'yukon-update-verify').chmod(0o755)
     shutil.copyfile(UPDATE_KEY, runtime / 'linux-update.pem')
     (runtime / 'linux-update.pem').chmod(0o644)
     if version is not None:
@@ -303,47 +303,47 @@ def stage_runtime(output, app_lib, root, content_blocker=None, version=None, cli
         if ubo_seed:
             seed(runtime, blocker, cpu)
         write_ublock_fingerprint(blocker, extensions / 'ublock.fingerprint')
-    launcher = root / 'bin/ardia'
+    launcher = root / 'bin/yukon'
     launcher.parent.mkdir()
-    launcher.write_text('#!/usr/bin/env sh\nardia_bin_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "$ardia_bin_dir/../lib/ardia/ardia-launch" "$@"\n')
+    launcher.write_text('#!/usr/bin/env sh\nyukon_bin_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "$yukon_bin_dir/../lib/yukon/yukon-launch" "$@"\n')
     launcher.chmod(0o755)
     applications = root / 'share/applications'
     applications.mkdir(parents=True)
     for name, entry in linux_formats.desktop_entries().items():
         (applications / name).write_text(entry)
-    policy = root / 'share/polkit-1/actions/dev.ardia.linux.policy'
+    policy = root / 'share/polkit-1/actions/dev.yukon.linux.policy'
     policy.parent.mkdir(parents=True)
-    shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'dev.ardia.linux.policy', policy)
-    profile = root / 'share/apparmor.d/ardia'
+    shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'dev.yukon.linux.policy', policy)
+    profile = root / 'share/apparmor.d/yukon'
     profile.parent.mkdir(parents=True)
-    shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'ardia.apparmor', profile)
+    shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'yukon.apparmor', profile)
     installer = root / 'install.sh'
     shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'install.sh', installer)
     installer.chmod(0o755)
     icon = pathlib.Path(__file__).resolve().parents[2] / 'engine/chromium/src/chrome/app/theme/chromium/product_logo_256.png'
     if icon.is_file():
-        target = root / 'share/icons/hicolor/256x256/apps/ardia.png'
+        target = root / 'share/icons/hicolor/256x256/apps/yukon.png'
         target.parent.mkdir(parents=True)
         shutil.copyfile(icon, target)
     if update_verify is not None:
-        check_update_verify(runtime / 'ardia-update-verify', cpu=cpu)
+        check_update_verify(runtime / 'yukon-update-verify', cpu=cpu)
     normalize_modes(root)
     return root
 
 
 def pack_staged(root, destination=None, version=None, deb=None, appimage=None, rpm=None, flatpak=None, xz_level=None, fast=False, flatpak_repo=None, cpu=runtime_files.TARGET_CPU, ready_dir=None):
     cpu = runtime_files.check_cpu(cpu)
-    for binary in (root / 'lib/ardia' / BROWSER_NAME, root / 'lib/ardia' / APP_LIBRARY_NAME):
+    for binary in (root / 'lib/yukon' / BROWSER_NAME, root / 'lib/yukon' / APP_LIBRARY_NAME):
         if binary.is_file():
             machine = runtime_files.elf_machine(binary)
             if machine is not None and machine != runtime_files.ELF_MACHINES[cpu]:
                 raise ValueError(f'{binary} is not an ELF for {cpu}')
     runtime_files.check_page_sizes(runtime_files.elf_files(root), cpu)
-    staged_version_file = root / 'lib/ardia/VERSION'
+    staged_version_file = root / 'lib/yukon/VERSION'
     if version is not None:
         check_version(version)
         if not staged_version_file.is_file():
-            raise ValueError(f'staged tree has no lib/ardia/VERSION, cannot pack as {version}')
+            raise ValueError(f'staged tree has no lib/yukon/VERSION, cannot pack as {version}')
         staged_version = staged_version_file.read_text().strip()
         if staged_version != version:
             raise ValueError(f'staged tree holds VERSION {staged_version}, not {version}')
@@ -407,8 +407,8 @@ def pack_staged(root, destination=None, version=None, deb=None, appimage=None, r
 
 
 def package(output, app_lib, destination=None, content_blocker=None, version=None, cli=None, deb=None, appimage=None, update_verify=None, rpm=None, flatpak=None, xz_level=None, fast=False, flatpak_repo=None, cpu=runtime_files.TARGET_CPU, allow_host_glibc=False, ubo_seed=False):
-    with tempfile.TemporaryDirectory(prefix='ardia-package-') as scratch:
-        root = stage_runtime(output, app_lib, pathlib.Path(scratch) / 'ardia', content_blocker, version, cli, update_verify, cpu=cpu, allow_host_glibc=allow_host_glibc, ubo_seed=ubo_seed)
+    with tempfile.TemporaryDirectory(prefix='yukon-package-') as scratch:
+        root = stage_runtime(output, app_lib, pathlib.Path(scratch) / 'yukon', content_blocker, version, cli, update_verify, cpu=cpu, allow_host_glibc=allow_host_glibc, ubo_seed=ubo_seed)
         return pack_staged(root, destination, version, deb, appimage, rpm, flatpak, xz_level, fast, flatpak_repo, cpu=cpu)
 
 
@@ -435,7 +435,7 @@ def write_archive(root, destination, xz_level=XZ_LEVEL):
             raise
         try:
             with tarfile.open(fileobj=xz.stdin, mode='w|', format=tarfile.PAX_FORMAT) as archive:
-                archive.add(root, arcname='ardia')
+                archive.add(root, arcname='yukon')
         except BaseException:
             xz.kill()
             xz.wait()
@@ -451,7 +451,7 @@ def write_archive(root, destination, xz_level=XZ_LEVEL):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--out', type=pathlib.Path)
-    parser.add_argument('--app-lib', type=pathlib.Path, help='the libardia_app_host.so library built from crates/ardia-app-host, bundled as lib/ardia/libardia_app.so')
+    parser.add_argument('--app-lib', type=pathlib.Path, help='the libyukon_app_host.so library built from crates/yukon-app-host, bundled as lib/yukon/libyukon_app.so')
     parser.add_argument('--destination', type=pathlib.Path)
     parser.add_argument('--stage-only', type=pathlib.Path, help='stage and validate the runtime tree into this directory without compressing any package')
     parser.add_argument('--ready-dir', type=pathlib.Path, help='signal each completed --from-stage format to the release checks')
@@ -460,14 +460,14 @@ def main():
     parser.add_argument('--xz-level', type=int, choices=range(10), help=f'the tarball\'s xz level (default {XZ_LEVEL}, or {FAST_XZ_LEVEL} with --fast)')
     parser.add_argument('--fast', action='store_true', help='compress every format quickly (xz -0, dpkg-deb zstd -1, AppImage zstd -1, rpm zstd -1, uncompressed local Flatpak repo), for CI '
                                                             'packages that are tested and thrown away; release.sh never passes it')
-    parser.add_argument('--content-blocker', type=pathlib.Path, help='prepared uBlock Origin directory from crates/ardia-app/resources/ubo.sh, bundled in lib/ardia/Resources/Extensions/ublock')
+    parser.add_argument('--content-blocker', type=pathlib.Path, help='prepared uBlock Origin directory from crates/yukon-app/resources/ubo.sh, bundled in lib/yukon/Resources/Extensions/ublock')
     parser.add_argument('--no-ubo-seed', action='store_true', help="don't precompile the content blocker; by default a --content-blocker without a seed for its exact build is seeded by "
                                                               'running the staged engine headless once (scripts/ubo/seed.mjs), so a new profile filters its first page without compiling every list first')
-    parser.add_argument('--version', help='the Ardia version, written to lib/ardia/VERSION')
-    parser.add_argument('--cli', type=pathlib.Path, help='the ardia-cli-<version>-linux-<cpu>.tar.gz to bundle in lib/ardia/cli (needs --version)')
+    parser.add_argument('--version', help='the Yukon version, written to lib/yukon/VERSION')
+    parser.add_argument('--cli', type=pathlib.Path, help='the yukon-cli-<version>-linux-<cpu>.tar.gz to bundle in lib/yukon/cli (needs --version)')
     parser.add_argument('--deb', type=pathlib.Path, help='also build a .deb at this path (dpkg-deb and readelf; needs --version)')
     parser.add_argument('--appimage', type=pathlib.Path, help='also build an AppImage at this path (a pinned type 2 runtime and mksquashfs)')
-    parser.add_argument('--update-verify', type=pathlib.Path, help='the static musl ardia-update-verify to bundle in lib/ardia, as scripts/linux/update-verify.sh builds it (without it the package never updates itself)')
+    parser.add_argument('--update-verify', type=pathlib.Path, help='the static musl yukon-update-verify to bundle in lib/yukon, as scripts/linux/update-verify.sh builds it (without it the package never updates itself)')
     parser.add_argument('--rpm', type=pathlib.Path, help='also build an .rpm at this path (rpmbuild; needs --version)')
     parser.add_argument('--flatpak', type=pathlib.Path, help='also build a Flatpak bundle at this path (flatpak-builder; needs --version)')
     parser.add_argument('--flatpak-repo', type=pathlib.Path, help='also build the Flatpak into an OSTree repository at this path, without the single-file bundle\'s '
@@ -499,7 +499,7 @@ def main():
         appimage = args.appimage.resolve() if args.appimage else None
         update_verify = args.update_verify.resolve() if args.update_verify else None
         if not args.from_stage and update_verify is None:
-            print('package.py: no --update-verify, so this package has no lib/ardia/ardia-update-verify and its kind is "unsupported noVerifier": it never updates itself', file=sys.stderr)
+            print('package.py: no --update-verify, so this package has no lib/yukon/yukon-update-verify and its kind is "unsupported noVerifier": it never updates itself', file=sys.stderr)
         rpm = args.rpm.resolve() if args.rpm else None
         flatpak = args.flatpak.resolve() if args.flatpak else None
         flatpak_repo = args.flatpak_repo.resolve() if args.flatpak_repo else None

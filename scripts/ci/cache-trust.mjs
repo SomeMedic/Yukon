@@ -330,7 +330,7 @@ export function checkTexts({ workflows = {}, actions = {} }) {
   const problems = [];
   const loaded = {};
   for (const [name, text] of Object.entries(workflows)) {
-    const doc = load(`.github/workflows/${name}`, text, problems);
+    const doc = load(`.github/workflow-templates/${name}`, text, problems);
     if (doc) loaded[name] = doc;
   }
   const loadedActions = {};
@@ -360,7 +360,7 @@ export function checkTexts({ workflows = {}, actions = {} }) {
   const actionReach = {};
   const calls = [];
   for (const [name, doc] of Object.entries(loaded)) {
-    const path = `.github/workflows/${name}`;
+    const path = `.github/workflow-templates/${name}`;
     const triggers = triggersOf(doc);
     if (/^release\.ya?ml$/.test(name)) {
       const extra = triggers.filter((event) => !["workflow_dispatch", "workflow_call"].includes(event));

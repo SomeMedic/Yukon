@@ -2,11 +2,11 @@
 set -euo pipefail
 usage='usage: scripts/linux/arch/publish-aur.sh <version> (--sha256 HEX | --package TARBALL) [--arm64-sha256 HEX | --arm64-package TARBALL] [--dry-run]
 
-Updates the AUR package ardia-bin to Ardia <version>: clones
-ssh://aur@aur.archlinux.org/ardia-bin.git, writes PKGBUILD and .SRCINFO with
+Updates the AUR package yukon-bin to Yukon <version>: clones
+ssh://aur@aur.archlinux.org/yukon-bin.git, writes PKGBUILD and .SRCINFO with
 update-pkgbuild.sh, checks that the tarball the PKGBUILD downloads from the
 GitHub release has that sha256, commits and pushes. The first push creates the
-package on the AUR. It refuses to move ardia-bin to an older version.
+package on the AUR. It refuses to move yukon-bin to an older version.
 
   --dry-run   clone read-only over HTTPS, show the commit, push nothing and
               download nothing
@@ -42,7 +42,7 @@ done
 [ -n "$version" ] && [ ${#digest_args[@]} -ge 2 ] || { echo "$usage" >&2; exit 64; }
 pkgver=${version/-nightly/nightly}
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/ardia-aur.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/yukon-aur.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 ssh_command=(ssh -o "UserKnownHostsFile=$here/aur_known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes)
 if [ -n "${AUR_SSH_KEY_FILE:-}" ]; then
@@ -51,16 +51,16 @@ if [ -n "${AUR_SSH_KEY_FILE:-}" ]; then
 fi
 export GIT_SSH_COMMAND="${ssh_command[*]@Q}"
 if [ "$dry" = 1 ]; then
-  remote=https://aur.archlinux.org/ardia-bin.git
+  remote=https://aur.archlinux.org/yukon-bin.git
 else
-  remote=ssh://aur@aur.archlinux.org/ardia-bin.git
+  remote=ssh://aur@aur.archlinux.org/yukon-bin.git
 fi
 git clone -q "$remote" "$work/aur" 2>"$work/clone.log" || { cat "$work/clone.log" >&2; die "could not clone $remote"; }
 cd "$work/aur"
 if [ -f .SRCINFO ]; then
   current=$(sed -n 's/^\tpkgver = //p' .SRCINFO)
   if [ -n "$current" ] && [ "$current" != "$pkgver" ] && [ "$(printf '%s\n%s\n' "$(order_key "$current")" "$(order_key "$pkgver")" | sort -V | tail -1)" != "$(order_key "$pkgver")" ]; then
-    die "the AUR has ardia-bin $current, newer than $pkgver"
+    die "the AUR has yukon-bin $current, newer than $pkgver"
   fi
 fi
 
@@ -68,7 +68,7 @@ fi
 [ -z "${AUR_OUT:-}" ] || { mkdir -p "$AUR_OUT"; cp PKGBUILD .SRCINFO "$AUR_OUT/"; }
 git add PKGBUILD .SRCINFO
 if git diff --cached --quiet 2>/dev/null && git rev-parse -q --verify HEAD >/dev/null; then
-  echo "ardia-bin is already $pkgver-1 on the AUR"
+  echo "yukon-bin is already $pkgver-1 on the AUR"
   exit 0
 fi
 name=${AUR_GIT_NAME:-$(git config user.name || echo 'github-actions[bot]')}
@@ -91,8 +91,8 @@ if [ "${#arch[@]}" = 2 ]; then
   verify_tarball "${source_x86_64[0]}" "${sha256sums_x86_64[0]}"
   verify_tarball "${source_aarch64[0]}" "${sha256sums_aarch64[0]}"
 else
-  [ "${arch[0]}" = x86_64 ] || die "publishing ardia-bin needs the x64 release"
+  [ "${arch[0]}" = x86_64 ] || die "publishing yukon-bin needs the x64 release"
   verify_tarball "${source[0]}" "${sha256sums[0]}"
 fi
 git push -q origin HEAD:master
-echo "pushed ardia-bin $pkgver-1 to the AUR"
+echo "pushed yukon-bin $pkgver-1 to the AUR"

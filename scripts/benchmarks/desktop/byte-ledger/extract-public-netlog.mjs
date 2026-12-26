@@ -9,7 +9,7 @@ if (!dest || reports.length === 0) {
 }
 mkdirSync(dest, { recursive: true, mode: 0o700 });
 const publicHosts = new Set([
-  'ardia.dev', 'www.ardia.dev', 'malware-filter.gitlab.io', 'curbengh.github.io',
+  'yukon.invalid', 'www.yukon.invalid', 'malware-filter.gitlab.io', 'curbengh.github.io',
   'cdn.jsdelivr.net', 'publicsuffix.org', 'ublockorigin.github.io', 'ublockorigin.pages.dev', 'raw.githubusercontent.com',
 ]);
 const selectedTypes = [
@@ -38,7 +38,7 @@ function safeURL(raw, forInitiator = false) {
   if (forInitiator) return domain;
   const path = url.pathname;
   if (isUrlhaus(url)) return domain + path;
-  return domain + (path.startsWith('/otel/') && (host === 'ardia.dev' || host.endsWith('.ardia.dev')) ? '/otel/' : '/');
+  return domain + (path.startsWith('/otel/') && (host === 'yukon.invalid' || host.endsWith('.yukon.invalid')) ? '/otel/' : '/');
 }
 function responseStatus(headers) {
   for (const value of headers ?? []) {

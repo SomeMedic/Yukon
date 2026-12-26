@@ -2,7 +2,7 @@ export const DONE_BUTTON = [1428, 168];
 
 export default {
   session: "session-0251n6-handoff.json",
-  env: { ARDIA_TEST: "controlHandoff=shown" },
+  env: { YUKON_TEST: "controlHandoff=shown" },
   async setup(ctx) {
     await ctx.move(900, 600);
   },

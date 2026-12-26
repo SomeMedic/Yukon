@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Step 3 (Windows): turn a Chromium $CHROMIUM_VERSION tree into Helium's for Windows, as Ardia takes it.
+"""Step 3 (Windows): turn a Chromium $CHROMIUM_VERSION tree into Helium's for Windows, as Yukon takes it.
 
 The Mac step (engine/patches/build/03-helium.py) with helium-windows in place of helium-macos: helium-chromium $HELIUM_TAG plus
 helium-windows (scripts/windows/engine/helium-pins.ini pins both by commit; the checkouts are $CB/helium and $CB/helium-windows).
 The stages, the omitted downloads, the guard and the skips of helium-chromium patches (every platform's, one list in the
 Mac step's SKIP) are the same. The helium-macos series' skips are replaced by WINDOWS_REPO_SKIP for helium-windows' own
-series, and scripts/windows/engine/ardia_resources_win.txt adds the Windows icons after the Mac step's resources. --helium-macos takes the helium-windows checkout, and the shared step runs its one-platform-repo path
+series, and scripts/windows/engine/yukon_resources_win.txt adds the Windows icons after the Mac step's resources. --helium-macos takes the helium-windows checkout, and the shared step runs its one-platform-repo path
 (--platform mac) on any host, so a Linux host doesn't take helium-linux and its skips. The Windows pins are its own:
 helium-chromium may stay behind the Mac's until helium-windows follows; the guard still fails on a shared skip
 the Windows series doesn't have.
@@ -143,7 +143,7 @@ def stage_pins_windows(ctx):
     for section in deps.sections():
         out = deps[section].get('output_path', '').lstrip('./').rstrip('/') + '/'
         if not out.startswith(mac.OMITTED):
-            problems.append(f'deps.ini [{section}] downloads into {out}, which Ardia doesn\'t omit: decide on it')
+            problems.append(f'deps.ini [{section}] downloads into {out}, which Yukon doesn\'t omit: decide on it')
     if problems:
         raise mac.StageError('\n'.join(problems))
     print(f'Helium {config["helium-chromium"]["tag"]} / Windows {config["helium-windows"]["tag"]} on Chromium {chromium}')
@@ -157,7 +157,7 @@ def stage_resources_windows(ctx):
     if ctx.no_brand:
         return
     roots = list(dict.fromkeys([mac.REPO, REPO_ROOT]))
-    print(f'Ardia Windows: {mac.copy_resources(ctx, HERE / "ardia_resources_win.txt", roots)} resources')
+    print(f'Yukon Windows: {mac.copy_resources(ctx, HERE / "yukon_resources_win.txt", roots)} resources')
 
 
 def install():

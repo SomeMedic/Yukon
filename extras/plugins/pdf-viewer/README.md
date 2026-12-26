@@ -1,7 +1,7 @@
 # Darkline PDF
 
-A manifest 3 Ardia plugin that replaces the PDF viewer with a calm native one, built on Darkline's
-offline engine and drawn with Ardia's GPUI widgets.
+A manifest 3 Yukon plugin that replaces the PDF viewer with a calm native one, built on Darkline's
+offline engine and drawn with Yukon's GPUI widgets.
 
 - Opens `file://` and web PDFs (`.pdf` addresses, arXiv and OpenReview PDF routes, and any page the
   tab reports as `application/pdf`) in the tab's `content.root` slot.
@@ -12,7 +12,7 @@ offline engine and drawn with Ardia's GPUI widgets.
 - Find with case, whole word and pattern options; outline (or a generated one), notes, layers,
   attachments and document info in the sidebar.
 - Read Mode reflows the text into a reading column with Paper, Sepia and Dark looks.
-- `ardia://plugin/pdf-viewer/open` is an empty workspace with **Open PDF…**.
+- `yukon://plugin/pdf-viewer/open` is an empty workspace with **Open PDF…**.
 
 ## Commands
 
@@ -37,16 +37,16 @@ V H U N D T G R for the tools (Control instead of Command on Windows and Linux).
 | `src/main.ts` | Follows tabs, mounts the viewer on PDF tabs, routes commands. |
 | `src/watcher.ts` | Per-tab slot lifecycle: probe, register, swap documents, release, original-viewer opt-out. |
 | `src/detect.ts` | PDF address and content type detection, file paths, per-tab opt-outs. |
-| `src/client.ts` | The `ardia-darkline` daemon: spawn, line framing, ids, timeouts, events, restarts. |
+| `src/client.ts` | The `yukon-darkline` daemon: spawn, line framing, ids, timeouts, events, restarts. |
 | `src/layout.ts` | Port of Darkline's `view-core` layout and tile planner. |
 | `src/store.ts` | Per-tab document state, editing, find, save and print, and the shared registry. |
 | `src/parse.ts` | Defensive readers for daemon answers. |
-| `src/host.ts` | Binds the above to `ardia/*` host modules. |
+| `src/host.ts` | Binds the above to `yukon/*` host modules. |
 | `src/viewer.tsx`, `src/components/*` | The UI. |
 
 ## Engine protocol
 
-The plugin starts `<plugin>/bin/ardia-darkline` (or `ardia-darkline` on `PATH`) with
+The plugin starts `<plugin>/bin/yukon-darkline` (or `yukon-darkline` on `PATH`) with
 `--cache-dir <storage>/tile-cache` and speaks newline-delimited JSON-RPC on stdin and stdout.
 Page coordinates are PDF points with the origin at the page's top left. The daemon answers
 rectangles as `[x, y, w, h]` and accepts either `[x, y, w, h]` or `{ x, y, w, h }`; points are
@@ -116,12 +116,12 @@ CARGO_TARGET_DIR=target/opus-darkline-engine cargo test --manifest-path extras/p
 node --test extras/plugins/pdf-viewer/test/*.test.ts
 ```
 
-`test/daemon-e2e.test.ts` drives the built `bin/ardia-darkline` through the plugin's client and
+`test/daemon-e2e.test.ts` drives the built `bin/yukon-darkline` through the plugin's client and
 store on a generated three-page PDF, and is skipped until that binary exists. `bin/` is not
 committed.
 
 ## Install
 
-Copy this folder, with the engine binary at `bin/ardia-darkline`, to
-`~/.config/ardia/plugins/pdf-viewer`, then turn it on in Settings › Plugins after reviewing what it
+Copy this folder, with the engine binary at `bin/yukon-darkline`, to
+`~/.config/yukon/plugins/pdf-viewer`, then turn it on in Settings › Plugins after reviewing what it
 asks for.

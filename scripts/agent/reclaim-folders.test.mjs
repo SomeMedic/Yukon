@@ -14,11 +14,11 @@ test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 process.env.HOME = path.join(root, "home");
 process.env.AC_LOCK_ROOT = path.join(root, "locks");
 fs.mkdirSync(process.env.AC_LOCK_ROOT);
-delete process.env.ARDIA_WARM_ROOT;
+delete process.env.YUKON_WARM_ROOT;
 const skip = process.platform !== "darwin" && "needs lsof and lockf";
 const asUser = skip || (process.getuid() === 0 && "root can't be refused");
 const later = () => Date.now() + 7 * 3_600_000;
-const MARKER = ".ardia-disposable";
+const MARKER = ".yukon-disposable";
 let serial = 0;
 const fresh = () => path.join(root, `home-${serial++}`);
 const exists = (dir) => fs.existsSync(dir);
@@ -26,8 +26,8 @@ const write = (file, text = "x") => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text);
 };
-const remote = (home, name = "wt") => path.join(home, "ardia-remote", "target", name);
-const slotFolder = (home) => path.join(home, "ardia", "target", "agent-run-cargo-build-1");
+const remote = (home, name = "wt") => path.join(home, "yukon-remote", "target", name);
+const slotFolder = (home) => path.join(home, "yukon", "target", "agent-run-cargo-build-1");
 function cargoTarget(dir) {
   write(path.join(dir, "CACHEDIR.TAG"));
   write(path.join(dir, "debug", ".cargo-lock"), "");
@@ -45,7 +45,7 @@ const asidesOf = (home) => fs.readdirSync(path.dirname(remote(home))).filter((na
 test("only an idle folder with our marker goes; one without it is kept and named", { skip }, () => {
   const home = fresh();
   const ours = [marked(remote(home)), marked(slotFolder(home))];
-  const others = [cargoTarget(remote(home, "unmarked")), marked(path.join(home, "ardia", "target", "warm-main")), remote(home, "notes")];
+  const others = [cargoTarget(remote(home, "unmarked")), marked(path.join(home, "yukon", "target", "warm-main")), remote(home, "notes")];
   write(path.join(others[2], "plan.md"));
   assert.deepEqual(reclaim(home, { now: Date.now }), { removed: [], kept: [] }, "used within the limit");
   const lines = [];
@@ -75,7 +75,7 @@ test("a marker counts only in the very folder it was written for", { skip }, () 
 
 test("the mover takes only a direct child of the managed folders, whoever calls it and whatever is marked", { skip }, () => {
   const home = fresh();
-  const wrong = [path.join(home, "Documents"), path.join(remote(home), "nested"), remote(home, ".hidden"), path.join(home, "ardia", "target", "warm-main"), `${path.dirname(remote(home))}/x/../dots`];
+  const wrong = [path.join(home, "Documents"), path.join(remote(home), "nested"), remote(home, ".hidden"), path.join(home, "yukon", "target", "warm-main"), `${path.dirname(remote(home))}/x/../dots`];
   for (const dir of wrong) {
     marked(path.resolve(dir));
     assert.throws(() => moveAside(dir, { home, usedBeforeMs: later(), open: () => [] }), /isn't an agent build folder/, dir);
@@ -86,9 +86,9 @@ test("the mover takes only a direct child of the managed folders, whoever calls 
 function prepare(home, target, { seed = "1", named = false } = {}) {
   const cwd = path.join(home, "synced-copy");
   write(path.join(cwd, "Cargo.toml"));
-  const env = { ...process.env, HOME: home, ARDIA_WARM_ROOT: path.join(home, "none"), ARDIA_WARM_SEED: seed, ...(named && { CARGO_TARGET_DIR: target }) };
+  const env = { ...process.env, HOME: home, YUKON_WARM_ROOT: path.join(home, "none"), YUKON_WARM_SEED: seed, ...(named && { CARGO_TARGET_DIR: target }) };
   if (!named) delete env.CARGO_TARGET_DIR;
-  const result = spawnSync("bash", ["-c", '. "$1" && shift && ardia_warm_prepare "$@"', "bash", path.join(here, "..", "lib", "warm-seed.sh"), ...(named ? [] : [target])], { cwd, env, encoding: "utf8" });
+  const result = spawnSync("bash", ["-c", '. "$1" && shift && yukon_warm_prepare "$@"', "bash", path.join(here, "..", "lib", "warm-seed.sh"), ...(named ? [] : [target])], { cwd, env, encoding: "utf8" });
   assert.deepEqual([result.status, result.stderr], [0, ""]);
 }
 
@@ -100,7 +100,7 @@ test("our build scripts mark the folders they build in, and reclaim takes exactl
   prepare(home, ours[1], { named: true });
   prepare(home, ours[2]);
   assert.deepEqual(ours.map((dir) => disposableIdentity(dir) !== null), [true, true, true]);
-  const others = [cargoTarget(remote(home, "snapshot")), cargoTarget(path.join(home, "ardia", "target", "debug-app")), cargoTarget(path.join(home, "elsewhere"))];
+  const others = [cargoTarget(remote(home, "snapshot")), cargoTarget(path.join(home, "yukon", "target", "debug-app")), cargoTarget(path.join(home, "elsewhere"))];
   write(path.join(others[0], ".warm-main.json"), "{}");
   const link = remote(home, "link");
   fs.symlinkSync(others[2], link);
@@ -142,10 +142,10 @@ test("nothing that overlaps the warm root in use goes, marked or moved, even thr
   fs.mkdirSync(inside);
   fs.symlinkSync(path.dirname(dir), path.join(home, "link"));
   const roots = [dir, inside, path.dirname(dir), path.join(home, "link")];
-  for (const warm of roots) assert.match(reclaim(home, { env: { ARDIA_WARM_ROOT: warm } }).kept[0].why, /overlaps the warm snapshots/, warm);
+  for (const warm of roots) assert.match(reclaim(home, { env: { YUKON_WARM_ROOT: warm } }).kept[0].why, /overlaps the warm snapshots/, warm);
   moveAside(dir, { home, usedBeforeMs: later(), open: () => [] });
-  assert.match(reclaim(home, { env: { ARDIA_WARM_ROOT: path.dirname(dir) } }).kept[0].why, /overlaps the warm snapshots/);
-  assert.deepEqual(reclaim(home, { env: { ARDIA_WARM_ROOT: path.join(home, "not-made-yet") } }).removed, [dir]);
+  assert.match(reclaim(home, { env: { YUKON_WARM_ROOT: path.dirname(dir) } }).kept[0].why, /overlaps the warm snapshots/);
+  assert.deepEqual(reclaim(home, { env: { YUKON_WARM_ROOT: path.join(home, "not-made-yet") } }).removed, [dir]);
 });
 
 test("a build that starts while the folder is being checked keeps it", { skip }, () => {
@@ -251,6 +251,6 @@ test("a root that can't be read is named and skipped, and the other one is still
 });
 
 test("the idle limit is 6 h, never under 3, and 0 in the environment turns the sweep off", () => {
-  assert.deepEqual([idleHoursFrom({}), idleHoursFrom({ ARDIA_BUILD_FOLDER_IDLE_HOURS: "0" }), idleHoursFrom({}, "12")], [6, 0, 12]);
+  assert.deepEqual([idleHoursFrom({}), idleHoursFrom({ YUKON_BUILD_FOLDER_IDLE_HOURS: "0" }), idleHoursFrom({}, "12")], [6, 0, 12]);
   for (const hours of ["0", "1", "soon"]) assert.throws(() => idleHoursFrom({}, hours), RangeError);
 });

@@ -54,12 +54,12 @@
           error == ERROR_ACCESS_DENIED;
 @@ -515,19 +560,15 @@ bool GetUserDataDirectoryImpl(const std::wstring& command_line,
  
-   // Ardia: a launch with its own data directory (ARDIA_DATA_DIR, a test
+   // Yukon: a launch with its own data directory (YUKON_DATA_DIR, a test
    // instance) keeps Chromium's data inside it, as on the Mac.
 -  if (user_data_dir.empty()) {
 -    wchar_t data_dir[MAX_PATH];
 -    DWORD length =
--        ::GetEnvironmentVariableW(L"ARDIA_DATA_DIR", data_dir, MAX_PATH);
+-        ::GetEnvironmentVariableW(L"YUKON_DATA_DIR", data_dir, MAX_PATH);
 -    if (length > 0 && length < MAX_PATH) {
 -      user_data_dir.assign(data_dir, length);
 -      while (!user_data_dir.empty() &&
@@ -68,7 +68,7 @@
 -      }
 -      user_data_dir.append(L"\\Chromium");
 -    }
-+  const std::wstring data_dir = GetEnvironmentString(L"ARDIA_DATA_DIR");
++  const std::wstring data_dir = GetEnvironmentString(L"YUKON_DATA_DIR");
 +  const bool hosts_app = HostsReactNativeApp(command_line);
 +  const ProfileChoice choice =
 +      ChooseProfile(user_data_dir, set_by_policy, data_dir, hosts_app);
@@ -104,7 +104,7 @@
    }
 --- a/chrome/install_static/user_data_dir_win_unittest.cc
 +++ b/chrome/install_static/user_data_dir_win_unittest.cc
-@@ -553,6 +553,69 @@ TEST_F(UserDataDir, ArdiaShellPicksTheProfileForEachLaunch) {
+@@ -553,6 +553,69 @@ TEST_F(UserDataDir, YukonShellPicksTheProfileForEachLaunch) {
                       false);
  }
  
@@ -128,13 +128,13 @@
 +      {L"m.exe" + naming, true, L"", named},
 +      {L"m.exe --headless" + naming, true, scratch, named},
 +      {L"m.exe --type=renderer" + naming, true, scratch, named},
-+      {L"m.exe --ardia-shell=rnw" + naming, false, scratch, named},
++      {L"m.exe --yukon-shell=rnw" + naming, false, scratch, named},
 +  };
 +  for (const auto& launch : cases) {
 +    SCOPED_TRACE(base::WideToUTF8(launch.command_line));
 +    SCOPED_TRACE(base::WideToUTF8(launch.data_dir));
 +    base::ScopedEnvironmentVariableOverride data_dir(
-+        "ARDIA_DATA_DIR", base::WideToUTF8(launch.data_dir));
++        "YUKON_DATA_DIR", base::WideToUTF8(launch.data_dir));
 +    SetReactNativeAppLibraryPresentForTesting(launch.app_beside_exe);
 +    std::wstring result, invalid;
 +    ASSERT_TRUE(GetUserDataDirectoryImpl(launch.command_line,
@@ -152,7 +152,7 @@
 +    ASSERT_TRUE(temp.CreateUniqueTempDir());
 +    const std::wstring root = temp.GetPath().value();
 +    const std::wstring own = root + L"\\Chromium";
-+    base::ScopedEnvironmentVariableOverride data_dir("ARDIA_DATA_DIR",
++    base::ScopedEnvironmentVariableOverride data_dir("YUKON_DATA_DIR",
 +                                                     base::WideToUTF8(root));
 +    registry_util::RegistryOverrideManager override_manager;
 +    std::wstring temp_path;
@@ -171,7 +171,7 @@
 +  }
 +}
 +
- TEST_F(UserDataDir, ArdiaShellTokensMatchCommandLineToArgvW) {
+ TEST_F(UserDataDir, YukonShellTokensMatchCommandLineToArgvW) {
    for (const ShellSwitchCase& c : kShellSwitchCases) {
      SCOPED_TRACE(base::WideToUTF8(c.command_line));
 --- a/chrome/app/chrome_crash_reporter_client_win.cc

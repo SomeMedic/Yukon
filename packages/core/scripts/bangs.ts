@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { bangSnapshot, bangSnapshotJson } from "../src/bangSnapshot.ts";
 import { bangTable, slimBangs } from "../src/bangs.ts";
 
-const HELP = `Turns Helium's bang list into Ardia's bundled snapshot, packages/core/src/bangList.json.
+const HELP = `Turns Helium's bang list into Yukon's bundled snapshot, packages/core/src/bangList.json.
 
   curl -sS --compressed -D headers.txt -o bangs.json https://services.helium.imput.net/bangs.json
   node packages/core/scripts/bangs.ts <bangs.json> <the ETag in headers.txt, with the quotes>

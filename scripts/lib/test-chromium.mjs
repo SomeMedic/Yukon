@@ -18,8 +18,8 @@ const downloadedShells = () =>
     .flatMap((cache) => readdirSync(cache).filter((dir) => dir.startsWith("chromium_headless_shell-")).sort().reverse().map((dir) => join(cache, dir)))
     .flatMap((dir) => HEADLESS_SHELL_BUILDS.map((build) => join(dir, `chrome-headless-shell-${build}`, "chrome-headless-shell")));
 
-export const CHROMIUM = [process.env.ARDIA_TEST_CHROMIUM, ...downloadedShells(), ...INSTALLED].find((path) => path && existsSync(path)) ?? null;
+export const CHROMIUM = [process.env.YUKON_TEST_CHROMIUM, ...downloadedShells(), ...INSTALLED].find((path) => path && existsSync(path)) ?? null;
 
-if (!CHROMIUM && process.env.CI) throw new Error("this CI job has no Chromium: run the test on a runner with Google Chrome or set ARDIA_TEST_CHROMIUM");
+if (!CHROMIUM && process.env.CI) throw new Error("this CI job has no Chromium: run the test on a runner with Google Chrome or set YUKON_TEST_CHROMIUM");
 
-export const CHROMIUM_MISSING = !CHROMIUM && "no Chromium (install Google Chrome or set ARDIA_TEST_CHROMIUM)";
+export const CHROMIUM_MISSING = !CHROMIUM && "no Chromium (install Google Chrome or set YUKON_TEST_CHROMIUM)";

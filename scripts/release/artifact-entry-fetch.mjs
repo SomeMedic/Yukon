@@ -189,7 +189,7 @@ function transport(url) {
 
 export function request(url, { headers = {}, family = 4, timeoutMs = 30_000, method = "GET" } = {}) {
   return new Promise((resolve, reject) => {
-    const req = transport(url).request(url, { method, headers: { "user-agent": "ardia-artifact-entry-fetch", ...headers }, family, timeout: timeoutMs }, resolve);
+    const req = transport(url).request(url, { method, headers: { "user-agent": "yukon-artifact-entry-fetch", ...headers }, family, timeout: timeoutMs }, resolve);
     req.on("timeout", () => req.destroy(new Error(`no answer from ${new URL(url).host} for ${timeoutMs} ms`)));
     req.on("error", reject);
     req.end();
@@ -460,7 +460,7 @@ export function artifactResolver({ repo, run, artifact, id, env = process.env, f
 }
 
 export function parseArgs(argv) {
-  const options = { repo: "ardia-browser/ardia", artifact: "release", streams: 16, chunkMb: 8, retries: 6 };
+  const options = { repo: "SomeMedic/Yukon", artifact: "release", streams: 16, chunkMb: 8, retries: 6 };
   const flags = { "--out": "out", "--match": "match", "--run": "run", "--repo": "repo", "--artifact": "artifact", "--url": "url", "--streams": "streams", "--chunk-mb": "chunkMb", "--retries": "retries" };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "-h" || argv[i] === "--help") return { help: true };

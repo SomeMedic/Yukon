@@ -44,7 +44,7 @@ export function rebuildLoop(build, launch) {
 
 async function buildPopovers(signal) {
   if (process.platform !== "darwin") throw new Error("Native popovers require macOS");
-  const sources = "crates/ardia-app/swift/popovers";
+  const sources = "crates/yukon-app/swift/popovers";
   const out = resolve(root, process.env.CARGO_TARGET_DIR || "target", "panel-preview");
   mkdirSync(out, { recursive: true });
   const executable = resolve(out, "ui-preview-popovers");
@@ -61,20 +61,20 @@ async function buildPopovers(signal) {
 }
 
 async function build(signal) {
-  const features = process.platform === "linux" ? "ardia-ui/preview,ardia-app/attached-harness" : "ardia-ui/preview";
+  const features = process.platform === "linux" ? "yukon-ui/preview,yukon-app/attached-harness" : "yukon-ui/preview";
   const cargo = [
-    "build", "--locked", "-p", "ardia-ui", "-p", "ardia-app", "--bin", binary, "--features", features,
-    "--config", "profile.dev.package.ardia-ui.opt-level=0",
-    "--config", "profile.dev.package.ardia-ui.debug=0",
+    "build", "--locked", "-p", "yukon-ui", "-p", "yukon-app", "--bin", binary, "--features", features,
+    "--config", "profile.dev.package.yukon-ui.opt-level=0",
+    "--config", "profile.dev.package.yukon-ui.debug=0",
     "--message-format=json-render-diagnostics",
   ];
   const command = `
     set -e
     source scripts/lib/runtime-shaders.sh
-    set_shader_flags ardia-ui
+    set_shader_flags yukon-ui
     if [[ $(uname -s) == Darwin && -z "$MACOSX_DEPLOYMENT_TARGET" ]]; then
       source scripts/lib/releases.sh
-      export MACOSX_DEPLOYMENT_TARGET=$(app_version_setting ARDIA_MIN_MACOS)
+      export MACOSX_DEPLOYMENT_TARGET=$(app_version_setting YUKON_MIN_MACOS)
     fi
     exec cargo "$@" "\${shader_flags[@]}"
   `;
@@ -153,8 +153,8 @@ Examples: scripts/ui-preview.mjs --watch layout fresh
   };
   const rebuild = () => loop.rebuild().catch(fail);
   const directories = native
-    ? ["crates/ardia-app/swift/popovers", "scripts/ui-preview-popovers"]
-    : ["crates/ardia-ui", "crates/ardia-theme"];
+    ? ["crates/yukon-app/swift/popovers", "scripts/ui-preview-popovers"]
+    : ["crates/yukon-ui", "crates/yukon-theme"];
   for (const dir of directories) {
     const watcher = watch(resolve(root, dir), { recursive: true, signal }, (_, file) => {
       if (file && !/\.(swift|rs|toml|json|svg|png|webp)$/.test(file)) return;

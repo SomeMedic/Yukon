@@ -67,7 +67,7 @@ screenshots in screenshots/iphone-medium and screenshots/iphone-large. It checks
 alpha before any request (--check stops there and needs no key), writes only what differs, and replaces a
 screenshot set only when its files or their order differ. App Privacy isn't in Apple's API: fill it in by hand.`;
 
-const BUNDLE_PREFIX = "com.ardia.browser.ios";
+const BUNDLE_PREFIX = "com.yukon.browser.ios";
 const DEVELOPMENT_CERTIFICATES = new Set(["DEVELOPMENT", "IOS_DEVELOPMENT"]);
 const PUBLIC_GROUP = "Public Testers";
 const API = "https://api.appstoreconnect.apple.com";
@@ -76,8 +76,8 @@ const TOKEN_MARGIN_S = 60;
 const IPHONE_DIR = fileURLToPath(new URL("..", import.meta.url));
 const SHIPPING_APP = "native";
 const APP_LAYOUTS = {
-  expo: { dir: fileURLToPath(new URL("../../phone/ios", import.meta.url)), info: join("Ardia", "Info.plist"), privacy: "PrivacyInfo.xcprivacy" },
-  native: { dir: IPHONE_DIR, info: join("Config", "Ardia-Info.plist"), privacy: join("App", "PrivacyInfo.xcprivacy") },
+  expo: { dir: fileURLToPath(new URL("../../phone/ios", import.meta.url)), info: join("Yukon", "Info.plist"), privacy: "PrivacyInfo.xcprivacy" },
+  native: { dir: IPHONE_DIR, info: join("Config", "Yukon-Info.plist"), privacy: join("App", "PrivacyInfo.xcprivacy") },
 };
 const DEFAULT_WHATS_NEW = "Bug fixes and improvements.";
 const WHATS_NEW_LIMIT = 4000;
@@ -267,7 +267,7 @@ async function findApp() {
 }
 
 function ours(text) {
-  return /ardia|netnyahoo/i.test(text ?? "");
+  return /yukon|netnyahoo/i.test(text ?? "");
 }
 
 async function listBuilds(appId, build) {
@@ -330,7 +330,7 @@ async function status() {
     });
     const capabilities = new Map(included.map((row) => [row.id, row.attributes.capabilityType]));
     const rows = all.filter((row) => ours(row.attributes.identifier));
-    console.log(`${all.length} App IDs on the team, ${rows.length} of them Ardia's`);
+    console.log(`${all.length} App IDs on the team, ${rows.length} of them Yukon's`);
     for (const row of rows) {
       const types = (row.relationships?.bundleIdCapabilities?.data ?? []).map((link) => capabilities.get(link.id) ?? "?");
       console.log(`${row.attributes.identifier} ${row.attributes.platform} [${types.sort().join(", ")}]`);
@@ -847,7 +847,7 @@ function appLayout(args) {
 }
 
 function projectPath(app) {
-  return join(app.dir, "Ardia.xcodeproj", "project.pbxproj");
+  return join(app.dir, "Yukon.xcodeproj", "project.pbxproj");
 }
 
 function expoReleaseFamily(project) {
@@ -926,7 +926,7 @@ function preflightGaps(app, defaultBrowser) {
   }
   gaps.push(...pinProblems(app.pins));
   if (defaultBrowser) {
-    const entitlementsPath = join(app.dir, "Config", "Ardia-DefaultBrowser.entitlements");
+    const entitlementsPath = join(app.dir, "Config", "Yukon-DefaultBrowser.entitlements");
     if (!/<key>com\.apple\.developer\.web-browser<\/key>\s*<true\/>/.test(contents(entitlementsPath) ?? "")) {
       gaps.push(`${shown(entitlementsPath)} doesn't grant com.apple.developer.web-browser: restore it, or pass --no-default-browser for a build signed without it`);
     }

@@ -1,4 +1,4 @@
-import ArdiaDeck
+import YukonDeck
 import SwiftUI
 
 struct BrowserCommands: Commands {

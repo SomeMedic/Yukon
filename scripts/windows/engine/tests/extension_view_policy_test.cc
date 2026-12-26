@@ -1,4 +1,4 @@
-#include "ardia/win/extension_view_policy.h"
+#include "yukon/win/extension_view_policy.h"
 
 #include <cassert>
 #include <iostream>
@@ -6,7 +6,7 @@
 
 namespace {
 
-using namespace ardia_win::extension_view_policy;
+using namespace yukon_win::extension_view_policy;
 
 constexpr unsigned kMouseMove = 0x0200;
 constexpr unsigned kLeftButtonDown = 0x0201;

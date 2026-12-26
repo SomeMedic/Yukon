@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { connect, isArdia, RUN_TO_END, scoreFromMetrics } from "../speedometer.mjs";
+import { connect, isYukon, RUN_TO_END, scoreFromMetrics } from "../speedometer.mjs";
 import { median } from "../median.mjs";
 import { closeSample, droppedIntervals, turnP99 } from "./invariants.mjs";
 import { footprint, usageDelta } from "./probes/process.mjs";
@@ -145,7 +145,7 @@ export async function measureSession(app, fixture, usage, options, result) {
   await sleep(16_000);
   await checkSet(app, tabs);
   memory.oneTab = footprint(usage());
-  if (isArdia(app.name)) {
+  if (isYukon(app.name)) {
     try {
       metrics.commandBarReady = await visit(app, seed.url, seed.id, (page) => commandBar(app, page));
     } catch (error) {

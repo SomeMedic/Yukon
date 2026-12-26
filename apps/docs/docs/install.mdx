@@ -1,6 +1,6 @@
 ---
 title: "Install and update"
-description: "Download Ardia for Mac, Linux or Windows, and choose how it updates."
+description: "Download Yukon for Mac, Linux or Windows, and choose how it updates."
 date: "2026-12-13"
 category: "Getting Started"
 categoryOrder: 0
@@ -9,9 +9,9 @@ order: 1
 ---
 # Install and update
 
-Download Ardia from [ardia.dev](https://ardia.dev/downloads/), install it, and choose whether you get updates from the Stable or Nightly channel.
+Download Yukon from [yukon.invalid](https://yukon.invalid/downloads/), install it, and choose whether you get updates from the Stable or Nightly channel.
 
-## Install Ardia
+## Install Yukon
 
 <Tabs>
   <TabContent title="macOS" icon="apple">
@@ -19,30 +19,30 @@ Download Ardia from [ardia.dev](https://ardia.dev/downloads/), install it, and c
 
     <Steps>
       <Step title="Download">
-        Get the DMG from [ardia.dev/downloads](https://ardia.dev/downloads/).
+        Get the DMG from [yukon.invalid/downloads](https://yukon.invalid/downloads/).
       </Step>
       <Step title="Install">
-        Open the DMG and drag Ardia into your Applications folder.
+        Open the DMG and drag Yukon into your Applications folder.
       </Step>
-      <Step title="Open Ardia">
-        Start Ardia from Applications. Setup walks you through your layout, look and search engine, and offers to import from your old browser.
+      <Step title="Open Yukon">
+        Start Yukon from Applications. Setup walks you through your layout, look and search engine, and offers to import from your old browser.
       </Step>
     </Steps>
 
     Prefer Homebrew? Run:
 
     ```bash
-    brew install ardia-browser/tap/ardia
+    brew install yukon-browser/tap/yukon
     ```
 
-    For the Nightly build, use `brew install ardia-browser/tap/ardia@nightly` instead.
+    For the Nightly build, use `brew install yukon-browser/tap/yukon@nightly` instead.
 
-    Ardia is signed and notarized by Apple.
+    Yukon is signed and notarized by Apple.
   </TabContent>
   <TabContent title="Linux" icon="terminal">
-    Ardia runs on Wayland or X11. Check that your release has a package for your CPU.
+    Yukon runs on Wayland or X11. Check that your release has a package for your CPU.
 
-    On **[Arch Linux and Omarchy](/linux#arch-linux)** (x86-64), we recommend Ardia's signed pacman repository. Choose Stable or Nightly and get `ardia-bin` with your system updates.
+    On **[Arch Linux and Omarchy](/linux#arch-linux)** (x86-64), we recommend Yukon's signed pacman repository. Choose Stable or Nightly and get `yukon-bin` with your system updates.
 
     For [Arch Linux ARM](/linux#manual-arch-installs), use the manual package instead.
 
@@ -56,15 +56,15 @@ Download Ardia from [ardia.dev](https://ardia.dev/downloads/), install it, and c
 
     <Steps>
       <Step title="Download">
-        Get `Ardia-Setup-x64.exe` or `Ardia-Setup-arm64.exe` from [ardia.dev/downloads](https://ardia.dev/downloads/).
+        Get `Yukon-Setup-x64.exe` or `Yukon-Setup-arm64.exe` from [yukon.invalid/downloads](https://yukon.invalid/downloads/).
       </Step>
       <Step title="Run the installer">
-        The installer is per user, so it doesn't need an administrator. The installer isn't signed yet, so SmartScreen asks first: choose **More info**, then **Run anyway**. If Windows blocks it without that choice, see [Windows blocked Ardia](/windows-blocked). For error 577, install the latest version once more first; if it comes back, a policy blocked it.
+        The installer is per user, so it doesn't need an administrator. The installer isn't signed yet, so SmartScreen asks first: choose **More info**, then **Run anyway**. If Windows blocks it without that choice, see [Windows blocked Yukon](/windows-blocked). For error 577, install the latest version once more first; if it comes back, a policy blocked it.
       </Step>
     </Steps>
 
     <Callout type="note">
-      Ardia for Windows is an early (alpha) build. Expect rough edges.
+      Yukon for Windows is an early (alpha) build. Expect rough edges.
     </Callout>
   </TabContent>
 </Tabs>
@@ -73,28 +73,28 @@ Download Ardia from [ardia.dev](https://ardia.dev/downloads/), install it, and c
 
 <Tabs>
   <TabContent title="macOS" icon="apple">
-    Ardia checks for updates on its own. To check now, choose **Ardia › Check for Updates…**.
+    Yukon checks for updates on its own. To check now, choose **Yukon › Check for Updates…**.
 
     In **Settings › General › Updates** you can:
 
-    - Turn **Install updates automatically** on or off. With it on, updates install the next time Ardia restarts.
+    - Turn **Install updates automatically** on or off. With it on, updates install the next time Yukon restarts.
     - See your version and check for updates.
 
-    After an update, Ardia opens the release notes in a new tab. You can find them again in **Help › Release Notes**.
+    After an update, Yukon opens the release notes in a new tab. You can find them again in **Help › Release Notes**.
   </TabContent>
   <TabContent title="Linux" icon="terminal">
-    - **`.deb`, tarball and AppImage:** Ardia updates itself. With **Settings › General › Updates › Download updates automatically** on, updates download in the background, and the **Update** button installs them (asking for your password on a `.deb` or tarball) and restarts Ardia.
+    - **`.deb`, tarball and AppImage:** Yukon updates itself. With **Settings › General › Updates › Download updates automatically** on, updates download in the background, and the **Update** button installs them (asking for your password on a `.deb` or tarball) and restarts Yukon.
     - **Arch and Omarchy** get updates through [pacman](/linux#arch-linux) once you add the repository.
     - **[RPM](/linux#fedora-and-opensuse) and [Flatpak](/linux#flatpak)** users get a notification when a new release is out. Follow the instructions for your package.
   </TabContent>
   <TabContent title="Windows" icon="monitor">
-    Ardia updates itself.
+    Yukon updates itself.
   </TabContent>
 </Tabs>
 
 ## Stable or Nightly
 
-Ardia has two update channels. Pick one in **Settings › General › Updates › Update channel**. On Arch and Omarchy, this setting controls notifications. Choose the [pacman repository](/linux#choose-a-channel) to change which builds you install.
+Yukon has two update channels. Pick one in **Settings › General › Updates › Update channel**. On Arch and Omarchy, this setting controls notifications. Choose the [pacman repository](/linux#choose-a-channel) to change which builds you install.
 
 | Channel | What you get |
 |---|---|
@@ -106,9 +106,9 @@ On Windows, every build is a Nightly for now.
 <Callout type="warning">
   To go back from Nightly to Stable, wait until Stable catches up. An older Chromium can't open profiles a newer one has used.
 
-  With pacman, replace the Nightly section with the Stable section and update your system. For self-updating installs, quit Ardia and install the latest stable release from ardia.dev. Then set **Update channel** back to **Stable**.
+  With pacman, replace the Nightly section with the Stable section and update your system. For self-updating installs, quit Yukon and install the latest stable release from yukon.invalid. Then set **Update channel** back to **Stable**.
 </Callout>
 
-## Make Ardia your default browser
+## Make Yukon your default browser
 
-Open **Settings › General › Default browser** and choose to make Ardia your default. You can also do this during setup.
+Open **Settings › General › Default browser** and choose to make Yukon your default. You can also do this during setup.

@@ -7,7 +7,7 @@ metadata=$3
 public_key=$4
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+)?$ ]]
 pkgver=${version/-nightly/nightly}-1
-package=$release/ardia-bin-$pkgver-x86_64.pkg.tar.zst
+package=$release/yukon-bin-$pkgver-x86_64.pkg.tar.zst
 [[ -f $package && ! -L $package ]]
 
 GNUPGHOME=$(mktemp -d)
@@ -25,7 +25,7 @@ verify() {
 if [[ -e $package.sig ]]; then
   verify "$package"
 fi
-[[ $(pacman -Qp "$package") == "ardia-bin $pkgver" ]]
+[[ $(pacman -Qp "$package") == "yukon-bin $pkgver" ]]
 
 gpg --batch --local-user "$fingerprint" --pinentry-mode loopback --passphrase-fd 0 \
   --detach-sign -o "$GNUPGHOME/package.sig" "$package" <<<"${ARCH_SIGNING_PASSPHRASE:?}"
@@ -36,10 +36,10 @@ if [[ ! -e $package.sig ]]; then
 fi
 
 for channel in nightly stable; do
-  repo=ardia-nightly
+  repo=yukon-nightly
   if [[ $channel == stable ]]; then
     [[ $version != *-nightly.* ]] || continue
-    repo=ardia
+    repo=yukon
   fi
   dest=$metadata/$channel/x86_64
   if [[ -f $dest/$repo.db ]]; then

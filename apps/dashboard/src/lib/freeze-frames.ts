@@ -1,11 +1,11 @@
 import { imageUuids, nativeFrame, type NativeFrame } from "./native-frames.ts";
 
-const OWN_IMAGE = /^(Ardia|Chromium Framework|hermes)/;
+const OWN_IMAGE = /^(Yukon|Chromium Framework|hermes)/;
 
 type Frame = { function?: unknown; module?: unknown; image_offset?: unknown };
 
 const COMPACT = /^[ACso][0-9a-f]{1,13}( [ACso][0-9a-f]{1,13})*$/;
-const IMAGES: Record<string, string> = { A: "Ardia", C: "Chromium Framework", s: "system", o: "other" };
+const IMAGES: Record<string, string> = { A: "Yukon", C: "Chromium Framework", s: "system", o: "other" };
 
 export function innermostFirst(frames: string): Frame[] {
   if (COMPACT.test(frames)) {

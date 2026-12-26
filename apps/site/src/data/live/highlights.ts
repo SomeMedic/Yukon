@@ -2,7 +2,7 @@ import type { Box, Scene } from "./types";
 
 const sidebar = { zoom: 1.65, x: 0, y: 0 };
 const rail: Box = { left: "4px", top: "4px", width: "248px", bottom: "4px" };
-const pair = ["ardia.dev", "wikipedia"];
+const pair = ["yukon.invalid", "wikipedia"];
 
 export const highlights: Scene[] = [
   {

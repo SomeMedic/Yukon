@@ -16,9 +16,9 @@ use subsecond::JumpTable;
 #[allow(missing_docs)]
 #[unsafe(no_mangle)]
 #[inline(never)]
-pub extern "C" fn ardia_hot_anchor() {}
+pub extern "C" fn yukon_hot_anchor() {}
 
-pub(crate) const SOCKET_ENV: &str = "ARDIA_HOT_RELOAD_SOCKET";
+pub(crate) const SOCKET_ENV: &str = "YUKON_HOT_RELOAD_SOCKET";
 
 type MergedTable = HashMap<u64, u64>;
 
@@ -34,7 +34,7 @@ struct HotReload {
 impl Global for HotReload {}
 
 pub(crate) fn host_anchor() -> u64 {
-    std::hint::black_box(ardia_hot_anchor as extern "C" fn()) as usize as u64
+    std::hint::black_box(yukon_hot_anchor as extern "C" fn()) as usize as u64
 }
 
 pub(crate) fn init(cx: &mut App) {
@@ -469,8 +469,8 @@ mod macos {
     pub(super) fn apply(payload: &PatchPayload) -> Result<()> {
         session_patch_check(&payload.lib)?;
         let handle = open(&payload.lib)?;
-        let patch_anchor = symbol(handle, c"ardia_hot_anchor").with_context(|| {
-            format!("{} does not export ardia_hot_anchor", payload.lib.display())
+        let patch_anchor = symbol(handle, c"yukon_hot_anchor").with_context(|| {
+            format!("{} does not export yukon_hot_anchor", payload.lib.display())
         })?;
         let patch_slide = patch_anchor.wrapping_sub(payload.new_base_address);
         let host_slide = host_anchor().wrapping_sub(payload.aslr_reference);
@@ -973,7 +973,7 @@ mod tests {
                 send("{not json");
                 let invalid = read();
                 send(
-                    r#"{"kind":"patch","lib":"/nonexistent/ardia-hot.bundle","aslr_reference":1,"new_base_address":1}"#,
+                    r#"{"kind":"patch","lib":"/nonexistent/yukon-hot.bundle","aslr_reference":1,"new_base_address":1}"#,
                 );
                 let missing = read();
                 send(&patch_line(&staged, &[(original_a, patched_a)], true));
@@ -1043,7 +1043,7 @@ mod tests {
                 missing["error"]
                     .as_str()
                     .unwrap()
-                    .contains("ardia-hot.bundle")
+                    .contains("yukon-hot.bundle")
             );
 
             if patches_apply {

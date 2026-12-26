@@ -59,7 +59,7 @@ test("a pulled page that can't be written leaves the cursor and copies where the
   assert.equal((b.storage.data.get(STATE_KEY) as LocalState).cursor, b.vault.state.cursor);
 });
 
-test("the vault refuses to outgrow Ardia's 4 MiB plugin storage before it writes", async () => {
+test("the vault refuses to outgrow Yukon's 4 MiB plugin storage before it writes", async () => {
   const server = new FakeServer();
   const a = await device(server, "budget@example.com", true);
   const kept = await a.vault.save("login", login("Kept", "v1"));

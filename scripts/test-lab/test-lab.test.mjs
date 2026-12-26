@@ -10,14 +10,14 @@ import { prepareApp } from "../lib/app-copy.mjs";
 import { launch } from "../lib/instance.mjs";
 import { CLAIM_FILE, checkAppPath, checkDataDir, claimScratch, frontPid, MAX_DATA_DIR_BYTES, P_TRANSLATED, parseArgs, processArch, sliceArchs } from "./macos-check.mjs";
 
-process.env.ARDIA_LSREGISTER = "/nonexistent/ardia-test-lsregister";
+process.env.YUKON_LSREGISTER = "/nonexistent/yukon-test-lsregister";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), "test-lab-test-"));
 test.after(() => rmSync(scratch, { recursive: true, force: true }));
 
 const run = (script, args, env = {}, input = undefined) =>
-  spawnSync(join(here, script), args, { encoding: "utf8", input, env: { ...process.env, ARDIA_LAB_HOST: "", ...env } });
+  spawnSync(join(here, script), args, { encoding: "utf8", input, env: { ...process.env, YUKON_LAB_HOST: "", ...env } });
 
 function stubSsh() {
   const bin = join(scratch, `bin-${Math.random().toString(36).slice(2)}`);
@@ -47,21 +47,21 @@ cd "${home}" && HOME="${home}" exec "$@"
 }
 
 test("macos-check refuses installed apps, long or shared data dirs, and bad architectures", () => {
-  assert.throws(() => checkAppPath("/Applications/Ardia.app"), /never an installed app/);
-  assert.throws(() => checkAppPath("/Users/someone/Ardia.app", () => "/Applications/Ardia.app"), /resolves to \/Applications\/Ardia\.app/);
-  assert.throws(() => checkAppPath("/Users/someone/Ardia.app", () => "/System/Volumes/Data/Applications/Ardia.app"), /never an installed app/);
-  assert.throws(() => checkAppPath("/applications/Ardia.app"), /never an installed app/);
-  assert.throws(() => checkAppPath("/Users/someone/Ardia.app", () => "/APPLICATIONS/Ardia.app"), /never an installed app/);
-  assert.throws(() => checkAppPath("/Applications/Ardia.app/Contents/MacOS/Ardia"), /never an installed app/);
-  assert.throws(() => checkAppPath("/tmp/Ardia"), /\.app bundle/);
-  assert.doesNotThrow(() => checkAppPath("/Users/someone/test-lab/runs/x/Ardia.app"));
-  assert.throws(() => checkDataDir("/tmp/ardia-data", "/Users/someone"), /must sit under/);
+  assert.throws(() => checkAppPath("/Applications/Yukon.app"), /never an installed app/);
+  assert.throws(() => checkAppPath("/Users/someone/Yukon.app", () => "/Applications/Yukon.app"), /resolves to \/Applications\/Yukon\.app/);
+  assert.throws(() => checkAppPath("/Users/someone/Yukon.app", () => "/System/Volumes/Data/Applications/Yukon.app"), /never an installed app/);
+  assert.throws(() => checkAppPath("/applications/Yukon.app"), /never an installed app/);
+  assert.throws(() => checkAppPath("/Users/someone/Yukon.app", () => "/APPLICATIONS/Yukon.app"), /never an installed app/);
+  assert.throws(() => checkAppPath("/Applications/Yukon.app/Contents/MacOS/Yukon"), /never an installed app/);
+  assert.throws(() => checkAppPath("/tmp/Yukon"), /\.app bundle/);
+  assert.doesNotThrow(() => checkAppPath("/Users/someone/test-lab/runs/x/Yukon.app"));
+  assert.throws(() => checkDataDir("/tmp/yukon-data", "/Users/someone"), /must sit under/);
   assert.throws(() => checkDataDir(`/Users/someone/${"d".repeat(MAX_DATA_DIR_BYTES)}`, "/Users/someone"), /needs it under/);
-  assert.doesNotThrow(() => checkDataDir("/Users/someone/.ardia-lab/abc", "/Users/someone"));
-  const data = join(homedir(), ".ardia-lab", "t");
+  assert.doesNotThrow(() => checkDataDir("/Users/someone/.yukon-lab/abc", "/Users/someone"));
+  const data = join(homedir(), ".yukon-lab", "t");
   assert.throws(() => parseArgs(["--app", "/tmp/A.app", "--data", data]), /required/);
   assert.throws(() => parseArgs(["--app", "/tmp/A.app", "--data", data, "--out", "/tmp/o", "--arch", "ppc"]), /arm64 or x86_64/);
-  assert.throws(() => parseArgs(["--app", "/Applications/Ardia.app", "--data", data, "--out", "/tmp/o"]), /never an installed app/);
+  assert.throws(() => parseArgs(["--app", "/Applications/Yukon.app", "--data", data, "--out", "/tmp/o"]), /never an installed app/);
   assert.equal(parseArgs(["--app", "/tmp/A.app", "--data", data, "--out", "/tmp/o", "--arch", "x86_64", "--as-signed"]).asSigned, true);
 });
 
@@ -92,12 +92,12 @@ test("macos-check claims only a fresh private scratch dir, never an existing pro
 
 test("every launcher refuses an installed app whatever case its path is spelled in", async () => {
   const installed = (path) => spawnSync("bash", ["-c", `. "${join(here, "lib.sh")}"; installed_app "$1"`, "_", path]).status === 0;
-  assert.ok(installed("/applications/Ardia.app"));
-  assert.ok(installed("/Applications/Ardia.app"));
+  assert.ok(installed("/applications/Yukon.app"));
+  assert.ok(installed("/Applications/Yukon.app"));
   assert.ok(installed("/SYSTEM/Applications/Safari.app"));
-  assert.ok(!installed(join(scratch, "Ardia.app")));
-  await assert.rejects(launch("/applications/Ardia.app"), /never an installed app/);
-  assert.throws(() => prepareApp("/applications/Ardia.app", join(scratch, "copy")), /installed in \/Applications/);
+  assert.ok(!installed(join(scratch, "Yukon.app")));
+  await assert.rejects(launch("/applications/Yukon.app"), /never an installed app/);
+  assert.throws(() => prepareApp("/applications/Yukon.app", join(scratch, "copy")), /installed in \/Applications/);
 });
 
 const onMac = { skip: process.platform !== "darwin" && "run-macos.sh's local mode drives plutil, lipo and codesign" };
@@ -105,27 +105,27 @@ const onMac = { skip: process.platform !== "darwin" && "run-macos.sh's local mod
 test("a refused run-macos.sh run never deletes directories it didn't create", onMac, (t) => {
   const home = realpathSync(mkdtempSync("/tmp/tlm-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const data = join(home, ".ardia-lab", "existing");
+  const data = join(home, ".yukon-lab", "existing");
   mkdirSync(data, { recursive: true });
   writeFileSync(join(data, "session.json"), "keep me");
-  mkdirSync(join(home, ".ardia-lab", "example-app"));
-  writeFileSync(join(home, ".ardia-lab", "example-app", "marker"), "keep me too");
+  mkdirSync(join(home, ".yukon-lab", "example-app"));
+  writeFileSync(join(home, ".yukon-lab", "example-app", "marker"), "keep me too");
   const app = join(home, "Fake.app");
   mkdirSync(join(app, "Contents/MacOS"), { recursive: true });
   symlinkSync(realpathSync(process.execPath), join(app, "Contents/MacOS/fake"));
   writeFileSync(join(app, "Contents/Info.plist"), '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>fake</string><key>CFBundleShortVersionString</key><string>0.0.1</string></dict></plist>');
   const arch = spawnSync("lipo", ["-archs", process.execPath], { encoding: "utf8" }).stdout.trim().split(/\s+/)[0];
-  const res = run("run-macos.sh", ["--app", app, "--arch", arch, "--no-launch-check", "--out", join(home, "out")], { HOME: home, ARDIA_LAB_ROOT: join(home, "lab"), ARDIA_LAB_DATA_NAME: "existing" });
+  const res = run("run-macos.sh", ["--app", app, "--arch", arch, "--no-launch-check", "--out", join(home, "out")], { HOME: home, YUKON_LAB_ROOT: join(home, "lab"), YUKON_LAB_DATA_NAME: "existing" });
   assert.notEqual(res.status, 0);
   assert.match(readFileSync(join(home, "out/macos-check/results.json"), "utf8"), /already exists/);
   assert.equal(readFileSync(join(data, "session.json"), "utf8"), "keep me");
   const runs = readdirSync(join(home, "lab/runs"));
   assert.deepEqual(readdirSync(join(home, "lab/runs", runs[0])), [], "the run's own mktemp work dir is gone");
-  const claimed = run("run-macos.sh", ["--app", app, "--arch", arch, "--no-launch-check", "--out", join(home, "out2")], { HOME: home, ARDIA_LAB_ROOT: join(home, "lab"), ARDIA_LAB_DATA_NAME: "example" });
+  const claimed = run("run-macos.sh", ["--app", app, "--arch", arch, "--no-launch-check", "--out", join(home, "out2")], { HOME: home, YUKON_LAB_ROOT: join(home, "lab"), YUKON_LAB_DATA_NAME: "example" });
   assert.notEqual(claimed.status, 0);
   assert.match(readFileSync(join(home, "out2/macos-check/results.json"), "utf8"), /claimed a fresh private scratch data dir/);
-  assert.ok(!existsSync(join(home, ".ardia-lab", "example")), "the run removed the dir it claimed");
-  assert.equal(readFileSync(join(home, ".ardia-lab", "example-app", "marker"), "utf8"), "keep me too");
+  assert.ok(!existsSync(join(home, ".yukon-lab", "example")), "the run removed the dir it claimed");
+  assert.equal(readFileSync(join(home, ".yukon-lab", "example-app", "marker"), "utf8"), "keep me too");
 });
 
 test("launch() refuses a symlink that resolves into /Applications before it creates anything", onMac, async (t) => {
@@ -133,7 +133,7 @@ test("launch() refuses a symlink that resolves into /Applications before it crea
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const installed = readdirSync("/Applications").find((name) => name.endsWith(".app"));
   assert.ok(installed, "this Mac has an app in /Applications");
-  const link = join(dir, "Ardia.app");
+  const link = join(dir, "Yukon.app");
   symlinkSync(join("/Applications", installed), link);
   const data = join(dir, "data");
   await assert.rejects(launch(link, { data, beforeOpen: () => { throw new Error("installed app reached beforeOpen"); } }), /never an installed app/);
@@ -152,7 +152,7 @@ test("the release download lock serializes runs, bounds waits, and frees itself 
       const child = spawn("bash", ["-c", '. "$1" && with_file_lock "$2" bash -c "$3"', "_", join(here, "lib.sh"), lock, command], {
         stdio: [input, fd, fd],
         detached: true,
-        env: { ...process.env, ARDIA_LAB_LOCK_TIMEOUT_SECONDS: String(timeout) },
+        env: { ...process.env, YUKON_LAB_LOCK_TIMEOUT_SECONDS: String(timeout) },
       });
       const run = { child, log, error: null };
       child.once("error", (error) => { run.error = error; });
@@ -199,7 +199,7 @@ test("the release download lock serializes runs, bounds waits, and frees itself 
     assert.doesNotMatch(expired, /^unexpected$/m);
     for (const invalid of ["0", "1.5", "soon", "100000001"]) {
       const rejected = await exited(locked("echo unexpected", { timeout: invalid }), 1);
-      assert.match(rejected, /ARDIA_LAB_LOCK_TIMEOUT_SECONDS must be whole seconds/);
+      assert.match(rejected, /YUKON_LAB_LOCK_TIMEOUT_SECONDS must be whole seconds/);
       assert.doesNotMatch(rejected, /^unexpected$/m);
     }
 
@@ -327,7 +327,7 @@ test("run-macos.sh forwards an x86_64 dmg run to the lab host under a fixed remo
 });
 
 test("win11-vm.sh status is valid JSON whatever the VM name holds", () => {
-  const res = run("win11-vm.sh", ["status"], { ARDIA_LAB_WIN_VM: 'odd "name\\', ARDIA_LAB_WIN_ROOT: mkdtempSync(join(scratch, "win-")) });
+  const res = run("win11-vm.sh", ["status"], { YUKON_LAB_WIN_VM: 'odd "name\\', YUKON_LAB_WIN_ROOT: mkdtempSync(join(scratch, "win-")) });
   assert.equal(res.status, 0, res.stderr);
   const status = JSON.parse(res.stdout);
   assert.equal(status.vm, 'odd "name\\');
@@ -337,7 +337,7 @@ test("win11-vm.sh status is valid JSON whatever the VM name holds", () => {
 });
 
 test("win11-vm.sh renders a complete autounattend.xml with escaped values", () => {
-  const res = run("win11-vm.sh", ["render", "p&ss<word>", "1"], { ARDIA_LAB_WIN_USER: "lab" });
+  const res = run("win11-vm.sh", ["render", "p&ss<word>", "1"], { YUKON_LAB_WIN_USER: "lab" });
   assert.equal(res.status, 0, res.stderr);
   const xml = res.stdout;
   assert.doesNotMatch(xml, /@[A-Z_]+@/);
@@ -357,12 +357,12 @@ test("win11-vm.sh run puts the current lab key on the unattend disc, and only wh
   mkdirSync(join(vm, "unattend"), { recursive: true });
   writeFileSync(join(vm, "disk.qcow2"), "");
   writeFileSync(join(vm, "unattend/authorized_keys"), "ssh-ed25519 OLD vm-tests\n");
-  writeFileSync(`${key}.pub`, "ssh-ed25519 NEW ardia-test-lab-vm\n");
+  writeFileSync(`${key}.pub`, "ssh-ed25519 NEW yukon-test-lab-vm\n");
   writeFileSync(join(bin, "hdiutil"), `#!/bin/sh\necho made >>"${root}/discs"\ntouch "${vm}/unattend.iso"\n`);
   chmodSync(join(bin, "hdiutil"), 0o755);
-  const boot = () => run("win11-vm.sh", ["run"], { ARDIA_LAB_WIN_ROOT: root, ARDIA_LAB_WIN_DIR: vm, ARDIA_LAB_WIN_KEY: key, PATH: `${bin}:${process.env.PATH}` });
+  const boot = () => run("win11-vm.sh", ["run"], { YUKON_LAB_WIN_ROOT: root, YUKON_LAB_WIN_DIR: vm, YUKON_LAB_WIN_KEY: key, PATH: `${bin}:${process.env.PATH}` });
   assert.match(boot().stderr, /if ssh is refused, run lab-ssh-key\.ps1/);
-  assert.equal(readFileSync(join(vm, "unattend/authorized_keys"), "utf8"), "ssh-ed25519 NEW ardia-test-lab-vm\n");
+  assert.equal(readFileSync(join(vm, "unattend/authorized_keys"), "utf8"), "ssh-ed25519 NEW yukon-test-lab-vm\n");
   assert.equal(readFileSync(join(vm, "unattend/lab-ssh-key.ps1"), "utf8"), readFileSync(join(here, "win11/lab-ssh-key.ps1"), "utf8"));
   assert.doesNotMatch(boot().stderr, /unattend disc now holds/);
   assert.equal(readFileSync(join(root, "discs"), "utf8"), "made\n");
@@ -379,10 +379,10 @@ test("win11-vm.sh ssh and status share one connection, which outlives a lockout 
   mkdirSync(bin);
   mkdirSync(vm);
   writeFileSync(join(bin, "ssh"), `#!/bin/bash\nprintf '%s\\t' "$@" >>"${log}"\necho >>"${log}"\n`, { mode: 0o755 });
-  const qemu = spawn("bash", ["-c", 'exec -a "qemu-system-aarch64 -name ardia-win11 " sleep 60'], { stdio: "ignore" });
+  const qemu = spawn("bash", ["-c", 'exec -a "qemu-system-aarch64 -name yukon-win11 " sleep 60'], { stdio: "ignore" });
   t.after(() => qemu.kill());
   writeFileSync(join(vm, "qemu.pid"), `${qemu.pid}\n`);
-  const lab = (...args) => run("win11-vm.sh", args, { ARDIA_LAB_WIN_ROOT: root, ARDIA_LAB_WIN_DIR: vm, ARDIA_LAB_WIN_VM: "ardia-win11", PATH: `${bin}:${process.env.PATH}` });
+  const lab = (...args) => run("win11-vm.sh", args, { YUKON_LAB_WIN_ROOT: root, YUKON_LAB_WIN_DIR: vm, YUKON_LAB_WIN_VM: "yukon-win11", PATH: `${bin}:${process.env.PATH}` });
   assert.equal(lab("ssh", "echo one").status, 0);
   assert.equal(lab("ssh", "echo two").status, 0);
   assert.equal(JSON.parse(lab("status").stdout).ssh, true);
@@ -398,7 +398,7 @@ test("win11-vm.sh ssh and status share one connection, which outlives a lockout 
     const dir = join(root, name);
     mkdirSync(dir);
     writeFileSync(join(dir, "qemu.pid"), `${qemu.pid}\n`);
-    assert.equal(run("win11-vm.sh", ["ssh", "echo hi"], { ARDIA_LAB_WIN_ROOT: root, ARDIA_LAB_WIN_DIR: dir, PATH: `${bin}:${process.env.PATH}` }).status, 0);
+    assert.equal(run("win11-vm.sh", ["ssh", "echo hi"], { YUKON_LAB_WIN_ROOT: root, YUKON_LAB_WIN_DIR: dir, PATH: `${bin}:${process.env.PATH}` }).status, 0);
     const args = readFileSync(log, "utf8").trimEnd().split("\n").at(-1).split("\t");
     assert.equal(args[args.indexOf("-S") + 1], socket(dir));
   }
@@ -415,24 +415,24 @@ test("neither VM starts when this Mac's build gate refuses it, and each asks onl
   const [bin, home, vm, calls] = [join(root, "bin"), join(root, "home"), join(root, "vm"), join(root, "calls")];
   mkdirSync(bin);
   mkdirSync(vm);
-  mkdirSync(join(home, ".config/ardia"), { recursive: true });
+  mkdirSync(join(home, ".config/yukon"), { recursive: true });
   writeFileSync(join(vm, "disk.qcow2"), "");
   const stub = (name, body) => writeFileSync(join(bin, name), `#!/bin/sh\necho "${name} $*" >>"${calls}"\n${body}\n`, { mode: 0o755 });
-  stub("tart", `case "$1" in list) [ "$2" = --quiet ] && echo ardia-linux-test || cat "${root}/list" ;; ip) exit 1 ;; esac`);
+  stub("tart", `case "$1" in list) [ "$2" = --quiet ] && echo yukon-linux-test || cat "${root}/list" ;; ip) exit 1 ;; esac`);
   stub("qemu-system-aarch64", "");
   const iso = join(root, "Win11_Arm64.iso");
   writeFileSync(iso, "");
   stub("hdiutil", "");
   stub("curl", "exit 1");
   const start = (script, command, state = "stopped") => {
-    writeFileSync(join(root, "list"), JSON.stringify([{ Name: "ardia-linux-test", State: state }]));
+    writeFileSync(join(root, "list"), JSON.stringify([{ Name: "yukon-linux-test", State: state }]));
     writeFileSync(calls, "");
     const copy = join(root, script);
     writeFileSync(copy, readFileSync(join(here, script), "utf8").replace('. "$(dirname "$0")/lib.sh"', `. "${join(here, "lib.sh")}"\nexport PATH="${bin}:$PATH"`));
-    const res = spawnSync("bash", [copy, ...command.split(" ")], { encoding: "utf8", timeout: 5000, env: { ...process.env, HOME: home, ARDIA_LAB_ROOT: root, ARDIA_LAB_WIN_ROOT: root, ARDIA_LAB_WIN_DIR: vm, ARDIA_LAB_LINUX_VM: "ardia-linux-test" } });
+    const res = spawnSync("bash", [copy, ...command.split(" ")], { encoding: "utf8", timeout: 5000, env: { ...process.env, HOME: home, YUKON_LAB_ROOT: root, YUKON_LAB_WIN_ROOT: root, YUKON_LAB_WIN_DIR: vm, YUKON_LAB_LINUX_VM: "yukon-linux-test" } });
     return { ...res, calls: readFileSync(calls, "utf8") };
   };
-  const gate = join(home, ".config/ardia/build-gate");
+  const gate = join(home, ".config/yukon/build-gate");
   writeFileSync(gate, `#!/bin/sh\necho "gate $1 $3" >>"${calls}"\necho "two builds run" >&2\nexit 75\n`, { mode: 0o755 });
   for (const [script, command, name] of [["linux-vm.sh", "up", "a Tart VM"], ["win11-vm.sh", "run", "a Windows VM"], ["win11-vm.sh", "selftest", "a Windows VM"], ["win11-vm.sh", `create ${iso}`, "a Windows VM"]]) {
     const refused = start(script, command);
@@ -453,10 +453,10 @@ test("the guest smoke runner and status script print usage", () => {
 });
 
 test("lab host aliases come from the caller, never from the repo", () => {
-  const pick = (value, env = {}) => spawnSync("bash", ["-c", `. "${join(here, "lib.sh")}"; lab_host "$1"`, "_", value], { encoding: "utf8", env: { ...process.env, ARDIA_LAB_HOST: "", ...env } }).stdout.trim();
+  const pick = (value, env = {}) => spawnSync("bash", ["-c", `. "${join(here, "lib.sh")}"; lab_host "$1"`, "_", value], { encoding: "utf8", env: { ...process.env, YUKON_LAB_HOST: "", ...env } }).stdout.trim();
   assert.equal(pick(""), "local");
-  assert.equal(pick("", { ARDIA_LAB_HOST: "lab-a" }), "lab-a");
-  assert.equal(pick("lab-b", { ARDIA_LAB_HOST: "lab-a" }), "lab-b");
+  assert.equal(pick("", { YUKON_LAB_HOST: "lab-a" }), "lab-a");
+  assert.equal(pick("lab-b", { YUKON_LAB_HOST: "lab-a" }), "lab-b");
   assert.equal(pick("localhost"), "local");
   const id = (value) => spawnSync("bash", ["-c", `. "${join(here, "lib.sh")}"; safe_id "$1" test-id`, "_", value], { encoding: "utf8" });
   assert.equal(id("linux-20261207T000000Z-1").stdout, "linux-20261207T000000Z-1\n");
@@ -479,14 +479,14 @@ test("up adds this Mac's lab key to a Linux VM that takes no passwords, once, an
   const stub = (name, body) => writeFileSync(join(bin, name), `#!/bin/bash\necho "${name} $*" >>"${calls}"\n${body}\n`, { mode: 0o755 });
   stub("tart", `case "$1" in list) [ "$2" = --quiet ] && echo lab || echo '[{"Name":"lab","State":"running"}]' ;; ip) echo 127.0.0.1 ;; exec) [ -z "$AGENT_DOWN" ] || { echo "no guest agent" >&2; exit 1; }; shift 2; exec "$@" ;; esac`);
   stub("sudo", `[ "$1 $2 $3 $4" = "-n -H -u admin" ] || exit 9; shift 4; HOME="${guest}" exec "$@"`);
-  stub("ssh", `grep -v '^[[:space:]]*#' "${keys}" | grep -F -- "$(cut -d' ' -f1,2 "\${ARDIA_TEST_PUBLIC:-$2.pub}")" >/dev/null || exit 255`);
+  stub("ssh", `grep -v '^[[:space:]]*#' "${keys}" | grep -F -- "$(cut -d' ' -f1,2 "\${YUKON_TEST_PUBLIC:-$2.pub}")" >/dev/null || exit 255`);
   stub("sshpass", "exit 5");
   stub("sleep", "");
   const script = join(root, "linux-vm.sh");
   writeFileSync(script, readFileSync(join(here, "linux-vm.sh"), "utf8").replace('. "$(dirname "$0")/lib.sh"', `. "${join(here, "lib.sh")}"\nexport PATH="${bin}:$PATH"`));
   const up = (env = {}) => {
     writeFileSync(calls, "");
-    const res = spawnSync("bash", [script, "up"], { encoding: "utf8", timeout: 20_000, env: { ...process.env, ARDIA_LAB_ROOT: root, ARDIA_LAB_VM_KEY: key, ARDIA_LAB_LINUX_VM: "lab", AGENT_DOWN: "", ...env } });
+    const res = spawnSync("bash", [script, "up"], { encoding: "utf8", timeout: 20_000, env: { ...process.env, YUKON_LAB_ROOT: root, YUKON_LAB_VM_KEY: key, YUKON_LAB_LINUX_VM: "lab", AGENT_DOWN: "", ...env } });
     return { ...res, calls: readFileSync(calls, "utf8") };
   };
   const lines = () => readFileSync(keys, "utf8").trimEnd().split("\n");
@@ -508,7 +508,7 @@ test("up adds this Mac's lab key to a Linux VM that takes no passwords, once, an
   assert.equal(lock.status, 0, lock.stderr);
   const kept = join(root, "kept.pub");
   writeFileSync(kept, readFileSync(`${key}.pub`));
-  const agent = { ARDIA_TEST_PUBLIC: kept };
+  const agent = { YUKON_TEST_PUBLIC: kept };
   assert.equal(up(agent).status, 0, "a key with a passphrase that the guest accepts through ssh-agent");
   writeFileSync(keys, "ssh-ed25519 OTHERMAC vm-tests\n");
   assert.equal(up(agent).status, 0, "its public half comes from the .pub file");
@@ -557,7 +557,7 @@ test("neither VM ever gets a personal key, not even through a link", () => {
     for (const key of ["id_ed25519", "vm_link"]) {
       const copy = join(root, script);
       writeFileSync(copy, readFileSync(join(here, script), "utf8").replace('. "$(dirname "$0")/lib.sh"', `. "${join(here, "lib.sh")}"\nexport PATH="${bin}:$PATH"`));
-      const res = spawnSync("bash", [copy, command], { encoding: "utf8", timeout: 20_000, env: { ...process.env, HOME: root, ARDIA_LAB_ROOT: root, ARDIA_LAB_WIN_ROOT: root, ARDIA_LAB_WIN_DIR: vm, ARDIA_LAB_VM_KEY: join(root, key), ARDIA_LAB_WIN_KEY: join(root, key), ARDIA_LAB_LINUX_VM: "lab" } });
+      const res = spawnSync("bash", [copy, command], { encoding: "utf8", timeout: 20_000, env: { ...process.env, HOME: root, YUKON_LAB_ROOT: root, YUKON_LAB_WIN_ROOT: root, YUKON_LAB_WIN_DIR: vm, YUKON_LAB_VM_KEY: join(root, key), YUKON_LAB_WIN_KEY: join(root, key), YUKON_LAB_LINUX_VM: "lab" } });
       assert.equal(res.status, 1, `${script} ${key}: ${res.stderr}`);
       assert.match(res.stderr, /looks like a personal key/);
       if (!disc) assert.deepEqual(readdirSync(join(vm, "unattend")), []);
@@ -576,10 +576,10 @@ test("Linux VM pins regenerated clone keys, quotes spaced paths, and keeps statu
   mkdirSync(join(home, ".ssh"), { recursive: true });
   mkdirSync(pins);
   const vmScript = join(root, "linux-vm.sh");
-  writeFileSync(vmScript, readFileSync(join(here, "linux-vm.sh"), "utf8").replace('. "$(dirname "$0")/lib.sh"', `. "${join(here, "lib.sh")}"\nexport PATH="$ARDIA_TEST_TOOL_PATH:$PATH"`));
+  writeFileSync(vmScript, readFileSync(join(here, "linux-vm.sh"), "utf8").replace('. "$(dirname "$0")/lib.sh"', `. "${join(here, "lib.sh")}"\nexport PATH="$YUKON_TEST_TOOL_PATH:$PATH"`));
   chmodSync(vmScript, 0o755);
   const vmRun = (args, env) => spawnSync(vmScript, args, { encoding: "utf8", env: { ...process.env, ...env } });
-  const env = { HOME: home, PATH: `${bin}:${process.env.PATH}`, ARDIA_TEST_TOOL_PATH: bin, ARDIA_LAB_ROOT: root, ARDIA_LAB_VM_KEY: join(root, "key space"), ARDIA_LAB_LINUX_VM: "lab" };
+  const env = { HOME: home, PATH: `${bin}:${process.env.PATH}`, YUKON_TEST_TOOL_PATH: bin, YUKON_LAB_ROOT: root, YUKON_LAB_VM_KEY: join(root, "key space"), YUKON_LAB_LINUX_VM: "lab" };
   const guest = join(root, "guest");
   mkdirSync(join(guest, "etc/ssh"), { recursive: true });
   const seed = join(root, "seed");
@@ -624,7 +624,7 @@ printf '%s\\n' "$@" >>"${calls}"
   for (const vm of ["lab", "lab2"]) {
     for (const suffix of ["", ".pub"]) writeFileSync(join(guest, `etc/ssh/ssh_host_ed25519_key${suffix}`), readFileSync(`${seed}${suffix}`));
     writeFileSync(join(pins, `${vm}.regenerate`), "");
-    const connect = vmRun(["ssh", "true"], { ...env, ARDIA_LAB_LINUX_VM: vm });
+    const connect = vmRun(["ssh", "true"], { ...env, YUKON_LAB_LINUX_VM: vm });
     assert.equal(connect.status, 0, connect.stderr);
     const pinned = readFileSync(join(pins, vm), "utf8").trim().split(" ");
     assert.deepEqual(pinned.slice(0, 2), [vm, "ssh-ed25519"]);
@@ -669,7 +669,7 @@ printf '%s\\n' "$@" >>"${calls}"
     const other = spawnSync("/usr/bin/ssh", ["-G", "-F", config, "other"], { encoding: "utf8" });
     assert.match(other.stdout, /serveraliveinterval 17/);
     assert.ok(effective.stdout.includes(`userknownhostsfile ${join(pins, "lab")}`), effective.stdout);
-    assert.ok(effective.stdout.includes(`identityfile ${env.ARDIA_LAB_VM_KEY}`));
+    assert.ok(effective.stdout.includes(`identityfile ${env.YUKON_LAB_VM_KEY}`));
     assert.equal((readFileSync(config, "utf8").match(/Host linux-vm/g) ?? []).length, 1);
   }
   const deadline = spawnSync("python3", ["-I", "-c", `import pathlib, subprocess, tempfile, sys, time

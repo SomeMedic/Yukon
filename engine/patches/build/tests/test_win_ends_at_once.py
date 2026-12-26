@@ -7,7 +7,7 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[4]
 WINDOWS = REPO / 'scripts/windows/engine'
-APP = WINDOWS / 'src/ardia/win'
+APP = WINDOWS / 'src/yukon/win'
 NAME = 'chromium-win-ends-at-once.patch'
 COMPILER = shutil.which('clang++') or shutil.which('g++')
 
@@ -108,17 +108,17 @@ CHECKS = r'''
 #include <windows.h>
 #undef NDEBUG
 #include <cassert>
-#include "ardia/win/shutdown_threads.h"
+#include "yukon/win/shutdown_threads.h"
 int main() {
   const std::map<DWORD, int> none;
-  ardia_win::RaiseLowThreadsForShutdown();
+  yukon_win::RaiseLowThreadsForShutdown();
   assert(raised == none && open_handles == 0);
   threads = {{1, 7, 8}, {2, 7, 4}, {3, 9, 4}, {4, 7, 7, true}, {5, 7, 7}, {6, 7, 15}, {8, 7, 1}};
-  ardia_win::RaiseLowThreadsForShutdown();
+  yukon_win::RaiseLowThreadsForShutdown();
   assert((raised == std::map<DWORD, int>{{2, 0}, {5, 0}, {8, 0}}) && open_handles == 0);
   raised.clear();
   threads = {{1, 7, 4, false, 9}, {2, 7, 4}};
-  ardia_win::RaiseLowThreadsForShutdown();
+  yukon_win::RaiseLowThreadsForShutdown();
   assert((raised == std::map<DWORD, int>{{2, 0}}) && open_handles == 0);
   const std::map<DWORD, LONG> normal = {{IDLE_PRIORITY_CLASS, 4},         {BELOW_NORMAL_PRIORITY_CLASS, 6},
                                         {NORMAL_PRIORITY_CLASS, 8},       {ABOVE_NORMAL_PRIORITY_CLASS, 10},
@@ -128,13 +128,13 @@ int main() {
     raised.clear();
     priority_class = priority;
     threads = {{1, 7, base - 1}, {2, 7, base}, {3, 7, base + 1}, {4, 7, 1}};
-    ardia_win::RaiseLowThreadsForShutdown();
+    yukon_win::RaiseLowThreadsForShutdown();
     assert((raised == std::map<DWORD, int>{{1, 0}, {4, 0}}) && open_handles == 0);
   }
   priority_class = NORMAL_PRIORITY_CLASS;
   raised.clear();
   no_snapshot = true;
-  ardia_win::RaiseLowThreadsForShutdown();
+  yukon_win::RaiseLowThreadsForShutdown();
   assert(raised == none && open_handles == 0);
 }
 '''
@@ -193,9 +193,9 @@ class EndsAtOnceTests(unittest.TestCase):
 
     def test_every_hosted_shell_registers_it(self):
         main = live((APP / 'main.cc').read_text())
-        register = 'g_ardia_win_raise_low_threads = &RaiseLowThreadsForShutdown;'
+        register = 'g_yukon_win_raise_low_threads = &RaiseLowThreadsForShutdown;'
         install = 'InstallWinAgentHooks();'
-        self.assertEqual(main.count('g_ardia_win_raise_low_threads ='), 1)
+        self.assertEqual(main.count('g_yukon_win_raise_low_threads ='), 1)
         for start, call, allowed in (
             ('void InstallWinAgentHooks() {', register, []),
             ('void BeforeWebUIChromeMain(base::CommandLine* command_line) {', install, []),
@@ -233,7 +233,7 @@ class EndsAtOnceTests(unittest.TestCase):
         self.assertEqual(ways_out(live(quoted), call), ([], 0))
 
     def test_every_way_out_raises_the_threads_first(self):
-        call = 'g_ardia_win_raise_low_threads();'
+        call = 'g_yukon_win_raise_low_threads();'
         for path in ('application_lifetime_desktop.cc', 'browser_shutdown.cc'):
             self.assertEqual(live(new_text(f'chrome/browser/lifetime/{path}')).count(call), 1)
         sign_out = new_text('chrome/browser/lifetime/application_lifetime_desktop.cc')
@@ -248,7 +248,7 @@ class EndsAtOnceTests(unittest.TestCase):
 
     @unittest.skipUnless(COMPILER, 'needs a C++ compiler')
     def test_only_the_process_s_own_low_threads_are_raised(self):
-        with tempfile.TemporaryDirectory(prefix='ardia-ends-at-once-') as folder:
+        with tempfile.TemporaryDirectory(prefix='yukon-ends-at-once-') as folder:
             root = Path(folder)
             (root / 'windows.h').write_text(WINDOWS_H)
             (root / 'tlhelp32.h').write_text(TLHELP32_H)

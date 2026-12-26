@@ -5,7 +5,7 @@ diff --git a/content/browser/renderer_host/render_widget_host_impl.cc b/content/
  using blink::WebMouseEvent;
  using blink::WebMouseWheelEvent;
  
-+bool (*g_ardia_hidden_widget_takes_screen_rects)(
++bool (*g_yukon_hidden_widget_takes_screen_rects)(
 +    content::RenderWidgetHost* widget) = nullptr;
 +
  namespace content {
@@ -16,9 +16,9 @@ diff --git a/content/browser/renderer_host/render_widget_host_impl.cc b/content/
      return;
    }
 -  if (is_hidden_) {
-+  if (is_hidden_ && !(g_ardia_hidden_widget_takes_screen_rects &&
++  if (is_hidden_ && !(g_yukon_hidden_widget_takes_screen_rects &&
 +                      last_window_screen_rect_.IsEmpty() &&
-+                      g_ardia_hidden_widget_takes_screen_rects(this))) {
++                      g_yukon_hidden_widget_takes_screen_rects(this))) {
      // On GTK, this comes in for backgrounded tabs. Ignore, to match what
      // happens on Win & Mac, and when the view is shown it'll call this again.
      return;
@@ -29,9 +29,9 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/cont
  #include "ui/gfx/mac/coordinate_conversion.h"
  #include "ui/gfx/native_ui_types.h"
  #include "ui/menus/cocoa/text_services_context_menu.h"
-+#include "ardia/core/ac_content_hooks.h"  // nogncheck
++#include "yukon/core/ac_content_hooks.h"  // nogncheck
 +
-+bool (*g_ardia_windowless_page_screen_rects)(
++bool (*g_yukon_windowless_page_screen_rects)(
 +    content::RenderWidgetHost* host,
 +    const gfx::Size& view_size,
 +    gfx::Rect* window_frame_in_screen,
@@ -43,13 +43,13 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/cont
  
  namespace {
  
-+bool ArdiaWindowlessScreenRects(RenderWidgetHost* host,
++bool YukonWindowlessScreenRects(RenderWidgetHost* host,
 +                                bool windowless,
 +                                const gfx::Size& view_size,
 +                                gfx::Rect* window_frame,
 +                                gfx::Point* view_origin) {
-+  return windowless && g_ardia_windowless_page_screen_rects &&
-+         g_ardia_windowless_page_screen_rects(host, view_size, window_frame,
++  return windowless && g_yukon_windowless_page_screen_rects &&
++         g_yukon_windowless_page_screen_rects(host, view_size, window_frame,
 +                                              view_origin);
 +}
 +
@@ -62,7 +62,7 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/cont
  gfx::Rect RenderWidgetHostViewMac::GetViewBounds() {
 +  gfx::Rect window_frame;
 +  gfx::Point view_origin;
-+  if (ArdiaWindowlessScreenRects(
++  if (YukonWindowlessScreenRects(
 +          host(), IsHeadless() || window_frame_in_screen_dip_.IsEmpty(),
 +          view_bounds_in_window_dip_.size(), &window_frame, &view_origin)) {
 +    return gfx::Rect(window_frame.origin() + view_origin.OffsetFromOrigin(),
@@ -77,7 +77,7 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/cont
  gfx::Rect RenderWidgetHostViewMac::GetBoundsInScreen() {
 +  gfx::Rect window_frame;
 +  gfx::Point view_origin;
-+  if (ArdiaWindowlessScreenRects(
++  if (YukonWindowlessScreenRects(
 +          host(), IsHeadless() || window_frame_in_screen_dip_.IsEmpty(),
 +          view_bounds_in_window_dip_.size(), &window_frame, &view_origin)) {
 +    return window_frame;

@@ -1,4 +1,4 @@
-export const PLUGIN_PAGE = "ardia://plugin/pdf-viewer/open";
+export const PLUGIN_PAGE = "yukon://plugin/pdf-viewer/open";
 
 export type Verdict = "pdf" | "maybe" | "no";
 

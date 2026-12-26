@@ -16,10 +16,10 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ArdiaRust"
+rootProject.name = "YukonRust"
 
 include(":app")
 include(":design")
 include(":engine")
-include(":ardia-mobile")
-project(":ardia-mobile").projectDir = file("../../packages/mobile-core/android")
+include(":yukon-mobile")
+project(":yukon-mobile").projectDir = file("../../packages/mobile-core/android")

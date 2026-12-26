@@ -34,7 +34,7 @@ test("no untrusted run in this repository can write a cache a trusted run restor
 });
 
 test("Mac release toolchains only write the Intel key on a main miss after an enabled restore", () => {
-  const { jobs } = parse(readFileSync(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8"));
+  const { jobs } = parse(readFileSync(new URL("../../.github/workflow-templates/release.yml", import.meta.url), "utf8"));
   assert.equal(jobs.preflight.outputs.cache_scope, "${{ github.ref == 'refs/heads/main' }}");
   const saves = (job) => jobs[job].steps.filter((step) => step.uses?.startsWith("actions/cache/save@") && step.with.path === "${{ steps.cargo-inputs.outputs.path }}");
   assert.deepEqual(saves("build"), []);
@@ -100,7 +100,7 @@ test("a matching main lock skips the immutable PR key and only a miss enables th
 });
 
 test("GPUI macOS native and lint jobs share main caches under the Rust save policy", () => {
-  const { jobs } = parse(readFileSync(new URL("../../.github/workflows/gpui.yml", import.meta.url), "utf8"));
+  const { jobs } = parse(readFileSync(new URL("../../.github/workflow-templates/gpui.yml", import.meta.url), "utf8"));
   for (const [id, prefix] of [["macos", "gpui-macos-v4"], ["macos-lint", "gpui-macos-clippy-v3"]]) {
     const { steps } = jobs[id];
     const rust = steps.find((step) => step.uses === "./.github/actions/rust-env");
@@ -234,7 +234,7 @@ test("rust-env and rust-cache-save pass git rev-parse HEAD to gpui-cache-times.p
 });
 
 test("Linux saves the restored Flatpak paths only after a trusted cache miss and successful pruning", () => {
-  const { jobs } = parse(readFileSync(new URL("../../.github/workflows/linux.yml", import.meta.url), "utf8"));
+  const { jobs } = parse(readFileSync(new URL("../../.github/workflow-templates/linux.yml", import.meta.url), "utf8"));
   for (const id of ["gpui-install", "release-flatpak-x64", "release-flatpak-arm64"]) {
     const { steps } = jobs[id];
     const restore = steps.find((step) => step.id === "tools-cache");
@@ -271,7 +271,7 @@ test("Linux saves the restored Flatpak paths only after a trusted cache miss and
 
 test("Linux and Windows workflows guard every actions/cache/save step to refs/heads/main", () => {
   for (const name of ["linux.yml", "windows.yml"]) {
-    const { jobs } = parse(readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8"));
+    const { jobs } = parse(readFileSync(new URL(`../../.github/workflow-templates/${name}`, import.meta.url), "utf8"));
     let count = 0;
     for (const [id, job] of Object.entries(jobs)) {
       for (const step of job.steps ?? []) {
@@ -286,7 +286,7 @@ test("Linux and Windows workflows guard every actions/cache/save step to refs/he
 });
 
 test("only main marks the Windows app cache as saved", () => {
-  const read = (name) => parse(readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8"));
+  const read = (name) => parse(readFileSync(new URL(`../../.github/workflow-templates/${name}`, import.meta.url), "utf8"));
   const record = read("windows.yml").jobs["gpui-x64-build"].steps.find((step) => step.id === "cache-saved");
   const condition = record.if.replace("success()", "true").replace("env.PACKAGE_BUILD", "'true'").replace("inputs.version", "''");
   const on = (ref, event, save = "true") => evaluate(condition.replace("github.ref", `'${ref}'`).replace("steps.env.outputs.save", `'${save}'`), event);
@@ -299,7 +299,7 @@ test("only main marks the Windows app cache as saved", () => {
 });
 
 test("Linux install containers save on main pushes and allow main dispatches for deb only", () => {
-  const { steps } = parse(readFileSync(new URL("../../.github/workflows/linux.yml", import.meta.url), "utf8")).jobs["gpui-install"];
+  const { steps } = parse(readFileSync(new URL("../../.github/workflow-templates/linux.yml", import.meta.url), "utf8")).jobs["gpui-install"];
   const restore = steps.find((step) => step.id === "distro-cache");
   assert.match(restore.uses, /^actions\/cache\/restore@/);
   assert.equal(restore.with.key, "linux-distro-v1-${{ matrix.suite }}-${{ steps.apt-meta.outputs.week }}${{ (matrix.suite == 'rpm-alma' || matrix.suite == 'rpm-fedora') && '-repodata' || '' }}");
@@ -329,7 +329,7 @@ const savesAfterFailure = (steps) =>
     return !NAMES_SUCCESS.test(condition) && !onlyThisRun && !namesContent;
   });
 const cacheSteps = () =>
-  globSync([".github/workflows/*.yml", ".github/actions/*/action.yml"], { cwd: ROOT }).flatMap((file) => {
+  globSync([".github/workflow-templates/*.yml", ".github/actions/*/action.yml"], { cwd: ROOT }).flatMap((file) => {
     const { env, jobs, runs } = parse(readFileSync(`${ROOT}${file}`, "utf8"), { merge: true });
     return Object.entries(jobs ?? { action: runs }).map(([job, { steps = [], env: jobEnv }]) => ({ where: `${file} ${job}`, steps, env: { ...env, ...jobEnv } }));
   });
@@ -379,7 +379,7 @@ test("a job that installs zstd, itself or through mac_tree.sh, does it before it
 test("the check sees this repository's untrusted events, reusable calls and composite actions", () => {
   const breach = (workflows, actions = {}) => checkTexts({ workflows, actions });
   const real = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-  assert.ok(breach({ "w.yml": real(".github/workflows/rust.yml").replace("github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'", "steps.cache.outputs.cache-hit != 'true'") }).some((p) => /rust\.yml|w\.yml/.test(p) && /cache save/.test(p)), "rust.yml's core-rs save is what keeps pull requests out");
+  assert.ok(breach({ "w.yml": real(".github/workflow-templates/rust.yml").replace("github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'", "steps.cache.outputs.cache-hit != 'true'") }).some((p) => /rust\.yml|w\.yml/.test(p) && /cache save/.test(p)), "rust.yml's core-rs save is what keeps pull requests out");
   const action = real(".github/actions/ubo-seed/action.yml").replace(" && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call')", "");
   assert.ok(breach({ "w.yml": workflow(PR, "      - uses: ./.github/actions/ubo-seed") }, { ".github/actions/ubo-seed": action }).some((p) => /ubo-seed/.test(p)), "a composite action is checked against the events of the step that uses it");
   assert.deepEqual(breach({ "w.yml": workflow("  push:", "      - uses: ./.github/actions/ubo-seed") }, { ".github/actions/ubo-seed": action }), [], "a push caller lets the composite action save");
@@ -450,8 +450,8 @@ test("pull request jobs mount a sticky disk without committing it and get no cac
   assert.equal(problems(workflow(PR, `      - run: sccache --start-server
         env:
           TOKEN: \${{ secrets.SCCACHE_BUCKET_KEY }}`)).length, 1);
-  assert.equal(problems(workflow(PR, "      - run: true", { jobEnv: "      TOKEN: ${{ secrets.ARDIA_CACHE_TOKEN }}" })).length, 1);
-  assert.equal(problems(workflow(PR, "      - run: true", { env: "  TOKEN: ${{ secrets.ARDIA_CACHE_TOKEN }}" })).length, 1);
+  assert.equal(problems(workflow(PR, "      - run: true", { jobEnv: "      TOKEN: ${{ secrets.YUKON_CACHE_TOKEN }}" })).length, 1);
+  assert.equal(problems(workflow(PR, "      - run: true", { env: "  TOKEN: ${{ secrets.YUKON_CACHE_TOKEN }}" })).length, 1);
 });
 
 test("events other than pull_request work in the base branch's scope, so they use no cache and check out no pull request code", () => {
@@ -489,7 +489,7 @@ on:
 ${on}
 jobs:
   call:
-    uses: ./.github/workflows/${name}
+    uses: ./.github/workflow-templates/${name}
 `;
   assert.deepEqual(checkTexts({ workflows: { "called.yml": called, "w.yml": caller("  pull_request:", "called.yml") } }), [], "pull_request runs may use actions/cache");
   assert.equal(checkTexts({ workflows: { "called.yml": called, "middle.yml": caller("  workflow_call:", "called.yml"), "w.yml": caller("  pull_request_target:", "middle.yml") } }).length, 1, "pull_request_target two calls away still reaches the cache");
@@ -586,6 +586,6 @@ jobs:
   call:
     uses: ${target}
 `;
-  assert.ok(checkTexts({ workflows: { "w.yml": callJob("./.github/workflows/gone.yml") } }).some((p) => /can't be found/.test(p)));
-  assert.ok(checkTexts({ workflows: { "w.yml": callJob("someone/else/.github/workflows/x.yml@v1") } }).some((p) => /can't be found/.test(p)), "a remote reusable workflow can't be read here");
+  assert.ok(checkTexts({ workflows: { "w.yml": callJob("./.github/workflow-templates/gone.yml") } }).some((p) => /can't be found/.test(p)));
+  assert.ok(checkTexts({ workflows: { "w.yml": callJob("someone/else/.github/workflow-templates/x.yml@v1") } }).some((p) => /can't be found/.test(p)), "a remote reusable workflow can't be read here");
 });

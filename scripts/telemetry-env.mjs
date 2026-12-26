@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 const CONNECT_ATTEMPT_MS = 5000;
-const FILE = join(homedir(), ".config/ardia/telemetry.env");
+const FILE = join(homedir(), ".config/yukon/telemetry.env");
 
 export function telemetryEnv() {
   if (!existsSync(FILE)) throw new Error(`${FILE} is missing (apps/site/growth.md, Telemetry)`);

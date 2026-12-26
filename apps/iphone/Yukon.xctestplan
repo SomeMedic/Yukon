@@ -1,0 +1,71 @@
+{
+  "configurations": [
+    {
+      "id": "6A1B2C3D-0000-4000-8000-000000000001",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "testExecutionOrdering": "random"
+  },
+  "testTargets": [
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:YukonUI",
+        "identifier": "YukonDesignTests",
+        "name": "YukonDesignTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:YukonUI",
+        "identifier": "YukonShellTests",
+        "name": "YukonShellTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:YukonUI",
+        "identifier": "YukonWebTests",
+        "name": "YukonWebTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:YukonUI",
+        "identifier": "YukonPageMenuTests",
+        "name": "YukonPageMenuTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:YukonUI",
+        "identifier": "YukonSettingsTests",
+        "name": "YukonSettingsTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:YukonUI",
+        "identifier": "YukonOnboardingTests",
+        "name": "YukonOnboardingTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:YukonUI",
+        "identifier": "YukonSystemTests",
+        "name": "YukonSystemTests"
+      }
+    }
+  ],
+  "version": 1
+}

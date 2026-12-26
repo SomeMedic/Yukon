@@ -177,8 +177,8 @@ mod tests {
             actions: Vec::new(),
         };
         let desktop_entry = |app_id| {
-            let (built, _) = build_notification(app_id, Some("Ardia"), &notification);
-            assert_eq!(built.appname, "Ardia");
+            let (built, _) = build_notification(app_id, Some("Yukon"), &notification);
+            assert_eq!(built.appname, "Yukon");
             built.hints.into_iter().find_map(|hint| match hint {
                 notify_rust::Hint::DesktopEntry(entry) => Some(entry),
                 _ => None,
@@ -186,8 +186,8 @@ mod tests {
         };
 
         assert_eq!(
-            desktop_entry(Some("dev.ardia.Ardia")).as_deref(),
-            Some("dev.ardia.Ardia")
+            desktop_entry(Some("dev.yukon.Yukon")).as_deref(),
+            Some("dev.yukon.Yukon")
         );
         assert_eq!(desktop_entry(Some("")), None);
         assert_eq!(desktop_entry(None), None);

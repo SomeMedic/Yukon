@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks that an engine release on GitHub can name the crashes of a framework: the release carries a non-empty
-# ArdiaCore-<key:12>-symbols.tar.xz and ArdiaCore-<key:12>-uuids.txt, the uuids file names a DWARF file for every
+# YukonCore-<key:12>-symbols.tar.xz and YukonCore-<key:12>-uuids.txt, the uuids file names a DWARF file for every
 # architecture's UUID of the framework's Chromium Framework binary, and that file in the archive is a dSYM with the
 # same UUID and the build's full symbol table (over 100,000 function names, text symbols only; the stripped framework
 # has a few thousand).
@@ -10,7 +10,7 @@
 #   scripts/lib/engine-symbols-published.sh [--cpu arm64|x64] <engine-<key:12>> <Chromium Framework.framework>
 #   scripts/lib/engine-symbols-published.sh -h | --help
 #
-# --cpu x64 checks the Intel engine's ArdiaCore-<key:12>-mac-x64-symbols.tar.xz and -mac-x64-uuids.txt instead.
+# --cpu x64 checks the Intel engine's YukonCore-<key:12>-mac-x64-symbols.tar.xz and -mac-x64-uuids.txt instead.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd -P)"

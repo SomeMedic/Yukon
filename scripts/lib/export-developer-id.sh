@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: scripts/lib/export-developer-id.sh <archived Ardia.app> <exported Ardia.app> <provisioning profile> <entitlements> <identity> <bundle id> [release dist]"
+usage="usage: scripts/lib/export-developer-id.sh <archived Yukon.app> <exported Yukon.app> <provisioning profile> <entitlements> <identity> <bundle id> [release dist]"
 source_app="${1:?$usage}"
 app="${2:?$usage}"
 profile="${3:?$usage}"
@@ -61,7 +61,7 @@ cp "$profile" "$app/Contents/embedded.provisionprofile"
 while IFS= read -r -d '' code; do
   if [ -n "${7:-}" ]; then
     case "$code" in
-      "$app/Contents/Frameworks/libardia_translate.dylib"|"$app/Contents/Frameworks/libardia_popovers.dylib") continue ;;
+      "$app/Contents/Frameworks/libyukon_translate.dylib"|"$app/Contents/Frameworks/libyukon_popovers.dylib") continue ;;
       "$app/Contents/Frameworks/Sparkle.framework"|"$app/Contents/Frameworks/Sparkle.framework/"*) ;;
       *) die "unexpected nested code in the archive: $code" ;;
     esac

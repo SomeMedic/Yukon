@@ -159,7 +159,7 @@ test("gh-app-token serves a cached token for the same App, repository and permis
   spawnSync("mkdir", ["-p", cache]);
   const idFile = join(scratch, "app-id");
   writeFileSync(idFile, "12345\n");
-  const scope = (permissions) => spawnSync("bash", ["-c", `printf '%s|%s|%s' 12345 ardia-browser/ardia '${permissions}' | shasum -a 256 | cut -c1-16`], { encoding: "utf8" }).stdout.trim();
+  const scope = (permissions) => spawnSync("bash", ["-c", `printf '%s|%s|%s' 12345 SomeMedic/Yukon '${permissions}' | shasum -a 256 | cut -c1-16`], { encoding: "utf8" }).stdout.trim();
   writeFileSync(join(cache, `token-${scope("")}`), `${Math.floor(Date.now() / 1000) + 3000}\nghs_cached\n`);
   const env = { ...process.env, LAND_APP_ID_FILE: idFile, LAND_TOKEN_CACHE: cache, PATH: `${join(scratch, "nosecurity")}:${process.env.PATH}` };
   spawnSync("mkdir", ["-p", join(scratch, "nosecurity")]);
@@ -269,7 +269,7 @@ test("land adds the land label, the author's opt-in, before it queues auto-merge
   const { dir, env } = setup();
   assert.equal(run(["7"], env).status, 0);
   const log = spawnSync("cat", [join(dir, "gh.log")], { encoding: "utf8" }).stdout.split("\n");
-  const labelled = log.findIndex((line) => /^api -X POST repos\/ardia-browser\/ardia\/issues\/7\/labels -f labels\[\]=land$/.test(line));
+  const labelled = log.findIndex((line) => /^api -X POST repos\/yukon-browser\/yukon\/issues\/7\/labels -f labels\[\]=land$/.test(line));
   const queued = log.findIndex((line) => line.includes("enablePullRequestAutoMerge"));
   assert.ok(labelled !== -1 && queued > labelled, log.join("\n"));
 });
@@ -350,7 +350,7 @@ test("a PR blocked on human UI sign-off needs the agent at once and is never tre
     labels: ["vouch:trusted", "land"],
     issue: linkedIssue,
     visual: { state: "shown" },
-    uiSurface: { state: "needs_approval", files: ["crates/ardia-ui/src/omnibox/view.rs"], signals: ["new_element", "new_chrome_shape"], more: false },
+    uiSurface: { state: "needs_approval", files: ["crates/yukon-ui/src/omnibox/view.rs"], signals: ["new_element", "new_chrome_shape"], more: false },
     contexts: gateGreen(),
   });
   assert.equal(verdict.state, "failure");

@@ -1,5 +1,5 @@
 const LIBRARIES = "DYLD_INSERT_LIBRARIES=";
-const SWITCHES = "ARDIA_SWITCHES=";
+const SWITCHES = "YUKON_SWITCHES=";
 
 export function sideLaunchEnv(shared, controlOnly, role, instance = []) {
   const side = [...shared, ...(role === "control" ? controlOnly : [])];
@@ -13,5 +13,5 @@ export function sideLaunchEnv(shared, controlOnly, role, instance = []) {
 
 export function startupTrace(gpui, categories, file) {
   const flags = [`--trace-startup=${categories}`, `--trace-startup-file=${file}`, "--trace-startup-duration=4", "--trace-startup-format=json"];
-  return gpui ? { args: flags, env: [] } : { args: [], env: [`ARDIA_INSTANCE=chromiumSwitches=${flags.join(" ")}`] };
+  return gpui ? { args: flags, env: [] } : { args: [], env: [`YUKON_INSTANCE=chromiumSwitches=${flags.join(" ")}`] };
 }

@@ -124,7 +124,7 @@ test("phase 2 needs an existing, non-empty, indexed profile, quoted as an absolu
   const missing = run(t, ["--out-dir", "PGO_Optimized_arm64", "--pgo-phase", "2", "--print-args"]);
   assert.equal(missing.status, 64);
   assert.match(missing.stderr, /--pgo-phase 2 needs --pgo-data/);
-  const nowhere = run(t, ["--out-dir", "PGO_Optimized_arm64", "--pgo-phase", "2", "--pgo-data", "/no/such/dir/ardia.profdata", "--print-args"]);
+  const nowhere = run(t, ["--out-dir", "PGO_Optimized_arm64", "--pgo-phase", "2", "--pgo-data", "/no/such/dir/yukon.profdata", "--print-args"]);
   assert.equal(nowhere.status, 64);
   assert.match(nowhere.stderr, /no such file/);
   const cases = [["absent.profdata", null, /no such file/], ["empty.profdata", "", /is empty/], ["raw.profdata", RAW, /isn't an indexed profile/],
@@ -136,12 +136,12 @@ test("phase 2 needs an existing, non-empty, indexed profile, quoted as an absolu
     assert.match(r.stderr, message, name);
     assert.equal(r.stdout, "", name);
   }
-  file(t, "pgo/ardia.profdata", INDEXED);
-  const relative = run(t, ["--out-dir", "PGO_Optimized_arm64", "--pgo-phase", "2", "--pgo-data", "pgo/ardia.profdata", "--print-args"]);
+  file(t, "pgo/yukon.profdata", INDEXED);
+  const relative = run(t, ["--out-dir", "PGO_Optimized_arm64", "--pgo-phase", "2", "--pgo-data", "pgo/yukon.profdata", "--print-args"]);
   assert.equal(relative.status, 0, relative.stderr);
   assert.deepEqual(values(relative.args, "chrome_pgo_phase"), ["chrome_pgo_phase=2"]);
   const [path] = values(relative.args, "pgo_data_path");
-  assert.match(path, /^pgo_data_path="\/.*\/pgo\/ardia\.profdata"$/);
+  assert.match(path, /^pgo_data_path="\/.*\/pgo\/yukon\.profdata"$/);
   assert.doesNotMatch(path, /\/\.\.?\//);
   const quoted = file(t, 'we"ird.profdata', INDEXED);
   const q = run(t, ["--out-dir", "PGO_Optimized_arm64", "--pgo-phase", "2", "--pgo-data", quoted, "--print-args"]);
@@ -150,7 +150,7 @@ test("phase 2 needs an existing, non-empty, indexed profile, quoted as an absolu
 });
 
 test("--pgo-data only goes with phase 2, and the phase is 1 or 2", (t) => {
-  const data = file(t, "ardia.profdata", INDEXED);
+  const data = file(t, "yukon.profdata", INDEXED);
   for (const args of [["--pgo-data", data], ["--out-dir", "PGO_Instrument_arm64", "--pgo-phase", "1", "--pgo-data", data]]) {
     const r = run(t, [...args, "--print-args"]);
     assert.equal(r.status, 64);
@@ -186,7 +186,7 @@ test("a second out dir that is a symlink, or a new one without room, is refused 
   const roomy = run(t, ["--out-dir", "PGO_New_arm64", "--pgo-phase", "1", "--print-args"], { env: { AC_ENGINE_BUILD_MIN_FREE_GB: "0" } });
   assert.equal(roomy.status, 0, roomy.stderr);
   mkdirSync(join(out, "PGO_Existing_arm64"));
-  writeFileSync(join(out, "PGO_Existing_arm64/.ardia-engine-build"), "");
+  writeFileSync(join(out, "PGO_Existing_arm64/.yukon-engine-build"), "");
   const existing = run(t, ["--out-dir", "PGO_Existing_arm64", "--pgo-phase", "1", "--print-args"], { env: { AC_ENGINE_BUILD_MIN_FREE_GB: "999999" } });
   assert.equal(existing.status, 0, existing.stderr);
   mkdirSync(join(out, "Someone_Else"));
@@ -200,7 +200,7 @@ test("a second out dir that is a symlink, or a new one without room, is refused 
 });
 
 test("an option's value can't be another option, so --print-args is never swallowed", (t) => {
-  const data = file(t, "ardia.profdata", INDEXED);
+  const data = file(t, "yukon.profdata", INDEXED);
   for (const args of [["--out-dir", "PGO_X", "--pgo-phase", "2", "--pgo-data", "--print-args", "--pgo-data", data], ["--out-dir", "--print-args"], ["--pgo-phase", "--dry-run"]]) {
     const r = run(t, args);
     assert.equal(r.status, 64, args.join(" "));
@@ -214,7 +214,7 @@ test("an option's value can't be another option, so --print-args is never swallo
 });
 
 test("a --pgo-data folder that can't be entered stops engine-build instead of checking another path", { skip: process.getuid?.() === 0 && "root enters any folder" }, (t) => {
-  const data = file(t, "locked/ardia.profdata", INDEXED);
+  const data = file(t, "locked/yukon.profdata", INDEXED);
   const folder = dirname(data);
   spawnSync("chmod", ["000", folder]);
   const r = run(t, ["--out-dir", "PGO_X", "--pgo-phase", "2", "--pgo-data", data, "--print-args"]);
@@ -238,7 +238,7 @@ test("a marked out dir whose args.gn isn't a regular file is refused", (t) => {
   const { dir } = t.scratch ?? (t.scratch = scratch(t));
   const target = join(dir, "src/out/PGO_X");
   mkdirSync(join(target, "args.gn"), { recursive: true });
-  writeFileSync(join(target, ".ardia-engine-build"), "");
+  writeFileSync(join(target, ".yukon-engine-build"), "");
   const r = run(t, ["--out-dir", "PGO_X", "--pgo-phase", "1", "--print-args"]);
   assert.equal(r.status, 64);
   assert.match(r.stderr, /args\.gn isn't a regular file/);
@@ -295,7 +295,7 @@ test("--synced skips apply.sh and --write-args updates release args.gn only when
   assert.match(first.stderr, /wrote out\/Release_GN_arm64\/args\.gn/);
   assert.doesNotMatch(first.stderr, /apply\.sh|sync_tree\.py/);
   assert.match(first.stderr, /offline-game-pipeline\/inline\.py/);
-  assert.equal(existsSync(join(release, ".ardia-engine-build")), false);
+  assert.equal(existsSync(join(release, ".yukon-engine-build")), false);
   const argsPath = join(release, "args.gn");
   const expected = run(t, ["--print-args"], { env: extra }).stdout;
   assert.equal(readFileSync(argsPath, "utf8"), expected);

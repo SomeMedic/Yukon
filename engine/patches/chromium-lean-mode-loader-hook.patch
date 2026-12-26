@@ -4,7 +4,7 @@
    }
  }
  
-+void (*g_ardia_will_create_subresource_url_loader_factory)(
++void (*g_yukon_will_create_subresource_url_loader_factory)(
 +    content::RenderFrameHost* frame,
 +    network::URLLoaderFactoryBuilder& factory_builder) = nullptr;
 +
@@ -15,8 +15,8 @@
          MaybeProxyRequest(browser_context, isolation_info, factory_builder);
      glic::GlicSubresourceProxyingURLLoaderFactory::MaybeProxyRequest(
          frame, factory_builder);
-+    if (frame && g_ardia_will_create_subresource_url_loader_factory) {
-+      g_ardia_will_create_subresource_url_loader_factory(frame, factory_builder);
++    if (frame && g_yukon_will_create_subresource_url_loader_factory) {
++      g_yukon_will_create_subresource_url_loader_factory(frame, factory_builder);
 +    }
    }
  

@@ -62,7 +62,7 @@ inline void Require(bool ok, std::string_view rule) {
 
 inline void TouchNote(const fs::path& path) {
   const std::string name = path.filename();
-  if (name == "ardia-deleted" || name == "ardia-used-again") {
+  if (name == "yukon-deleted" || name == "yukon-used-again") {
     Require(is_held, "a note was touched without the lock");
     looked_at_note_in_hold[path.parent_path()] = holds;
   }
@@ -70,7 +70,7 @@ inline void TouchNote(const fs::path& path) {
 
 inline void MoveFolder(const fs::path& path) {
   const std::string name = path.filename();
-  if (name.starts_with("ardia-container-") && name.size() == 48 &&
+  if (name.starts_with("yukon-container-") && name.size() == 48 &&
       name.find_first_not_of("0123456789ABCDEFabcdef", 16) == std::string::npos) {
     Require(is_held, "a container's folder was moved without the lock");
     Require(looked_at_note_in_hold[path] == holds, "the lock was released between the look at the note and the move");

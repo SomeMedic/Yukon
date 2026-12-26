@@ -47,7 +47,7 @@ const sqlList = (values: readonly string[]) => values.map((v) => `'${v}'`).join(
 
 export const SITE = `(source IN (${sqlList([...SITE_SOURCES, HISTORY_SOURCE])}) AND ${prop("$lib")} IN (${sqlList(SITE_LIBS)}) AND ${prop("$host")} IN (${sqlList(PRODUCTION_HOSTS)}))`;
 export const APP_SOURCE = `(source IN (${sqlList([...APP_SOURCES, HISTORY_SOURCE])}) AND ${prop("$lib")} IN (${sqlList(APP_LIBS)}))`;
-export const OTEL_VALID = `(Event != '' AND ServiceName NOT IN ('ardia-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest')`;
+export const OTEL_VALID = `(Event != '' AND ServiceName NOT IN ('yukon-selftest', 'netnyahoo-selftest') AND ServiceVersion != '0.0.0-selftest')`;
 export const OTEL_SITE = `(ServiceName IN (${sqlList([...SITE_SOURCES, HISTORY_SOURCE])}) AND Lib IN (${sqlList(SITE_LIBS)}) AND Host IN (${sqlList(PRODUCTION_HOSTS)}) AND ServiceVersion != '0.0.0-selftest')`;
 export const OTEL_APP_SOURCE = `(ServiceName IN (${sqlList([...APP_SOURCES, HISTORY_SOURCE])}) AND Lib IN (${sqlList(APP_LIBS)}) AND ServiceVersion != '0.0.0-selftest')`;
 export const OTEL_MAC = `(${visitorOnSql("mac", otelProp)})`;
@@ -80,13 +80,13 @@ export const APP_EVENTS = [
 export const APP_EVENTS_SQL = sqlList(APP_EVENTS);
 export const APP = `(event IN (${APP_EVENTS_SQL}) AND ${APP_SOURCE})`;
 export const OTEL_APP = `(Event IN (${APP_EVENTS_SQL}) AND ${OTEL_APP_SOURCE})`;
-export const PHONE_APP_SOURCES = ["ardia-phone"];
-export const PHONE_APP_LIBS = ["ardia-phone-telemetry"];
+export const PHONE_APP_SOURCES = ["yukon-phone"];
+export const PHONE_APP_LIBS = ["yukon-phone-telemetry"];
 export const PHONE_APP_SOURCE = `(source IN (${sqlList(PHONE_APP_SOURCES)}) AND ${prop("$lib")} IN (${sqlList(PHONE_APP_LIBS)}))`;
 export const MAC = `(${visitorOnSql("mac", prop)})`;
 export const PHONE = `(${visitorOnSql("phone", prop)})`;
-export const ARDIA_VERSION = `match(${prop("version")}, '^0\\\\.[0-9]+\\\\.[0-9]+(-nightly\\\\.[0-9]+)?$')`;
-export const OTEL_ARDIA_VERSION = `match(Version, '^0\\\\.[0-9]+\\\\.[0-9]+(-nightly\\\\.[0-9]+)?$')`;
+export const YUKON_VERSION = `match(${prop("version")}, '^0\\\\.[0-9]+\\\\.[0-9]+(-nightly\\\\.[0-9]+)?$')`;
+export const OTEL_YUKON_VERSION = `match(Version, '^0\\\\.[0-9]+\\\\.[0-9]+(-nightly\\\\.[0-9]+)?$')`;
 export const NIGHTLY = `position(${prop("version")}, '-nightly') > 0`;
 export const FIRST = `properties['first'] = 'true'`;
 export const OTEL_FIRST = `LogAttributes['first'] = 'true'`;

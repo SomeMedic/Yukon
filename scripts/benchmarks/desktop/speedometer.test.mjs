@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer as createTcpServer } from "node:net";
 import { test } from "node:test";
-import { quitOnSignal, QUIT_SIGNALS, appFingerprint, bundlePids, bundleVersion, plistStrings, readPlist, cpuDelta, RunAborted, suiteFingerprint, waitUnlessFailed, positiveInteger, RUN_TO_END, runIdentity, serve, staleRuns, suiteFile, cpuSeconds, launchArgs, launchEnv, markdown, pairs, processKind, report, rotation, scoreFromMetrics, summarize, openArgs, seedTabs, MIN_SEED_TABS, savedTabCount, scratchDataDir, seedsOnlyFreshProfiles, profileTemplate, cloneProfile, pageSocket, LIVE_MARKERS, waitForLoad, positiveNumber, cloneArgs, profileFingerprint, loadGate, refuseOpenDevtools, handshakeStatus, FOREIGN_ORIGIN, ARDIA_SYNC_STATE, armsToVet, vetBuilds } from "./speedometer.mjs";
+import { quitOnSignal, QUIT_SIGNALS, appFingerprint, bundlePids, bundleVersion, plistStrings, readPlist, cpuDelta, RunAborted, suiteFingerprint, waitUnlessFailed, positiveInteger, RUN_TO_END, runIdentity, serve, staleRuns, suiteFile, cpuSeconds, launchArgs, launchEnv, markdown, pairs, processKind, report, rotation, scoreFromMetrics, summarize, openArgs, seedTabs, MIN_SEED_TABS, savedTabCount, scratchDataDir, seedsOnlyFreshProfiles, profileTemplate, cloneProfile, pageSocket, LIVE_MARKERS, waitForLoad, positiveNumber, cloneArgs, profileFingerprint, loadGate, refuseOpenDevtools, handshakeStatus, FOREIGN_ORIGIN, YUKON_SYNC_STATE, armsToVet, vetBuilds } from "./speedometer.mjs";
 import { writeSeed } from "./seed.mjs";
 
 test("every app leads one round in turn", () => {
@@ -15,23 +15,23 @@ test("every app leads one round in turn", () => {
 });
 
 test("name=value options group by name and keep the rest of the value", () => {
-  const map = pairs(["ardia=ARDIA_INSTANCE=a=b", "chrome=--x", "ardia=K=V"]);
-  assert.deepEqual(map.get("ardia"), ["ARDIA_INSTANCE=a=b", "K=V"]);
+  const map = pairs(["yukon=YUKON_INSTANCE=a=b", "chrome=--x", "yukon=K=V"]);
+  assert.deepEqual(map.get("yukon"), ["YUKON_INSTANCE=a=b", "K=V"]);
   assert.deepEqual(map.get("chrome"), ["--x"]);
   assert.throws(() => pairs(["novalue"]));
 });
 
-test("Ardia launches in its own background mode, every other app as plain Chromium", () => {
-  const ardia = launchEnv("ardia-pgo", { home: "/h", port: 9 });
-  assert.equal(ardia.ARDIA_BACKGROUND, "1");
-  assert.equal(ardia.ARDIA_DATA_DIR, "/h/data");
-  assert.equal(ardia.ARDIA_REMOTE_DEBUGGING_PORT, "9");
-  assert.equal(launchEnv("chrome", { home: "/h", port: 9 }).ARDIA_BACKGROUND, undefined);
-  assert.ok(launchArgs("ardia", { home: "/h", port: 9 }).includes("--no-onboarding"));
+test("Yukon launches in its own background mode, every other app as plain Chromium", () => {
+  const yukon = launchEnv("yukon-pgo", { home: "/h", port: 9 });
+  assert.equal(yukon.YUKON_BACKGROUND, "1");
+  assert.equal(yukon.YUKON_DATA_DIR, "/h/data");
+  assert.equal(yukon.YUKON_REMOTE_DEBUGGING_PORT, "9");
+  assert.equal(launchEnv("chrome", { home: "/h", port: 9 }).YUKON_BACKGROUND, undefined);
+  assert.ok(launchArgs("yukon", { home: "/h", port: 9 }).includes("--no-onboarding"));
   const chrome = launchArgs("chrome", { home: "/h", port: 9, extra: ["--x"] });
   assert.ok(chrome.includes("--user-data-dir=/h/udd") && chrome.includes("--remote-debugging-port=9") && chrome.includes("--x"));
   assert.ok(!chrome.some((a) => a.startsWith("--remote-allow-origins")), "no web origin may drive the instance");
-  for (const name of ["ardia", "helium"]) assert.ok(launchArgs(name, { home: "/h", port: 9 }).includes("--disable-backgrounding-occluded-windows"));
+  for (const name of ["yukon", "helium"]) assert.ok(launchArgs(name, { home: "/h", port: 9 }).includes("--disable-backgrounding-occluded-windows"));
 });
 
 test("Speedometer's metrics become a score and per-suite means", () => {
@@ -48,20 +48,20 @@ test("Speedometer's metrics become a score and per-suite means", () => {
   assert.throws(() => scoreFromMetrics({ Score: { mean: 0 } }));
 });
 
-test("a front instance is activated and Ardia leaves its background mode for it", () => {
+test("a front instance is activated and Yukon leaves its background mode for it", () => {
   assert.deepEqual(openArgs(), ["-g", "-n"]);
   assert.deepEqual(openArgs({ front: true }), ["-n"]);
-  assert.equal(launchEnv("ardia", { home: "/h", port: 9, front: true }).ARDIA_BACKGROUND, "0");
-  assert.equal(launchEnv("ardia", { home: "/h", port: 9 }).ARDIA_BACKGROUND, "1");
-  assert.equal(launchEnv("helium", { home: "/h", port: 9, front: true }).ARDIA_BACKGROUND, undefined);
+  assert.equal(launchEnv("yukon", { home: "/h", port: 9, front: true }).YUKON_BACKGROUND, "0");
+  assert.equal(launchEnv("yukon", { home: "/h", port: 9 }).YUKON_BACKGROUND, "1");
+  assert.equal(launchEnv("helium", { home: "/h", port: 9, front: true }).YUKON_BACKGROUND, undefined);
 });
 
-test("only an Ardia profile is seeded, with enough tabs for both seeded profiles", () => {
-  assert.equal(seedTabs("ardia-tabs", "200"), 200);
-  assert.equal(seedTabs("ardia", String(MIN_SEED_TABS)), MIN_SEED_TABS);
-  assert.throws(() => seedTabs("helium", "200"), /Ardia profile only/);
-  assert.throws(() => seedTabs("ardia", String(MIN_SEED_TABS - 1)), /at least 72/);
-  assert.throws(() => seedTabs("ardia", "lots"));
+test("only an Yukon profile is seeded, with enough tabs for both seeded profiles", () => {
+  assert.equal(seedTabs("yukon-tabs", "200"), 200);
+  assert.equal(seedTabs("yukon", String(MIN_SEED_TABS)), MIN_SEED_TABS);
+  assert.throws(() => seedTabs("helium", "200"), /Yukon profile only/);
+  assert.throws(() => seedTabs("yukon", String(MIN_SEED_TABS - 1)), /at least 72/);
+  assert.throws(() => seedTabs("yukon", "lots"));
   const dir = mkdtempSync(join(tmpdir(), "sp-seed-"));
   try {
     writeSeed(dir, "http://127.0.0.1:9472", "0.2.52", { tabs: 200 });
@@ -75,13 +75,13 @@ test("only an Ardia profile is seeded, with enough tabs for both seeded profiles
 });
 
 test("seeding never writes into a data dir other than the run's own fresh one", () => {
-  const home = "/out/runs/00-ardia-tabs/home";
-  assert.equal(scratchDataDir(launchEnv("ardia-tabs", { home, port: 9 }), home), join(home, "data"));
-  const elsewhere = launchEnv("ardia-tabs", { home, port: 9, extra: ["ARDIA_DATA_DIR=/Users/me/Library/Application Support/Ardia"] });
+  const home = "/out/runs/00-yukon-tabs/home";
+  assert.equal(scratchDataDir(launchEnv("yukon-tabs", { home, port: 9 }), home), join(home, "data"));
+  const elsewhere = launchEnv("yukon-tabs", { home, port: 9, extra: ["YUKON_DATA_DIR=/Users/me/Library/Application Support/Yukon"] });
   assert.throws(() => scratchDataDir(elsewhere, home), /only seeds the run's own fresh profile/);
-  assert.throws(() => seedsOnlyFreshProfiles("ardia-tabs", ["ARDIA_DATA_DIR=/Users/me/live"]), /can't be combined/);
-  assert.doesNotThrow(() => seedsOnlyFreshProfiles("ardia-tabs", ["ARDIA_INSTANCE=allowOcclusion"]));
-  assert.doesNotThrow(() => seedsOnlyFreshProfiles("ardia-tabs"));
+  assert.throws(() => seedsOnlyFreshProfiles("yukon-tabs", ["YUKON_DATA_DIR=/Users/me/live"]), /can't be combined/);
+  assert.doesNotThrow(() => seedsOnlyFreshProfiles("yukon-tabs", ["YUKON_INSTANCE=allowOcclusion"]));
+  assert.doesNotThrow(() => seedsOnlyFreshProfiles("yukon-tabs"));
 });
 
 test("a lived-in profile template is cloned only once it holds no live browser's locks", () => {
@@ -90,21 +90,21 @@ test("a lived-in profile template is cloned only once it holds no live browser's
     const template = join(root, "template");
     mkdirSync(join(template, "Chromium/Default"), { recursive: true });
     writeFileSync(join(template, "session.json"), JSON.stringify({ tabs: [{}, {}] }));
-    assert.equal(profileTemplate("ardia-real", template), realpathSync(template));
+    assert.equal(profileTemplate("yukon-real", template), realpathSync(template));
     for (const marker of LIVE_MARKERS) {
       const path = join(template, marker);
       mkdirSync(join(path, ".."), { recursive: true });
       symlinkSync("live-host-1234", path);
-      assert.throws(() => profileTemplate("ardia-real", template), new RegExp(`still holds .*${marker.replace(/[/.]/g, "\\$&")}`));
+      assert.throws(() => profileTemplate("yukon-real", template), new RegExp(`still holds .*${marker.replace(/[/.]/g, "\\$&")}`));
       rmSync(path);
     }
-    assert.throws(() => profileTemplate("ardia-real", join(root, "missing")), /isn't a folder/);
-    assert.throws(() => profileTemplate("ardia-real", template, { tabs: 200 }), /can't be combined with --seed-tabs/);
-    assert.throws(() => profileTemplate("ardia-real", template, { env: ["ARDIA_DATA_DIR=/x"] }), /can't be combined with --env/);
-    const live = join(root, "Library/Application Support/com.ardia.browser");
+    assert.throws(() => profileTemplate("yukon-real", join(root, "missing")), /isn't a folder/);
+    assert.throws(() => profileTemplate("yukon-real", template, { tabs: 200 }), /can't be combined with --seed-tabs/);
+    assert.throws(() => profileTemplate("yukon-real", template, { env: ["YUKON_DATA_DIR=/x"] }), /can't be combined with --env/);
+    const live = join(root, "Library/Application Support/com.yukon.browser");
     mkdirSync(live, { recursive: true });
-    assert.throws(() => profileTemplate("ardia-real", live), /live profile location/);
-    const target = join(root, "runs/00-ardia-real/home/data");
+    assert.throws(() => profileTemplate("yukon-real", live), /live profile location/);
+    const target = join(root, "runs/00-yukon-real/home/data");
     mkdirSync(target, { recursive: true });
     writeFileSync(join(target, "stale"), "x");
     cloneProfile(template, target);
@@ -176,7 +176,7 @@ test("a profile template's fingerprint changes when any of its files does", () =
   }
 });
 
-test("an Ardia clone of a lived-in profile carries no sync or shared-folder state", () => {
+test("an Yukon clone of a lived-in profile carries no sync or shared-folder state", () => {
   const root = mkdtempSync(join(tmpdir(), "sp-sync-"));
   try {
     const template = join(root, "template");
@@ -185,11 +185,11 @@ test("an Ardia clone of a lived-in profile carries no sync or shared-folder stat
     writeFileSync(join(template, "sync.json"), '{"v":2,"movedTo":"sync/"}');
     writeFileSync(join(template, "shared-folders.json"), '{"folders":{"a":{}},"version":1}');
     writeFileSync(join(template, "session.json"), '{"tabs":[{}]}');
-    const ardia = join(root, "runs/00-ardia-real/home/data");
-    cloneProfile(template, ardia, { ardia: true });
-    for (const entry of ARDIA_SYNC_STATE) assert.throws(() => statSync(join(ardia, entry)), /ENOENT/, `${entry} left in the clone`);
-    assert.equal(savedTabCount(join(ardia, "session.json")), 1);
-    for (const entry of ARDIA_SYNC_STATE) assert.ok(statSync(join(template, entry)), `${entry} removed from the template`);
+    const yukon = join(root, "runs/00-yukon-real/home/data");
+    cloneProfile(template, yukon, { yukon: true });
+    for (const entry of YUKON_SYNC_STATE) assert.throws(() => statSync(join(yukon, entry)), /ENOENT/, `${entry} left in the clone`);
+    assert.equal(savedTabCount(join(yukon, "session.json")), 1);
+    for (const entry of YUKON_SYNC_STATE) assert.ok(statSync(join(template, entry)), `${entry} removed from the template`);
     const chromium = join(root, "runs/00-helium-real/home/udd");
     cloneProfile(template, chromium);
     assert.ok(statSync(join(chromium, "sync.json")));
@@ -198,8 +198,8 @@ test("an Ardia clone of a lived-in profile carries no sync or shared-folder stat
   }
 });
 
-test("Ardia's DevTools port admits only its own origin, and a copied profile stops on a build that admits any", async () => {
-  assert.ok(launchArgs("ardia", { home: "/h", port: 9471 }).includes("--remote-allow-origins=http://127.0.0.1:9471"));
+test("Yukon's DevTools port admits only its own origin, and a copied profile stops on a build that admits any", async () => {
+  assert.ok(launchArgs("yukon", { home: "/h", port: 9471 }).includes("--remote-allow-origins=http://127.0.0.1:9471"));
   assert.ok(!launchArgs("helium", { home: "/h", port: 9471 }).some((a) => a.startsWith("--remote-allow-origins")));
   const asked = [];
   const answering = (status) => async (port, path, origin) => (asked.push([port, path, origin]), status);
@@ -208,18 +208,18 @@ test("Ardia's DevTools port admits only its own origin, and a copied profile sto
   assert.deepEqual(asked[0], [9471, "/devtools/browser/x", FOREIGN_ORIGIN]);
 });
 
-test("each Ardia build with a copied profile is vetted once, Chromium arms and fresh profiles are not", () => {
+test("each Yukon build with a copied profile is vetted once, Chromium arms and fresh profiles are not", () => {
   const apps = [
-    { name: "ardia", app: "/A.app" },
-    { name: "ardia-real", app: "/A.app" },
-    { name: "ardia-real-2", app: "/A.app" },
-    { name: "ardia-real-flags", app: "/A.app" },
-    { name: "ardia-new", app: "/B.app" },
+    { name: "yukon", app: "/A.app" },
+    { name: "yukon-real", app: "/A.app" },
+    { name: "yukon-real-2", app: "/A.app" },
+    { name: "yukon-real-flags", app: "/A.app" },
+    { name: "yukon-new", app: "/B.app" },
     { name: "helium-real", app: "/H.app" },
   ];
-  const profiles = new Map(["ardia-real", "ardia-real-2", "ardia-real-flags", "ardia-new", "helium-real"].map((n) => [n, "/t"]));
-  const args = new Map([["ardia-real-flags", ["--remote-allow-origins=*"]]]);
-  assert.deepEqual(armsToVet(apps, profiles, args).map((a) => a.name), ["ardia-real", "ardia-real-flags", "ardia-new"]);
+  const profiles = new Map(["yukon-real", "yukon-real-2", "yukon-real-flags", "yukon-new", "helium-real"].map((n) => [n, "/t"]));
+  const args = new Map([["yukon-real-flags", ["--remote-allow-origins=*"]]]);
+  assert.deepEqual(armsToVet(apps, profiles, args).map((a) => a.name), ["yukon-real", "yukon-real-flags", "yukon-new"]);
 });
 
 test("an unsafe build stops the session on its empty-profile probe, before any copied profile launches", async () => {
@@ -270,8 +270,8 @@ test("changing the load gate makes a resumed --out refuse its earlier runs", () 
   const gated = runIdentity({ ...fields, ...loadGate({ maxLoad: 6 }) });
   const stricter = runIdentity({ ...fields, ...loadGate({ maxLoad: 4 }) });
   assert.equal(new Set([ungated, gated, stricter]).size, 3);
-  const saved = [{ name: "ardia", round: 0, ok: true, identity: ungated }];
-  assert.deepEqual(staleRuns(saved, new Map([["ardia", gated]])), ["ardia round 1"]);
+  const saved = [{ name: "yukon", round: 0, ok: true, identity: ungated }];
+  assert.deepEqual(staleRuns(saved, new Map([["yukon", gated]])), ["yukon round 1"]);
 });
 
 test("the Speedometer tab's socket is named from its target id, not looked up in /json/list", () => {
@@ -305,7 +305,7 @@ test("CPU time parses ps's formats and splits by process kind", () => {
   assert.equal(cpuSeconds("0:01.50"), 1.5);
   assert.equal(cpuSeconds("1:02:03.00"), 3723);
   assert.equal(cpuSeconds("1-00:00:00.00"), 86400);
-  assert.equal(processKind("/A/Ardia"), "browser");
+  assert.equal(processKind("/A/Yukon"), "browser");
   assert.equal(processKind("/A/Helper (GPU) --type=gpu-process"), "gpu-process");
   assert.equal(processKind("/A/Helper --type=renderer --extension-process"), "extension");
   assert.equal(processKind("/A/Helper --type=utility --utility-sub-type=network.mojom.NetworkService"), "utility:NetworkService");
@@ -419,14 +419,14 @@ test("a resumed out dir refuses runs measured with another app, build or setting
   assert.equal(runIdentity({ ...base }), id);
   for (const change of [{ app: "/s/B.app" }, { version: "2" }, { iterations: 5 }, { suites: "TodoMVC-React" }, { args: ["--x"] }, { preload: ["abc"] }])
     assert.notEqual(runIdentity({ ...base, ...change }), id, JSON.stringify(change));
-  const identities = new Map([["ardia", id]]);
+  const identities = new Map([["yukon", id]]);
   const done = [
-    { name: "ardia", round: 0, identity: id },
-    { name: "ardia", round: 1, identity: "old" },
-    { name: "ardia", round: 2 },
+    { name: "yukon", round: 0, identity: id },
+    { name: "yukon", round: 1, identity: "old" },
+    { name: "yukon", round: 2 },
     { name: "chrome", round: 0, identity: "anything" },
   ];
-  assert.deepEqual(staleRuns(done, identities), ["ardia round 2", "ardia round 3"]);
+  assert.deepEqual(staleRuns(done, identities), ["yukon round 2", "yukon round 3"]);
 });
 
 test("a failure seen during the settle ends the wait at once, even with an empty dialog message", async () => {
@@ -516,10 +516,10 @@ test("Info.plist strings are read in plain JS, so Linux CI needs no PlistBuddy",
 test("a binary Info.plist is converted with plutil on macOS", { skip: process.platform !== "darwin" && "binary plists are only read on macOS" }, () => {
   const dir = mkdtempSync(join(tmpdir(), "speedometer-bplist-"));
   const file = join(dir, "Info.plist");
-  writeFileSync(file, "<plist><dict><key>CFBundleExecutable</key><string>Ardia</string><key>CFBundleShortVersionString</key><string>0.3.0</string></dict></plist>");
+  writeFileSync(file, "<plist><dict><key>CFBundleExecutable</key><string>Yukon</string><key>CFBundleShortVersionString</key><string>0.3.0</string></dict></plist>");
   execFileSync("/usr/bin/plutil", ["-convert", "binary1", file]);
   assert.equal(readFileSync(file).subarray(0, 6).toString("latin1"), "bplist");
-  assert.deepEqual(readPlist(file), { CFBundleExecutable: "Ardia", CFBundleShortVersionString: "0.3.0" });
+  assert.deepEqual(readPlist(file), { CFBundleExecutable: "Yukon", CFBundleShortVersionString: "0.3.0" });
 });
 
 test("results written under the suite's own folder don't change its fingerprint", () => {

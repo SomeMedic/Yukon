@@ -16,7 +16,7 @@ export function slotOf(target, home = os.homedir()) {
   if (!target || !home || !isFolder(target)) return null;
   const real = fs.realpathSync(target);
   const slot = SLOT.exec(path.basename(real))?.[1];
-  return slot && real === path.join(fs.realpathSync(home), "ardia", "target", path.basename(real)) ? { slot, dir: real } : null;
+  return slot && real === path.join(fs.realpathSync(home), "yukon", "target", path.basename(real)) ? { slot, dir: real } : null;
 }
 
 export function ownCrates(repo) {
@@ -65,7 +65,7 @@ export function oldVersions(target, { own, home = os.homedir(), now = Date.now()
 
 export function mayPruneVersions(target, { home = os.homedir(), env = process.env } = {}) {
   const known = slotOf(target, home);
-  return Boolean(known) && env.AC_LOCKED_CARGO_SLOT === known.slot && fs.existsSync(path.join(home, ".config/ardia/prune-old-versions"));
+  return Boolean(known) && env.AC_LOCKED_CARGO_SLOT === known.slot && fs.existsSync(path.join(home, ".config/yukon/prune-old-versions"));
 }
 
 export function pruneOldVersions(target, { own, home = os.homedir(), env = process.env, now = Date.now(), measure = () => null } = {}) {

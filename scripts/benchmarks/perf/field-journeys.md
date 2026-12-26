@@ -7,8 +7,8 @@ once, drops what's in flight (a launch that saw it off is never sent), and a JS 
 state, while the old bridge going away turns native timing off. Everything sent is a duration, a count or a rough
 range: never a URL, a title, or what was typed.
 
-Code: `apps/browser/src/state/telemetry/journeys.ts` (journeys, aggregation, events), `packages/ardiacore/ios/ArdiaFieldTiming.mm`
-(native marks), hooks in `Omnibox.tsx`, `main.tsx`, `ArdiaWebView+Navigation.mm` and `page_script.js` (› Field timing).
+Code: `apps/browser/src/state/telemetry/journeys.ts` (journeys, aggregation, events), `packages/yukoncore/ios/YukonFieldTiming.mm`
+(native marks), hooks in `Omnibox.tsx`, `main.tsx`, `YukonWebView+Navigation.mm` and `page_script.js` (› Field timing).
 
 ## How a journey is timed
 
@@ -20,7 +20,7 @@ the start unless noted. All clocks are epoch ms on the same Mac: JS's `Date.now(
 - **On screen** means the Core Animation transaction carrying the change has committed (a post-commit handler); the
   display shows it at the next refresh, ≤ 1 frame later. A JS step's frame is marked through the UI manager's queue
   (`ACFieldTiming.markFrame`), so it rides the same batch as the commit's view updates.
-- **Engine steps** come from `ArdiaWebView`: `request` (we asked the engine to load), `start` (Chrome's loading
+- **Engine steps** come from `YukonWebView`: `request` (we asked the engine to load), `start` (Chrome's loading
   began), `commit` (`tabDidCommitDocument:`), `fcp` (the page's first-contentful-paint entry, Chrome's presentation
   time) and `shown` (a page that was hidden: two `requestAnimationFrame`s after it became visible, as native-bench's
   tab switch).
@@ -31,9 +31,9 @@ the start unless noted. All clocks are epoch ms on the same Mac: JS's `Date.now(
 
 | Journey | Step | From → to |
 |---|---|---|
-| J1 launch (`perf_launch`, one per launch) | `main_ms` | process start → the first statement of `main.swift` (`ArdiaHost.markMainStarted`, before `LaunchConfig` and the legacy-folder migration; from the first nightly after 0.2.46-nightly.7). Time before `main`: the OS loading and checking the app |
+| J1 launch (`perf_launch`, one per launch) | `main_ms` | process start → the first statement of `main.swift` (`YukonHost.markMainStarted`, before `LaunchConfig` and the legacy-folder migration; from the first nightly after 0.2.46-nightly.7). Time before `main`: the OS loading and checking the app |
 | | `startup_ms` | → `PrepareStartup` has returned in `runWithArgc` (the data directory and its first-run work; from the same nightly). `startup_ms - main_ms` is our code between `main` and the engine run |
-| | `chromium_ms` | → just before Chromium's own run starts (`ArdiaCoreEngine runWithArgc:`; from the same nightly). `chromium_ms - startup_ms` is the rest of our setup |
+| | `chromium_ms` | → just before Chromium's own run starts (`YukonCoreEngine runWithArgc:`; from the same nightly). `chromium_ms - startup_ms` is the rest of our setup |
 | | `engine_ms` | → Chrome's engine is up (`engineDidStart`; from 0.2.46-nightly.7). `engine_ms - chromium_ms` is Chromium starting: its profile and its browser process |
 | | `early_window_ms` | → the early window ordered on screen (`TryEarlyWindow`; null when the launch didn't show one; from 0.2.46-nightly.7) |
 | | `rn_ms` | → React Native starts loading the bundle (`launchApp`, after the early window and its first commit; from 0.2.46-nightly.7). `js_ms - rn_ms` is the bundle load, `rn_ms - engine_ms` the early window |
@@ -63,7 +63,7 @@ the start unless noted. All clocks are epoch ms on the same Mac: JS's `Date.now(
 
 Each `perf_journeys` step goes as `<step>_p50`, `_p75`, `_p95`, `_max` and `_n` (ms; at most 500 samples per step per
 summary). Counts: `j3_cold` (the page was hidden), `j3_warm` (it was still painting), `j3_load` (it had to load),
-`j3_other` (no page: New Tab), `j2_no_bar`, `j4_no_load` (not a page load: a ardia: page, a download),
+`j3_other` (no page: New Tab), `j2_no_bar`, `j4_no_load` (not a page load: a yukon: page, a download),
 `j4_no_paint` (nothing painted within 30 s), `j4_replaced` (another navigation came first), `j3_native` (a sidebar
 press showed the page from native code before JS switched), `j3_native_dropped` (of those, shown and then not
 selected: a drag, a press on the shown tab's row, a press JS never heard, the tab closed, crashed or put to sleep
@@ -98,7 +98,7 @@ can be told from a slow launch on a quiet one; null when the call failed, never 
 launch was hidden, started as a login item, false when it wasn't; null when AppKit hadn't finished launching when the
 value was read). Both, and `main_ms`, `startup_ms` and `chromium_ms`, come from the first nightly after
 0.2.46-nightly.7; an earlier build leaves them out, and a mark the app didn't reach is null, never 0.
-`launch_source` (`login_item`, `documents` when another app opened a link or file with Ardia, `user`; null before AppKit
+`launch_source` (`login_item`, `documents` when another app opened a link or file with Yukon, `user`; null before AppKit
 finished launching, nothing else ever sent), `appkit_will_finish_ms` and `appkit_did_finish_ms` (`NSApplicationWillFinishLaunching`
 and `NSApplicationDidFinishLaunching`, from process start) come from the first nightly after 0.2.47-nightly.4.
 `cold_nth` (`1`, `2`, `3+`: which cold launch of this version on this copy this is; null on a warm launch, and on every launch of a
@@ -114,7 +114,7 @@ no boot time, so it has no `cold` or `cold_nth`: its warm row is every launch bu
 ### A session's payload
 
 A Debug build with Metro (so slower than a release), in a hidden instance, with every journey driven by posted key
-events (`expo.modules.ArdiaDev.devPostKey`): ⌘1–4 between four restored tabs, ⌘T and an address typed into the
+events (`expo.modules.YukonDev.devPostKey`): ⌘1–4 between four restored tabs, ⌘T and an address typed into the
 new tab's bar, Enter, and ⌘L, an address, Enter. The `$`-context properties are left out.
 
 ```json

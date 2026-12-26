@@ -233,7 +233,7 @@ const SCROLL_LINES: f32 = 3.0;
 const SCROLL_FRAMES: usize = 288;
 const SCROLL_HALF_PERIOD: usize = 72;
 const DASHBOARD_PHASE_FRAMES: usize = 120;
-const AWAGY_IMAGE_DIR: &str = "/Users/barreloflube/ardia-scratch/awagy/repo/assets/images";
+const AWAGY_IMAGE_DIR: &str = "/Users/barreloflube/yukon-scratch/awagy/repo/assets/images";
 
 fn resolve_dashboard_image_dir() -> PathBuf {
     let repo_dir = PathBuf::from(AWAGY_IMAGE_DIR);

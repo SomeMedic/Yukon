@@ -1,17 +1,17 @@
 # Automation: commands and events
 
-The `ardia` command can run Ardia's commands and react to what happens in the browser: tabs opening, pages loading,
-windows taking focus. Hooks run outside the app as ordinary programs, so nothing third-party runs in Ardia's process.
+The `yukon` command can run Yukon's commands and react to what happens in the browser: tabs opening, pages loading,
+windows taking focus. Hooks run outside the app as ordinary programs, so nothing third-party runs in Yukon's process.
 Issue #717. Config files and themes are `spec/config.md`; page scripting over CDP is `spec/cli.md`.
 
 ## The control socket
 
-- While "Let the ardia command control Ardia" (`cliControl`) is on, the app listens on a Unix socket at exactly
-  `<data dir>/ArdiaControl.sock` (the app's own data dir; `ARDIA_DATA_DIR` for test instances).
+- While "Let the yukon command control Yukon" (`cliControl`) is on, the app listens on a Unix socket at exactly
+  `<data dir>/YukonControl.sock` (the app's own data dir; `YUKON_DATA_DIR` for test instances).
 - **Safe place.** The server starts only if the data dir is a real directory (not a symlink) owned by the user, not
   writable by group or others, not on a volume that ignores ownership, and with no macOS access list that allows
   anyone but the user anything (an inherited `everyone allow read` would otherwise reach every file made in it, 0600
-  or not; `folder_problem` in `crates/ardia-app/src/ipc/unix/folder.rs`, as the engine's `UnsafeControlFolder`), and only if no folder above
+  or not; `folder_problem` in `crates/yukon-app/src/ipc/unix/folder.rs`, as the engine's `UnsafeControlFolder`), and only if no folder above
   it (its real path, `F_GETPATH`) could be swapped by someone else: each is owned by root or the user, not writable by
   others unless sticky, with no access list that lets anyone else write, delete or take ownership; otherwise it logs
   one line and reports an error status. The checked folder stays open while the socket serves: the lock file, the old
@@ -20,7 +20,7 @@ Issue #717. Config files and themes are `spec/config.md`; page scripting over CD
   it doesn't start (binding relative to the folder after `fchdir` would change the whole process's working folder,
   which Chromium's threads share). The socket is created under a
   0177 umask, so it is 0600 from the start (a socket is made 0777 less the umask, so 0077 would leave it 0700).
-- **One owner.** The server holds an exclusive `flock` on `<data dir>/ArdiaControl.sock.lock` for as long as it
+- **One owner.** The server holds an exclusive `flock` on `<data dir>/YukonControl.sock.lock` for as long as it
   serves. Only after taking the lock may it remove an old path, and only a socket (never a regular file, directory or
   symlink). It records the device and inode it bound and, on stop, unlinks the path only if it is still that socket.
   A second instance that can't take the lock serves nothing and disturbs nothing.
@@ -30,13 +30,13 @@ Issue #717. Config files and themes are `spec/config.md`; page scripting over CD
   code identity on top (next point).
 - **Who the program is (macOS).** After the uid check the server reads the peer's audit token (`LOCAL_PEERTOKEN`, so
   a reused pid can't stand in for it: a token whose process has gone resolves to nothing) and resolves its code with
-  Security.framework off the socket queue (`crates/ardia-app/src/control_peer/macos.rs`): Team ID, signing identifier, path,
+  Security.framework off the socket queue (`crates/yukon-app/src/control_peer/macos.rs`): Team ID, signing identifier, path,
   cdhash, hardened runtime, and whether the signature is valid against an Apple anchor. A hardened program signed with
-  Ardia's own Team ID (the bundled `ardia` and its runtime, and any other code Ardia ships, all signed by the release's
-  `sign` job) is the owner, as before. Any other program waits, unread, while Ardia rings a **doorbell**: a sheet on
-  the last focused window, "A program wants to control Ardia", with the program's name right beside who signed it
+  Yukon's own Team ID (the bundled `yukon` and its runtime, and any other code Yukon ships, all signed by the release's
+  `sign` job) is the owner, as before. Any other program waits, unread, while Yukon rings a **doorbell**: a sheet on
+  the last focused window, "A program wants to control Yukon", with the program's name right beside who signed it
   ("Not signed by an identified developer" for anything else) and its path, control and direction characters stripped
-  and lengths bounded, so a program can't pass itself off as `ardia` in the headline. Its buttons are Allow Once, Allow
+  and lengths bounded, so a program can't pass itself off as `yukon` in the headline. Its buttons are Allow Once, Allow
   for 30 Minutes, Always Allow and Don't Allow; Return does nothing, Escape and the initial keyboard focus are Don't
   Allow, so a keystroke meant for a page never lets a program in.
   Approvals are keyed by Team ID + identifier for a program signed by an identified developer, `apple:` + identifier
@@ -47,7 +47,7 @@ Issue #717. Config files and themes are `spec/config.md`; page scripting over CD
   executable's file name or the last part of its signing identifier names one, so `/usr/bin/ssh` (`com.apple.ssh`), a
   renamed copy of `/bin/zsh` that still carries `com.apple.zsh`, a team-signed `node` or a Homebrew `socat` get Allow
   Once and Don't Allow only, and an Always Allow saved for one before is no longer used (`ControlPeer::acts_for_others`).
-  They live in `<data dir>/ArdiaControlApprovals.json` (0600 with no access list, read only if it's a private regular
+  They live in `<data dir>/YukonControlApprovals.json` (0600 with no access list, read only if it's a private regular
   file of the user's with no access list letting anyone else in, from a folder that passes the same check, and written
   by an `O_EXCL` temp file stripped of any inherited access list and flushed to disk (`F_FULLFSYNC`, `fsync` where
   that isn't supported), then a rename and a flush of the folder, so a grant reported saved survives a power loss), are listed under Programs you let in on the Command Line plugin's page in Settings › Plugins
@@ -63,26 +63,26 @@ Issue #717. Config files and themes are `spec/config.md`; page scripting over CD
   when nobody can see the question (no window on screen, or a background instance), or when control goes off; it's
   dropped without a word if the program leaves. After Don't Allow or a timeout the same program is refused without
   asking for 30 s, and its other pending asks end with it; after a timeout each refusal says how many seconds are left.
-  A question that goes away unanswered refuses the program at once and never counts as a yes, and Ardia doesn't show it
+  A question that goes away unanswered refuses the program at once and never counts as a yes, and Yukon doesn't show it
   again. If its window closed, the same 30 s apply. If another question took its place, the program may ask again right
   away, but only once in a row; the next time the 30 s apply. The same waits apply
   to a program that can only be allowed once. On Linux, where a window draws one question at a time, a program's question isn't shown over
-  one that is already open; the program hears that Ardia is asking something else, and the
+  one that is already open; the program hears that Yukon is asking something else, and the
   rule for a question that lost its place applies. After two Don't Allow answers within a minute for programs
-  run by the same tool, such as `python3`, Ardia waits 30 s before it asks about that tool again and says so; an Allow
+  run by the same tool, such as `python3`, Yukon waits 30 s before it asks about that tool again and says so; an Allow
   Once starts the count over. A grant checks every other waiting ask it lets in the same
   way as the one answered. At most 8 connections wait and 8 identity look-ups run at once (counted until each look-up returns,
   across stop and start); one that takes over 10 s is refused. When the JS bridge changes (a reload), its open asks
-  end and Ardia takes their sheets away natively.
-  What it doesn't stop: a process of the user's can still run the bundled `ardia` (or its signed runtime) itself and
-  get in as it does, can still read `ArdiaControl.json` for the token connection until the engine stops writing the token there (the
+  end and Yukon takes their sheets away natively.
+  What it doesn't stop: a process of the user's can still run the bundled `yukon` (or its signed runtime) itself and
+  get in as it does, can still read `YukonControl.json` for the token connection until the engine stops writing the token there (the
   socket's `control.devtoolsEndpoint` hands it only to programs let in, and the command will move to it;
   `spec/control-socket.md` › The DevTools token), and can write its
-  own entry into `ArdiaControlApprovals.json` (the file is the user's, and its entries carry no signature). The doorbell is
-  so a program never drives Ardia without the user seeing its name, not a wall against malware running as the user.
+  own entry into `YukonControlApprovals.json` (the file is the user's, and its entries carry no signature). The doorbell is
+  so a program never drives Yukon without the user seeing its name, not a wall against malware running as the user.
 - **Who the program is (Linux).** The GPUI app reads the peer's credentials (`SO_PEERCRED`) and its start time, so a
   reused pid can't stand in for it. A launch of the app's own install is admitted launch-only by path. Any other
-  program rings the same doorbell, keyed by path + a SHA-256 of the file it runs (`control_peer::resolve`): Ardia opens
+  program rings the same doorbell, keyed by path + a SHA-256 of the file it runs (`control_peer::resolve`): Yukon opens
   `/proc/<pid>/exe` itself, so it hashes the inode the process runs rather than whatever the path names now, and keeps
   the hash only when that file is a regular, linked file of at most 512 MiB that didn't change while it was read, its
   path still names that same file afterwards and the process is still the one that connected. So a file changed or
@@ -104,16 +104,16 @@ Issue #717. Config files and themes are `spec/config.md`; page scripting over CD
   `/bin` or their `sbin` folders (`copies_a_runner`: a file of the same size that is the same inode or has the same
   SHA-256), so `cp /usr/bin/python3 ~/bin/agent` can't turn one Always Allow into every script. That scan runs on its own
   thread and admission waits for it at most 2 s, with at most 16 running at once, so a `PATH` folder on a stalled
-  network mount can't hold up the socket; a peer whose scan doesn't finish in time can only be allowed once. A runner Ardia can't
+  network mount can't hold up the socket; a peer whose scan doesn't finish in time can only be allowed once. A runner Yukon can't
   find there (copied from somewhere else, or built under another name) is keyed like any program, and allowing it
-  allows what it is given: the name and path in the doorbell are all Ardia can show for it. What it doesn't stop, beyond what the macOS paragraph below lists: Linux keeps no exec generation
+  allows what it is given: the name and path in the doorbell are all Yukon can show for it. What it doesn't stop, beyond what the macOS paragraph below lists: Linux keeps no exec generation
   for a socket peer (macOS's audit token has one), so a process of the user's that connects and then execs an allowed
   program, or hands the connected socket to one, is keyed as that program, and one that preloads into or traces an
-  allowed program runs inside it. None of that gets further than writing an entry into `ArdiaControlApprovals.json`,
+  allowed program runs inside it. None of that gets further than writing an entry into `YukonControlApprovals.json`,
   which the user's processes can already do.
 - **Test instances keep the old rule.** A test instance (a build not signed for distribution with a scratch
-  `ARDIA_DATA_DIR`, `.agents/guides/architecture.md` › Launch variables) admits every process of the user, as before, so agents'
-  and tests' clients keep working against hidden instances. `ARDIA_TEST controlDoorbell` gives one the doorbell to
+  `YUKON_DATA_DIR`, `.agents/guides/architecture.md` › Launch variables) admits every process of the user, as before, so agents'
+  and tests' clients keep working against hidden instances. `YUKON_TEST controlDoorbell` gives one the doorbell to
   test it; with `appDialog` too, the doorbell is written to `dialog.json` and answered from `dialog.json.pick` (a
   choice's title or its index). Release builds have no such switch.
 - A path longer than `sun_path` allows (103 bytes plus the terminator) is refused with a logged line and an error
@@ -163,16 +163,16 @@ Error codes: `bad_request`, `unknown_method`, `unknown_command`, `refused`, `no_
 ### Who's included
 
 One eligibility rule serves `windows`, events and command targets: a window is eligible when it is a normal browser
-window or Little Ardia, and not private; a tab is eligible when its window is eligible and its profile isn't
+window or Little Yukon, and not private; a tab is eligible when its window is eligible and its profile isn't
 incognito. A tab shown in Peek is not part of its window's tabs and sends no events until it lands in one. Events for
 something that closed are built from the previous snapshot, and only if it was eligible there.
 
-Internal pages (`shown_page` in `crates/ardia-app/src/control_methods.rs`) report their URL without the query or fragment (they can hold history and
+Internal pages (`shown_page` in `crates/yukon-app/src/control_methods.rs`) report their URL without the query or fragment (they can hold history and
 bookmark searches) and their fixed page title.
 
 ### Methods
 
-- `hello` `{"caller"?: {"name", "app"?}}` → `{"app": "Ardia", "version": "0.2.44", "protocol": 4}`. Protocol 2 added
+- `hello` `{"caller"?: {"name", "app"?}}` → `{"app": "Yukon", "version": "0.2.44", "protocol": 4}`. Protocol 2 added
   `subscribe`'s options, `run`'s `tab`, `answer` and decide requests; protocol 3 added `workspace` and `apply`
   (Tabs and groups, below); protocol 4 added the legacy plugin methods (`plugins`, `plugins.enable`, `plugins.disable`,
   `plugins.remove`, `plugins.call`), retired with the legacy plugin runtime (#7479); older clients keep working. `caller` names
@@ -192,7 +192,7 @@ bookmark searches) and their fixed page title.
   open at all it runs with none, as the menu does (`newTab` and `newWindow` open one); otherwise `no_window`. A
   command that asks for confirmation still asks. `tab` targets one eligible tab without activating or focusing
   it, for commands whose scope is `"page"` and `closeTab`, `togglePin`, `moveTabUp`, `moveTabDown`, `duplicateTab`
-  and `bookmarkPage` (`bad_request` otherwise); a tab target is dispatched before Peek, Little Ardia, sidebar and
+  and `bookmarkPage` (`bad_request` otherwise); a tab target is dispatched before Peek, Little Yukon, sidebar and
   command-panel handling, so `closeTab` closes exactly that tab; with `window` too, the tab must be in that
   window. Window, tab, profile and eligibility are checked just before the command runs: a closed, moved or
   private target is `no_window`, never a fallback to the focused tab.
@@ -211,14 +211,14 @@ bookmark searches) and their fixed page title.
   approved revision never runs an edited program.
 - `answer` `{"decide", "answer"}`: see Protocol.
 - `workspace` `{"window"?, "profile"?, "usage"?}` and `apply` `{"ops": [...]}`: see Tabs and groups.
-- `offscreen` `{"tab"}` → `{"ok": true}`: takes a tab the ardia command opened, and that was never shown, out of
-  its window and the sidebar into Ardia's automation window for that profile, where `ardia browse set viewport` may
+- `offscreen` `{"tab"}` → `{"ok": true}`: takes a tab the yukon command opened, and that was never shown, out of
+  its window and the sidebar into Yukon's automation window for that profile, where `yukon browse set viewport` may
   size its page (`spec/cli.md` › The engine's token connection). `refused` for the shown tab, one the command didn't
-  open, one that has been shown, or a page Ardia couldn't move; `no_window` for an unknown or private tab. The tab
+  open, one that has been shown, or a page Yukon couldn't move; `no_window` for an unknown or private tab. The tab
   never comes back: the command opens a new one to show the page.
 - `tabs.handoff` `{"tab", "reason", "doneHint"?, "seconds"?, "focus"?}` → `{tab, outcome, waitedMs, url, title}`:
   hands a tab to the person for a step only they can do (a CAPTCHA, a passkey, a one-time code, a site's sign-in
-  approval). Ardia shows the tab, raises its window (unless `focus` is false) and puts a card over the page with the
+  approval). Yukon shows the tab, raises its window (unless `focus` is false) and puts a card over the page with the
   reason, Cancel and Done, and the reply waits for them: `done`, `cancelled`, `timeout` or `closed`. A background
   instance and a tab outside a browser window are refused (`spec/control-socket.md` › Handing a tab to the person).
 - `tabs.challenge` `{"tab"}` → `{tab, present, provider, kind, state, frame, box, frames, skipped, stale, reason,
@@ -257,7 +257,7 @@ Activity Monitor show it), `"cpu"` (percent of one core, one decimal) and `"memo
 no process (asleep, or a page that isn't loaded). The numbers are Chrome's Task Manager's (`engine.tasks`,
 `ac_tasks_list`), per process, so tabs sharing a renderer show the same ones, and a frame in another process isn't
 counted. The task manager measures CPU between two of its 2 s refreshes and stops 15 s after the last read, so the
-first read in a while waits 2.2 s and reads again (`read_workspace_usage` in `crates/ardia-app/src/control_workspace.rs`); later ones answer at once.
+first read in a while waits 2.2 s and reads again (`read_workspace_usage` in `crates/yukon-app/src/control_workspace.rs`); later ones answer at once.
 `pid` is null on an engine whose `ac_tasks_list` has no `pid` field. Without `usage` the nodes have none of the three,
 and nothing is sampled.
 
@@ -327,13 +327,13 @@ profile goes where the store puts moved tabs.
 - **Refused.** A shared folder's group (`groupKeptOpen`) is never ungrouped, closed, deleted, unpinned, nested or
   moved to another profile here (the sidebar asks first), and no operation may remove or empty one indirectly: closing
   or deleting a child that holds all its tabs (the store closes the outermost group with the same tabs), moving,
-  pinning or regrouping all its members, or moving a child group out with them; Little Ardia tabs aren't organized (it holds one tab); a Top Apps tile
+  pinning or regrouping all its members, or moving a child group out with them; Little Yukon tabs aren't organized (it holds one tab); a Top Apps tile
   doesn't change profile.
-- **URLs** (`openable_url` in `crates/ardia-app/src/control_ops.rs`) go through the omnibox's own fix-up (so `example.com` works) and then must be http or https
-  with a host and no user info, `file://`, `about:blank`, or `ardia://history`,
+- **URLs** (`openable_url` in `crates/yukon-app/src/control_ops.rs`) go through the omnibox's own fix-up (so `example.com` works) and then must be http or https
+  with a host and no user info, `file://`, `about:blank`, or `yukon://history`,
   `bookmarks`, `downloads` or `newtab`. Never `javascript:`, `data:`, `blob:`, `view-source:`, `chrome:`, other
-  `ardia://` pages (settings, flags, extensions…) or schemes that open other apps.
-- **Icons** are what the icon picker offers: an emoji from its list (`crates/ardia-ui/src/icon_picker`), `symbol:<name>` (an SF
+  `yukon://` pages (settings, flags, extensions…) or schemes that open other apps.
+- **Icons** are what the icon picker offers: an emoji from its list (`crates/yukon-ui/src/icon_picker`), `symbol:<name>` (an SF
   Symbol name, lowercase with dots), `"none"` (No Icon: pinned rows, which then show their title alone; a group draws its folder) or null. Names are trimmed text of at most 200
   characters without control characters.
 - **Telemetry:** `usage_counts` carries `cli_tab_edits`, `cli_group_edits` (operations applied),
@@ -344,7 +344,7 @@ profile goes where the store puts moved tabs.
 
 ### Which commands
 
-Every catalog command carries an explicit automation decision (`AUTOMATION` in `crates/ardia-app/src/control_methods.rs`). One
+Every catalog command carries an explicit automation decision (`AUTOMATION` in `crates/yukon-app/src/control_methods.rs`). One
 without a decision is refused, so a new command is never automatable by accident. Only catalog ids are accepted, never
 native selectors. Refused (`refused`), and left out of `commands`:
 
@@ -378,7 +378,7 @@ clipboard writes, internal pages). That is the point of it, and it is opt-in beh
 | `notification.shown` * | `windowId`, `tabId`, `profile`, `origin`, `title` (≤ 200), `body` (≤ 500) |
 | `peek.opened` | `windowId`, `tabId` (the Peek's), `profile`, `url`, `title`, `sourceTabId` |
 | `peek.closed` | the same, plus `keptAsTab` |
-| `littleArdia.opened` | `windowId`, `profile`, and `tabId`, `url`, `title` when it opened a page |
+| `littleYukon.opened` | `windowId`, `profile`, and `tabId`, `url`, `title` when it opened a page |
 | `split.created` | `windowId`, `splitId`, `tabIds` |
 | `split.closed` | `windowId`, `splitId` |
 | `pin.added` | `windowId`, `tabId`, `profile`, `url`, `title`, `as` (`tile`/`row`) |
@@ -394,10 +394,10 @@ clipboard writes, internal pages). That is the point of it, and it is opt-in beh
 | `profile.changed` | `profile`, `change` (`created`/`updated`/`removed`), `name`, `keys` (what changed, `default` when it became the default); or `change: "reordered"`, `order` |
 | `permission.prompted` | `windowId`, `tabId`, `id`, `origin`, `permissions`, `queued` |
 | `password.prompted` * | `windowId`, `tabId`, `origin`, `state`, `username`, `usernames` |
-| `menu.opened` | `id`, `kind` (`page`: a context menu a hidden Ardia captured), `windowId`, `tabId`, `items` (a count) |
+| `menu.opened` | `id`, `kind` (`page`: a context menu a hidden Yukon captured), `windowId`, `tabId`, `items` (a count) |
 
 \* Named-only: `"*"` never includes them; a subscriber names each one. Notification text never goes into a hook's
-environment (no `ARDIA_TITLE`, no `ARDIA_URL`) and the runner never logs it.
+environment (no `YUKON_TITLE`, no `YUKON_URL`) and the runner never logs it.
 
 - **URLs** are minimized by default: no query, no fragment. A connection (or a hook, `"fullUrls": true`) asks for
   full ones. Internal pages report their redacted URL either way.
@@ -419,7 +419,7 @@ environment (no `ARDIA_TITLE`, no `ARDIA_URL`) and the runner never logs it.
 - `app.launched` is recorded once per process, after the session is restored and the first window is up, with its
   original time. The server keeps it and replays it to a connection that subscribes to it within 2 minutes of
   launch (monotonic clock), once per connection. The hooks runner runs a launch hook at most once per `launchId`,
-  hook and hook revision, kept in `<data dir>/ArdiaHooks.state.json` across runner restarts, so a reconnect never
+  hook and hook revision, kept in `<data dir>/YukonHooks.state.json` across runner restarts, so a reconnect never
   runs launch hooks twice. A hook added after the launch doesn't get a stale launch: the connection that already
   received it isn't sent it again.
 - `app.quitting` is sent when the app starts to quit, best effort: it is queued before the socket closes and never
@@ -431,7 +431,7 @@ environment (no `ARDIA_TITLE`, no `ARDIA_URL`) and the runner never logs it.
   for `tab.idle` at a threshold is sent the tabs already idle at it once, just after the `subscribe` reply; other
   connections coming and going never send them again.
 - `system.sleep`, `system.wake`, `user.idle` and `user.active` come from the native system signals
-  (`crates/ardia-app/src/control_signals.rs`).
+  (`crates/yukon-app/src/control_signals.rs`).
 
 Events are built from store and page subscriptions only while some connection subscribes to them, one family at a
 time (the core diff, the extra store diffs, crashes, tab idle, lifecycle, notifications, user idle), so a browser
@@ -439,28 +439,28 @@ nobody listens to pays nothing.
 
 ## Decide hooks
 
-Hooks that answer before something happens, with a deadline after which Ardia does its default.
+Hooks that answer before something happens, with a deadline after which Yukon does its default.
 
 | Event | Asked when | `data` | Answer | Default | Program deadline |
 |---|---|---|---|---|---|
 | `tab.opening` | a top-level navigation the user starts: typed or pasted in the address bar, a link opened in a new tab or window, a URL from another app. Never redirects, subresources, same-tab link clicks, restores or reloads | `url`, `via` (`typed`, `newTab`, `link`, `external`), `windowId`, `tabId`, `profile` | `{"url"}` to rewrite, `{"cancel": true}` | open the original | 250 ms |
-| `link.opening` | a URL arrives from another app, after `tab.opening` | `url`, `source` (`bundleId`, `appName`, null when unknown) | `{"profile"?, "open"?: "tab"\|"littleArdia"\|"window", "window"?}`, `{"drop": true}` | Ardia's usual routing | 250 ms |
+| `link.opening` | a URL arrives from another app, after `tab.opening` | `url`, `source` (`bundleId`, `appName`, null when unknown) | `{"profile"?, "open"?: "tab"\|"littleYukon"\|"window", "window"?}`, `{"drop": true}` | Yukon's usual routing | 250 ms |
 | `download.deciding` | a download has finished (it moves after completion; nothing hooks the engine before the download starts) | `url`, `origin`, `filename`, `mime`, `size`, `path` (where it is now), `profile` | `{"folder"}` | the file stays where it is | 2 s |
 | `permission.requested` | a site asks for camera, microphone, location, notifications… | `origin`, `kinds`, `windowId`, `tabId`, `profile` | `{"permission": "deny"\|"ask"\|"allow"}` | the normal prompt | 2 s |
 
 - **Two forms.** Declarative rules in hooks.json that the app evaluates itself, in process and synchronously, with
   no program and no deadline to speak of; they work with CLI control off, since they are config. Or a program hook
   (`run`) served by the hooks runner: the request's JSON is its stdin (`{"decide", "event", "deadline", "data"}`),
-  its stdout JSON is the answer, and only `ARDIA_EVENT` is set. Program hooks need control on and a runner.
+  its stdout JSON is the answer, and only `YUKON_EVENT` is set. Program hooks need control on and a runner.
 - **Precedence.** Hooks are tried in file order; the first that applies (its `match` patterns, `from`, `kinds`)
   and is active (approved where approval is needed) answers. A rewrite list where no rule matches doesn't apply, so
   the next hook gets its turn. A program hook that applies while no runner serves it means the default; it never
   falls through. Never "fastest answer wins".
 - **Defaults.** A timeout, a crash, invalid JSON, a disconnect, overload or an answer outside what is allowed all
-  mean the default. One deadline per decision, from the moment Ardia intercepted it, on a monotonic timer; nothing
+  mean the default. One deadline per decision, from the moment Yukon intercepted it, on a monotonic timer; nothing
   waits synchronously on the main thread.
-- **URLs Ardia can't read unambiguously fail closed.** Rules and program answers work on a strict reading of the
-  URL (`url_parts` in `crates/ardia-app/src/control_decide.rs`). Hosts are lowercased, Unicode hosts become punycode (`host_idn::ascii_host`,
+- **URLs Yukon can't read unambiguously fail closed.** Rules and program answers work on a strict reading of the
+  URL (`url_parts` in `crates/yukon-app/src/control_decide.rs`). Hosts are lowercased, Unicode hosts become punycode (`host_idn::ascii_host`,
   so `https://bücher.de/` matches `https://xn--bcher-kva.de/*` and the other way
   round) and an explicit default port (`:443`, `:80`) is dropped. A URL with a backslash, user info (`@` in the
   authority), percent-encoding in the host, a Unicode host that can't be converted unambiguously (IDNA deviation
@@ -473,7 +473,7 @@ Hooks that answer before something happens, with a deadline after which Ardia do
 - **Rewrites.** A rewrite answer must be a canonical http or https URL without credentials; `rewrite` rules build it
   from a template with `{url}`, `{origin}`, `{host}`, `{path}`, `{query}` and `{hash}`. A query-stripping template
   (`{origin}{path}`, `{origin}{path}{hash}`) needs no approval only because the expanded target is checked to have
-  exactly the original origin; if it doesn't, Ardia uses its default. The replacement keeps the original
+  exactly the original origin; if it doesn't, Yukon uses its default. The replacement keeps the original
   disposition and profile and always goes out as not user-initiated (a typed URL that a rule leaves alone keeps its
   value). A link opened in a new tab or window already has contents the engine prepared and started loading before
   JS hears of it: a rewrite adopts those contents into the tab, which keeps the opener, and navigates them to the
@@ -487,7 +487,7 @@ Hooks that answer before something happens, with a deadline after which Ardia do
 - **What a program sees.** Decide data has the URL without its query and fragment unless the hook says
   `"fullUrls": true`; a program that rewrites query parameters needs it. The runner trims again on its side.
 - **link.opening** decides before any tab exists. Each link from another app first rereads hooks.json and the approvals
-  (`with_link_rules` in `crates/ardia-app/src/automation_rules/link_rules.rs`), so a rule changed a moment ago already counts.
+  (`with_link_rules` in `crates/yukon-app/src/automation_rules/link_rules.rs`), so a rule changed a moment ago already counts.
   Links that wait for a slow disk open once it answers, in the order they came, and if the read fails the rules read
   last decide. A routed or rewritten link never adopts contents loaded for it
   under another profile.
@@ -500,7 +500,7 @@ Hooks that answer before something happens, with a deadline after which Ardia do
   when another profile's list loads is never decided. Never for private profiles, off-the-record or dangerous
   downloads. The answer moves the finished file. A `folder` rule or a program answer may only pick `~/Downloads`, its subfolders, or a folder the user
   approved (a `folder` rule outside Downloads, after approval); `.` and `..` parts are refused. The download
-  mover moves it (`move_download` in `crates/ardia-app/src/download_mover.rs`); a missing folder
+  mover moves it (`move_download` in `crates/yukon-app/src/download_mover.rs`); a missing folder
   is created only from an allowed root down, and a name already taken gets ` (1)`, ` (2)`… before the extension. That side only
   moves a file the app itself just downloaded, only into `~/Downloads` or the folders the app passed in
   `set_approved_folders` (sent at startup and on every change, approvals included, from the approved rules). It resolves through
@@ -519,9 +519,9 @@ Hooks that answer before something happens, with a deadline after which Ardia do
   answer leaves the file where it is. Folders cross the bridge as `~/…`.
   **Trust boundary.** The checks stop a swapped or linked file from being moved in place of the download; they don't
   stop a process running as the same user that already holds a writable descriptor or a hard link to the file from
-  rewriting it after the check. Such a process is outside what Ardia defends against: it can already read
-  `ArdiaControl.json` and drive the browser.
-  Code: `crates/ardia-app/src/download_hooks.rs` and `download_mover.rs`.
+  rewriting it after the check. Such a process is outside what Yukon defends against: it can already read
+  `YukonControl.json` and drive the browser.
+  Code: `crates/yukon-app/src/download_hooks.rs` and `download_mover.rs`.
 - **Floods.** At most 64 pending decisions (16 per runner connection), 200 hooks and 50 rewrite rules per hook; the
   runner runs at most 16 decide programs at once (4 per hook) and gives up at the deadline. Command hooks run at
   most 10 commands per 10 s each, so a hook that triggers itself stops.
@@ -534,20 +534,20 @@ the data dir (`air-traffic.json`, version 2: an ordered `rules` list and a `fall
 - **Order.** For a link from another app (after `tab.opening` has had its say): the Settings rules from the top, the
   first enabled one that fits answering; then the hooks.json `link.opening` hooks as above; then the Everything Else
   choice when nothing answered (no hook fit, a route hook's profile is gone, or a program hook gave no answer in
-  time). With no Everything Else choice the link takes Ardia's usual routing. When the front browser window is
+  time). With no Everything Else choice the link takes Yukon's usual routing. When the front browser window is
   Incognito as the link arrives, an `http`/`https` link no rule or hook took opens as a tab in that window instead of
-  Everything Else, Little Ardia or the usual routing (Dia's behaviour, #7006); `file:` and app links keep the usual
+  Everything Else, Little Yukon or the usual routing (Dia's behaviour, #7006); `file:` and app links keep the usual
   routing. The window is noted once for a whole batch, before any hook is asked or any of its links opens (so a rule opening an earlier link in a regular window doesn't pull the rest out of Incognito), and if it closes while a hook decides or before the link
   lands, the link opens in a new Incognito window of the same profile, never a regular one, and the rest of its batch
   joins that window; if that profile was deleted meanwhile, the link is dropped.
 - **A rule** is `from` (an app by bundle id, or by name when it has none; `null` is any app), a link condition (`any`,
   a `site` host that also takes its subdomains, matched as `*://*.<host>/*`, or a `pattern`), a profile
-  id (`null` is the profile used last) and `open` (`tab`, `window`, `littleArdia`). Profiles are stored by id, so a
+  id (`null` is the profile used last) and `open` (`tab`, `window`, `littleYukon`). Profiles are stored by id, so a
   rename keeps the rule; a rule or fallback whose profile was deleted, or is private, doesn't apply and the link
   goes on down the list.
 - **Patterns.** A pattern with `://` (or `<all_urls>`) is a userscript match pattern. One without is a wildcard, case
   blind, where `*` is any run of characters: with no `/` it matches the link's host (`*git*`, `*.github.com`), with one
-  it matches host, path and query (`github.com/ardia/*`), and one with no `*` matches anywhere in that text (`github`
+  it matches host, path and query (`github.com/yukon/*`), and one with no `*` matches anywhere in that text (`github`
   is `*github*`). Spaces are refused.
 - **A tab group.** A rule (or Everything Else) that opens a profile as a tab may name one of that profile's tab groups
   (`groupKey`: the group's pin key, or its id when it has none, so a pinned group keeps its key when its window closes
@@ -565,16 +565,16 @@ the data dir (`air-traffic.json`, version 2: an ordered `rules` list and a `fall
   before a version reads a newer file as no rules, since downgrades aren't supported.
 - **Source apps.** The app (bundle id, name) of the last 20 distinct apps that sent a link is kept in
   `link-sources.json` for the app picker, on this Mac only and never sent.
-- **Try a Link** (`preview` in `crates/ardia-ui/src/settings/automations/landing.rs`) routes the link with the same
+- **Try a Link** (`preview` in `crates/yukon-ui/src/settings/automations/landing.rs`) routes the link with the same
   `route_link` the real decision uses, then checks the `link.opening` hooks from hooks.json: it names the rule, hook,
   Everything Else or usual routing that would take the link and where it would open, tab group included. A
   `tab.opening` rule isn't tried. A program hook can't be asked without sending the link, so it shows what happens if
   the program doesn't answer.
-- Code: `crates/ardia-state/src/air_traffic.rs` (the saved document and which rule takes a link),
-  `crates/ardia-browsing-core/src/air_traffic.rs` (the pure matching), `crates/ardia-state/src/link_routing.rs` (labels,
-  a profile's groups by key and the preview), `crates/ardia-app/src/link_sources.rs` (the last apps that sent a link) and
+- Code: `crates/yukon-state/src/air_traffic.rs` (the saved document and which rule takes a link),
+  `crates/yukon-browsing-core/src/air_traffic.rs` (the pure matching), `crates/yukon-state/src/link_routing.rs` (labels,
+  a profile's groups by key and the preview), `crates/yukon-app/src/link_sources.rs` (the last apps that sent a link) and
   `coordinator/links.rs` there (opening a link from another app, in a group too); the pane is
-  `crates/ardia-ui/src/settings/automations`.
+  `crates/yukon-ui/src/settings/automations`.
 - Telemetry: `usage_counts.air_traffic_rule_links` and `air_traffic_fallback_links` (links from other apps) and
   `air_traffic_group_links` (those that joined a tab group), and `settings_snapshot`'s `air_traffic_rules` (enabled
   rules), `air_traffic_wildcard_rules` (enabled rules with a wildcard pattern), `air_traffic_group_rules` (enabled rules
@@ -591,13 +591,13 @@ something new waits.
 
 - Privileged: rewrites to another origin, link routing, `folder` outside `~/Downloads`, every program decide hook,
   every omnibox hook, address bar providers from config.json that send what you type somewhere
-  (`provider_rule` in `crates/ardia-state/src/automation_rules.rs`), and `launchActions` outside the safe list.
+  (`provider_rule` in `crates/yukon-state/src/automation_rules.rs`), and `launchActions` outside the safe list.
 - Not privileged: `cancel`, `drop`, permission rules, rewrites whose template only drops the query
   (`{origin}{path}`, `{origin}{path}{hash}`), folders inside `~/Downloads`, and launch actions from the safe list
-  (`newTab`, `newWindow`, `newLittleArdia`, `focusCommandBar`, `toggleSidebar`, `nextTab`, `previousTab`,
+  (`newTab`, `newWindow`, `newLittleYukon`, `focusCommandBar`, `toggleSidebar`, `nextTab`, `previousTab`,
   `selectTab`, `selectLastTab`: nothing that closes, clears, writes the clipboard or opens a dialog).
-- Code: `crates/ardia-state/src/automation_rules.rs` (`approval_for` and `launch_action_approval` say what needs
-  approval, `Approvals` is the saved file) and `crates/ardia-app/src/automation_rules.rs` (reading the files, offering and approving
+- Code: `crates/yukon-state/src/automation_rules.rs` (`approval_for` and `launch_action_approval` say what needs
+  approval, `Approvals` is the saved file) and `crates/yukon-app/src/automation_rules.rs` (reading the files, offering and approving
   rules).
 
 ## Omnibox providers from hooks
@@ -611,54 +611,54 @@ an aborted query is cancelled (the program is killed). The program prints `[{"ti
 
 ### The pill
 
-`run` and `apply` show the "ardia is controlling Ardia" pill like a CDP connection does: it counts as active from the moment
+`run` and `apply` show the "yukon is controlling Yukon" pill like a CDP connection does: it counts as active from the moment
 the request arrives until its reply is written, then the usual 3 s hold. A `run`, `apply` or `caller` on a connection whose
 `hello` named a caller puts that name (and app icon) on the pill, the most recent one winning (`spec/cli.md`). The indicator combines CDP connections and
 socket runs; neither overwrites the other. `hello`, `commands`, `windows`, `workspace` and `subscribe` don't show it, so a hooks
-runner connected all day doesn't keep it up. Stop turns control off and hides it at once; the close button hides the pill without stopping control until control is toggled off and back on, Ardia restarts or Show the control pill (on the Command Line plugin's page in Settings › Plugins, or Settings › Advanced › Automation where Command Line isn't installed) is turned back on. Turning Show the control pill off hides the pill persistently (programs can't change `showCliPill` through `config.json` or the control socket).
+runner connected all day doesn't keep it up. Stop turns control off and hides it at once; the close button hides the pill without stopping control until control is toggled off and back on, Yukon restarts or Show the control pill (on the Command Line plugin's page in Settings › Plugins, or Settings › Advanced › Automation where Command Line isn't installed) is turned back on. Turning Show the control pill off hides the pill persistently (programs can't change `showCliPill` through `config.json` or the control socket).
 
-## The ardia command
+## The yukon command
 
-Every command finds the socket from `--data-dir` / `$ARDIA_DATA_DIR`, else the installed app's data dir, connects,
-checks the server's uid, and exits 2 with one line when Ardia isn't running, control is off or the check fails.
+Every command finds the socket from `--data-dir` / `$YUKON_DATA_DIR`, else the installed app's data dir, connects,
+checks the server's uid, and exits 2 with one line when Yukon isn't running, control is off or the check fails.
 
-- `ardia run COMMAND [ARG] [--window ID] [--tab ID] [--json]` runs a command (`COMMAND:ARG` works too, as in
+- `yukon run COMMAND [ARG] [--window ID] [--tab ID] [--json]` runs a command (`COMMAND:ARG` works too, as in
   shortcut ids). Exit 1 if refused, unknown (with the closest ids) or `no_window`. A dropped connection after
   sending is reported, never retried, with exit 2 and a line saying the command may or may not have run.
-- `ardia commands [--json]` lists command ids, titles and variants.
-- `ardia windows [--json]` prints the windows and their tabs.
-- `ardia tabs [--window ID] [--profile ID] [--flat] [--usage] [--pid N] [--json]` prints the workspace (each window's
+- `yukon commands [--json]` lists command ids, titles and variants.
+- `yukon windows [--json]` prints the windows and their tabs.
+- `yukon tabs [--window ID] [--profile ID] [--flat] [--usage] [--pid N] [--json]` prints the workspace (each window's
   spaces, Top Apps, pinned section, groups nested). `--usage` prints one tab per line with its process id, CPU and
   memory, hottest first (`--json`: the tree, or the flat list with `--flat`, with `pid`, `cpu` and `memory` on each
   tab); `--pid N` prints only the tabs in process N (`--json`: a flat list), and exits 1 when no tab runs there
-  (`no_tab`) or the app reports no process ids (`no_pid`). An app from before `usage` gets "update Ardia"; `ardia tabs open|move|pin|unpin|activate|mute|unmute|sleep|wake|close|rename|icon …`
-  and `ardia groups [create|update|rename|move|ungroup|close|delete] …` each send one `apply` operation; `ardia groups`
-  alone lists the groups. `ardia apply [FILE|-]` sends a batch (a JSON list or `{"ops": [...]}`). Exit 1 for a
-  refusal, a bad request or a stopped batch (with how many operations ran), 2 when Ardia can't be reached or the
-  connection dropped after sending (it may or may not have run; never retried); an Ardia without protocol 3 gets
-  "update Ardia".
-- `ardia events [EVENT…] [--json] [--full-urls] [--idle DURATION]` streams events (default all but the named-only
+  (`no_tab`) or the app reports no process ids (`no_pid`). An app from before `usage` gets "update Yukon"; `yukon tabs open|move|pin|unpin|activate|mute|unmute|sleep|wake|close|rename|icon …`
+  and `yukon groups [create|update|rename|move|ungroup|close|delete] …` each send one `apply` operation; `yukon groups`
+  alone lists the groups. `yukon apply [FILE|-]` sends a batch (a JSON list or `{"ops": [...]}`). Exit 1 for a
+  refusal, a bad request or a stopped batch (with how many operations ran), 2 when Yukon can't be reached or the
+  connection dropped after sending (it may or may not have run; never retried); an Yukon without protocol 3 gets
+  "update Yukon".
+- `yukon events [EVENT…] [--json] [--full-urls] [--idle DURATION]` streams events (default all but the named-only
   ones) until interrupted; `--json` prints the raw lines. Event names are checked against the table above (a typo
   fails with the closest names, exit 1); a lost connection exits 2. `dropped` is reported on stderr in the text
   form. `--idle` sets the threshold for the idle events.
-- `ardia on EVENT[,EVENT…] [--match PATTERN]… [--timeout S] [--idle DURATION] [--full-urls] -- PROGRAM [ARGS…]`
+- `yukon on EVENT[,EVENT…] [--match PATTERN]… [--timeout S] [--idle DURATION] [--full-urls] -- PROGRAM [ARGS…]`
   runs PROGRAM for each event. PROGRAM's stdout and stderr are the terminal's; the runner's own lines go to stderr.
-  Without Ardia it waits and retries like a reconnect.
-- `ardia hooks run|install|uninstall|list` runs the hooks in `hooks.json` in the config folder (`spec/config.md`'s
+  Without Yukon it waits and retries like a reconnect.
+- `yukon hooks run|install|uninstall|list` runs the hooks in `hooks.json` in the config folder (`spec/config.md`'s
   resolver, so a scratch instance uses its own). `list` shows each hook's kind (`event`, `command`, `decide`,
   `scheduled`, `omnibox`), trigger and action.
-- From a script or a hook's program, call the commands: `ardia run … --json`, `ardia windows --json` and
-  `ardia events --json` give the same replies and lines as the socket, and `ardia browse` drives the pages. They
-  find the socket the same way (`--data-dir`, `$ARDIA_DATA_DIR`, else the installed app's), and the shared options
+- From a script or a hook's program, call the commands: `yukon run … --json`, `yukon windows --json` and
+  `yukon events --json` give the same replies and lines as the socket, and `yukon browse` drives the pages. They
+  find the socket the same way (`--data-dir`, `$YUKON_DATA_DIR`, else the installed app's), and the shared options
   go before or after the command (`spec/cli.md`, Shared options).
 
 ### Running a hook
 
-- The event's JSON line is the hook's stdin (authoritative). The environment gets `ARDIA_EVENT`, `ARDIA_WINDOW_ID`,
-  `ARDIA_TAB_ID`, `ARDIA_PROFILE`, `ARDIA_URL`, `ARDIA_TITLE`, all set or removed for every run (never inherited from
-  the runner), NULs stripped and each cut to 4 KB. `notification.shown` sets neither `ARDIA_TITLE` nor `ARDIA_URL`.
+- The event's JSON line is the hook's stdin (authoritative). The environment gets `YUKON_EVENT`, `YUKON_WINDOW_ID`,
+  `YUKON_TAB_ID`, `YUKON_PROFILE`, `YUKON_URL`, `YUKON_TITLE`, all set or removed for every run (never inherited from
+  the runner), NULs stripped and each cut to 4 KB. `notification.shown` sets neither `YUKON_TITLE` nor `YUKON_URL`.
   A hook without `fullUrls` gets URLs without their query and fragment even when another hook asked for full ones.
-  Event data (`ARDIA_TITLE`, `ARDIA_URL`, the JSON line) comes from pages, so a program that prints it to a terminal
+  Event data (`YUKON_TITLE`, `YUKON_URL`, the JSON line) comes from pages, so a program that prints it to a terminal
   should escape control characters first, as the CLI's own output does; the runner leaves PROGRAM's output alone.
 - PROGRAM runs from argv, never through a shell unless PROGRAM is one; event values are never put into the command
   line. A leading `~` in PROGRAM is expanded, nothing else is.
@@ -670,7 +670,7 @@ checks the server's uid, and exits 2 with one line when Ardia isn't running, con
   deadline plus the grace periods even if something escaped the group. Stdin is written with the same deadline. A
   failure to start is logged and the hook carries on.
 - The CLI's own connection buffers at most 1,000 unread events, like the server: past that the oldest are dropped,
-  counted, and logged (`ardia events` on stderr) before the next one. Replies are never dropped. A request whose write
+  counted, and logged (`yukon events` on stderr) before the next one. Replies are never dropped. A request whose write
   was attempted counts as possibly sent, whatever fails after.
 - On disconnect the runner reconnects with backoff (1 s doubling to 30 s), resubscribes, and logs that events may have
   been missed in between.
@@ -702,13 +702,13 @@ checks the server's uid, and exits 2 with one line when Ardia isn't running, con
   (`"HH:MM"`, local time or `timezone`, an IANA name; optional `days`, from `mon` to `sun`), `every` (a duration,
   at least `1m`), or `omnibox` (`{"title", "keyword"}` or `{"title", "global": true}`, with `run`).
 - Actions: `run` (a non-empty list; a string is refused, with the `["/bin/sh", "-c", "…"]` form suggested; `timeout`
-  in seconds, more than 0 and at most 86400, for event and scheduled hooks only), `command` (an Ardia command id,
+  in seconds, more than 0 and at most 86400, for event and scheduled hooks only), `command` (an Yukon command id,
   optional `arg` a variant; no process is spawned: the runner sends `run` targeting the event's window, and its tab
   when the command acts on a page; `app.launched` targets `focusedWindowId`; a schedule targets the last focused
   window), or a decide answer: `rewrite` (1 to 50 `{"match", "to"}`) or `cancel: true` for `tab.opening`; `route`
   (`{"profile"?, "open"?}`) or `drop: true` for `link.opening`; `folder` (`~/…`) for `download.deciding`;
   `permission` (`deny`, `ask` or `allow`) for `permission.requested`.
-- Filters: `match` (userscript match patterns, `parse_match_pattern` in `crates/ardia-browsing-core/src/air_traffic.rs` in the app; for
+- Filters: `match` (userscript match patterns, `parse_match_pattern` in `crates/yukon-browsing-core/src/air_traffic.rs` in the app; for
   permissions the origin is matched as `origin/`), `from` (bundle ids or app names, `link.opening`), `kinds`
   (permission kinds, `permission.requested`), `idle` (`"30m"`, at least `1m`, required for and only with the idle
   events), `fullUrls`.
@@ -723,7 +723,7 @@ checks the server's uid, and exits 2 with one line when Ardia isn't running, con
 
 ### Scheduled hooks
 
-The runner fires them and passes a `schedule.fired` event (it never comes from Ardia): `{"hook", "schedule": "at" |
+The runner fires them and passes a `schedule.fired` event (it never comes from Yukon): `{"hook", "schedule": "at" |
 "every", "occurrence": "name@2026-11-02T09:55", "scheduledAt", "catchUp", "timezone"?}`.
 
 - `at` computes the next occurrence in its time zone and checks at least every 20 s. Occurrences missed while the
@@ -733,31 +733,31 @@ The runner fires them and passes a `schedule.fired` event (it never comes from A
   interval, it fires one catch-up and restarts the interval; it never bursts.
 - No overlapping runs: if the hook's previous run is still going or waiting, that firing is skipped and logged.
 
-- `hooks install` writes the user LaunchAgent `dev.ardia.hooks` (`ProgramArguments` = the installed `ardia` launcher's
-  stable path, `$ARDIA_CLI_HOME/current/bin/ardia`, then `hooks run --log ~/Library/Logs/Ardia/hooks.log`;
+- `hooks install` writes the user LaunchAgent `dev.yukon.hooks` (`ProgramArguments` = the installed `yukon` launcher's
+  stable path, `$YUKON_CLI_HOME/current/bin/yukon`, then `hooks run --log ~/Library/Logs/Yukon/hooks.log`;
   `RunAtLoad`, `KeepAlive`, `ProcessType` `Background`; `WorkingDirectory` the home folder; `EnvironmentVariables`
-  with the installing shell's `PATH` and `ARDIA_DATA_DIR` set to empty) and loads it with `launchctl bootout` then
-  `bootstrap gui/<uid>` (bootstrap retried twice). The data dir is pinned by the empty `ARDIA_DATA_DIR`, not by
+  with the installing shell's `PATH` and `YUKON_DATA_DIR` set to empty) and loads it with `launchctl bootout` then
+  `bootstrap gui/<uid>` (bootstrap retried twice). The data dir is pinned by the empty `YUKON_DATA_DIR`, not by
   `--data-dir`: `--data-dir` would also move the config folder to `<data dir>/config`, and the empty value keeps a
-  `launchctl setenv ARDIA_DATA_DIR` from redirecting the agent. It refuses when the launcher isn't installed.
+  `launchctl setenv YUKON_DATA_DIR` from redirecting the agent. It refuses when the launcher isn't installed.
   `uninstall` runs `bootout` and removes the plist. Both refuse when a scratch data dir is in use (`--data-dir` /
-  `$ARDIA_DATA_DIR`), so tests never touch the real LaunchAgent. `hooks list` shows the hooks, checks the file
+  `$YUKON_DATA_DIR`), so tests never touch the real LaunchAgent. `hooks list` shows the hooks, checks the file
   (exit 1 when it's invalid) and reads `launchctl print` for the agent's state.
-- Output goes to `~/Library/Logs/Ardia/hooks.log` (0600, opened without following links), rotated at 5 MB to one
+- Output goes to `~/Library/Logs/Yukon/hooks.log` (0600, opened without following links), rotated at 5 MB to one
   `hooks.log.1`; stdout and stderr are drained as they come and a single line longer than 64 KB is cut. `hooks run`
   writes the log itself (`--log PATH`, `-` for the terminal), so the plist's `StandardOutPath` and
   `StandardErrorPath` are `/dev/null`: launchd would hold its own descriptor to the file and defeat the rotation.
-- On Linux, `hooks install` writes the systemd user service `dev.ardia.hooks.service` in
+- On Linux, `hooks install` writes the systemd user service `dev.yukon.hooks.service` in
   `${XDG_CONFIG_HOME:-~/.config}/systemd/user` instead (the same command line and environment, `Restart=on-failure`,
   `RestartSec=10`, `StartLimitIntervalSec=0`, output to `/dev/null` for the same reason), then runs
   `systemctl --user daemon-reload`, `enable` and `restart`. `uninstall` disables and stops it and removes the unit,
-  and `hooks list` reads `systemctl --user show`. The log is `${XDG_STATE_HOME:-~/.local/state}/ardia/hooks.log`.
+  and `hooks list` reads `systemctl --user show`. The log is `${XDG_STATE_HOME:-~/.local/state}/yukon/hooks.log`.
 
 ## Tests
 
-The app side is Rust tests beside the code and in `crates/ardia-app/tests/integration`: `control_events.rs`,
+The app side is Rust tests beside the code and in `crates/yukon-app/tests/integration`: `control_events.rs`,
 `control_decide.rs` and `control_events/regressions.rs` for events, subscriptions, decide rules, program answers bound to
 their runner and hooks with control off; `control_methods.rs` for `run` and which commands it refuses;
-`automation_rules.rs` (in `ardia-state` and `ardia-app`) for hooks.json, approvals and links that wait for them;
+`automation_rules.rs` (in `yukon-state` and `yukon-app`) for hooks.json, approvals and links that wait for them;
 `apply_moves.rs`, `apply_closes.rs` and `socket_methods.rs` for the tab and group operations over the socket. The CLI's
-own tests are with it, in github.com/ardia-browser/plugins.
+own tests are with it, in github.com/SomeMedic/Yukon-plugins.

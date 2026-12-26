@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Frees about 30 GB on a GitHub-hosted Ubuntu runner whose / has under FREE_DISK_MIN_GB (default 40) free, by deleting
-# the toolchains no Ardia Linux job uses (.NET, the Android SDK, GHC, CodeQL, Swift, PowerShell, Julia), all at once.
+# the toolchains no Yukon Linux job uses (.NET, the Android SDK, GHC, CodeQL, Swift, PowerShell, Julia), all at once.
 # Deleting them takes about 90 seconds, so a runner with room enough keeps them.
 #
 #   scripts/ci/free-disk.sh        delete them if needed; does nothing off GitHub-hosted Linux (Blacksmith, macOS, Windows)

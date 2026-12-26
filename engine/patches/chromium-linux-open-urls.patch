@@ -5,7 +5,7 @@
      }
  
 +    if (is_linux) {
-+      deps += [ "//ardia/linux:open_urls" ]
++      deps += [ "//yukon/linux:open_urls" ]
 +    }
 +
      if (is_win) {
@@ -20,7 +20,7 @@
 +#if BUILDFLAG(IS_LINUX)
 +#include <vector>
 +
-+#include "ardia/linux/ac_linux_launch_urls.h"
++#include "yukon/linux/ac_linux_launch_urls.h"
 +#include "chrome/browser/ui/startup/startup_tab.h"
 +#include "url/gurl.h"
 +#endif
@@ -31,7 +31,7 @@
  namespace {
  
 +#if BUILDFLAG(IS_LINUX)
-+bool ArdiaShellTakesLaunchUrls(const base::CommandLine& command_line,
++bool YukonShellTakesLaunchUrls(const base::CommandLine& command_line,
 +                               const base::FilePath& cur_dir,
 +                               Profile* profile,
 +                               bool process_startup) {
@@ -40,7 +40,7 @@
 +           command_line, cur_dir, profile)) {
 +    urls.push_back(tab.url);
 +  }
-+  return ardia::TakeLinuxLaunchUrls(command_line, urls, process_startup);
++  return yukon::TakeLinuxLaunchUrls(command_line, urls, process_startup);
 +}
 +#endif
 +
@@ -54,9 +54,9 @@
 +#if BUILDFLAG(IS_LINUX)
 +  if (profile_info.profile &&
 +      profile_info.mode == StartupProfileMode::kBrowserWindow &&
-+      ArdiaShellTakesLaunchUrls(cmd_line, cur_dir, profile_info.profile,
++      YukonShellTakesLaunchUrls(cmd_line, cur_dir, profile_info.profile,
 +                                true)) {
-+    return ProcessCmdLineImpl(ardia::LinuxLaunchWithoutUrls(cmd_line), cur_dir,
++    return ProcessCmdLineImpl(yukon::LinuxLaunchWithoutUrls(cmd_line), cur_dir,
 +                              chrome::startup::IsProcessStartup::kYes,
 +                              profile_info, last_opened_profiles);
 +  }
@@ -69,8 +69,8 @@
      StartupProfileInfo profile_info,
      const Profiles& last_opened_profiles) {
 +#if BUILDFLAG(IS_LINUX)
-+  if (command_line.HasSwitch(ardia::linux_open_urls::kAddedNoStartupWindow)) {
-+    return ProcessCmdLineImpl(ardia::LinuxLaunchForChromium(command_line),
++  if (command_line.HasSwitch(yukon::linux_open_urls::kAddedNoStartupWindow)) {
++    return ProcessCmdLineImpl(yukon::LinuxLaunchForChromium(command_line),
 +                              cur_dir, process_startup, profile_info,
 +                              last_opened_profiles);
 +  }
@@ -84,7 +84,7 @@
  
 +#if BUILDFLAG(IS_LINUX)
 +  if (profile && mode == StartupProfileMode::kBrowserWindow &&
-+      ArdiaShellTakesLaunchUrls(command_line, cur_dir, profile, false)) {
++      YukonShellTakesLaunchUrls(command_line, cur_dir, profile, false)) {
 +    return;
 +  }
 +#endif

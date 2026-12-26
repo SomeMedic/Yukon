@@ -15,7 +15,7 @@ const release = (tag: string, downloads = 0) => ({
   prerelease: tag !== "v0.2.52",
   draft: false,
   html_url: "",
-  assets: [{ name: "Ardia.dmg", download_count: downloads }],
+  assets: [{ name: "Yukon.dmg", download_count: downloads }],
 });
 const engines = (page: number) => Array.from({ length: 100 }, (_, i) => release(`engine-${page}-${i}`, 1000));
 

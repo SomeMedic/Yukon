@@ -30,7 +30,7 @@ const infoId = `${id}-info`;
     <div class="donate-heading">
       <Heading class="poster title" id={titleId}>
         {compact && <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={HEART_PATH} /></svg>}
-        {page ? "Your gift" : "Support Ardia"}
+        {page ? "Your gift" : "Support Yukon"}
       </Heading>
       <Tooltip id={infoId} label="Checkout and sponsor details">
         <p>
@@ -218,13 +218,13 @@ const infoId = `${id}-info`;
   }
   .donate-controls {
     justify-content: space-between;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
   }
   .donate-heading {
     min-width: 0;
   }
   .title {
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
     min-width: 0;
     overflow-x: clip;
     font-size: min(var(--t-h3), 6.5cqi);
@@ -247,16 +247,16 @@ const infoId = `${id}-info`;
     color: white;
   }
   .amounts {
-    --amount-gap: var(--ardia-space-tight);
+    --amount-gap: var(--yukon-space-tight);
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--amount-gap);
-    margin: var(--ardia-space-small) 0 0;
+    margin: var(--yukon-space-small) 0 0;
     padding: 0;
     list-style: none;
   }
   .compact .amounts {
-    margin-top: var(--ardia-space-tight);
+    margin-top: var(--yukon-space-tight);
   }
   .donate:has(input[value="once"]:checked) .amounts[data-frequency="monthly"],
   .donate:has(input[value="monthly"]:checked) .amounts[data-frequency="once"] {
@@ -264,11 +264,11 @@ const infoId = `${id}-info`;
   }
   .amount {
     display: flex;
-    gap: var(--ardia-space-micro);
+    gap: var(--yukon-space-micro);
     min-height: var(--control-height);
     justify-content: center;
     align-items: center;
-    padding-inline: var(--ardia-space-hairline);
+    padding-inline: var(--yukon-space-hairline);
     border-radius: var(--radius-control);
     background-color: var(--control-wash);
     box-shadow: var(--surface-ring);
@@ -298,7 +298,7 @@ const infoId = `${id}-info`;
   }
   .amount-label .per {
     width: var(--period-width);
-    padding-left: var(--ardia-space-micro);
+    padding-left: var(--yukon-space-micro);
   }
   [data-frequency="once"] .amount-label {
     transform: translateX(calc(var(--period-width) / 2));
@@ -331,7 +331,7 @@ const infoId = `${id}-info`;
     container-type: inline-size;
   }
   .amount.sixseven {
-    --rock-limit: min(8deg, atan2(calc(var(--amount-gap) - var(--ardia-space-micro)), 50cqi));
+    --rock-limit: min(8deg, atan2(calc(var(--amount-gap) - var(--yukon-space-micro)), 50cqi));
     --lift: 0px;
     --tilt: calc(.65 * var(--rock-limit));
     background: var(--sun) var(--brush-texture);
@@ -372,10 +372,10 @@ const infoId = `${id}-info`;
     pointer-events: none;
   }
   .amount-form .currency {
-    left: var(--ardia-space-tight);
+    left: var(--yukon-space-tight);
   }
   .amount-form .per {
-    right: calc(var(--submit-space) + var(--ardia-space-tight));
+    right: calc(var(--submit-space) + var(--yukon-space-tight));
   }
   .amount-form:has(input:placeholder-shown) :is(.currency, .per) {
     visibility: hidden;
@@ -384,7 +384,7 @@ const infoId = `${id}-info`;
     width: 100%;
     min-height: var(--control-height);
     min-width: 0;
-    padding: 0 var(--submit-space) 0 var(--ardia-space-tight);
+    padding: 0 var(--submit-space) 0 var(--yukon-space-tight);
     border: 0;
     border-radius: inherit;
     background: none;
@@ -397,7 +397,7 @@ const infoId = `${id}-info`;
     text-align: center;
   }
   .amount-form input:not(:placeholder-shown) {
-    padding-left: var(--ardia-space-medium);
+    padding-left: var(--yukon-space-medium);
   }
   .amount-form input::placeholder {
     color: var(--ink);

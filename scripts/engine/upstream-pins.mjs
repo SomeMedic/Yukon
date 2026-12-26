@@ -42,11 +42,11 @@ export const PLATFORMS = [
   { id: "windows", name: "Windows", platformRepo: "helium-windows" },
 ];
 export const ISSUE_TITLE = "Engine: Chromium or Helium upstream is ahead of our pins";
-export const ISSUE_MARKER = "<!-- ardia-upstream-pins -->";
+export const ISSUE_MARKER = "<!-- yukon-upstream-pins -->";
 export const WORKFLOW_BOT = "github-actions[bot]";
 export const ISSUE_LABEL = "todo";
 const MAX_ISSUE_PAGES = 200;
-const DEFAULT_REPOSITORY = "ardia-browser/ardia";
+const DEFAULT_REPOSITORY = "SomeMedic/Yukon";
 const CHROMIUM_STABLE_URL = "https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Mac&num=1";
 const API = "https://api.github.com";
 const VERSION = /^\d+(?:\.\d+)+$/;
@@ -290,10 +290,10 @@ export function stateToken(report) {
   return createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 12);
 }
 
-export const closeMarker = (token) => `<!-- ardia-upstream-pins:closed:${token} -->`;
-export const reopenMarker = (token) => `<!-- ardia-upstream-pins:reopened:${token} -->`;
-const CLOSE_PREFIX = "<!-- ardia-upstream-pins:closed:";
-const REOPEN_PREFIX = "<!-- ardia-upstream-pins:reopened:";
+export const closeMarker = (token) => `<!-- yukon-upstream-pins:closed:${token} -->`;
+export const reopenMarker = (token) => `<!-- yukon-upstream-pins:reopened:${token} -->`;
+const CLOSE_PREFIX = "<!-- yukon-upstream-pins:closed:";
+const REOPEN_PREFIX = "<!-- yukon-upstream-pins:reopened:";
 
 const PART_LABELS = {
   chromium: "Chromium (helium-chromium's chromium_version.txt)",
@@ -418,7 +418,7 @@ export function makeClient({ token, fetchImpl = globalThis.fetch }) {
       headers: {
         accept,
         "x-github-api-version": "2022-11-28",
-        "user-agent": "ardia-upstream-pins",
+        "user-agent": "yukon-upstream-pins",
         ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(body ? { "content-type": "application/json" } : {}),
       },
@@ -521,7 +521,7 @@ export async function fetchUpstream({ client, fetchImpl = globalThis.fetch, preb
   }
   let chromiumStable = null;
   try {
-    const response = await fetchImpl(CHROMIUM_STABLE_URL, { headers: { "user-agent": "ardia-upstream-pins" } });
+    const response = await fetchImpl(CHROMIUM_STABLE_URL, { headers: { "user-agent": "yukon-upstream-pins" } });
     if (response.ok) {
       const version = (await response.json())[0]?.version;
       chromiumStable = isVersion(version) ? version : null;

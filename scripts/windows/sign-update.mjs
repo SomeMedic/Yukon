@@ -15,20 +15,20 @@ PEM whose public half must match --public-key (default
 scripts/windows/windows-update.pem). --ephemeral-key-out generates a throwaway
 Ed25519 keypair for dry-run self-checks and writes its public PEM to PUB_PEM.
 When --verify-bin is given, self-verifies the manifest (and installers in
---package-dir, if passed) for x64 and arm64 with ardia-update-verify.
+--package-dir, if passed) for x64 and arm64 with yukon-update-verify.
 
 --release-dir first writes DIR/windows-update.json for release V from the
-Release workflow's Windows files in DIR: Ardia.build.json (whose version must
-be V) and each Ardia-V-windows-<cpu>-setup.exe, listed at
-<prefix>vV/Ardia-V-windows-<cpu>-setup.exe with its SHA-256 and size. It then
+Release workflow's Windows files in DIR: Yukon.build.json (whose version must
+be V) and each Yukon-V-windows-<cpu>-setup.exe, listed at
+<prefix>vV/Yukon-V-windows-<cpu>-setup.exe with its SHA-256 and size. It then
 signs it as above, checking those installers with --verify-bin, and writes
-DIR/windows-update.feed: the one file installed apps read, "ardia-windows-update 1"
+DIR/windows-update.feed: the one file installed apps read, "yukon-windows-update 1"
 and a newline, the 64-byte signature, then the manifest bytes.`;
 
 export const MAX_MANIFEST_BYTES = 64 * 1024;
 export const DEFAULT_PUBLIC_KEY = fileURLToPath(new URL("./windows-update.pem", import.meta.url));
-export const DEFAULT_PUBLISHED_UNDER = "https://github.com/ardia-browser/ardia/releases/download/";
-export const WINDOWS_ENVELOPE_MAGIC = "ardia-windows-update 1\n";
+export const DEFAULT_PUBLISHED_UNDER = "https://github.com/SomeMedic/Yukon/releases/download/";
+export const WINDOWS_ENVELOPE_MAGIC = "yukon-windows-update 1\n";
 const SIGNATURE_BYTES = 64;
 const CPUS = ["x64", "arm64"];
 
@@ -82,7 +82,7 @@ function selfVerify({ verifyBin, publicKeyPath, manifestPath, signaturePath, pub
     if (packageDir) args.push("--package", resolve(join(packageDir, basename(new URL(parsed[cpu].url).pathname))));
     const output = execFileSync(verifyBin, args, { encoding: "utf8" });
     const last = output.trim().split(/\r?\n/).at(-1) ?? "";
-    if (!last.startsWith("ok ")) throw new Error(`ardia-update-verify rejected ${cpu}: ${last}`);
+    if (!last.startsWith("ok ")) throw new Error(`yukon-update-verify rejected ${cpu}: ${last}`);
   }
 }
 
@@ -129,7 +129,7 @@ export async function writeWindowsSignature({
 }
 
 export function windowsInstallerName(version, cpu) {
-  return `Ardia-${version}-windows-${cpu}-setup.exe`;
+  return `Yukon-${version}-windows-${cpu}-setup.exe`;
 }
 
 async function sha256Of(path) {
@@ -139,12 +139,12 @@ async function sha256Of(path) {
 }
 
 export async function writeWindowsManifest({ releaseDir, version, publishedUnder = DEFAULT_PUBLISHED_UNDER }) {
-  if (!/^[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+)?$/.test(version ?? "")) throw new Error(`${version} is not an Ardia version`);
-  const identityPath = join(releaseDir, "Ardia.build.json");
-  await regularFile(identityPath, "Ardia.build.json");
+  if (!/^[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+)?$/.test(version ?? "")) throw new Error(`${version} is not an Yukon version`);
+  const identityPath = join(releaseDir, "Yukon.build.json");
+  await regularFile(identityPath, "Yukon.build.json");
   const identity = JSON.parse(await readFile(identityPath, "utf8"));
-  if (identity.version !== version) throw new Error(`the Windows installers are Ardia ${identity.version}, not ${version}`);
-  if (!Number.isSafeInteger(identity.build) || identity.build < 1) throw new Error(`Ardia.build.json's build ${identity.build} isn't a whole number above 0`);
+  if (identity.version !== version) throw new Error(`the Windows installers are Yukon ${identity.version}, not ${version}`);
+  if (!Number.isSafeInteger(identity.build) || identity.build < 1) throw new Error(`Yukon.build.json's build ${identity.build} isn't a whole number above 0`);
   const manifest = { version, build: identity.build };
   for (const cpu of CPUS) {
     const name = windowsInstallerName(version, cpu);

@@ -172,7 +172,7 @@ pub use gpui_shared_string::*;
 pub use gpui_util::arc_cow::ArcCow;
 pub use hot_patch::*;
 #[cfg(gpui_hot_reload)]
-pub use hot_reload::ardia_hot_anchor;
+pub use hot_reload::yukon_hot_anchor;
 pub use input::*;
 pub use inspector::*;
 pub use interactive::*;

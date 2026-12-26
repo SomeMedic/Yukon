@@ -12,7 +12,7 @@ const DESKTOP = Object.freeze({ width: 1440, height: 900 });
 const BORDER = Object.freeze({ side: 8, top: 2 });
 export const FILMING = "film-flow is filming";
 
-export const isWindowsPackage = (path) => /-setup\.exe$/i.test(path) || existsSync(join(path, "Ardia.exe"));
+export const isWindowsPackage = (path) => /-setup\.exe$/i.test(path) || existsSync(join(path, "Yukon.exe"));
 export const onHostedRunner = (env = process.env) => env.GITHUB_ACTIONS === "true" && env.RUNNER_ENVIRONMENT === "github-hosted";
 
 const SEEDS = ["session.json", "telemetry.json", "onboarding.json", "release-notes.json"];
@@ -32,7 +32,7 @@ export function realSteps({ method, params }) {
   const native = method === "input" ? params.actions.filter((action) => action.native) : [];
   if (!native.length) return null;
   if (native.some(({ type, dx }) => type !== "scroll" || dx)) {
-    throw new Error("Ardia has no swipe between pages on Windows yet (#12394), and a hosted runner has no touchpad to swipe on, so this would film something else");
+    throw new Error("Yukon has no swipe between pages on Windows yet (#12394), and a hosted runner has no touchpad to swipe on, so this would film something else");
   }
   if (native.length !== params.actions.length) throw new Error("the Windows recorder can't mix a real scroll with other input in one step; give each its own");
   return native.filter(({ dy }) => dy).map(({ x, y, dy }) => `wheel window:${x},${y} ${dy < 0 ? "down" : "up"}`);
@@ -47,7 +47,7 @@ export function prepareData(side, data) {
 
 export function windowOnDesktop(printed) {
   const found = /window (-?\d+),(-?\d+) to (-?\d+),(-?\d+) on a (\d+)x(\d+) desktop/.exec(printed);
-  if (!found) throw new Error(`the Windows recorder never said where Ardia's window is: ${printed.slice(-400)}`);
+  if (!found) throw new Error(`the Windows recorder never said where Yukon's window is: ${printed.slice(-400)}`);
   const [left, top, right, bottom, width, height] = found.slice(1).map(Number);
   const x = Math.max(0, left + BORDER.side);
   const y = Math.max(0, top + BORDER.top);
@@ -80,30 +80,30 @@ export function windowsDeps() {
     markAppCopyForgotten,
     prepareAppCopy(source, copyDir) {
       if (!onHostedRunner()) {
-        throw new Error("filming takes over the Windows desktop and installs Ardia, so it only runs on a GitHub-hosted runner: scripts/agent/run --ci --runner windows-latest");
+        throw new Error("filming takes over the Windows desktop and installs Yukon, so it only runs on a GitHub-hosted runner: scripts/agent/run --ci --runner windows-latest");
       }
-      const copy = join(copyDir, "Ardia");
-      if (existsSync(join(source, "Ardia.exe"))) {
+      const copy = join(copyDir, "Yukon");
+      if (existsSync(join(source, "Yukon.exe"))) {
         cpSync(source, copy, { recursive: true });
       } else {
         checkPublishedSum(source);
-        const installed = join(process.env.LOCALAPPDATA, "Programs", "Ardia");
+        const installed = join(process.env.LOCALAPPDATA, "Programs", "Yukon");
         run(source, ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], "the installer");
         cpSync(installed, copy, { recursive: true });
         rmSync(installed, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
       }
-      if (!existsSync(join(copy, "ArdiaApp.dll"))) throw new Error(`${source} holds no ArdiaApp.dll`);
+      if (!existsSync(join(copy, "YukonApp.dll"))) throw new Error(`${source} holds no YukonApp.dll`);
       return copy;
     },
     listPids(root) {
       const inside = `${root}\\`.replaceAll("'", "''");
-      return powershell(`Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith('${inside}', 'OrdinalIgnoreCase') } | ForEach-Object Id; exit 0`, "listing Ardia's processes")
+      return powershell(`Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith('${inside}', 'OrdinalIgnoreCase') } | ForEach-Object Id; exit 0`, "listing Yukon's processes")
         .split(/\s+/).filter(Boolean).map(Number);
     },
     async launchApp({ appCopy, env, side, actions, windowKind }) {
       filmsMainWindow(windowKind);
       const real = actions.filter(({ type }) => type === "rpc").flatMap((action) => realSteps(action) ?? []);
-      const tapDir = env.ARDIA_FRAME_TAP;
+      const tapDir = env.YUKON_FRAME_TAP;
       const temp = join(tapDir, "temp");
       const scenario = join(temp, "scenario.txt");
       const plan = join(temp, "plan.json");
@@ -111,10 +111,10 @@ export function windowsDeps() {
       writeFileSync(scenario, `wait 2\nnote ${FILMING}\n`);
       writeFileSync(plan, JSON.stringify({ [side.side]: { sha: basename(side.sourceApp).padEnd(10) } }));
       powershell(`Set-DisplayResolution -Width ${DESKTOP.width} -Height ${DESKTOP.height} -Force`, "resizing the desktop");
-      const data = mkdtempSync(join(process.env.RUNNER_TEMP, "ardia-film-data-"));
+      const data = mkdtempSync(join(process.env.RUNNER_TEMP, "yukon-film-data-"));
       prepareData(side, data);
       const appEnv = { ...process.env, ...env, TEMP: temp, TMP: temp };
-      delete appEnv.ARDIA_FRAME_TAP;
+      delete appEnv.YUKON_FRAME_TAP;
       const args = ["-NoProfile", "-File", RECORDER, "-App", appCopy, "-Plan", plan, "-Scenario", scenario, "-Side", side.side, "-Out", tapDir, "-Data", data, "-Live"];
       const recorder = spawn("pwsh", args, { env: appEnv, stdio: ["pipe", "pipe", "inherit"] });
       recorder.stdin.on("error", () => {});
@@ -123,12 +123,12 @@ export function windowsDeps() {
       spawn("pwsh", ["-NoProfile", "-File", KEEP_IN_FRONT, "-Recorder", String(recorder.pid), "-App", appCopy], { stdio: ["ignore", "ignore", "inherit"] });
       recorder.stdout.on("data", (text) => process.stderr.write(text));
       const printed = await whenPrinted(recorder, recorder.stdout, new RegExp(FILMING), "The Windows recorder", 150_000);
-      if (real.length && !printed.includes("in front: True")) throw new Error("Windows kept another window in front of Ardia, so real keys and clicks would miss it");
+      if (real.length && !printed.includes("in front: True")) throw new Error("Windows kept another window in front of Yukon, so real keys and clicks would miss it");
       recording.window = windowOnDesktop(printed);
     },
     findSocket(socketPath) {
       const { temp } = recordings.get(join(dirname(socketPath), "tap"));
-      const data = readdirSync(temp).find((name) => name.startsWith("ardia-film-"));
+      const data = readdirSync(temp).find((name) => name.startsWith("yukon-film-"));
       const [recorders, free] = data ? windowsPipes(join(temp, data), readdirSync("\\\\.\\pipe\\")) : [];
       return free ?? recorders;
     },
@@ -143,7 +143,7 @@ export function windowsDeps() {
         }
       })();
     },
-    appVersion: (appCopy) => JSON.parse(readFileSync(join(appCopy, "Ardia.build.json"), "utf8")).version,
+    appVersion: (appCopy) => JSON.parse(readFileSync(join(appCopy, "Yukon.build.json"), "utf8")).version,
     async stopFilming(tapDir) {
       const recording = recordings.get(tapDir);
       if (exited(recording.recorder)) throw new Error("the Windows recorder stopped before the scenario ended");
@@ -160,7 +160,7 @@ export function windowsDeps() {
       run("ffmpeg", [
         "-v", "error", "-y", "-i", raw, "-t", String((stoppedMs - startMs) / 1000), "-vf", `crop=${window.width}:${window.height}:${window.x}:${window.y}`,
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "14", "-pix_fmt", "yuv420p", video,
-      ], "cropping the recording to Ardia's window");
+      ], "cropping the recording to Yukon's window");
       writeFileSync(join(tapDir, "window-0-0.frames.txt"), `0.000 slot 0 dropped 0 capture_unix_ms ${startMs}\n`);
       return video;
     },

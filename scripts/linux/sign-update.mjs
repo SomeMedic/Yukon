@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const USAGE = `usage: node scripts/linux/sign-update.mjs --dir DIR --version V (--key PEM | --unsigned) [--public-key PEM] [--cpu x64|arm64]
 
-Writes Ardia-<V>-linux-update.txt (x64, default) or Ardia-<V>-linux-arm64-update.txt
-for Ardia-<V>-linux-<cpu>.deb, .tar.xz and .AppImage present in DIR (each line
+Writes Yukon-<V>-linux-update.txt (x64, default) or Yukon-<V>-linux-arm64-update.txt
+for Yukon-<V>-linux-<cpu>.deb, .tar.xz and .AppImage present in DIR (each line
 carries the file's sha256 and size), and with --key its raw Ed25519 signature
 alongside it as .sig. --key is a PKCS#8 PEM (openssl genpkey
 -algorithm ed25519); the script refuses a key whose public half isn't
@@ -25,8 +25,8 @@ const MAX_PACKAGE_BYTES = 512 * 1024 * 1024;
 export const MAX_MANIFEST_BYTES = 4096;
 export const DEFAULT_PUBLIC_KEY = fileURLToPath(new URL("./linux-update.pem", import.meta.url));
 
-export const packageName = (version, extension, cpu = "x64") => `Ardia-${version}-linux-${cpu}.${extension}`;
-export const manifestName = (version, cpu = "x64") => `Ardia-${version}-linux${cpu === "arm64" ? "-arm64" : ""}-update.txt`;
+export const packageName = (version, extension, cpu = "x64") => `Yukon-${version}-linux-${cpu}.${extension}`;
+export const manifestName = (version, cpu = "x64") => `Yukon-${version}-linux${cpu === "arm64" ? "-arm64" : ""}-update.txt`;
 
 function sha256File(path) {
   return new Promise((done, failed) => {
@@ -51,7 +51,7 @@ async function regularFile(path) {
 export async function buildManifest(dir, version, cpu = "x64") {
   if (cpu !== "x64" && cpu !== "arm64") throw new Error(`bad cpu ${JSON.stringify(cpu)}: expected x64 or arm64`);
   if (typeof version !== "string" || !VERSION_PATTERN.test(version)) throw new Error(`bad version ${JSON.stringify(version)}: expected <major>.<minor>.<patch> or <major>.<minor>.<patch>-nightly.<n>`);
-  const lines = ["ardia-linux-update 1", `version ${version}`];
+  const lines = ["yukon-linux-update 1", `version ${version}`];
   for (const [format, extension] of FORMATS) {
     const name = packageName(version, extension, cpu);
     const path = join(dir, name);
@@ -67,7 +67,7 @@ export async function buildManifest(dir, version, cpu = "x64") {
     if (sidecar !== null && sidecar.trim().split(/\s+/)[0] !== digest) throw new Error(`${name} has sha256 ${digest}, but ${name}.sha256 says otherwise`);
     lines.push(`${format} ${name} ${digest} ${info.size}`);
   }
-  if (lines.length === 2) throw new Error(`no Ardia-${version}-linux-${cpu}.deb, .tar.xz or .AppImage in ${dir}`);
+  if (lines.length === 2) throw new Error(`no Yukon-${version}-linux-${cpu}.deb, .tar.xz or .AppImage in ${dir}`);
   const manifest = Buffer.from(lines.map((line) => `${line}\n`).join(""), "ascii");
   if (manifest.length > MAX_MANIFEST_BYTES) throw new Error(`the manifest is ${manifest.length} bytes, over ${MAX_MANIFEST_BYTES}`);
   return manifest;

@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$ready = 'C:\ardia-lab-ready'
-$failed = 'C:\ardia-lab-failed'
-Start-Transcript -Path 'C:\ardia-lab-firstlogon.log' -Append
+$ready = 'C:\yukon-lab-ready'
+$failed = 'C:\yukon-lab-failed'
+Start-Transcript -Path 'C:\yukon-lab-firstlogon.log' -Append
 Remove-Item -Force -ErrorAction SilentlyContinue $ready, $failed
 try {
   try { Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope LocalMachine -Force } catch { Write-Output "Set-ExecutionPolicy: $_" }
@@ -27,12 +27,12 @@ try {
   Set-Service -Name sshd -StartupType Automatic
   Start-Service sshd
   if ((Get-Service sshd).Status -ne 'Running') { throw 'sshd is installed but not running' }
-  if (-not (Get-NetFirewallRule -Name 'ArdiaLabSSH' -ErrorAction SilentlyContinue)) {
-    New-NetFirewallRule -Name 'ArdiaLabSSH' -DisplayName 'Ardia test lab SSH' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22 | Out-Null
+  if (-not (Get-NetFirewallRule -Name 'YukonLabSSH' -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -Name 'YukonLabSSH' -DisplayName 'Yukon test lab SSH' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22 | Out-Null
   }
   New-ItemProperty -Path 'HKLM:\SOFTWARE\OpenSSH' -Name DefaultShell -Value 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' -PropertyType String -Force | Out-Null
   & (Join-Path $root 'lab-ssh-key.ps1')
-  $setup = Get-ChildItem -Path $root -Filter 'Ardia*Setup*arm64*.exe' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  $setup = Get-ChildItem -Path $root -Filter 'Yukon*Setup*arm64*.exe' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
   if ($setup) {
     $install = Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER' -Wait -PassThru
     if ($install.ExitCode -ne 0) { throw "$($setup.Name) exited $($install.ExitCode)" }
@@ -40,7 +40,7 @@ try {
   New-Item -ItemType File -Force -Path $ready | Out-Null
 } catch {
   Set-Content -Path $failed -Value "$_"
-  Write-Error "ardia lab first logon failed: $_" -ErrorAction Continue
+  Write-Error "yukon lab first logon failed: $_" -ErrorAction Continue
   Stop-Transcript
   exit 1
 }

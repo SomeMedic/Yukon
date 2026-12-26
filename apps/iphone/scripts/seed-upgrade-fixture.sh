@@ -3,12 +3,12 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: apps/iphone/scripts/seed-upgrade-fixture.sh seed --device <udid> --app <Ardia.app> --fixture <dir> --out <dir>
+Usage: apps/iphone/scripts/seed-upgrade-fixture.sh seed --device <udid> --app <Yukon.app> --fixture <dir> --out <dir>
        apps/iphone/scripts/seed-upgrade-fixture.sh verify --device <udid> --out <dir>
 
 Stages a synthetic Expo profile on a fresh simulator install.
 Set SIMULATOR_DEVICE_SET_PATH for a custom simulator device set.
-The app must be built with ARDIA_IDENTITY=fixture (bundle com.shivamhwp.ardiaupgrade).
+The app must be built with YUKON_IDENTITY=fixture (bundle com.shivamhwp.yukonupgrade).
 
 seed    requires a fresh simulator container, installs --app without launching it, then copies
         <fixture>/data into the app's data container and <fixture>/group into its app group
@@ -26,8 +26,8 @@ fixture exercises the missing-key paths: sync pairing is retired and Settings as
 EOF
 }
 
-readonly BUNDLE=com.shivamhwp.ardiaupgrade
-readonly GROUP=group.com.shivamhwp.ardiaupgrade
+readonly BUNDLE=com.shivamhwp.yukonupgrade
+readonly GROUP=group.com.shivamhwp.yukonupgrade
 readonly TAB=$'\t'
 
 fail() {
@@ -102,8 +102,8 @@ fi
 
 [[ -n $app && -n $fixture ]] || fail "seed needs --app and --fixture"
 [[ -d $fixture/data || -d $fixture/group ]] || fail "$fixture has neither data/ nor group/"
-[[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist") == "$BUNDLE" ]] || fail "$app is not a fixture build; build with ARDIA_IDENTITY=fixture"
-[[ $(/usr/libexec/PlistBuddy -c 'Print :ArdiaIdentity' "$app/Info.plist") == fixture ]] || fail "$app does not declare ArdiaIdentity fixture"
+[[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist") == "$BUNDLE" ]] || fail "$app is not a fixture build; build with YUKON_IDENTITY=fixture"
+[[ $(/usr/libexec/PlistBuddy -c 'Print :YukonIdentity' "$app/Info.plist") == fixture ]] || fail "$app does not declare YukonIdentity fixture"
 mkdir -p "$out"
 [[ ! -e $out/seeded.manifest ]] || fail "$out/seeded.manifest exists; pass a new --out"
 

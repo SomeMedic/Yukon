@@ -3,7 +3,7 @@ use objc2::MainThreadMarker;
 use objc2_quartz_core::{CAMetalDisplayLinkUpdate, CAMetalLayer};
 use std::{cell::Cell, sync::OnceLock};
 
-const FRAME_LATENCY_ENV: &str = "ARDIA_GPUI_FRAME_LATENCY";
+const FRAME_LATENCY_ENV: &str = "YUKON_GPUI_FRAME_LATENCY";
 
 fn metal_display_link_enabled(value: Option<&str>) -> bool {
     value.map(str::trim) != Some("0")
@@ -44,7 +44,7 @@ impl MetalFrameSource {
         static AVAILABLE: OnceLock<bool> = OnceLock::new();
         *AVAILABLE.get_or_init(|| {
             metal_display_link_enabled(
-                std::env::var("ARDIA_GPUI_METAL_DISPLAY_LINK")
+                std::env::var("YUKON_GPUI_METAL_DISPLAY_LINK")
                     .ok()
                     .as_deref(),
             ) && AppleFrameSource::is_available()

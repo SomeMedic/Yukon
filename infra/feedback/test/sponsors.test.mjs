@@ -25,9 +25,9 @@ after(() => servers.forEach((s) => s.close()));
 
 async function service(sponsors, { rateLimits = false, now = Date.now, log = () => {} } = {}) {
   const handle = createService({
-    store: localStore("/tmp/ardia-sponsors-test"), events: localEvents("/tmp/ardia-sponsors-test"), issues: localIssues("/tmp/ardia-sponsors-test"),
-    secret: "x".repeat(40), publicUrl: () => "https://ardia.example", dashboardUrl: "https://dash.example", rateLimits, log, now,
-    sponsors, donateReturnUrl: "https://ardia.example",
+    store: localStore("/tmp/yukon-sponsors-test"), events: localEvents("/tmp/yukon-sponsors-test"), issues: localIssues("/tmp/yukon-sponsors-test"),
+    secret: "x".repeat(40), publicUrl: () => "https://yukon.example", dashboardUrl: "https://dash.example", rateLimits, log, now,
+    sponsors, donateReturnUrl: "https://yukon.example",
   });
   const server = createServer(handle);
   servers.push(server);
@@ -86,7 +86,7 @@ test("cleanSponsorName keeps ordinary names and companies, flattened to one plai
     ["Ad\u200ba", "Ada"],
     ["Acme Inc.", "Acme Inc."],
     ["J.R.R. Tolkien", "J.R.R. Tolkien"],
-    ["Team: Ardia fans", "Team: Ardia fans"],
+    ["Team: Yukon fans", "Team: Yukon fans"],
     ["Version 1.2 fans", "Version 1.2 fans"],
     ["e\u0301\u0301\u0301\u0301\u0301", "é\u0301\u0301"],
     ["x".repeat(80), "x".repeat(SPONSOR_FIELD.maxLength)],
@@ -182,7 +182,7 @@ test("sponsorsFrom lists active donation subscriptions that opted in, biggest ti
     donor("Big Co", { cents: 100_000, created: 40 }, { donate: "monthly_1000" }),
     donor("Custom Backer", { cents: 7_500, created: 50 }, { donate: "monthly_custom" }),
     donor("Past Due", { status: "past_due" }),
-    donor("Hidden By Owner", { metadata: { ardia_sponsor: "hide" } }),
+    donor("Hidden By Owner", { metadata: { yukon_sponsor: "hide" } }),
     donor(undefined),
     donor("Other Product", { product: "prod_other" }),
     donor("Not A Donation Checkout", {}, { donate: "" }),
@@ -277,12 +277,12 @@ test("F3: a new hide on the subscription takes the name off at the next refresh"
   const stripe = fakeStripe({ subscriptions: [sub], sessions: new Map([[sub.id, session]]) });
   const sponsors = stripeSponsors({ key: "rk_test_x", fetchImpl: stripe.fetchImpl, requestGapMs: 0 });
   assert.equal((await sponsors.list()).sponsors.length, 1);
-  sub.metadata = { ardia_sponsor: "hide" };
+  sub.metadata = { yukon_sponsor: "hide" };
   assert.deepEqual(await sponsors.list(), { sponsors: [] });
 });
 
 test("F2: stripeSponsors publishes nothing when subscriptions or a checkout can't be read", async () => {
-  const [sub, session] = donor("Hidden Donor", { metadata: { ardia_sponsor: "hide" } });
+  const [sub, session] = donor("Hidden Donor", { metadata: { yukon_sponsor: "hide" } });
   for (const status of [401, 403, 500]) {
     const stripe = fakeStripe({ subscriptions: [sub], sessions: new Map([[sub.id, session]]), subscriptionStatus: status });
     await assert.rejects(stripeSponsors({ key: "rk_test_x", fetchImpl: stripe.fetchImpl, requestGapMs: 0 }).list(), StripeReadError, String(status));
@@ -310,7 +310,7 @@ test("F4: a refresh stops at its deadline even when Stripe never answers", async
 });
 
 test("custom monthly checkouts ask for the same optional public name", () => {
-  const form = monthlySessionForm(25, { product: "prod_x", returnUrl: "https://ardia.example" });
+  const form = monthlySessionForm(25, { product: "prod_x", returnUrl: "https://yukon.example" });
   assert.equal(form.get("custom_fields[0][key]"), SPONSOR_FIELD.key);
   assert.equal(form.get("custom_fields[0][type]"), "text");
   assert.equal(form.get("custom_fields[0][optional]"), "true");
@@ -650,7 +650,7 @@ test("R5 Codex A: a hide with an unrelated checkout lookup held open, or answeri
     const stripe = codexStripe({ subscriptions, names });
     const { time, served } = await codexService(stripe, t);
     assert.deepEqual(await served(), ["Alice Hidden", "Bob Visible"], variant);
-    alice.metadata = { ardia_sponsor: "hide" };
+    alice.metadata = { yukon_sponsor: "hide" };
     subscriptions.push(carol);
     (variant === "held open" ? stripe.behaviour.holdOpen : stripe.behaviour.rateLimited).add(carol.id);
     time.clock += SPONSORS_TIMING.freshMs;
@@ -668,7 +668,7 @@ test("R5 Codex B: a hide on page 1 with a 429 on page 2 never serves the hidden 
   const stripe = codexStripe({ subscriptions: [alice, bob], names, pageSize: 1 });
   const { time, served } = await codexService(stripe, t);
   assert.deepEqual(await served(), ["Alice Hidden", "Bob Visible"]);
-  alice.metadata = { ardia_sponsor: "hide" };
+  alice.metadata = { yukon_sponsor: "hide" };
   stripe.behaviour.pageTwo = 429;
   time.clock += SPONSORS_TIMING.freshMs;
   assert.equal(await served(), 503);
@@ -688,7 +688,7 @@ test("R5 Codex C: a hidden patron sharing a name never lends the row its spellin
   const stripe = codexStripe({ subscriptions, names });
   const { time, served, rows } = await codexService(stripe, t);
   assert.deepEqual(await rows(), [{ name: "ADA RIVERA", tier: "patron" }]);
-  patron.metadata = { ardia_sponsor: "hide" };
+  patron.metadata = { yukon_sponsor: "hide" };
   subscriptions.push(newcomer);
   stripe.behaviour.rateLimited.add(newcomer.id);
   time.clock += SPONSORS_TIMING.freshMs;
@@ -702,7 +702,7 @@ test("R5: each row is one visible subscription's own name and tier", () => {
   const patron = [subscription({ cents: 100_000, created: 1 }), checkout("ADA RIVERA")];
   const friend = [subscription({ cents: 500, created: 2 }), checkout("Ada Rivera")];
   assert.deepEqual(listed([friend, patron]), [{ name: "ADA RIVERA", tier: "patron" }]);
-  patron[0].metadata = { ardia_sponsor: "hide" };
+  patron[0].metadata = { yukon_sponsor: "hide" };
   assert.deepEqual(listed([patron, friend]), [{ name: "Ada Rivera", tier: "friend" }]);
   patron[0].metadata = {};
   patron[0].status = "canceled";

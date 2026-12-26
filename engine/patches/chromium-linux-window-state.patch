@@ -1,4 +1,4 @@
-The Ardia Linux host reports the desktop's window-button layout and a window's tiled state to the shell. GTK keeps
+The Yukon Linux host reports the desktop's window-button layout and a window's tiled state to the shell. GTK keeps
 the raw gtk-decoration-layout string it parses (Qt forwards to its GTK fallback), a browser window keeps the tiled
 edges the compositor last reported and tells the host when they change, and Wayland notifies each change of edges
 against the edges it last notified, so a configure the window never applied can't hide the next change.
@@ -8,7 +8,7 @@ against the edges it last notified, so a configure the window never applied can'
  #include "ui/views/widget/widget.h"
  #include "ui/views/window/frame_view_utils_linux.h"
  
-+void (*g_ardia_linux_tiled_edges_changed)(views::Widget* widget) = nullptr;
++void (*g_yukon_linux_tiled_edges_changed)(views::Widget* widget) = nullptr;
 +
  namespace {
  
@@ -25,8 +25,8 @@ against the edges it last notified, so a configure the window never applied can'
        GetWidget()->non_client_view()->SchedulePaint();
      }
    }
-+  if (g_ardia_linux_tiled_edges_changed) {
-+    g_ardia_linux_tiled_edges_changed(browser_widget_);
++  if (g_yukon_linux_tiled_edges_changed) {
++    g_yukon_linux_tiled_edges_changed(browser_widget_);
 +  }
  }
  

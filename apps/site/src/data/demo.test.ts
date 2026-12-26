@@ -8,7 +8,7 @@ const root = new URL("../../../../", import.meta.url);
 
 function readDemoSpec() {
   const html = readFileSync(new URL("public/demo/index.html", site), "utf8");
-  const wasmName = html.match(/WASM_PATH\s*=\s*"\.\/(ardia_web_demo_bg\.([0-9a-f]{8})\.wasm)"/);
+  const wasmName = html.match(/WASM_PATH\s*=\s*"\.\/(yukon_web_demo_bg\.([0-9a-f]{8})\.wasm)"/);
   const integrity = html.match(/WASM_INTEGRITY\s*=\s*"sha256-([A-Za-z0-9+/=]+)"/);
   return { html, wasmName: wasmName?.[1], hashPrefix: wasmName?.[2], integrityBase64: integrity?.[1] };
 }
@@ -16,13 +16,13 @@ function readDemoSpec() {
 test("public /demo/ serves the GPUI WASM demo with Subresource Integrity and no redirect shadow", () => {
   assert.equal(existsSync(new URL("src/pages/demo.astro", site)), false);
   const { html, wasmName, hashPrefix, integrityBase64 } = readDemoSpec();
-  assert.ok(wasmName && hashPrefix, "index.html must reference a content-hashed ardia_web_demo_bg.<hex8>.wasm");
+  assert.ok(wasmName && hashPrefix, "index.html must reference a content-hashed yukon_web_demo_bg.<hex8>.wasm");
   assert.ok(integrityBase64, "index.html must declare a sha256 Subresource Integrity digest");
   const digestHex = Buffer.from(integrityBase64, "base64").toString("hex");
   assert.equal(digestHex.length, 64);
   assert.equal(digestHex.slice(0, 8), hashPrefix);
   assert.match(html, /fetch\(WASM_PATH,\s*\{\s*integrity:\s*WASM_INTEGRITY\s*\}\)/);
-  assert.ok(existsSync(new URL("public/demo/ardia_web_demo.js", site)));
+  assert.ok(existsSync(new URL("public/demo/yukon_web_demo.js", site)));
   assert.equal(existsSync(new URL(`public/demo/${wasmName}`, site)), false);
 });
 
@@ -39,7 +39,7 @@ async function compileApart(answer: (worker: { onmessage: (event: { data: unknow
   const compile = runInNewContext(`(${source})`, {
     Blob, Promise, Error, clearTimeout, WORKER_START_MS: 5, WASM_PATH: "./demo.wasm", WASM_INTEGRITY: "",
     setTimeout, URL: Object.assign(function (path: string) { return { href: path }; }, { createObjectURL: () => "blob:", revokeObjectURL() {} }),
-    Worker: FakeWorker, location: { href: "https://ardia.dev/demo/" },
+    Worker: FakeWorker, location: { href: "https://yukon.invalid/demo/" },
   });
   const module = await compile().catch(() => "falls back");
   return { module, ended };
@@ -77,7 +77,7 @@ function clickLight(light: string, { embedded = false, canGoBack = false, naviga
     embedded,
     window: navigationApi ? { navigation: { canGoBack } } : {},
     history: { back: () => calls.push("back") },
-    location: { assign: (url: string) => calls.push(new URL(url, "https://ardia.dev/demo/").href) },
+    location: { assign: (url: string) => calls.push(new URL(url, "https://yukon.invalid/demo/").href) },
     document: { fullscreenElement: null },
     frame: { requestFullscreen: async () => calls.push("fullscreen") },
   });
@@ -87,8 +87,8 @@ function clickLight(light: string, { embedded = false, canGoBack = false, naviga
 
 test("the full-page demo's red light returns to the site and the embedded one stays put", () => {
   assert.deepEqual(clickLight("close", { canGoBack: true }), ["back"]);
-  assert.deepEqual(clickLight("close"), ["https://ardia.dev/"]);
-  assert.deepEqual(clickLight("close", { navigationApi: false }), ["https://ardia.dev/"]);
+  assert.deepEqual(clickLight("close"), ["https://yukon.invalid/"]);
+  assert.deepEqual(clickLight("close", { navigationApi: false }), ["https://yukon.invalid/"]);
   assert.deepEqual(clickLight("close", { embedded: true, canGoBack: true }), []);
   assert.deepEqual(clickLight("minimize", { canGoBack: true }), []);
   assert.deepEqual(clickLight("zoom", { canGoBack: true }), ["fullscreen"]);

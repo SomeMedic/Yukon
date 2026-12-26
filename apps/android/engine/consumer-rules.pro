@@ -1,1 +1,1 @@
--keep class com.ardia.browser.** { *; }
+-keep class com.yukon.browser.** { *; }

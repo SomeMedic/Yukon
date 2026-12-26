@@ -102,7 +102,7 @@ class SharedWaylandContractTests(unittest.TestCase):
     def test_chrome_that_needs_the_library_refuses_an_engine_without_it(self):
         problems, directory = self.problems(chrome())
         self.assertEqual(len(problems), 1)
-        self.assertRegex(problems[0], 'chrome needs libwayland-client.so.0, which is missing, so Ardia could not start even on X11')
+        self.assertRegex(problems[0], 'chrome needs libwayland-client.so.0, which is missing, so Yukon could not start even on X11')
         with self.assertRaisesRegex(ValueError, 'breaks the shared libwayland contract: chrome needs libwayland-client.so.0, which is missing'):
             runtime_files.select(directory)
         self.assertIn('which is missing', ' '.join(runtime_files.runtime_problems(directory)))
@@ -153,9 +153,9 @@ class SharedWaylandContractTests(unittest.TestCase):
 
     def test_packaging_refuses_an_engine_that_breaks_the_contract_before_writing_anything(self):
         directory = engine(self.root / 'engine', chrome())
-        app_lib = self.root / 'libardia_app_host.so'
+        app_lib = self.root / 'libyukon_app_host.so'
         app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
-        destination = self.root / 'Ardia.tar.xz'
+        destination = self.root / 'Yukon.tar.xz'
         with self.assertRaisesRegex(ValueError, 'chrome needs libwayland-client.so.0, which is missing'):
             package.package(directory, app_lib, destination)
         self.assertFalse(destination.exists())
@@ -166,11 +166,11 @@ class SharedWaylandContractTests(unittest.TestCase):
     def test_packaging_ships_the_shared_libwayland_when_chrome_needs_it(self):
         import tarfile
         directory = engine(self.root / 'engine', chrome(), shared_wayland())
-        app_lib = self.root / 'libardia_app_host.so'
+        app_lib = self.root / 'libyukon_app_host.so'
         app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
-        archive = package.package(directory, app_lib, self.root / 'Ardia.tar.xz')
+        archive = package.package(directory, app_lib, self.root / 'Yukon.tar.xz')
         with tarfile.open(archive) as packed:
-            self.assertIn(f'ardia/lib/ardia/{WAYLAND}', packed.getnames())
+            self.assertIn(f'yukon/lib/yukon/{WAYLAND}', packed.getnames())
 
     def test_publishing_checks_the_stripped_engine_it_archives(self):
         out = engine(self.root / 'out', chrome(), shared_wayland())
@@ -363,15 +363,15 @@ class WaylandDispatchProbeTests(unittest.TestCase):
         subprocess.run(['git', 'config', 'user.name', 'test'], cwd=repo, check=True)
         subprocess.run(['git', 'add', 'engine/engine-key.sh'], cwd=repo, check=True)
         subprocess.run(['git', 'commit', '-q', '-m', 'init'], cwd=repo, check=True)
-        cached = engine(repo / 'apps' / 'browser' / 'build-ardiacore' / 'prebuilt-linux-x86_64' / key[:12], chrome())
+        cached = engine(repo / 'apps' / 'browser' / 'build-yukoncore' / 'prebuilt-linux-x86_64' / key[:12], chrome())
         shutil.copyfile(delivers, cached / WAYLAND)
         write_manifest(cached, key)
         (cached / '.complete').write_text(f'{sha}\n')
         table = repo / 'empty.tsv'
         table.write_text('')
         self.assertTrue(runtime_files.serves(cached, key, table))
-        env = {**os.environ, 'ARDIACORE_PREBUILT_LINUX_TABLE': str(table), 'ARDIACORE_PREBUILT_TABLE_URL': 'none',
-               'ARDIACORE_PREBUILT_ASSETS': f'file://{self.root / "missing-assets"}'}
+        env = {**os.environ, 'YUKONCORE_PREBUILT_LINUX_TABLE': str(table), 'YUKONCORE_PREBUILT_TABLE_URL': 'none',
+               'YUKONCORE_PREBUILT_ASSETS': f'file://{self.root / "missing-assets"}'}
         ok_unlisted = subprocess.run(['bash', '-x', str(scripts_dir / 'fetch-engine.sh')], cwd=repo, env=env, capture_output=True, text=True)
         self.assertEqual(ok_unlisted.returncode, 0, ok_unlisted.stderr)
         self.assertEqual(ok_unlisted.stdout.strip(), str(cached))
@@ -379,7 +379,7 @@ class WaylandDispatchProbeTests(unittest.TestCase):
             self.assertEqual(ok_unlisted.stderr.count('runtime_files.py serves --engine'), 1)
         listed_table = repo / 'listed.tsv'
         listed_table.write_text(f'{key}\tengine-{key[:12]}\t{sha}\n')
-        listed_env = {**env, 'ARDIACORE_PREBUILT_LINUX_TABLE': str(listed_table)}
+        listed_env = {**env, 'YUKONCORE_PREBUILT_LINUX_TABLE': str(listed_table)}
         ok_listed = subprocess.run([str(scripts_dir / 'fetch-engine.sh')], cwd=repo, env=listed_env, capture_output=True, text=True)
         self.assertEqual(ok_listed.returncode, 0, ok_listed.stderr)
         self.assertEqual(ok_listed.stdout.strip(), str(cached))

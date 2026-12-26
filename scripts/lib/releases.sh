@@ -1,8 +1,8 @@
-REPO="ardia-browser/ardia"
+REPO="SomeMedic/Yukon"
 REPO_URL="https://github.com/$REPO"
 LATEST_DOWNLOAD_URL="$REPO_URL/releases/latest/download"
-NIGHTLY_DMG_URL="$REPO_URL/releases/download/nightly/Ardia-Nightly.dmg"
-RELEASE_NOTES_URL="https://ardia.dev/release-notes"
+NIGHTLY_DMG_URL="$REPO_URL/releases/download/nightly/Yukon-Nightly.dmg"
+RELEASE_NOTES_URL="https://github.com/SomeMedic/Yukon/releases"
 APPCAST_PY="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/.claude/skills/release/scripts/appcast.py"
 
 channel_of() {
@@ -27,13 +27,13 @@ app_version_setting() {
   sed -n "s/^$1=//p" "$root/version.env"
 }
 
-app_version() { app_version_setting ARDIA_VERSION; }
+app_version() { app_version_setting YUKON_VERSION; }
 
 appcast() { python3 -I "$APPCAST_PY" "$@"; }
 
 engine_cpu_suffix() { case "${1:-arm64}" in arm64) ;; *) echo "-mac-$1" ;; esac; }
-engine_symbols_name() { echo "ArdiaCore-${1#engine-}$(engine_cpu_suffix "${2:-}")-symbols.tar.xz"; }
-engine_uuids_name() { echo "ArdiaCore-${1#engine-}$(engine_cpu_suffix "${2:-}")-uuids.txt"; }
+engine_symbols_name() { echo "YukonCore-${1#engine-}$(engine_cpu_suffix "${2:-}")-symbols.tar.xz"; }
+engine_uuids_name() { echo "YukonCore-${1#engine-}$(engine_cpu_suffix "${2:-}")-uuids.txt"; }
 engine_tag_has_key() {
   local root="$1" repo="$2" tag="$3" platform="$4" key="$5" tagged tagged_key
   tagged="$(gh api "repos/$repo/commits/refs/tags/$tag" --jq .sha)" && [[ "$tagged" =~ ^[0-9a-f]{40}$ ]] ||
@@ -51,22 +51,22 @@ engine_tag_has_key() {
     { echo "error: $tag points at ${tagged:0:12}, whose $platform engine key isn't ${key:0:12}: refusing to upload into it" >&2; return 1; }
 }
 mac_arch() {
-  local arch="${1:-${ARDIA_ARCH:-arm64}}"
+  local arch="${1:-${YUKON_ARCH:-arm64}}"
   case "$arch" in
     arm64 | x86_64) echo "$arch" ;;
-    *) echo "error: the Mac architecture (ARDIA_ARCH) is arm64 or x86_64, got '$arch'" >&2; return 1 ;;
+    *) echo "error: the Mac architecture (YUKON_ARCH) is arm64 or x86_64, got '$arch'" >&2; return 1 ;;
   esac
 }
 mac_arch_suffix() { case "$(mac_arch "${1:-}")" in x86_64) echo "-x86_64" ;; esac; }
 mac_rust_target() {
   case "$(mac_arch "${1:-}")" in
     x86_64) echo "x86_64-apple-darwin" ;;
-    arm64) [ "${ARDIA_HOST_ARCH:-$(uname -m)}" = arm64 ] || echo "aarch64-apple-darwin" ;;
+    arm64) [ "${YUKON_HOST_ARCH:-$(uname -m)}" = arm64 ] || echo "aarch64-apple-darwin" ;;
   esac
 }
 mac_engine_cpu() { case "$(mac_arch "${1:-}")" in x86_64) echo x64 ;; *) echo arm64 ;; esac; }
 mac_engine_table() { case "$(mac_arch "${1:-}")" in x86_64) echo "prebuilt-engines-mac-x64.tsv" ;; *) echo "prebuilt-engines.tsv" ;; esac; }
-mac_engine_asset() { echo "ArdiaCore-${1:0:12}$(engine_cpu_suffix "$(mac_engine_cpu "${2:-}")")${3:-}.tar.xz"; }
+mac_engine_asset() { echo "YukonCore-${1:0:12}$(engine_cpu_suffix "$(mac_engine_cpu "${2:-}")")${3:-}.tar.xz"; }
 
 extract_mac_engine() {
   local archive="$1" destination="$2"
@@ -78,10 +78,10 @@ extract_mac_engine() {
   fi
 }
 
-mac_asset_stem() { echo "Ardia-${1#v}$(mac_arch_suffix "${2:-}")"; }
+mac_asset_stem() { echo "Yukon-${1#v}$(mac_arch_suffix "${2:-}")"; }
 mac_feed_name() { echo "appcast$(mac_arch_suffix "${1:-}").xml"; }
 mac_feed_url() { echo "${1%/appcast.xml}/$(mac_feed_name "${2:-}")"; }
-mac_nightly_dmg_name() { echo "Ardia-Nightly$(mac_arch_suffix "${1:-}").dmg"; }
+mac_nightly_dmg_name() { echo "Yukon-Nightly$(mac_arch_suffix "${1:-}").dmg"; }
 app_symbols_name() { echo "$(mac_asset_stem "$1" "${2:-}")-symbols.tar.xz"; }
 app_uuids_name() { echo "$(mac_asset_stem "$1" "${2:-}")-uuids.txt"; }
 release_symbols_name() { case "$1" in engine-*) engine_symbols_name "$1" ;; *) app_symbols_name "$1" ;; esac; }

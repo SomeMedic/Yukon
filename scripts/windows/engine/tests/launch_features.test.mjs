@@ -9,7 +9,7 @@ const V8_HIGH_PRIORITY_THREADS = [
   "V8ConcurrentMaglevHighPriorityThreads",
   "V8ConcurrentMarkingHighPriorityThreads",
 ];
-const OPTIMIZED_PAGE_SCRIPTS = ["crates/ardia-engine/src/page_script.js", "packages/ardiacore/ios/page_script.js"];
+const OPTIMIZED_PAGE_SCRIPTS = ["crates/yukon-engine/src/page_script.js", "packages/yukoncore/ios/page_script.js"];
 
 function cppString(source, name) {
   const start = source.indexOf(name);
@@ -29,10 +29,10 @@ function features(list) {
 }
 
 test("macOS, Linux and Windows each enable all four V8 high-priority concurrent thread features", () => {
-  const mac = read("../../../../crates/ardia-engine/src/launch.rs");
+  const mac = read("../../../../crates/yukon-engine/src/launch.rs");
   const macList = mac.match(/const ENABLED_FEATURES: &str = "([^"]*)"/s)[1].replace(/\\\n/g, "");
-  const linux = read("../../../../engine/ardiacore-linux/src/ardia/core/ac_launch_switches_linux.cc");
-  const windows = read("../src/ardia/win/launch_features.h");
+  const linux = read("../../../../engine/yukoncore-linux/src/yukon/core/ac_launch_switches_linux.cc");
+  const windows = read("../src/yukon/win/launch_features.h");
   const lists = {
     macOS: features(macList),
     Linux: features(cppString(linux, "kV8HighPriorityFeatures[]")),
@@ -47,8 +47,8 @@ test("macOS, Linux and Windows each enable all four V8 high-priority concurrent 
 });
 
 test("every Windows browser launch path merges the V8 high-priority thread features into --enable-features", () => {
-  const main = read("../src/ardia/win/main.cc");
-  const merge = /AddFeatures\(command_line, switches::kEnableFeatures,\s*ardia_win::launch_features::kV8HighPriorityThreads\)/;
+  const main = read("../src/yukon/win/main.cc");
+  const merge = /AddFeatures\(command_line, switches::kEnableFeatures,\s*yukon_win::launch_features::kV8HighPriorityThreads\)/;
   assert.match(body(main, "void AddLaunchSwitches("), merge, "the GPUI host launch enables them");
   assert.match(body(main, "void BeforeWebUIChromeMain("), merge, "the WebUI shell launch enables them");
   assert.match(body(main, "void AddFeatures("), /launch_features::Merged\(/, "feature switches merge instead of appending repeats");
@@ -56,11 +56,11 @@ test("every Windows browser launch path merges the V8 high-priority thread featu
 
 test("macOS, Linux and Windows each disable MemoryMeasurementInFreezingPolicy by default while honoring explicit enables", () => {
   const feature = "MemoryMeasurementInFreezingPolicy";
-  const mac = read("../../../../crates/ardia-engine/src/launch.rs");
+  const mac = read("../../../../crates/yukon-engine/src/launch.rs");
   const macList = mac.match(/const DISABLED_FEATURES: &str = "([^"]*)"/s)[1].replace(/\\\n/g, "");
-  const linux = read("../../../../engine/ardiacore-linux/src/ardia/core/ac_launch_switches_linux.cc");
-  const windows = read("../src/ardia/win/launch_features.h");
-  const main = read("../src/ardia/win/main.cc");
+  const linux = read("../../../../engine/yukoncore-linux/src/yukon/core/ac_launch_switches_linux.cc");
+  const windows = read("../src/yukon/win/launch_features.h");
+  const main = read("../src/yukon/win/main.cc");
   assert.ok(features(macList).includes(feature), `macOS disables ${feature}`);
   assert.equal(cppString(linux, "kFrozenTabMemoryPollFeature[]"), feature, `Linux declares ${feature}`);
   assert.match(
@@ -69,7 +69,7 @@ test("macOS, Linux and Windows each disable MemoryMeasurementInFreezingPolicy by
     "Linux skips disabling it when explicitly enabled",
   );
   assert.equal(cppString(windows, "kFrozenTabMemoryPoll"), feature, `Windows declares ${feature}`);
-  const disable = /AddDefaultDisabledFeatures\(command_line,\s*ardia_win::launch_features::kFrozenTabMemoryPoll\)/;
+  const disable = /AddDefaultDisabledFeatures\(command_line,\s*yukon_win::launch_features::kFrozenTabMemoryPoll\)/;
   assert.match(body(main, "void AddLaunchSwitches("), disable, "the GPUI host launch disables it");
   assert.match(body(main, "void BeforeWebUIChromeMain("), disable, "the WebUI shell launch disables it");
   assert.match(
@@ -81,10 +81,10 @@ test("macOS, Linux and Windows each disable MemoryMeasurementInFreezingPolicy by
 
 test("macOS, Linux and Windows each parse passkey CBOR and chunked replies in Rust, and none turns on the Rust image decoders", () => {
   const parsers = ["UseRustCborParser", "UseRustCborWriter", "HttpChunkedDecoderInRust"];
-  const mac = read("../../../../crates/ardia-engine/src/launch.rs");
-  const linux = read("../../../../engine/ardiacore-linux/src/ardia/core/ac_launch_switches_linux.cc");
-  const windows = read("../src/ardia/win/launch_features.h");
-  const main = read("../src/ardia/win/main.cc");
+  const mac = read("../../../../crates/yukon-engine/src/launch.rs");
+  const linux = read("../../../../engine/yukoncore-linux/src/yukon/core/ac_launch_switches_linux.cc");
+  const windows = read("../src/yukon/win/launch_features.h");
+  const main = read("../src/yukon/win/main.cc");
   const macList = features(mac.match(/const ENABLED_FEATURES: &str = "([^"]*)"/s)[1].replace(/\\\n/g, ""));
   assert.deepEqual(macList.filter((name) => /Rust/.test(name)), parsers, "macOS enables them");
   assert.deepEqual(features(cppString(linux, "kRustParserFeatures[]")), parsers, "Linux declares them");
@@ -94,7 +94,7 @@ test("macOS, Linux and Windows each parse passkey CBOR and chunked replies in Ru
     "Linux keeps one off when explicitly disabled",
   );
   assert.deepEqual(features(cppString(windows, "kRustParsers")), parsers, "Windows declares them");
-  const enable = /AddDefaultEnabledFeatures\(command_line,\s*ardia_win::launch_features::kRustParsers\)/;
+  const enable = /AddDefaultEnabledFeatures\(command_line,\s*yukon_win::launch_features::kRustParsers\)/;
   assert.match(body(main, "void AddLaunchSwitches("), enable, "the GPUI host launch enables them");
   assert.match(body(main, "void BeforeWebUIChromeMain("), enable, "the WebUI shell launch enables them");
   for (const source of [mac, linux, windows, main]) {
@@ -103,21 +103,21 @@ test("macOS, Linux and Windows each parse passkey CBOR and chunked replies in Ru
 });
 
 test("a page script Windows compiles is one of the optimized shared copies, never a stale fork", () => {
-  const root = new URL("../src/ardia/win/", import.meta.url);
+  const root = new URL("../src/yukon/win/", import.meta.url);
   const files = readdirSync(root, { recursive: true }).filter((name) => name.endsWith("BUILD.gn"));
-  const named = files.flatMap((name) => [...read(`../src/ardia/win/${name}`).matchAll(/"([^"]*page_script\.js)"/g)].map((match) => match[1]));
+  const named = files.flatMap((name) => [...read(`../src/yukon/win/${name}`).matchAll(/"([^"]*page_script\.js)"/g)].map((match) => match[1]));
   for (const script of named) {
     assert.ok(OPTIMIZED_PAGE_SCRIPTS.some((path) => script.endsWith(path)), `${script} is a shared optimized page script`);
   }
-  const copies = read("../../../../engine/ardiacore-linux/copies.tsv");
-  assert.match(copies, /^packages\/ardiacore\/ios\/page_script\.js\tardia\/core\/page_script\.js$/m);
+  const copies = read("../../../../engine/yukoncore-linux/copies.tsv");
+  assert.match(copies, /^packages\/yukoncore\/ios\/page_script\.js\tyukon\/core\/page_script\.js$/m);
 });
 
 test("Linux and Windows isolated page worlds skip untrusted UI events in Blink while preserving input", () => {
   const series = read("../../../../engine/patches/series");
   assert.match(series, /^chromium chromium-isolated-world-trusted-events\.patch linux,win$/m);
   const patch = read("../../../../engine/patches/chromium-isolated-world-trusted-events.patch");
-  const linksWorld = cppString(read("../src/ardia/win/page_links_internal.h"), "kWorld[]");
+  const linksWorld = cppString(read("../src/yukon/win/page_links_internal.h"), "kWorld[]");
   assert.match(patch, /\+  bool ignore_untrusted_ui_events = false;/);
   assert.ok(patch.includes(`+    if (name == "${linksWorld}")`), `Blink patch matches kWorld (${linksWorld})`);
   assert.match(patch, /\+  if \(world\.IgnoresUntrustedUIEvents\(\)\) \{/);
@@ -127,10 +127,10 @@ test("Linux and Windows isolated page worlds skip untrusted UI events in Blink w
   assert.match(patch, /\+          allow_site_cancel = world\.AllowUntrustedClick\(target_key, event\);/);
   assert.match(patch, /\+    DOMWrapperWorld::ClearAllowedUntrustedClick\(event_\);/);
   assert.match(patch, /\+    DOMWrapperWorld::ClearAllowedUntrustedClick\(&event\);/);
-  const agent = read("../../../../engine/ardiacore-linux/src/ardia/linux/renderer/ac_linux_page_agent.cc");
+  const agent = read("../../../../engine/yukoncore-linux/src/yukon/linux/renderer/ac_linux_page_agent.cc");
   assert.match(agent, /info\.ignore_untrusted_ui_events = true;/);
   assert.match(agent, /const blink::WebString& PageScriptSource\(\)/);
-  const winAgent = read("../src/ardia/win/renderer/win_page_agent.cc");
+  const winAgent = read("../src/yukon/win/renderer/win_page_agent.cc");
   assert.match(winAgent, /info\.ignore_untrusted_ui_events = true;/);
 });
 
@@ -140,23 +140,23 @@ test("Linux and Windows defer subframe page-script worlds until trusted input", 
   const accepted = read("../accepted-patches.txt");
   assert.match(accepted, /^chromium-lazy-subframe-input-hook\.patch$/m);
   const patch = read("../../../../engine/patches/chromium-lazy-subframe-input-hook.patch");
-  assert.match(patch, /\+BLINK_EXPORT void SetArdiaSubframeInputHook\(void \(\*hook\)\(WebLocalFrame\*\)\)/);
+  assert.match(patch, /\+BLINK_EXPORT void SetYukonSubframeInputHook\(void \(\*hook\)\(WebLocalFrame\*\)\)/);
   assert.match(patch, /\+      !frame->IsOutermostMainFrame\(\) &&/);
   assert.match(patch, /\+      \(event_->type\(\) == event_type_names::kMousedown \|\|/);
   assert.match(patch, /\+       event_->type\(\) == event_type_names::kClick \|\|/);
   assert.match(patch, /\+       event_->type\(\) == event_type_names::kKeydown \|\|/);
   assert.match(patch, /\+       event_->type\(\) == event_type_names::kPlay\)\)/);
-  const linuxAgent = read("../../../../engine/ardiacore-linux/src/ardia/linux/renderer/ac_linux_page_agent.cc");
-  assert.match(linuxAgent, /blink::SetArdiaSubframeInputHook\(&LinuxPageAgent::OnSubframeInput\)/);
+  const linuxAgent = read("../../../../engine/yukoncore-linux/src/yukon/linux/renderer/ac_linux_page_agent.cc");
+  assert.match(linuxAgent, /blink::SetYukonSubframeInputHook\(&LinuxPageAgent::OnSubframeInput\)/);
   assert.match(linuxAgent, /deferred_subframe_ = true;/);
   assert.match(linuxAgent, /NeedsImmediateConfigInstall/);
   assert.match(linuxAgent, /HasNonNullKey\(json, "embedInputAgeMs"\)/);
   assert.match(linuxAgent, /top_agent->main_blocks_autoplay_/);
-  const linuxChannel = read("../../../../engine/ardiacore-linux/src/ardia/linux/ac_linux_page_channel.cc");
+  const linuxChannel = read("../../../../engine/yukoncore-linux/src/yukon/linux/ac_linux_page_channel.cc");
   assert.match(linuxChannel, /void LinuxPageChannel::DidFinishNavigation\(content::NavigationHandle\* handle\)/);
   assert.match(linuxChannel, /if \(LinuxAutoplayBlocked\(frame->GetOutermostMainFrame\(\)->GetLastCommittedURL\(\),/);
-  const winAgent = read("../src/ardia/win/renderer/win_page_agent.cc");
-  assert.match(winAgent, /blink::SetArdiaSubframeInputHook\(&WinPageAgent::PrepareSubframe\)/);
+  const winAgent = read("../src/yukon/win/renderer/win_page_agent.cc");
+  assert.match(winAgent, /blink::SetYukonSubframeInputHook\(&WinPageAgent::PrepareSubframe\)/);
   assert.match(winAgent, /if \(!top \|\| !top->IsWebLocalFrame\(\)\) return;/);
   assert.match(winAgent, /if \(cfg\.empty\(\) && \(!top_agent \|\| top_agent->context_\.IsEmpty\(\)\)\) return;/);
   assert.match(winAgent, /ClearSubframePendingConfig\(\);/);
@@ -164,10 +164,10 @@ test("Linux and Windows defer subframe page-script worlds until trusted input", 
 
 test("Windows enables Canvas2dDeferredFlush by default while honoring explicit disables", () => {
   const feature = "Canvas2dDeferredFlush";
-  const windows = read("../src/ardia/win/launch_features.h");
-  const main = read("../src/ardia/win/main.cc");
+  const windows = read("../src/yukon/win/launch_features.h");
+  const main = read("../src/yukon/win/main.cc");
   assert.equal(cppString(windows, "kCanvas2dDeferredFlush"), feature, `Windows declares ${feature}`);
-  const enable = /AddDefaultEnabledFeatures\(command_line,\s*ardia_win::launch_features::kCanvas2dDeferredFlush\)/;
+  const enable = /AddDefaultEnabledFeatures\(command_line,\s*yukon_win::launch_features::kCanvas2dDeferredFlush\)/;
   assert.match(body(main, "void AddLaunchSwitches("), enable, "the GPUI host launch enables it");
   assert.match(body(main, "void BeforeWebUIChromeMain("), enable, "the WebUI shell launch enables it");
   assert.match(

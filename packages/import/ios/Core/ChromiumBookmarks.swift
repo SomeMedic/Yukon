@@ -1,14 +1,14 @@
-import ArdiaCoreRS
+import YukonCoreRS
 import Foundation
 public struct ChromiumBookmarksRead { public var tree: Result<BookmarkNode, ImportError>;  public var core: ImportCoreRead }
 public enum ChromiumBookmarks {
   public static func load(profile: URL) throws -> BookmarkNode { try read(profile: profile).tree.get() }
   public static func read(profile: URL) -> ChromiumBookmarksRead {
     let local = ProfileFile(profile.appendingPathComponent("Bookmarks")), account = ProfileFile(profile.appendingPathComponent("AccountBookmarks"))
-    var out = ardia_import_buf(ptr: nil, len: 0)
-    let status = local.withArgument { localArgument in account.withArgument { accountArgument in ardia_import_chromium_bookmarks(localArgument, accountArgument, &out) } }
+    var out = yukon_import_buf(ptr: nil, len: 0)
+    let status = local.withArgument { localArgument in account.withArgument { accountArgument in yukon_import_chromium_bookmarks(localArgument, accountArgument, &out) } }
     let body = out.ptr.map { Data(bytes: $0, count: out.len) } ?? Data()
-    ardia_import_buf_free(&out)
+    yukon_import_buf_free(&out)
     let outcome = ImportCoreRead.Outcome(status), core = ImportCoreRead(format: .chromiumBookmarks, backend: .rust, outcome: outcome)
     guard outcome == .ok else { return ChromiumBookmarksRead(tree: .failure(outcome.importError), core: core) }
     guard let tree = try? JSONDecoder().decode(BookmarkNode.self, from: body) else {
@@ -44,28 +44,28 @@ enum ProfileFile: Equatable {
     guard filled <= maxInputBytes else { return .oversized(filled) }
     buffer.count = filled
     return .bytes(buffer) }
-  func withArgument<T>(_ body: (UnsafePointer<ardia_import_bytes>?) -> T) -> T {
+  func withArgument<T>(_ body: (UnsafePointer<yukon_import_bytes>?) -> T) -> T {
     switch self {
     case .missing:
       return body(nil)
     case .unreadable:
-      var argument = ardia_import_bytes(ptr: nil, len: 0)
+      var argument = yukon_import_bytes(ptr: nil, len: 0)
       return withUnsafePointer(to: &argument) { body($0) }
     case .oversized(let length):
-      var argument = ardia_import_bytes(ptr: nil, len: length)
+      var argument = yukon_import_bytes(ptr: nil, len: length)
       return withUnsafePointer(to: &argument) { body($0) }
     case .bytes(let bytes):
       return bytes.withUnsafeBytes { raw in
-        var argument = ardia_import_bytes(ptr: raw.bindMemory(to: UInt8.self).baseAddress, len: raw.count)
+        var argument = yukon_import_bytes(ptr: raw.bindMemory(to: UInt8.self).baseAddress, len: raw.count)
         return withUnsafePointer(to: &argument) { body($0) } }
     } } }
 extension ImportCoreRead.Outcome {
-  init(_ status: ardia_import_status) {
+  init(_ status: yukon_import_status) {
     switch status {
-    case ARDIA_IMPORT_STATUS_OK: self = .ok
-    case ARDIA_IMPORT_STATUS_NOT_FOUND: self = .notFound
-    case ARDIA_IMPORT_STATUS_TOO_LARGE: self = .tooLarge
-    case ARDIA_IMPORT_STATUS_INVALID_ARGUMENT: self = .argument
+    case YUKON_IMPORT_STATUS_OK: self = .ok
+    case YUKON_IMPORT_STATUS_NOT_FOUND: self = .notFound
+    case YUKON_IMPORT_STATUS_TOO_LARGE: self = .tooLarge
+    case YUKON_IMPORT_STATUS_INVALID_ARGUMENT: self = .argument
     default: self = .unreadable
     } }
   var importError: ImportError {

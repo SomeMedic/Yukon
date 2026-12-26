@@ -52,7 +52,7 @@ function pr(number, login, { labels = [], state = "open", sha = `sha${number}`, 
     user: login === null ? null : { login },
     assignees: assignees.map(restUser),
     labels: labels.map((name) => ({ name })),
-    head: { sha, ref: `branch${number}`, repo: { full_name: `fork${number}/ardia` } },
+    head: { sha, ref: `branch${number}`, repo: { full_name: `fork${number}/yukon` } },
     created_at: rules.created_at,
     updated_at: rules.updated_at,
     rules,
@@ -168,7 +168,7 @@ function listedNode(node) {
 }
 
 function runOf(number, id, status = "completed", conclusion = status === "completed" ? "success" : null) {
-  return { id, status, conclusion, head_branch: `branch${number}`, head_repository: { full_name: `fork${number}/ardia` } };
+  return { id, status, conclusion, head_branch: `branch${number}`, head_repository: { full_name: `fork${number}/yukon` } };
 }
 
 const GATE_SKIPPED = [{ name: "gate", conclusion: "success" }, { name: "app", conclusion: "skipped" }];
@@ -393,7 +393,7 @@ function fakeCore() {
 function context(eventName, payload = {}) {
   return {
     eventName,
-    repo: { owner: "acme", repo: "ardia" },
+    repo: { owner: "acme", repo: "yukon" },
     payload: { repository: { default_branch: "main" }, ...payload },
   };
 }
@@ -436,12 +436,12 @@ test("a new unvouched pull request gets the label and one filled note, and stays
   assert.deepEqual(github.named("issues.addLabels").map((call) => call.params.labels), [[vouch.UNVOUCHED]]);
   const notes = github.named("issues.createComment");
   assert.equal(notes.length, 1);
-  assert.equal(notes[0].params.body, "Hi @stranger, see acme/ardia on main.");
+  assert.equal(notes[0].params.body, "Hi @stranger, see acme/yukon on main.");
   assert.equal(github.named("pulls.update").length, 0);
 });
 
 test("the note is not posted twice when the same opened event runs again", async () => {
-  const github = fakeGithub({ comments: { 5: [{ body: "Hi @stranger, see acme/ardia on main." }] } });
+  const github = fakeGithub({ comments: { 5: [{ body: "Hi @stranger, see acme/yukon on main." }] } });
   await invoke("run", { github, eventName: "pull_request_target", payload: { action: "opened", pull_request: pr(5, "stranger") } });
   assert.equal(github.named("issues.createComment").length, 0);
 });
@@ -473,7 +473,7 @@ test("a denounced author's pull request is labelled, gets the line and is closed
   await invoke("run", { github, eventName: "pull_request_target", payload: { action: "opened", pull_request: pr(8, "mallory") } });
   assert.deepEqual(github.named("issues.addLabels").map((call) => call.params.labels), [[vouch.DENOUNCED]]);
   assert.deepEqual(github.named("issues.createComment").map((call) => call.params.body), ["Closed for @mallory."]);
-  assert.deepEqual(github.named("pulls.update").map((call) => call.params), [{ owner: "acme", repo: "ardia", pull_number: 8, state: "closed" }]);
+  assert.deepEqual(github.named("pulls.update").map((call) => call.params), [{ owner: "acme", repo: "yukon", pull_number: 8, state: "closed" }]);
 });
 
 test("a denounced author's new issue is closed as not planned; anyone else's issue is untouched", async () => {
@@ -700,7 +700,7 @@ test("sweep re-runs use GraphQL checkSuites to skip REST calls when nothing is w
   const suite = (workflow, jobs, { status = "COMPLETED", conclusion = "SUCCESS", event = "pull_request", hasNextPage = false } = {}) => ({
     status,
     conclusion,
-    workflowRun: { event, file: { path: `.github/workflows/${workflow}` } },
+    workflowRun: { event, file: { path: `.github/workflow-templates/${workflow}` } },
     checkRuns: { pageInfo: { hasNextPage }, nodes: jobs.map(([name, c]) => ({ name, conclusion: c })) },
   });
   const github = fakeGithub({
@@ -734,7 +734,7 @@ test("the sweep leaves a Windows run that reused every job alone and re-runs one
   const windowsRuns = { a1: [runOf(1, 101)], a2: [runOf(2, 201)] };
   const pulls = [1, 2].map((number) => pr(number, "alice", { labels: [vouch.TRUSTED], sha: `a${number}`, updated_at: NOW }));
   const suites = Object.fromEntries([[1, "success"], [2, "skipped"]].map(([number, identity]) => [number, { nodes: [{
-    status: "COMPLETED", conclusion: "SUCCESS", workflowRun: { event: "pull_request", file: { path: ".github/workflows/windows.yml" } },
+    status: "COMPLETED", conclusion: "SUCCESS", workflowRun: { event: "pull_request", file: { path: ".github/workflow-templates/windows.yml" } },
     checkRuns: { pageInfo: { hasNextPage: false }, nodes: jobs(identity).map((job) => ({ name: job.name, conclusion: job.conclusion.toUpperCase() })) },
   }] }]));
   for (const rerunSuites of [suites, null]) {
@@ -1127,7 +1127,7 @@ function jobRuns(condition, context, needResults) {
 }
 
 const WORKFLOWS_DIR = path.join(__dirname, "..", "workflows");
-const REPOSITORY = "ardia-browser/ardia";
+const REPOSITORY = "SomeMedic/Yukon";
 const DEFAULT_PULL_ACTIONS = ["opened", "synchronize", "reopened"];
 
 function pullRequestWorkflows() {
@@ -1165,7 +1165,7 @@ function simulateRun(doc, { fork, action, vars, gateRun, labels = [] }) {
   const pullRequest = {
     number: 4242,
     changed_files: 12,
-    head: { ref: "patch-1", sha: "f".repeat(40), repo: { full_name: fork ? "stranger/ardia" : REPOSITORY } },
+    head: { ref: "patch-1", sha: "f".repeat(40), repo: { full_name: fork ? "stranger/yukon" : REPOSITORY } },
     base: { ref: "main", repo: { full_name: REPOSITORY } },
     user: { login: fork ? "stranger" : "maintainer" },
     labels: labels.map((name) => ({ name })),
@@ -1426,7 +1426,7 @@ function facts(overrides = {}) {
 
 const { NOT_A_BUG_FIX, OVER_LIMIT, NEEDS_REBASE, READY, INCOMPLETE } = vouch;
 const OK_DESCRIPTION = "Bug fixes and features are both welcome from anyone";
-const RULES_URL = "https://github.com/acme/ardia/blob/main/CONTRIBUTING.md#pull-requests";
+const RULES_URL = "https://github.com/acme/yukon/blob/main/CONTRIBUTING.md#pull-requests";
 const OK_STATUS = { state: "SUCCESS", description: OK_DESCRIPTION, targetUrl: RULES_URL };
 
 test("rule decision: a complete bug fix from anyone outside the team is ready", () => {
@@ -1776,7 +1776,7 @@ test("an author's open pull requests are listed by author, once per event, never
   await event(github, "opened", pulls[3]);
   assert.deepEqual(github.named("pulls.list"), []);
   assert.deepEqual(github.named("issues.listForRepo").map((call) => call.params), [
-    { owner: "acme", repo: "ardia", creator: "stranger", state: "open", per_page: 100 },
+    { owner: "acme", repo: "yukon", creator: "stranger", state: "open", per_page: 100 },
   ]);
 });
 
@@ -1858,7 +1858,7 @@ function stranglerFixture({ commented = false } = {}) {
   const pulls = [1, 2, 3, 4].map((index) =>
     fresh(70 + index, "stranger", { created_at: `2026-11-15T0${index}:00:00Z`, labels: index === 4 ? [] : [READY] }),
   );
-  const comments = commented ? { 74: [{ body: "@stranger, more than 3 open, see acme/ardia on main." }] } : {};
+  const comments = commented ? { 74: [{ body: "@stranger, more than 3 open, see acme/yukon on main." }] } : {};
   return { pulls, github: fakeGithub({ pulls, issues: [BUG], comments }) };
 }
 
@@ -1867,8 +1867,8 @@ test("the over-limit note is posted once, with the limit filled in", async () =>
   await event(github, "opened", pulls[3]);
   const notes = github.named("issues.createComment").map((call) => [call.params.issue_number, call.params.body]);
   assert.deepEqual(notes, [
-    [74, "Hi @stranger, see acme/ardia on main."],
-    [74, "@stranger, more than 3 open, see acme/ardia on main."],
+    [74, "Hi @stranger, see acme/yukon on main."],
+    [74, "@stranger, more than 3 open, see acme/yukon on main."],
   ]);
   assert.ok(ruleWrites(github).some((write) => write[0] === "add" && write[1] === 74 && write.includes(OVER_LIMIT)));
   const again = stranglerFixture({ commented: true });
@@ -1906,7 +1906,7 @@ test("reopening an old pull request pushes a newer one over the limit", async ()
 });
 
 test("the status is written only when it changes", async () => {
-  const url = "https://github.com/acme/ardia/blob/main/CONTRIBUTING.md#pull-requests";
+  const url = "https://github.com/acme/yukon/blob/main/CONTRIBUTING.md#pull-requests";
   const same = fresh(80, "stranger", {
     labels: [READY],
     bugFix: { ...OK_STATUS, targetUrl: url },

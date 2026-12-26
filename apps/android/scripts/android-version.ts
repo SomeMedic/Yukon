@@ -1,6 +1,6 @@
 // android-version.ts [release version]
 // Prints the Android app's versionName, versionCode and channel for a release version, one key=value a line: a
-// stable 0.2.47 or a nightly 0.2.47-nightly.2, and without one ARDIA_VERSION in version.env, as release-ios
+// stable 0.2.47 or a nightly 0.2.47-nightly.2, and without one YUKON_VERSION in version.env, as release-ios
 // takes. The name is the release version itself. The code is main's release-channel formula (14a4f71f7): major·10^8 +
 // minor·10^6 + patch·10^3 + the nightly's number (999 for a stable), so every nightly of a version sorts below that
 // version's stable and above the stable before it. Limits: major ≤ 20, minor ≤ 99, patch ≤ 999, nightly 1 to 998.
@@ -18,9 +18,9 @@ export function androidVersion(release: string): AndroidVersion {
 
 export function appVersion(root: string): string {
   const file = readFileSync(path.join(root, "version.env"), "utf8");
-  const versions = [...new Set([...file.matchAll(/^ARDIA_VERSION=(.*)$/gm)].map((found) => (found[1] ?? "").trim()))];
+  const versions = [...new Set([...file.matchAll(/^YUKON_VERSION=(.*)$/gm)].map((found) => (found[1] ?? "").trim()))];
   const [only] = versions;
-  if (versions.length !== 1 || !only) throw new Error(`version.env has ${versions.length === 0 ? "no" : "more than one"} ARDIA_VERSION: ${versions.join(" ")}`);
+  if (versions.length !== 1 || !only) throw new Error(`version.env has ${versions.length === 0 ? "no" : "more than one"} YUKON_VERSION: ${versions.join(" ")}`);
   return only;
 }
 

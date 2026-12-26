@@ -12,9 +12,9 @@ const TAG = /^(v\d+\.\d+\.\d+(-nightly\.\d+)?|engine-[0-9a-f]{12})$/;
 const UUIDS_ASSET = /^[A-Za-z0-9._-]+-uuids\.txt$/;
 const MAP_ASSET = /^[A-Za-z0-9._-]+-symbol-map\.tsv\.gz$/;
 const DWARF_PATH = /^[A-Za-z0-9 ._()+-]+\.dSYM\/Contents\/Resources\/DWARF\/[A-Za-z0-9 ._()+-]+$/;
-const LINUX_ARCHIVE = /^Ardia-[0-9A-Za-z.-]+-linux-(x64|arm64)-symbols\.tar\.xz$/;
+const LINUX_ARCHIVE = /^Yukon-[0-9A-Za-z.-]+-linux-(x64|arm64)-symbols\.tar\.xz$/;
 const LINUX_ENGINES = { x64: "prebuilt-engines-linux.tsv", arm64: "prebuilt-engines-linux-arm64.tsv" };
-const DEBUG_PATH = /^(?:ardiacore-linux-(?:x64|arm64)-symbols\/)?\.build-id\/([0-9a-f]{2})\/([0-9a-f]{38})\.debug$/;
+const DEBUG_PATH = /^(?:yukoncore-linux-(?:x64|arm64)-symbols\/)?\.build-id\/([0-9a-f]{2})\/([0-9a-f]{38})\.debug$/;
 const LINUX_DOWNLOADS = 24;
 
 export function parseBuildIds(listing) {
@@ -75,7 +75,7 @@ export class SymbolStore {
   }
 
   async get(url, api) {
-    const headers = { "User-Agent": "ardia-symbolicate-frames" };
+    const headers = { "User-Agent": "yukon-symbolicate-frames" };
     if (api) headers.Accept = "application/vnd.github+json";
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     for (let attempt = 1; ; attempt++) {
@@ -175,9 +175,9 @@ export class SymbolStore {
       const engines = [];
       for (const cpu of archives.map((name) => name.match(LINUX_ARCHIVE)[1])) {
         try {
-          const table = await (await this.get(`https://raw.githubusercontent.com/${this.repo}/${tag}/packages/ardiacore/${LINUX_ENGINES[cpu]}`)).text();
+          const table = await (await this.get(`https://raw.githubusercontent.com/${this.repo}/${tag}/packages/yukoncore/${LINUX_ENGINES[cpu]}`)).text();
           const rows = table.split("\n").map((row) => row.split("\t")[1] ?? "").filter((engine) => /^engine-[0-9a-f]{12}$/.test(engine));
-          rows.slice(-2).reverse().forEach((engine, age) => engines.push({ age, tag: engine, archive: `${engine.replace("engine-", "ArdiaCore-")}-linux-${cpu}-symbols.tar.xz` }));
+          rows.slice(-2).reverse().forEach((engine, age) => engines.push({ age, tag: engine, archive: `${engine.replace("engine-", "YukonCore-")}-linux-${cpu}-symbols.tar.xz` }));
         } catch (error) {
           this.log(`no engine list for ${tag}: ${error.message}`);
         }

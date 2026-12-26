@@ -18,7 +18,7 @@ function fakeAppStoreConnect() {
     const path = new URL(url).pathname;
     const body = init.body ? JSON.parse(init.body) : undefined;
     appendFileSync(process.env.ASC_FAKE_LOG, `${JSON.stringify({ method, path, body })}\n`);
-    if (path === "/v1/apps") return reply([{ id: "app", attributes: { bundleId: "com.ardia.browser.ios", name: "Ardia" } }]);
+    if (path === "/v1/apps") return reply([{ id: "app", attributes: { bundleId: "com.yukon.browser.ios", name: "Yukon" } }]);
     if (path === "/v1/builds") return reply([{ id: "build", attributes: { version: "7", processingState: "VALID" } }]);
     if (path === "/v1/apps/app/betaGroups") return reply(groups);
     if (method === "POST" && path === "/v1/betaGroups") {
@@ -111,7 +111,7 @@ function nextBuild(failures, status = 500, failing = "/v1/apps") {
       const path = new URL(url).pathname;
       appendFileSync(process.env.ASC_FAKE_LOG, `${path}\n`);
       if (path === failing && left-- > 0) return new Response(JSON.stringify({ errors: [{ detail: "An unexpected error occurred on the server side." }] }), { status });
-      if (path === "/v1/apps") return new Response(JSON.stringify({ data: [{ id: "app", attributes: { bundleId: "com.ardia.browser.ios", name: "Ardia" } }] }), { status: 200 });
+      if (path === "/v1/apps") return new Response(JSON.stringify({ data: [{ id: "app", attributes: { bundleId: "com.yukon.browser.ios", name: "Yukon" } }] }), { status: 200 });
       if (path === "/v1/builds") return new Response(JSON.stringify({ data: [{ id: "build", attributes: { version: "9" } }] }), { status: 200 });
       if (path === "/v1/apps/app/buildUploads") return new Response(JSON.stringify({ data: [{ id: "upload", attributes: { cfBundleVersion: "11" } }] }), { status: 200 });
       return new Response(null, { status: 404 });
@@ -211,7 +211,7 @@ function fakeAppStore() {
     if (method !== "GET") log({ method, path, body });
     if ((state.forbid ?? []).includes(`${method} ${path}`)) return new Response(JSON.stringify({ errors: [{ detail: "The API key in use does not allow this request" }] }), { status: 403 });
     const id = () => `made-${++made}`;
-    if (path === "/v1/apps") return reply([{ id: "app", attributes: { bundleId: "com.ardia.browser.ios", name: "Ardia", primaryLocale: "en-US" } }]);
+    if (path === "/v1/apps") return reply([{ id: "app", attributes: { bundleId: "com.yukon.browser.ios", name: "Yukon", primaryLocale: "en-US" } }]);
     if (path === "/v1/builds") {
       if (state.buildFailures > 0) {
         state.buildFailures--;
@@ -509,8 +509,8 @@ test("preflight refuses a missing export compliance answer, privacy manifest or 
   mkdirSync(join(ios, "App"));
   mkdirSync(join(ios, "Config"));
   const plist = (body) => `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n${body}\n</dict>\n</plist>\n`;
-  writeFileSync(join(ios, "Config", "Ardia-Info.plist"), plist("\t<key>CFBundleVersion</key>\n\t<string>1</string>"));
-  writeFileSync(join(ios, "Config", "Ardia-DefaultBrowser.entitlements"), plist(""));
+  writeFileSync(join(ios, "Config", "Yukon-Info.plist"), plist("\t<key>CFBundleVersion</key>\n\t<string>1</string>"));
+  writeFileSync(join(ios, "Config", "Yukon-DefaultBrowser.entitlements"), plist(""));
   const bare = appStore(appStoreState(), [], ios);
   assert.equal(bare.code, 1);
   assert.match(bare.err, /ITSAppUsesNonExemptEncryption/);
@@ -521,10 +521,10 @@ test("preflight refuses a missing export compliance answer, privacy manifest or 
   assert.match(bare.err, /first-iphone-only-build must hold one line with a build number/);
   assert.deepEqual(bare.writes, []);
   assert.deepEqual(bare.tokens, [], "no request, not even a read, before preflight refuses");
-  writeFileSync(join(ios, "Config", "Ardia-Info.plist"), plist("\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>"));
+  writeFileSync(join(ios, "Config", "Yukon-Info.plist"), plist("\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>"));
   writeFileSync(join(ios, "App", "PrivacyInfo.xcprivacy"), plist(""));
-  mkdirSync(join(ios, "Ardia.xcodeproj"));
-  writeFileSync(join(ios, "Ardia.xcodeproj", "project.pbxproj"), readFileSync(join(fakeIosDir('"1,2"'), "Ardia.xcodeproj", "project.pbxproj")));
+  mkdirSync(join(ios, "Yukon.xcodeproj"));
+  writeFileSync(join(ios, "Yukon.xcodeproj", "project.pbxproj"), readFileSync(join(fakeIosDir('"1,2"'), "Yukon.xcodeproj", "project.pbxproj")));
   writeFileSync(join(ios, "Config", "release-version"), "1.0.1\n");
   writeFileSync(join(ios, "Config", "first-iphone-only-build"), "1\n");
   const unsigned = spawnSync(process.execPath, [script, "preflight", "--no-default-browser", "--ios-dir", ios], { encoding: "utf8", env: { ...process.env, ASC_KEY: "", ASC_KEY_ID: "", ASC_ISSUER: "" } });
@@ -541,11 +541,11 @@ test("preflight refuses a missing export compliance answer, privacy manifest or 
 
 function fakeNativeDir({ appFamily, projectFamily = "1", apps = 1, version = "1.0.1", firstBuild = 1 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "asc-native-"));
-  for (const sub of ["App", "Config", "Ardia.xcodeproj"]) mkdirSync(join(dir, sub));
+  for (const sub of ["App", "Config", "Yukon.xcodeproj"]) mkdirSync(join(dir, sub));
   const plist = (body) => `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n${body}\n</dict>\n</plist>\n`;
-  writeFileSync(join(dir, "Config", "Ardia-Info.plist"), plist("\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>"));
+  writeFileSync(join(dir, "Config", "Yukon-Info.plist"), plist("\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>"));
   writeFileSync(join(dir, "App", "PrivacyInfo.xcprivacy"), plist(""));
-  writeFileSync(join(dir, "Config", "Ardia-DefaultBrowser.entitlements"), plist("\t<key>com.apple.developer.web-browser</key>\n\t<true/>"));
+  writeFileSync(join(dir, "Config", "Yukon-DefaultBrowser.entitlements"), plist("\t<key>com.apple.developer.web-browser</key>\n\t<true/>"));
   writeFileSync(join(dir, "Config", "release-version"), `${version}\n`);
   writeFileSync(join(dir, "Config", "first-iphone-only-build"), `${firstBuild}\n`);
   const id = (n) => n.toString(16).toUpperCase().padStart(24, "0");
@@ -559,16 +559,16 @@ function fakeNativeDir({ appFamily, projectFamily = "1", apps = 1, version = "1.
     list(2, 3, 4) +
     config(3, "Debug", ['TARGETED_DEVICE_FAMILY = "1,2";']) +
     config(4, "Release", projectFamily === null ? [] : [`TARGETED_DEVICE_FAMILY = ${projectFamily};`]) +
-    target(5, 6, "Ardia", "application") +
+    target(5, 6, "Yukon", "application") +
     list(6, 7, 8) +
-    config(7, "Debug", ['PRODUCT_BUNDLE_IDENTIFIER = "$(ARDIA_BUNDLE_ROOT)";', 'TARGETED_DEVICE_FAMILY = "1,2";']) +
-    config(8, "Release", ['PRODUCT_BUNDLE_IDENTIFIER = "$(ARDIA_BUNDLE_ROOT)";', ...(appFamily ? [`TARGETED_DEVICE_FAMILY = ${appFamily};`] : [])]) +
-    target(9, 10, "ArdiaWidgets", "app-extension") +
+    config(7, "Debug", ['PRODUCT_BUNDLE_IDENTIFIER = "$(YUKON_BUNDLE_ROOT)";', 'TARGETED_DEVICE_FAMILY = "1,2";']) +
+    config(8, "Release", ['PRODUCT_BUNDLE_IDENTIFIER = "$(YUKON_BUNDLE_ROOT)";', ...(appFamily ? [`TARGETED_DEVICE_FAMILY = ${appFamily};`] : [])]) +
+    target(9, 10, "YukonWidgets", "app-extension") +
     list(10, 11, 12) +
     config(11, "Debug", ['TARGETED_DEVICE_FAMILY = "1,2";']) +
     config(12, "Release", ['TARGETED_DEVICE_FAMILY = "1,2";']) +
-    (apps > 1 ? target(13, 6, "ArdiaCopy", "application") : "");
-  writeFileSync(join(dir, "Ardia.xcodeproj", "project.pbxproj"), project);
+    (apps > 1 ? target(13, 6, "YukonCopy", "application") : "");
+  writeFileSync(join(dir, "Yukon.xcodeproj", "project.pbxproj"), project);
   return dir;
 }
 
@@ -589,9 +589,9 @@ test("preflight --app native reads the SwiftUI app's own Info.plist, privacy man
   const expoShaped = fakeExpoDir("1");
   const wrongLayout = preflight(expoShaped);
   assert.equal(wrongLayout.status, 1);
-  assert.match(wrongLayout.stderr, /Config\/Ardia-Info\.plist is missing/);
+  assert.match(wrongLayout.stderr, /Config\/Yukon-Info\.plist is missing/);
   assert.match(wrongLayout.stderr, /App\/PrivacyInfo\.xcprivacy is missing/);
-  assert.doesNotMatch(wrongLayout.stderr, /Ardia\/Info\.plist/);
+  assert.doesNotMatch(wrongLayout.stderr, /Yukon\/Info\.plist/);
   const unknown = spawnSync(process.execPath, [script, "preflight", "--app", "react"], { encoding: "utf8" });
   assert.equal(unknown.status, 64);
   assert.match(unknown.stderr, /--app is expo or native, not react/);
@@ -652,7 +652,7 @@ test("app-store submits with its own App Manager key, and says so when Apple ref
   assert.equal(refused.code, 1);
   assert.match(refused.err, /403 The API key in use does not allow this request/);
   assert.match(refused.err, /App Manager/);
-  const workflow = readFileSync(fileURLToPath(new URL("../../../.github/workflows/ios-release.yml", import.meta.url)), "utf8");
+  const workflow = readFileSync(fileURLToPath(new URL("../../../.github/workflow-templates/ios-release.yml", import.meta.url)), "utf8");
   const job = workflow.split("\n  app-store:\n")[1].split(/\n  [a-z-]+:\n/)[0];
   assert.match(job, /secrets\.ASC_APP_MANAGER_KEY_P8/);
   assert.match(job, /secrets\.ASC_APP_MANAGER_KEY_ID/);
@@ -805,20 +805,20 @@ function fakeIosDir(family, version = "1.0.1", firstBuild = 1) {
 
 function fakeExpoDir(family, version = "1.0.1", firstBuild = 1) {
   const ios = mkdtempSync(join(tmpdir(), "asc-ios-"));
-  mkdirSync(join(ios, "Ardia"));
+  mkdirSync(join(ios, "Yukon"));
   mkdirSync(join(ios, "Config"));
-  mkdirSync(join(ios, "Ardia.xcodeproj"));
+  mkdirSync(join(ios, "Yukon.xcodeproj"));
   const plist = (body) => `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n${body}\n</dict>\n</plist>\n`;
-  writeFileSync(join(ios, "Ardia", "Info.plist"), plist("\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>"));
+  writeFileSync(join(ios, "Yukon", "Info.plist"), plist("\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>"));
   writeFileSync(join(ios, "PrivacyInfo.xcprivacy"), plist(""));
-  writeFileSync(join(ios, "Config", "Ardia-DefaultBrowser.entitlements"), plist("\t<key>com.apple.developer.web-browser</key>\n\t<true/>"));
+  writeFileSync(join(ios, "Config", "Yukon-DefaultBrowser.entitlements"), plist("\t<key>com.apple.developer.web-browser</key>\n\t<true/>"));
   writeFileSync(join(ios, "Config", "release-version"), `${version}\n`);
   writeFileSync(join(ios, "Config", "first-iphone-only-build"), `${firstBuild}\n`);
   const config = (id, name, bundle, value) =>
     `\t\t${id} /* ${name} */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = ${bundle};\n\t\t\t\tTARGETED_DEVICE_FAMILY = ${value};\n\t\t\t};\n\t\t\tname = ${name};\n\t\t};\n`;
   writeFileSync(
-    join(ios, "Ardia.xcodeproj", "project.pbxproj"),
-    config("AAA", "Release", "com.ardia.browser.ios.share", '"1,2"') + (family === null ? "" : config("BBB", "Release", "com.ardia.browser.ios", family)) + config("CCC", "Debug", "com.ardia.browser.ios", '"1,2"'),
+    join(ios, "Yukon.xcodeproj", "project.pbxproj"),
+    config("AAA", "Release", "com.yukon.browser.ios.share", '"1,2"') + (family === null ? "" : config("BBB", "Release", "com.yukon.browser.ios", family)) + config("CCC", "Debug", "com.yukon.browser.ios", '"1,2"'),
   );
   return ios;
 }
@@ -1029,7 +1029,7 @@ function fakeListing() {
   const shotRow = (shot) => ({ id: shot.id, type: "appScreenshots", attributes: { fileName: shot.fileName, ...(shot.checksum === undefined ? {} : { sourceFileChecksum: shot.checksum }), assetDeliveryState: { state: shot.state } } });
   const route = (method, path, searchParams, body, init) => {
     if (path === "/v1/apps" && method === "GET") {
-      return reply([{ id: "app", type: "apps", attributes: { bundleId: "com.ardia.browser.ios", name: "Ardia", primaryLocale: "en-US", contentRightsDeclaration: state.contentRights } }]);
+      return reply([{ id: "app", type: "apps", attributes: { bundleId: "com.yukon.browser.ios", name: "Yukon", primaryLocale: "en-US", contentRightsDeclaration: state.contentRights } }]);
     }
     if (path === "/v1/apps/app" && method === "PATCH") {
       state.contentRights = body.data.attributes.contentRightsDeclaration;
@@ -1222,7 +1222,7 @@ function listingState(changes = {}) {
     versions: [],
     versionLocalizations: [],
     appInfos: [{ id: "info", state: "PREPARE_FOR_SUBMISSION", primaryCategory: null, secondaryCategory: null }],
-    infoLocalizations: [{ id: "iloc", info: "info", locale: "en-US", name: "Ardia", subtitle: null, privacyPolicyUrl: null }],
+    infoLocalizations: [{ id: "iloc", info: "info", locale: "en-US", name: "Yukon", subtitle: null, privacyPolicyUrl: null }],
     ageRating: { advertising: null, gambling: null, lootBox: null, unrestrictedWebAccess: null, violenceRealistic: null, userGeneratedContent: null },
     price: null,
     pricePoints: [
@@ -1279,7 +1279,7 @@ test("listing pushes the text, URLs, categories, age rating, rights, free price,
       marketingUrl: "https://example.com",
     },
   ]);
-  assert.deepEqual(run.state.infoLocalizations[0], { id: "iloc", info: "info", locale: "en-US", name: "Ardia", subtitle: fixtureText("subtitle.txt"), privacyPolicyUrl: "https://example.com/privacy" });
+  assert.deepEqual(run.state.infoLocalizations[0], { id: "iloc", info: "info", locale: "en-US", name: "Yukon", subtitle: fixtureText("subtitle.txt"), privacyPolicyUrl: "https://example.com/privacy" });
   assert.deepEqual([run.state.appInfos[0].primaryCategory, run.state.appInfos[0].secondaryCategory], ["UTILITIES", "PRODUCTIVITY"]);
   assert.deepEqual(run.writes.find((write) => write.path === "/v1/ageRatingDeclarations/age").body.data.attributes, { advertising: false, gambling: false, lootBox: false, unrestrictedWebAccess: true, violenceRealistic: "NONE" });
   assert.equal(run.state.ageRating.userGeneratedContent, null);
@@ -1573,14 +1573,14 @@ test("round 5: listing refuses a --version other than the pin, and the workflow 
   assert.deepEqual(run.requests, []);
   const same = listingRun(listingState(), { extra: ["--version", "1.0.1", "--check"], key: false });
   assert.equal(same.code, 0, same.err);
-  const workflow = readFileSync(fileURLToPath(new URL("../../../.github/workflows/ios-release.yml", import.meta.url)), "utf8");
+  const workflow = readFileSync(fileURLToPath(new URL("../../../.github/workflow-templates/ios-release.yml", import.meta.url)), "utf8");
   const job = workflow.split("\n  listing:\n")[1].split(/\n  [a-z-]+:\n/)[0];
   assert.match(job, /VERSION_INPUT: \$\{\{ inputs\.version \}\}/);
   assert.match(job, /\[ -z "\$VERSION_INPUT" \] \|\| args\+=\(--version "\$VERSION_INPUT"\)/);
 });
 
 test("round 5: every job that decodes a key removes it on exit, with the trap set before the decode", () => {
-  const workflow = readFileSync(fileURLToPath(new URL("../../../.github/workflows/ios-release.yml", import.meta.url)), "utf8");
+  const workflow = readFileSync(fileURLToPath(new URL("../../../.github/workflow-templates/ios-release.yml", import.meta.url)), "utf8");
   const decodes = [...workflow.matchAll(/^( +)\(umask 077 && printf '%s' "\$ASC_KEY_P8" \| base64 -d > "\$key"\)$/gm)];
   assert.ok(decodes.length >= 6, `${decodes.length} decodes`);
   for (const decode of decodes) {

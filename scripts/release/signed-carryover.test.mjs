@@ -81,21 +81,21 @@ elif name == "open" and args[0] == "late":
     time.sleep(0.5); open(os.path.join(here, "tried"), "w").write(tried)
 elif name == "open":
     app, url = args[args.index("-a") + 1], args[-1]
-    feed = next(a for a in args if a.startswith(("ARDIA_UPDATE_FEED=", "ARDIA_INSTANCE="))).split("=")[-1]
-    state["opened"].append([a for a in args if "=" in a and "FEED" in a.upper() or a.startswith("ARDIA_INSTANCE")])
+    feed = next(a for a in args if a.startswith(("YUKON_UPDATE_FEED=", "YUKON_INSTANCE="))).split("=")[-1]
+    state["opened"].append([a for a in args if "=" in a and "FEED" in a.upper() or a.startswith("YUKON_INSTANCE")])
     jar = os.path.join(here, "jar")
     if "/old/" in app:
         state["item"] = case != "noitem"; save()
         subprocess.run(["curl", "-s", "-c", jar, url], check=True, stdout=subprocess.DEVNULL)
         if case != "oldnofeed": subprocess.run(["curl", "-s", feed], check=True, stdout=subprocess.DEVNULL)
         for _ in range(2 if case == "twice" else 0):
-            subprocess.Popen([app + "/Contents/MacOS/Ardia"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen([app + "/Contents/MacOS/Yukon"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
         save()
         if case in ("hangs", "waits"):
-            subprocess.Popen([app + "/Contents/MacOS/Ardia"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen([app + "/Contents/MacOS/Yukon"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if case == "late":
-            subprocess.Popen([sys.argv[0], "late", app + "/Contents/MacOS/Ardia"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen([sys.argv[0], "late", app + "/Contents/MacOS/Yukon"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if case in ("hangs", "waits", "late"): sys.exit(0)
         cookie = {"nocookie": [], "othercookie": ["-b", "signed_carry=0123"]}.get(case, ["-b", jar])
         if case in ("restored", "restoredlost"):
@@ -104,7 +104,7 @@ elif name == "open":
         if case == "later": subprocess.run(["curl", "-s", url], check=True, stdout=subprocess.DEVNULL)
         subprocess.run(["curl", "-s", *cookie, url], check=True, stdout=subprocess.DEVNULL)
         if case != "nofeed": subprocess.run(["curl", "-s", feed], check=True, stdout=subprocess.DEVNULL)
-        open(os.path.join(os.environ["HOME"], "Library/Application Support/com.ardia.browser.signedcarry/gpui-adopted.json"), "w").write("{}")
+        open(os.path.join(os.environ["HOME"], "Library/Application Support/com.yukon.browser.signedcarry/gpui-adopted.json"), "w").write("{}")
     base, page = url.rsplit("/", 1)
     subprocess.run(["curl", "-s", f"{base}/seen/{page}"], check=True, stdout=subprocess.DEVNULL)
 `;
@@ -133,8 +133,8 @@ function setUp({ old = "gpui", item = false, hasTimeout = Boolean(realPath("time
   for (const file of [`${skill}/lib/harness.sh`, `${skill}/quit.swift`, "scripts/lib/launchservices.sh", "scripts/release/keychains.sh"]) cpSync(join(root, file), join(repo, file), { recursive: true });
   const script = join(repo, skill, "signed-carryover.sh");
   const source = readFileSync(join(root, skill, "signed-carryover.sh"), "utf8");
-  assert.ok(source.includes("for place in /Applications/Ardia.app "), "the check for an installed Ardia is gone");
-  writeFileSync(script, source.replace("for place in /Applications/Ardia.app ", `for place in "${dir}/Applications/Ardia.app" `));
+  assert.ok(source.includes("for place in /Applications/Yukon.app "), "the check for an installed Yukon is gone");
+  writeFileSync(script, source.replace("for place in /Applications/Yukon.app ", `for place in "${dir}/Applications/Yukon.app" `));
   mkdirSync(join(dir, "bin"));
   mkdirSync(join(dir, "home"));
   for (const tool of standIns) program(dir, tool, STAND_IN);
@@ -149,10 +149,10 @@ function setUp({ old = "gpui", item = false, hasTimeout = Boolean(realPath("time
   else ciTimeout(dir);
   writeFileSync(join(dir, "state.json"), JSON.stringify({ ...original, item, narrowed: false, cleaning: false, calls: [], opened: [] }));
   const app = (name, kind) => {
-    mkdirSync(join(dir, name, "Ardia.app/Contents/MacOS"), { recursive: true });
-    writeFileSync(join(dir, name, "Ardia.app/Contents/MacOS/Ardia"), `#!/bin/bash\nmkdir -p "$HOME/Library/Application Support/com.ardia.browser.signedcarry"\nmkdir -p "\${0%/MacOS/*}/Frameworks"\n(exec -a "\${0%/MacOS/*}/Frameworks/Ardia Helper" "${realPath("sleep")}" 120) &\nexec -a "$0" "${realPath("sleep")}" 120\n`, { mode: 0o755 });
-    writeFileSync(join(dir, name, "Ardia.app/Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser</string><key>CFBundleName</key><string>Ardia</string><key>CFBundleShortVersionString</key><string>${name === "after" ? "0.2.53-nightly.7" : kind === "gpui" ? "0.2.53-nightly.6" : "0.2.50"}</string>${kind === "gpui" ? "<key>ArdiaMacApp</key><string>gpui</string>" : ""}</dict></plist>`);
-    return join(dir, name, "Ardia.app");
+    mkdirSync(join(dir, name, "Yukon.app/Contents/MacOS"), { recursive: true });
+    writeFileSync(join(dir, name, "Yukon.app/Contents/MacOS/Yukon"), `#!/bin/bash\nmkdir -p "$HOME/Library/Application Support/com.yukon.browser.signedcarry"\nmkdir -p "\${0%/MacOS/*}/Frameworks"\n(exec -a "\${0%/MacOS/*}/Frameworks/Yukon Helper" "${realPath("sleep")}" 120) &\nexec -a "$0" "${realPath("sleep")}" 120\n`, { mode: 0o755 });
+    writeFileSync(join(dir, name, "Yukon.app/Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.yukon.browser</string><key>CFBundleName</key><string>Yukon</string><key>CFBundleShortVersionString</key><string>${name === "after" ? "0.2.53-nightly.7" : kind === "gpui" ? "0.2.53-nightly.6" : "0.2.50"}</string>${kind === "gpui" ? "<key>YukonMacApp</key><string>gpui</string>" : ""}</dict></plist>`);
+    return join(dir, name, "Yukon.app");
   };
   return { dir, script, args: [script, app("before", old), app("after", "gpui")], state: () => JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) };
 }
@@ -162,7 +162,7 @@ const concurrency = Math.min(6, Math.max(4, availableParallelism()));
 const environment = (dir, name, env, base = process.env) => {
   const clean = { ...base };
   for (const key of ["GITHUB_ACTIONS", "RUNNER_ENVIRONMENT", "SMOKE_REAL_IDENTITY", "SMOKE_SIGNING_IDENTITY", "SMOKE_ADHOC_FALLBACK", "SIGNED_CARRY_RESTORE", "SIGNED_CARRY_TEST_HOST"]) delete clean[key];
-  return { ...clean, PATH: join(dir, "bin"), HOME: join(dir, "home"), TMPDIR: dir, STAND_IN: dir, CASE: name, OPEN_UNTIL_SEEN_SECONDS: "3", OPEN_UNTIL_ALSO_ASKED_SECONDS: "2", EXPLAIN_LAUNCH_SYSTEM_LOG: "0", ARDIA_LSREGISTER: join(dir, "no-lsregister"), ...env };
+  return { ...clean, PATH: join(dir, "bin"), HOME: join(dir, "home"), TMPDIR: dir, STAND_IN: dir, CASE: name, OPEN_UNTIL_SEEN_SECONDS: "3", OPEN_UNTIL_ALSO_ASKED_SECONDS: "2", EXPLAIN_LAUNCH_SYSTEM_LOG: "0", YUKON_LSREGISTER: join(dir, "no-lsregister"), ...env };
 };
 function runBash(args, { env, timeout = 60_000 }) {
   return new Promise((resolve, reject) => {
@@ -206,9 +206,9 @@ test("between two GPUI builds, the cookie comes back and the output says what th
   assert.equal(run.out.match(/^PASS/gm).length, 6, run.all);
   assert.match(run.out, /PASS {2}the new GPUI build, signed like it, decrypted the cookie with the same keychain item and sent it/);
   assert.match(run.out, /PASS {2}the new GPUI build asked the local feed for updates, not the real one/);
-  assert.match(run.out, /INFO {2}this proves .* test bundle id and a test signature; it doesn't prove it for the item of someone who already uses Ardia/);
+  assert.match(run.out, /INFO {2}this proves .* test bundle id and a test signature; it doesn't prove it for the item of someone who already uses Yukon/);
   assert.doesNotMatch(run.out, /React Native/);
-  assert.ok(run.state().opened.every((env) => env.some((one) => one.startsWith("ARDIA_UPDATE_FEED="))), JSON.stringify(run.state().opened));
+  assert.ok(run.state().opened.every((env) => env.some((one) => one.startsWith("YUKON_UPDATE_FEED="))), JSON.stringify(run.state().opened));
   restored(run);
 });
 
@@ -218,14 +218,14 @@ test("from the React Native app everything stays as it was", allowed, async () =
   assert.deepEqual(run.out.match(/^PASS {2}[^(\n]*/gm).map((line) => line.trim()), [
     "PASS  the React Native app, signed, loaded the page that sets the cookie",
     "PASS  the React Native app asked the local feed for updates, not the real one",
-    "PASS  it created the Ardia Safe Storage item in the default keychain",
+    "PASS  it created the Yukon Safe Storage item in the default keychain",
     "PASS  the cookie is stored encrypted with the Safe Storage key",
     "PASS  the GPUI app, signed like it, decrypted the cookie with the same keychain item and sent it",
     "PASS  the GPUI app kept its backup of the React Native documents first",
     "PASS  the GPUI app asked the local feed for updates, not the real one",
   ]);
   assert.match(run.out, /\/check cookie=signed_carry=[0-9a-f]{16}\)/);
-  assert.match(run.state().opened[0].join(), /^ARDIA_INSTANCE=updateFeed=http/);
+  assert.match(run.state().opened[0].join(), /^YUKON_INSTANCE=updateFeed=http/);
   restored(run);
 });
 
@@ -273,7 +273,7 @@ for (const [old, before, now] of [["gpui", "the previous GPUI build", "the new G
   });
 }
 
-for (const [name, problem] of [["nocookie", /FAIL {2}the new GPUI build.*\(\/check cookie=\)/], ["othercookie", /FAIL {2}the new GPUI build.*signed_carry=0123/], ["noitem", /FAIL {2}it created the Ardia Safe Storage item/]]) {
+for (const [name, problem] of [["nocookie", /FAIL {2}the new GPUI build.*\(\/check cookie=\)/], ["othercookie", /FAIL {2}the new GPUI build.*signed_carry=0123/], ["noitem", /FAIL {2}it created the Yukon Safe Storage item/]]) {
   test(`it fails and puts the keychains back when the case is ${name}`, allowed, async () => {
     const run = await carry(name);
     assert.equal(run.code, 1, run.all);
@@ -347,7 +347,7 @@ async function interrupted(name, { group = false } = {}) {
     }
   };
   await reached((state) => state.opened.length === 2, "the new build never started");
-  const launched = name === "late" ? () => existsSync(join(at.dir, "standing-by")) : () => running(at).filter((line) => line.includes("Ardia.app/Contents/")).length === 2;
+  const launched = name === "late" ? () => existsSync(join(at.dir, "standing-by")) : () => running(at).filter((line) => line.includes("Yukon.app/Contents/")).length === 2;
   await reached(launched, "what the new build launches never ran");
   assert.notDeepEqual(at.state().list, original.list);
   return { ...at, ended, send, reached, goOn: () => writeFileSync(join(at.dir, "go-on"), "") };
@@ -355,7 +355,7 @@ async function interrupted(name, { group = false } = {}) {
 function cleanedUp(at) {
   restored(at);
   assert.ok(at.state().calls.includes("delete-keychain"), String(at.state().calls));
-  assert.ok(!existsSync(join(at.dir, "home/Library/Application Support/com.ardia.browser.signedcarry")), "the test data is still there");
+  assert.ok(!existsSync(join(at.dir, "home/Library/Application Support/com.yukon.browser.signedcarry")), "the test data is still there");
   assert.deepEqual(readdirSync(at.dir).filter((name) => name.startsWith("ac-signed-carry")), []);
   assert.deepEqual(running(at), []);
 }
@@ -395,8 +395,8 @@ test("the test app is stopped and the settings are back before anything is delet
   const at = await interrupted("waits");
   at.send("SIGTERM");
   await at.reached((state) => state.cleaning, "the clean-up never got to the keychains");
-  assert.deepEqual(running(at).filter((line) => line.includes("Ardia.app/Contents/")), [], "an app or its helper could still reach the restored keychain");
-  assert.ok(existsSync(join(at.dir, "home/Library/Application Support/com.ardia.browser.signedcarry")));
+  assert.deepEqual(running(at).filter((line) => line.includes("Yukon.app/Contents/")), [], "an app or its helper could still reach the restored keychain");
+  assert.ok(existsSync(join(at.dir, "home/Library/Application Support/com.yukon.browser.signedcarry")));
   assert.ok(!at.state().calls.includes("delete-keychain"));
   at.goOn();
   assert.equal(await at.ended, 143);
@@ -426,11 +426,11 @@ function leftAlone(run) {
   assert.ok(!run.state().calls.includes("delete-keychain"), "the test keychain was deleted");
   const [work] = readdirSync(run.dir).filter((name) => name.startsWith("ac-signed-carry"));
   assert.ok(work && existsSync(join(run.dir, work, "www/requests.log")), "the work folder was deleted");
-  const data = join(run.dir, "home/Library/Application Support/com.ardia.browser.signedcarry");
+  const data = join(run.dir, "home/Library/Application Support/com.yukon.browser.signedcarry");
   assert.ok(existsSync(data), "the test data was deleted");
   assert.match(run.state().default, /carry\.keychain-db$/, "the settings were put back while an app could still be running");
   assert.match(run.out, /^FAIL {2}the keychain settings, the test keychain and the test data were left as they are\. Once no test app is running:$/m);
-  for (const step of [`security default-keychain -d user -s "${original.default}"`, `security list-keychains -d user -s "${original.list[0]}" "${original.list[1]}"`, `pkill -KILL -f "^`, `security delete-keychain "${run.state().default}"`, `rm -rf "${data}"`, "defaults delete com.ardia.browser.signedcarry"]) assert.ok(run.out.includes(step), `${step} is missing in ${run.out}`);
+  for (const step of [`security default-keychain -d user -s "${original.default}"`, `security list-keychains -d user -s "${original.list[0]}" "${original.list[1]}"`, `pkill -KILL -f "^`, `security delete-keychain "${run.state().default}"`, `rm -rf "${data}"`, "defaults delete com.yukon.browser.signedcarry"]) assert.ok(run.out.includes(step), `${step} is missing in ${run.out}`);
 }
 
 test("a test app that can't be killed is reported with its process number, and everything is left for it to end", allowed, async () => {
@@ -582,8 +582,8 @@ test("the published apps' own Info.plist files, as text and as binary, pick the 
   const cases = [];
   for (const [old, says] of [["0.2.50", "from the React Native app 0.2.50 to the GPUI app 0.2.53-nightly.7"], ["0.2.53-nightly.7", "from the previous GPUI build 0.2.53-nightly.7 to the new GPUI build 0.2.53-nightly.7"]]) for (const format of [(plist) => plist, asBinary]) {
     const prepare = (dir) => {
-      writeFileSync(join(dir, "before/Ardia.app/Contents/Info.plist"), format(infoOf(old)));
-      writeFileSync(join(dir, "after/Ardia.app/Contents/Info.plist"), format(infoOf("0.2.53-nightly.7")));
+      writeFileSync(join(dir, "before/Yukon.app/Contents/Info.plist"), format(infoOf(old)));
+      writeFileSync(join(dir, "after/Yukon.app/Contents/Info.plist"), format(infoOf("0.2.53-nightly.7")));
     };
     assert.equal(format(infoOf(old)).subarray(0, 6).toString() === "bplist", format === asBinary);
     cases.push({ old, says, promise: carry("good", { prepare }) });
@@ -593,13 +593,13 @@ test("the published apps' own Info.plist files, as text and as binary, pick the 
     assert.equal(run.code, 0, run.all);
     assert.ok(run.out.includes(`INFO  ${says}\n`), run.all);
     assert.equal(/backup of the React Native documents/.test(run.out), old === "0.2.50");
-    assert.match(run.state().opened[0].join(), old === "0.2.50" ? /^ARDIA_INSTANCE=updateFeed=/ : /^ARDIA_UPDATE_FEED=/);
+    assert.match(run.state().opened[0].join(), old === "0.2.50" ? /^YUKON_INSTANCE=updateFeed=/ : /^YUKON_UPDATE_FEED=/);
   }
 });
 
 test("an app that doesn't say clearly which one it is fails instead of picking a direction", allowed, async () => {
   const text = infoOf("0.2.53-nightly.7").toString();
-  const mark = /\s*<key>ArdiaMacApp<\/key>\s*<string>gpui<\/string>/;
+  const mark = /\s*<key>YukonMacApp<\/key>\s*<string>gpui<\/string>/;
   assert.match(text, mark);
   for (const [where, plist, reason] of [
     ["before", text.replace(mark, ""), /doesn't say which app it is/],
@@ -608,7 +608,7 @@ test("an app that doesn't say clearly which one it is fails instead of picking a
     ["after", null, /doesn't say which app it is/],
     ["after", infoOf("0.2.50"), /the new app 0\.2\.50 is the React Native app/],
   ]) {
-    const file = (dir) => join(dir, where, "Ardia.app/Contents/Info.plist");
+    const file = (dir) => join(dir, where, "Yukon.app/Contents/Info.plist");
     const run = await carry("good", { prepare: (dir) => (plist === null ? rmSync(file(dir)) : writeFileSync(file(dir), plist)) });
     assert.equal(run.code, 1, run.all);
     assert.match(run.out, reason);
@@ -620,7 +620,7 @@ test("an app that doesn't say clearly which one it is fails instead of picking a
 test("neither the script nor what it loads calls a tool by its full path", () => {
   const known = [
     [`${skill}/lib/harness.sh`, "/usr/libexec/PlistBuddy", "in retag, which signed-carryover.sh doesn't call"],
-    ["scripts/lib/launchservices.sh", "lsregister", "the default of ARDIA_LSREGISTER, which the tests set"],
+    ["scripts/lib/launchservices.sh", "lsregister", "the default of YUKON_LSREGISTER, which the tests set"],
   ];
   const loaded = [`${skill}/signed-carryover.sh`, `${skill}/lib/harness.sh`, "scripts/release/keychains.sh", "scripts/lib/launchservices.sh"];
   const found = loaded.flatMap((file) => readFileSync(join(root, file), "utf8").split("\n").filter((line) => !line.startsWith("#!") && !line.startsWith("github_signs=") && /\/(usr|bin|sbin|System|opt)\//.test(line)).map((line) => [file, line]));
@@ -639,21 +639,21 @@ test("on a person's Mac it skips with its reason and never asks the keychain any
 });
 
 test("in CI a refusal fails before any keychain is changed", allowed, async () => {
-  const realApp = (dir) => mkdirSync(join(dir, "Applications/Ardia.app"), { recursive: true });
-  const realData = (dir) => mkdirSync(join(dir, "home/Library/Application Support/com.ardia.browser"), { recursive: true });
+  const realApp = (dir) => mkdirSync(join(dir, "Applications/Yukon.app"), { recursive: true });
+  const realData = (dir) => mkdirSync(join(dir, "home/Library/Application Support/com.yukon.browser"), { recursive: true });
   for (const [reason, options] of [
     [/isn't hosted by GitHub/, { env: { ...ci, RUNNER_ENVIRONMENT: "self-hosted" } }],
     [/SMOKE_REAL_IDENTITY isn't 1/, { env: { GITHUB_ACTIONS: "true", RUNNER_ENVIRONMENT: "github-hosted" } }],
-    [/has a real Ardia: .*Applications\/Ardia\.app/, { prepare: realApp }],
-    [/has a real Ardia: .*com\.ardia\.browser/, { prepare: realData }],
-    [/has a real Ardia: its Ardia Safe Storage keychain item/, { item: true }],
+    [/has a real Yukon: .*Applications\/Yukon\.app/, { prepare: realApp }],
+    [/has a real Yukon: .*com\.yukon\.browser/, { prepare: realData }],
+    [/has a real Yukon: its Yukon Safe Storage keychain item/, { item: true }],
   ]) for (const old of ["gpui", "react-native"]) {
     const run = await carry("good", { ...options, old });
     assert.equal(run.code, 1, run.all);
     assert.match(run.out, /^FAIL {2}the carry-over on the real keychain wasn't tested/);
     assert.match(run.out, reason);
     assert.ok(run.state().calls.every((call) => call === "find-generic-password"), String(run.state().calls));
-    assert.ok(!existsSync(join(run.dir, "home/Library/Application Support/com.ardia.browser.signedcarry")));
+    assert.ok(!existsSync(join(run.dir, "home/Library/Application Support/com.yukon.browser.signedcarry")));
     restored(run);
   }
 });

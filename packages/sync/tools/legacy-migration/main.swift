@@ -1,4 +1,4 @@
-import ArdiaSyncCore
+import YukonSyncCore
 import Foundation
 
 switch CommandLine.arguments.dropFirst().first {
@@ -6,13 +6,13 @@ case "names":
   FileHandle.standardOutput.write(LegacyMigration.namesJSON())
 case "run":
   let env = ProcessInfo.processInfo.environment
-  guard let data = env["ARDIA_DATA_DIR"], !data.isEmpty else {
-    FileHandle.standardError.write(Data("set ARDIA_DATA_DIR and ARDIA_LEGACY_SOURCE\n".utf8))
+  guard let data = env["YUKON_DATA_DIR"], !data.isEmpty else {
+    FileHandle.standardError.write(Data("set YUKON_DATA_DIR and YUKON_LEGACY_SOURCE\n".utf8))
     exit(2)
   }
   let scratch = LegacyMigration.ScratchInstance(
-    dataDirectory: data, legacySource: env["ARDIA_LEGACY_SOURCE"], crashAfter: env["ARDIA_LEGACY_CRASH_AFTER"])
-  exit(LegacyMigration.runAtLaunch(scratch: scratch, bundleId: "com.ardia.browser") ? 0 : 3)
+    dataDirectory: data, legacySource: env["YUKON_LEGACY_SOURCE"], crashAfter: env["YUKON_LEGACY_CRASH_AFTER"])
+  exit(LegacyMigration.runAtLaunch(scratch: scratch, bundleId: "com.yukon.browser") ? 0 : 3)
 case "move":
   let args = CommandLine.arguments
   if args.count == 4, args[2] == "--wait" {

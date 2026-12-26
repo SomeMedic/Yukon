@@ -17,7 +17,7 @@ function fakeGpuiApp(dir) {
   mkdirSync(join(app, "Contents"), { recursive: true });
   writeFileSync(join(app, "Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>ArdiaMacApp</key><string>gpui</string><key>CFBundleShortVersionString</key><string>9.9.9</string></dict></plist>`);
+<plist version="1.0"><dict><key>YukonMacApp</key><string>gpui</string><key>CFBundleShortVersionString</key><string>9.9.9</string></dict></plist>`);
   return app;
 }
 
@@ -79,7 +79,7 @@ test("native-bench refuses a GPUI run whose template's control socket path is to
     const out = join(dir, "o".repeat(120));
     const r = spawnSync(process.execPath, [join(here, "native-bench.mjs"), "--app", app, "--out", out, "--only", "launch"], { encoding: "utf8", timeout: 30_000 });
     assert.equal(r.status, 64, r.stderr);
-    assert.match(r.stderr, /template\/ArdiaControl\.sock is \d+ bytes, past \w+'s \d+-byte Unix socket path limit/);
+    assert.match(r.stderr, /template\/YukonControl\.sock is \d+ bytes, past \w+'s \d+-byte Unix socket path limit/);
     assert.throws(() => statSync(join(out, ".tools")), /ENOENT/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -109,7 +109,7 @@ test("the big seed gets the same GPUI setup as the one-tab seed: control on, the
     assert.equal(session.settings.cliControl, true);
     assert.equal(session.settings.searchSuggestions, false);
     assert.ok(session.tabs.length >= 5);
-    const approvals = join(dir, "ArdiaControlApprovals.json");
+    const approvals = join(dir, "YukonControlApprovals.json");
     assert.equal(statSync(approvals).mode & 0o777, 0o600);
     const [approval] = JSON.parse(readFileSync(approvals, "utf8"));
     assert.deepEqual([approval.key, approval.path], [BENCH_CLIENT.key, BENCH_CLIENT.path]);
@@ -134,7 +134,7 @@ test("an app is the GPUI app by its Info.plist, read without macOS tools for an 
     assert.equal(isGpuiApp(fakeGpuiApp(dir)), true);
     const rn = join(dir, "Rn.app");
     mkdirSync(join(rn, "Contents"), { recursive: true });
-    writeFileSync(join(rn, "Contents/Info.plist"), "<plist><dict><key>CFBundleName</key><string>Ardia</string></dict></plist>");
+    writeFileSync(join(rn, "Contents/Info.plist"), "<plist><dict><key>CFBundleName</key><string>Yukon</string></dict></plist>");
     assert.equal(isGpuiApp(rn), true, "a bundle with no main.jsbundle is the GPUI app, as a local GPUI build is");
     mkdirSync(join(rn, "Contents/Resources"), { recursive: true });
     writeFileSync(join(rn, "Contents/Resources/main.jsbundle"), "");

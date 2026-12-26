@@ -94,7 +94,7 @@ test("buildQueries always filters telemetry.events on event, desktop app source,
   queries.forEach((sql, i) => {
     assert.match(sql, /FROM telemetry\.events\b/);
     assert.ok(sql.includes(`WHERE event = '${expectedEvents[i]}'`), `query ${i + 1} must filter on event = '${expectedEvents[i]}'`);
-    assert.ok(sql.includes("properties['$lib'] IN ('ardia-telemetry'"), `query ${i + 1} must filter to desktop app telemetry`);
+    assert.ok(sql.includes("properties['$lib'] IN ('yukon-telemetry'"), `query ${i + 1} must filter to desktop app telemetry`);
     assert.ok(sql.includes("timestamp > now() - INTERVAL 24 HOUR"), `query ${i + 1} must bound timestamp`);
     assert.ok(sql.includes("'0.2.52-nightly.2'"), `query ${i + 1} must filter by version`);
   });
@@ -367,7 +367,7 @@ test("CLI --help exits 0 with usage and invalid --version exits 2 in a subproces
 
 test("query runner failures exit 2 with error message on stderr", async () => {
   const { exitCode, stdout, stderr } = await captureCli(["--version", "0.2.52"], async () => {
-    throw new Error("telemetry-sql failed: ~/.config/ardia/telemetry.env is missing");
+    throw new Error("telemetry-sql failed: ~/.config/yukon/telemetry.env is missing");
   });
   assert.equal(exitCode, 2);
   assert.equal(stdout, "");

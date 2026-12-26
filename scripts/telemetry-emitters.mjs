@@ -67,7 +67,7 @@ function gpui(profile, report) {
 }
 
 export function emittedKeys(read) {
-  const source = (name) => (file) => read(`crates/ardia-${name}/src/${file}.rs`).replace(/\/\/[^\n]*/g, "");
+  const source = (name) => (file) => read(`crates/yukon-${name}/src/${file}.rs`).replace(/\/\/[^\n]*/g, "");
   const profile = source("profile");
   const telemetry = source("telemetry");
   const app = source("app");
@@ -79,7 +79,7 @@ export function emittedKeys(read) {
   const crash = telemetry("crash");
   const native = telemetry("native_crash");
   const daily = telemetry("daily");
-  const phone = read("apps/android/app/src/main/kotlin/com/ardia/android/telemetry/TelemetryRecord.kt");
+  const phone = read("apps/android/app/src/main/kotlin/com/yukon/android/telemetry/TelemetryRecord.kt");
   const phoneEvent = (type) => {
     const block = required(phone, new RegExp(`data class ${type}\\([^\\n]+: PhoneEvent \\{([\\s\\S]*?)\\n    }`));
     const names = strings(required(block, /override val name: String = ([\s\S]*?)override val props:/));

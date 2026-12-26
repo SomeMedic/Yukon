@@ -13,7 +13,7 @@ tasks.register<Sync>("stageRobolectricImages") {
     into(layout.buildDirectory.dir("robolectric"))
 }
 
-providers.gradleProperty("ardiaBuildRoot").orNull?.let { root ->
+providers.gradleProperty("yukonBuildRoot").orNull?.let { root ->
     allprojects {
         layout.buildDirectory.set(file("$root/${path.trimStart(':').ifEmpty { "root" }.replace(':', '-')}"))
     }

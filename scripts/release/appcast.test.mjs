@@ -7,12 +7,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { testFolder } from "../lib/test-folder.mjs";
 
-process.env.ARDIA_LSREGISTER = "/nonexistent/ardia-test-lsregister";
+process.env.YUKON_LSREGISTER = "/nonexistent/yukon-test-lsregister";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const appcastPy = join(root, ".claude/skills/release/scripts/appcast.py");
 const appcastSh = join(root, "scripts/release/appcast.sh");
-const releases = "https://github.com/ardia-browser/ardia/releases/download";
+const releases = "https://github.com/SomeMedic/Yukon/releases/download";
 const feedCheck = join(root, "scripts/release/feed-check.mjs");
 const publicKey = Buffer.alloc(32, 7).toString("base64");
 const sig = (content) => createHash("sha512").update(content).digest("base64");
@@ -39,7 +39,7 @@ function item({ version, build, channel, url, length = 100, signature = sig(url)
 
 function feed(items) {
   return (
-    '<?xml version="1.0" standalone="yes"?>\n<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">\n    <channel>\n        <title>Ardia</title>\n' +
+    '<?xml version="1.0" standalone="yes"?>\n<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">\n    <channel>\n        <title>Yukon</title>\n' +
     items.map(item).join("") +
     "    </channel>\n</rss>\n"
   );
@@ -55,21 +55,21 @@ function py(...args) {
 }
 
 const published = [
-  { version: "0.3.1-nightly.2", build: 24, channel: "nightly", url: `${releases}/v0.3.1-nightly.2/Ardia-0.3.1-nightly.2.zip` },
-  { version: "0.3.1-nightly.1", build: 23, channel: "nightly", url: `${releases}/v0.3.1-nightly.1/Ardia-0.3.1-nightly.1.zip` },
-  { version: "0.3.0", build: 22, url: `${releases}/v0.3.0/Ardia-0.3.0.zip`, deltas: [{ from: 20, url: `${releases}/v0.3.0/Ardia22-20.delta`, length: 7, signature: "sig-old-delta" }] },
-  { version: "0.3.0-nightly.1", build: 21, channel: "nightly", url: `${releases}/v0.3.0-nightly.1/Ardia-0.3.0-nightly.1.zip` },
-  { version: "0.2.9", build: 20, url: `${releases}/v0.2.9/Ardia-0.2.9.zip` },
-  { version: "0.2.8", build: 19, url: "https://example.com/elsewhere/Ardia-0.2.8.zip" },
-  { version: "0.2.7", build: 18, url: `${releases}/v0.2.7/Ardia-0.2.7.zip` },
+  { version: "0.3.1-nightly.2", build: 24, channel: "nightly", url: `${releases}/v0.3.1-nightly.2/Yukon-0.3.1-nightly.2.zip` },
+  { version: "0.3.1-nightly.1", build: 23, channel: "nightly", url: `${releases}/v0.3.1-nightly.1/Yukon-0.3.1-nightly.1.zip` },
+  { version: "0.3.0", build: 22, url: `${releases}/v0.3.0/Yukon-0.3.0.zip`, deltas: [{ from: 20, url: `${releases}/v0.3.0/Yukon22-20.delta`, length: 7, signature: "sig-old-delta" }] },
+  { version: "0.3.0-nightly.1", build: 21, channel: "nightly", url: `${releases}/v0.3.0-nightly.1/Yukon-0.3.0-nightly.1.zip` },
+  { version: "0.2.9", build: 20, url: `${releases}/v0.2.9/Yukon-0.2.9.zip` },
+  { version: "0.2.8", build: 19, url: "https://example.com/elsewhere/Yukon-0.2.8.zip" },
+  { version: "0.2.7", build: 18, url: `${releases}/v0.2.7/Yukon-0.2.7.zip` },
 ];
 
 test("enclosure reads the zip's own enclosure, wherever the item lists its deltas", () => {
   const dir = scratch("enclosure");
-  const deltas = [{ from: 21, url: `${releases}/v0.3.1/Ardia25-21.delta`, length: 9, signature: "sig-delta" }];
+  const deltas = [{ from: 21, url: `${releases}/v0.3.1/Yukon25-21.delta`, length: 9, signature: "sig-delta" }];
   for (const deltasFirst of [false, true]) {
     const path = join(dir, `feed-${deltasFirst}.xml`);
-    writeFileSync(path, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Ardia-0.3.1.zip`, length: 555, signature: "sig-zip", deltas, deltasFirst }]));
+    writeFileSync(path, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Yukon-0.3.1.zip`, length: 555, signature: "sig-zip", deltas, deltasFirst }]));
     const { status, out, err } = py("enclosure", path, "0.3.1");
     assert.equal(status, 0, err);
     assert.equal(out.trim(), "sig-zip 555");
@@ -84,10 +84,10 @@ test("deltas lists each delta's from-build, url, length and signature, with - fo
       {
         version: "0.3.1",
         build: 25,
-        url: `${releases}/v0.3.1/Ardia-0.3.1.zip`,
+        url: `${releases}/v0.3.1/Yukon-0.3.1.zip`,
         deltas: [
-          { from: 24, url: `${releases}/v0.3.1/Ardia25-24.delta`, length: 11, signature: "sig-a" },
-          { from: 22, url: `${releases}/v0.3.1/Ardia25-22.delta`, length: 12 },
+          { from: 24, url: `${releases}/v0.3.1/Yukon25-24.delta`, length: 11, signature: "sig-a" },
+          { from: 22, url: `${releases}/v0.3.1/Yukon25-22.delta`, length: 12 },
         ],
       },
       published[0],
@@ -95,7 +95,7 @@ test("deltas lists each delta's from-build, url, length and signature, with - fo
   );
   const { status, out, err } = py("deltas", path, "0.3.1");
   assert.equal(status, 0, err);
-  assert.deepEqual(out.trim().split("\n"), [`24 ${releases}/v0.3.1/Ardia25-24.delta 11 sig-a`, `22 ${releases}/v0.3.1/Ardia25-22.delta 12 -`]);
+  assert.deepEqual(out.trim().split("\n"), [`24 ${releases}/v0.3.1/Yukon25-24.delta 11 sig-a`, `22 ${releases}/v0.3.1/Yukon25-22.delta 12 -`]);
   assert.equal(py("deltas", path, "0.3.1-nightly.2").out, "", "an item without deltas lists none");
 });
 
@@ -106,11 +106,11 @@ test("delta-bases: a stable builds deltas from earlier stables only, a nightly f
   assert.equal(stable.status, 0, stable.err);
   assert.deepEqual(
     stable.out.trim().split("\n").map((line) => line.split(" ").slice(0, 2).join(" ")),
-    [`22 ${releases}/v0.3.0/Ardia-0.3.0.zip`, `20 ${releases}/v0.2.9/Ardia-0.2.9.zip`],
+    [`22 ${releases}/v0.3.0/Yukon-0.3.0.zip`, `20 ${releases}/v0.2.9/Yukon-0.2.9.zip`],
     "the stable skips nightlies and the zip outside GitHub releases, and the cap counts the skipped one",
   );
   assert.match(stable.err, /skipped 0\.2\.8/);
-  assert.ok(stable.out.split("\n")[0].endsWith(` 100 ${sig(`${releases}/v0.3.0/Ardia-0.3.0.zip`)}`), "length and signature come from the main enclosure, not the delta");
+  assert.ok(stable.out.split("\n")[0].endsWith(` 100 ${sig(`${releases}/v0.3.0/Yukon-0.3.0.zip`)}`), "length and signature come from the main enclosure, not the delta");
   const nightly = py("delta-bases", path, "0.3.1-nightly.3", "3");
   assert.deepEqual(
     nightly.out.trim().split("\n").map((line) => line.split(" ")[0]),
@@ -122,7 +122,7 @@ test("delta-bases: a stable builds deltas from earlier stables only, a nightly f
 
 test("delta-bases skips an earlier zip whose signature isn't strict base64 of 64 bytes, so nothing reaches a CLI as an option", () => {
   const path = join(scratch("bases-signature"), "feed.xml");
-  const odd = (version, build, signature) => ({ version, build, url: `${releases}/v${version}/Ardia-${version}.zip`, signature });
+  const odd = (version, build, signature) => ({ version, build, url: `${releases}/v${version}/Yukon-${version}.zip`, signature });
   writeFileSync(path, feed([odd("0.3.0", 22, "-p"), odd("0.2.9", 20, "--ed-key-file=/tmp/k"), odd("0.2.8", 19, `${"A".repeat(86)}=`), odd("0.2.7", 18, `${sig("x").slice(0, 84)}!!==`), odd("0.2.6", 17, sig("ok"))]));
   const { status, out, err } = py("delta-bases", path, "0.3.1", "5");
   assert.equal(status, 0, err);
@@ -136,23 +136,23 @@ test("merge keeps the built item's deltas and every published item's deltas", ()
   const built = join(dir, "built.xml");
   const out = join(dir, "out.xml");
   writeFileSync(live, feed(published));
-  const deltas = [{ from: 22, url: `${releases}/v0.3.1/Ardia25-22.delta`, length: 9, signature: "sig-new-delta" }];
-  writeFileSync(built, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Ardia-0.3.1.zip`, deltas }]));
+  const deltas = [{ from: 22, url: `${releases}/v0.3.1/Yukon25-22.delta`, length: 9, signature: "sig-new-delta" }];
+  writeFileSync(built, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Yukon-0.3.1.zip`, deltas }]));
   const merged = py("merge", live, built, "0.3.1", out);
   assert.equal(merged.status, 0, merged.err);
-  assert.equal(py("deltas", out, "0.3.1").out.trim(), `22 ${releases}/v0.3.1/Ardia25-22.delta 9 sig-new-delta`);
-  assert.equal(py("deltas", out, "0.3.0").out.trim(), `20 ${releases}/v0.3.0/Ardia22-20.delta 7 sig-old-delta`);
+  assert.equal(py("deltas", out, "0.3.1").out.trim(), `22 ${releases}/v0.3.1/Yukon25-22.delta 9 sig-new-delta`);
+  assert.equal(py("deltas", out, "0.3.0").out.trim(), `20 ${releases}/v0.3.0/Yukon22-20.delta 7 sig-old-delta`);
   assert.equal(py("check-above", out, "0.3.1").status, 0);
 });
 
 test("retarget points the zip's enclosure at the local copy and drops the deltas, which point at the real release", () => {
   const path = join(scratch("retarget"), "feed.xml");
-  const deltas = [{ from: 22, url: `${releases}/v0.3.1/Ardia25-22.delta`, length: 9, signature: "sig-delta" }];
-  writeFileSync(path, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Ardia-0.3.1.zip`, length: 555, signature: "sig-zip", deltas, deltasFirst: true }]));
-  const { status, out, err } = py("retarget", path, "0.3.1", "http://127.0.0.1:9/Ardia-0.3.1.zip", "777", "sig-local");
+  const deltas = [{ from: 22, url: `${releases}/v0.3.1/Yukon25-22.delta`, length: 9, signature: "sig-delta" }];
+  writeFileSync(path, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Yukon-0.3.1.zip`, length: 555, signature: "sig-zip", deltas, deltasFirst: true }]));
+  const { status, out, err } = py("retarget", path, "0.3.1", "http://127.0.0.1:9/Yukon-0.3.1.zip", "777", "sig-local");
   assert.equal(status, 0, err);
   assert.doesNotMatch(out, /delta/);
-  assert.match(out, /<enclosure url="http:\/\/127\.0\.0\.1:9\/Ardia-0\.3\.1\.zip" length="777" type="application\/octet-stream" sparkle:edSignature="sig-local"\/>/);
+  assert.match(out, /<enclosure url="http:\/\/127\.0\.0\.1:9\/Yukon-0\.3\.1\.zip" length="777" type="application\/octet-stream" sparkle:edSignature="sig-local"\/>/);
   const local = join(scratch("retarget-out"), "feed.xml");
   writeFileSync(local, out);
   assert.equal(py("enclosure", local, "0.3.1").out.trim(), "sig-local 777");
@@ -184,7 +184,7 @@ if mode == "crash" and limit > 0:
     sys.exit(1)
 zips = []
 for name in os.listdir(folder):
-    found = re.fullmatch(r"Ardia-(.+?)(?:-x86_64)?\\.zip", name)
+    found = re.fullmatch(r"Yukon-(.+?)(?:-x86_64)?\\.zip", name)
     if found:
         build = int(re.search(r"build=(\\d+)", open(os.path.join(folder, name), encoding="latin-1").read()).group(1))
         zips.append((build, found.group(1), name))
@@ -194,7 +194,7 @@ for index, (build, version, name) in enumerate(zips):
     deltas = []
     if index == 0 and mode != "none":
         for old, _, _ in zips[1:1 + limit]:
-            delta = f"{os.environ.get('STUB_DELTA_APP', 'Ardia')}{build}-{old}.delta"
+            delta = f"{os.environ.get('STUB_DELTA_APP', 'Yukon')}{build}-{old}.delta"
             path = os.path.join(folder, delta)
             found = os.path.exists(path)
             open(os.path.join(os.environ["STUB_LOG"], "generate_appcast.deltas"), "a").write(f"{'found' if found else 'made'} {delta}\\n")
@@ -207,7 +207,7 @@ for index, (build, version, name) in enumerate(zips):
     block = f"<sparkle:deltas>{''.join(deltas)}</sparkle:deltas>" if deltas else ""
     tag = f"<sparkle:channel>{channel}</sparkle:channel>" if channel else ""
     items.append(f'<item><title>{version}</title>{tag}<sparkle:version>{build}</sparkle:version><sparkle:shortVersionString>{version}</sparkle:shortVersionString><enclosure url="{prefix}{name}" length="{size}" type="application/octet-stream" sparkle:edSignature="{sig(open(os.path.join(folder, name), "rb").read())}"/>{block}</item>\\n')
-open(out, "w").write('<?xml version="1.0"?>\\n<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">\\n<channel>\\n<title>' + os.environ.get("STUB_TITLE", "Ardia") + '</title>\\n' + "".join(items) + "</channel>\\n</rss>\\n")
+open(out, "w").write('<?xml version="1.0"?>\\n<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">\\n<channel>\\n<title>' + os.environ.get("STUB_TITLE", "Yukon") + '</title>\\n' + "".join(items) + "</channel>\\n</rss>\\n")
 `;
 
 const stubEd25519 = `#!/usr/bin/env python3
@@ -295,11 +295,11 @@ plist = lambda entries: '<?xml version="1.0" encoding="UTF-8"?>\\n<plist version
 with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as archive:
     entries = [("CFBundleVersion", build), ("SUPublicEDKey", sys.argv[5])]
     if kind == "gpui":
-        entries.append(("ArdiaMacApp", "gpui"))
-    archive.writestr("Ardia.app/Contents/Info.plist", plist(entries))
-    archive.writestr("Ardia.app/Contents/Resources/build", f"build={build}\\n")
+        entries.append(("YukonMacApp", "gpui"))
+    archive.writestr("Yukon.app/Contents/Info.plist", plist(entries))
+    archive.writestr("Yukon.app/Contents/Resources/build", f"build={build}\\n")
     if sparkle != "-":
-        archive.writestr("Ardia.app/Contents/Frameworks/Sparkle.framework/Resources/Info.plist", plist([("CFBundleVersion", sparkle)]))
+        archive.writestr("Yukon.app/Contents/Frameworks/Sparkle.framework/Resources/Info.plist", plist([("CFBundleVersion", sparkle)]))
 `;
 
 function appZip(build, { kind = "gpui", sparkle = "2061" } = {}) {
@@ -346,11 +346,11 @@ function harness({ version, build, base, fixtures = {}, appKey = publicKey, newZ
   write(join(bin, "ed25519"), stubEd25519);
   write(join(bin, "curl"), stubCurl);
   for (const [name, text] of Object.entries(fixtures)) writeFileSync(join(served, name), text);
-  writeFileSync(join(dist, `Ardia-${version}${arch ? `-${arch}` : ""}.zip`), newZip ?? `build=${build}\n${"x".repeat(200)}`);
-  mkdirSync(join(dist, "export/Ardia.app/Contents"), { recursive: true });
+  writeFileSync(join(dist, `Yukon-${version}${arch ? `-${arch}` : ""}.zip`), newZip ?? `build=${build}\n${"x".repeat(200)}`);
+  mkdirSync(join(dist, "export/Yukon.app/Contents"), { recursive: true });
   writeFileSync(
-    join(dist, "export/Ardia.app/Contents/Info.plist"),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleVersion</key><string>${build}</string>${newKind === "gpui" ? "<key>ArdiaMacApp</key><string>gpui</string>" : ""}${appKey ? `<key>SUPublicEDKey</key><string>${appKey}</string>` : ""}</dict></plist>\n`,
+    join(dist, "export/Yukon.app/Contents/Info.plist"),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleVersion</key><string>${build}</string>${newKind === "gpui" ? "<key>YukonMacApp</key><string>gpui</string>" : ""}${appKey ? `<key>SUPublicEDKey</key><string>${appKey}</string>` : ""}</dict></plist>\n`,
   );
   writeFileSync(join(dir, "body.md"), "Notes.\n");
   writeFileSync(join(dir, "key"), "key");
@@ -377,7 +377,7 @@ function harness({ version, build, base, fixtures = {}, appKey = publicKey, newZ
           GITHUB_STEP_SUMMARY: summary,
           APPCAST_DELTAS: "",
           APPCAST_DELTA_FETCH_PAUSE_SECONDS: "0",
-          ARDIA_ARCH: arch,
+          YUKON_ARCH: arch,
           ...env,
         },
       });
@@ -402,16 +402,16 @@ test("appcast.sh: a stable with earlier stables downloads them, verifies them, a
   const { status, out } = h.run({ GITHUB_ACTIONS: "true" });
   assert.equal(status, 0, out);
   assert.match(out, /PASS {2}2 signed Sparkle delta\(s\) for 0\.3\.1, from build\(s\) 22 20/);
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1.zip", "Ardia25-20.delta", "Ardia25-22.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Yukon-0.3.1.zip", "Yukon25-20.delta", "Yukon25-22.delta", "appcast.xml"]);
   const verified = readFileSync(join(h.dist, "..", "bin", "ed25519.log"), "utf8");
-  assert.match(verified, /Ardia-0\.3\.0\.zip/, "earlier zips are checked with the app's own key");
-  assert.match(verified, /Ardia25-22\.delta/, "and so are the deltas");
+  assert.match(verified, /Yukon-0\.3\.0\.zip/, "earlier zips are checked with the app's own key");
+  assert.match(verified, /Yukon25-22\.delta/, "and so are the deltas");
   const curled = readFileSync(join(h.log, "curl.log"), "utf8").trim().split("\n").sort();
-  assert.deepEqual(curled, [`${releases}/v0.2.9/Ardia-0.2.9.zip`, `${releases}/v0.3.0/Ardia-0.3.0.zip`]);
+  assert.deepEqual(curled, [`${releases}/v0.2.9/Yukon-0.2.9.zip`, `${releases}/v0.3.0/Yukon-0.3.0.zip`]);
   assert.match(readFileSync(join(h.log, "generate_appcast.args"), "utf8"), /--maximum-deltas\n2\n/);
   const xml = readFileSync(join(h.dist, "appcast.xml"), "utf8");
   assert.equal(xml.match(/<item>/g).length, published.length + 1, "every published item stays");
-  assert.match(xml, new RegExp(`url="${releases}/v0\\.2\\.9/Ardia-0\\.2\\.9\\.zip"`), "earlier items keep their own release's URL");
+  assert.match(xml, new RegExp(`url="${releases}/v0\\.2\\.9/Yukon-0\\.2\\.9\\.zip"`), "earlier items keep their own release's URL");
   assert.match(readFileSync(h.summary, "utf8"), /Sparkle deltas: 2 \(from builds 22 20\)/);
 });
 
@@ -456,7 +456,7 @@ test("appcast.sh: earlier zips that don't download or don't match the feed only 
   assert.ok(existsSync(join(missing.dist, "appcast.xml")));
 
   for (const forged of ["build=22\ntampered\n", "build=27\n"]) {
-    const tampered = harness({ version: "0.3.1", build: 25, base: feed(live), fixtures: { ...servedZips(live), "Ardia-0.3.0.zip": forged } });
+    const tampered = harness({ version: "0.3.1", build: 25, base: feed(live), fixtures: { ...servedZips(live), "Yukon-0.3.0.zip": forged } });
     const partly = tampered.run();
     assert.equal(partly.status, 0, partly.out);
     assert.match(partly.out, /warning: build 22's zip .* doesn't match the length and EdDSA signature .* SUPublicEDKey/);
@@ -475,16 +475,16 @@ test("appcast.sh: without the app's SUPublicEDKey no earlier zip is downloaded o
 });
 
 test("appcast.sh: an earlier zip named like the new one never replaces it", () => {
-  const clash = { version: "0.3.0", build: 22, url: `${releases}/v0.3.0-rebuilt/Ardia-0.3.1.zip` };
+  const clash = { version: "0.3.0", build: 22, url: `${releases}/v0.3.0-rebuilt/Yukon-0.3.1.zip` };
   const live = lengthsMatch([clash, published[4]]);
-  const h = harness({ version: "0.3.1", build: 25, base: feed(live), fixtures: { "Ardia-0.3.1.zip": "build=22\n", "Ardia-0.2.9.zip": "build=20\n" } });
-  const before = readFileSync(join(h.dist, "Ardia-0.3.1.zip"), "utf8");
+  const h = harness({ version: "0.3.1", build: 25, base: feed(live), fixtures: { "Yukon-0.3.1.zip": "build=22\n", "Yukon-0.2.9.zip": "build=20\n" } });
+  const before = readFileSync(join(h.dist, "Yukon-0.3.1.zip"), "utf8");
   const { status, out } = h.run();
   assert.equal(status, 0, out);
-  assert.match(out, /warning: build 22's zip is named Ardia-0\.3\.1\.zip, like a file already staged/);
-  assert.equal(readFileSync(join(h.dist, "Ardia-0.3.1.zip"), "utf8"), before);
+  assert.match(out, /warning: build 22's zip is named Yukon-0\.3\.1\.zip, like a file already staged/);
+  assert.equal(readFileSync(join(h.dist, "Yukon-0.3.1.zip"), "utf8"), before);
   assert.match(out, /from build\(s\) 20$/m);
-  assert.doesNotMatch(readFileSync(join(h.log, "curl.log"), "utf8"), /Ardia-0\.3\.1\.zip/);
+  assert.doesNotMatch(readFileSync(join(h.log, "curl.log"), "utf8"), /Yukon-0\.3\.1\.zip/);
 });
 
 test("appcast.sh: with nothing published there are no deltas to build and nothing to warn about", () => {
@@ -501,18 +501,18 @@ test("appcast.sh: a failed generate_appcast, an unsigned delta or one that doesn
   const live = lengthsMatch(published);
   for (const [mode, reason] of [
     ["crash", /generate_appcast failed with the earlier zips/],
-    ["unsigned", /Ardia25-22\.delta has no well-formed sparkle:edSignature/],
-    ["badsig", /Ardia25-22\.delta's EdDSA signature doesn't verify with the app's SUPublicEDKey/],
+    ["unsigned", /Yukon25-22\.delta has no well-formed sparkle:edSignature/],
+    ["badsig", /Yukon25-22\.delta's EdDSA signature doesn't verify with the app's SUPublicEDKey/],
   ]) {
     const h = harness({ version: "0.3.1", build: 25, base: feed(live), fixtures: servedZips(live) });
     const { status, out } = h.run({ STUB_DELTAS: mode, GITHUB_ACTIONS: "true" });
     assert.equal(status, 0, `${mode}: ${out}`);
     assert.match(out, new RegExp(`^::warning::${reason.source}: 0\\.3\\.1 ships without deltas`, "m"), mode);
-    assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1.zip", "appcast.xml"], mode);
+    assert.deepEqual(zipsIn(h.dist), ["Yukon-0.3.1.zip", "appcast.xml"], mode);
     const runs = readFileSync(join(h.log, "generate_appcast.args"), "utf8").split("--\n").filter(Boolean);
     assert.equal(runs.length, 2, mode);
     assert.match(runs[1], /--maximum-deltas\n0\n/, mode);
-    assert.doesNotMatch(readFileSync(join(h.dist, "appcast.xml"), "utf8"), /Ardia25-/, mode);
+    assert.doesNotMatch(readFileSync(join(h.dist, "appcast.xml"), "utf8"), /Yukon25-/, mode);
     assert.equal(py("deltas", join(h.dist, "appcast.xml"), "0.3.1").out, "", mode);
     assert.match(readFileSync(h.summary, "utf8"), /Sparkle deltas: none \(/, mode);
   }
@@ -604,43 +604,43 @@ sleep() {
 
 const channelTitle = (xml) => xml.match(/<channel>\s*<title>([^<]*)<\/title>/)[1];
 
-test("only and merge title the channel Ardia, whatever generate_appcast or the published feed called it", () => {
+test("only and merge title the channel Yukon, whatever generate_appcast or the published feed called it", () => {
   const dir = scratch("title");
   const built = join(dir, "built.xml");
-  writeFileSync(built, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Ardia-0.3.1.zip` }]).replace("<title>Ardia</title>", "<title>Netnyahoo</title>"));
+  writeFileSync(built, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Yukon-0.3.1.zip` }]).replace("<title>Yukon</title>", "<title>Netnyahoo</title>"));
   const alone = join(dir, "alone.xml");
   assert.equal(py("only", built, "0.3.1", alone).status, 0);
-  assert.equal(channelTitle(readFileSync(alone, "utf8")), "Ardia");
+  assert.equal(channelTitle(readFileSync(alone, "utf8")), "Yukon");
   const published = join(dir, "published.xml");
-  writeFileSync(published, feed([{ version: "0.3.0", build: 22, url: `${releases}/v0.3.0/Ardia-0.3.0.zip` }]).replace("<title>Ardia</title>", "<title>Netnyahoo</title>"));
+  writeFileSync(published, feed([{ version: "0.3.0", build: 22, url: `${releases}/v0.3.0/Yukon-0.3.0.zip` }]).replace("<title>Yukon</title>", "<title>Netnyahoo</title>"));
   const merged = join(dir, "merged.xml");
   assert.equal(py("merge", published, alone, "0.3.1", merged).status, 0);
   const xml = readFileSync(merged, "utf8");
-  assert.equal(channelTitle(xml), "Ardia");
+  assert.equal(channelTitle(xml), "Yukon");
   assert.match(xml, /<title>0\.3\.0<\/title>/, "item titles stay");
   assert.match(xml, /<title>0\.3\.1<\/title>/);
 });
 
-test("appcast.sh: the feed's channel is titled Ardia with or without a published feed", () => {
+test("appcast.sh: the feed's channel is titled Yukon with or without a published feed", () => {
   const live = lengthsMatch(published);
-  const renamed = feed(live).replace("<title>Ardia</title>", "<title>Netnyahoo</title>");
+  const renamed = feed(live).replace("<title>Yukon</title>", "<title>Netnyahoo</title>");
   const onto = harness({ version: "0.3.1", build: 25, base: renamed, fixtures: servedZips(live) });
   const merged = onto.run({ STUB_TITLE: "Netnyahoo" });
   assert.equal(merged.status, 0, merged.out);
-  assert.equal(channelTitle(readFileSync(join(onto.dist, "appcast.xml"), "utf8")), "Ardia");
+  assert.equal(channelTitle(readFileSync(join(onto.dist, "appcast.xml"), "utf8")), "Yukon");
   const first = harness({ version: "0.3.1", build: 25 });
   const alone = first.run({ STUB_TITLE: "Netnyahoo" });
   assert.equal(alone.status, 0, alone.out);
-  assert.equal(channelTitle(readFileSync(join(first.dist, "appcast.xml"), "utf8")), "Ardia");
+  assert.equal(channelTitle(readFileSync(join(first.dist, "appcast.xml"), "utf8")), "Yukon");
 });
 
-test("appcast.sh: a delta named after anything but Ardia isn't shipped", () => {
+test("appcast.sh: a delta named after anything but Yukon isn't shipped", () => {
   const live = lengthsMatch(published);
   const h = harness({ version: "0.3.1", build: 25, base: feed(live), fixtures: servedZips(live) });
   const { status, out } = h.run({ STUB_DELTA_APP: "Netnyahoo" });
   assert.equal(status, 0, out);
-  assert.match(out, /Netnyahoo25-22\.delta, not Ardia25-22\.delta/);
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1.zip", "appcast.xml"]);
+  assert.match(out, /Netnyahoo25-22\.delta, not Yukon25-22\.delta/);
+  assert.deepEqual(zipsIn(h.dist), ["Yukon-0.3.1.zip", "appcast.xml"]);
   assert.equal(py("deltas", join(h.dist, "appcast.xml"), "0.3.1").out, "");
 });
 
@@ -681,10 +681,10 @@ test("appcast.sh: the deltas build side by side, each reported, and generate_app
   const runs = Object.values(deltaRuns(h));
   assert.equal(runs.length, 3);
   assert.ok(Math.max(...runs.map((run) => run.start)) < Math.min(...runs.map((run) => run.end)), "all three run at once");
-  assert.deepEqual(readFileSync(join(h.log, "generate_appcast.deltas"), "utf8").trim().split("\n").sort(), ["found Ardia25-22.delta", "found Ardia25-23.delta", "found Ardia25-24.delta"]);
+  assert.deepEqual(readFileSync(join(h.log, "generate_appcast.deltas"), "utf8").trim().split("\n").sort(), ["found Yukon25-22.delta", "found Yukon25-23.delta", "found Yukon25-24.delta"]);
   assert.match(readFileSync(join(h.log, "generate_appcast.args"), "utf8"), /--versions\n25\n--maximum-deltas\n3\n/);
   assert.match(out, /PASS {2}3 signed Sparkle delta\(s\) for 0\.3\.1-nightly\.3, from build\(s\) 24 23 22/);
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Ardia25-22.delta", "Ardia25-23.delta", "Ardia25-24.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Yukon-0.3.1-nightly.3.zip", "Yukon25-22.delta", "Yukon25-23.delta", "Yukon25-24.delta", "appcast.xml"]);
   assert.ok(!existsSync(join(h.dist, "updates.trees")), "the unpacked apps are gone");
 });
 
@@ -711,7 +711,7 @@ test("appcast.sh: a delta from the other Mac app is built by default, and APPCAS
   assert.equal(some.status, 0, some.out);
   assert.match(some.out, /no delta: build 23 is the react-native app and this release the gpui app/);
   assert.match(readFileSync(join(skipping.log, "generate_appcast.args"), "utf8"), /--maximum-deltas\n1\n/);
-  assert.deepEqual(zipsIn(skipping.dist), ["Ardia-0.3.1-nightly.3.zip", "Ardia25-24.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(skipping.dist), ["Yukon-0.3.1-nightly.3.zip", "Yukon25-24.delta", "appcast.xml"]);
   assert.match(readFileSync(skipping.summary, "utf8"), /Sparkle deltas: 1 \(from builds 24; none from build\(s\) 23 22, the other Mac app/);
 
   const none = deltaHarness([{ kind: "react-native" }, { kind: "react-native" }, { kind: "react-native" }]);
@@ -739,30 +739,30 @@ test("appcast.sh: a GPUI stable over React Native builds serves the whole zip on
   for (const from of [22, 20]) assert.match(skipped.out, new RegExp(`no delta: build ${from} is the react-native app and this release the gpui app`));
   assert.match(skipped.out, /note: 0\.3\.1 ships without deltas: every earlier build is the other Mac app/);
   assert.doesNotMatch(skipped.out, /::warning::/);
-  assert.deepEqual(zipsIn(skipping.dist), ["Ardia-0.3.1.zip", "appcast.xml"]);
+  assert.deepEqual(zipsIn(skipping.dist), ["Yukon-0.3.1.zip", "appcast.xml"]);
   const xml = join(skipping.dist, "appcast.xml");
   assert.equal(py("channel", xml, "0.3.1").out.trim(), "stable");
   assert.equal(py("deltas", xml, "0.3.1").out.trim(), "");
   assert.match(py("enclosure", xml, "0.3.1").out, /^\S+ \d+$/m);
-  assert.match(readFileSync(xml, "utf8"), new RegExp(`url="${releases}/v0\\.3\\.1/Ardia-0\\.3\\.1\\.zip"`));
+  assert.match(readFileSync(xml, "utf8"), new RegExp(`url="${releases}/v0\\.3\\.1/Yukon-0\\.3\\.1\\.zip"`));
 
   const failing = stableOverReactNative();
-  const warned = failing.run({ STUB_APPLY_FAIL: "Ardia25-22.delta", GITHUB_ACTIONS: "true" });
+  const warned = failing.run({ STUB_APPLY_FAIL: "Yukon25-22.delta", GITHUB_ACTIONS: "true" });
   assert.equal(warned.status, 0, warned.out);
   assert.match(warned.out, /delta from build 22 \(react-native → gpui\): started/);
   assert.match(warned.out, /^::warning::no delta from build 22: the delta doesn.t apply to build 22/m);
-  assert.deepEqual(zipsIn(failing.dist), ["Ardia-0.3.1.zip", "Ardia25-20.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(failing.dist), ["Yukon-0.3.1.zip", "Yukon25-20.delta", "appcast.xml"]);
   assert.equal(py("channel", join(failing.dist, "appcast.xml"), "0.3.1").out.trim(), "stable");
 });
 
 test("appcast.sh: a delta that doesn't build or doesn't apply drops only its build, with a warning", () => {
-  for (const env of [{ STUB_DELTA_FAIL: "Ardia25-23.delta" }, { STUB_APPLY_FAIL: "Ardia25-23.delta" }]) {
+  for (const env of [{ STUB_DELTA_FAIL: "Yukon25-23.delta" }, { STUB_APPLY_FAIL: "Yukon25-23.delta" }]) {
     const h = deltaHarness([{}, {}, {}]);
     const { status, out } = h.run({ APPCAST_DELTAS: "3", ...env, GITHUB_ACTIONS: "true" });
     assert.equal(status, 0, out);
     assert.match(out, /^::warning::no delta from build 23: (BinaryDelta create exited non-zero|the delta doesn.t apply to build 23)/m);
     assert.match(readFileSync(join(h.log, "generate_appcast.args"), "utf8"), /--maximum-deltas\n2\n/);
-    assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Ardia25-22.delta", "Ardia25-24.delta", "appcast.xml"]);
+    assert.deepEqual(zipsIn(h.dist), ["Yukon-0.3.1-nightly.3.zip", "Yukon25-22.delta", "Yukon25-24.delta", "appcast.xml"]);
   }
 });
 
@@ -771,17 +771,17 @@ test("appcast.sh: each delta takes the format the earlier app's Sparkle reads an
   const { status, out } = h.run({ APPCAST_DELTAS: "3" });
   assert.equal(status, 0, out);
   const runs = deltaRuns(h);
-  assert.equal(runs["Ardia25-24.delta"].format, "4");
-  assert.equal(runs["Ardia25-24.delta"].compression, "lzfse");
-  assert.equal(runs["Ardia25-23.delta"].format, "3");
-  assert.equal(runs["Ardia25-23.delta"].compression, "lzfse");
-  assert.equal(runs["Ardia25-22.delta"].format, "default");
-  assert.equal(runs["Ardia25-22.delta"].compression, "default");
+  assert.equal(runs["Yukon25-24.delta"].format, "4");
+  assert.equal(runs["Yukon25-24.delta"].compression, "lzfse");
+  assert.equal(runs["Yukon25-23.delta"].format, "3");
+  assert.equal(runs["Yukon25-23.delta"].compression, "lzfse");
+  assert.equal(runs["Yukon25-22.delta"].format, "default");
+  assert.equal(runs["Yukon25-22.delta"].compression, "default");
 
   const override = deltaHarness([{ sparkle: "2041" }]);
   const overridden = override.run({ APPCAST_DELTA_COMPRESSION: "lzma" });
   assert.equal(overridden.status, 0, overridden.out);
-  assert.equal(deltaRuns(override)["Ardia25-24.delta"].compression, "lzma");
+  assert.equal(deltaRuns(override)["Yukon25-24.delta"].compression, "lzma");
 });
 
 test("appcast.sh: APPCAST_PREFETCH_DIR reuses prefetched base zips and pre-unpacked trees without calling curl, and APPCAST_DELTA_SKIP_FIRST_APPLY skips apply only for the newest base", () => {
@@ -794,10 +794,10 @@ test("appcast.sh: APPCAST_PREFETCH_DIR reuses prefetched base zips and pre-unpac
     writeFileSync(join(buildDir, name), fixtures[name]);
   }
   const h = harness({ version: "0.3.1-nightly.3", build: 25, base: feed(live), fixtures, newZip: appZip(25, { kind: "gpui" }), newKind: "gpui", binaryDelta: true });
-  const { status, out } = h.run({ APPCAST_PREFETCH_DIR: prefetchDir, APPCAST_DELTAS: "2", APPCAST_DELTA_SKIP_FIRST_APPLY: "1", STUB_APPLY_FAIL: "Ardia25-24.delta" });
+  const { status, out } = h.run({ APPCAST_PREFETCH_DIR: prefetchDir, APPCAST_DELTAS: "2", APPCAST_DELTA_SKIP_FIRST_APPLY: "1", STUB_APPLY_FAIL: "Yukon25-24.delta" });
   assert.equal(status, 0, out);
   assert.ok(!existsSync(join(h.log, "curl.log")), "prefetched zips avoid curl");
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Ardia25-23.delta", "Ardia25-24.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Yukon-0.3.1-nightly.3.zip", "Yukon25-23.delta", "Yukon25-24.delta", "appcast.xml"]);
 });
 
 test("appcast.sh: APPCAST_CROSS_APP_DELTAS=skip holds when generate_appcast builds the deltas itself", () => {
@@ -807,22 +807,22 @@ test("appcast.sh: APPCAST_CROSS_APP_DELTAS=skip holds when generate_appcast buil
   assert.match(out, /no BinaryDelta in .*: generate_appcast builds the deltas itself/);
   assert.match(out, /no delta: build 22 is the react-native app and this release the gpui app/);
   assert.match(readFileSync(join(h.log, "generate_appcast.args"), "utf8"), /--maximum-deltas\n1\n/);
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Ardia25-24.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Yukon-0.3.1-nightly.3.zip", "Yukon25-24.delta", "appcast.xml"]);
 });
 
 test("appcast.sh: an Intel nightly writes appcast-x86_64.xml and names its deltas for x86_64, so they never collide with Apple Silicon's", () => {
   const intel = lengthsMatch([
-    { version: "0.3.1-nightly.2", build: 24, channel: "nightly", url: `${releases}/v0.3.1-nightly.2/Ardia-0.3.1-nightly.2-x86_64.zip` },
-    { version: "0.3.1-nightly.1", build: 23, channel: "nightly", url: `${releases}/v0.3.1-nightly.1/Ardia-0.3.1-nightly.1-x86_64.zip` },
+    { version: "0.3.1-nightly.2", build: 24, channel: "nightly", url: `${releases}/v0.3.1-nightly.2/Yukon-0.3.1-nightly.2-x86_64.zip` },
+    { version: "0.3.1-nightly.1", build: 23, channel: "nightly", url: `${releases}/v0.3.1-nightly.1/Yukon-0.3.1-nightly.1-x86_64.zip` },
   ]);
   const h = harness({ version: "0.3.1-nightly.3", build: 25, base: feed(intel), fixtures: servedZips(intel), arch: "x86_64" });
   const { status, out } = h.run({ APPCAST_DELTAS: "2" });
   assert.equal(status, 0, out);
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3-x86_64.zip", "Ardia25-23-x86_64.delta", "Ardia25-24-x86_64.delta", "appcast-x86_64.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Yukon-0.3.1-nightly.3-x86_64.zip", "Yukon25-23-x86_64.delta", "Yukon25-24-x86_64.delta", "appcast-x86_64.xml"]);
   const xml = readFileSync(join(h.dist, "appcast-x86_64.xml"), "utf8");
-  assert.match(xml, new RegExp(`url="${releases}/v0\\.3\\.1-nightly\\.3/Ardia-0\\.3\\.1-nightly\\.3-x86_64\\.zip"`));
-  assert.match(xml, new RegExp(`url="${releases}/v0\\.3\\.1-nightly\\.3/Ardia25-24-x86_64\\.delta" sparkle:deltaFrom="24"`));
-  assert.doesNotMatch(xml, /Ardia25-24\.delta/);
+  assert.match(xml, new RegExp(`url="${releases}/v0\\.3\\.1-nightly\\.3/Yukon-0\\.3\\.1-nightly\\.3-x86_64\\.zip"`));
+  assert.match(xml, new RegExp(`url="${releases}/v0\\.3\\.1-nightly\\.3/Yukon25-24-x86_64\\.delta" sparkle:deltaFrom="24"`));
+  assert.doesNotMatch(xml, /Yukon25-24\.delta/);
   assert.equal(xml.match(/<item>/g).length, 3);
   const deltas = py("deltas", join(h.dist, "appcast-x86_64.xml"), "0.3.1-nightly.3").out.trim().split("\n");
   for (const line of deltas) {
@@ -835,9 +835,9 @@ test("appcast.sh: the first Intel nightly starts appcast-x86_64.xml from nothing
   const h = harness({ version: "0.3.1-nightly.3", build: 25, base: "", arch: "x86_64" });
   const { status, out } = h.run();
   assert.equal(status, 0, out);
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3-x86_64.zip", "appcast-x86_64.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Yukon-0.3.1-nightly.3-x86_64.zip", "appcast-x86_64.xml"]);
   const xml = readFileSync(join(h.dist, "appcast-x86_64.xml"), "utf8");
   assert.equal(xml.match(/<item>/g).length, 1);
-  assert.match(xml, /Ardia-0\.3\.1-nightly\.3-x86_64\.zip/);
+  assert.match(xml, /Yukon-0\.3\.1-nightly\.3-x86_64\.zip/);
   assert.match(readFileSync(h.summary, "utf8"), /Sparkle deltas: none \(no earlier nightly release to build them from\)/);
 });

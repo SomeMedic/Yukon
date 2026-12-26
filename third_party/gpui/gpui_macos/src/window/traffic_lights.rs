@@ -382,7 +382,7 @@ mod tests {
         );
         assert!(
             !parking.is_occlusion_parked(),
-            "with ARDIA_GPUI_PARK_DRAWABLES=0 becoming visible presents no unpark frame"
+            "with YUKON_GPUI_PARK_DRAWABLES=0 becoming visible presents no unpark frame"
         );
         let mut requests = TrafficLightRequests::default();
         let mut queue: DeferredPresents<Frame, Layout> = DeferredPresents::default();

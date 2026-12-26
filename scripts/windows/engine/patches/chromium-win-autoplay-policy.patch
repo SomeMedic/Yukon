@@ -5,9 +5,9 @@
    // do not change for the document's life. Defaults to false.
    bool can_use_device_bound_session_js_api = false;
 +
-+  // Ardia: whether the tab's top-level site blocks autoplay, decided by the
++  // Yukon: whether the tab's top-level site blocks autoplay, decided by the
 +  // Windows host before the document runs any script.
-+  bool ardia_autoplay_blocked = false;
++  bool yukon_autoplay_blocked = false;
  };
  
  // Parameters used to dispatch the `pageswap` event on the old Document for
@@ -19,7 +19,7 @@
            blink::mojom::ScriptInjectionPolicy::kNone,
 -          /*can_use_device_bound_session_js_api=*/false);
 +          /*can_use_device_bound_session_js_api=*/false,
-+          // Ardia: ardia_autoplay_blocked, decided when it commits.
++          // Yukon: yukon_autoplay_blocked, decided when it commits.
 +          false);
  
    // internal_scroll_to_text_fragment should only be set for browser-initiated
@@ -31,11 +31,11 @@
  #include "ui/android/window_android_compositor.h"
  #endif
 +
-+// Ardia: the Windows host (//ardia/win) answers whether a tab whose top-level
++// Yukon: the Windows host (//yukon/win) answers whether a tab whose top-level
 +// document has this origin blocks autoplay.
-+extern bool (*g_ardia_win_autoplay_blocked)(content::WebContents* contents,
++extern bool (*g_yukon_win_autoplay_blocked)(content::WebContents* contents,
 +                                            const url::Origin& top_level);
-+bool (*g_ardia_win_autoplay_blocked)(content::WebContents* contents,
++bool (*g_yukon_win_autoplay_blocked)(content::WebContents* contents,
 +                                     const url::Origin& top_level) = nullptr;
  
  namespace content {
@@ -46,7 +46,7 @@
            blink::mojom::ScriptInjectionPolicy::kNone,
 -          /*can_use_device_bound_session_js_api=*/false);
 +          /*can_use_device_bound_session_js_api=*/false,
-+          // Ardia: ardia_autoplay_blocked, decided when it commits.
++          // Yukon: yukon_autoplay_blocked, decided when it commits.
 +          false);
  #if !BUILDFLAG(IS_ANDROID)
    CHECK(!GetContentClient()->browser()->IsInitialWebUIURL(common_params->url));
@@ -57,7 +57,7 @@
            blink::mojom::ScriptInjectionPolicy::kNone,
 -          /*can_use_device_bound_session_js_api=*/false);
 +          /*can_use_device_bound_session_js_api=*/false,
-+          // Ardia: ardia_autoplay_blocked, decided when it commits.
++          // Yukon: yukon_autoplay_blocked, decided when it commits.
 +          false);
    blink::mojom::BeginNavigationParamsPtr begin_params =
        blink::mojom::BeginNavigationParams::New();
@@ -66,15 +66,15 @@
    // cross-site-ness, therefore just sanitize unilaterally.
    SanitizeRedirectsForCommit(common_params, commit_params);
  
-+  // Ardia: the new document learns from the tab's top-level site, the one
++  // Yukon: the new document learns from the tab's top-level site, the one
 +  // this navigation commits for an outermost main frame, whether autoplay is
 +  // blocked.
-+  if (g_ardia_win_autoplay_blocked) {
++  if (g_yukon_win_autoplay_blocked) {
 +    RenderFrameHostImpl* top =
 +        frame_tree_node_->IsOutermostMainFrame()
 +            ? nullptr
 +            : GetParentFrameOrOuterDocument()->GetOutermostMainFrame();
-+    commit_params->ardia_autoplay_blocked = g_ardia_win_autoplay_blocked(
++    commit_params->yukon_autoplay_blocked = g_yukon_win_autoplay_blocked(
 +        GetWebContents(), top ? top->GetLastCommittedOrigin()
 +                              : commit_params->origin_to_commit);
 +  }
@@ -90,7 +90,7 @@
            blink::mojom::ScriptInjectionPolicy::kNone,
 -          /*can_use_device_bound_session_js_api=*/false);
 +          /*can_use_device_bound_session_js_api=*/false,
-+          // Ardia: ardia_autoplay_blocked, decided when it commits.
++          // Yukon: yukon_autoplay_blocked, decided when it commits.
 +          false);
  #if BUILDFLAG(IS_ANDROID)
    // `data_url_as_string` is saved in NavigationEntry but should only be used by
@@ -102,13 +102,13 @@
    // The browser tells the renderer that an origin has specific autoplay flags.
    AddAutoplayFlags(url.mojom.Origin origin, int32 flags);
 +
-+  // Ardia: the Windows host sets whether this frame's tab blocks autoplay,
++  // Yukon: the Windows host sets whether this frame's tab blocks autoplay,
 +  // and blocking pauses what the document's user did not ask to play.
-+  SetArdiaAutoplayBlocked(bool blocked);
++  SetYukonAutoplayBlocked(bool blocked);
 +
-+  // Ardia: runs Ardia's media control script in an isolated world; a play
++  // Yukon: runs Yukon's media control script in an isolated world; a play
 +  // it starts counts as the user's ask in that media's document.
-+  RunArdiaMediaCommand(int32 world_id, string script);
++  RunYukonMediaCommand(int32 world_id, string script);
  };
 --- a/third_party/blink/public/mojom/frame/frame.mojom
 +++ b/third_party/blink/public/mojom/frame/frame.mojom
@@ -117,9 +117,9 @@
    UpdateUserActivationState(UserActivationUpdateType update_type,
                              UserActivationNotificationType notification_type);
 +
-+  // Ardia: a play was refused because the tab blocks autoplay and the
++  // Yukon: a play was refused because the tab blocks autoplay and the
 +  // document's user did not ask for it; the Windows host counts these.
-+  ArdiaAutoplayRefused();
++  YukonAutoplayRefused();
  
    // Called when a history navigation action that could potentially be used to
    // back-trap a user is invoked. Keeps HistoryUserActivationState in sync
@@ -129,7 +129,7 @@
        blink::mojom::UserActivationUpdateType update_type,
        blink::mojom::UserActivationNotificationType notification_type) override;
    void DidConsumeHistoryUserActivation() override;
-+  void ArdiaAutoplayRefused() override;
++  void YukonAutoplayRefused() override;
    void HandleAccessibilityFindInPageResult(
        blink::mojom::FindInPageResultAXParamsPtr params) override;
    void HandleAccessibilityFindInPageTermination() override;
@@ -140,10 +140,10 @@
               base::FEATURE_ENABLED_BY_DEFAULT);
  }  // namespace features
 +
-+// Ardia: the Windows host (//ardia/win) counts the plays Blink refused on a
++// Yukon: the Windows host (//yukon/win) counts the plays Blink refused on a
 +// tab that blocks autoplay.
-+extern void (*g_ardia_win_autoplay_refused)(content::RenderFrameHost* frame);
-+void (*g_ardia_win_autoplay_refused)(content::RenderFrameHost* frame) =
++extern void (*g_yukon_win_autoplay_refused)(content::RenderFrameHost* frame);
++void (*g_yukon_win_autoplay_refused)(content::RenderFrameHost* frame) =
 +    nullptr;
  
  namespace content {
@@ -155,9 +155,9 @@
 +  }
 +}
 +
-+void RenderFrameHostImpl::ArdiaAutoplayRefused() {
-+  if (g_ardia_win_autoplay_refused) {
-+    g_ardia_win_autoplay_refused(this);
++void RenderFrameHostImpl::YukonAutoplayRefused() {
++  if (g_yukon_win_autoplay_refused) {
++    g_yukon_win_autoplay_refused(this);
    }
  }
  
@@ -167,8 +167,8 @@
    // blink::mojom::AutoplayConfigurationClient implementation:
    void AddAutoplayFlags(const url::Origin& origin,
                          const int32_t flags) override;
-+  void SetArdiaAutoplayBlocked(bool blocked) override;
-+  void RunArdiaMediaCommand(int32_t world_id,
++  void SetYukonAutoplayBlocked(bool blocked) override;
++  void RunYukonMediaCommand(int32_t world_id,
 +                            const std::string& script) override;
  
    // blink::mojom::ResourceLoadInfoNotifier implementation:
@@ -180,8 +180,8 @@
    navigation_params->should_have_sticky_user_activation =
        commit_params.should_have_sticky_user_activation;
 +
-+  navigation_params->ardia_autoplay_blocked =
-+      commit_params.ardia_autoplay_blocked;
++  navigation_params->yukon_autoplay_blocked =
++      commit_params.yukon_autoplay_blocked;
  
    navigation_params->script_injection_policy =
        commit_params.script_injection_policy;
@@ -191,13 +191,13 @@
    }
 +}
 +
-+void RenderFrameImpl::SetArdiaAutoplayBlocked(bool blocked) {
-+  frame_->SetArdiaAutoplayBlocked(blocked);
++void RenderFrameImpl::SetYukonAutoplayBlocked(bool blocked) {
++  frame_->SetYukonAutoplayBlocked(blocked);
  }
  
-+void RenderFrameImpl::RunArdiaMediaCommand(int32_t world_id,
++void RenderFrameImpl::RunYukonMediaCommand(int32_t world_id,
 +                                           const std::string& script) {
-+  frame_->RunArdiaMediaCommand(world_id, blink::WebString::FromUtf8(script));
++  frame_->RunYukonMediaCommand(world_id, blink::WebString::FromUtf8(script));
 +}
 +
  // blink::mojom::ResourceLoadInfoNotifier implementation
@@ -209,10 +209,10 @@
    // the previously committed document did, and the navigation was same-site.
    bool should_have_sticky_user_activation = false;
  
-+  // Ardia: whether the tab's top-level site blocks autoplay, when the
++  // Yukon: whether the tab's top-level site blocks autoplay, when the
 +  // browser decided it for this commit; commits made in the renderer leave
 +  // it unset and keep the frame's.
-+  std::optional<bool> ardia_autoplay_blocked;
++  std::optional<bool> yukon_autoplay_blocked;
 +
    // Blink's copy of the policy container containing security policies to be
    // enforced on the document created by this navigation.
@@ -224,12 +224,12 @@
    // See |blink::Frame::HasTransientUserActivation()|.
    virtual bool HasTransientUserActivation() = 0;
 +
-+  // Ardia: see |blink::AutoplayPolicy::ArdiaSetFrameBlocked()|.
-+  virtual void SetArdiaAutoplayBlocked(bool blocked) = 0;
++  // Yukon: see |blink::AutoplayPolicy::YukonSetFrameBlocked()|.
++  virtual void SetYukonAutoplayBlocked(bool blocked) = 0;
 +
-+  // Ardia: runs Ardia's media control script in the isolated world
++  // Yukon: runs Yukon's media control script in the isolated world
 +  // |world_id|; a play it starts counts as the user's ask.
-+  virtual void RunArdiaMediaCommand(int32_t world_id,
++  virtual void RunYukonMediaCommand(int32_t world_id,
 +                                    const WebString& script) = 0;
  
    // See |blink::LocalFrame::ConsumeTransientUserActivation()|.
@@ -240,8 +240,8 @@
    void SetAllowsCrossBrowsingInstanceFrameLookup() override;
    void NotifyUserActivation(
        mojom::blink::UserActivationNotificationType notification_type) override;
-+  void SetArdiaAutoplayBlocked(bool blocked) override;
-+  void RunArdiaMediaCommand(int32_t world_id,
++  void SetYukonAutoplayBlocked(bool blocked) override;
++  void RunYukonMediaCommand(int32_t world_id,
 +                            const WebString& script) override;
    bool HasStickyUserActivation() override;
    bool HasTransientUserActivation() override;
@@ -262,13 +262,13 @@
    LocalFrame::NotifyUserActivation(GetFrame(), notification_type);
 +}
 +
-+void WebLocalFrameImpl::SetArdiaAutoplayBlocked(bool blocked) {
-+  AutoplayPolicy::ArdiaSetFrameBlocked(*GetFrame(), blocked, true);
++void WebLocalFrameImpl::SetYukonAutoplayBlocked(bool blocked) {
++  AutoplayPolicy::YukonSetFrameBlocked(*GetFrame(), blocked, true);
 +}
 +
-+void WebLocalFrameImpl::RunArdiaMediaCommand(int32_t world_id,
++void WebLocalFrameImpl::RunYukonMediaCommand(int32_t world_id,
 +                                             const WebString& script) {
-+  AutoplayPolicy::ArdiaMediaCommandScope scope;
++  AutoplayPolicy::YukonMediaCommandScope scope;
 +  ExecuteScriptInIsolatedWorld(world_id, WebScriptSource(script),
 +                               BackForwardCacheAware::kAllow);
  }
@@ -279,9 +279,9 @@
  
    Frame* opener_frame = opener ? ToCoreFrame(*opener) : nullptr;
 +
-+  // Ardia: a new frame copies its maker's autoplay decision now, so a later
++  // Yukon: a new frame copies its maker's autoplay decision now, so a later
 +  // opener = null or removal from its parent changes nothing.
-+  AutoplayPolicy::ArdiaInheritFrameBlocked(
++  AutoplayPolicy::YukonInheritFrameBlocked(
 +      *frame_, parent_frame ? DynamicTo<LocalFrame>(parent_frame)
 +                            : DynamicTo<LocalFrame>(opener_frame));
  
@@ -293,8 +293,8 @@
    // the previously committed document did, and the navigation was same-site.
    bool should_have_sticky_user_activation_ = false;
  
-+  // Ardia: see WebNavigationParams::ardia_autoplay_blocked.
-+  std::optional<bool> ardia_autoplay_blocked_;
++  // Yukon: see WebNavigationParams::yukon_autoplay_blocked.
++  std::optional<bool> yukon_autoplay_blocked_;
 +
    HeapVector<Member<HistoryItem>> navigation_api_back_entries_;
    HeapVector<Member<HistoryItem>> navigation_api_forward_entries_;
@@ -313,7 +313,7 @@
            params_->is_cross_site_cross_browsing_context_group),
        should_have_sticky_user_activation_(
            params_->should_have_sticky_user_activation),
-+      ardia_autoplay_blocked_(params_->ardia_autoplay_blocked),
++      yukon_autoplay_blocked_(params_->yukon_autoplay_blocked),
        navigation_api_back_entries_(
            CopyWebHistoryItems(params_->navigation_api_back_entries)),
        navigation_api_forward_entries_(
@@ -321,10 +321,10 @@
      frame_->SetStickyUserActivationState();
    }
  
-+  // Ardia: the browser's decision for this commit; a commit made in the
++  // Yukon: the browser's decision for this commit; a commit made in the
 +  // renderer keeps the frame's.
-+  if (ardia_autoplay_blocked_.has_value()) {
-+    AutoplayPolicy::ArdiaSetFrameBlocked(*frame_, *ardia_autoplay_blocked_,
++  if (yukon_autoplay_blocked_.has_value()) {
++    AutoplayPolicy::YukonSetFrameBlocked(*frame_, *yukon_autoplay_blocked_,
 +                                         false);
 +  }
 +
@@ -345,29 +345,29 @@
    // Returns true if the given |document| is capturing user media.
    static bool DocumentIsCapturingUserMedia(const Document&);
  
-+  // Ardia: autoplay blocking for the Windows host. Sets whether |frame|'s
++  // Yukon: autoplay blocking for the Windows host. Sets whether |frame|'s
 +  // tab blocks autoplay; with |pause_unasked|, blocking pauses the playing
 +  // media of a document whose user did not ask to play.
-+  static void ArdiaSetFrameBlocked(LocalFrame& frame,
++  static void YukonSetFrameBlocked(LocalFrame& frame,
 +                                   bool blocked,
 +                                   bool pause_unasked);
 +
-+  // Ardia: a frame the renderer makes takes its decision from |creator|, its
++  // Yukon: a frame the renderer makes takes its decision from |creator|, its
 +  // local parent or a new main frame's local opener, once, at creation.
-+  static void ArdiaInheritFrameBlocked(LocalFrame& frame, LocalFrame* creator);
++  static void YukonInheritFrameBlocked(LocalFrame& frame, LocalFrame* creator);
 +
-+  // Ardia: trusted input reached |frame|'s document, which then counts as
++  // Yukon: trusted input reached |frame|'s document, which then counts as
 +  // asked, as the Mac's page script counts it.
-+  static void ArdiaNoteUsedHere(LocalFrame* frame);
++  static void YukonNoteUsedHere(LocalFrame* frame);
 +
-+  // Ardia: while one is alive, a play counts as the user's ask in its
-+  // document (Ardia's own media controls).
-+  class CORE_EXPORT ArdiaMediaCommandScope {
++  // Yukon: while one is alive, a play counts as the user's ask in its
++  // document (Yukon's own media controls).
++  class CORE_EXPORT YukonMediaCommandScope {
 +   public:
-+    ArdiaMediaCommandScope();
-+    ArdiaMediaCommandScope(const ArdiaMediaCommandScope&) = delete;
-+    ArdiaMediaCommandScope& operator=(const ArdiaMediaCommandScope&) = delete;
-+    ~ArdiaMediaCommandScope();
++    YukonMediaCommandScope();
++    YukonMediaCommandScope(const YukonMediaCommandScope&) = delete;
++    YukonMediaCommandScope& operator=(const YukonMediaCommandScope&) = delete;
++    ~YukonMediaCommandScope();
 +  };
 +
    explicit AutoplayPolicy(HTMLMediaElement*);
@@ -377,9 +377,9 @@
    // Called when the media element is moved to a new document.
    void DidMoveToNewDocument(Document& old_document);
  
-+  // Ardia: true, and counted, when the element's tab blocks autoplay and
++  // Yukon: true, and counted, when the element's tab blocks autoplay and
 +  // its document's user did not ask to play.
-+  bool ArdiaRefusesPlay();
++  bool YukonRefusesPlay();
 +
    // Stop autoplaying the video element whenever its visible.
    // TODO(mlamouri): hide these methods from HTMLMediaElement.
@@ -401,34 +401,34 @@
  const char kErrorAutoplayFuncMobile[] =
      "play() can only be initiated by a user gesture.";
 +
-+// Ardia: Windows' autoplay blocking. A frame keeps the browser's word on
++// Yukon: Windows' autoplay blocking. A frame keeps the browser's word on
 +// whether its tab blocks autoplay, copied at creation from the frame that
 +// made it when the renderer makes it; a frame nothing decided for does not
 +// block. A document is asked once trusted input reached it (the Mac's
 +// usedHere), or, in a subframe, while the frame has transient activation.
-+int g_ardia_media_commands = 0;
-+constexpr int kArdiaMostReportedRefusals = 20;
++int g_yukon_media_commands = 0;
++constexpr int kYukonMostReportedRefusals = 20;
 +
-+class ArdiaFrameAutoplay final : public GarbageCollected<ArdiaFrameAutoplay>,
++class YukonFrameAutoplay final : public GarbageCollected<YukonFrameAutoplay>,
 +                                 public Supplement<LocalFrame> {
 + public:
 +  static const char kSupplementName[];
 +
-+  explicit ArdiaFrameAutoplay(LocalFrame& frame)
++  explicit YukonFrameAutoplay(LocalFrame& frame)
 +      : Supplement<LocalFrame>(frame) {}
 +
-+  static ArdiaFrameAutoplay& From(LocalFrame& frame) {
-+    ArdiaFrameAutoplay* state =
-+        Supplement<LocalFrame>::From<ArdiaFrameAutoplay>(frame);
++  static YukonFrameAutoplay& From(LocalFrame& frame) {
++    YukonFrameAutoplay* state =
++        Supplement<LocalFrame>::From<YukonFrameAutoplay>(frame);
 +    if (!state) {
-+      state = MakeGarbageCollected<ArdiaFrameAutoplay>(frame);
++      state = MakeGarbageCollected<YukonFrameAutoplay>(frame);
 +      ProvideTo(frame, state);
 +    }
 +    return *state;
 +  }
 +
-+  static ArdiaFrameAutoplay* Find(LocalFrame& frame) {
-+    return Supplement<LocalFrame>::From<ArdiaFrameAutoplay>(frame);
++  static YukonFrameAutoplay* Find(LocalFrame& frame) {
++    return Supplement<LocalFrame>::From<YukonFrameAutoplay>(frame);
 +  }
 +
 +  void Trace(Visitor* visitor) const override {
@@ -438,29 +438,29 @@
 +  std::optional<bool> blocked;
 +};
 +
-+const char ArdiaFrameAutoplay::kSupplementName[] = "ArdiaFrameAutoplay";
++const char YukonFrameAutoplay::kSupplementName[] = "YukonFrameAutoplay";
 +
-+class ArdiaDocumentAutoplay final
-+    : public GarbageCollected<ArdiaDocumentAutoplay>,
++class YukonDocumentAutoplay final
++    : public GarbageCollected<YukonDocumentAutoplay>,
 +      public Supplement<Document> {
 + public:
 +  static const char kSupplementName[];
 +
-+  explicit ArdiaDocumentAutoplay(Document& document)
++  explicit YukonDocumentAutoplay(Document& document)
 +      : Supplement<Document>(document) {}
 +
-+  static ArdiaDocumentAutoplay& From(Document& document) {
-+    ArdiaDocumentAutoplay* state =
-+        Supplement<Document>::From<ArdiaDocumentAutoplay>(document);
++  static YukonDocumentAutoplay& From(Document& document) {
++    YukonDocumentAutoplay* state =
++        Supplement<Document>::From<YukonDocumentAutoplay>(document);
 +    if (!state) {
-+      state = MakeGarbageCollected<ArdiaDocumentAutoplay>(document);
++      state = MakeGarbageCollected<YukonDocumentAutoplay>(document);
 +      ProvideTo(document, state);
 +    }
 +    return *state;
 +  }
 +
-+  static ArdiaDocumentAutoplay* Find(const Document& document) {
-+    return Supplement<Document>::From<ArdiaDocumentAutoplay>(document);
++  static YukonDocumentAutoplay* Find(const Document& document) {
++    return Supplement<Document>::From<YukonDocumentAutoplay>(document);
 +  }
 +
 +  void Trace(Visitor* visitor) const override {
@@ -473,23 +473,23 @@
 +  HeapHashSet<WeakMember<HTMLMediaElement>> media;
 +};
 +
-+const char ArdiaDocumentAutoplay::kSupplementName[] = "ArdiaDocumentAutoplay";
++const char YukonDocumentAutoplay::kSupplementName[] = "YukonDocumentAutoplay";
 +
-+bool ArdiaFrameBlocked(LocalFrame* frame) {
-+  ArdiaFrameAutoplay* state = frame ? ArdiaFrameAutoplay::Find(*frame) : nullptr;
++bool YukonFrameBlocked(LocalFrame* frame) {
++  YukonFrameAutoplay* state = frame ? YukonFrameAutoplay::Find(*frame) : nullptr;
 +  return state && state->blocked.value_or(false);
 +}
 +
-+void ArdiaNoteMediaCommand(Document& document) {
-+  ArdiaDocumentAutoplay::From(document).used_here = true;
++void YukonNoteMediaCommand(Document& document) {
++  YukonDocumentAutoplay::From(document).used_here = true;
 +  if (LocalFrame* frame = document.GetFrame()) {
 +    LocalFrame::NotifyUserActivation(
 +        frame, mojom::blink::UserActivationNotificationType::kInteraction);
 +  }
 +}
 +
-+bool ArdiaDocumentAsked(const Document& document) {
-+  if (ArdiaDocumentAutoplay* state = ArdiaDocumentAutoplay::Find(document);
++bool YukonDocumentAsked(const Document& document) {
++  if (YukonDocumentAutoplay* state = YukonDocumentAutoplay::Find(document);
 +      state && state->used_here) {
 +    return true;
 +  }
@@ -498,14 +498,14 @@
 +         LocalFrame::HasTransientUserActivation(frame);
 +}
  
-+void ArdiaReportRefusal(Document& document) {
-+  ArdiaDocumentAutoplay& state = ArdiaDocumentAutoplay::From(document);
-+  if (state.reported_refusals >= kArdiaMostReportedRefusals) {
++void YukonReportRefusal(Document& document) {
++  YukonDocumentAutoplay& state = YukonDocumentAutoplay::From(document);
++  if (state.reported_refusals >= kYukonMostReportedRefusals) {
 +    return;
 +  }
 +  ++state.reported_refusals;
 +  if (LocalFrame* frame = document.GetFrame()) {
-+    frame->GetLocalFrameHostRemote().ArdiaAutoplayRefused();
++    frame->GetLocalFrameHostRemote().YukonAutoplayRefused();
 +  }
 +}
 +
@@ -516,19 +516,19 @@
        autoplay_uma_helper_(MakeGarbageCollected<AutoplayUmaHelper>(element)) {
    locked_pending_user_gesture_ =
        ComputeLockPendingUserGestureRequired(element->GetDocument());
-+  ArdiaDocumentAutoplay::From(element->GetDocument()).media.insert(element);
++  YukonDocumentAutoplay::From(element->GetDocument()).media.insert(element);
 +}
 +
-+void AutoplayPolicy::ArdiaSetFrameBlocked(LocalFrame& frame,
++void AutoplayPolicy::YukonSetFrameBlocked(LocalFrame& frame,
 +                                          bool blocked,
 +                                          bool pause_unasked) {
-+  ArdiaFrameAutoplay::From(frame).blocked = blocked;
++  YukonFrameAutoplay::From(frame).blocked = blocked;
 +  Document* document = frame.GetDocument();
 +  if (!blocked || !pause_unasked || !document ||
-+      ArdiaDocumentAsked(*document)) {
++      YukonDocumentAsked(*document)) {
 +    return;
 +  }
-+  ArdiaDocumentAutoplay* state = ArdiaDocumentAutoplay::Find(*document);
++  YukonDocumentAutoplay* state = YukonDocumentAutoplay::Find(*document);
 +  if (!state) {
 +    return;
 +  }
@@ -540,44 +540,44 @@
 +  }
 +  for (HTMLMediaElement* media : playing) {
 +    media->pause();
-+    ArdiaReportRefusal(*document);
++    YukonReportRefusal(*document);
 +  }
 +}
 +
-+void AutoplayPolicy::ArdiaInheritFrameBlocked(LocalFrame& frame,
++void AutoplayPolicy::YukonInheritFrameBlocked(LocalFrame& frame,
 +                                              LocalFrame* creator) {
 +  if (creator) {
-+    ArdiaFrameAutoplay::From(frame).blocked = ArdiaFrameBlocked(creator);
++    YukonFrameAutoplay::From(frame).blocked = YukonFrameBlocked(creator);
 +  }
 +}
 +
-+void AutoplayPolicy::ArdiaNoteUsedHere(LocalFrame* frame) {
++void AutoplayPolicy::YukonNoteUsedHere(LocalFrame* frame) {
 +  if (frame && frame->GetDocument()) {
-+    ArdiaDocumentAutoplay::From(*frame->GetDocument()).used_here = true;
++    YukonDocumentAutoplay::From(*frame->GetDocument()).used_here = true;
 +  }
  }
  
-+AutoplayPolicy::ArdiaMediaCommandScope::ArdiaMediaCommandScope() {
-+  ++g_ardia_media_commands;
++AutoplayPolicy::YukonMediaCommandScope::YukonMediaCommandScope() {
++  ++g_yukon_media_commands;
 +}
 +
-+AutoplayPolicy::ArdiaMediaCommandScope::~ArdiaMediaCommandScope() {
-+  --g_ardia_media_commands;
++AutoplayPolicy::YukonMediaCommandScope::~YukonMediaCommandScope() {
++  --g_yukon_media_commands;
 +}
 +
-+bool AutoplayPolicy::ArdiaRefusesPlay() {
++bool AutoplayPolicy::YukonRefusesPlay() {
 +  Document& document = element_->GetDocument();
-+  if (g_ardia_media_commands > 0) {
-+    ArdiaDocumentAutoplay::From(document).used_here = true;
++  if (g_yukon_media_commands > 0) {
++    YukonDocumentAutoplay::From(document).used_here = true;
 +    return false;
 +  }
-+  if (!document.GetFrame() || !ArdiaFrameBlocked(document.GetFrame())) {
++  if (!document.GetFrame() || !YukonFrameBlocked(document.GetFrame())) {
 +    return false;
 +  }
-+  if (ArdiaDocumentAsked(document)) {
++  if (YukonDocumentAsked(document)) {
 +    return false;
 +  }
-+  ArdiaReportRefusal(document);
++  YukonReportRefusal(document);
 +  return true;
 +}
 +
@@ -588,7 +588,7 @@
      locked_pending_user_gesture_ = true;
  
    autoplay_uma_helper_->DidMoveToNewDocument(old_document);
-+  ArdiaDocumentAutoplay::From(element_->GetDocument()).media.insert(element_);
++  YukonDocumentAutoplay::From(element_->GetDocument()).media.insert(element_);
  }
  
  bool AutoplayPolicy::IsEligibleForAutoplayMuted() const {
@@ -596,9 +596,9 @@
    if (!ShouldAutoplay())
      return false;
  
-+  // Ardia: a blocked tab's autoplay attribute waits for the user's ask,
++  // Yukon: a blocked tab's autoplay attribute waits for the user's ask,
 +  // ahead of every exemption and of muted autoplay.
-+  if (ArdiaRefusesPlay()) {
++  if (YukonRefusesPlay()) {
 +    return false;
 +  }
 +
@@ -609,14 +609,14 @@
  }
  
  std::optional<DOMExceptionCode> AutoplayPolicy::RequestPlay() {
-+  // Ardia: a play from Ardia's own media control is the user's ask in that
++  // Yukon: a play from Yukon's own media control is the user's ask in that
 +  // media's document and gives that frame user activation, as the Mac's
 +  // control does. Otherwise a blocked tab refuses a play() the user did not
 +  // ask for, ahead of every exemption and of muted autoplay, as the Mac's
 +  // page script does; an element already playing keeps Chrome's answer.
-+  if (g_ardia_media_commands > 0) {
-+    ArdiaNoteMediaCommand(element_->GetDocument());
-+  } else if (element_->paused() && ArdiaRefusesPlay()) {
++  if (g_yukon_media_commands > 0) {
++    YukonNoteMediaCommand(element_->GetDocument());
++  } else if (element_->paused() && YukonRefusesPlay()) {
 +    return DOMExceptionCode::kNotAllowedError;
 +  }
 +
@@ -628,7 +628,7 @@
        return;
  
 -    if (self->ShouldAutoplay()) {
-+    if (self->ShouldAutoplay() && !self->ArdiaRefusesPlay()) {
++    if (self->ShouldAutoplay() && !self->YukonRefusesPlay()) {
        self->element_->paused_ = false;
        self->element_->SetShowPosterFlag(false);
        self->element_->ScheduleNamedEvent(event_type_names::kPlay);
@@ -638,9 +638,9 @@
  void HTMLMediaElement::PlayInternal() {
    DVLOG(3) << "playInternal(" << *this << ")";
  
-+  // Ardia: starts that skip play(), a document move or a system resume,
++  // Yukon: starts that skip play(), a document move or a system resume,
 +  // are refused on a blocked tab as play() is.
-+  if (paused_ && autoplay_policy_->ArdiaRefusesPlay()) {
++  if (paused_ && autoplay_policy_->YukonRefusesPlay()) {
 +    return;
 +  }
 +
@@ -651,7 +651,7 @@
      if (frame) {
        LocalFrame::NotifyUserActivation(
            frame, mojom::blink::UserActivationNotificationType::kInteraction);
-+      AutoplayPolicy::ArdiaNoteUsedHere(frame);
++      AutoplayPolicy::YukonNoteUsedHere(frame);
      }
    }
    autoplay_policy_->EnsureAutoplayInitiatedSet();
@@ -669,13 +669,13 @@
      LocalFrame::NotifyUserActivation(
          frame_, mojom::blink::UserActivationNotificationType::kInteraction,
          RuntimeEnabledFeatures::TrustedUserActivationTriggersEnabled());
-+    // Ardia: the Mac's page script leaves out Escape and Command chords; on
++    // Yukon: the Mac's page script leaves out Escape and Command chords; on
 +    // Windows the shortcut chords are Ctrl's (Ctrl with Alt is AltGr).
 +    const int modifiers = initial_key_event.GetModifiers();
 +    if (!(modifiers & WebInputEvent::kMetaKey) &&
 +        (!(modifiers & WebInputEvent::kControlKey) ||
 +         (modifiers & WebInputEvent::kAltKey))) {
-+      AutoplayPolicy::ArdiaNoteUsedHere(frame_);
++      AutoplayPolicy::YukonNoteUsedHere(frame_);
 +    }
    }
  
@@ -694,7 +694,7 @@
    LocalFrame::NotifyUserActivation(
        frame_, mojom::blink::UserActivationNotificationType::kInteraction,
        RuntimeEnabledFeatures::TrustedUserActivationTriggersEnabled());
-+  AutoplayPolicy::ArdiaNoteUsedHere(frame_);
++  AutoplayPolicy::YukonNoteUsedHere(frame_);
  
    if (RuntimeEnabledFeatures::MiddleClickAutoscrollEnabled()) {
      // We store whether middle click autoscroll is in progress before calling
@@ -712,11 +712,11 @@
        !check_for_listener || target->HasEventListeners(event_type);
  
    if (!should_filter || listeners_exist) {
-+    // Ardia: the Mac's page script counts a trusted pointerdown, touch and
++    // Yukon: the Mac's page script counts a trusted pointerdown, touch and
 +    // pen too, as it reaches the document and before the page's handlers.
 +    if (event_type == event_type_names::kPointerdown &&
 +        pointer_event->pointerType() != "mouse" && target->ToNode()) {
-+      AutoplayPolicy::ArdiaNoteUsedHere(
++      AutoplayPolicy::YukonNoteUsedHere(
 +          target->ToNode()->GetDocument().GetFrame());
 +    }
      DispatchEventResult dispatch_result = target->DispatchEvent(*pointer_event);
@@ -736,9 +736,9 @@
      LocalFrame::NotifyUserActivation(
          window->GetFrame(),
          mojom::blink::UserActivationNotificationType::kInteraction);
-+    // Ardia: a Media Session action from the user is the user's ask in the
++    // Yukon: a Media Session action from the user is the user's ask in the
 +    // session's document, for every action Chrome grants activation for.
-+    AutoplayPolicy::ArdiaNoteUsedHere(window->GetFrame());
++    AutoplayPolicy::YukonNoteUsedHere(window->GetFrame());
    }
  
    auto v8_action = MojomActionToActionEnum(action);

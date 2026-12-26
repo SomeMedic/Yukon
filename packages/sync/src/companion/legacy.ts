@@ -1,7 +1,7 @@
 const LEGACY_URLS: [string, string][] = [
-  ["netnyahoo://yahu", "ardia://game"],
+  ["netnyahoo://yahu", "yukon://game"],
   ["chrome://yahu", "chrome://game"],
-  ["netnyahoo://", "ardia://"],
+  ["netnyahoo://", "yukon://"],
 ];
 
 export function fromLegacyUrl(url: string): string {

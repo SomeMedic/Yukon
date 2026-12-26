@@ -1,10 +1,10 @@
 #!/bin/sh
 set -e
 if [ "$1" = remove ] || [ "$1" = purge ]; then
-  if [ -f /etc/apparmor.d/ardia ]; then
-    if command -v apparmor_parser >/dev/null 2>&1; then apparmor_parser -R /etc/apparmor.d/ardia >/dev/null 2>&1 || true; fi
-    rm -f /etc/apparmor.d/ardia
+  if [ -f /etc/apparmor.d/yukon ]; then
+    if command -v apparmor_parser >/dev/null 2>&1; then apparmor_parser -R /etc/apparmor.d/yukon >/dev/null 2>&1 || true; fi
+    rm -f /etc/apparmor.d/yukon
   fi
-  rm -f /var/cache/apparmor/*/ardia
+  rm -f /var/cache/apparmor/*/yukon
 fi
 exit 0

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure Ardia's GitHub Actions usage, Blacksmith spend, step timings, and cache budget.
+"""Measure Yukon's GitHub Actions usage, Blacksmith spend, step timings, and cache budget.
 
 Usage:
   audit.py [--days 7] [--sample-pr 40] [--sample-main 15] [--exclude-branch-prefix PREFIX] [--json]
@@ -20,7 +20,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts/linux"))
 import interruptible  # noqa: E402
 
-REPO = "ardia-browser/ardia"
+REPO = "SomeMedic/Yukon"
 REPO_CACHE_LIMIT_GB = 30.0
 CACHE_PRUNE_TARGET_GB = 7.5
 GH_API_ATTEMPTS = 3
@@ -492,7 +492,7 @@ def run_audit(days, sample_pr, sample_main, exclude_prefix, as_json):
         print(json.dumps(payload, indent=2))
         return
 
-    print(f"=== ARDIA CI AUDIT ({days}-day exact UTC run counts) ===")
+    print(f"=== YUKON CI AUDIT ({days}-day exact UTC run counts) ===")
     if total_mo is None:
         print(
             f"  Known-workflow subtotal: ${known_total_mo:,.2f}/mo (${known_total_mo / 30:,.2f}/day) "

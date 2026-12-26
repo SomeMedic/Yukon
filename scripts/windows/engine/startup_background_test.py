@@ -6,8 +6,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parent
-WIN = ROOT / 'src/ardia/win'
-CORE = ROOT.parents[2] / 'engine/ardiacore/src'
+WIN = ROOT / 'src/yukon/win'
+CORE = ROOT.parents[2] / 'engine/yukoncore/src'
 
 FIXTURE = r"""
 #include <algorithm>
@@ -19,9 +19,9 @@ FIXTURE = r"""
 #include <string>
 #include <string_view>
 
-#include "ardia/core/ac_launch_switches.h"
-#include "ardia/win/main.h"
-#include "ardia/win/start_failure.h"
+#include "yukon/core/ac_launch_switches.h"
+#include "yukon/win/main.h"
+#include "yukon/win/start_failure.h"
 
 namespace base {
 class CommandLine {
@@ -68,7 +68,7 @@ using DWORD = unsigned long;
 std::optional<std::wstring> environment;
 
 DWORD GetEnvironmentVariableW(const wchar_t* name, wchar_t* output, DWORD size) {
-  assert(std::wstring_view(name) == L"ARDIA_BACKGROUND");
+  assert(std::wstring_view(name) == L"YUKON_BACKGROUND");
   if (!environment || environment->empty()) {
     return 0;
   }
@@ -101,7 +101,7 @@ constexpr char kMuteAudio[] = "mute-audio";
 constexpr char kUseFakeDeviceForMediaStream[] = "use-fake-device-for-media-stream";
 }
 
-namespace ardia_win {
+namespace yukon_win {
 namespace webui {
 struct Path {
   std::string AsUTF8Unsafe() const { return "test-bundle"; }
@@ -118,7 +118,7 @@ SCENARIOS = r"""
 }
 
 int main() {
-  using namespace ardia_win;
+  using namespace yukon_win;
   auto* command_line = base::CommandLine::ForCurrentProcess();
   auto exercise = [&](std::initializer_list<std::string_view> args,
                       std::optional<std::wstring> value, bool background) {
@@ -127,7 +127,7 @@ int main() {
       command_line->InitFromArguments(args);
       assert(IsBackgroundLaunch() == background);
       normalize(command_line);
-      assert(command_line->HasSwitch(ardiacore::kBackgroundSwitch) == background);
+      assert(command_line->HasSwitch(yukoncore::kBackgroundSwitch) == background);
       dialogs = 0;
       shown.clear();
       ShowStartFailureAndQuit(L"failure", L"advice");
@@ -144,7 +144,7 @@ int main() {
   };
   exercise({}, std::nullopt, false);
   exercise({"--background"}, std::nullopt, true);
-  exercise({"--ardia-background"}, std::nullopt, true);
+  exercise({"--yukon-background"}, std::nullopt, true);
   exercise({"--background=0"}, std::nullopt, true);
   exercise({"--BACKGROUND"}, std::nullopt, true);
   exercise({"--", "--background"}, std::nullopt, false);
@@ -175,11 +175,11 @@ class StartupBackground(unittest.TestCase):
             self.assertIn('IsBackgroundLaunch()', function(source, signature))
 
         windows = (WIN / 'webui/webui_windows.cc').read_text()
-        self.assertIn('!ardiacore::BackgroundInstance()', windows)
+        self.assertIn('!yukoncore::BackgroundInstance()', windows)
         for signature in ('void AddLaunchSwitches(', 'void BeforeWebUIChromeMain('):
             startup = function(main, signature)
             self.assertIn('if (IsBackgroundLaunch())', startup)
-            self.assertIn('AppendSwitch(ardiacore::kBackgroundSwitch)', startup)
+            self.assertIn('AppendSwitch(yukoncore::kBackgroundSwitch)', startup)
 
     def test_background_aliases_suppress_startup_dialogs(self):
         compiler = shutil.which('clang++')
@@ -202,7 +202,7 @@ class StartupBackground(unittest.TestCase):
             policy += f'\nvoid Normalize{name}(base::CommandLine* command_line) {{\n'
             policy += startup[start:end] + '\n}\n'
 
-        with tempfile.TemporaryDirectory(prefix='ardia-windows-startup-') as directory:
+        with tempfile.TemporaryDirectory(prefix='yukon-windows-startup-') as directory:
             cpp = Path(directory) / 'fixture.cc'
             binary = Path(directory) / 'fixture'
             cpp.write_text(FIXTURE + policy + SCENARIOS)

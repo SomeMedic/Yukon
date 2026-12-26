@@ -22,7 +22,7 @@ processors:
         from_context: metadata.x-real-ip
         action: upsert
       - key: ingest_key
-        from_context: metadata.x-ardia-ingest
+        from_context: metadata.x-yukon-ingest
         action: upsert
 
   transform/geoip-opt-out:

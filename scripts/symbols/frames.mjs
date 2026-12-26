@@ -45,7 +45,7 @@ export function crashFrames(exceptionListJson) {
 }
 
 const COMPACT = /^[ACso][0-9a-f]{1,13}( [ACso][0-9a-f]{1,13})*$/;
-const COMPACT_IMAGES = { A: "Ardia", C: "Chromium Framework", s: "system", o: "other" };
+const COMPACT_IMAGES = { A: "Yukon", C: "Chromium Framework", s: "system", o: "other" };
 
 export function freezeFrames(framesJson) {
   if (typeof framesJson === "string" && COMPACT.test(framesJson)) {

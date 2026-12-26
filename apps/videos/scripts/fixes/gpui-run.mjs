@@ -10,10 +10,10 @@ import { filmEnv } from "./film-env.mjs";
 import { serveStandIns } from "./stand-ins.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const scratch = process.env.FIXES_SCRATCH ?? join(process.env.HOME, "ardia-scratch/video-fixes");
+const scratch = process.env.FIXES_SCRATCH ?? join(process.env.HOME, "yukon-scratch/video-fixes");
 const dataRoot = process.env.FIXES_DATA ?? join(process.env.HOME, "fx");
 const sitesPort = Number(process.env.FIXES_SITES_PORT ?? 47391);
-const builds = { before: process.env.BEFORE_APP ?? join(scratch, "before/Ardia.app"), after: process.env.AFTER_APP ?? join(scratch, "after/Ardia.app") };
+const builds = { before: process.env.BEFORE_APP ?? join(scratch, "before/Yukon.app"), after: process.env.AFTER_APP ?? join(scratch, "after/Yukon.app") };
 
 const args = process.argv.slice(2);
 const sides = args.includes("--side") ? [args[args.indexOf("--side") + 1]] : ["before", "after"];
@@ -21,8 +21,8 @@ const names = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--si
 const USAGE = `usage: node apps/videos/scripts/fixes/gpui-run.mjs <scene>... [--side before|after]
 
 Films scenes/<scene>.mjs on two GPUI builds (BEFORE_APP, AFTER_APP) in hidden instances: an ad hoc signed scratch copy
-of each build, ARDIA_BACKGROUND=1, a scratch ARDIA_DATA_DIR, an empty home folder of its own, so nothing reads the real
-browsers' data, ARDIA_TEST_INPUT=1 for control-socket input, and ARDIA_FRAME_TAP, which films each window from inside
+of each build, YUKON_BACKGROUND=1, a scratch YUKON_DATA_DIR, an empty home folder of its own, so nothing reads the real
+browsers' data, YUKON_TEST_INPUT=1 for control-socket input, and YUKON_FRAME_TAP, which films each window from inside
 the app. Writes footage/<side>/<scene>.mov and .json under FIXES_SCRATCH for gen.py.`;
 if (!names.length || args.includes("--help")) {
   console.error(USAGE);
@@ -154,7 +154,7 @@ async function shoot(scene, name, side) {
   const switches = [`--host-resolver-rules=MAP *.example 127.0.0.1:${sitesPort}`, ...(scene.switches ?? [])];
   const pid = await launched(app, data, filmEnv(data, scene), switches);
   let ctx = null;
-  const sock = join(data, "ArdiaControl.sock");
+  const sock = join(data, "YukonControl.sock");
   try {
     for (const end = Date.now() + 60000; ; await sleep(300)) {
       const status = await call(sock, "status").catch(() => null);

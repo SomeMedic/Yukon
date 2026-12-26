@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { writeInstalledStamp } from "./fixture.mjs";
 
-const script = fileURLToPath(new URL("../../crates/ardia-app/resources/ubo.sh", import.meta.url));
+const script = fileURLToPath(new URL("../../crates/yukon-app/resources/ubo.sh", import.meta.url));
 const unixTest = (name, run) => test(name, { skip: process.platform === "win32" && "the stand-in curl is a shell script" }, run);
 
 function vendorFolder(t) {
@@ -37,8 +37,8 @@ unixTest("an unchanged uBlock Origin folder is used again, also after the seed s
   const { ubo, run } = vendorFolder(t);
   record(ubo);
   keeps(run, "unchanged");
-  mkdirSync(join(ubo, "ext/ardia-seed"));
-  writeFileSync(join(ubo, "ext/ardia-seed/storage.json"), "{}");
+  mkdirSync(join(ubo, "ext/yukon-seed"));
+  writeFileSync(join(ubo, "ext/yukon-seed/storage.json"), "{}");
   keeps(run, "seeded");
   cpSync(join(ubo, "ext"), join(ubo, "moved"), { recursive: true });
   rmSync(join(ubo, "ext"), { recursive: true });
@@ -53,7 +53,7 @@ unixTest("a uBlock Origin folder that changed in any way is unpacked again", (t)
     "a missing file": (ext) => rmSync(join(ext, "js/start.js")),
     "a renamed file": (ext) => { rmSync(join(ext, "js/start.js")); writeFileSync(join(ext, "js/begin.js"), "start()"); },
     "a link": (ext) => symlinkSync("start.js", join(ext, "js/link.js")),
-    "a seed folder below the top": (ext) => { mkdirSync(join(ext, "js/ardia-seed")); writeFileSync(join(ext, "js/ardia-seed/a.js"), ""); },
+    "a seed folder below the top": (ext) => { mkdirSync(join(ext, "js/yukon-seed")); writeFileSync(join(ext, "js/yukon-seed/a.js"), ""); },
     "no folder": (ext) => rmSync(ext, { recursive: true }),
   };
   for (const [why, change] of Object.entries(changes)) {

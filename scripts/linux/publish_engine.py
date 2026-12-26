@@ -19,12 +19,12 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 import runtime_files
 
-TABLES = {'x64': CHECKOUT / 'packages/ardiacore/prebuilt-engines-linux.tsv',
-          'arm64': CHECKOUT / 'packages/ardiacore/prebuilt-engines-linux-arm64.tsv'}
+TABLES = {'x64': CHECKOUT / 'packages/yukoncore/prebuilt-engines-linux.tsv',
+          'arm64': CHECKOUT / 'packages/yukoncore/prebuilt-engines-linux-arm64.tsv'}
 HOST_CPUS = {'x86_64': 'x64', 'amd64': 'x64', 'aarch64': 'arm64', 'arm64': 'arm64'}
 CROSS_PREFIXES = {'x64': 'x86_64-linux-gnu-', 'arm64': 'aarch64-linux-gnu-'}
 CROSS_PACKAGES = {'x64': 'binutils-x86-64-linux-gnu', 'arm64': 'binutils-aarch64-linux-gnu'}
-DEFAULT_REPO = 'ardia-browser/ardia'
+DEFAULT_REPO = 'SomeMedic/Yukon'
 LOCK_WAIT = '30'
 HEX40 = re.compile(r'^[0-9a-f]{40}$')
 
@@ -90,7 +90,7 @@ def contents_key(source, paths):
     absent = [path for path in paths if not (source / path).exists()]
     if absent:
         raise PublishError(f'{source} has no ' + ', '.join(absent))
-    with tempfile.TemporaryDirectory(prefix='ardia-engine-key-') as scratch:
+    with tempfile.TemporaryDirectory(prefix='yukon-engine-key-') as scratch:
         repo = pathlib.Path(scratch) / 'objects.git'
         git('init', '-q', '--bare', str(repo))
         env = dict(os.environ, GIT_INDEX_FILE=str(pathlib.Path(scratch) / 'index'))
@@ -307,7 +307,7 @@ def upload(repo, key, source_commit, pairs, row, cpu):
     if view.returncode != 0:
         if source_commit is None:
             raise PublishError(f'{tag} does not exist and this engine has no recorded source commit to tag: publish from a git checkout')
-        notes = f'Prebuilt Linux ArdiaCore engines for engine key {key} (engine/engine-key.sh --platform linux), built from {source_commit}.'
+        notes = f'Prebuilt Linux YukonCore engines for engine key {key} (engine/engine-key.sh --platform linux), built from {source_commit}.'
         say(f'creating the prerelease {tag} at {source_commit[:12]} in {repo}')
         created = gh('release', 'create', tag, '-R', repo, '--prerelease', '--latest=false', '--target', source_commit,
                      '--title', f'Engine {key[:12]}', '--notes', notes, check=False)
@@ -340,7 +340,7 @@ def publish(out, source, dest, repo, do_upload, cpu):
     if not HEX40.match(key):
         raise PublishError(f'unexpected engine key {key!r}')
     if dest is None:
-        dest = pathlib.Path(tempfile.mkdtemp(prefix='ardia-linux-engine-'))
+        dest = pathlib.Path(tempfile.mkdtemp(prefix='yukon-linux-engine-'))
     dest.mkdir(parents=True, exist_ok=True)
     archive = dest / runtime_files.archive_name(key, cpu)
     checksum = dest / (archive.name + '.sha256')
@@ -350,7 +350,7 @@ def publish(out, source, dest, repo, do_upload, cpu):
         if path.exists():
             raise PublishError(f'refusing to overwrite {path}')
     say(f'engine key {key} from {source_commit or "an unrecorded commit"}')
-    with tempfile.TemporaryDirectory(prefix='ardia-engine-stage-') as scratch, tempfile.TemporaryDirectory(prefix='ardia-engine-symbols-') as symbols_scratch:
+    with tempfile.TemporaryDirectory(prefix='yukon-engine-stage-') as scratch, tempfile.TemporaryDirectory(prefix='yukon-engine-symbols-') as symbols_scratch:
         stage = pathlib.Path(scratch)
         facts = stage_locked(out, source, stage, cpu)
         engine = stage / runtime_files.archive_root(cpu)
@@ -396,7 +396,7 @@ def main():
     parser.add_argument('--out', type=pathlib.Path, required=True)
     parser.add_argument('--source', type=pathlib.Path, required=True)
     parser.add_argument('--dest', type=pathlib.Path)
-    parser.add_argument('--repo', default=os.environ.get('ARDIACORE_PREBUILT_REPO') or DEFAULT_REPO)
+    parser.add_argument('--repo', default=os.environ.get('YUKONCORE_PREBUILT_REPO') or DEFAULT_REPO)
     parser.add_argument('--upload', action='store_true')
     parser.add_argument('--cpu', choices=sorted(TABLES), default='x64')
     parser.add_argument('--stage-into', type=pathlib.Path, help=argparse.SUPPRESS)

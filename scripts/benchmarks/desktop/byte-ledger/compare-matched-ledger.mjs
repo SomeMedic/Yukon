@@ -59,7 +59,7 @@ export function matchedPairAccounting(records, { legacy = false } = {}) {
     if (left.urlhaus[0].host !== right.urlhaus[0].host || left.urlhaus[0].bytes !== right.urlhaus[0].bytes) continue;
     differences.push(right.total.received - left.total.received);
     for (const [totals, row] of [[blank, left], [site, right]]) {
-      const siteBytes = row.netLogTiming.filter(({ category }) => category.startsWith('ardia.dev') || category === 'HTTPS document')
+      const siteBytes = row.netLogTiming.filter(({ category }) => category.startsWith('yukon.invalid') || category === 'HTTPS document')
         .reduce((sum, value) => sum + value.first30 + value.after30, 0);
       const uBlockBytes = row.netLogTiming.filter(({ category }) => category === 'uBlock Origin')
         .reduce((sum, value) => sum + value.first30 + value.after30, 0);

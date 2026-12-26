@@ -64,9 +64,9 @@ export function mentions(folder, words) {
 export class Case {
   constructor(root) {
     this.root = root;
-    this.data = join(root, "config", "ardia");
+    this.data = join(root, "config", "yukon");
     this.engine = join(this.data, "Chromium");
-    this.cache = join(root, "cache", "ardia", "Chromium");
+    this.cache = join(root, "cache", "yukon", "Chromium");
     mkdirSync(this.data, { recursive: true });
   }
   session() { return JSON.parse(readFileSync(join(this.data, "session.json"), "utf8")); }
@@ -88,18 +88,18 @@ export function binaryOf(app) {
 export function whyNotSafe(app, platform = process.platform) {
   if (platform === "darwin") return null;
   const beside = dirname(realpathSync(app));
-  const runtime = [beside, join(beside, "..", "lib", "ardia")].find((folder) => existsSync(join(folder, "libardia_app.so")) || existsSync(join(folder, "ardia-ui")));
-  if (!runtime || !existsSync(join(runtime, "libardia_app.so"))) return `${app} has no libardia_app.so beside it, so it may be an old build that ignores the throwaway folder and opens the real profile`;
-  return existsSync(join(runtime, "ardia-ui")) ? `${app} comes with ardia-ui, an old build that ignores the throwaway folder and opens the real profile` : null;
+  const runtime = [beside, join(beside, "..", "lib", "yukon")].find((folder) => existsSync(join(folder, "libyukon_app.so")) || existsSync(join(folder, "yukon-ui")));
+  if (!runtime || !existsSync(join(runtime, "libyukon_app.so"))) return `${app} has no libyukon_app.so beside it, so it may be an old build that ignores the throwaway folder and opens the real profile`;
+  return existsSync(join(runtime, "yukon-ui")) ? `${app} comes with yukon-ui, an old build that ignores the throwaway folder and opens the real profile` : null;
 }
 
 export const LONGEST_SOCKET_PATH = 100;
-export const socketOf = (root) => join(root, "config", "ardia", "ArdiaControl.sock");
+export const socketOf = (root) => join(root, "config", "yukon", "YukonControl.sock");
 
 export function launchEnv(home, inherited = process.env, platform = process.platform) {
-  const clean = Object.fromEntries(Object.entries(inherited).filter(([name]) => !name.startsWith("ARDIA_") && !name.startsWith("CHROME_")));
+  const clean = Object.fromEntries(Object.entries(inherited).filter(([name]) => !name.startsWith("YUKON_") && !name.startsWith("CHROME_")));
   return {
-    ...clean, ARDIA_DATA_DIR: home.data, ARDIA_BACKGROUND: "1", ARDIA_TEST: "keychain=file,appDialog", RUST_LOG: "info",
+    ...clean, YUKON_DATA_DIR: home.data, YUKON_BACKGROUND: "1", YUKON_TEST: "keychain=file,appDialog", RUST_LOG: "info",
     ...(platform === "darwin" ? {} : { HOME: home.root, XDG_CONFIG_HOME: join(home.root, "config"), XDG_CACHE_HOME: join(home.root, "cache"), XDG_DATA_HOME: join(home.root, "share"), XDG_SESSION_TYPE: "x11" }),
   };
 }
@@ -124,7 +124,7 @@ export function stopAll() {
 
 const signal = (pid) => { try { process.kill(pid, "SIGKILL"); } catch {} };
 
-export class Ardia {
+export class Yukon {
   static async start(app, home, log) {
     const refused = whyNotSafe(app);
     if (refused) throw new Error(refused);
@@ -133,14 +133,14 @@ export class Ardia {
     const output = openSync(log, "a");
     const child = spawn(binaryOf(app), flags, { env, detached: true, stdio: ["ignore", output, output] });
     closeSync(output);
-    const ardia = new Ardia(home, child);
+    const yukon = new Yukon(home, child);
     try {
-      await ardia.connect();
+      await yukon.connect();
     } catch (problem) {
-      await ardia.kill();
+      await yukon.kill();
       throw problem;
     }
-    return ardia;
+    return yukon;
   }
   constructor(home, child) {
     Object.assign(this, { home, child, asked: 0, waiting: new Map(), ended: false });
@@ -151,7 +151,7 @@ export class Ardia {
   async connect() {
     const path = socketOf(this.home.root);
     const alive = () => {
-      if (this.ended) throw new Error(`Ardia ended before it could be asked anything${this.problem ? `: ${this.problem.message}` : ""}`);
+      if (this.ended) throw new Error(`Yukon ended before it could be asked anything${this.problem ? `: ${this.problem.message}` : ""}`);
     };
     this.socket = await until(() => {
       alive();
@@ -160,7 +160,7 @@ export class Ardia {
         made.once("connect", () => done(made));
         made.once("error", () => done(null));
       });
-    }, 60, "Ardia's control socket");
+    }, 60, "Yukon's control socket");
     const lost = () => {
       for (const answer of this.waiting.values()) answer({ error: { message: "the connection closed" } });
       this.waiting.clear();
@@ -192,7 +192,7 @@ export class Ardia {
   }
   async quit() {
     await this.ask("quit").catch(() => {});
-    await until(() => this.ended && processesOf(this.home.root).length === 0, 60, "the end of every Ardia process");
+    await until(() => this.ended && processesOf(this.home.root).length === 0, 60, "the end of every Yukon process");
   }
   async kill() {
     if (this.child.pid) {

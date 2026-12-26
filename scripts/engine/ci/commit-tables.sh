@@ -29,7 +29,7 @@ while [ $# -gt 0 ]; do
 done
 repo=$(cd "$(dirname "$0")/../../.." && pwd)
 ci_dir=$(cd "$(dirname "$0")" && pwd)
-gh_repo=${GITHUB_REPOSITORY:-ardia-browser/ardia}
+gh_repo=${GITHUB_REPOSITORY:-SomeMedic/Yukon}
 if [ -z "${GH_RETRY_BUDGET_FILE:-}" ]; then
   GH_RETRY_BUDGET_FILE=$(mktemp)
   trap 'rm -f "$GH_RETRY_BUDGET_FILE"' EXIT
@@ -115,7 +115,7 @@ fetched="" twin=""
 twin_of_head() {
   local number name
   while IFS=$'\t' read -r number name; do
-    if git -C "$repo" diff --quiet "refs/remotes/origin/$name" HEAD -- 'packages/ardiacore/prebuilt-engines*.tsv' \
+    if git -C "$repo" diff --quiet "refs/remotes/origin/$name" HEAD -- 'packages/yukoncore/prebuilt-engines*.tsv' \
       scripts/windows/engine/prebuilt.json 2>/dev/null; then printf '%s\t%s\n' "$number" "$name"; break; fi
   done < <(python3 -I "$repo/scripts/engine/ci/superseded_tables.py" --named --issues <(gh_retry_read gh issue list -R "$gh_repo" --state open \
     --search 'in:title "Prebuilt engine rows for" author:app/github-actions' --limit 1000 --json number,body,author) || true)
@@ -130,10 +130,10 @@ for attempt in $(seq 1 "$retries"); do
     row=$(printf '%s\t%s\t%s' "$key" "$tag" "$sha")
     [ -z "$built" ] || row=$(printf '%s\t%s' "$row" "$built")
     case "$platform" in
-      mac-arm64) table=packages/ardiacore/prebuilt-engines.tsv ;;
-      mac-x64) table=packages/ardiacore/prebuilt-engines-mac-x64.tsv ;;
-      linux-x64) table=packages/ardiacore/prebuilt-engines-linux.tsv ;;
-      linux-arm64) table=packages/ardiacore/prebuilt-engines-linux-arm64.tsv ;;
+      mac-arm64) table=packages/yukoncore/prebuilt-engines.tsv ;;
+      mac-x64) table=packages/yukoncore/prebuilt-engines-mac-x64.tsv ;;
+      linux-x64) table=packages/yukoncore/prebuilt-engines-linux.tsv ;;
+      linux-arm64) table=packages/yukoncore/prebuilt-engines-linux-arm64.tsv ;;
       win-x64 | win-arm64)
         [ "$pinned_windows" != "$key" ] || continue
         [ "$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["key"])' "$repo/scripts/windows/engine/prebuilt.json")" != "$key" ] || continue
@@ -149,7 +149,7 @@ for attempt in $(seq 1 "$retries"); do
         [[ "$source" =~ ^[0-9a-f]{40}$ ]] || { echo "commit-tables: invalid tag commit" >&2; exit 1; }
         git -C "$repo" cat-file -e "$source^{commit}" 2>/dev/null || git -C "$repo" fetch -q --no-tags --depth=1 origin "$source"
         for cpu in x64 arm64; do
-          marker="ardia-chromium-win-$cpu.zip.published.json"
+          marker="yukon-chromium-win-$cpu.zip.published.json"
           : >"$work/release.json.$cpu"
           if jq -e --arg name "$marker" 'any(.assets[]?; .name == $name)' "$work/release.json" >/dev/null; then
             gh_retry_read gh release download "$tag" -R "$gh_repo" -p "$marker" -O "$work/release.json.$cpu" --clobber

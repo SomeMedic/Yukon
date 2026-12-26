@@ -16,8 +16,8 @@ from scratch_git import SCRATCH_GIT_CONFIG  # noqa: E402
 OLD_LAYER = '''#!/usr/bin/env bash
 set -euo pipefail
 src=$CHROMIUM_SRC
-mkdir -p "$src/ardia"
-printf 'owned\\n' > "$src/ardia/owned.h"
+mkdir -p "$src/yukon"
+printf 'owned\\n' > "$src/yukon/owned.h"
 python3 - "$src/hooked.cc" <<'PY'
 import sys
 path = sys.argv[1]
@@ -31,11 +31,11 @@ NEW_LAYER = '''#!/usr/bin/env bash
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 case "${1:-}" in
-  --paths) printf '%s\\n' chrome/browser/ardia/; cat "$here/generated.list"; exit 0 ;;
+  --paths) printf '%s\\n' chrome/browser/yukon/; cat "$here/generated.list"; exit 0 ;;
 esac
 src=$CHROMIUM_SRC
-mkdir -p "$src/chrome/browser/ardia"
-rsync -r --delete --checksum "$here/src/chrome/browser/ardia/" "$src/chrome/browser/ardia/"
+mkdir -p "$src/chrome/browser/yukon"
+rsync -r --delete --checksum "$here/src/chrome/browser/yukon/" "$src/chrome/browser/yukon/"
 while read -r rel; do
   [[ -n "$rel" ]] || continue
   mkdir -p "$(dirname "$src/$rel")"
@@ -102,11 +102,11 @@ class WarmTreeSyncTest(unittest.TestCase):
         (repo / 'engine/patches/series').write_text('\n'.join(lines) + '\n')
         core = repo / 'engine/core'
         if layer is NEW_LAYER:
-            (core / 'src/chrome/browser/ardia').mkdir(parents=True)
-            (core / 'src/chrome/browser/ardia/kept.cc').write_text('kept\n')
+            (core / 'src/chrome/browser/yukon').mkdir(parents=True)
+            (core / 'src/chrome/browser/yukon/kept.cc').write_text('kept\n')
             (core / 'generated.list').write_text('')
         else:
-            (core / 'src/ardia').mkdir(parents=True)
+            (core / 'src/yukon').mkdir(parents=True)
         (core / 'apply.sh').write_text(layer)
         (core / 'apply.sh').chmod(0o755)
         return repo
@@ -177,28 +177,28 @@ class WarmTreeSyncTest(unittest.TestCase):
                 result = self.run_step_four(repo, cb, platform, cpu)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual((tree / 'steady.cc').read_text(), 'steady, patched\n')
-                self.assertEqual((tree / 'chrome/browser/ardia/kept.cc').read_text(), 'kept\n')
+                self.assertEqual((tree / 'chrome/browser/yukon/kept.cc').read_text(), 'kept\n')
                 self.assertIn('g_hook(url, gesture)', (tree / 'hooked.cc').read_text())
 
     def test_generated_layer_file_and_dropped_subdir_are_removed_not_restored(self):
         cb, tree = self.make_tree()
         base = self.base_for(cb, 'linux', 'x64')
         repo = self.make_repo('repo', 'linux', NEW_LAYER, hook_patch=True)
-        (repo / 'engine/core/src/chrome/browser/ardia/old/sub.json').parent.mkdir(parents=True)
-        (repo / 'engine/core/src/chrome/browser/ardia/old/sub.json').write_text('1\n')
-        (repo / 'engine/core/generated.list').write_text('ardia/core/page_script.js\n')
+        (repo / 'engine/core/src/chrome/browser/yukon/old/sub.json').parent.mkdir(parents=True)
+        (repo / 'engine/core/src/chrome/browser/yukon/old/sub.json').write_text('1\n')
+        (repo / 'engine/core/generated.list').write_text('yukon/core/page_script.js\n')
         self.assertEqual(self.run_step_four(repo, cb, 'linux', 'x64').returncode, 0)
-        self.assertFalse((base / 'ardia/core/page_script.js').exists())
-        stale = base / 'ardia/core/page_script.js'
+        self.assertFalse((base / 'yukon/core/page_script.js').exists())
+        stale = base / 'yukon/core/page_script.js'
         stale.parent.mkdir(parents=True)
         stale.write_text('stale\n')
-        shutil.rmtree(repo / 'engine/core/src/chrome/browser/ardia/old')
+        shutil.rmtree(repo / 'engine/core/src/chrome/browser/yukon/old')
         (repo / 'engine/core/generated.list').write_text('')
         synced = self.run_sync(repo, tree, base, 'linux', 'x64')
         self.assertEqual(synced.returncode, 0, synced.stdout + synced.stderr)
-        self.assertFalse((tree / 'ardia/core/page_script.js').exists())
-        self.assertFalse((tree / 'ardia').exists())
-        self.assertFalse((tree / 'chrome/browser/ardia/old').exists())
+        self.assertFalse((tree / 'yukon/core/page_script.js').exists())
+        self.assertFalse((tree / 'yukon').exists())
+        self.assertFalse((tree / 'chrome/browser/yukon/old').exists())
         self.assertFalse(stale.exists())
 
     def test_missing_base_target_marker_is_refused_without_writing_base(self):
@@ -207,14 +207,14 @@ class WarmTreeSyncTest(unittest.TestCase):
         missing_base = cb / 'series-base-mac-x64'
         res = self.run_sync(repo, tree, missing_base, 'mac', 'x64')
         self.assertNotEqual(res.returncode, 0)
-        self.assertIn('.ardia-series-target', res.stdout + res.stderr)
+        self.assertIn('.yukon-series-target', res.stdout + res.stderr)
         self.assertFalse(missing_base.exists())
         (tree / 'out/Release_GN_x64').mkdir(parents=True)
         env = clean_git_env(CHROMIUM_SRC=str(tree), AC_TARGET_CPU='x64', AC_LOCK_ROOT=str(self.root / 'locks'))
         eb = subprocess.run([str(REPO / 'scripts/agent/engine-build'), '--wait', '60'],
                             env=env, capture_output=True, text=True, timeout=300)
         self.assertNotEqual(eb.returncode, 0)
-        self.assertIn('.ardia-series-target', eb.stdout + eb.stderr)
+        self.assertIn('.yukon-series-target', eb.stdout + eb.stderr)
         self.assertFalse(missing_base.exists())
 
     def test_engine_build_warm_path_backs_up_overwritten_files(self):
@@ -248,15 +248,15 @@ class WarmTreeSyncTest(unittest.TestCase):
         elsewhere = self.root / 'elsewhere'
         elsewhere.mkdir()
         (elsewhere / 'theirs.cc').write_text('theirs\n')
-        shutil.rmtree(tree / 'chrome/browser/ardia')
-        (tree / 'chrome/browser/ardia').symlink_to(elsewhere)
+        shutil.rmtree(tree / 'chrome/browser/yukon')
+        (tree / 'chrome/browser/yukon').symlink_to(elsewhere)
         refused = self.run_step_four(repo, cb, 'mac', 'arm64')
         self.assertNotEqual(refused.returncode, 0)
         self.assertIn('symlink out of', refused.stdout + refused.stderr)
         self.assertEqual([p.name for p in elsewhere.iterdir()], ['theirs.cc'])
         (tree / 'out/Release_GN_arm64').mkdir(parents=True)
         base = self.base_for(cb, 'mac', 'arm64')
-        (base / '.ardia-series-target').write_text(json.dumps({'platform': 'mac', 'cpu': 'arm64'}) + '\n')
+        (base / '.yukon-series-target').write_text(json.dumps({'platform': 'mac', 'cpu': 'arm64'}) + '\n')
         env = clean_git_env(CHROMIUM_SRC=str(tree), AC_SERIES_BASE=str(base), AC_LOCK_ROOT=str(self.root / 'locks'))
         eb = subprocess.run([str(REPO / 'scripts/agent/engine-build'), '--wait', '60'],
                             env=env, capture_output=True, text=True, timeout=300)

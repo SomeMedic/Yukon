@@ -1,12 +1,12 @@
-The Ardia Linux host may set a browser window's minimum size, so a Little Ardia window keeps the Mac's 420 by 300
+The Yukon Linux host may set a browser window's minimum size, so a Little Yukon window keeps the Mac's 420 by 300
 instead of the tabbed layout's own minimum.
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
 @@ -448,6 +448,8 @@
- int (*g_ardia_linux_window_tab_count)(const BrowserWindowInterface*) = nullptr;
- bool (*g_ardia_linux_shell_passes_point)(gfx::NativeView child,
+ int (*g_yukon_linux_window_tab_count)(const BrowserWindowInterface*) = nullptr;
+ bool (*g_yukon_linux_shell_passes_point)(gfx::NativeView child,
                                           const gfx::Point& location) = nullptr;
-+void (*g_ardia_linux_minimum_size)(const BrowserWindowInterface*,
++void (*g_yukon_linux_minimum_size)(const BrowserWindowInterface*,
 +                                   gfx::Size* minimum) = nullptr;
  
  namespace {
@@ -17,8 +17,8 @@ instead of the tabbed layout's own minimum.
    auto* const layout = GetBrowserViewLayout();
 -  return layout ? layout->GetMinimumSize(this) : gfx::Size();
 +  gfx::Size minimum = layout ? layout->GetMinimumSize(this) : gfx::Size();
-+  if (g_ardia_linux_minimum_size) {
-+    g_ardia_linux_minimum_size(browser_.get(), &minimum);
++  if (g_yukon_linux_minimum_size) {
++    g_yukon_linux_minimum_size(browser_.get(), &minimum);
 +  }
 +  return minimum;
  }

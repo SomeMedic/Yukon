@@ -15,7 +15,7 @@
 # with GPUI_CHECKS_HERE=1, so a gpui-checks.sh in it checks in that slot instead of handing itself back to
 # scripts/agent/run. For another Mac or CI the working tree (tracked changes and new files that aren't ignored,
 # secrets-like names and files over 5 MB left out) is committed as a snapshot. For CI it is pushed to
-# agent-check/<nonce>, for up to 3 minutes when the network drops, and the Agent check workflow (.github/workflows/agent-check.yml, dispatched on main so the
+# agent-check/<nonce>, for up to 3 minutes when the network drops, and the Agent check workflow (.github/workflow-templates/agent-check.yml, dispatched on main so the
 # workflow is main's) runs the command from the repository root on Blacksmith's macOS 27. That run restores the Cargo cache
 # the GPUI workflow saved on main for the same runner, never writes one, and deletes the branch when it ends. To reuse
 # that cache it builds tests with the GPUI jobs' test profile: no debug info, so backtraces carry no line numbers.
@@ -23,7 +23,7 @@
 #                    on battery or a short disk.
 #   --ci             go straight to CI. Without --runner it picks Ubuntu, unless the command, or a script it runs, needs a
 #                    Mac: Xcode, Swift, Metal, clang, Homebrew, codesign, lldb, an .app or .dmg, the iPhone app, a macos
-#                    path or test, the ardia-webkit or ardia-hotpatch crate, a gpui-checks.sh bundle, a cargo build whose
+#                    path or test, the yukon-webkit or yukon-hotpatch crate, a gpui-checks.sh bundle, a cargo build whose
 #                    --artifact comes back here, or an encoded script it can't read. It prints the runner and why. Ubuntu
 #                    never compiles cfg(target_os = "macos") code: use --runner macos to check that.
 #   --runner macos   run it on Blacksmith's macOS 27, or in a free slot here without --ci.
@@ -40,10 +40,10 @@
 #                    scripts/agent/run --runner windows-latest --artifact target/captures -- bash -c \
 #                      'GPUI_ATTACHED_CAPTURE_DIR="$(cygpath -w "$PWD/target/captures")" scripts/gpui-checks.sh attached'
 #   --host HOST      run it on that Mac over SSH (mini2, mini), with no GitHub calls or Actions minutes: the snapshot is
-#                    pushed straight to refs/agent-check/<nonce> in HOST:~/ardia (AC_RUN_REMOTE_REPO), checked out in a
-#                    scratch worktree under ~/.cache/ardia-agent-run, and run there detached (nohup) under
+#                    pushed straight to refs/agent-check/<nonce> in HOST:~/yukon (AC_RUN_REMOTE_REPO), checked out in a
+#                    scratch worktree under ~/.cache/yukon-agent-run, and run there detached (nohup) under
 #                    scripts/agent/locked cargo with --wait (default 500 with --host) and CARGO_TARGET_DIR at
-#                    ~/ardia/target/agent-run-<slot>, seeded from that Mac's warm origin/main snapshot when it is
+#                    ~/yukon/target/agent-run-<slot>, seeded from that Mac's warm origin/main snapshot when it is
 #                    still empty (scripts/agent/warm-main --seed). Its stdout and stderr stream back, and the worktree and ref are
 #                    removed when it ends; a run left behind by a dropped connection keeps going and is swept after a day.
 #   --artifact PATH  a repository-relative file or folder the command makes; a CI run sends it back to the same path
@@ -61,7 +61,7 @@
 #                    without the fix, too; give it as the command itself, not inside a script, and with --lib,
 #                    --test NAME or another target, since doctests can't be built on their own.
 #                    It goes to CI, or to --host, and can't take --local or --artifact:
-#                    scripts/agent/run --fail-on-revert crates/ardia-fs/src/lib.rs -- cargo test -p ardia-app --lib replaced
+#                    scripts/agent/run --fail-on-revert crates/yukon-fs/src/lib.rs -- cargo test -p yukon-app --lib replaced
 #   --timeout SECS   how long to wait for the CI or --host run (default 5400). Run this with run_in_background.
 # agent-check/<nonce> is public, so before anything is pushed there a run stops with 65 when a file named PRIVATE is
 # anywhere in the worktree (ignored or not) or in a folder above it up to the main checkout, or when a commit that isn't
@@ -73,7 +73,7 @@
 # from 60 s (AC_RUN_FIRST_POLL) to 5 minutes:
 # every agent shares one GitHub API budget of 5,000 calls an hour.
 # A CI run ends with its last 120 lines, after a failed run's earlier failure lines (scripts/agent/ci-log-digest.mjs);
-# the whole output stays in $TMPDIR/ardia-agent-run-logs for a week.
+# the whole output stays in $TMPDIR/yukon-agent-run-logs for a week.
 # `--touched` is resolved here into the crate list, so CI tests the crates this branch changed. Exits with the
 # command's status; 75 when neither a slot, another Mac nor CI could take it, 65 when private work kept it from CI.
 set -uo pipefail
@@ -323,7 +323,7 @@ why_a_mac() {
   local text="$* $artifact" rest part word
   local tools='(^|[^a-z0-9_])(xcodebuild|xcrun|xcframework|simctl|swiftc?|codesign|hdiutil|osascript|sw_vers|caffeinate|brew|clang|lldb|verify-ui|film-flow)([^a-z0-9_]|$)'
   local places='(apps/iphone|gpui_apple|gpui_macos|macos_harnesses|build-gpui-macos|apple-darwin|\.app/Contents|\.dmg|AppKit|WebKit\.framework|/System/Library)'
-  local names='(ardia-webkit|ardia-hotpatch|macos|darwin|iphone|(^|[^a-z0-9])mac([^a-z0-9]|$)|\.app([^a-z0-9_]|$)|(^|[^a-z0-9_-])open[[:space:]]|(^|[^a-z0-9_])metal([^a-z0-9_]|$))'
+  local names='(yukon-webkit|yukon-hotpatch|macos|darwin|iphone|(^|[^a-z0-9])mac([^a-z0-9]|$)|\.app([^a-z0-9_]|$)|(^|[^a-z0-9_-])open[[:space:]]|(^|[^a-z0-9_])metal([^a-z0-9_]|$))'
   local builds='cargo[[:space:]]+(build|rustc)([[:space:]]|$)'
   local explicit_target='(^|[[:space:]])--target([[:space:]=]|$)'
   if [[ "$text" =~ $tools ]]; then echo "the command names ${BASH_REMATCH[2]}"; return; fi
@@ -462,8 +462,8 @@ fi
 who=$(printf '%s' "${as:-agent}" | tr -c 'A-Za-z0-9._-' - | cut -c1-24)
 nonce="$who-$(date +%s)-$RANDOM"
 ssh_options=(-T -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
-remote_repo=${AC_RUN_REMOTE_REPO:-ardia}
-remote_run=".cache/ardia-agent-run/$nonce"
+remote_repo=${AC_RUN_REMOTE_REPO:-yukon}
+remote_run=".cache/yukon-agent-run/$nonce"
 this_mac=""
 this_mac_names() {
   local name
@@ -520,7 +520,7 @@ least_loaded_mac() {
 }
 remote_start() {
   printf 'run=%q repo=%q commit=%q nonce=%q artifact=%q wait=%q as=%q who=%q check=%q timeout=%q command_line=%q warm_seed=%q\n' \
-    "$remote_run" "$remote_repo" "$commit" "$nonce" "$artifact" "$wait" "$as" "$who" "$check" "$timeout" "$command_line" "${ARDIA_WARM_SEED:-1}"
+    "$remote_run" "$remote_repo" "$commit" "$nonce" "$artifact" "$wait" "$as" "$who" "$check" "$timeout" "$command_line" "${YUKON_WARM_SEED:-1}"
   cat <<'REMOTE'
 {
   trap '' HUP PIPE INT TERM
@@ -550,7 +550,7 @@ remote_start() {
   : >"$run/err"
   cat >"$run/job" <<'JOB'
 cd "$run/tree" || exit 1
-export PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:/usr/local/opt/rustup/bin:/opt/homebrew/bin:/usr/local/bin:$PATH" GPUI_CHECKS_HERE=1 ARDIA_WARM_SEED=0
+export PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:/usr/local/opt/rustup/bin:/opt/homebrew/bin:/usr/local/bin:$PATH" GPUI_CHECKS_HERE=1 YUKON_WARM_SEED=0
 lane=()
 [ "$check" = 1 ] && lane=(--check)
 eval "set -- $command_line"
@@ -579,9 +579,9 @@ if ! (set -o pipefail && git ls-files -z | xargs -0 touch -h); then
   echo "run: couldn't mark this checkout's sources as new, so cargo could reuse another run's build from $CARGO_TARGET_DIR; stopping" >&2
   exit 70
 fi
-[ "$warm_seed" != 0 ] && [ -f scripts/lib/warm-seed.sh ] && . scripts/lib/warm-seed.sh && ARDIA_WARM_SEED=1 ardia_warm_prepare "$CARGO_TARGET_DIR"
+[ "$warm_seed" != 0 ] && [ -f scripts/lib/warm-seed.sh ] && . scripts/lib/warm-seed.sh && YUKON_WARM_SEED=1 yukon_warm_prepare "$CARGO_TARGET_DIR"
 [ -x scripts/agent/build-folders ] && scripts/agent/build-folders --prune "$CARGO_TARGET_DIR"
-[ -f scripts/lib/warm-seed.sh ] && . scripts/lib/warm-seed.sh && ardia_mark_disposable "$CARGO_TARGET_DIR"
+[ -f scripts/lib/warm-seed.sh ] && . scripts/lib/warm-seed.sh && yukon_mark_disposable "$CARGO_TARGET_DIR"
 : >"$run/began"
 case $artifact in
   target/?*)
@@ -594,7 +594,7 @@ case $artifact in
 esac
 "$@"
 status=$?
-declare -F ardia_mark_disposable >/dev/null && ardia_mark_disposable "$CARGO_TARGET_DIR"
+declare -F yukon_mark_disposable >/dev/null && yukon_mark_disposable "$CARGO_TARGET_DIR"
 case $artifact in
   target/?*)
     built="$CARGO_TARGET_DIR/${artifact#target/}"
@@ -701,7 +701,7 @@ REMOTE
 host_refuses() {
   local answer asker
   printf -v asker %q "${as:-agent}"
-  answer=$(ssh "${ssh_options[@]}" "$1" "gate=\$HOME/.config/ardia/build-gate; [ ! -x \"\$gate\" ] || \"\$gate\" ask $asker" 2>&1 </dev/null)
+  answer=$(ssh "${ssh_options[@]}" "$1" "gate=\$HOME/.config/yukon/build-gate; [ ! -x \"\$gate\" ] || \"\$gate\" ask $asker" 2>&1 </dev/null)
   (($? == 75)) || return 1
   host_why="$1 takes no new runs now, and nothing was copied there: ${answer:-it gave no reason}"
 }
@@ -939,7 +939,7 @@ while :; do
 done
 delete_branch
 
-logs="${TMPDIR:-/tmp}/ardia-agent-run-logs"
+logs="${TMPDIR:-/tmp}/yukon-agent-run-logs"
 [[ ! -d "$logs" ]] || find "$logs" -name '*.log' -mtime +7 -delete 2>/dev/null
 digest_flags=()
 [[ "$conclusion" == success ]] || digest_flags=(--failed)

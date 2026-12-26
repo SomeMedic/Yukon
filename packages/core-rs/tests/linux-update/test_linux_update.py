@@ -15,11 +15,11 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 CORE = HERE.parents[1]
 REPO = HERE.parents[3]
-LINUX = REPO / 'engine/ardiacore-linux/src'
-HELPER = REPO / 'scripts/linux/ardia-update'
+LINUX = REPO / 'engine/yukoncore-linux/src'
+HELPER = REPO / 'scripts/linux/yukon-update'
 HOSTILE = REPO / 'scripts/security/hostile-inputs.mjs'
 VECTORS = json.loads((HERE.parent / 'update-vectors.json').read_text(encoding='utf-8'))
-REQUIRED = os.environ.get('ARDIA_REQUIRE_LINUX_CROSSCHECK') == '1'
+REQUIRED = os.environ.get('YUKON_REQUIRE_LINUX_CROSSCHECK') == '1'
 SPKI_PREFIX = bytes.fromhex('302a300506032b6570032100')
 MANIFESTS = VECTORS['manifests']
 VERSIONS = VECTORS['versions']
@@ -34,7 +34,7 @@ def h(data):
 
 def unavailable(why):
     if REQUIRED:
-        raise AssertionError(f'{why}, and ARDIA_REQUIRE_LINUX_CROSSCHECK=1 asks for the cross-check')
+        raise AssertionError(f'{why}, and YUKON_REQUIRE_LINUX_CROSSCHECK=1 asks for the cross-check')
     raise unittest.SkipTest(why)
 
 
@@ -82,12 +82,12 @@ def cargo_target_dir():
 def verifier_binary():
     cargo = rust_tool('cargo')
     if cargo is None:
-        unavailable('cargo is unavailable to build ardia-update-verify')
-    built = subprocess.run([cargo, 'build', '--locked', '--release', '--quiet', '-p', 'ardia-update-verify'], cwd=CORE,
+        unavailable('cargo is unavailable to build yukon-update-verify')
+    built = subprocess.run([cargo, 'build', '--locked', '--release', '--quiet', '-p', 'yukon-update-verify'], cwd=CORE,
                            capture_output=True, text=True, timeout=900)
     if built.returncode != 0:
         raise AssertionError(built.stderr)
-    return CORE / cargo_target_dir() / 'release' / ('ardia-update-verify.exe' if os.name == 'nt' else 'ardia-update-verify')
+    return CORE / cargo_target_dir() / 'release' / ('yukon-update-verify.exe' if os.name == 'nt' else 'yukon-update-verify')
 
 
 def verdict(binary, manifest, signature, key, version, installed, kind):
@@ -117,11 +117,11 @@ def linux_script(name, module_name):
 
 
 def packaging_module():
-    return linux_script('package.py', 'ardia_linux_package')
+    return linux_script('package.py', 'yukon_linux_package')
 
 
 def app_library():
-    return linux_script('elf_fixture.py', 'ardia_linux_elf_fixture').elf_needing('GLIBC_2.2.5', 'GLIBC_2.28')
+    return linux_script('elf_fixture.py', 'yukon_linux_elf_fixture').elf_needing('GLIBC_2.2.5', 'GLIBC_2.28')
 
 
 def elf(kind=2, machine=0x3e, segments=((1, 0, 120),), program_headers=None, entry=0x401000, length=None):
@@ -176,7 +176,7 @@ console.log(JSON.stringify({
 class LinuxUpdateParityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-linux-update-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-linux-update-')
         cls.dir = pathlib.Path(cls.scratch.name)
         cls.files = []
         for index, case in enumerate(MANIFESTS):
@@ -238,9 +238,9 @@ class LinuxUpdateParityTests(unittest.TestCase):
             type(self).binary = verifier_binary()
         return type(self).binary
 
-    def test_the_root_helper_leaves_every_manifest_check_to_ardia_update_verify(self):
+    def test_the_root_helper_leaves_every_manifest_check_to_yukon_update_verify(self):
         text = HELPER.read_text(encoding='utf-8')
-        self.assertIn('verifier="$libdir/ardia-update-verify"', text)
+        self.assertIn('verifier="$libdir/yukon-update-verify"', text)
         self.assertIn('verify "$((left < small_copy_seconds ? left : small_copy_seconds))" manifest', text)
         self.assertIn('verify "$left" package --package "$destination"', text)
         for duplicated in ['openssl', 'pkeyutl', 'sha256sum', 'version_parts', 'parse_manifest', 'newer_than']:
@@ -278,7 +278,7 @@ class LinuxUpdateParityTests(unittest.TestCase):
                 (entry['id'], 'name', base['manifest'].replace(deb[1], value)),
                 (entry['id'], 'digest', base['manifest'].replace(deb[2], value)),
                 (entry['id'], 'size', base['manifest'].replace(f' {deb[3]}\n', f' {value}\n', 1)),
-                (entry['id'], 'kind', base['manifest'].replace('deb Ardia', f'{value} Ardia')),
+                (entry['id'], 'kind', base['manifest'].replace('deb Yukon', f'{value} Yukon')),
                 (entry['id'], 'line', base['manifest'] + value + '\n'),
             ]
         encoded = [text.encode('utf-8', 'surrogatepass') for _, _, text in forged]
@@ -356,7 +356,7 @@ class PackagedVerifierTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.packaging = packaging_module()
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-packaged-verifier-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-packaged-verifier-')
         cls.dir = pathlib.Path(cls.scratch.name)
 
     @classmethod
@@ -416,7 +416,7 @@ class PackagedVerifierTests(unittest.TestCase):
 
     def fake_build(self, name):
         root = self.dir / name
-        output, app_lib = root / 'out', root / 'libardia_app_host.so'
+        output, app_lib = root / 'out', root / 'libyukon_app_host.so'
         output.mkdir(parents=True)
         for required in self.packaging.REQUIRED:
             if required == 'locales':
@@ -431,11 +431,11 @@ class PackagedVerifierTests(unittest.TestCase):
 
     def test_package_py_checks_the_staged_copy_and_writes_nothing_when_it_fails(self):
         root, output, app_lib = self.fake_build('refused')
-        broken = root / 'ardia-update-verify'
+        broken = root / 'yukon-update-verify'
         broken.write_bytes(elf(kind=1))
         broken.chmod(0o755)
-        destination = root / 'ardia.tar.xz'
-        with self.assertRaisesRegex(ValueError, 'lib/ardia/ardia-update-verify'):
+        destination = root / 'yukon.tar.xz'
+        with self.assertRaisesRegex(ValueError, 'lib/yukon/yukon-update-verify'):
             self.packaging.package(output, app_lib, destination, update_verify=broken)
         self.assertFalse(destination.exists())
 
@@ -443,16 +443,16 @@ class PackagedVerifierTests(unittest.TestCase):
         root, output, app_lib = self.fake_build('arm64')
         data = app_lib.read_bytes()
         app_lib.write_bytes(data[:18] + bytes([0xb7, 0]) + data[20:])
-        verifier = root / 'ardia-update-verify'
+        verifier = root / 'yukon-update-verify'
         verifier.write_bytes(elf())
-        destination = root / 'ardia.tar.xz'
-        with self.assertRaisesRegex(ValueError, 'lib/ardia/ardia-update-verify is not an ELF for arm64'):
+        destination = root / 'yukon.tar.xz'
+        with self.assertRaisesRegex(ValueError, 'lib/yukon/yukon-update-verify is not an ELF for arm64'):
             self.packaging.package(output, app_lib, destination, update_verify=verifier, cpu='arm64')
         self.assertFalse(destination.exists())
 
     def test_the_built_verifier_passes_the_packaging_check(self):
         if rust_tool('cargo') is None or rust_tool('rustup') is None:
-            unavailable('cargo and rustup are unavailable to build the musl ardia-update-verify')
+            unavailable('cargo and rustup are unavailable to build the musl yukon-update-verify')
         built = subprocess.run(['bash', str(REPO / 'scripts/linux/update-verify.sh')], capture_output=True, text=True,
                                timeout=900)
         self.assertEqual(built.returncode, 0, built.stderr)
@@ -460,9 +460,9 @@ class PackagedVerifierTests(unittest.TestCase):
         self.assertIsNone(self.problem(binary.read_bytes()))
         self.packaging.check_update_verify(binary)
         root, output, app_lib = self.fake_build('packaged')
-        archive = self.packaging.package(output, app_lib, root / 'ardia.tar.xz', update_verify=binary)
+        archive = self.packaging.package(output, app_lib, root / 'yukon.tar.xz', update_verify=binary)
         with tarfile.open(archive) as packed:
-            member = packed.getmember('ardia/lib/ardia/ardia-update-verify')
+            member = packed.getmember('yukon/lib/yukon/yukon-update-verify')
             self.assertEqual(member.mode & 0o777, 0o755)
             self.assertEqual(packed.extractfile(member).read(), binary.read_bytes())
 

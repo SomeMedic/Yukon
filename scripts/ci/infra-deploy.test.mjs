@@ -71,7 +71,7 @@ unixTest("an installed tool or a named one is used as it is", (t) => {
 
 for (const service of ["docs", "dashboard"]) {
   test(`${service} builds on the runner without the deploy key and Hexclave only unpacks the result`, () => {
-    const { steps } = YAML.parse(repoFile(".github/workflows/deploy.yml")).jobs[service];
+    const { steps } = YAML.parse(repoFile(".github/workflow-templates/deploy.yml")).jobs[service];
     const build = steps.findIndex((step) => step.run === `infra/${service}/deploy.sh build`);
     const deploy = steps.findIndex((step) => step.run === `infra/${service}/deploy.sh deploy`);
     assert.ok(build >= 0 && build < deploy);

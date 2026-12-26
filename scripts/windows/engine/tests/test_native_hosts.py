@@ -3,7 +3,7 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-HEADER = (ROOT / 'src/ardia/win/native_hosts.h').read_text()
+HEADER = (ROOT / 'src/yukon/win/native_hosts.h').read_text()
 PATCH = (ROOT / 'patches/chromium-win-native-hosts-end.patch').read_text()
 
 
@@ -17,7 +17,7 @@ class NativeHostsTests(unittest.TestCase):
         name = re.search(r'kProcessType\[\] = "([^"]+)"', HEADER)[1]
         self.assertIn(f'kNativeHostsEnd[] = L"{name}"', added('chrome/install_static/install_util.cc'))
 
-    def test_the_installer_takes_the_helper_for_no_running_ardia(self):
+    def test_the_installer_takes_the_helper_for_no_running_yukon(self):
         command = HEADER[HEADER.index('const std::wstring command ='):]
         self.assertTrue(command[:command.index('kProcessType')].endswith('L"\\" --type=" + Wide('))
 

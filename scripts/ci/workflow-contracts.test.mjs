@@ -9,14 +9,14 @@ const { parse } = requirePackage("yaml");
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(`${ROOT}${path}`, "utf8");
-const workflow = (name) => parse(read(`.github/workflows/${name}`), { merge: true });
+const workflow = (name) => parse(read(`.github/workflow-templates/${name}`), { merge: true });
 
 test("Windows Defender exclusions run in Windows PowerShell, since pwsh loads them through a slow compatibility session", () => {
   const slow = ({ run = "", shell }) => /\bAdd-MpPreference\b/.test(run) && shell !== "powershell" && !/\bpowershell\.exe\b/.test(run);
   assert.ok(slow({ shell: "pwsh", run: "Add-MpPreference -ExclusionPath $paths" }));
   assert.ok(slow({ run: "Add-MpPreference -ExclusionPath $paths" }));
   assert.ok(!slow({ shell: "bash", run: "cat <<'PS' >a.ps1\nAdd-MpPreference\nPS\npowershell.exe -File a.ps1" }));
-  const steps = globSync([".github/workflows/*.yml", ".github/actions/*/action.yml"], { cwd: ROOT }).flatMap((file) => {
+  const steps = globSync([".github/workflow-templates/*.yml", ".github/actions/*/action.yml"], { cwd: ROOT }).flatMap((file) => {
     const { jobs, runs } = parse(read(file), { merge: true });
     return Object.entries(jobs ?? { action: runs }).flatMap(([job, { steps: listed = [] }]) => listed.map((step) => ({ ...step, where: `${file} ${job}` })));
   });

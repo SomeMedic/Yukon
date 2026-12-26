@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_app/people/")({
     if (PEOPLE_FILTERS.includes(search.only as PeopleFilter) && search.only) out.only = search.only as PeopleSearch["only"];
     return out;
   },
-  head: () => ({ meta: [{ title: "People · Ardia" }] }),
+  head: () => ({ meta: [{ title: "People · Yukon" }] }),
   component: PeoplePage,
 });
 
@@ -83,7 +83,7 @@ function PeoplePage() {
               <Stat label="Crashed" value={formatExact(d.counts.crashed)} sub="at least one crash" />
               <Stat label="Reported" value={formatExact(d.counts.reported)} sub="sent a report" />
               <Stat label="Watching" value={formatExact(d.counts.watching)} sub="14-day watch on" />
-              <Stat label="CLI" value={formatExact(d.counts.cli)} sub="used ardia CLI" />
+              <Stat label="CLI" value={formatExact(d.counts.cli)} sub="used yukon CLI" />
             </>
           )}
         </Loaded>

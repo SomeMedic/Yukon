@@ -65,7 +65,7 @@ function lab(t, plan = {}) {
   return {
     dir,
     state,
-    env: (extra = {}) => ({ ...process.env, PATH: `${bin}:${process.env.PATH}`, STATE: state, ARDIA_LSREGISTER: join(dir, "no-lsregister"), ...extra }),
+    env: (extra = {}) => ({ ...process.env, PATH: `${bin}:${process.env.PATH}`, STATE: state, YUKON_LSREGISTER: join(dir, "no-lsregister"), ...extra }),
     calls: () => read("calls"),
     verbs: () => read("calls").map((line) => line.split(" ")[0]),
     sleeps: () => read("sleeps"),
@@ -126,11 +126,11 @@ test("hdiutil that stays Resource busy gives up after five attempts with exit 16
 function packageDmg(t, plan) {
   const box = lab(t, plan);
   const dist = join(box.dir, "dist");
-  mkdirSync(join(dist, "export", "Ardia.app", "Contents", "Resources"), { recursive: true });
-  writeFileSync(join(dist, "export", "Ardia.app", "Contents", "Resources", "AppIcon.icns"), "icns");
+  mkdirSync(join(dist, "export", "Yukon.app", "Contents", "Resources"), { recursive: true });
+  writeFileSync(join(dist, "export", "Yukon.app", "Contents", "Resources", "AppIcon.icns"), "icns");
   const res = spawnSync("bash", [packageScript, dist, "1.2.3", "Developer ID Application: Test", "--dmg-only"], {
     encoding: "utf8",
-    env: box.env({ ARDIA_ARCH: "arm64", DMG_MNT: join(dist, "dmg-mnt") }),
+    env: box.env({ YUKON_ARCH: "arm64", DMG_MNT: join(dist, "dmg-mnt") }),
   });
   return { ...box, res, dist };
 }
@@ -138,8 +138,8 @@ function packageDmg(t, plan) {
 test("package.sh rides out Resource busy on create, detach and convert and still ships a signed DMG with its scratch image removed", (t) => {
   const run = packageDmg(t, { create: [16], detach: [16], convert: [16] });
   assert.equal(run.res.status, 0, run.res.stderr);
-  assert.ok(existsSync(join(run.dist, "Ardia-1.2.3.dmg")));
-  assert.deepEqual(readdirSync(run.dist).sort(), ["Ardia-1.2.3.dmg", "export"]);
+  assert.ok(existsSync(join(run.dist, "Yukon-1.2.3.dmg")));
+  assert.deepEqual(readdirSync(run.dist).sort(), ["Yukon-1.2.3.dmg", "export"]);
   assert.deepEqual(run.verbs(), ["create", "create", "attach", "detach", "detach", "convert", "convert", "codesign"]);
   assert.deepEqual(run.sleeps(), ["2", "2", "2"]);
 });
@@ -149,7 +149,7 @@ test("package.sh fails fast on a real hdiutil create error, without retrying or 
   assert.equal(run.res.status, 1);
   assert.deepEqual(run.verbs(), ["create"]);
   assert.deepEqual(run.sleeps(), []);
-  assert.ok(!existsSync(join(run.dist, "Ardia-1.2.3.dmg")));
+  assert.ok(!existsSync(join(run.dist, "Yukon-1.2.3.dmg")));
 });
 
 test("package.sh force-detaches a volume that a plain detach can't eject and goes on once it is gone", (t) => {
@@ -174,12 +174,12 @@ test("every hdiutil call in the release scripts goes through hdiutil_retry or ha
   assert.deepEqual(unguarded, [], "a bare hdiutil call under set -e turns a transient Resource busy (exit 16) into a silent release failure");
 });
 
-test("package.sh stages Ardia.app via APFS clone and falls back to ditto when cp -c fails", (t) => {
+test("package.sh stages Yukon.app via APFS clone and falls back to ditto when cp -c fails", (t) => {
   const box = lab(t);
   const dist = join(box.dir, "dist");
   const bin = join(box.dir, "bin");
-  mkdirSync(join(dist, "export", "Ardia.app", "Contents", "Resources"), { recursive: true });
-  writeFileSync(join(dist, "export", "Ardia.app", "Contents", "Resources", "AppIcon.icns"), "icns");
+  mkdirSync(join(dist, "export", "Yukon.app", "Contents", "Resources"), { recursive: true });
+  writeFileSync(join(dist, "export", "Yukon.app", "Contents", "Resources", "AppIcon.icns"), "icns");
   tool(
     bin,
     "cp",
@@ -203,27 +203,27 @@ echo "ditto $*" >> "$STATE/calls"
   );
   const runClone = spawnSync("bash", [packageScript, dist, "1.2.3", "Developer ID Application: Test", "--dmg-only"], {
     encoding: "utf8",
-    env: box.env({ ARDIA_ARCH: "arm64", DMG_MNT: join(dist, "dmg-mnt"), FAIL_CLONE: "0" }),
+    env: box.env({ YUKON_ARCH: "arm64", DMG_MNT: join(dist, "dmg-mnt"), FAIL_CLONE: "0" }),
   });
   assert.equal(runClone.status, 0, runClone.stderr);
   assert.ok(box.calls().includes("cp -cpR"));
   assert.ok(!box.calls().some((line) => line.startsWith("ditto ")));
 
   writeFileSync(join(box.state, "calls"), "");
-  mkdirSync(join(dist, "dmg", "Ardia.app"), { recursive: true });
-  writeFileSync(join(dist, "dmg", "Ardia.app", "stale-partial"), "partial");
+  mkdirSync(join(dist, "dmg", "Yukon.app"), { recursive: true });
+  writeFileSync(join(dist, "dmg", "Yukon.app", "stale-partial"), "partial");
   const runRetry = spawnSync("bash", [packageScript, dist, "1.2.3", "Developer ID Application: Test", "--dmg-only"], {
     encoding: "utf8",
-    env: box.env({ ARDIA_ARCH: "arm64", DMG_MNT: join(dist, "dmg-mnt"), FAIL_CLONE: "0" }),
+    env: box.env({ YUKON_ARCH: "arm64", DMG_MNT: join(dist, "dmg-mnt"), FAIL_CLONE: "0" }),
   });
   assert.equal(runRetry.status, 0, runRetry.stderr);
   assert.ok(box.calls().includes("cp -cpR"));
-  assert.ok(!existsSync(join(dist, "dmg", "Ardia.app", "Ardia.app")));
+  assert.ok(!existsSync(join(dist, "dmg", "Yukon.app", "Yukon.app")));
 
   writeFileSync(join(box.state, "calls"), "");
   const runFallback = spawnSync("bash", [packageScript, dist, "1.2.3", "Developer ID Application: Test", "--dmg-only"], {
     encoding: "utf8",
-    env: box.env({ ARDIA_ARCH: "arm64", DMG_MNT: join(dist, "dmg-mnt"), FAIL_CLONE: "1" }),
+    env: box.env({ YUKON_ARCH: "arm64", DMG_MNT: join(dist, "dmg-mnt"), FAIL_CLONE: "1" }),
   });
   assert.equal(runFallback.status, 0, runFallback.stderr);
   assert.ok(box.calls().includes("cp -cpR"));

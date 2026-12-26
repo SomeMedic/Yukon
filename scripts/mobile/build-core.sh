@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds the iPhone Rust core into packages/mobile-core/ArdiaMobileFFI.xcframework and regenerates the Swift bindings.
+# Builds the iPhone Rust core into packages/mobile-core/YukonMobileFFI.xcframework and regenerates the Swift bindings.
 # Usage: scripts/mobile/build-core.sh [--force] [--device-only|--sim-only] [--profile <name>] [--check|--print-hash]
-# Honors CARGO_TARGET_DIR, ARDIA_MOBILE_PROFILE, ARDIA_MOBILE_SIM_ONLY and TMPDIR. Skips the build when no input changed since the last run.
+# Honors CARGO_TARGET_DIR, YUKON_MOBILE_PROFILE, YUKON_MOBILE_SIM_ONLY and TMPDIR. Skips the build when no input changed since the last run.
 # --check builds nothing and fails when the XCFramework is missing or older than the Rust inputs.
 set -euo pipefail
 
@@ -10,8 +10,8 @@ package="$root/packages/mobile-core"
 force=0
 check=0
 print_hash=0
-profile="${ARDIA_MOBILE_PROFILE:-mobile}"
-if [[ "${ARDIA_MOBILE_SIM_ONLY:-0}" == "1" ]]; then
+profile="${YUKON_MOBILE_PROFILE:-mobile}"
+if [[ "${YUKON_MOBILE_SIM_ONLY:-0}" == "1" ]]; then
   targets=(aarch64-apple-ios-sim)
 else
   targets=(aarch64-apple-ios aarch64-apple-ios-sim)
@@ -37,7 +37,7 @@ case "$profile" in
 esac
 
 . "$root/scripts/lib/cargo-path.sh"
-ardia_cargo_on_path cargo rustc
+yukon_cargo_on_path cargo rustc
 
 target_dir="${CARGO_TARGET_DIR:-$root/target}"
 work=""
@@ -53,18 +53,18 @@ cleanup() {
 }
 trap cleanup EXIT
 hash_file="$package/.inputs-hash"
-framework="$package/ArdiaMobileFFI.xcframework"
-generated="$package/Sources/ArdiaMobile/ArdiaMobile.swift"
+framework="$package/YukonMobileFFI.xcframework"
+generated="$package/Sources/YukonMobile/YukonMobile.swift"
 
 inputs_hash() {
   local omnibox_inputs=(packages/core/src/tlds.ts packages/core/src/bangList.json) rustc_version
   cd "$root"
-  rustc_version=$(ardia_rustc_version) || return 1
+  rustc_version=$(yukon_rustc_version) || return 1
   {
     printf '%s\n' "$profile" "${targets[@]}" "$rustc_version"
     git ls-files -s -- Cargo.toml Cargo.lock rust-toolchain.toml scripts/mobile/build-core.sh scripts/lib/cargo-path.sh \
-      crates/ardia-mobile crates/ardia-flight-recorder crates/ardia-mobile-store crates/ardia-mobile-sync crates/ardia-mobile-ux crates/ardia-browsing-core crates/ardia-omnibox crates/ardia-content-rules crates/ardia-theme \
-      crates/ardia-sync-merge crates/ardia-sync-protocol crates/ardia-uniffi-bindgen packages/core-rs "${omnibox_inputs[@]}"
+      crates/yukon-mobile crates/yukon-flight-recorder crates/yukon-mobile-store crates/yukon-mobile-sync crates/yukon-mobile-ux crates/yukon-browsing-core crates/yukon-omnibox crates/yukon-content-rules crates/yukon-theme \
+      crates/yukon-sync-merge crates/yukon-sync-protocol crates/yukon-uniffi-bindgen packages/core-rs "${omnibox_inputs[@]}"
     git diff --no-ext-diff -- Cargo.toml Cargo.lock crates packages/core-rs scripts/mobile/build-core.sh scripts/lib/cargo-path.sh "${omnibox_inputs[@]}"
     git ls-files --others --exclude-standard -- crates packages/core-rs | while read -r file; do
       shasum -a 256 "$file"
@@ -78,7 +78,7 @@ if [[ $print_hash -eq 1 ]]; then
 fi
 
 if [[ $check -eq 1 ]]; then
-  if [[ "${ARDIA_MOBILE_PREBUILT:-0}" == "1" ]]; then
+  if [[ "${YUKON_MOBILE_PREBUILT:-0}" == "1" ]]; then
     if [[ ! -d "$framework" || ! -f "$generated" || ! -f "$hash_file" ]]; then
       echo "error: the prebuilt mobile core is incomplete. Run scripts/mobile/build-core.sh, then build again."
       exit 1
@@ -96,7 +96,7 @@ if [[ $check -eq 1 ]]; then
   fi
   wanted="$(inputs_hash)"
   if [[ "$(cat "$hash_file")" != "$wanted" ]]; then
-    echo "error: ArdiaMobileFFI.xcframework is older than the Rust sources. Run scripts/mobile/build-core.sh, then build again."
+    echo "error: YukonMobileFFI.xcframework is older than the Rust sources. Run scripts/mobile/build-core.sh, then build again."
     exit 1
   fi
   echo "mobile core is up to date ($wanted)"
@@ -118,15 +118,15 @@ export CARGO_NET_RETRY="${CARGO_NET_RETRY:-5}"
 export CARGO_HTTP_TIMEOUT="${CARGO_HTTP_TIMEOUT:-30}"
 export GIT_HTTP_LOW_SPEED_LIMIT="${GIT_HTTP_LOW_SPEED_LIMIT:-1000}"
 export GIT_HTTP_LOW_SPEED_TIME="${GIT_HTTP_LOW_SPEED_TIME:-30}"
-export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$root=/ardia --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$root=/yukon --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
 
 cd "$root"
 set -m
-cargo build --locked --config 'profile.dev.package."*".opt-level=0' -p ardia-uniffi-bindgen &
+cargo build --locked --config 'profile.dev.package."*".opt-level=0' -p yukon-uniffi-bindgen &
 bindgen_build=$!
 set +m
 for target in "${targets[@]}"; do
-  cargo build --locked --profile "$profile" --target "$target" -p ardia-mobile
+  cargo build --locked --profile "$profile" --target "$target" -p yukon-mobile
 done
 wait "$bindgen_build"
 bindgen_build=""
@@ -134,31 +134,31 @@ bindgen="$target_dir/debug/uniffi-bindgen-swift"
 
 tmp_root="${TMPDIR:-/tmp}"
 tmp_root="${tmp_root%/}"
-work="$(mktemp -d "$tmp_root/ardia-mobile-core.XXXXXX")"
-mkdir -p "$work/generated" "$work/headers/ArdiaMobileFFI"
-bindgen_lib="$target_dir/${targets[0]}/$profile_dir/libardia_mobile.a"
-"$bindgen" --swift-sources --headers -c crates/ardia-mobile/uniffi-roots.toml "$bindgen_lib" "$work/generated"
-cp "$work/generated/ardia_mobileFFI.h" "$work/headers/ArdiaMobileFFI/"
-printf 'module ArdiaMobileFFI {\n    header "ardia_mobileFFI.h"\n    export *\n}\n' > "$work/headers/ArdiaMobileFFI/module.modulemap"
+work="$(mktemp -d "$tmp_root/yukon-mobile-core.XXXXXX")"
+mkdir -p "$work/generated" "$work/headers/YukonMobileFFI"
+bindgen_lib="$target_dir/${targets[0]}/$profile_dir/libyukon_mobile.a"
+"$bindgen" --swift-sources --headers -c crates/yukon-mobile/uniffi-roots.toml "$bindgen_lib" "$work/generated"
+cp "$work/generated/yukon_mobileFFI.h" "$work/headers/YukonMobileFFI/"
+printf 'module YukonMobileFFI {\n    header "yukon_mobileFFI.h"\n    export *\n}\n' > "$work/headers/YukonMobileFFI/module.modulemap"
 
 libraries=()
 for target in "${targets[@]}"; do
-  libraries+=(-library "$target_dir/$target/$profile_dir/libardia_mobile.a" -headers "$work/headers")
+  libraries+=(-library "$target_dir/$target/$profile_dir/libyukon_mobile.a" -headers "$work/headers")
 done
-xcodebuild -create-xcframework "${libraries[@]}" -output "$work/ArdiaMobileFFI.xcframework" >/dev/null
+xcodebuild -create-xcframework "${libraries[@]}" -output "$work/YukonMobileFFI.xcframework" >/dev/null
 lock="$(git rev-parse --absolute-git-dir)/mobile-core.lock"
 lockf -s -k -t 120 "$lock" /bin/bash -euc '
   work=$1 framework=$2 generated=$3 hash_file=$4 wanted=$5
   mkdir -p "$(dirname "$generated")"
   rm -f "$hash_file"
   rm -rf "$framework"
-  mv "$work/ArdiaMobileFFI.xcframework" "$framework"
-  mv "$work/generated/ArdiaMobile.swift" "$generated"
+  mv "$work/YukonMobileFFI.xcframework" "$framework"
+  mv "$work/generated/YukonMobile.swift" "$generated"
   printf "%s\n" "$wanted" > "$hash_file"
 ' publish "$work" "$framework" "$generated" "$hash_file" "$wanted"
 
 for target in "${targets[@]}"; do
-  size="$(stat -f %z "$target_dir/$target/$profile_dir/libardia_mobile.a")"
-  echo "$target libardia_mobile.a $((size / 1048576)) MiB"
+  size="$(stat -f %z "$target_dir/$target/$profile_dir/libyukon_mobile.a")"
+  echo "$target libyukon_mobile.a $((size / 1048576)) MiB"
 done
 echo "built $framework"

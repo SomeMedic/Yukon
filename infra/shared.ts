@@ -2,12 +2,12 @@ export const SERVICES = {
   clickhouse: "ph-clickhouse",
   objects: "ph-objects",
   collector: "otel-collector",
-  feedback: "ardia-feedback",
-  feedbackObjects: "ardia-feedback-objects",
-  bot: "ardia-discord-bot",
-  docs: "ardia-docs",
-  vault: "ardia-vault",
-  vaultDb: "ardia-vault-db",
+  feedback: "yukon-feedback",
+  feedbackObjects: "yukon-feedback-objects",
+  bot: "yukon-discord-bot",
+  docs: "yukon-docs",
+  vault: "yukon-vault",
+  vaultDb: "yukon-vault-db",
 } as const;
 
 export const POSTGRES_17_7 = "docker.io/library/postgres@sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2";

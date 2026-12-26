@@ -7,17 +7,17 @@ const LOOK: Record<Source, { label: string; title: string; detail: string }> = {
   site: {
     label: "Always on",
     title: "Always collected, anonymous",
-    detail: "Every ardia.dev visitor. The site sends this for everyone, with no consent step, and doesn't read Do Not Track or GPC.",
+    detail: "Every yukon.invalid visitor. The site sends this for everyone, with no consent step, and doesn't read Do Not Track or GPC.",
   },
   replay: {
     label: "Always on",
     title: "Always collected, anonymous",
-    detail: "Every ardia.dev session longer than about 4 s is recorded, with inputs and private text masked in the browser. Kept 30 days.",
+    detail: "Every yukon.invalid session longer than about 4 s is recorded, with inputs and private text masked in the browser. Kept 30 days.",
   },
   feed: {
     label: "Always on",
     title: "Always collected, anonymous",
-    detail: "Every installed copy's Sparkle update checks to ardia.dev/appcast.xml, counted by nginx with no IP or id. Copies with automatic checks turned off only count when someone checks by hand; 0.2.13 and older aren't counted.",
+    detail: "Every installed copy's Sparkle update checks to yukon.invalid/appcast.xml, counted by nginx with no IP or id. Copies with automatic checks turned off only count when someone checks by hand; 0.2.13 and older aren't counted.",
   },
   daily: {
     label: "Always on",

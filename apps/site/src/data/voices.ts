@@ -29,7 +29,7 @@ export const VOICES: Voice[] = [
   },
   {
     id: "theo",
-    quote: "Enjoying Ardia a lot.",
+    quote: "Enjoying Yukon a lot.",
     name: "Theo",
     handle: "@theo",
     verifiedOnX: true,
@@ -52,7 +52,7 @@ export const VOICES: Voice[] = [
   },
   {
     id: "quinnypig",
-    quote: "I was chatting with @theo, he mentioned @ardiabrowser, and holy SHIT do not sleep on this thing.",
+    quote: "I was chatting with @theo, he mentioned @yukonbrowser, and holy SHIT do not sleep on this thing.",
     name: "Corey Quinn",
     handle: "@QuinnyPig",
     verifiedOnX: true,
@@ -74,7 +74,7 @@ export const VOICES: Voice[] = [
   },
   {
     id: "jsmasterypro",
-    quote: "Just switched over from Arc to Ardia browser and I'm loving it so far!",
+    quote: "Just switched over from Arc to Yukon browser and I'm loving it so far!",
     name: "JavaScript Mastery",
     handle: "@jsmasterypro",
     verifiedOnX: true,
@@ -97,7 +97,7 @@ export const VOICES: Voice[] = [
   {
     id: "itsomsarraf",
     quote:
-      "Just switched to Ardia, it's so cool. Onboarding was top notch, really polished product",
+      "Just switched to Yukon, it's so cool. Onboarding was top notch, really polished product",
     name: "Om Sarraf",
     handle: "@itsOmSarraf_",
     verifiedOnX: true,
@@ -109,7 +109,7 @@ export const VOICES: Voice[] = [
   {
     id: "sprice",
     quote:
-      "Ardia is the most beautiful software experience I’ve had in ages. Such a delightful export/transition from Dia.",
+      "Yukon is the most beautiful software experience I’ve had in ages. Such a delightful export/transition from Dia.",
     name: "Shawn Price",
     handle: "@sprice",
     verifiedOnX: true,
@@ -120,7 +120,7 @@ export const VOICES: Voice[] = [
   },
   {
     id: "andywang",
-    quote: "I tried everything, they all suck except… ardia.dev. I would pay to see it maintained",
+    quote: "I tried everything, they all suck except… yukon.invalid. I would pay to see it maintained",
     name: "Andy",
     handle: "@andywang",
     verifiedOnX: true,
@@ -154,7 +154,7 @@ export const VOICES: Voice[] = [
   },
   {
     id: "thaetos",
-    quote: "ardia is the most refined clone i've ever tried. its better than Zen too imo",
+    quote: "yukon is the most refined clone i've ever tried. its better than Zen too imo",
     name: "Thaetos",
     handle: "thaetos",
     source: "discord",

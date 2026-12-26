@@ -7,10 +7,10 @@ export function filmEnv(data, scene = {}) {
   const downloads = join(data, "downloads");
   for (const folder of [home, downloads]) mkdirSync(folder, { recursive: true });
   return {
-    ARDIA_BACKGROUND: "1",
-    ARDIA_DATA_DIR: data,
-    ARDIA_TEST_INPUT: "1",
-    ARDIA_FRAME_TAP: join(data, "tap"),
+    YUKON_BACKGROUND: "1",
+    YUKON_DATA_DIR: data,
+    YUKON_TEST_INPUT: "1",
+    YUKON_FRAME_TAP: join(data, "tap"),
     ...launchVariables({ instance: { downloadsDir: downloads, ...scene.instance } }),
     ...scene.env,
     HOME: home,

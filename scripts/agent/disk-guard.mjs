@@ -60,7 +60,7 @@ export async function guardCommand({ command, volume, floorBytes = 0, cleanup = 
     return { status: 143, reason: "orphaned" };
   }
   if (low()) return { status: LOW_DISK_STATUS, reason: "low-disk", started: false };
-  const child = spawn(command[0], command.slice(1), { stdio: "inherit", detached: ownGroup, env: { ...process.env, ARDIA_DISK_GUARDED: "1" }, ...spawnOptions });
+  const child = spawn(command[0], command.slice(1), { stdio: "inherit", detached: ownGroup, env: { ...process.env, YUKON_DISK_GUARDED: "1" }, ...spawnOptions });
   const stop = async () => {
     if (child.pid) await (ownGroup ? stopGroup : stopTree)(child.pid, graceMs);
   };

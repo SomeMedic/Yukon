@@ -30,9 +30,9 @@ target = module('target', BUILD / 'target_config.py')
 series = module('series', BUILD.parent / 'series.py')
 helium = module('helium', BUILD / '03-helium.py')
 chromium_pin = module('chromium_pin', BUILD / 'chromium-pin.py')
-ARDIA_THEME = REPO / 'engine/chromium/src/chrome/app/theme'
-LINUX_LOGOS = {f'chrome/app/theme/chromium/linux/product_logo_{size}.png': ARDIA_THEME / f'chromium/product_logo_{size}.png' for size in (24, 48, 64, 128, 256)}
-LINUX_LOGOS.update({f'chrome/app/theme/default_100_percent/chromium/linux/product_logo_{size}.png': ARDIA_THEME / f'default_100_percent/chromium/product_logo_{size}.png' for size in (16, 32)})
+YUKON_THEME = REPO / 'engine/chromium/src/chrome/app/theme'
+LINUX_LOGOS = {f'chrome/app/theme/chromium/linux/product_logo_{size}.png': YUKON_THEME / f'chromium/product_logo_{size}.png' for size in (24, 48, 64, 128, 256)}
+LINUX_LOGOS.update({f'chrome/app/theme/default_100_percent/chromium/linux/product_logo_{size}.png': YUKON_THEME / f'default_100_percent/chromium/product_logo_{size}.png' for size in (16, 32)})
 packaging = module('packaging', REPO / 'scripts/linux/package.py')
 elf_fixture = module('elf_fixture', REPO / 'scripts/linux/elf_fixture.py')
 formats = packaging.linux_formats
@@ -155,7 +155,7 @@ class TargetTests(unittest.TestCase):
             self.assertEqual('use_vaapi=true' in result.stdout, platform == 'linux')
 
     def test_linux_layer_materializes_launch_target_and_detects_drift(self):
-        layer = REPO / 'engine/ardiacore-linux'
+        layer = REPO / 'engine/yukoncore-linux'
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             env = dict(os.environ, CHROMIUM_SRC=str(root))
@@ -169,20 +169,20 @@ class TargetTests(unittest.TestCase):
             for path, directory in series.layer_paths(str(layer)):
                 self.assertTrue((root / path).is_dir() if directory else (root / path).is_file(), path)
             self.assertEqual(apply('--check').returncode, 0)
-            for path in ('ardia/core/BUILD.gn', 'ardia/core/ac_launch_switches.h', 'ardia/core/ac_launch_switches_linux.cc', 'ardia/linux/ac_linux_launch_config.h'):
+            for path in ('yukon/core/BUILD.gn', 'yukon/core/ac_launch_switches.h', 'yukon/core/ac_launch_switches_linux.cc', 'yukon/linux/ac_linux_launch_config.h'):
                 original = (root / path).read_bytes()
                 (root / path).write_text('drift\n')
                 self.assertNotEqual(apply('--check').returncode, 0, path)
                 self.assertEqual(apply().returncode, 0)
                 self.assertEqual((root / path).read_bytes(), original)
-            self.assertEqual((root / 'ardia/core/ac_launch_switches.h').read_bytes(), (REPO / 'engine/ardiacore/src/ardia/core/ac_launch_switches.h').read_bytes())
-            build = (root / 'ardia/core/BUILD.gn').read_text()
+            self.assertEqual((root / 'yukon/core/ac_launch_switches.h').read_bytes(), (REPO / 'engine/yukoncore/src/yukon/core/ac_launch_switches.h').read_bytes())
+            build = (root / 'yukon/core/BUILD.gn').read_text()
             self.assertIn('assert(is_linux)', build)
             self.assertNotIn('frameworks', build)
-            self.assertNotIn('//ardia/linux"', build)
+            self.assertNotIn('//yukon/linux"', build)
 
-    def test_linux_layer_replaces_helium_window_logos_with_ardia(self):
-        layer = REPO / 'engine/ardiacore-linux'
+    def test_linux_layer_replaces_helium_window_logos_with_yukon(self):
+        layer = REPO / 'engine/yukoncore-linux'
         self.assertLessEqual(set(LINUX_LOGOS), {path for path, directory in series.layer_paths(str(layer)) if not directory})
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
@@ -630,21 +630,21 @@ class PackagingTests(unittest.TestCase):
             (output / 'chrome').write_bytes(b'runtime ' + packaging.HAND_OFF_MARKER)
             (output / 'chrome').chmod(0o755)
             (output / 'libEGL.so').write_bytes(b'library')
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
-            archive = packaging.package(output, app_lib, root / 'ardia.tar.xz')
+            archive = packaging.package(output, app_lib, root / 'yukon.tar.xz')
             with tarfile.open(archive) as packed:
                 names = packed.getnames()
-                self.assertIn('ardia/lib/ardia/libardia_app.so', names)
-                self.assertFalse(any('ardia-plugin' in name for name in names))
-                self.assertIn('ardia/lib/ardia/libEGL.so', names)
-                self.assertFalse(any('ardia-ui' in name for name in names))
-                self.assertNotIn('--no-sandbox', packed.extractfile('ardia/bin/ardia').read().decode())
-                policy = packed.extractfile('ardia/share/polkit-1/actions/dev.ardia.linux.policy').read().decode()
-                self.assertIn('<action id="dev.ardia.linux.reauthenticate">', policy)
+                self.assertIn('yukon/lib/yukon/libyukon_app.so', names)
+                self.assertFalse(any('yukon-plugin' in name for name in names))
+                self.assertIn('yukon/lib/yukon/libEGL.so', names)
+                self.assertFalse(any('yukon-ui' in name for name in names))
+                self.assertNotIn('--no-sandbox', packed.extractfile('yukon/bin/yukon').read().decode())
+                policy = packed.extractfile('yukon/share/polkit-1/actions/dev.yukon.linux.policy').read().decode()
+                self.assertIn('<action id="dev.yukon.linux.reauthenticate">', policy)
                 self.assertIn('<allow_active>auth_self</allow_active>', policy)
                 self.assertIn('<allow_any>no</allow_any>', policy)
-                start = policy.index('<action id="dev.ardia.linux.update">')
+                start = policy.index('<action id="dev.yukon.linux.update">')
                 update = policy[start:policy.index('</action>', start)]
                 self.assertIn('<allow_active>yes</allow_active>', update)
                 self.assertIn('<allow_inactive>auth_self</allow_inactive>', update)
@@ -653,8 +653,8 @@ class PackagingTests(unittest.TestCase):
                 self.assertNotIn('<!--', policy)
             with self.assertRaises(ValueError):
                 packaging.package(output, app_lib, archive)
-            (output / 'ardia-ui').mkdir()
-            with self.assertRaisesRegex(ValueError, 'retired ardia-ui'):
+            (output / 'yukon-ui').mkdir()
+            with self.assertRaisesRegex(ValueError, 'retired yukon-ui'):
                 packaging.package(output, app_lib, root / 'retired.tar.xz')
 
     def test_content_blocker_ships_under_resources_extensions_with_fingerprint(self):
@@ -672,17 +672,17 @@ class PackagingTests(unittest.TestCase):
                     (output / name).write_bytes(b'runtime')
             (output / 'chrome').write_bytes(b'runtime ' + packaging.HAND_OFF_MARKER)
             (output / 'chrome').chmod(0o755)
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
             (ubo / 'js/background.js').write_text('ok')
             (ubo / 'manifest.json').write_text('{"manifest_version": 2, "key": "k", "version": "1.77.2.33"}')
-            archive = packaging.package(output, app_lib, root / 'ardia.tar.xz', ubo)
+            archive = packaging.package(output, app_lib, root / 'yukon.tar.xz', ubo)
             with tarfile.open(archive) as packed:
                 names = packed.getnames()
                 for name in ['manifest.json', 'js/background.js']:
-                    self.assertIn(f'ardia/lib/ardia/Resources/Extensions/ublock/{name}', names)
-                self.assertIn('ardia/lib/ardia/Resources/Extensions/ublock.fingerprint', names)
-                fingerprint = packed.extractfile('ardia/lib/ardia/Resources/Extensions/ublock.fingerprint').read().decode().strip()
+                    self.assertIn(f'yukon/lib/yukon/Resources/Extensions/ublock/{name}', names)
+                self.assertIn('yukon/lib/yukon/Resources/Extensions/ublock.fingerprint', names)
+                fingerprint = packed.extractfile('yukon/lib/yukon/Resources/Extensions/ublock.fingerprint').read().decode().strip()
                 self.assertRegex(fingerprint, r'^[0-9a-f]{64}$')
                 self.assertFalse(any('_metadata' in name for name in names))
                 self.assertFalse(any('extensions/ublock' in name for name in names))
@@ -704,15 +704,15 @@ class PackagingTests(unittest.TestCase):
                 (output / name).write_bytes(b'runtime')
         (output / 'chrome').write_bytes(b'runtime ' + packaging.HAND_OFF_MARKER)
         (output / 'chrome').chmod(0o755)
-        app_lib = root / 'libardia_app_host.so'
+        app_lib = root / 'libyukon_app_host.so'
         app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
-        archive = packaging.package(output, app_lib, root / 'ardia.tar.xz', version=formats.get('version'), deb=formats.get('deb'), appimage=formats.get('appimage'))
+        archive = packaging.package(output, app_lib, root / 'yukon.tar.xz', version=formats.get('version'), deb=formats.get('deb'), appimage=formats.get('appimage'))
         extracted = root / 'extracted'
         with tarfile.open(archive) as packed:
-            self.assertIn('ardia/install.sh', packed.getnames())
-            self.assertTrue(packed.getmember('ardia/install.sh').mode & 0o111)
+            self.assertIn('yukon/install.sh', packed.getnames())
+            self.assertTrue(packed.getmember('yukon/install.sh').mode & 0o111)
             packed.extractall(extracted, **({'filter': 'tar'} if hasattr(tarfile, 'tar_filter') else {}))
-        return archive, extracted / 'ardia'
+        return archive, extracted / 'yukon'
 
     def test_installer_puts_the_polkit_policy_where_polkit_reads_it(self):
         with tempfile.TemporaryDirectory() as scratch:
@@ -722,35 +722,35 @@ class PackagingTests(unittest.TestCase):
             usage = subprocess.run([str(installer), '--help'], capture_output=True, text=True, timeout=30)
             self.assertEqual(usage.returncode, 0, usage.stderr)
             self.assertIn('/usr/share/polkit-1/actions', usage.stdout)
-            for prefix in ['/usr', '/opt/ardia', '/usr/local']:
+            for prefix in ['/usr', '/opt/yukon', '/usr/local']:
                 destdir = root / ('dest' + prefix.replace('/', '-'))
                 result = subprocess.run([str(installer), '--prefix', prefix, '--destdir', str(destdir)],
                                         capture_output=True, text=True, timeout=60)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                policy = destdir / 'usr/share/polkit-1/actions/dev.ardia.linux.policy'
-                source_policy = (REPO / 'scripts/linux/dev.ardia.linux.policy').read_text()
-                self.assertIn('>/usr/lib/ardia/ardia-update<', source_policy)
+                policy = destdir / 'usr/share/polkit-1/actions/dev.yukon.linux.policy'
+                source_policy = (REPO / 'scripts/linux/dev.yukon.linux.policy').read_text()
+                self.assertIn('>/usr/lib/yukon/yukon-update<', source_policy)
                 if prefix == '/usr':
                     self.assertEqual(policy.read_text(), source_policy)
                 else:
-                    self.assertNotIn('dev.ardia.linux.update', policy.read_text())
-                    self.assertIn('<action id="dev.ardia.linux.reauthenticate">', policy.read_text())
+                    self.assertNotIn('dev.yukon.linux.update', policy.read_text())
+                    self.assertIn('<action id="dev.yukon.linux.reauthenticate">', policy.read_text())
                 self.assertEqual(policy.stat().st_mode & 0o777, 0o644)
                 installed = destdir / prefix.lstrip('/')
-                self.assertEqual(oct((installed / 'lib/ardia/ardia-update').stat().st_mode & 0o777), oct(0o755))
-                self.assertEqual(oct((installed / 'lib/ardia/linux-update.pem').stat().st_mode & 0o777), oct(0o644))
-                self.assertEqual([path.name for path in (installed / 'lib').iterdir()], ['ardia'])
-                self.assertTrue((installed / 'lib/ardia/ardia').is_file())
-                self.assertTrue(os.access(installed / 'lib/ardia/ardia', os.X_OK))
-                self.assertTrue((installed / 'lib/ardia/libardia_app.so').is_file())
-                self.assertFalse((installed / 'lib/ardia/ardia-ui').exists())
-                launcher = (installed / 'bin/ardia').read_text()
-                self.assertIn(f'exec "{prefix}/lib/ardia/ardia-launch" "$@"', launcher)
-                self.assertTrue(os.access(installed / 'lib/ardia/ardia-launch', os.X_OK))
+                self.assertEqual(oct((installed / 'lib/yukon/yukon-update').stat().st_mode & 0o777), oct(0o755))
+                self.assertEqual(oct((installed / 'lib/yukon/linux-update.pem').stat().st_mode & 0o777), oct(0o644))
+                self.assertEqual([path.name for path in (installed / 'lib').iterdir()], ['yukon'])
+                self.assertTrue((installed / 'lib/yukon/yukon').is_file())
+                self.assertTrue(os.access(installed / 'lib/yukon/yukon', os.X_OK))
+                self.assertTrue((installed / 'lib/yukon/libyukon_app.so').is_file())
+                self.assertFalse((installed / 'lib/yukon/yukon-ui').exists())
+                launcher = (installed / 'bin/yukon').read_text()
+                self.assertIn(f'exec "{prefix}/lib/yukon/yukon-launch" "$@"', launcher)
+                self.assertTrue(os.access(installed / 'lib/yukon/yukon-launch', os.X_OK))
                 self.assertNotIn(str(destdir), launcher)
-                self.assertTrue(os.access(installed / 'bin/ardia', os.X_OK))
-                desktop = (installed / 'share/applications/ardia.desktop').read_text()
-                self.assertIn(f'Exec={prefix}/bin/ardia %U', desktop)
+                self.assertTrue(os.access(installed / 'bin/yukon', os.X_OK))
+                desktop = (installed / 'share/applications/yukon.desktop').read_text()
+                self.assertIn(f'Exec={prefix}/bin/yukon %U', desktop)
                 self.assertFalse((installed / 'install.sh').exists())
                 self.assertFalse((installed / 'share/polkit-1').exists() and prefix != '/usr')
                 self.assertFalse((destdir / 'etc').exists())
@@ -770,10 +770,10 @@ class PackagingTests(unittest.TestCase):
             with tarfile.open(archive) as packed:
                 modes = {member.name: member.mode & 0o7777 for member in packed.getmembers() if not member.issym()}
             self.assertEqual({name: oct(mode) for name, mode in modes.items() if mode not in (0o644, 0o755)}, {})
-            self.assertEqual(modes['ardia/lib/ardia/libardia_app.so'], 0o755)
-            self.assertEqual(modes['ardia/lib/ardia/ardia'], 0o755)
-            self.assertEqual(modes['ardia/lib/ardia/chrome'], 0o755)
-            self.assertEqual(modes['ardia/install.sh'], 0o755)
+            self.assertEqual(modes['yukon/lib/yukon/libyukon_app.so'], 0o755)
+            self.assertEqual(modes['yukon/lib/yukon/yukon'], 0o755)
+            self.assertEqual(modes['yukon/lib/yukon/chrome'], 0o755)
+            self.assertEqual(modes['yukon/install.sh'], 0o755)
 
     @unittest.skipUnless(shutil.which('fakeroot'), 'fakeroot is required')
     def test_root_install_owns_every_file_as_root_whoever_unpacked_the_package(self):
@@ -786,30 +786,30 @@ class PackagingTests(unittest.TestCase):
                                     capture_output=True, text=True, timeout=120)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             owners = [line for line in result.stdout.splitlines() if line.strip()]
-            self.assertTrue(any(line.endswith('/usr/lib/ardia/ardia') for line in owners), owners)
+            self.assertTrue(any(line.endswith('/usr/lib/yukon/yukon') for line in owners), owners)
             self.assertEqual([line for line in owners if not line.startswith('0:0 ')], [])
 
     def test_package_ships_an_apparmor_profile_that_lets_the_sandbox_create_user_namespaces(self):
-        profile = REPO / 'scripts/linux/ardia.apparmor'
+        profile = REPO / 'scripts/linux/yukon.apparmor'
         with tempfile.TemporaryDirectory() as scratch:
             _, package_root = self.fake_package(pathlib.Path(scratch))
-            self.assertEqual((package_root / 'share/apparmor.d/ardia').read_text(), profile.read_text())
+            self.assertEqual((package_root / 'share/apparmor.d/yukon').read_text(), profile.read_text())
         text = profile.read_text()
-        self.assertIn('profile ardia /usr/lib/ardia/ardia flags=(unconfined) {\n', text)
+        self.assertIn('profile yukon /usr/lib/yukon/yukon flags=(unconfined) {\n', text)
         self.assertIn('  userns,\n', text)
         self.assertNotIn('#', text)
         parser = shutil.which('apparmor_parser')
         if parser and pathlib.Path('/etc/apparmor.d/abi/4.0').exists():
             parsed = subprocess.run([parser, '--skip-kernel-load', '--skip-cache', '--names', str(profile)],
                                     capture_output=True, text=True, timeout=30)
-            self.assertEqual((parsed.returncode, parsed.stdout.strip()), (0, 'ardia'), parsed.stderr)
+            self.assertEqual((parsed.returncode, parsed.stdout.strip()), (0, 'yukon'), parsed.stderr)
 
     def test_installer_refuses_parent_segments_and_a_non_root_system_install_up_front(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             _, package_root = self.fake_package(root)
             installer = package_root / 'install.sh'
-            for bad in ['/usr/../etc', '/opt/ardia/..', '/../usr']:
+            for bad in ['/usr/../etc', '/opt/yukon/..', '/../usr']:
                 refused = subprocess.run([str(installer), '--prefix', bad, '--destdir', str(root / 'dotdot')],
                                          capture_output=True, text=True, timeout=30)
                 self.assertNotEqual(refused.returncode, 0, bad)
@@ -825,48 +825,48 @@ class PackagingTests(unittest.TestCase):
     def test_the_package_ships_the_sandbox_helper_as_chrome_sandbox_and_starts_through_the_launcher(self):
         with tempfile.TemporaryDirectory() as scratch:
             archive, package_root = self.fake_package(pathlib.Path(scratch), sandbox=True)
-            self.assertTrue((package_root / 'lib/ardia/chrome-sandbox').is_file())
-            self.assertFalse((package_root / 'lib/ardia/chrome_sandbox').exists())
-            self.assertEqual((package_root / 'lib/ardia/ardia-launch').read_bytes(), (REPO / 'scripts/linux/ardia-launch').read_bytes())
-            self.assertIn('exec "$ardia_bin_dir/../lib/ardia/ardia-launch" "$@"', (package_root / 'bin/ardia').read_text())
+            self.assertTrue((package_root / 'lib/yukon/chrome-sandbox').is_file())
+            self.assertFalse((package_root / 'lib/yukon/chrome_sandbox').exists())
+            self.assertEqual((package_root / 'lib/yukon/yukon-launch').read_bytes(), (REPO / 'scripts/linux/yukon-launch').read_bytes())
+            self.assertIn('exec "$yukon_bin_dir/../lib/yukon/yukon-launch" "$@"', (package_root / 'bin/yukon').read_text())
             with tarfile.open(archive) as packed:
-                self.assertEqual(packed.getmember('ardia/lib/ardia/chrome-sandbox').mode & 0o7777, 0o755)
+                self.assertEqual(packed.getmember('yukon/lib/yukon/chrome-sandbox').mode & 0o7777, 0o755)
 
     def launcher_run(self, root, env, extra=()):
-        runtime = root / 'lib/ardia'
+        runtime = root / 'lib/yukon'
         runtime.mkdir(parents=True)
-        shutil.copyfile(REPO / 'scripts/linux/ardia-launch', runtime / 'ardia-launch')
-        (runtime / 'ardia-launch').chmod(0o755)
-        (runtime / 'ardia').write_text(env.get('browser', '#!/usr/bin/env bash\nprintf "%s\\n" "$@"\n'))
-        (runtime / 'ardia').chmod(0o755)
+        shutil.copyfile(REPO / 'scripts/linux/yukon-launch', runtime / 'yukon-launch')
+        (runtime / 'yukon-launch').chmod(0o755)
+        (runtime / 'yukon').write_text(env.get('browser', '#!/usr/bin/env bash\nprintf "%s\\n" "$@"\n'))
+        (runtime / 'yukon').chmod(0o755)
         proc = root / 'proc'
         if env.get('hosts_app'):
-            (runtime / 'libardia_app.so').write_text('')
+            (runtime / 'libyukon_app.so').write_text('')
         for name, value in env.get('proc', {}).items():
             (proc / name).parent.mkdir(parents=True, exist_ok=True)
             (proc / name).write_text(value)
-        script = (runtime / 'ardia-launch').read_text().replace('/proc/sys/', f'{proc}/sys/').replace('/etc/apparmor.d/', f'{root}/apparmor.d/')
-        (runtime / 'ardia-launch').write_text(script)
+        script = (runtime / 'yukon-launch').read_text().replace('/proc/sys/', f'{proc}/sys/').replace('/etc/apparmor.d/', f'{root}/apparmor.d/')
+        (runtime / 'yukon-launch').write_text(script)
         if env.get('profile'):
             (root / 'apparmor.d').mkdir()
-            (root / 'apparmor.d/ardia').write_text(env['profile'].replace('BROWSER', str((runtime / 'ardia').resolve())))
+            (root / 'apparmor.d/yukon').write_text(env['profile'].replace('BROWSER', str((runtime / 'yukon').resolve())))
         variables = {'PATH': os.environ['PATH'], **env.get('vars', {})}
         if 'APPIMAGE' in variables:
             variables.setdefault('APPDIR', str(root.resolve()))
-        return subprocess.run([str(runtime / 'ardia-launch'), '--marker', *extra], capture_output=True, text=True, timeout=30, env=variables)
+        return subprocess.run([str(runtime / 'yukon-launch'), '--marker', *extra], capture_output=True, text=True, timeout=30, env=variables)
 
     def test_the_launcher_keeps_the_sandbox_and_runs_without_it_only_when_asked(self):
         restricted = {'sys/kernel/apparmor_restrict_unprivileged_userns': '1'}
         cases = [
             ('user namespaces', {}, (), 0, ['--marker']),
-            ('a profile grants userns', {'proc': restricted, 'profile': 'profile ardia BROWSER flags=(unconfined) {\n  userns,\n}\n'}, (), 0, ['--marker']),
-            ('AppImage, restricted', {'proc': restricted, 'vars': {'APPIMAGE': '/tmp/Ardia.AppImage'}}, (), 1, None),
-            ('AppImage, clone off', {'proc': {'sys/kernel/unprivileged_userns_clone': '0'}, 'vars': {'APPIMAGE': '/tmp/Ardia.AppImage'}}, (), 1, None),
+            ('a profile grants userns', {'proc': restricted, 'profile': 'profile yukon BROWSER flags=(unconfined) {\n  userns,\n}\n'}, (), 0, ['--marker']),
+            ('AppImage, restricted', {'proc': restricted, 'vars': {'APPIMAGE': '/tmp/Yukon.AppImage'}}, (), 1, None),
+            ('AppImage, clone off', {'proc': {'sys/kernel/unprivileged_userns_clone': '0'}, 'vars': {'APPIMAGE': '/tmp/Yukon.AppImage'}}, (), 1, None),
             ('extracted, restricted', {'proc': restricted}, (), 1, None),
             ('namespaces off', {'proc': {'sys/user/max_user_namespaces': '0'}}, (), 1, None),
             ('asked', {'proc': restricted}, ('--no-sandbox',), 0, None),
-            ('AppImage, asked', {'proc': restricted, 'vars': {'APPIMAGE': '/tmp/Ardia.AppImage'}}, ('--no-sandbox',), 0, None),
-            ('APPIMAGE without APPDIR', {'proc': restricted, 'vars': {'APPIMAGE': '/tmp/Ardia.AppImage', 'APPDIR': ''}}, (), 1, None),
+            ('AppImage, asked', {'proc': restricted, 'vars': {'APPIMAGE': '/tmp/Yukon.AppImage'}}, ('--no-sandbox',), 0, None),
+            ('APPIMAGE without APPDIR', {'proc': restricted, 'vars': {'APPIMAGE': '/tmp/Yukon.AppImage', 'APPDIR': ''}}, (), 1, None),
         ]
         for label, env, extra, code, expected in cases:
             with self.subTest(label), tempfile.TemporaryDirectory() as scratch:
@@ -879,16 +879,16 @@ class PackagingTests(unittest.TestCase):
                     self.assertEqual(lines, [])
                     self.assertIn("can't start Chromium's sandbox", result.stderr)
                 if label == 'APPIMAGE without APPDIR':
-                    self.assertNotIn("Ardia won't run without the sandbox", result.stderr)
+                    self.assertNotIn("Yukon won't run without the sandbox", result.stderr)
                 if label.startswith('AppImage') and code == 1:
-                    self.assertIn("Ardia won't run without the sandbox", result.stderr)
-                    self.assertIn("Install Ardia's .deb, which sets up the sandbox helper and its AppArmor profile", result.stderr)
+                    self.assertIn("Yukon won't run without the sandbox", result.stderr)
+                    self.assertIn("Install Yukon's .deb, which sets up the sandbox helper and its AppArmor profile", result.stderr)
                 if label == 'AppImage, restricted':
                     self.assertIn('allow user namespaces with sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0.', result.stderr)
                 if label == 'AppImage, clone off':
                     self.assertIn('allow user namespaces with sudo sysctl -w kernel.unprivileged_userns_clone=1.', result.stderr)
                 if label in ('asked', 'AppImage, asked'):
-                    self.assertEqual(lines, ['--ardia-sandbox-decision=Ardia was started with --no-sandbox', '--marker', '--no-sandbox'])
+                    self.assertEqual(lines, ['--yukon-sandbox-decision=Yukon was started with --no-sandbox', '--marker', '--no-sandbox'])
 
     def test_an_instance_with_its_own_user_data_dir_keeps_its_crash_dumps_there(self):
         cases = [
@@ -907,27 +907,27 @@ class PackagingTests(unittest.TestCase):
 
     def test_the_app_always_writes_crash_dumps_inside_the_profile_it_opens(self):
         home = {'HOME': '/home/me'}
-        inherited = {'BREAKPAD_DUMP_LOCATION': '/home/me/.local/share/ardia-gpui/Chromium/Ardia Crash Reports'}
+        inherited = {'BREAKPAD_DUMP_LOCATION': '/home/me/.local/share/yukon-gpui/Chromium/Yukon Crash Reports'}
         cases = [
-            ('everyday', (), home, '/home/me/.local/share/ardia-gpui/Chromium'),
-            ('scratch', (), {**home, 'ARDIA_DATA_DIR': '/scratch'}, '/scratch/Chromium'),
-            ('scratch that inherits the everyday folder', (), {**home, **inherited, 'ARDIA_DATA_DIR': '/scratch'}, '/scratch/Chromium'),
-            ('scratch that names the everyday profile', ('--user-data-dir=/home/me/.local/share/ardia-gpui/Chromium',), {**home, 'ARDIA_DATA_DIR': '/scratch'}, '/scratch/Chromium'),
-            ('a profile the app refuses', ('--user-data-dir=/one',), {**home, **inherited}, '/home/me/.local/share/ardia-gpui/Chromium'),
-            ('config folders never matter', (), {**home, 'ARDIA_CONFIG_HOME': '/a', 'XDG_CONFIG_HOME': '/x'}, '/home/me/.local/share/ardia-gpui/Chromium'),
+            ('everyday', (), home, '/home/me/.local/share/yukon-gpui/Chromium'),
+            ('scratch', (), {**home, 'YUKON_DATA_DIR': '/scratch'}, '/scratch/Chromium'),
+            ('scratch that inherits the everyday folder', (), {**home, **inherited, 'YUKON_DATA_DIR': '/scratch'}, '/scratch/Chromium'),
+            ('scratch that names the everyday profile', ('--user-data-dir=/home/me/.local/share/yukon-gpui/Chromium',), {**home, 'YUKON_DATA_DIR': '/scratch'}, '/scratch/Chromium'),
+            ('a profile the app refuses', ('--user-data-dir=/one',), {**home, **inherited}, '/home/me/.local/share/yukon-gpui/Chromium'),
+            ('config folders never matter', (), {**home, 'YUKON_CONFIG_HOME': '/a', 'XDG_CONFIG_HOME': '/x'}, '/home/me/.local/share/yukon-gpui/Chromium'),
         ]
         for label, extra, variables, profile in cases:
             with self.subTest(label), tempfile.TemporaryDirectory() as scratch:
                 result = self.launcher_run(pathlib.Path(scratch), {'vars': variables, 'hosts_app': True, 'browser': '#!/usr/bin/env bash\nprintf "%s\\n" "${BREAKPAD_DUMP_LOCATION:-}"\n'}, extra)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout.splitlines(), [f'{profile}/Ardia Crash Reports'])
+                self.assertEqual(result.stdout.splitlines(), [f'{profile}/Yukon Crash Reports'])
 
     def test_a_launch_without_the_app_or_with_two_data_folders_leaves_its_dumps_where_the_app_never_reads(self):
-        everyday = '/home/me/.local/share/ardia-gpui'
+        everyday = '/home/me/.local/share/yukon-gpui'
         cases = [
             ('headless in the everyday profile', ('--headless', f'--user-data-dir={everyday}/Chromium'), {}, f'{everyday}/Chromium'),
-            ('web UI', ('--ardia-shell=webui',), {'ARDIA_DATA_DIR': '/scratch'}, '/home/me/.config/ardia'),
-            ('two data folders', (f'--data-dir={everyday}',), {'ARDIA_DATA_DIR': '/scratch'}, f'{everyday}/Chromium'),
+            ('web UI', ('--yukon-shell=webui',), {'YUKON_DATA_DIR': '/scratch'}, '/home/me/.config/yukon'),
+            ('two data folders', (f'--data-dir={everyday}',), {'YUKON_DATA_DIR': '/scratch'}, f'{everyday}/Chromium'),
         ]
         for label, extra, variables, profile in cases:
             with self.subTest(label), tempfile.TemporaryDirectory() as scratch:
@@ -939,31 +939,31 @@ class PackagingTests(unittest.TestCase):
     def test_the_deb_installs_under_usr_with_a_setuid_helper_the_policy_and_the_apparmor_profile(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
-            deb = root / 'ardia.deb'
+            deb = root / 'yukon.deb'
             self.fake_package(root, sandbox=True, version='0.2.47-nightly.3', deb=deb)
             control = subprocess.run(['dpkg-deb', '-f', str(deb), 'Package', 'Version', 'Architecture'], capture_output=True, text=True, check=True).stdout
-            self.assertEqual(control.split(), ['Package:', 'ardia', 'Version:', '0.2.47~nightly.3', 'Architecture:', 'amd64'])
+            self.assertEqual(control.split(), ['Package:', 'yukon', 'Version:', '0.2.47~nightly.3', 'Architecture:', 'amd64'])
             listing = subprocess.run(['dpkg-deb', '-c', str(deb)], capture_output=True, text=True, check=True).stdout
             entries = {line.split()[-1] if '->' not in line else line.split()[-3]: line.split()[:2] for line in listing.splitlines()}
-            self.assertEqual(entries['./usr/lib/ardia/chrome-sandbox'], ['-rwsr-xr-x', 'root/root'])
-            self.assertEqual(entries['./usr/lib/ardia/ardia'], ['-rwxr-xr-x', 'root/root'])
-            self.assertIn('./usr/share/polkit-1/actions/dev.ardia.linux.policy', entries)
-            self.assertIn('./usr/share/ardia/apparmor/ardia', entries)
-            self.assertIn('./usr/bin/ardia -> ../lib/ardia/ardia-launch', listing)
+            self.assertEqual(entries['./usr/lib/yukon/chrome-sandbox'], ['-rwsr-xr-x', 'root/root'])
+            self.assertEqual(entries['./usr/lib/yukon/yukon'], ['-rwxr-xr-x', 'root/root'])
+            self.assertIn('./usr/share/polkit-1/actions/dev.yukon.linux.policy', entries)
+            self.assertIn('./usr/share/yukon/apparmor/yukon', entries)
+            self.assertIn('./usr/bin/yukon -> ../lib/yukon/yukon-launch', listing)
             unpacked = root / 'deb'
             subprocess.run(['dpkg-deb', '-x', str(deb), str(unpacked)], check=True)
-            self.assertIn('Exec=/usr/bin/ardia %U', (unpacked / 'usr/share/applications/ardia.desktop').read_text())
+            self.assertIn('Exec=/usr/bin/yukon %U', (unpacked / 'usr/share/applications/yukon.desktop').read_text())
             self.assertFalse((unpacked / 'usr/share/apparmor.d').exists())
             scripts = root / 'control'
             subprocess.run(['dpkg-deb', '-e', str(deb), str(scripts)], check=True)
             postinst = (scripts / 'postinst').read_text()
             self.assertIn('chmod 4755 "$helper"', postinst)
-            self.assertIn('apparmor_parser -r /etc/apparmor.d/ardia', postinst)
-            self.assertIn('rm -f /etc/apparmor.d/ardia', (scripts / 'postrm').read_text())
-            self.assertIn('update-alternatives --install "/usr/bin/$name" "$name" /usr/bin/ardia 100', postinst)
+            self.assertIn('apparmor_parser -r /etc/apparmor.d/yukon', postinst)
+            self.assertIn('rm -f /etc/apparmor.d/yukon', (scripts / 'postrm').read_text())
+            self.assertIn('update-alternatives --install "/usr/bin/$name" "$name" /usr/bin/yukon 100', postinst)
             self.assertIn('for name in x-www-browser gnome-www-browser', postinst)
             prerm = (scripts / 'prerm').read_text()
-            self.assertIn('update-alternatives --remove "$name" /usr/bin/ardia', prerm)
+            self.assertIn('update-alternatives --remove "$name" /usr/bin/yukon', prerm)
             self.assertIn('if [ "$1" = remove ]; then', prerm)
             self.assertNotIn('deconfigure', prerm)
             for rollback in ('abort-remove', 'abort-deconfigure', 'abort-upgrade'):
@@ -972,12 +972,12 @@ class PackagingTests(unittest.TestCase):
             self.assertIn('Provides: www-browser', fields)
             for package in ('libc6 (>= 2.17)', 'libgtk-3-0t64 | libgtk-3-0', 'libsecret-1-0', 'xdg-utils', 'curl', 'openssl'):
                 self.assertIn(package, fields)
-            self.assertIn('Upstream-Name: Ardia', (unpacked / 'usr/share/doc/ardia/copyright').read_text())
-            with gzip.open(unpacked / 'usr/share/doc/ardia/changelog.gz', 'rt') as changelog:
-                self.assertIn('ardia (0.2.47~nightly.3) stable', changelog.read())
+            self.assertIn('Upstream-Name: Yukon', (unpacked / 'usr/share/doc/yukon/copyright').read_text())
+            with gzip.open(unpacked / 'usr/share/doc/yukon/changelog.gz', 'rt') as changelog:
+                self.assertIn('yukon (0.2.47~nightly.3) stable', changelog.read())
             sums = dict(reversed(line.split('  ', 1)) for line in (scripts / 'md5sums').read_text().splitlines())
-            self.assertEqual(sums['usr/lib/ardia/ardia'], hashlib.md5((unpacked / 'usr/lib/ardia/ardia').read_bytes()).hexdigest())
-            self.assertIn('usr/share/doc/ardia/copyright', sums)
+            self.assertEqual(sums['usr/lib/yukon/yukon'], hashlib.md5((unpacked / 'usr/lib/yukon/yukon').read_bytes()).hexdigest())
+            self.assertIn('usr/share/doc/yukon/copyright', sums)
             self.assertFalse([name for name in sums if name.startswith('usr/bin/')])
 
     @unittest.skipUnless(shutil.which('dpkg-deb'), 'dpkg-deb is required')
@@ -985,8 +985,8 @@ class PackagingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             with self.assertRaisesRegex(ValueError, 'needs --version'):
-                self.fake_package(root, sandbox=True, deb=root / 'ardia.deb')
-            self.assertFalse((root / 'ardia.tar.xz').exists())
+                self.fake_package(root, sandbox=True, deb=root / 'yukon.deb')
+            self.assertFalse((root / 'yukon.tar.xz').exists())
 
     def test_the_appimage_carries_no_setuid_helper_runs_the_launcher_and_has_the_type_2_header(self):
         with tempfile.TemporaryDirectory() as scratch:
@@ -998,20 +998,20 @@ class PackagingTests(unittest.TestCase):
                 built['app'] = pathlib.Path(command[1])
                 built['names'] = sorted(str(path.relative_to(built['app'])) for path in built['app'].rglob('*'))
                 built['apprun'] = os.readlink(built['app'] / 'AppRun')
-                built['desktop'] = (built['app'] / 'ardia.desktop').read_text()
+                built['desktop'] = (built['app'] / 'yukon.desktop').read_text()
                 pathlib.Path(command[2]).write_bytes(bytes(int(command[4])) + b'squashfs')
             with mock.patch.object(formats.subprocess, 'run', fake_mksquashfs):
                 _, package_root = self.fake_package(root, sandbox=True)
-                formats.build_appimage(package_root, root / 'Ardia.AppImage', {'runtime': runtime, 'mksquashfs': root / 'mksquashfs'})
-            self.assertEqual(built['apprun'], 'lib/ardia/ardia-launch')
+                formats.build_appimage(package_root, root / 'Yukon.AppImage', {'runtime': runtime, 'mksquashfs': root / 'mksquashfs'})
+            self.assertEqual(built['apprun'], 'lib/yukon/yukon-launch')
             self.assertIn('Exec=AppRun %U', built['desktop'])
-            self.assertNotIn('lib/ardia/chrome-sandbox', built['names'])
+            self.assertNotIn('lib/yukon/chrome-sandbox', built['names'])
             self.assertNotIn('install.sh', built['names'])
-            self.assertIn('lib/ardia/ardia', built['names'])
-            image = (root / 'Ardia.AppImage').read_bytes()
+            self.assertIn('lib/yukon/yukon', built['names'])
+            image = (root / 'Yukon.AppImage').read_bytes()
             self.assertEqual(image[8:11], b'AI\x02')
             self.assertTrue(image.endswith(b'squashfs'))
-            self.assertTrue(os.access(root / 'Ardia.AppImage', os.X_OK))
+            self.assertTrue(os.access(root / 'Yukon.AppImage', os.X_OK))
 
     def test_arch_package_installs_the_policy_through_the_installer(self):
         pkgbuild = (REPO / 'scripts/linux/arch/PKGBUILD').read_text()
@@ -1026,10 +1026,10 @@ class PackagingTests(unittest.TestCase):
             result = subprocess.run(['bash', '-c', script, 'pkgbuild', str(REPO / 'scripts/linux/arch/PKGBUILD'), str(srcdir), str(pkgdir)],
                                     capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertTrue((pkgdir / 'usr/share/polkit-1/actions/dev.ardia.linux.policy').is_file())
-            self.assertTrue((pkgdir / 'usr/bin/ardia').is_file())
-            self.assertTrue((pkgdir / 'usr/lib/ardia/ardia').is_file())
-            self.assertEqual((pkgdir / 'usr/lib/ardia/package-manager').read_text(), 'pacman\n')
+            self.assertTrue((pkgdir / 'usr/share/polkit-1/actions/dev.yukon.linux.policy').is_file())
+            self.assertTrue((pkgdir / 'usr/bin/yukon').is_file())
+            self.assertTrue((pkgdir / 'usr/lib/yukon/yukon').is_file())
+            self.assertEqual((pkgdir / 'usr/lib/yukon/package-manager').read_text(), 'pacman\n')
         if shutil.which('makepkg'):
             with tempfile.TemporaryDirectory() as scratch:
                 shutil.copy(REPO / 'scripts/linux/arch/PKGBUILD', scratch)

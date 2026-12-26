@@ -79,8 +79,8 @@ test("as a git merge driver it resolves added keys and leaves a real conflict in
     git(dir, "init", "-q", "-b", "main");
     git(dir, "config", "user.email", "t@example.com");
     git(dir, "config", "user.name", "t");
-    git(dir, "config", "merge.ardia-json.driver", `node ${path.join(__dirname, "json-merge.cjs")} %O %A %B %P`);
-    fs.writeFileSync(path.join(dir, ".git", "info", "attributes"), "fields.json merge=ardia-json\n");
+    git(dir, "config", "merge.yukon-json.driver", `node ${path.join(__dirname, "json-merge.cjs")} %O %A %B %P`);
+    fs.writeFileSync(path.join(dir, ".git", "info", "attributes"), "fields.json merge=yukon-json\n");
     const write = (text) => fs.writeFileSync(path.join(dir, "fields.json"), text);
     write('{\n "a": "1",\n "c": "3"\n}\n');
     git(dir, "add", ".");

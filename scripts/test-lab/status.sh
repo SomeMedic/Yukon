@@ -5,7 +5,7 @@ set -euo pipefail
 usage="usage: status.sh [--local | HOST...]
   Prints one JSON line per lab Mac: macOS version and arch, free disk, load, Rosetta 2 (for x86_64 apps), the CLI tools
   the lab needs, the ~/test-lab layout, the Tart Linux VM (linux-vm.sh status) and the Windows 11 ARM64 VM
-  (win11-vm.sh status). Hosts are ssh aliases; with none it reads ARDIA_LAB_HOSTS (space-separated), else checks this Mac.
+  (win11-vm.sh status). Hosts are ssh aliases; with none it reads YUKON_LAB_HOSTS (space-separated), else checks this Mac.
   Exits non-zero when a host can't be reached."
 
 local_status() {
@@ -37,7 +37,7 @@ print(json.dumps({
     "rosetta": rosetta,
     "can_test": {"arm64": platform.machine() == "arm64", "x86_64": rosetta or platform.machine() == "x86_64"},
     "tools": tools,
-    "lab": {name: os.path.isdir(os.path.join(lab, name)) for name in ["ardia", "runs", "cache", "results", "windows"]},
+    "lab": {name: os.path.isdir(os.path.join(lab, name)) for name in ["yukon", "runs", "cache", "results", "windows"]},
     "linux_vm": parse(linux),
     "windows_vm": parse(windows),
 }))
@@ -49,7 +49,7 @@ case "${1:-}" in
   --local) local_status; exit 0 ;;
 esac
 hosts=("$@")
-[ "${#hosts[@]}" -gt 0 ] || read -ra hosts <<<"${ARDIA_LAB_HOSTS:-}"
+[ "${#hosts[@]}" -gt 0 ] || read -ra hosts <<<"${YUKON_LAB_HOSTS:-}"
 [ "${#hosts[@]}" -gt 0 ] || { local_status; exit 0; }
 failed=0
 for host in "${hosts[@]}"; do

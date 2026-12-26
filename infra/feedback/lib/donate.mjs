@@ -3,7 +3,7 @@ export const MONTHLY_MAX_DOLLARS = 10_000;
 export const DONATE_PRODUCT = "prod_Vfh8KWt8NYQmm0";
 export const SPONSOR_FIELD = {
   key: "sponsorname",
-  label: "Name or company to show publicly on ardia.dev",
+  label: "Name or company to show publicly on yukon.invalid",
   maxLength: 40,
 };
 

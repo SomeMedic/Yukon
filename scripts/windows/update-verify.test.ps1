@@ -32,7 +32,7 @@ function Read-Log([string]$Log) {
   if (Test-Path -LiteralPath $Log) { (Get-Content -LiteralPath $Log) -join "`n" } else { "" }
 }
 
-$scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("ardia-update-verify-test-" + [guid]::NewGuid().ToString("N"))
+$scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("yukon-update-verify-test-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $scratch | Out-Null
 $savedPath = $env:PATH
 $savedTargetDir = $env:CARGO_TARGET_DIR
@@ -43,8 +43,8 @@ try {
   $fakeCore = Join-Path $scratch "fake-core"
   $fakeTarget = Join-Path $fakeCore "target\x86_64-pc-windows-msvc\release"
   New-Item -ItemType Directory -Force -Path $caller, $fakeCore, $fakeTarget | Out-Null
-  [System.IO.File]::WriteAllBytes((Join-Path $fakeTarget "ardia-update-verify.exe"), [byte[]](0x4d, 0x5a, 0x90, 0x00))
-  [System.IO.File]::WriteAllBytes((Join-Path $fakeTarget "ardia_update_verify.pdb"), [byte[]](0x4d, 0x69, 0x63, 0x72))
+  [System.IO.File]::WriteAllBytes((Join-Path $fakeTarget "yukon-update-verify.exe"), [byte[]](0x4d, 0x5a, 0x90, 0x00))
+  [System.IO.File]::WriteAllBytes((Join-Path $fakeTarget "yukon_update_verify.pdb"), [byte[]](0x4d, 0x69, 0x63, 0x72))
   Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue
   Remove-Item Env:CARGO_PROFILE_RELEASE_STRIP -ErrorAction SilentlyContinue
 
@@ -59,19 +59,19 @@ try {
 
   Push-Location $caller
   try {
-    $relativeOut = "ArdiaGPUI\update-verify"
+    $relativeOut = "YukonGPUI\update-verify"
     $copied = & (Join-Path $PSScriptRoot "update-verify.ps1") -Cpu x64 -Out $relativeOut -CoreDir $fakeCore
-    $expected = Join-Path $caller "$relativeOut\ardia-update-verify.exe"
-    $wrong = Join-Path $fakeCore "$relativeOut\ardia-update-verify.exe"
+    $expected = Join-Path $caller "$relativeOut\yukon-update-verify.exe"
+    $wrong = Join-Path $fakeCore "$relativeOut\yukon-update-verify.exe"
     Check "relative -Out returns the caller-relative destination" $expected $copied
-    Check "relative -Out copies ardia-update-verify.exe under the caller directory" $true (Test-Path -LiteralPath $expected -PathType Leaf)
+    Check "relative -Out copies yukon-update-verify.exe under the caller directory" $true (Test-Path -LiteralPath $expected -PathType Leaf)
     Check "relative -Out does not write under packages/core-rs" $false (Test-Path -LiteralPath $wrong -PathType Leaf)
-    Check "relative -Out keeps ardia_update_verify.pdb beside the copied exe" $true (Test-Path -LiteralPath (Join-Path $caller "$relativeOut\ardia_update_verify.pdb") -PathType Leaf)
+    Check "relative -Out keeps yukon_update_verify.pdb beside the copied exe" $true (Test-Path -LiteralPath (Join-Path $caller "$relativeOut\yukon_update_verify.pdb") -PathType Leaf)
   } finally {
     Pop-Location
   }
   $calls = Read-Log $log
-  Check "the pinned toolchain's cargo builds over a standalone cargo earlier on PATH" $true ($calls -match "(?m)^toolchain:cargo build --locked --release --quiet -p ardia-update-verify --target x86_64-pc-windows-msvc\s*$")
+  Check "the pinned toolchain's cargo builds over a standalone cargo earlier on PATH" $true ($calls -match "(?m)^toolchain:cargo build --locked --release --quiet -p yukon-update-verify --target x86_64-pc-windows-msvc\s*$")
   Check "the standalone cargo earlier on PATH never runs" $false ($calls -match "(?m)^standalone:")
   Check "the verifier links with /DEBUG (CARGO_PROFILE_RELEASE_STRIP=none)" $true ($calls -match "(?m)^toolchain:strip=none\s*$")
   Check "the caller's CARGO_PROFILE_RELEASE_STRIP is restored" $true ($null -eq $env:CARGO_PROFILE_RELEASE_STRIP)
@@ -84,14 +84,14 @@ try {
   $env:CARGO_HOME = Join-Path $scratch "cargo-home"
   $env:PATH = $systemPath
   $built = & (Join-Path $PSScriptRoot "update-verify.ps1") -Cpu x64 -CoreDir $fakeCore
-  Check "rustup is found in CARGO_HOME\bin when PATH lacks it" (Join-Path $fakeTarget "ardia-update-verify.exe") $built
+  Check "rustup is found in CARGO_HOME\bin when PATH lacks it" (Join-Path $fakeTarget "yukon-update-verify.exe") $built
   Check "the CARGO_HOME rustup's pinned cargo builds" $true ((Read-Log $homeLog) -match "(?m)^toolchain:cargo build ")
 
-  Remove-Item -LiteralPath (Join-Path $fakeTarget "ardia_update_verify.pdb") -Force
+  Remove-Item -LiteralPath (Join-Path $fakeTarget "yukon_update_verify.pdb") -Force
   $env:PATH = $systemPath
   $message = ""
   try { & (Join-Path $PSScriptRoot "update-verify.ps1") -Cpu x64 -CoreDir $fakeCore | Out-Null } catch { $message = "$_" }
-  Check "a verifier built without its PDB stops with a clear error" $true ($message -like "*without /DEBUG*ardia_update_verify.pdb*")
+  Check "a verifier built without its PDB stops with a clear error" $true ($message -like "*without /DEBUG*yukon_update_verify.pdb*")
 
   foreach ($case in @(
     @{ Name = "a failing rustup which cargo"; Cargo = $toolchainCargo; Exit = 1; Error = "rustup couldn't name the cargo" },

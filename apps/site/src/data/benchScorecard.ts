@@ -10,7 +10,7 @@ export type Verdict = {
   photoFinish: boolean;
 };
 
-export type Lane = { name: string; isArdia: boolean; bar: Bar | null };
+export type Lane = { name: string; isYukon: boolean; bar: Bar | null };
 
 export type Case = {
   id: string;
@@ -53,15 +53,15 @@ const plainCase = (sub: string) => sub.replace(/\s*\(.*$/, "");
 const valueText = (bar: Bar) => `${display(bar.value)}${bar.unit === "%" ? "%" : ` ${bar.unit}`}`;
 
 function outcomeOf(row: Row): Outcome {
-  const ardia = row.bars.find((b) => b.isArdia);
-  if (!ardia?.isBest) return "loss";
-  return row.bars.some((b) => !b.isArdia && b.isBest) ? "tie" : "win";
+  const yukon = row.bars.find((b) => b.isYukon);
+  if (!yukon?.isBest) return "loss";
+  return row.bars.some((b) => !b.isYukon && b.isBest) ? "tie" : "win";
 }
 
 function winnerOf(row: Row): string {
   const outcome = outcomeOf(row);
-  if (outcome === "win") return row.bars.find((b) => b.isArdia)!.name;
-  return row.bars.find((b) => !b.isArdia && b.isBest)!.name;
+  if (outcome === "win") return row.bars.find((b) => b.isYukon)!.name;
+  return row.bars.find((b) => !b.isYukon && b.isBest)!.name;
 }
 
 const isPhotoFinish = (f: Figure | null) => !!f && f.suffix === "%" && f.value < PHOTO_FINISH_PCT;
@@ -75,20 +75,20 @@ function verdictOf(row: Row): Verdict {
 function lanesOf(row: Row, roster: string[]): Lane[] {
   return roster.map((name) => {
     const bar = row.bars.find((b) => b.name === name) ?? null;
-    return { name, isArdia: bar?.isArdia ?? roster[0] === name, bar };
+    return { name, isYukon: bar?.isYukon ?? roster[0] === name, bar };
   });
 }
 
 function stampOf(outcome: Outcome, winner: string): string {
   if (outcome === "tie") return "Dead heat";
   if (outcome === "loss") return `${winner} wins this one`;
-  return "Ardia";
+  return "Yukon";
 }
 
 function outdatedNote(rows: Row[]): string | null {
   const version = rows.find((row) => row.outdatedSince)?.outdatedSince;
   if (!version) return null;
-  return `Measured with Ardia ${version}. From 0.2.53 on, every tab of a site has its own process again, so Ardia needs more memory and CPU with many tabs of one site. New numbers will follow.`;
+  return `Measured with Yukon ${version}. From 0.2.53 on, every tab of a site has its own process again, so Yukon needs more memory and CPU with many tabs of one site. New numbers will follow.`;
 }
 
 function cardOf(group: Bench["groups"][number], roster: string[]): Card {
@@ -109,10 +109,10 @@ function cardOf(group: Bench["groups"][number], roster: string[]): Card {
     ? cases.flatMap((c, i) => {
         if (c.outcome === "win") return [];
         const row = group.rows[i];
-        const ardia = row.bars.find((b) => b.isArdia)!;
+        const yukon = row.bars.find((b) => b.isYukon)!;
         const best = row.bars.find((b) => b.name === c.winner)!;
         const verb = c.outcome === "tie" ? "ties" : "takes";
-        return [`${c.winner} ${verb} ${c.label.toLowerCase()}: ${valueText(best)} to Ardia’s ${valueText(ardia)}.`];
+        return [`${c.winner} ${verb} ${c.label.toLowerCase()}: ${valueText(best)} to Yukon’s ${valueText(yukon)}.`];
       })
     : [];
   return {
@@ -121,7 +121,7 @@ function cardOf(group: Bench["groups"][number], roster: string[]): Card {
     wide,
     solo: false,
     outcome,
-    stamp: wide ? `Ardia ${won} of ${cases.length}` : stampOf(cases[0].outcome, cases[0].winner),
+    stamp: wide ? `Yukon ${won} of ${cases.length}` : stampOf(cases[0].outcome, cases[0].winner),
     context: wide ? cases[headIndex].label : null,
     verdict: verdictOf(head),
     cases,
@@ -136,8 +136,8 @@ function cardOf(group: Bench["groups"][number], roster: string[]): Card {
 
 export function scorecardOf(bench: Bench): Scorecard {
   const rows = bench.groups.flatMap((g) => g.rows);
-  const ardiaName = rows[0].bars.find((b) => b.isArdia)!.name;
-  const roster = [ardiaName, ...bench.rivals];
+  const yukonName = rows[0].bars.find((b) => b.isYukon)!.name;
+  const roster = [yukonName, ...bench.rivals];
   const cards = bench.groups.map((g) => cardOf(g, roster));
   const singles = cards.filter((c) => !c.wide);
   if (singles.length % 2 === 1) singles[singles.length - 1].solo = true;

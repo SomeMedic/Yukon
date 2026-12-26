@@ -2,7 +2,7 @@ SPDX-License-Identifier: GPL-3.0-only
 Changes code from Helium's settings behavior page (GPL-3.0, The Helium Authors).
 
 Settings › Appearance drops Helium's switches for MRU cycling, the ⌘S vertical tabs shortcut, pinning new tab
-groups to the bookmarks bar, split view drag and drop, and persistent pins. Ardia owns its sidebar pins and
+groups to the bookmarks bar, split view drag and drop, and persistent pins. Yukon owns its sidebar pins and
 skips persistent-pins-pref.patch, so the shared Settings bundle cannot resolve the pin toggle's labels.
 
 --- a/chrome/browser/resources/settings/appearance_page/appearance_behavior_page.html

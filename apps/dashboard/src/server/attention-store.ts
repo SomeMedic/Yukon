@@ -4,7 +4,7 @@ import { triageDatabase, triageRows, triageExec, sqlString } from "./triage/conn
 
 let ready: Promise<void> | null = null;
 export function ensureAttentionActions(signal?: AbortSignal) {
-  ready ??= triageExec(`CREATE TABLE IF NOT EXISTS ${triageDatabase()}.ardia_attention_actions (
+  ready ??= triageExec(`CREATE TABLE IF NOT EXISTS ${triageDatabase()}.yukon_attention_actions (
     id String, status String, at DateTime64(3,'UTC'), actor String, snooze_until String, snapshot String
   ) ENGINE=MergeTree ORDER BY (id,at)`, signal).catch((e) => { ready = null; throw e; });
   return ready;
@@ -14,8 +14,8 @@ export async function loadAttentionItems(live: AttentionItem[] = [], signal?: Ab
   await ensureAttentionActions(signal);
   const db = triageDatabase();
   const [rows, actions] = await Promise.all([
-    triageRows(`SELECT * FROM ${db}.ardia_attention FINAL`, signal),
-    triageRows(`SELECT id,argMax(tuple(status,toString(at),snooze_until,snapshot),at) AS action FROM ${db}.ardia_attention_actions GROUP BY id`, signal),
+    triageRows(`SELECT * FROM ${db}.yukon_attention FINAL`, signal),
+    triageRows(`SELECT id,argMax(tuple(status,toString(at),snooze_until,snapshot),at) AS action FROM ${db}.yukon_attention_actions GROUP BY id`, signal),
   ]);
   const map = new Map<string, AttentionItem>();
   for (const r of rows) {
@@ -49,7 +49,7 @@ export async function setAttentionStatus(item: AttentionItem, status: AttentionS
   const db = triageDatabase();
   const stamp = (await triageRows("SELECT toString(now64(3,'UTC')) AS at"))[0]?.at;
   if (!stamp) throw new Error("Could not save task time");
-  await triageExec(`INSERT INTO ${db}.ardia_attention_actions (id,status,at,actor,snooze_until,snapshot)
+  await triageExec(`INSERT INTO ${db}.yukon_attention_actions (id,status,at,actor,snooze_until,snapshot)
     VALUES (${sqlString(item.id)},${sqlString(status)},toDateTime64(${sqlString(String(stamp))},3,'UTC'),${sqlString(actor)},${sqlString(until || "")},${sqlString(JSON.stringify(item))})`);
   return { id: item.id, status, at: iso(stamp)! };
 }

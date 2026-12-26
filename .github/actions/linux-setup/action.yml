@@ -11,7 +11,7 @@ inputs:
     default: "true"
 outputs:
   apt-cache-key:
-    description: The apt cache's key; the calling job saves ~/.cache/ardia-apt under it after its last apt-install.sh, from trusted events only
+    description: The apt cache's key; the calling job saves ~/.cache/yukon-apt under it after its last apt-install.sh, from trusted events only
     value: ${{ steps.apt.outputs.prefix }}${{ steps.apt.outputs.week }}
   apt-cache-hit:
     description: Whether that key was restored exactly, so there is nothing new to save
@@ -30,11 +30,11 @@ runs:
         packages="clang pkg-config patch fakeroot xz-utils unzip curl util-linux openssl dbus dbus-x11 libnss3-tools gnome-keyring python3-gi gir1.2-glib-2.0 libglib2.0-dev"
         list=$(tr ' ' '\n' <<<"$packages" | sed '/^$/d' | sort -u | sha256sum | cut -c1-16)
         { echo "prefix=apt-v1-$ID-$VERSION_ID-$(uname -m)-$GITHUB_JOB${CACHE_KEY:+-$CACHE_KEY}-$list-"; echo "week=$(date -u +%G-%V)"; echo "packages=$packages"; } >> "$GITHUB_OUTPUT"
-        echo "ARDIA_APT_CACHE=$HOME/.cache/ardia-apt" >> "$GITHUB_ENV"
+        echo "YUKON_APT_CACHE=$HOME/.cache/yukon-apt" >> "$GITHUB_ENV"
     - id: apt-cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
-        path: ~/.cache/ardia-apt
+        path: ~/.cache/yukon-apt
         key: ${{ steps.apt.outputs.prefix }}${{ steps.apt.outputs.week }}
         restore-keys: ${{ steps.apt.outputs.prefix }}
     - id: packages
@@ -43,8 +43,8 @@ runs:
       env:
         PACKAGES: ${{ steps.apt.outputs.packages }}
         INSTALL_NODE: ${{ inputs.install_node }}
-        ARDIA_APT_EATMYDATA: "1"
-        ARDIA_APT_CACHE_READ_ONLY: ${{ steps.apt-cache.outputs.cache-hit == 'true' || github.event_name == 'pull_request' }}
+        YUKON_APT_EATMYDATA: "1"
+        YUKON_APT_CACHE_READ_ONLY: ${{ steps.apt-cache.outputs.cache-hit == 'true' || github.event_name == 'pull_request' }}
       run: |
         set -euo pipefail
         read -ra packages <<<"$PACKAGES"

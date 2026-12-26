@@ -11,16 +11,16 @@ pack runs on the builder, read-only on its tree. It takes from the series base (
 platform's series needs and writes series-base-<chromium>-<helium12>-<platform>-<helium-platform12>-<cpu>-<inputs12>-
 <rev12>.tar.xz into --dest (default: a new temporary directory), with its .sha256 and its manifest. inputs12 is the
 digest of what step 3 reads from this checkout (its scripts, helium-pins.ini, env.sh and every source
-ardia_resources.txt names), so a change to any of them needs a new base. rev12 is the digest of the files the archive
+yukon_resources.txt names), so a change to any of them needs a new base. rev12 is the digest of the files the archive
 holds, so a re-pack after capture-base gets a new name, and the old archive stays for the checkouts that pin it.
 
 Before packing it checks, and records in the manifest, that:
 - chrome/VERSION is the pinned Chromium;
 - both Helium checkouts beside the tree exist, are clean and sit at the pinned commits;
 - the tree's step-3 marker shows every mutating stage for this platform;
-- every resource ardia_resources.txt names is byte for byte in the base, or in the tree when the series doesn't
+- every resource yukon_resources.txt names is byte for byte in the base, or in the tree when the series doesn't
   touch it;
-- ardia_namesub.py --check-only finds no Helium left in the tree's strings;
+- yukon_namesub.py --check-only finds no Helium left in the tree's strings;
 - `series.py check` reproduces the tree from the base.
 Changes to 03-helium.py's logic or domsub-keep-store.txt can't be read back from a tree. The input digest still
 forces a re-pack for them, after the builders' trees run step 3 again. --no-verify skips the checks, and publish
@@ -31,13 +31,13 @@ base from a tree step 3 just left.
 extend runs on the builder, read-only on its tree, when a series change starts reading files the pinned archive
 lacks (a patch for a file no earlier step touched). It packs a new archive: the pinned one (its sha256 checked against
 series-bases.tsv on a private copy, from --archive or the one series-zero-fuzz.py cached in --cache, default
-$XDG_CACHE_HOME/ardia/series-base) plus each
+$XDG_CACHE_HOME/yukon/series-base) plus each
 missing file as step 3 leaves it, which for these files is Chromium's own at the pinned tag. It takes a file only when
 step 3 can't have changed it:
 - no stage selects it: its name doesn't end in grd, grdp or xtb, in any case (the name substitution, translation and
   branding passes rewrite every such file), it isn't chrome/VERSION (the version stage) or a file 03-helium.py's
   FIXUPS edits, and no Helium patch, domain_substitution.list, pruning.list or resource list at the pinned Helium
-  commits (read from git, so a sparse or edited checkout can't hide one), nor ardia_resources.txt, names it;
+  commits (read from git, so a sparse or edited checkout can't hide one), nor yukon_resources.txt, names it;
 - Chromium's repository tracks it as a regular file at the pinned tag's commit (resolved on chromium.googlesource.com),
   which must be the tree's HEAD, and the bytes and mode come from that commit (git replacement refs ignored);
 - the archive doesn't already hold it or record it as absent;
@@ -185,7 +185,7 @@ def verify_resources(src, snapshot):
         if actual != expected:
             wrong.append(f"{dest} ({where}) isn't {source}")
     if wrong:
-        series_base.die("step 3 ran with other resources than this checkout's ardia_resources.txt names:\n  " +
+        series_base.die("step 3 ran with other resources than this checkout's yukon_resources.txt names:\n  " +
                         "\n  ".join(wrong))
 
 
@@ -201,12 +201,12 @@ def verify_tree(ident, src, base, platform, cpu, snapshot):
     stamp, stamp_sha = verify_step3_stamp(src, platform, ident["inputs"])
     capture_sha = verify_capture(base, stamp_sha, snapshot)
     verify_resources(src, snapshot)
-    marker = pathlib.Path(base, ".ardia-series-target")
+    marker = pathlib.Path(base, ".yukon-series-target")
     if marker.exists() and json.loads(marker.read_text()) != {"platform": platform, "cpu": cpu}:
         series_base.die(f"{base} is the base for {marker.read_text().strip()}, not {platform}/{cpu}")
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
-    last = run_checked([sys.executable, str(series_base.BUILD / "ardia_namesub.py"), "--tree", src, "--helium", helium,
-                        "--check-only"], "ardia_namesub.py --check-only finds Helium left in the tree's strings", env)
+    last = run_checked([sys.executable, str(series_base.BUILD / "yukon_namesub.py"), "--tree", src, "--helium", helium,
+                        "--check-only"], "yukon_namesub.py --check-only finds Helium left in the tree's strings", env)
     print(f"brand-namesub: {last[0]}")
     verify_helium(helium, ident["helium_chromium"], "helium_chromium")
     env = dict(os.environ, CHROMIUM_SRC=src, AC_SERIES_BASE=base)
@@ -315,9 +315,9 @@ def helium_mentions(helium_checkouts, path):
             text = shown.stdout.decode(errors="replace")
             if path in text:
                 mentions.append(f"{os.path.basename(checkout)}/{name}")
-    resources = series_base.BUILD / "ardia_resources.txt"
+    resources = series_base.BUILD / "yukon_resources.txt"
     if resources.is_file() and path in resources.read_text(errors="replace"):
-        mentions.append("ardia_resources.txt")
+        mentions.append("yukon_resources.txt")
     return mentions
 
 
@@ -624,7 +624,7 @@ def main():
     extend.add_argument("--helium-platform")
     publish = sub.add_parser("publish")
     publish.add_argument("archive")
-    publish.add_argument("--repo", default=os.environ.get("ARDIA_SERIES_BASE_REPO", "ardia-browser/ardia"))
+    publish.add_argument("--repo", default=os.environ.get("YUKON_SERIES_BASE_REPO", "SomeMedic/Yukon"))
     args = parser.parse_args()
     try:
         {"pack": cmd_pack, "extend": cmd_extend, "publish": cmd_publish}[args.command](args)

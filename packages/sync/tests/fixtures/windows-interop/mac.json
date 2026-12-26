@@ -4,12 +4,12 @@
   "files" : [
     {
       "id" : "vjkwac2xmfzpjtwrixz5qs2b7a",
-      "payload" : "{\"records\":{\"pw:1\":{\"k\":\"pw:1\",\"v\":{\"o\":\"https://example.com\",\"u\":\"ada\",\"p\":\"correct horse\"}}},\"pw:2\":{\"v\":{\"o\":\"https://ardia.dev\",\"u\":\"grace\",\"p\":\"battery staple\"}}}",
+      "payload" : "{\"records\":{\"pw:1\":{\"k\":\"pw:1\",\"v\":{\"o\":\"https://example.com\",\"u\":\"ada\",\"p\":\"correct horse\"}}},\"pw:2\":{\"v\":{\"o\":\"https://yukon.invalid\",\"u\":\"grace\",\"p\":\"battery staple\"}}}",
       "scope" : "app"
     },
     {
       "id" : "i5jec7fd3o4i4hr3g2szcqcoyu",
-      "payload" : "{\"title\":\"Ünïcode ✓\",\"bookmarks\":[\"https://ardia.dev/\"]}",
+      "payload" : "{\"title\":\"Ünïcode ✓\",\"bookmarks\":[\"https://yukon.invalid/\"]}",
       "scope" : "profile-mac"
     }
   ],

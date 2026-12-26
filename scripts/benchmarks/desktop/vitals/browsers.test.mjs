@@ -7,9 +7,9 @@ test("adapter discovery only offers installed builds and honors tagged overrides
   assert.equal(detect("chrome", "darwin", () => true), "/Applications/Google Chrome.app");
   assert.equal(detect("brave", "linux", (s) => s === "/opt/bin/brave", "/bin:/opt/bin"), "/opt/bin/brave");
   assert.equal(detect("dia", "linux", () => true), undefined);
-  const find = (name) => ({ ardia: "/a", helium: "/h" })[name];
-  assert.deepEqual(selectBrowsers([], "dev", find), { ardia: "/a" });
-  assert.deepEqual(selectBrowsers(["ardia-current=/b"], "release", find), { "ardia-current": "/b", helium: "/h" });
+  const find = (name) => ({ yukon: "/a", helium: "/h" })[name];
+  assert.deepEqual(selectBrowsers([], "dev", find), { yukon: "/a" });
+  assert.deepEqual(selectBrowsers(["yukon-current=/b"], "release", find), { "yukon-current": "/b", helium: "/h" });
   assert.throws(() => selectBrowsers(["../bad=/app"], "dev"));
   assert.throws(() => selectBrowsers(["chrome=/a", "chrome=/b"], "dev"), /duplicate/);
 });
@@ -22,9 +22,9 @@ test("all browsers use isolated profiles and leave extensions enabled", () => {
     assert.ok(args.includes("--remote-debugging-port=9393"));
     assert.ok(args.some((arg) => arg.startsWith("--user-data-dir=/work/")));
     assert.ok(!args.includes("--disable-extensions"));
-    if (name === "ardia") {
-      assert.equal(env.ARDIA_DATA_DIR, "/work/data");
-      assert.equal(env.ARDIA_BACKGROUND, "1");
+    if (name === "yukon") {
+      assert.equal(env.YUKON_DATA_DIR, "/work/data");
+      assert.equal(env.YUKON_BACKGROUND, "1");
     }
   }
   const link = "http://page21.localhost:123/story/21";

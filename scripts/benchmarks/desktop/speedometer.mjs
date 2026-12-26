@@ -21,25 +21,25 @@ export const USAGE = `Speedometer 3.x across Chromium browsers, interleaved and 
                          measured with another app, build (executable, frameworks and bundled uBO), suite checkout
                          (its files), --iterations, --suites, --settle, --env, --args, --preload, --front, --seed-tabs,
                          --profile or --max-load
-  --app <name>=<path>    repeatable. A name starting with "ardia" launches as Ardia (ARDIA_BACKGROUND=1,
-                         ARDIA_DATA_DIR, ARDIA_REMOTE_DEBUGGING_PORT); any other as a Chromium browser with
+  --app <name>=<path>    repeatable. A name starting with "yukon" launches as Yukon (YUKON_BACKGROUND=1,
+                         YUKON_DATA_DIR, YUKON_REMOTE_DEBUGGING_PORT); any other as a Chromium browser with
                          --user-data-dir and --remote-debugging-port. Never a bundle in /Applications
   --env <name>=K=V       repeatable: extra environment for one app's instances
   --args <name>=<switch> repeatable: an extra command-line switch for one app's instances
   --preload <name>=<js>  repeatable: run this file in every frame of one app's Speedometer tab, before the frame's
                          own scripts (Page.addScriptToEvaluateOnNewDocument), to price a page script on another browser
   --front <name>         repeatable: launch this app's instances activated (open -n, no -g), its window in front and
-                         key as a person runs the benchmark; Ardia then leaves its background mode (ARDIA_BACKGROUND=0).
+                         key as a person runs the benchmark; Yukon then leaves its background mode (YUKON_BACKGROUND=0).
                          Steals focus on the Mac it runs on: only on a bench Mac nobody is using
-  --seed-tabs <name>=<n> repeatable, Ardia only: start every instance of this app from a lived-in profile (seed.mjs:
+  --seed-tabs <name>=<n> repeatable, Yukon only: start every instance of this app from a lived-in profile (seed.mjs:
                          n tabs across two profiles with groups and pins, at least 72, plus history and bookmarks) whose
                          tabs restore lazily and point at the suite's own server, so nothing leaves the Mac
   --profile <name>=<dir> repeatable: start every instance of this app from an APFS clone of <dir>, a scrubbed copy of a
-                         lived-in profile (an Ardia data dir, or a Chromium user data dir). Refuses a folder that still
-                         holds a live browser's Singleton lock, socket or cookie, or a live Ardia's lock or control socket.
+                         lived-in profile (an Yukon data dir, or a Chromium user data dir). Refuses a folder that still
+                         holds a live browser's Singleton lock, socket or cookie, or a live Yukon's lock or control socket.
                          A resumed --out refuses runs measured on the template before any of its files changed.
-                         Each Ardia clone drops its sync and shared-folder state (sync/, sync.json, shared-folders.json)
-                         before launch. Before any copied profile starts, each Ardia build with a --profile arm runs
+                         Each Yukon clone drops its sync and shared-folder state (sync/, sync.json, shared-folders.json)
+                         before launch. Before any copied profile starts, each Yukon build with a --profile arm runs
                          once on an empty profile, and the session stops unless its DevTools port refuses other origins
   --rounds <n>           rounds (default 5); every app runs once per round, the order rotated each round
   --iterations <n>       Speedometer iterationCount (default 10, the official setting)
@@ -57,7 +57,7 @@ export const USAGE = `Speedometer 3.x across Chromium browsers, interleaved and 
 
 Every instance: a fresh HOME and profile under <out>/runs (kept only when the run fails), launched with
 open -g -n (never activated, unless --front), --no-first-run --no-default-browser-check --password-store=basic --use-mock-keychain
---disable-backgrounding-occluded-windows --mute-audio. Chromium browsers get a 1280x900 window; Ardia gets
+--disable-backgrounding-occluded-windows --mute-audio. Chromium browsers get a 1280x900 window; Yukon gets
 --no-onboarding and its own background mode, and opens its default window (it takes no --window-size). The tab is
 opened blank with Target.createTarget, activated and navigated, each run records the page's viewport, and the run
 refuses to start unless the page is visible and at least 850x650 (Speedometer's 800x600 viewport + 50 px).
@@ -88,8 +88,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().slice(11, 19);
 const log = (...a) => console.error(`[speedometer ${stamp()}]`, ...a);
 
-export function isArdia(name) {
-  return name.startsWith("ardia");
+export function isYukon(name) {
+  return name.startsWith("yukon");
 }
 
 export function rotation(names, round) {
@@ -111,7 +111,7 @@ export function pairs(list) {
 export function launchArgs(name, { home, port, extra = [], userDataDir = join(home, "udd") }) {
   const shared = ["--no-first-run", "--no-default-browser-check", "--password-store=basic", "--use-mock-keychain",
     "--disable-backgrounding-occluded-windows", "--mute-audio"];
-  if (isArdia(name)) return ["--no-onboarding", `--remote-allow-origins=${devtoolsOrigin(port)}`, ...shared, ...extra];
+  if (isYukon(name)) return ["--no-onboarding", `--remote-allow-origins=${devtoolsOrigin(port)}`, ...shared, ...extra];
   return [`--user-data-dir=${userDataDir}`, `--remote-debugging-port=${port}`, ...shared,
     `--window-size=${WINDOW.w},${WINDOW.h}`, `--window-position=${WINDOW.x},${WINDOW.y}`, ...extra, "about:blank"];
 }
@@ -143,7 +143,7 @@ export function handshakeStatus(port, path, origin, timeoutMs = 5000) {
 
 export async function refuseOpenDevtools(port, browserUrl, check = handshakeStatus) {
   const status = await check(port, new URL(browserUrl).pathname, FOREIGN_ORIGIN);
-  if (status === 101) throw new RunAborted(`this build lets any origin drive its DevTools port, so a copied profile's extensions could take it over: use an Ardia build that honours --remote-allow-origins`);
+  if (status === 101) throw new RunAborted(`this build lets any origin drive its DevTools port, so a copied profile's extensions could take it over: use an Yukon build that honours --remote-allow-origins`);
 }
 
 export function openArgs({ front = false } = {}) {
@@ -153,19 +153,19 @@ export function openArgs({ front = false } = {}) {
 export const MIN_SEED_TABS = 72;
 
 export function seedTabs(name, value) {
-  if (!isArdia(name)) throw new Error(`--seed-tabs seeds an Ardia profile only, not ${name}`);
+  if (!isYukon(name)) throw new Error(`--seed-tabs seeds an Yukon profile only, not ${name}`);
   const tabs = positiveInteger("seed-tabs", value, 5000);
   if (tabs < MIN_SEED_TABS) throw new Error(`--seed-tabs must be at least ${MIN_SEED_TABS}, got ${tabs}`);
   return tabs;
 }
 
 export const LIVE_MARKERS = ["SingletonLock", "SingletonSocket", "SingletonCookie", "Chromium/SingletonLock", "Chromium/SingletonSocket",
-  "Chromium/SingletonCookie", "Chromium/ardia-profile-owner", "ardia.lock", "ArdiaControl.sock"];
+  "Chromium/SingletonCookie", "Chromium/yukon-profile-owner", "yukon.lock", "YukonControl.sock"];
 
 export function profileTemplate(name, dir, { env = [], tabs } = {}) {
   const full = resolve(dir);
   if (tabs) throw new Error(`--profile ${name} can't be combined with --seed-tabs ${name}`);
-  if (env.some((kv) => kv.startsWith("ARDIA_DATA_DIR="))) throw new Error(`--profile ${name} can't be combined with --env ${name}=ARDIA_DATA_DIR`);
+  if (env.some((kv) => kv.startsWith("YUKON_DATA_DIR="))) throw new Error(`--profile ${name} can't be combined with --env ${name}=YUKON_DATA_DIR`);
   if (!existsSync(full) || !statSync(full).isDirectory()) throw new Error(`--profile ${name}: ${full} isn't a folder`);
   if (/\/Library\/Application Support\//.test(realpathSync(full))) throw new Error(`--profile ${name}: ${full} is a live profile location: copy and scrub it first`);
   const live = LIVE_MARKERS.filter((marker) => {
@@ -183,9 +183,9 @@ export function cloneArgs(template, target, platform = process.platform) {
   return [platform === "darwin" ? "-cR" : "-R", template, target];
 }
 
-export const ARDIA_SYNC_STATE = ["sync", "sync.json", "shared-folders.json"];
+export const YUKON_SYNC_STATE = ["sync", "sync.json", "shared-folders.json"];
 
-export function cloneProfile(template, target, { platform = process.platform, copy = spawnSync, ardia = false } = {}) {
+export function cloneProfile(template, target, { platform = process.platform, copy = spawnSync, yukon = false } = {}) {
   rmSync(target, { recursive: true, force: true });
   mkdirSync(dirname(target), { recursive: true });
   const r = copy("cp", cloneArgs(template, target, platform), { encoding: "utf8" });
@@ -194,7 +194,7 @@ export function cloneProfile(template, target, { platform = process.platform, co
     const why = r.error?.message ?? ((r.stderr ?? "").trim() || `cp exited with ${r.status ?? r.signal}`);
     throw new Error(`couldn't clone ${template}: ${why}`);
   }
-  if (ardia) for (const entry of ARDIA_SYNC_STATE) rmSync(join(target, entry), { recursive: true, force: true });
+  if (yukon) for (const entry of YUKON_SYNC_STATE) rmSync(join(target, entry), { recursive: true, force: true });
 }
 
 export function loadGate({ maxLoad = 0 } = {}) {
@@ -213,12 +213,12 @@ export function profileFingerprint(dir) {
 
 export function scratchDataDir(environment, home) {
   const fresh = join(home, "data");
-  if (environment.ARDIA_DATA_DIR !== fresh) throw new Error(`--seed-tabs only seeds the run's own fresh profile (${fresh}), not ARDIA_DATA_DIR=${environment.ARDIA_DATA_DIR}`);
+  if (environment.YUKON_DATA_DIR !== fresh) throw new Error(`--seed-tabs only seeds the run's own fresh profile (${fresh}), not YUKON_DATA_DIR=${environment.YUKON_DATA_DIR}`);
   return fresh;
 }
 
 export function seedsOnlyFreshProfiles(name, env = []) {
-  if (env.some((kv) => kv.startsWith("ARDIA_DATA_DIR="))) throw new Error(`--seed-tabs ${name} can't be combined with --env ${name}=ARDIA_DATA_DIR: seeding writes only into the run's own fresh profile`);
+  if (env.some((kv) => kv.startsWith("YUKON_DATA_DIR="))) throw new Error(`--seed-tabs ${name} can't be combined with --env ${name}=YUKON_DATA_DIR: seeding writes only into the run's own fresh profile`);
 }
 
 export function savedTabCount(file) {
@@ -231,7 +231,7 @@ export function savedTabCount(file) {
 
 export function launchEnv(name, { home, port, extra = [], front = false }) {
   const env = { HOME: home, CFFIXED_USER_HOME: home };
-  if (isArdia(name)) Object.assign(env, { ARDIA_BACKGROUND: front ? "0" : "1", ARDIA_DATA_DIR: join(home, "data"), ARDIA_REMOTE_DEBUGGING_PORT: String(port) });
+  if (isYukon(name)) Object.assign(env, { YUKON_BACKGROUND: front ? "0" : "1", YUKON_DATA_DIR: join(home, "data"), YUKON_REMOTE_DEBUGGING_PORT: String(port) });
   for (const kv of extra) {
     const at = kv.indexOf("=");
     if (at <= 0) throw new Error(`expected K=V, got ${kv}`);
@@ -644,7 +644,7 @@ export function quitOnSignal(signal) {
 
 export function armsToVet(apps, profiles, args = new Map(), env = new Map()) {
   const seen = new Set();
-  return apps.filter(({ name }) => isArdia(name) && profiles.has(name)).filter(({ name, app }) => {
+  return apps.filter(({ name }) => isYukon(name) && profiles.has(name)).filter(({ name, app }) => {
     const key = JSON.stringify([app, args.get(name) ?? [], env.get(name) ?? []]);
     return !seen.has(key) && seen.add(key);
   });
@@ -701,7 +701,7 @@ async function runOnce({ name, app, round, out, port, pagePort, opt, env, args, 
   const environment = launchEnv(name, { home, port, extra: env, front });
   const seeded = tabs ? scratchDataDir(environment, home) : null;
   if (seeded) writeSeed(seeded, `http://127.0.0.1:${pagePort}`, version, { tabs });
-  if (profile) cloneProfile(profile, isArdia(name) ? scratchDataDir(environment, home) : join(home, "udd"), { ardia: isArdia(name) });
+  if (profile) cloneProfile(profile, isYukon(name) ? scratchDataDir(environment, home) : join(home, "udd"), { yukon: isYukon(name) });
   const argv = [...openArgs({ front }), ...Object.entries(environment).flatMap(([k, v]) => ["--env", `${k}=${v}`]), "-a", app, "--args", ...launchArgs(name, { home, port, extra: args })];
   const startedAt = Date.now();
   current = { pid: 0, port, app };
@@ -719,7 +719,7 @@ async function runOnce({ name, app, round, out, port, pagePort, opt, env, args, 
     let browserUrl = null;
     for (let end = Date.now() + 60000; !browserUrl && Date.now() < end; await sleep(200)) browserUrl = (await json(port, "/json/version"))?.webSocketDebuggerUrl;
     if (!browserUrl) throw new Error(`${name} didn't open DevTools on ${port}`);
-    if (profile && isArdia(name)) await refuseOpenDevtools(port, browserUrl);
+    if (profile && isYukon(name)) await refuseOpenDevtools(port, browserUrl);
     const browser = await connect(browserUrl);
     const url = `http://127.0.0.1:${pagePort}/?iterationCount=${opt.iterations}${opt.suites ? `&suites=${encodeURIComponent(opt.suites)}` : ""}`;
     const page = await openTab(browser, port);
@@ -768,7 +768,7 @@ async function runOnce({ name, app, round, out, port, pagePort, opt, env, args, 
     if (killed && opt.drain) log(`${name}: ${killed} processes outlived the ${opt.drain} s drain and were killed`);
     current = null;
   }
-  if (seeded || (profile && isArdia(name))) result.sessionTabs = savedTabCount(join(environment.ARDIA_DATA_DIR, "session.json"));
+  if (seeded || (profile && isYukon(name))) result.sessionTabs = savedTabCount(join(environment.YUKON_DATA_DIR, "session.json"));
   if (result.ok) rmSync(home, { recursive: true, force: true });
   return result;
 }

@@ -110,7 +110,7 @@ function rustTestRuns(path, attributes, { read }) {
   if (/#\[ignore\b/.test(attributes)) return false;
   const crate = path.match(/^(crates\/[^/]+)\//)?.[1];
   if (crate) return read("Cargo.toml").includes(`"${crate}"`);
-  return path.startsWith("packages/core-rs/crates/") && /cargo nextest run[^\n]*--all-features/.test(read(".github/workflows/rust.yml"));
+  return path.startsWith("packages/core-rs/crates/") && /cargo nextest run[^\n]*--all-features/.test(read(".github/workflow-templates/rust.yml"));
 }
 
 function nodeTestRuns(path, repo) {
@@ -122,7 +122,7 @@ function nodeTestRuns(path, repo) {
 function namedByARunner(path, repo) {
   const name = posix.basename(path);
   if (commandLines(repo).some((line) => line.includes(name))) return true;
-  if (/^(?:engine\/(?:ardiacore-linux|ardiacore-desktop|patches\/build)\/tests|engine\/chromium\/src\/chrome\/browser\/ardia\/tests)\/test_\w+\.py$/.test(path)) {
+  if (/^(?:engine\/(?:yukoncore-linux|yukoncore-desktop|patches\/build)\/tests|engine\/chromium\/src\/chrome\/browser\/yukon\/tests)\/test_\w+\.py$/.test(path)) {
     return commandLines(repo).some((line) => line.includes("scripts/engine/linux-fixtures.sh"));
   }
   const core = path.match(/^packages\/core-rs\/tests\/([\w-]+)\/test_\w+\.py$/)?.[1];

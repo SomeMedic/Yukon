@@ -15,7 +15,7 @@ interface Issue {
 
 async function github<T>(path: string): Promise<T> {
   const response = await fetch(`https://api.github.com${path}`, {
-    headers: { Accept: "application/vnd.github+json", "User-Agent": "Ardia-Discord-Bot" },
+    headers: { Accept: "application/vnd.github+json", "User-Agent": "Yukon-Discord-Bot" },
     redirect: "error",
     signal: AbortSignal.timeout(8_000),
   });
@@ -41,7 +41,7 @@ export function createGitHubTools(canSearch?: () => Promise<boolean>): ToolSet {
   return {
     ...(canSearch && {
       search_github: tool({
-        description: "Search public Ardia GitHub issues and pull requests. Use GitHub qualifiers like is:pr or is:open to narrow results.",
+        description: "Search public Yukon GitHub issues and pull requests. Use GitHub qualifiers like is:pr or is:open to narrow results.",
         inputSchema: z.object({ query: z.string().trim().min(1).max(200) }),
         execute: ({ query }) => lookup("search_github", async () => {
           if (!await canSearch()) return { error: "GitHub keyword search is unavailable for this conversation." };
@@ -57,13 +57,13 @@ export function createGitHubTools(canSearch?: () => Promise<boolean>): ToolSet {
       }),
     }),
     read_github: tool({
-      description: "Read a public Ardia GitHub issue or pull request by number, including its description and recent conversation.",
+      description: "Read a public Yukon GitHub issue or pull request by number, including its description and recent conversation.",
       inputSchema: z.object({ number: z.number().int().min(1).max(2_147_483_647) }),
       execute: ({ number }) => lookup("read_github", async () => {
         const path = `/repos/${REPOSITORY}/issues/${number}`;
         const issue = await github<Issue & { comments: number }>(path);
         const item = summarize(issue, 6_000);
-        if (!item) return { error: "Issue or pull request is outside Ardia." };
+        if (!item) return { error: "Issue or pull request is outside Yukon." };
         const page = Math.max(1, Math.floor((issue.comments - 5) / 5) + 1);
         const pages = issue.comments ? await Promise.all(
           Array.from({ length: Math.ceil(issue.comments / 5) - page + 1 }, (_, index) =>

@@ -1,4 +1,4 @@
-#include "ardia/win/webui/webui_page_evaluation.h"
+#include "yukon/win/webui/webui_page_evaluation.h"
 
 #include <array>
 #include <cstdio>
@@ -12,16 +12,16 @@
 
 namespace {
 
-using ardia_win::webui_page::PageEvaluationAnswered;
-using ardia_win::webui_page::PageEvaluationFinished;
-using ardia_win::webui_page::PageEvaluationStillCurrent;
-using ardia_win::webui_page::PageEvaluationTicket;
-using ardia_win::webui_page::PageEvaluationStep;
-using ardia_win::webui_page::PageEvaluationUnavailable;
-using ardia_win::webui_page::PageReply;
-using ardiacore::kLinuxPageEvaluationResultMax;
-using ardiacore::LinuxPageOperation;
-using ardiacore::LinuxPageOperationArgs;
+using yukon_win::webui_page::PageEvaluationAnswered;
+using yukon_win::webui_page::PageEvaluationFinished;
+using yukon_win::webui_page::PageEvaluationStillCurrent;
+using yukon_win::webui_page::PageEvaluationTicket;
+using yukon_win::webui_page::PageEvaluationStep;
+using yukon_win::webui_page::PageEvaluationUnavailable;
+using yukon_win::webui_page::PageReply;
+using yukoncore::kLinuxPageEvaluationResultMax;
+using yukoncore::LinuxPageOperation;
+using yukoncore::LinuxPageOperationArgs;
 
 constexpr std::string_view kProbe = "probe";
 constexpr std::string_view kControlResult = "{\"title\":\"Reader\",\"words\":412}";
@@ -46,7 +46,7 @@ std::optional<base::Value> NoList(std::string_view) {
 }
 
 PageEvaluationStep Prepare(const base::ListValue* values) {
-  return ardia_win::webui_page::PreparePageEvaluation(values, FakeDigest, NoList, kOperations);
+  return yukon_win::webui_page::PreparePageEvaluation(values, FakeDigest, NoList, kOperations);
 }
 
 PageEvaluationStep PrepareOne(base::Value value) {
@@ -96,7 +96,7 @@ void TestShapes() {
   for (const char* refused : {"", "prob", "probe ", " probe", "probe;alert(1)", "PROBE", "probeprobe"}) {
     Expect(IsPolicyRefusal(PrepareOne(base::Value(refused))), std::string("refused code: ") + refused);
   }
-  Expect(IsPolicyRefusal(PrepareOne(base::Value(std::string(ardiacore::kLinuxPageEvaluationCodeMax + 1, 'p')))),
+  Expect(IsPolicyRefusal(PrepareOne(base::Value(std::string(yukoncore::kLinuxPageEvaluationCodeMax + 1, 'p')))),
          "oversized code refused");
   Expect(IsArgumentRefusal(PrepareOne(base::Value(1))), "a number is not a script");
   Expect(IsArgumentRefusal(PrepareOne(base::Value(true))), "a bool is not a script");

@@ -13,11 +13,11 @@ import { parseFindMatches } from "../src/parse.ts";
 import { Registry } from "../src/store.ts";
 import type { DocumentStore, Services } from "../src/store.ts";
 
-const BINARY = fileURLToPath(new URL(`../bin/ardia-darkline${process.platform === "win32" ? ".exe" : ""}`, import.meta.url));
+const BINARY = fileURLToPath(new URL(`../bin/yukon-darkline${process.platform === "win32" ? ".exe" : ""}`, import.meta.url));
 const missing = existsSync(BINARY) ? false : `build ${BINARY} with extras/plugins/pdf-viewer/build.sh first`;
 
 const PAGES: Array<[string, string[]]> = [
-  ["Introduction", ["Ardia reads documents quickly.", "The darkline engine renders every page.", "Search finds the word zebra here."]],
+  ["Introduction", ["Yukon reads documents quickly.", "The darkline engine renders every page.", "Search finds the word zebra here."]],
   ["Methods", ["Tiles are drawn in parallel.", "Each tile is encoded as a bitmap.", "Another zebra appears on page two."]],
   ["Results", ["Editing previews without saving.", "Undo and redo rebuild the history.", "The final zebra closes the document."]],
 ];
@@ -62,7 +62,7 @@ function samplePdf(): Buffer {
   const xref = Buffer.byteLength(out, "latin1");
   out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f\r\n`;
   for (const offset of offsets) out += `${String(offset).padStart(10, "0")} 00000 n\r\n`;
-  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info << /Title (Darkline Sample) /Author (Ardia) >> >>\nstartxref\n${xref}\n%%EOF\n`;
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info << /Title (Darkline Sample) /Author (Yukon) >> >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(out, "latin1");
 }
 
@@ -283,13 +283,13 @@ test("the real Darkline daemon answers every call the viewer makes", { skip: mis
     await until("the redaction", () => engine.pendingCount() === 0);
     const pageText = async () => ((await engine.request("textPage", { docId, page: 0 })) as { text: string }).text;
     assert.equal(doc.problem, null, doc.problem?.message);
-    assert.doesNotMatch(await pageText(), /Ardia reads documents/);
+    assert.doesNotMatch(await pageText(), /Yukon reads documents/);
 
     await doc.undo();
-    assert.match(await pageText(), /Ardia reads documents/, "undo brings the text back");
+    assert.match(await pageText(), /Yukon reads documents/, "undo brings the text back");
     assert.equal(doc.canRedo, true);
     await doc.redo();
-    assert.doesNotMatch(await pageText(), /Ardia reads documents/, "redo removes it again");
+    assert.doesNotMatch(await pageText(), /Yukon reads documents/, "redo removes it again");
     assert.equal(doc.canRedo, false);
 
     doc.setTool("signature");

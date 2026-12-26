@@ -6,7 +6,7 @@ trackers from it as it does on the Mac. The hook is null until a host installs i
                                    nullptr, nullptr, nullptr);
  }
  
-+GURL (*g_ardia_link_to_copy)(content::WebContents* contents,
++GURL (*g_yukon_link_to_copy)(content::WebContents* contents,
 +                             const GURL& link) = nullptr;
 +
  void RenderViewContextMenu::WriteURLToClipboard(const GURL& url, int id) {
@@ -18,8 +18,8 @@ trackers from it as it does on the Mac. The hook is null until a host installs i
      case IDC_CONTENT_CONTEXT_COPYLINKLOCATION:
 -      WriteURLToClipboard(params_.unfiltered_link_url, id);
 +      WriteURLToClipboard(
-+          g_ardia_link_to_copy
-+              ? g_ardia_link_to_copy(source_web_contents_,
++          g_yukon_link_to_copy
++              ? g_yukon_link_to_copy(source_web_contents_,
 +                                     params_.unfiltered_link_url)
 +              : params_.unfiltered_link_url,
 +          id);

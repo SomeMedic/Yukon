@@ -12,13 +12,13 @@ const USAGE = `usage: node scripts/linux/reauth-check.mjs (--app DIR | --package
 
 Proves a package without the polkit policy asks for the login password before it shows the sync recovery phrase:
 with no system bus, Show Code in Settings › Sync must open "Confirm It's You", and its Cancel button and a wrong password
-must reveal nothing. With ARDIA_LOGIN_PASSWORD set to a throwaway user's login password, which it types for real, that
+must reveal nothing. With YUKON_LOGIN_PASSWORD set to a throwaway user's login password, which it types for real, that
 password must reveal the code. --allow-lost-answer is for an engine without the fix for #13236: a question its log proves it
 dropped after a wrong password, and the app refused, is a GAP. An engine that has the fix gets none, and must
 keep each question open after its last page closes. --record saves reauth-<launch>.mp4 with ffmpeg. See scripts/linux/linux-ci.md › Reauth check.`
 
 export const CONFIRM_TITLE = "Confirm It's You";
-export const LOGIN_PASSWORD_ENV = "ARDIA_LOGIN_PASSWORD";
+export const LOGIN_PASSWORD_ENV = "YUKON_LOGIN_PASSWORD";
 export const KEYRING_SESSION = fileURLToPath(new URL("./keyring-session", import.meta.url));
 export const SETTINGS_SPOTS = { search: [100, 25], firstResult: [100, 75], turnOn: [829, 586], kitClose: [573, 446], connect: [673, 586], showCode: [334, 352] };
 export const CANCEL_AT = { x: 0.61, y: 0.82 };
@@ -28,10 +28,10 @@ export const CODE_BOX = { x: 241, y: 259, width: 188, height: 188 };
 export const OWNER_CHECK = /\[sync\] device owner check[^\n]*/g;
 export const ENGINE_ANSWER = /the engine answered (\w+)/;
 export const LOST_ANSWER = /\[sync\] device owner check refused by the engine on Linux: ac_sync_owner_confirm: no reply$/;
-export const FIX_MARKER = "Ardia reauth: couldn't hold the profile";
+export const FIX_MARKER = "Yukon reauth: couldn't hold the profile";
 export const HOLD_MS = 20_000;
 export const STEPS = ["cancel", "wrong-password", "login-password"];
-export const GAP_ISSUE = "https://github.com/ardia-browser/ardia/issues/13236";
+export const GAP_ISSUE = "https://github.com/SomeMedic/Yukon/issues/13236";
 const WAIT_MS = 30_000;
 
 export function parseArgs(argv) {
@@ -56,8 +56,8 @@ export function parseArgs(argv) {
 }
 
 export function launchPlan({ launcher, args, scratch, dataDir, marker, base = process.env }) {
-  const env = { ...base, HOME: join(scratch, "home"), XDG_RUNTIME_DIR: join(scratch, "runtime"), XDG_SESSION_TYPE: "x11", DBUS_SYSTEM_BUS_ADDRESS: `unix:path=${join(scratch, "no-system-bus")}`, ARDIA_DATA_DIR: dataDir, ARDIA_TEST_INPUT: "1", RUST_LOG: "info", [RUN_MARKER]: marker };
-  for (const name of ["ARDIA_BACKGROUND", "ARDIA_LOG", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DBUS_SESSION_BUS_ADDRESS", "GNOME_KEYRING_CONTROL", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", LOGIN_PASSWORD_ENV]) delete env[name];
+  const env = { ...base, HOME: join(scratch, "home"), XDG_RUNTIME_DIR: join(scratch, "runtime"), XDG_SESSION_TYPE: "x11", DBUS_SYSTEM_BUS_ADDRESS: `unix:path=${join(scratch, "no-system-bus")}`, YUKON_DATA_DIR: dataDir, YUKON_TEST_INPUT: "1", RUST_LOG: "info", [RUN_MARKER]: marker };
+  for (const name of ["YUKON_BACKGROUND", "YUKON_LOG", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DBUS_SESSION_BUS_ADDRESS", "GNOME_KEYRING_CONTROL", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", LOGIN_PASSWORD_ENV]) delete env[name];
   return { command: "xvfb-run", args: [...XVFB_ARGS, KEYRING_SESSION, launcher, ...args], env };
 }
 
@@ -131,7 +131,7 @@ export function viewableWindow(xwininfo) {
 }
 
 export function settingsOrigin(tree) {
-  const match = /\("ardia-settings" "ardia-settings"\)\s+\d+x\d+\+-?\d+\+-?\d+\s+\+(-?\d+)\+(-?\d+)/.exec(tree);
+  const match = /\("yukon-settings" "yukon-settings"\)\s+\d+x\d+\+-?\d+\+-?\d+\s+\+(-?\d+)\+(-?\d+)/.exec(tree);
   return match ? { x: Number(match[1]), y: Number(match[2]) } : null;
 }
 
@@ -214,7 +214,7 @@ export async function runReauthLaunches({ hasLogin, runFirst, runSecond }) {
 
 export async function runCheck(options, env = process.env) {
   mkdirSync(options.out, { recursive: true });
-  const scratch = mkdtempSync(join(tmpdir(), "ardia-reauth-"));
+  const scratch = mkdtempSync(join(tmpdir(), "yukon-reauth-"));
   const results = [];
   const login = env[LOGIN_PASSWORD_ENV] ?? "";
   delete process.env[LOGIN_PASSWORD_ENV];
@@ -238,7 +238,7 @@ export async function runCheck(options, env = process.env) {
   process.once("SIGINT", terminated);
   try {
     if (login && !/^[a-z0-9]{8,64}$/.test(login)) throw new Error(`${LOGIN_PASSWORD_ENV} must be 8 to 64 lowercase letters and digits, typed key by key`);
-    if (!CHKPWD_PATHS.some((path) => existsSync(path))) throw new Error(`no unix_chkpwd at ${CHKPWD_PATHS.join(", ")}, so Ardia has no login-password dialog to test`);
+    if (!CHKPWD_PATHS.some((path) => existsSync(path))) throw new Error(`no unix_chkpwd at ${CHKPWD_PATHS.join(", ")}, so Yukon has no login-password dialog to test`);
     const layout = options.pkg ? unpackPackage(options.pkg, scratch) : resolveAppLayout(options.app);
     checkLayout(layout);
     const allowGap = gapAllowed(options, layout.runtime);
@@ -257,7 +257,7 @@ export async function runCheck(options, env = process.env) {
         client = null;
         await family?.stop();
         family = null;
-        writeFileSync(join(options.out, `ardia-${launchIndex}.log`), output, "utf8");
+        writeFileSync(join(options.out, `yukon-${launchIndex}.log`), output, "utf8");
         activeStops.delete(stop);
       })());
       activeStops.add(stop);
@@ -277,19 +277,19 @@ export async function runCheck(options, env = process.env) {
         proc.on("error", (error) => (exited = `${plan.command} didn't start: ${error.message}`));
         for (const stream of [proc.stdout, proc.stderr]) stream.on("data", (chunk) => (output += chunk));
         const alive = () => {
-          if (exited) throw new Error(`Ardia exited (${exited})`);
+          if (exited) throw new Error(`Yukon exited (${exited})`);
         };
         let id = 0;
         const call = (method, params = {}) => client.request(++id, method, params);
         const starting = (method, params) => call(method, params).catch((error) => (isTransientStartupTimeout(error) ? null : Promise.reject(error)));
         client = await until(Date.now() + 90_000, () => tryConnectUnix(join(dataDir, SOCKET_NAME)).catch(() => null), alive);
-        if (!client) throw new Error(`Ardia opened no ${SOCKET_NAME} within 90 s`);
+        if (!client) throw new Error(`Yukon opened no ${SOCKET_NAME} within 90 s`);
         const hello = await until(Date.now() + WAIT_MS, () => starting("hello", { protocol: CONTROL_PROTOCOL }), alive);
-        if (!hello || !(await until(Date.now() + WAIT_MS, async () => statusReady(await starting("status")), alive))) throw new Error("Ardia answered no hello or started no window");
+        if (!hello || !(await until(Date.now() + WAIT_MS, async () => statusReady(await starting("status")), alive))) throw new Error("Yukon answered no hello or started no window");
         const display = xDisplayOf(markedEnvirons(marker), { DISPLAY: env.DISPLAY, XAUTHORITY: env.XAUTHORITY });
-        if (!display) throw new Error("found no X display for Ardia");
+        if (!display) throw new Error("found no X display for Yukon");
         onDisplayBound?.();
-        launchResults.push(`PASS  launch ${launchIndex}: Ardia ${hello.version} (${layout.format}) started with the system bus unreachable`);
+        launchResults.push(`PASS  launch ${launchIndex}: Yukon ${hello.version} (${layout.format}) started with the system bus unreachable`);
 
         if (options.record) {
           const file = join(options.out, `reauth-${launchIndex}.mp4`);
@@ -313,7 +313,7 @@ export async function runCheck(options, env = process.env) {
           return codeDrawn(capture(label), origin);
         };
 
-        await call("open_url", { url: "ardia://settings/general" });
+        await call("open_url", { url: "yukon://settings/general" });
         if (!(await until(Date.now() + WAIT_MS, () => settingsOrigin(xwininfo(display, ["-root", "-tree"])), alive))) throw new Error("Settings didn't open");
         await sleep(1000);
         await click(SETTINGS_SPOTS.search);

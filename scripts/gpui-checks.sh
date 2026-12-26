@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# The GPUI crates checks, exactly as .github/workflows/gpui.yml runs them. Run it before pushing port changes.
+# The GPUI crates checks, exactly as .github/workflow-templates/gpui.yml runs them. Run it before pushing port changes.
 #
 #   scripts/gpui-checks.sh [options] [fmt|lint|check|clippy|test|bundle|attached|dialogs|apphost]...   the steps (default: fmt lint clippy test bundle)
 #
 #   --touched        test only the crates changed since origin/main (all of them when Cargo.toml, Cargo.lock or gpui changed),
-#                    or since the stacked base `git config branch.<branch>.ardiaBase <base>` names
+#                    or since the stacked base `git config branch.<branch>.yukonBase <base>` names
 #   --crates a,b     test only these crates (`all` for every crate, `none` for none)
 #   --print-touched  print the touched crates as a --crates value
 #
@@ -23,9 +23,9 @@
 # Outside CI, on a Mac whose `xcrun -sdk macosx metal` fails (Command Line Tools only, or no Metal Toolchain), check,
 # clippy, test, attached and dialogs pass `--features <dep>/runtime_shaders` for the selected crates that build GPUI's
 # Metal shaders, so they compile at run time instead. GPUI_CHECKS_RUNTIME_SHADERS=1 or 0 forces it on or off.
-# On a Mac outside CI, clippy, test, attached and dialogs also select ardia-test-features, so each of them resolves the
-# same features as the workspace and reuses its build instead of compiling gpui and Ardia's crates once per selection.
-# CARGO_TARGET_DIR is honoured; bundle writes Ardia.app to $GPUI_CHECKS_OUT (default: a temporary folder).
+# On a Mac outside CI, clippy, test, attached and dialogs also select yukon-test-features, so each of them resolves the
+# same features as the workspace and reuses its build instead of compiling gpui and Yukon's crates once per selection.
+# CARGO_TARGET_DIR is honoured; bundle writes Yukon.app to $GPUI_CHECKS_OUT (default: a temporary folder).
 set -euo pipefail
 case "${1:-}" in -h | --help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;; esac
 repo="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -34,7 +34,7 @@ export GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null
 . "$repo/scripts/lib/runtime-shaders.sh"
 refuse_old_copy "$0"
 cd "$repo"
-all_crates=(ardia-app ardia-app-host ardia-state ardia-sync-merge ardia-sync-protocol ardia-omnibox ardia-content-rules ardia-engine ardia-engine-ipc ardia-ui ardia-theme ardia-telemetry ardia-flight-recorder ardia-profile ardia-shell ardia-import-readers ardia-fs ardia-platform ardia-units ardia-doctor ardia-sync ardia-webkit ardia-storage)
+all_crates=(yukon-app yukon-app-host yukon-state yukon-sync-merge yukon-sync-protocol yukon-omnibox yukon-content-rules yukon-engine yukon-engine-ipc yukon-ui yukon-theme yukon-telemetry yukon-flight-recorder yukon-profile yukon-shell yukon-import-readers yukon-fs yukon-platform yukon-units yukon-doctor yukon-sync yukon-webkit yukon-storage)
 rust_inputs=(crates third_party/gpui Cargo.toml Cargo.lock rust-toolchain.toml rustfmt.toml clippy.toml)
 
 package_flags() {
@@ -49,14 +49,14 @@ change_base() {
   local branch stacked="" base=""
   branch="$(git symbolic-ref -q HEAD)" || branch=""
   branch="${branch#refs/heads/}"
-  if [ -n "$branch" ]; then stacked="$(git config --get "branch.$branch.ardiaBase")" || stacked=""; fi
+  if [ -n "$branch" ]; then stacked="$(git config --get "branch.$branch.yukonBase")" || stacked=""; fi
   if [ -n "$stacked" ]; then
     if base="$(git merge-base "refs/remotes/origin/$stacked" HEAD 2>/dev/null)"; then
       echo "==> measuring against origin/$stacked at ${base:0:10} (this branch's stacked base)" >&2
       echo "$base"
       return
     fi
-    echo "gpui-checks: measuring against origin/main: branch.$branch.ardiaBase names $stacked, but origin/$stacked isn't here or shares no history (fetch it, or unset ardiaBase once that branch has merged)" >&2
+    echo "gpui-checks: measuring against origin/main: branch.$branch.yukonBase names $stacked, but origin/$stacked isn't here or shares no history (fetch it, or unset yukonBase once that branch has merged)" >&2
   fi
   git merge-base origin/main HEAD 2>/dev/null || echo "$empty_tree"
 }
@@ -210,7 +210,7 @@ if [ "$scope" = none ]; then scope=""; fi
 if [ "$scope" = all ]; then tested=("${all_crates[@]}"); else read -r -a tested <<<"$scope" || true; fi
 
 shared_features=()
-if [ "$(uname -s)" = Darwin ] && [ -z "${CI:-}" ]; then shared_features=(-p ardia-test-features); fi
+if [ "$(uname -s)" = Darwin ] && [ -z "${CI:-}" ]; then shared_features=(-p yukon-test-features); fi
 
 for step in check clippy test attached dialogs; do
   if has_step "$step"; then runtime_shaders_needed || true; break; fi
@@ -246,7 +246,7 @@ for step in "${steps[@]}"; do
         set_shader_flags "${tested[@]}"
         read -r -a flags <<<"$(package_flags "${tested[@]}" | tr '\n' ' ') ${shared_features[*]-} ${shader_flags[*]-}"
         pictures=()
-        if [ -n "${CI:-}" ] && [ -z "${ARDIA_GOLDENS:-}${ARDIA_SHOTS:-}" ] && [[ " ${tested[*]} " == *" ardia-ui "* ]]; then
+        if [ -n "${CI:-}" ] && [ -z "${YUKON_GOLDENS:-}${YUKON_SHOTS:-}" ] && [[ " ${tested[*]} " == *" yukon-ui "* ]]; then
           case "$(uname -s)" in
             Linux | Darwin)
               listed="$(python3 -I -c 'import runpy; print(*(f"{name}={value}" for name, value in runpy.run_path("scripts/ci/gpui-tests.py")["golden_images_env"]().items()), sep="\n")')"
@@ -267,9 +267,9 @@ for step in "${steps[@]}"; do
         trap 'exit 143' TERM
         macos_app=0
         check_shims=0
-        if [[ " ${tested[*]} " == *" ardia-app "* ]]; then
+        if [[ " ${tested[*]} " == *" yukon-app "* ]]; then
           if [ "$(uname -s)" = Darwin ]; then macos_app=1; fi
-          check_shims=${ARDIA_REQUIRE_TRANSLATE_SHIM:-0}
+          check_shims=${YUKON_REQUIRE_TRANSLATE_SHIM:-0}
         fi
         if [ "$macos_app" = 1 ] || [ "$check_shims" = 1 ]; then
           cargo test --locked --no-run --message-format=json-render-diagnostics "${flags[@]}" >"$logs/build.json"
@@ -286,14 +286,14 @@ for line in open(sys.argv[1]):
     except ValueError:
         continue
     package = message.get("package_id", "").replace("\\", "/")
-    if message.get("reason") == "build-script-executed" and ("/ardia-app#" in package or "#ardia-app@" in package):
+    if message.get("reason") == "build-script-executed" and ("/yukon-app#" in package or "#yukon-app@" in package):
         scripts.append(message)
 if not scripts:
-    sys.exit("gpui-checks: cargo reported no build script for ardia-app, so the translation shim can't be checked")
+    sys.exit("gpui-checks: cargo reported no build script for yukon-app, so the translation shim can't be checked")
 if not all("translate_shim" in message.get("cfgs", []) for message in scripts):
-    sys.exit("gpui-checks: ardia-app built without the translation shim (swiftc failed in crates/ardia-app/build.rs), so page translation would be off")
+    sys.exit("gpui-checks: yukon-app built without the translation shim (swiftc failed in crates/yukon-app/build.rs), so page translation would be off")
 if not all("popover_shim" in message.get("cfgs", []) for message in scripts):
-    sys.exit("gpui-checks: ardia-app built without the native popovers (swiftc failed in crates/ardia-app/build.rs), so they would fall back to the built-in panels")
+    sys.exit("gpui-checks: yukon-app built without the native popovers (swiftc failed in crates/yukon-app/build.rs), so they would fall back to the built-in panels")
 print("==> the translation shim and the native popovers are built and linked")
 PY
         fi
@@ -312,7 +312,7 @@ PY
             [ "$stopped" = 0 ] || break
             read -ra selection <<<"$selection"
             if [ "${selection[0]}" = macos_harnesses ]; then
-              cd "$repo/crates/ardia-app"
+              cd "$repo/crates/yukon-app"
               command=(env "CARGO_MANIFEST_DIR=$PWD" "$dispatcher" "${selection[1]}")
             else
               cd "$repo"
@@ -383,19 +383,19 @@ PY
       ;;
     dialogs)
       case "$(uname -s)" in
-        Linux) GPUI_ATTACHED_REQUIRE_DISPLAY=1 xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" cargo test --locked -p ardia-app --features attached-harness --test refusal_dialog_attached ;;
-        MINGW* | MSYS* | CYGWIN*) cargo test --locked -p ardia-app --features attached-harness --test refusal_dialog_attached ;;
+        Linux) GPUI_ATTACHED_REQUIRE_DISPLAY=1 xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" cargo test --locked -p yukon-app --features attached-harness --test refusal_dialog_attached ;;
+        MINGW* | MSYS* | CYGWIN*) cargo test --locked -p yukon-app --features attached-harness --test refusal_dialog_attached ;;
         Darwin)
-          set_shader_flags ardia-app
-          cargo test --locked -p ardia-app ${shared_features[@]+"${shared_features[@]}"} ${shader_flags[@]+"${shader_flags[@]}"} --test macos_harnesses -- quit_question_attached
+          set_shader_flags yukon-app
+          cargo test --locked -p yukon-app ${shared_features[@]+"${shared_features[@]}"} ${shader_flags[@]+"${shader_flags[@]}"} --test macos_harnesses -- quit_question_attached
           ;;
         *) echo "gpui-checks: no dialogs harness for $(uname -s)" >&2; exit 64 ;;
       esac
       ;;
     apphost)
       case "$(uname -s)" in
-        Linux) GPUI_ATTACHED_REQUIRE_DISPLAY=1 xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" cargo test --locked -p ardia-app-host --test fake_engine ;;
-        MINGW* | MSYS* | CYGWIN*) cargo test --locked -p ardia-app-host --test fake_engine ;;
+        Linux) GPUI_ATTACHED_REQUIRE_DISPLAY=1 xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" cargo test --locked -p yukon-app-host --test fake_engine ;;
+        MINGW* | MSYS* | CYGWIN*) cargo test --locked -p yukon-app-host --test fake_engine ;;
         *) echo "gpui-checks: the app library runs inside the Linux and Windows engines; apphost runs there" >&2 ;;
       esac
       ;;

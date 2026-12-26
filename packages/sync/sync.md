@@ -1,9 +1,9 @@
 # Sync
 
-End-to-end-encrypted sync needs no Ardia server, Ardia account or Apple entitlement. With folder storage, each Mac reads
+End-to-end-encrypted sync needs no Yukon server, Yukon account or Apple entitlement. With folder storage, each Mac reads
 and writes sealed files in a folder the user picks; any service that syncs a folder carries them
-between Macs. The default is `iCloud Drive › Ardia Sync`
-(`~/Library/Mobile Documents/com~apple~CloudDocs/Ardia Sync`: iCloud Drive syncs any folder
+between Macs. The default is `iCloud Drive › Yukon Sync`
+(`~/Library/Mobile Documents/com~apple~CloudDocs/Yukon Sync`: iCloud Drive syncs any folder
 under it, with no CloudKit container and no entitlement). Dropbox, a NAS or a USB drive work
 the same way. A Mac that turned sync on before the rename keeps `Netnyahoo Sync`, and one setting up after it is
 offered that folder while it holds the data (`SyncModule.defaultFolder`).
@@ -18,10 +18,10 @@ Code:
     (`CharacterSet.lowercaseLetters`), then hands the Rust core only those words, with any that can't be a list word
     replaced by `x`, so trailing whitespace, letters Unicode tables disagree on and the core's 4 KB phrase cap never
     change what restores; the unknown word shown is the user's own at the index the core reports.
-  - `SyncCrypto.swift`: `SyncKeys`, a thin wrapper over the Rust core's C ABI (`ArdiaCoreRS`): keys, the file format
+  - `SyncCrypto.swift`: `SyncKeys`, a thin wrapper over the Rust core's C ABI (`YukonCoreRS`): keys, the file format
     and names. Passwords decode without dropping a second leading U+FEFF (the core drops the one Foundation did).
     Every refusal throws, `scopeTag` included. Open failures are counted by code only while sharing is on, under the
-    consent period they happened in (`SyncKeys.consentEpoch`, set by `SyncModule` from `ArdiaEvents.consentEpoch`;
+    consent period they happened in (`SyncKeys.consentEpoch`, set by `SyncModule` from `YukonEvents.consentEpoch`;
     nothing sets it on the iPhone, so it never counts there).
   - `Wordlist.swift`: the English list, kept for `test_sync.py`, `scripts/e2e.mjs` and the wordlist checks.
   - `SealedLogins.swift`: this Mac's saved logins sealed for sync. A login that won't seal is listed as passwordless,
@@ -29,13 +29,13 @@ Code:
   - `SyncVault.swift`: the folder, with file coordination and partial files.
   - `SyncKeyStore.swift`: Keychain.
   - `RecoveryKit.swift`: PDF, text sheet and QR code.
-- `packages/sync/ios/SyncModule.swift`: the Expo module (`ArdiaSync`). It also reads this app's saved passwords.
+- `packages/sync/ios/SyncModule.swift`: the Expo module (`YukonSync`). It also reads this app's saved passwords.
 - `packages/sync/src`: the merge, in TypeScript with no dependencies.
   - `scope.ts`: replica, logs, snapshots, compaction.
   - `hlc.ts`: hybrid logical clocks.
   - `order.ts`: fractional positions.
   - `companion/`: a phone's adapters and cycle. No app bundles it: `scripts/mobile/sync-vectors.mjs` runs it to make the
-    vectors `crates/ardia-mobile-sync` is tested against.
+    vectors `crates/yukon-mobile-sync` is tested against.
 - `apps/browser/src/state/sync`:
   - `adapters.ts`: store ↔ records.
   - `pinned.ts`: the pinned area (`pin:`, `pinn:`, `pinrow:`, `pord:g:`, `tilefold:`, `pgc:`, `pgh:`). `pinnedAreaAdapters` gives
@@ -64,7 +64,7 @@ Apple, Dropbox, whoever has the NAS or finds the USB drive, malware that reads c
   (CRIME-style).
 
 What they do see (metadata): how many profiles sync (one folder each) and how many devices; when
-and how much each writes (file count, times, sizes to 1 KiB); and that it's Ardia sync data
+and how much each writes (file count, times, sizes to 1 KiB); and that it's Yukon sync data
 (the `NNS1` magic and `.nns` extension).
 
 What they can do: delete or withhold files (denial of service). Withheld files show as
@@ -76,9 +76,9 @@ within a file, or move data between profiles.
 Not protected against:
 - Someone with the phrase. The phrase is the key, like Dia's.
 - Someone with the unlocked Mac. They have the data in the clear anyway.
-- A compromised Ardia binary.
+- A compromised Yukon binary.
 
-The phrase's entropy is in each Mac's login Keychain (`Ardia Sync Key`, this device only,
+The phrase's entropy is in each Mac's login Keychain (`Yukon Sync Key`, this device only,
 never iCloud Keychain). Losing every Mac and the Recovery Kit loses the synced data. There's no
 reset by email, because there's no one to email.
 
@@ -98,10 +98,10 @@ reset by email, because there's no one to email.
   - `name-key` (HMAC-SHA256) names folders: the chain tag is `HMAC("chain")` and a scope's tag
     is `HMAC("scope/<scope id>")`, each cut to 128 bits and written in base32.
   - The phrase already has 256 bits of entropy, so no password stretching is needed.
-- Where the entropy is kept: the login Keychain, as a generic password (`Ardia Sync Key`,
+- Where the entropy is kept: the login Keychain, as a generic password (`Yukon Sync Key`,
   account = this device's sync id, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, not
   synchronizable).
-  - Test instances (`ARDIA_DATA_DIR`) keep it in a 0600 file in their data folder instead,
+  - Test instances (`YUKON_DATA_DIR`) keep it in a 0600 file in their data folder instead,
     as Chrome's mock keychain does for them.
   - A Debug build can't read an item an earlier build saved (no prompt, by design). Sync then
     shows "not syncing" with Enter Recovery Phrase…, and the same device carries on.
@@ -112,8 +112,8 @@ reset by email, because there's no one to email.
   authentication (Touch ID or the login password). A success is good for 60 s, like the
   Passwords pane; Stop Syncing ends it early. Cancelling returns nothing and changes nothing.
   The kit preview in the sheet is drawn with dots instead of the words. Hidden test instances
-  never prompt: `ARDIA_TEST=reauth=granted` grants, anything else denies (#241).
-- The temporary kit for Copy and Share (`$TMPDIR/Ardia Recovery Kit/`) is deleted at launch.
+  never prompt: `YUKON_TEST=reauth=granted` grants, anything else denies (#241).
+- The temporary kit for Copy and Share (`$TMPDIR/Yukon Recovery Kit/`) is deleted at launch.
 
 A wrong phrase is caught in one of two ways. A typo fails the checksum. A valid but different
 phrase derives a chain tag that isn't in the folder: "This recovery phrase doesn’t match the
@@ -192,10 +192,10 @@ choose, cache or distribute between devices.
 
 | Logical path | Drive name | Content |
 | --- | --- | --- |
-| `<chain>/` | `ardia-sync-v1.root.<chain>.chain` | Empty marker |
-| Deleted chain | `ardia-sync-v1.root.<chain>.deleted` | Empty marker |
-| `<chain>/<scope>/` | `ardia-sync-v1.<chain>.<scope>.scope` | Empty marker |
-| `<chain>/<scope>/<id>.nns` | `ardia-sync-v1.<chain>.<scope>.<id>.nns` | Original NNS1 sealed file |
+| `<chain>/` | `yukon-sync-v1.root.<chain>.chain` | Empty marker |
+| Deleted chain | `yukon-sync-v1.root.<chain>.deleted` | Empty marker |
+| `<chain>/<scope>/` | `yukon-sync-v1.<chain>.<scope>.scope` | Empty marker |
+| `<chain>/<scope>/<id>.nns` | `yukon-sync-v1.<chain>.<scope>.<id>.nns` | Original NNS1 sealed file |
 
 `chain`, `scope` and `id` are the existing 26-character lowercase base32 tags. Readers validate
 returned names against the exact namespace and requested path, check metadata and bound response
@@ -204,7 +204,7 @@ logical path. One multipart `files.create` publishes metadata and complete seale
 is at most 4 MB to bound transfer time and Android decryption memory. Devices split large groups of
 edits into consecutive logs before journaling. When a whole-replica snapshot exceeds the limit, the
 Mac keeps the logs. A record that exceeds the file limit stays local and leaves the outgoing queue.
-Ardia counts the skip once for that version and shows the number and types of affected items in Sync settings.
+Yukon counts the skip once for that version and shows the number and types of affected items in Sync settings.
 The last successful sync time stays put while those versions remain unsent. A newer, smaller value
 clears the warning once it syncs. The Mac keeps
 the existing logs while the skipped record remains, so a snapshot cannot publish it or erase its last synced version.
@@ -239,14 +239,14 @@ cycles can renew silently and must never open a sign-in prompt.
 On the Mac, Settings › General › Sync offers **Use Google Drive…** next to **Choose Folder…**.
 On Android, Settings › Sync With Computer offers the same choice in setup and when changing the sync
 location. The Android choice uses the existing lab build switch. The Mac shows the choice in builds
-with its OAuth client configured and `ARDIA_GOOGLE_DRIVE_MAC_LAB=1` at build time. In both apps the same Google account and recovery phrase identify
+with its OAuth client configured and `YUKON_GOOGLE_DRIVE_MAC_LAB=1` at build time. In both apps the same Google account and recovery phrase identify
 the chain. To move from iCloud Drive, turn off sync on the Mac, start a fresh Drive chain there, then
 join it from Android using the new phrase. An Android device that already syncs to a folder also needs
 fresh setup. Reconnect keeps the current replica only when the Drive account and chain still match.
 
 Android uses the Google Identity authorization API. Play Services associates the app with its OAuth
 client through the package and signing certificate, and holds the underlying authorization for silent
-renewal. Ardia keeps its access token in memory. The Mac opens Google's consent in the system browser,
+renewal. Yukon keeps its access token in memory. The Mac opens Google's consent in the system browser,
 checks state and PKCE on an ephemeral loopback callback, and saves a refresh token in Keychain.
 
 Both clients bind the saved location to Drive's `user.permissionId` and verify it after authorization
@@ -260,10 +260,10 @@ paired real-account check.
 
 Each scope holds a replica: `key → { h: HLC, v: value | null, o: [device, seq] }`.
 
-A computer keeps its replicas in one saved state (`sync/g<n>/snapshot.nns` and the steps after it). Ardia neither saves nor
+A computer keeps its replicas in one saved state (`sync/g<n>/snapshot.nns` and the steps after it). Yukon neither saves nor
 loads more than 256 MiB of it. 0.2.50-nightly.2 to nightly.4 could save more, and such a state pauses sync. Turning sync on, by
 folder or by recovery phrase, then starts with a fresh state (#16622). The old one stays until the new setup is saved and is
-removed at the next start. A state that is too big isn't looked into, so this also covers one a newer Ardia saved. Every other
+removed at the next start. A state that is too big isn't looked into, so this also covers one a newer Yukon saved. Every other
 problem, such as a damaged state or a newer one of normal size, still pauses sync and replaces nothing.
 
 - **Last writer wins per record** by hybrid logical clock. The HLC is
@@ -371,7 +371,7 @@ problem, such as a damaged state or a newer one of normal size, still pauses syn
   claimed tab, and a claimed group keeps the members only this computer had, which then publish into it. Each record
   and each local item is claimed at most once, only a computer joining another one claims, and nothing is deleted,
   so a pin only one computer had is kept (tested for every overlap of two computers' pins and groups in
-  `crates/ardia-sync/src/join_claims_tests.rs`). Duplicates made by
+  `crates/yukon-sync/src/join_claims_tests.rs`). Duplicates made by
   earlier builds stay until removed by hand. Data that existed before sync was
   turned on (passwords, history) is published with its own creation time
   (`Clock.at(editedAt)`), so it doesn't beat a later edit made elsewhere.
@@ -398,8 +398,8 @@ problem, such as a damaged state or a newer one of normal size, still pauses syn
   would empty the folder for a device joining later. `tests/prune_interleavings.rs` tries every order of writes,
   reads, snapshots, clean-ups and crashes for two and three devices.
 - **iCloud Drive on Windows waits a day.** A file that Windows deletes in iCloud Drive lands in the Trash of
-  every Mac; one that Ardia deletes on a Mac doesn't (#17114). So on Windows, files in iCloud Drive stay for a
-  day instead of an hour, and a Mac in the same folder removes them first. If none runs Ardia for a day, Windows
+  every Mac; one that Yukon deletes on a Mac doesn't (#17114). So on Windows, files in iCloud Drive stay for a
+  day instead of an hour, and a Mac in the same folder removes them first. If none runs Yukon for a day, Windows
   removes them and they do land in the Trash.
 - **Why that's safe.** A snapshot is self-contained, so any device can start from it, and
   concurrent clean-ups only remove files that a snapshot left in the folder covers.
@@ -515,7 +515,7 @@ Profiles).
 | `ptab:<sync id>` | app | `{ on }`: whether the profile syncs all open tabs | modelled on `pta:` (adopted on joining, by pairing and by Add to This Mac). No released adapter's prefix starts it (`pta:` needs the colon), so older Macs keep it unapplied |
 | `dev:<device id>` | app | `{ n (name), k (kind: "mac" or "phone"), f (what it takes: ["send"]) }` | removed when it stops syncing. `k` and `f` are new (the iPhone, and Macs on this build, which republish their record once); a record without them is a Mac that takes no sent tabs, and older Macs read only `n` |
 | `bm:<sync key>` | profile | `{ k, p (parent: its sync key, "bar" or "other"), t, u, a (added), pos }` | Bookmarks are Chrome's (BookmarkModel). A node's sync key is its Chrome UUID, or, for a bookmark synced before 0.2.20, its old id (`bm-…`, kept on Chrome's node as meta info `ac_sync_key`); every Mac makes an old key the node `bookmarkUuidFor` gives it, so Macs on either version name a bookmark alike (no renames, no duplicates; tested). Favicons stay local. A node whose folder was deleted elsewhere lands in Other Bookmarks; a cycle from two concurrent moves is broken the same way on every Mac (tested). Nothing is published or applied until the tree has been read from Chrome |
-| `h:<url>` | profile | `{ t, n (visits), vt (last 50 visit times) }` for pages visited in the last 90 days | History is Chrome's (HistoryService). Applying a record adds the visits Chrome lacks; a local edit is a visit the record doesn't have, so Macs settle on the union of their visits (tested). Not deletions: older history (it stays on the Mac that has it and is dropped from snapshots), URLs past the newest 100,000 the app reads, and pages Chrome doesn't keep (`ardia://`). `file:` pages never sync, in either direction: their address holds this device's folders and opens nothing elsewhere. Records older versions wrote age out after 90 days (#16359) |
+| `h:<url>` | profile | `{ t, n (visits), vt (last 50 visit times) }` for pages visited in the last 90 days | History is Chrome's (HistoryService). Applying a record adds the visits Chrome lacks; a local edit is a visit the record doesn't have, so Macs settle on the union of their visits (tested). Not deletions: older history (it stays on the Mac that has it and is dropped from snapshots), URLs past the newest 100,000 the app reads, and pages Chrome doesn't keep (`yukon://`). `file:` pages never sync, in either direction: their address holds this device's folders and opens nothing elsewhere. Records older versions wrote age out after 90 days (#16359) |
 | `tabs:<device id>` | profile | `{ n (device name), k?, tabs: [{ u, t }] }`: that device's 30 most recent open http and https tabs | only its device writes it. It feeds the overflow menu's "Your Devices". The iPhone adds `k: "phone"`; Macs leave it out and read the kind from `dev:` |
 | `otab:t:<tab key>`, `otab:g:<group key>`, `otab:on` | profile | a regular tab `{ u, t, pos, g, a }` (its page and title, its place in the profile's one order, its innermost regular group's key or `null`, and when it was last selected, to the minute) and a regular group `{ n, i, c, p }` (name, icon, colour, parent group's key or `null`); `otab:on` is `{ on }`, written beside them when the switch goes off or on | only while the profile syncs all open tabs; see All open tabs. The key is the tab's or group's `pinKey`, else its id. No released adapter's prefix starts `otab` (the pinned area's claims `pin…`), so older Macs and the iPhone keep the records in their replica and snapshots and never tombstone them (tested with the 0.2.40 adapters) |
 | `send:<uuid>` | profile | `{ u, t, to (device id), from (device id), at (ms) }`: a tab sent to another device | Send Tab to Device; see below |
@@ -535,7 +535,7 @@ synced profile, or Settings › Profiles › the profile › Sync All Open Tabs.
 `ptab:`. Tab sync runs for a profile when it syncs on this Mac, its switch is on and What Syncs › Open Tabs is on here.
 It covers profiles that share another's data (tabs are each profile's own).
 - **What goes.** The profile's regular tabs in its main windows (not pinned, not in a pinned group, not a peek, not a
-  live folder's item) whose page is http or https. Private windows, Little Ardia, blank New Tab pages and `file:` pages
+  live folder's item) whose page is http or https. Private windows, Little Yukon, blank New Tab pages and `file:` pages
   stay local; a tab that navigates to one keeps its last record. Positions are one order per profile, but a Mac keeps a
   position as long as it's in order within that tab's window, so two Macs that spread the same tabs over different
   windows settle instead of resending the order (tested). Collapsed groups, splits, zoom and mute stay local.
@@ -549,7 +549,7 @@ It covers profiles that share another's data (tabs are each profile's own).
   within each window; sync never moves a tab between windows, so a group whose tabs sit in two windows here is two
   groups with one key.
 - **Closing.** Only a close made here goes out as a deletion: a store watcher (`closed_open_tabs` in
-  `crates/ardia-sync/src/adapters/pinned/open_tabs.rs`) records each regular
+  `crates/yukon-sync/src/adapters/pinned/open_tabs.rs`) records each regular
   tab (whatever its page, so one that navigated to a page that doesn't sync still closes its old record) that leaves while its window stays, while another main window still shows the profile, or by ⌘W on a window's last
   tab, and keeps the list in `sync.json` (`tabCloses`) until its batch is on disk. A tab moved to another profile, or whose
   key changes, counts as closed in the profile it left. Clean Up, by hand or automatic, stays on this Mac: a tab that
@@ -616,11 +616,11 @@ A tab sent to another device (the tab menu's "Send to <device>" on a Mac; the iP
 
 ### Extensions
 
-What Chrome Sync does for extensions, through our folder (`crates/ardia-sync/src/adapters/extensions.rs`,
-Chrome's side in `engine/chromium/…/ardia/ac_extensions_sync.cc`).
+What Chrome Sync does for extensions, through our folder (`crates/yukon-sync/src/adapters/extensions.rs`,
+Chrome's side in `engine/chromium/…/yukon/ac_extensions_sync.cc`).
 - **What syncs.** Extensions from the Chrome Web Store that Chrome itself would sync (`sync_util::ShouldSync`:
   installed by the user from the store, not by default, policy or a component, not blocklisted, no other update
-  URL), and not themes or apps. Unpacked extensions, Ardia Scripts and uBlock Origin (bundled) stay on their Mac. Per
+  URL), and not themes or apps. Unpacked extensions, Yukon Scripts and uBlock Origin (bundled) stay on their Mac. Per
   extension: on or off (the user's choice, Chrome's `DISABLE_USER_ACTION`), allowed in private windows, pinned to
   the toolbar (Chrome's saved pin, not whether it shows now). Not synced: its data and settings (`storage.sync`
   included), site access.
@@ -661,7 +661,7 @@ Saved passwords are Chrome's (its password manager).
   can't be wiped; they live until the seal.
 - **All or nothing.** A list reaches the adapter only when the engine answered with one. On the Mac one password that
   doesn't decrypt fails Chrome's whole read (`SkipUndecryptablePasswords` is off there, and nothing is deleted:
-  Chrome never clears undecryptable passwords when `--user-data-dir` is set, which ArdiaHost always sets), and the
+  Chrome never clears undecryptable passwords when `--user-data-dir` is set, which YukonHost always sets), and the
   engine refuses to read at all with that feature on. A store error, the profile going away mid-read, no reply within
   30 s or a malformed entry all give `null`, so the cycle skips passwords and nothing is tombstoned.
 - **Refused writes rest.** If the engine refuses every password a cycle tries to write, the cycle doesn't wait for them to
@@ -677,7 +677,7 @@ Saved passwords are Chrome's (its password manager).
   origin, username, creation time and the password sealed with the sync key (AES-256-GCM, its
   own HKDF key, bound to origin and username). The nonce is an HMAC of the login and password,
   so the same password seals the same on every Mac and the adapter can compare without opening
-  it. Applying a remote password hands the sealed value back to `ArdiaSync.savePassword`, which
+  it. Applying a remote password hands the sealed value back to `YukonSync.savePassword`, which
   opens it for that login only and writes through Chrome's API.
 - **Keys.** Records are `pws:<origin>\n<username>` → `{ o, u, s }`. Builds before this used
   `pw:` with the plain password; new builds ignore `pw:` records and never tombstone them, so a
@@ -691,8 +691,8 @@ Saved passwords are Chrome's (its password manager).
   a folder file is reported as damaged, and a local state or journal file reads as missing while
   `sealLocal` and `write` refuse for the rest of the session, so the files on disk and the
   folder stay as they were and sync shows an error instead of saving a rebuilt state over them.
-- **Writing.** Writes go through Chrome's API (`ArdiaServices.savePassword` from the sync module,
-  `deletePassword` in `@ardia/ardiacore`), so Chrome's in-memory store and autofill see them at
+- **Writing.** Writes go through Chrome's API (`YukonServices.savePassword` from the sync module,
+  `deletePassword` in `@yukon/yukoncore`), so Chrome's in-memory store and autofill see them at
   once. A changed password is a delete plus an add, done natively only after the sealed value
   opens: the update API needs the device check.
 - **Safety.**
@@ -705,7 +705,7 @@ Saved passwords are Chrome's (its password manager).
     deleted on another Mac is deleted here.
 - **Phones.** The iPhone and Android phones read `pws:` records and never write them. The companion view hands each
   profile its sealed logins with canonical https origins only (`fillableOrigin`) and the profile that owns them
-  (`loginsOwner`); native code opens them only for filling inside Ardia after device-owner authentication
+  (`loginsOwner`); native code opens them only for filling inside Yukon after device-owner authentication
   (`apps/phone/ARCHITECTURE.md` › Passwords on iPhone). This never writes a password back to the synced records.
 - **Cadence.** Passwords are read at most every 30 s (and at once with Sync Now; pressed while a cycle runs, the cycle after it reads them).
 
@@ -720,8 +720,8 @@ Settings › General › Sync. Dia puts sync in Account › Sync, with the secti
   Below is the sync folder, with Choose…. If iCloud Drive is off it says so, links to iCloud
   settings, and offers another folder; test instances never default to iCloud Drive.
   On Linux there's no cloud drive to default to: until a folder is chosen, the button is **Turn On…**, which asks
-  where the folder goes and makes an `Ardia Sync` folder inside the one picked. Two picks are used as they are: a
-  folder already named `Ardia Sync`, and a folder that already holds sync data, which goes to **Enter Recovery
+  where the folder goes and makes an `Yukon Sync` folder inside the one picked. Two picks are used as they are: a
+  folder already named `Yukon Sync`, and a folder that already holds sync data, which goes to **Enter Recovery
   Phrase…** instead of starting a second chain (`scripts/linux/linux-port.md` › Sync).
 - **Turn On Sync** makes a phrase and shows **Save Your Recovery Kit**, with Dia's copy:
   - "Your Recovery Kit contains all you need to recover your data should you lose access to
@@ -730,7 +730,7 @@ Settings › General › Sync. Dia puts sync in Account › Sync, with the secti
     lose access to this device.", with "another" underlined.
   - A preview of the page.
   - Buttons: Save…, Close, and Other Options (Copy, Share…, Save as Text…).
-  - The PDF is "Ardia Recovery Kit.pdf", US Letter as Dia's, with the 24 words and a QR code.
+  - The PDF is "Yukon Recovery Kit.pdf", US Letter as Dia's, with the 24 words and a QR code.
 - **Connect with Recovery Phrase.**
   - Dia's copy: "Enter your 24-word recovery phrase to sync with another device.", the
     placeholder "Enter your 24-word recovery phrase", the "%d/%d words" counter, "too many
@@ -830,7 +830,7 @@ bookmark, settings, profile or group edit, and on Sync Now. A cycle:
 
 ## Tests
 
-- `pnpm --filter @ardia/sync test` runs four things:
+- `pnpm --filter @yukon/sync test` runs four things:
   - `swift test` (`packages/sync/tests`):
     - `SyncCoreTests`: BIP39 reference vectors; tampering and truncation are detected; the wrong phrase opens nothing;
       the folder holds no plaintext in names or contents; deleting one chain leaves another; a missing scope reads
@@ -840,7 +840,7 @@ bookmark, settings, profile or group edit, and on Sync Now. A cycle:
       nonces; both sides seal them to exactly the bytes in `expected.json` and `vault/`, open every sealed file to its
       plaintext, read the vault's exact inventory (with one damaged and two pending files), and reject tampered and
       wrong-scope, wrong-file and wrong-chain opens. `swift/` and `kotlin/` are random-nonce sets each side wrote once
-      with its own code; both sides open both. `ARDIA_SYNC_VECTORS_WRITE=<that folder> swift test --filter
+      with its own code; both sides open both. `YUKON_SYNC_VECTORS_WRITE=<that folder> swift test --filter
       SyncVectorsTests/testWriteVectors` rewrites `expected.json`, `vault/` and `swift/`; the same variable on a
       `corex-test` run of `KotlinSyncVectorSetTest` rewrites `kotlin/`. A sealing change that moves a byte fails both.
     - `SyncCoordinationTests`: work a coordinated read or write had started when the timeout came isn't reported as
@@ -849,7 +849,7 @@ bookmark, settings, profile or group edit, and on Sync Now. A cycle:
     - `SyncKeyStoreTests`: saving again replaces the key; a save the keychain refuses keeps the key it would have
       replaced; a test instance's key file is never wider than 0600 and nothing is left beside it.
     - `SharedFolderDirectoryTests`: the shared folders' reads and writes (symlinks, conflicts, size caps, permissions).
-    - `LegacyMigrationTests`, `LegacyKeychainTests`, `LegacyDockTileTests`: the Netnyahoo → Ardia migration.
+    - `LegacyMigrationTests`, `LegacyKeychainTests`, `LegacyDockTileTests`: the Netnyahoo → Yukon migration.
   - `node --test` (`packages/sync/src/**/*.test.ts`):
     - `scope.test.ts`, `fileHealth.test.ts`: concurrent edits converge in any order; deletes, re-adds and
       edit-after-delete; clock skew; late, out-of-order, half-copied and given-up files; an edit during a read; an
@@ -865,20 +865,20 @@ bookmark, settings, profile or group edit, and on Sync Now. A cycle:
     - `companion/companion.test.ts`: the iPhone's adapters and cycle.
   - `scripts/legacy-migration-e2e.mjs`: the migration tool run end to end on a scratch install.
 - Rust core (`packages/core-rs`; the Mac app, the iPhone and Linux link it, Windows still has its own C++):
-  `packages/core-rs/scripts/build-xcframework.sh` builds `ArdiaCoreRS.xcframework` (Mac, iPhone, simulator; release,
-  `panic = abort`, RustCrypto) into `packages/sync/ios/Frameworks`, untracked. The `ArdiaSync` podspec runs it at
+  `packages/core-rs/scripts/build-xcframework.sh` builds `YukonCoreRS.xcframework` (Mac, iPhone, simulator; release,
+  `panic = abort`, RustCrypto) into `packages/sync/ios/Frameworks`, untracked. The `YukonSync` podspec runs it at
   `pod install` and vendors it, `packages/sync/Package.swift` takes it as a `binaryTarget` (so `swift test`
   links it). It does nothing while its inputs'
-  hash is unchanged. `ardia-sync-core` is this format and the recovery
-  phrase once more, matching Swift byte for byte, behind `ardia-crypto` (RustCrypto under cargo, BoringSSL inside
-  Chromium's GN build: [linux-port.md](../../scripts/linux/linux-port.md) › The Rust sync core in the engine build) and a C ABI in `ardia-ffi` (`include/ardia_core.h`; ownership, caps and error rules in
+  hash is unchanged. `yukon-sync-core` is this format and the recovery
+  phrase once more, matching Swift byte for byte, behind `yukon-crypto` (RustCrypto under cargo, BoringSSL inside
+  Chromium's GN build: [linux-port.md](../../scripts/linux/linux-port.md) › The Rust sync core in the engine build) and a C ABI in `yukon-ffi` (`include/yukon_core.h`; ownership, caps and error rules in
   `packages/core-rs/ABI.md`). `cargo test` reproduces every byte in `sync-vectors`, opens the Swift and Kotlin
   random-nonce sets, both `windows-interop` vaults and `sealed-0.2.32.b64`, and checks every platform's wordlist copy.
   `tests/phrase-cases.json` and `tests/password-read-cases.json` freeze how each platform reads unusual phrases and
   sealed passwords today (Rust follows Swift, including Foundation's lenient base64 and its dropped leading U+FEFF);
-  `tests/linux-sync/test_linux_sync.py` runs Linux's `ac_linux_sync_keys.cc`, linked to the core, against the same vectors and cases. The Rust workflow (`.github/workflows/rust.yml`) runs all of it on
+  `tests/linux-sync/test_linux_sync.py` runs Linux's `ac_linux_sync_keys.cc`, linked to the core, against the same vectors and cases. The Rust workflow (`.github/workflow-templates/rust.yml`) runs all of it on
   macOS, Linux and Windows.
-- `pnpm --filter @ardia/browser test` runs `src/state/sync/adapters.test.mjs` (4 tests against the real
+- `pnpm --filter @yukon/browser test` runs `src/state/sync/adapters.test.mjs` (4 tests against the real
   store: delete versus add, concurrent moves that would make a cycle, parked pinned tabs, passwords
   both ways), `src/state/sync/send.test.mjs` (sent tabs: one addressed elsewhere is never touched; it opens once and
   is deleted by its receiver; dropped by its sender after 7 days; waits while it can't open; a crash opens it twice
@@ -933,7 +933,7 @@ bookmark, settings, profile or group edit, and on Sync Now. A cycle:
 
 ## iPhone
 
-Ardia for iPhone is one more device in the same chain, with the same file format: it writes `dev:` (`k: "phone"`),
+Yukon for iPhone is one more device in the same chain, with the same file format: it writes `dev:` (`k: "phone"`),
 `tabs:`, history visits by the union rule, bookmarks it adds to Other Bookmarks and `send:` records, and keeps every
 other record untouched. It never compacts. Its side is in `apps/phone/ARCHITECTURE.md` › Sync on iPhone.
 

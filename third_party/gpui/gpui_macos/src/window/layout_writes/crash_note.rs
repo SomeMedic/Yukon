@@ -67,15 +67,15 @@ mod tests {
     fn a_published_line_is_the_crash_reports_message_until_it_is_cleared() {
         let _guard = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
         assert_eq!(CRASH_INFO.version, 5);
-        publish("ardia-layout-writes traffic=3 glass=40 effect=0 page=1");
+        publish("yukon-layout-writes traffic=3 glass=40 effect=0 page=1");
         assert_eq!(
             published().as_deref(),
-            Some("ardia-layout-writes traffic=3 glass=40 effect=0 page=1")
+            Some("yukon-layout-writes traffic=3 glass=40 effect=0 page=1")
         );
-        publish("ardia-layout-writes traffic=0 glass=0 effect=0 page=0");
+        publish("yukon-layout-writes traffic=0 glass=0 effect=0 page=0");
         assert_eq!(
             published().as_deref(),
-            Some("ardia-layout-writes traffic=0 glass=0 effect=0 page=0")
+            Some("yukon-layout-writes traffic=0 glass=0 effect=0 page=0")
         );
         clear();
         assert_eq!(published(), None);

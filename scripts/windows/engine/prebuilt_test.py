@@ -39,10 +39,10 @@ RETRY_AFTER = (2, 5)
 PIN_PATH = 'scripts/windows/engine/prebuilt.json'
 BASE = f'origin/{os.environ.get("GITHUB_BASE_REF") or "main"}'
 TABLES = {
-    'packages/ardiacore/prebuilt-engines.tsv': 'macos',
-    'packages/ardiacore/prebuilt-engines-mac-x64.tsv': 'macos',
-    'packages/ardiacore/prebuilt-engines-linux.tsv': 'linux',
-    'packages/ardiacore/prebuilt-engines-linux-arm64.tsv': 'linux',
+    'packages/yukoncore/prebuilt-engines.tsv': 'macos',
+    'packages/yukoncore/prebuilt-engines-mac-x64.tsv': 'macos',
+    'packages/yukoncore/prebuilt-engines-linux.tsv': 'linux',
+    'packages/yukoncore/prebuilt-engines-linux-arm64.tsv': 'linux',
 }
 
 
@@ -220,7 +220,7 @@ class CarriedRowTest(unittest.TestCase):
         self.assertEqual(problems, [])
 
     def test_a_carried_row_that_maps_a_key_to_an_engine_of_other_sources_is_refused(self):
-        table = 'packages/ardiacore/prebuilt-engines.tsv'
+        table = 'packages/yukoncore/prebuilt-engines.tsv'
         before = self.before(table)
         with open(os.path.join(build.REPO, table)) as f:
             text = f.read()
@@ -239,7 +239,7 @@ class CarriedRowTest(unittest.TestCase):
         self.assertEqual(problems, [f'{table}: the row for {key[:12]} names engine-000000000000, not {tag}, the release of its built key'])
 
     def test_a_committed_carried_row_keeps_the_test_paths_of_the_commit_that_added_it(self):
-        table = 'packages/ardiacore/prebuilt-engines.tsv'
+        table = 'packages/yukoncore/prebuilt-engines.tsv'
         before = self.before(table)
         with open(os.path.join(build.REPO, table)) as f:
             text = f.read()

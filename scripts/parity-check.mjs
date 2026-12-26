@@ -26,7 +26,7 @@ export const ALLOWED_DESKTOP_ONLY_REASONS = new Set([
   "desktop-dual-engine",
   "desktop-extensions",
   "desktop-extensions-and-plugins",
-  "desktop-little-ardia",
+  "desktop-little-yukon",
   "desktop-pointer-and-keyboard-ux",
   "desktop-session-and-resource-policy",
   "desktop-sidebar-and-desktop-tabs",
@@ -134,7 +134,7 @@ export function refusalErrors(commands, refusals) {
       const status = entry?.[os];
       const refused = refusals.get(id)?.includes(os) ?? false;
       if (refused && VALID_SIMPLE_STATUSES.has(status)) {
-        errors.push(`command "${id}" claims "${status}" on ${os}, but Availability::of refuses it there; drop it from crates/ardia-state/src/commands/availability.rs or track the gap`);
+        errors.push(`command "${id}" claims "${status}" on ${os}, but Availability::of refuses it there; drop it from crates/yukon-state/src/commands/availability.rs or track the gap`);
       }
       if (!refused && NOT_APPLICABLE_PATTERN.test(status)) {
         errors.push(`command "${id}" is "${status}" on ${os}, but Availability::of still offers it there`);
@@ -164,7 +164,7 @@ export function unreadSettingErrors(settings, unread) {
 
 const PHONE_ACTION_CALLS = {
   iphone: {
-    folder: "apps/iphone/ArdiaRuntime/Sources",
+    folder: "apps/iphone/YukonRuntime/Sources",
     extension: ".swift",
     call: (action) => new RegExp(`\\b(?:run|apply|applyMobile)\\(\\s*\\.${action[0].toLowerCase()}${action.slice(1)}\\b`),
   },
@@ -505,8 +505,8 @@ export function resolveWorkspaceCrates(repoRoot = REPO_ROOT) {
 
   return {
     workspaceCrates,
-    desktopCrateDeps: collectTransitive("ardia-app"),
-    mobileCrateDeps: collectTransitive("ardia-mobile"),
+    desktopCrateDeps: collectTransitive("yukon-app"),
+    mobileCrateDeps: collectTransitive("yukon-mobile"),
   };
 }
 
@@ -666,13 +666,13 @@ export function validateParity({
   for (const key of desktopSettings) {
     if (!Object.hasOwn(settingsEntries, key)) {
       errors.push(
-        `Unregistered desktop setting "${key}": expose via crates/ardia-mobile + mobile shells or register in spec/feature-matrix.json`,
+        `Unregistered desktop setting "${key}": expose via crates/yukon-mobile + mobile shells or register in spec/feature-matrix.json`,
       );
     }
   }
   for (const key of settingKeys) {
     if (!desktopSettingSet.has(key)) {
-      errors.push(`Stale desktop setting "${key}" in spec/feature-matrix.json is not in crates/ardia-state/src/settings.rs`);
+      errors.push(`Stale desktop setting "${key}" in spec/feature-matrix.json is not in crates/yukon-state/src/settings.rs`);
     }
     const entry = settingsEntries[key];
     checkEntryShape(`setting "${key}"`, entry);
@@ -689,7 +689,7 @@ export function validateParity({
     if (hasMobileKey) {
       if (typeof entry.mobileKey !== "string" || !mobileSettingSet.has(entry.mobileKey)) {
         errors.push(
-          `Setting "${key}" references unknown mobileKey "${entry.mobileKey}" (not in crates/ardia-browsing-core/src/settings/mod.rs)`,
+          `Setting "${key}" references unknown mobileKey "${entry.mobileKey}" (not in crates/yukon-browsing-core/src/settings/mod.rs)`,
         );
       }
     }
@@ -716,7 +716,7 @@ export function validateParity({
   }
   for (const id of commandKeys) {
     if (!desktopCommandSet.has(id)) {
-      errors.push(`Stale desktop command "${id}" in spec/feature-matrix.json is not in crates/ardia-state/src/commands.rs`);
+      errors.push(`Stale desktop command "${id}" in spec/feature-matrix.json is not in crates/yukon-state/src/commands.rs`);
     }
     const entry = commandEntries[id];
     checkEntryShape(`command "${id}"`, entry);
@@ -735,7 +735,7 @@ export function validateParity({
     if (hasMobileAction) {
       if (typeof entry.mobileAction !== "string" || !mobileActionSet.has(entry.mobileAction)) {
         errors.push(
-          `Command "${id}" references unknown mobileAction "${entry.mobileAction}" (not in crates/ardia-mobile-store/src/lib.rs TabAction)`,
+          `Command "${id}" references unknown mobileAction "${entry.mobileAction}" (not in crates/yukon-mobile-store/src/lib.rs TabAction)`,
         );
       } else if (mobileClaimed && !hasMobileBasis && GENERAL_MOBILE_ACTIONS.has(entry.mobileAction)) {
         errors.push(
@@ -798,10 +798,10 @@ export function validateParity({
             errors.push(`Feature "${id}" references unknown core crate "${crateName}" (missing Cargo.toml)`);
           }
         }
-        if (validCoreCrates.includes("ardia-state")) {
+        if (validCoreCrates.includes("yukon-state")) {
           for (const platform of MOBILE_PLATFORMS) {
             if (entry?.[platform] === "shared") {
-              errors.push(`Feature "${id}" uses desktop-only core "ardia-state" and cannot claim "shared" on ${platform}`);
+              errors.push(`Feature "${id}" uses desktop-only core "yukon-state" and cannot claim "shared" on ${platform}`);
             }
           }
         }
@@ -818,7 +818,7 @@ export function validateParity({
         }
         if (mobileCrateDeps !== null && mobileShared && validCoreCrates.length > 0 && !mobileHasCore) {
           errors.push(
-            `Feature "${id}" claims mobile "shared" without a crates/ardia-mobile Cargo.toml dependency on ${validCoreCrates.join(", ")}`,
+            `Feature "${id}" claims mobile "shared" without a crates/yukon-mobile Cargo.toml dependency on ${validCoreCrates.join(", ")}`,
           );
         }
         if (
@@ -867,17 +867,17 @@ export function readMatrix(repoRoot = REPO_ROOT) {
 }
 
 export function checkRepositoryParity(repoRoot = REPO_ROOT) {
-  const desktopSettingsPath = resolve(repoRoot, "crates/ardia-state/src/settings.rs");
-  const desktopCommandsPath = resolve(repoRoot, "crates/ardia-state/src/commands.rs");
-  const mobileSettingsPath = resolve(repoRoot, "crates/ardia-browsing-core/src/settings/mod.rs");
-  const unreadSettingsPath = resolve(repoRoot, "apps/iphone/ArdiaUI/Tests/ArdiaSettingsTests/SettingsItemTests.swift");
-  const mobileStoreLibPath = resolve(repoRoot, "crates/ardia-mobile-store/src/lib.rs");
+  const desktopSettingsPath = resolve(repoRoot, "crates/yukon-state/src/settings.rs");
+  const desktopCommandsPath = resolve(repoRoot, "crates/yukon-state/src/commands.rs");
+  const mobileSettingsPath = resolve(repoRoot, "crates/yukon-browsing-core/src/settings/mod.rs");
+  const unreadSettingsPath = resolve(repoRoot, "apps/iphone/YukonUI/Tests/YukonSettingsTests/SettingsItemTests.swift");
+  const mobileStoreLibPath = resolve(repoRoot, "crates/yukon-mobile-store/src/lib.rs");
 
   const matrix = readMatrix(repoRoot);
   const desktopSettings = extractDesktopSettings(readFileSync(desktopSettingsPath, "utf8"));
   const desktopCommandsSource = readFileSync(desktopCommandsPath, "utf8");
   const desktopCommands = extractDesktopCommands(desktopCommandsSource);
-  const availabilitySource = readFileSync(resolve(repoRoot, "crates/ardia-state/src/commands/availability.rs"), "utf8");
+  const availabilitySource = readFileSync(resolve(repoRoot, "crates/yukon-state/src/commands/availability.rs"), "utf8");
   const mobileSettings = extractMobileSettings(readFileSync(mobileSettingsPath, "utf8"));
   const mobileActions = extractMobileActions(readFileSync(mobileStoreLibPath, "utf8"));
   const { workspaceCrates, desktopCrateDeps, mobileCrateDeps } = resolveWorkspaceCrates(repoRoot);

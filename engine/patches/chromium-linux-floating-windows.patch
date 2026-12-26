@@ -1,25 +1,25 @@
-The Ardia Linux host names the window class of the windows it opens for Little Ardia, Settings and Import
-(g_ardia_linux_window_class: the Wayland app id and the X11 WM_CLASS instance, ardia-little, ardia-settings and
-ardia-import), so a compositor rule and a desktop entry can tell them from a main window. It may also pin a window's
-size (g_ardia_linux_pins_window_size): the browser widget's minimum and maximum size are then the window's own size,
+The Yukon Linux host names the window class of the windows it opens for Little Yukon, Settings and Import
+(g_yukon_linux_window_class: the Wayland app id and the X11 WM_CLASS instance, yukon-little, yukon-settings and
+yukon-import), so a compositor rule and a desktop entry can tell them from a main window. It may also pin a window's
+size (g_yukon_linux_pins_window_size): the browser widget's minimum and maximum size are then the window's own size,
 so the window maps with a fixed size, which niri, sway and i3 float by default, and the host releases the pin once
 the window has been presented. Both hooks are null outside the Linux host.
 --- a/chrome/browser/ui/views/frame/browser_native_widget_aura_linux.cc
 +++ b/chrome/browser/ui/views/frame/browser_native_widget_aura_linux.cc
 @@ -25,6 +25,20 @@
  
- bool ArdiaLinuxFramelessApp(const BrowserWindowInterface* browser);
+ bool YukonLinuxFramelessApp(const BrowserWindowInterface* browser);
  
-+const char* (*g_ardia_linux_window_class)(const BrowserWindowInterface*) =
++const char* (*g_yukon_linux_window_class)(const BrowserWindowInterface*) =
 +    nullptr;
-+bool (*g_ardia_linux_pins_window_size)(const BrowserWindowInterface*) =
++bool (*g_yukon_linux_pins_window_size)(const BrowserWindowInterface*) =
 +    nullptr;
 +
 +namespace {
 +
-+bool ArdiaLinuxPinsWindowSize(const BrowserView* browser_view) {
-+  return g_ardia_linux_pins_window_size && browser_view &&
-+         g_ardia_linux_pins_window_size(browser_view->browser());
++bool YukonLinuxPinsWindowSize(const BrowserView* browser_view) {
++  return g_yukon_linux_pins_window_size && browser_view &&
++         g_yukon_linux_pins_window_size(browser_view->browser());
 +}
 +
 +}
@@ -31,11 +31,11 @@ the window has been presented. Both hooks are null outside the Linux host.
        }
      }
    }
-+  if (const char* ardia_class = g_ardia_linux_window_class
-+                                    ? g_ardia_linux_window_class(&browser)
++  if (const char* yukon_class = g_yukon_linux_window_class
++                                    ? g_yukon_linux_window_class(&browser)
 +                                    : nullptr) {
-+    window_class.wm_class_name = ardia_class;
-+    window_class.wayland_app_id = ardia_class;
++    window_class.wm_class_name = yukon_class;
++    window_class.wayland_app_id = yukon_class;
 +  }
    return window_class;
  }
@@ -46,13 +46,13 @@ the window has been presented. Both hooks are null outside the Linux host.
  }
 +
 +gfx::Size BrowserWidget::GetMinimumSize() const {
-+  return ArdiaLinuxPinsWindowSize(browser_view_.get())
++  return YukonLinuxPinsWindowSize(browser_view_.get())
 +             ? GetWindowBoundsInScreen().size()
 +             : views::Widget::GetMinimumSize();
 +}
 +
 +gfx::Size BrowserWidget::GetMaximumSize() const {
-+  return ArdiaLinuxPinsWindowSize(browser_view_.get())
++  return YukonLinuxPinsWindowSize(browser_view_.get())
 +             ? GetWindowBoundsInScreen().size()
 +             : views::Widget::GetMaximumSize();
 +}

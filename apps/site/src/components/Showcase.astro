@@ -22,7 +22,7 @@ const demoSrc = `${base}/demo/?embed${fullPage ? "" : "&address=sidebar&story"}`
           <div class="demo-poster" data-demo-poster>
             <Shot
               src={windowShot}
-              alt="Ardia in light mode with pinned tiles and tabs in the sidebar and Wikipedia open on the right."
+              alt="Yukon in light mode with pinned tiles and tabs in the sidebar and Wikipedia open on the right."
               sizes="(max-width: 1440px) 88vw, 1240px"
             />
             {!fullPage && (
@@ -37,7 +37,7 @@ const demoSrc = `${base}/demo/?embed${fullPage ? "" : "&address=sidebar&story"}`
               class="demo-frame"
               src={fullPage ? demoSrc : undefined}
               data-src={fullPage ? undefined : demoSrc}
-              title="Interactive Ardia demo with tabs, Split View and the command bar"
+              title="Interactive Yukon demo with tabs, Split View and the command bar"
               allow="clipboard-write; fullscreen"
               loading={fullPage ? "eager" : "lazy"}></iframe>
           </div>
@@ -51,7 +51,7 @@ const demoSrc = `${base}/demo/?embed${fullPage ? "" : "&address=sidebar&story"}`
       </div>
     </figure>
     <aside class="band" aria-label="Download" data-download-band hidden>
-      <p class="band-line poster"><span data-band-lead>Keep your tabs close. </span><span>Get Ardia.</span></p>
+      <p class="band-line poster"><span data-band-lead>Keep your tabs close. </span><span>Get Yukon.</span></p>
       <DownloadButton location="office-band" />
     </aside>
   </div>
@@ -142,7 +142,7 @@ const demoSrc = `${base}/demo/?embed${fullPage ? "" : "&address=sidebar&story"}`
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--ardia-space-small);
+    gap: var(--yukon-space-small);
   }
   .demo-controls[hidden] {
     display: none;
@@ -156,13 +156,13 @@ const demoSrc = `${base}/demo/?embed${fullPage ? "" : "&address=sidebar&story"}`
     --btn-fg: var(--ink);
     --btn-wipe: var(--control-hover);
     box-shadow: var(--control-outline);
-    padding: 0 var(--ardia-space-medium);
+    padding: 0 var(--yukon-space-medium);
   }
   .band {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--ardia-space-medium) var(--ardia-space-section);
+    gap: var(--yukon-space-medium) var(--yukon-space-section);
     margin-top: clamp(40px, 5vw, 72px);
     padding: 22px 0;
     border-top: 2px solid var(--ink);

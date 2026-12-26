@@ -10,7 +10,7 @@ import "../lib/scratch-git.mjs";
 
 const YAML = requirePackage("yaml");
 
-const { jobs } = YAML.parse(readFileSync(fileURLToPath(new URL("../../.github/workflows/release.yml", import.meta.url)), "utf8"));
+const { jobs } = YAML.parse(readFileSync(fileURLToPath(new URL("../../.github/workflow-templates/release.yml", import.meta.url)), "utf8"));
 const checkFor = (name) => {
   const found = jobs[name].steps.find((step) => step.name === "Checkout untouched");
   assert.ok(found, `${name} has no Checkout untouched step`);
@@ -44,7 +44,7 @@ for (const name of ["build", "intel-build", "sign-package", "appcast-deltas", "i
     const result = runCheck(checkFor(name), (workspace) => {
       repo(join(workspace, "gpui"));
       mkdirSync(join(workspace, "dist"));
-      writeFileSync(join(workspace, "dist", "Ardia.dmg"), "");
+      writeFileSync(join(workspace, "dist", "Yukon.dmg"), "");
     });
     assert.equal(result.status, 0, result.stdout + result.stderr);
   });
@@ -82,8 +82,8 @@ for (const name of ["build", "intel-build"]) {
     repo(tree);
     const target = join(workspace, ".gpui-target");
     const profile = jobs[name].env.METAL_PROFILE;
-    const drop = ["ardia", "libardia_app.rlib", "doc/index.html", "incremental/state", "deps/test.d", "build/helper/out/helper.dSYM/file", "test.rcgu.o"];
-    const keep = ["build/ardia-app/hash/out/ardia", "build/ardia-app/hash/out/libardia_app-hash.rlib", "build/ardia/hash/out/ardia.dSYM/file", ".fingerprint/hash/dep-bin-ardia", ".fingerprint/hash/keep.d", "deps/libtest.rlib"];
+    const drop = ["yukon", "libyukon_app.rlib", "doc/index.html", "incremental/state", "deps/test.d", "build/helper/out/helper.dSYM/file", "test.rcgu.o"];
+    const keep = ["build/yukon-app/hash/out/yukon", "build/yukon-app/hash/out/libyukon_app-hash.rlib", "build/yukon/hash/out/yukon.dSYM/file", ".fingerprint/hash/dep-bin-yukon", ".fingerprint/hash/keep.d", "deps/libtest.rlib"];
     for (const file of [...drop, ...keep]) {
       const path = join(target, profile, file);
       mkdirSync(join(path, ".."), { recursive: true });

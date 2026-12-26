@@ -15,7 +15,7 @@ def now():
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
 
 def connect(path=None):
-    c = sqlite3.connect(path or os.getenv('ARDIA_DB_PATH', '/workspace/ardia-db/ardia.db'))
+    c = sqlite3.connect(path or os.getenv('YUKON_DB_PATH', '/workspace/yukon-db/yukon.db'))
     c.row_factory = sqlite3.Row
     ensure(c)
     return c
@@ -90,9 +90,9 @@ def goal(c, ident, data):
     c.commit()
 
 def apply_actions(c, ch, database='sandbox'):
-    if ch(f'EXISTS TABLE {database}.ardia_attention_actions').strip() != '1': return 0
+    if ch(f'EXISTS TABLE {database}.yukon_attention_actions').strip() != '1': return 0
     rows = ch(f'''SELECT id,status,toString(at) AS at,snooze_until,snapshot
-      FROM {database}.ardia_attention_actions ORDER BY at,id FORMAT JSONEachRow''')
+      FROM {database}.yukon_attention_actions ORDER BY at,id FORMAT JSONEachRow''')
     n = 0
     for line in rows.splitlines():
         if not line.strip(): continue
@@ -132,7 +132,7 @@ def refresh_holds(c):
     return n
 
 def refresh_reviews(c):
-    result = subprocess.run(['gh', 'pr', 'list', '-R', 'ardia-browser/ardia', '--state', 'open', '--limit', '1000',
+    result = subprocess.run(['gh', 'pr', 'list', '-R', 'SomeMedic/Yukon', '--state', 'open', '--limit', '1000',
       '--json', 'number,title,url,isDraft,author'], check=True, capture_output=True, text=True)
     rows = [r for r in json.loads(result.stdout) if not r['isDraft'] and r['author'].get('login') != 'mantrakp04']
     n = len(rows)
@@ -150,7 +150,7 @@ def read_json(path):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--db', help='SQLite path (default ARDIA_DB_PATH or /workspace/ardia-db/ardia.db)')
+    p.add_argument('--db', help='SQLite path (default YUKON_DB_PATH or /workspace/yukon-db/yukon.db)')
     sub = p.add_subparsers(dest='command', required=True)
     sub.add_parser('init')
     sub.add_parser('wake')

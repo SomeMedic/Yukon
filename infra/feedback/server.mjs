@@ -9,7 +9,7 @@ import { stripeDonations } from "./lib/donate.mjs";
 import { stripeSponsors } from "./lib/sponsors.mjs";
 import { createService } from "./lib/service.mjs";
 
-const USAGE = `ardia feedback service
+const USAGE = `yukon feedback service
 
 usage:
   node infra/feedback/server.mjs                 production: SeaweedFS, the collector, GitHub
@@ -26,9 +26,9 @@ production env:
   OBJECTS_HOST            SeaweedFS filer host, port 8888 (required)
   COLLECTOR_HOST          OpenTelemetry collector host, port 4318 (required)
   GITHUB_ISSUES_TOKEN     token that can open issues; without it no issue is opened
-  GITHUB_REPO             default ardia-browser/ardia
-  DASHBOARD_URL           default https://dash.ardia.dev
-  PUBLIC_URL              origin used in upload_urls, default https://ardia.dev
+  GITHUB_REPO             default SomeMedic/Yukon
+  DASHBOARD_URL           default https://dash.yukon.invalid
+  PUBLIC_URL              origin used in upload_urls, default https://yukon.invalid
   DONATE_STRIPE_KEY       Stripe restricted key with Checkout Sessions write, Subscriptions read and Prices read; without it monthly
                           custom donations and the sponsor list are off, and without the reads the sponsor list stays unavailable
 `;
@@ -54,7 +54,7 @@ const fail = (message) => {
 };
 const port = Number(values.port ?? env.PORT ?? 4319);
 if (!Number.isInteger(port) || port < 0 || port > 65535) fail(`bad port ${values.port ?? env.PORT}`);
-const dashboardUrl = (env.DASHBOARD_URL || "https://dash.ardia.dev").replace(/\/+$/, "");
+const dashboardUrl = (env.DASHBOARD_URL || "https://dash.yukon.invalid").replace(/\/+$/, "");
 
 async function localSecret(dir) {
   if (env.FEEDBACK_UPLOAD_SECRET) return env.FEEDBACK_UPLOAD_SECRET;
@@ -85,13 +85,13 @@ if (values.local !== undefined) {
   if (secret.length < 32) fail("FEEDBACK_UPLOAD_SECRET must be set to at least 32 characters");
   if (!env.OBJECTS_HOST) fail("OBJECTS_HOST is required");
   if (!env.COLLECTOR_HOST) fail("COLLECTOR_HOST is required");
-  const publicUrl = (env.PUBLIC_URL || "https://ardia.dev").replace(/\/+$/, "");
+  const publicUrl = (env.PUBLIC_URL || "https://yukon.invalid").replace(/\/+$/, "");
   config = {
     mode: "production",
     host: values.host ?? "0.0.0.0",
     store: seaweedStore(env.OBJECTS_HOST),
     events: otlpEvents(env.COLLECTOR_HOST),
-    issues: env.GITHUB_ISSUES_TOKEN ? githubIssues(env.GITHUB_ISSUES_TOKEN, env.GITHUB_REPO || "ardia-browser/ardia") : null,
+    issues: env.GITHUB_ISSUES_TOKEN ? githubIssues(env.GITHUB_ISSUES_TOKEN, env.GITHUB_REPO || "SomeMedic/Yukon") : null,
     secret,
     publicUrl: () => publicUrl,
     rateLimits: true,

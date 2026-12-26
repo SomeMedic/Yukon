@@ -2,13 +2,13 @@
 set -euo pipefail
 usage='usage: scripts/linux/rpm/sign-release.sh [--cpu x64|arm64] --dir DIR --key FILE [--public-key FILE] [--repo-only]
 
-Signs the one Ardia-<version>-linux-<cpu>.rpm in DIR and builds the dnf and
+Signs the one Yukon-<version>-linux-<cpu>.rpm in DIR and builds the dnf and
 zypper repository that offers it, the step of a release that holds the
 LINUX_RPM_GPG_PRIVATE_KEY secret (the Release workflow'"'"'s linux-rpm-sign job):
 
 1. refuses a --key (the ASCII-armored private key, no passphrase) that isn'"'"'t
    an RSA key or whose fingerprint isn'"'"'t one of --public-key'"'"'s keys (default
-   scripts/linux/rpm/ardia.asc, the committed key installs trust; during a
+   scripts/linux/rpm/yukon.asc, the committed key installs trust; during a
    key rotation it holds the old and the new key);
 2. checks the .rpm against its .sha256, if it has one, and signs it with
    rpmsign --addsign (an rpm v4 RSA/SHA-256 signature);
@@ -18,17 +18,17 @@ LINUX_RPM_GPG_PRIVATE_KEY secret (the Release workflow'"'"'s linux-rpm-sign job)
    digest line, and adds "rpm signed <fingerprint> <sha256 of the signed .rpm>",
    which publish.sh checks the .rpm it ships against;
 5. builds the repository metadata with createrepo_c over that .rpm, its
-   location based at https://github.com/ardia-browser/ardia/releases/download/v<version>/
+   location based at https://github.com/SomeMedic/Yukon/releases/download/v<version>/
    so dnf and zypper download it straight from the GitHub release, signs
    repomd.xml with a detached armored signature (repomd.xml.asc), verifies it
-   against --public-key, and writes every file as DIR/ardia-rpm-repodata-<name>
+   against --public-key, and writes every file as DIR/yukon-rpm-repodata-<name>
    (a release asset can'"'"'t hold a /), replacing any from an earlier run, once
    scripts/linux/rpm/repodata.py finds every file at the checksum repomd.xml
    gives and the package at the signed .rpm'"'"'s sha256; provenance.txt then gets
    "rpm repo <sha256 of repomd.xml> <sha256 of repomd.xml.asc>", the verified
    pair publish.sh checks the uploaded one against.
-   https://ardia.dev/rpm/stable/repodata/<name> redirects to the latest
-   stable release'"'"'s ardia-rpm-repodata-<name> (infra/site/nginx.conf).
+   https://yukon.invalid/rpm/stable/repodata/<name> redirects to the latest
+   stable release'"'"'s yukon-rpm-repodata-<name> (infra/site/nginx.conf).
 
   --repo-only        skip 2 to 4: build and sign the metadata over the .rpm as it
                      is (the install test uses it to offer a package signed by
@@ -45,7 +45,7 @@ die() { echo "sign-release.sh: $*" >&2; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd -P)
 dir=""
 key=""
-public=$here/ardia.asc
+public=$here/yukon.asc
 repo_only=0
 cpu=x64
 while [ $# -gt 0 ]; do
@@ -60,8 +60,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 case "$cpu" in
-  x64) prefix=ardia-rpm-repodata-; rpm_arch=x86_64 ;;
-  arm64) prefix=ardia-rpm-arm64-repodata-; rpm_arch=aarch64 ;;
+  x64) prefix=yukon-rpm-repodata-; rpm_arch=x86_64 ;;
+  arm64) prefix=yukon-rpm-arm64-repodata-; rpm_arch=aarch64 ;;
   *) echo "$usage" >&2; exit 64 ;;
 esac
 [ -n "$dir" ] && [ -n "$key" ] || { echo "$usage" >&2; exit 64; }
@@ -72,21 +72,21 @@ for tool in gpg gpgconf rpm rpmsign createrepo_c python3 sha256sum; do
   command -v "$tool" >/dev/null || die "$tool is required (apt install gnupg rpm createrepo-c, dnf install gnupg2 rpm-sign createrepo_c)"
 done
 dir=$(cd "$dir" && pwd -P)
-mapfile -t rpms < <(find "$dir" -maxdepth 1 -type f -name "Ardia-*-linux-$cpu.rpm" | sort)
-[ ${#rpms[@]} -eq 1 ] || die "$dir holds ${#rpms[@]} Ardia-<version>-linux-$cpu.rpm files, not one"
+mapfile -t rpms < <(find "$dir" -maxdepth 1 -type f -name "Yukon-*-linux-$cpu.rpm" | sort)
+[ ${#rpms[@]} -eq 1 ] || die "$dir holds ${#rpms[@]} Yukon-<version>-linux-$cpu.rpm files, not one"
 rpm_file=${rpms[0]}
 name=${rpm_file##*/}
-version=${name#Ardia-}
+version=${name#Yukon-}
 version=${version%-linux-$cpu.rpm}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$ ]] || die "$name names version $version, neither <major>.<minor>.<patch> nor <major>.<minor>.<patch>-<channel>.<n>"
 packaged=$(rpm -qp --qf '%{NAME} %{VERSION} %{ARCH}' "$rpm_file" 2>/dev/null) || die "$name doesn't read as an rpm"
-[ "$packaged" = "ardia ${version/-/\~} $rpm_arch" ] || die "$name holds $packaged, not ardia ${version/-/\~} $rpm_arch"
+[ "$packaged" = "yukon ${version/-/\~} $rpm_arch" ] || die "$name holds $packaged, not yukon ${version/-/\~} $rpm_arch"
 provenance=$dir/provenance.txt
 if [ "$repo_only" = 0 ] && [ -f "$provenance" ] && grep -q '^rpm dropped' "$provenance"; then
   die "$provenance says $(grep -m1 '^rpm dropped' "$provenance"), yet $name is there"
 fi
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/ardia-rpm-sign.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/yukon-rpm-sign.XXXXXX")
 cleanup() {
   for home in "$work/gnupg" "$work/verify"; do
     [ ! -d "$home" ] || gpgconf --homedir "$home" --kill all >/dev/null 2>&1 || true
@@ -148,7 +148,7 @@ fi
 mkdir "$work/repo"
 ln "$rpm_file" "$work/repo/$name" 2>/dev/null || cp "$rpm_file" "$work/repo/$name"
 createrepo_c --quiet --no-database --general-compress-type gz --revision "$version" \
-  --baseurl "https://github.com/ardia-browser/ardia/releases/download/v$version/" "$work/repo" >"$work/createrepo.log" 2>&1 \
+  --baseurl "https://github.com/SomeMedic/Yukon/releases/download/v$version/" "$work/repo" >"$work/createrepo.log" 2>&1 \
   || { cat "$work/createrepo.log" >&2; die "createrepo_c failed"; }
 repodata=$work/repo/repodata
 gpg --batch --yes --quiet --local-user "$fingerprint" --digest-algo SHA256 --armor --detach-sign \
@@ -159,7 +159,7 @@ gpg --homedir "$work/verify" --batch --quiet --verify "$repodata/repomd.xml.asc"
 mkdir "$work/flat"
 for file in "$repodata"/*; do
   base=${file##*/}
-  [[ "$base" =~ ^[0-9A-Za-z][0-9A-Za-z._-]{0,127}$ ]] || die "createrepo_c wrote $base, outside the names https://ardia.dev/rpm/stable/repodata/ redirects"
+  [[ "$base" =~ ^[0-9A-Za-z][0-9A-Za-z._-]{0,127}$ ]] || die "createrepo_c wrote $base, outside the names https://yukon.invalid/rpm/stable/repodata/ redirects"
   cp "$file" "$work/flat/${prefix}$base"
 done
 python3 -I "$here/repodata.py" check --cpu "$cpu" --dir "$work/flat" --version "$version" --sha256 "$(sha256sum "$rpm_file" | cut -d' ' -f1)" >/dev/null \

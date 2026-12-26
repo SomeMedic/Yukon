@@ -1,7 +1,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Holder {
     Nobody,
-    Ardia,
+    Yukon,
     Other,
 }
 
@@ -28,8 +28,8 @@ pub(crate) fn step(
     manager_runs: impl Fn() -> bool,
 ) -> (bool, Step) {
     let gives_back = match cause {
-        Cause::PointerCrossed { .. } => borrowed && holder == Holder::Ardia && !pointer_over(),
-        Cause::FieldClosed => borrowed && holder == Holder::Ardia,
+        Cause::PointerCrossed { .. } => borrowed && holder == Holder::Yukon && !pointer_over(),
+        Cause::FieldClosed => borrowed && holder == Holder::Yukon,
         Cause::KeysWanted | Cause::FocusLost => false,
     };
     let wants_keys = matches!(
@@ -48,7 +48,7 @@ pub(crate) fn step(
     } else if wants_keys && holder == Holder::Nobody && pointer_over() && !manager_runs() {
         (true, Step::Take)
     } else {
-        (borrowed && holder == Holder::Ardia, Step::Leave)
+        (borrowed && holder == Holder::Yukon, Step::Leave)
     }
 }
 
@@ -77,7 +77,7 @@ mod tests {
         PageHides,
         OtherTakes,
         OthersLetGo,
-        OthersGiveArdia,
+        OthersGiveYukon,
         ManagerStarts,
         ManagerEnds,
     }
@@ -92,7 +92,7 @@ mod tests {
         Event::PageHides,
         Event::OtherTakes,
         Event::OthersLetGo,
-        Event::OthersGiveArdia,
+        Event::OthersGiveYukon,
         Event::ManagerStarts,
         Event::ManagerEnds,
     ];
@@ -114,10 +114,10 @@ mod tests {
                     !world.manager,
                     "takes keys from a window manager: {world:?}"
                 );
-                Holder::Ardia
+                Holder::Yukon
             }
             Step::GiveBack => {
-                assert_eq!(world.holder, Holder::Ardia, "gives away what others hold");
+                assert_eq!(world.holder, Holder::Yukon, "gives away what others hold");
                 assert!(world.borrowed, "gives away its own keys: {world:?}");
                 assert!(!world.manager, "gives keys back under a manager: {world:?}");
                 Holder::Nobody
@@ -152,7 +152,7 @@ mod tests {
                 let page_asks_itself = event == Event::PageOpens && world.manager;
                 World {
                     holder: match opened.holder {
-                        Holder::Nobody if page_asks_itself => Holder::Ardia,
+                        Holder::Nobody if page_asks_itself => Holder::Yukon,
                         holder => holder,
                     },
                     ..opened
@@ -161,7 +161,7 @@ mod tests {
             Event::PageClicked if world.pointer_over => {
                 let clicked = react(world, Cause::KeysWanted);
                 World {
-                    wants_keys: world.wants_keys || clicked.holder == Holder::Ardia,
+                    wants_keys: world.wants_keys || clicked.holder == Holder::Yukon,
                     ..clicked
                 }
             }
@@ -177,7 +177,7 @@ mod tests {
                 wants_keys: false,
                 ..world
             },
-            Event::OtherTakes if world.holder == Holder::Ardia => react(
+            Event::OtherTakes if world.holder == Holder::Yukon => react(
                 World {
                     holder: Holder::Other,
                     ..world
@@ -188,7 +188,7 @@ mod tests {
                 holder: Holder::Other,
                 ..world
             },
-            Event::OthersLetGo if world.holder == Holder::Ardia => react(
+            Event::OthersLetGo if world.holder == Holder::Yukon => react(
                 World {
                     holder: Holder::Nobody,
                     ..world
@@ -199,8 +199,8 @@ mod tests {
                 holder: Holder::Nobody,
                 ..world
             },
-            Event::OthersGiveArdia => World {
-                holder: Holder::Ardia,
+            Event::OthersGiveYukon => World {
+                holder: Holder::Yukon,
                 ..world
             },
             Event::ManagerStarts => World {
@@ -218,10 +218,10 @@ mod tests {
         let told = format!("{world:?} {event:?} {next:?}");
         let others_act = matches!(
             event,
-            Event::OtherTakes | Event::OthersLetGo | Event::OthersGiveArdia
+            Event::OtherTakes | Event::OthersLetGo | Event::OthersGiveYukon
         );
         assert!(
-            !next.borrowed || next.holder == Holder::Ardia,
+            !next.borrowed || next.holder == Holder::Yukon,
             "borrows keys it doesn't hold: {told}"
         );
         assert!(
@@ -236,7 +236,7 @@ mod tests {
                 "moves keys that others hold or give out: {told}"
             );
             assert!(
-                world.holder != Holder::Ardia || world.borrowed || next.holder == Holder::Ardia,
+                world.holder != Holder::Yukon || world.borrowed || next.holder == Holder::Yukon,
                 "gives away keys that others gave it: {told}"
             );
         }

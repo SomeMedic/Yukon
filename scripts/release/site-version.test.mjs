@@ -14,7 +14,7 @@ const script = fileURLToPath(new URL("../../.agents/skills/release/scripts/site-
 const digest = "sha256:fa6aefa51ff6bab3ed9955c96435d95367622e8c0c9746675f9e15fbf7658a48";
 
 function checkout(t) {
-  const cwd = mkdtempSync(join(tmpdir(), "ardia-site-version-"));
+  const cwd = mkdtempSync(join(tmpdir(), "yukon-site-version-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   execFileSync("git", ["init", "-q"], { cwd });
   mkdirSync(join(cwd, "apps/site/src/data"), { recursive: true });
@@ -24,12 +24,12 @@ function checkout(t) {
   writeFileSync(site, '{"version":"0.2.9","linux":"0.2.9","windows":"0.2.9"}\n');
   writeFileSync(pin("stable"), '{"version":"0.2.9","hash":"previous","arm64":{"version":"0.2.8","hash":"previous"}}\n');
   writeFileSync(pin("nightly"), '{"version":"0.2.10-nightly.9","hash":"previous","arm64":{"version":"0.2.10-nightly.8","hash":"previous"}}\n');
-  writeFileSync(join(cwd, "README.md"), "Download Ardia 0.2.9");
+  writeFileSync(join(cwd, "README.md"), "Download Yukon 0.2.9");
   writeFileSync(join(cwd, "gh"), '#!/bin/sh\nprintf "%s" "$RELEASE"\n', { mode: 0o755 });
   const run = (version, tarball, overrides = {}, armTarball) => {
-    const assets = [{ name: `Ardia-${version}.dmg`, size: 42000000 }];
-    if (tarball) assets.push({ name: `Ardia-${version}-linux-x64.tar.xz`, state: "uploaded", ...tarball });
-    if (armTarball) assets.push({ name: `Ardia-${version}-linux-arm64.tar.xz`, state: "uploaded", ...armTarball });
+    const assets = [{ name: `Yukon-${version}.dmg`, size: 42000000 }];
+    if (tarball) assets.push({ name: `Yukon-${version}-linux-x64.tar.xz`, state: "uploaded", ...tarball });
+    if (armTarball) assets.push({ name: `Yukon-${version}-linux-arm64.tar.xz`, state: "uploaded", ...armTarball });
     const RELEASE = JSON.stringify({ assets, isDraft: false, isPrerelease: version.includes("-"), ...overrides });
     return spawnSync(process.execPath, [script, version], {
       cwd, encoding: "utf8", env: { PATH: `${cwd}:${process.env.PATH}`, RELEASE },
@@ -57,7 +57,7 @@ test("each Linux processor gets its own tarball's digest, and ARM64 keeps its re
   assert.deepEqual(pin("stable"), { version: "0.2.10", hash, arm64 });
   const later = run("0.2.11", { digest });
   assert.equal(later.status, 0, later.stderr);
-  assert.match(later.stdout, /v0\.2\.11 has no Ardia-0\.2\.11-linux-arm64\.tar\.xz.* stays on 0\.2\.10/);
+  assert.match(later.stdout, /v0\.2\.11 has no Yukon-0\.2\.11-linux-arm64\.tar\.xz.* stays on 0\.2\.10/);
   assert.deepEqual(pin("stable"), { version: "0.2.11", hash, arm64 });
   for (const unfinished of [{}, { digest: armDigest, state: "starter" }]) {
     assert.equal(run("0.2.12", { digest }, {}, unfinished).status, 1);
@@ -112,7 +112,7 @@ test("unpublished, incomplete or stale releases fail before changing the downloa
 });
 
 function installers(version) {
-  return ["x64", "arm64"].map((arch) => ({ name: `Ardia-${version}-windows-${arch}-setup.exe`, state: "uploaded" }));
+  return ["x64", "arm64"].map((arch) => ({ name: `Yukon-${version}-windows-${arch}-setup.exe`, state: "uploaded" }));
 }
 
 test("Windows advances as a pair on nightly and stable without moving Linux or rolling back", (t) => {
@@ -127,7 +127,7 @@ test("Windows advances as a pair on nightly and stable without moving Linux or r
   assert.equal(site().windows, nightly);
   assert.equal(site().version, "0.2.9");
   const stable = "0.2.10";
-  assert.equal(run(stable, null, { assets: [...installers(stable), { name: `Ardia-${stable}.dmg`, size: 42 }] }).status, 0);
+  assert.equal(run(stable, null, { assets: [...installers(stable), { name: `Yukon-${stable}.dmg`, size: 42 }] }).status, 0);
   assert.equal(run(nightly, null, { assets: [x64, arm64] }).status, 0);
   assert.equal(site().windows, stable);
   assert.equal(site().linux, "0.2.9");
@@ -143,7 +143,7 @@ test("site builds pick each platform's latest published assets, skipping pending
   for (const [version, assets, isDraft = false] of [
     ["0.2.11-nightly.2", null],
     ["0.2.11-nightly.1", installers("0.2.11-nightly.1"), true],
-    [linux, [{ name: `Ardia-${linux}-linux-x64.tar.xz`, state: "uploaded" }, installers(linux)[0]]],
+    [linux, [{ name: `Yukon-${linux}-linux-x64.tar.xz`, state: "uploaded" }, installers(linux)[0]]],
     [windows, installers(windows)],
     ["0.2.10-nightly.9", installers("0.2.10-nightly.9")],
   ]) {
@@ -161,13 +161,13 @@ test("site builds link the newest published stable Android APK, never a draft, a
   writeFileSync(join(cwd, "gh"), '#!/bin/sh\n[ "$1 $2 $4" = "api --paginate --jq" ] || exit 1\nprintf "%s" "$RELEASES" | jq -c "$5"\n', { mode: 0o755 });
   mkdirSync(join(cwd, "apps/site/src/content/release-notes"), { recursive: true });
   const data = join(cwd, "apps/site/src/data/release.json");
-  const android = (version, { draft = false, state = "uploaded", name = `Ardia-${version}.apk` } = {}) =>
+  const android = (version, { draft = false, state = "uploaded", name = `Yukon-${version}.apk` } = {}) =>
     ({ tag_name: `android-v${version}`, draft, assets: [{ name, state }] });
   const skipped = [
     { ...android("1.3.0"), tag_name: "v1.3.0" },
     android("1.2.0", { draft: true }),
     android("1.1.3", { state: "starter" }),
-    android("1.1.2", { name: "Ardia-1.1.2.apk.sha256" }),
+    android("1.1.2", { name: "Yukon-1.1.2.apk.sha256" }),
     android("1.1.1-nightly.1"),
   ];
   for (const [current, releases, expected] of [
@@ -206,10 +206,10 @@ test("GitHub errors warn during discovery but fail an explicit release update", 
 });
 
 test("one site lock covers pin resolution through deployment on separate runners", () => {
-  const jobs = (file) => YAML.parse(readFileSync(new URL(`../../.github/workflows/${file}.yml`, import.meta.url), "utf8")).jobs;
+  const jobs = (file) => YAML.parse(readFileSync(new URL(`../../.github/workflow-templates/${file}.yml`, import.meta.url), "utf8")).jobs;
   const { site } = jobs("deploy");
   assert.deepEqual(site.concurrency, { group: "deploy-site", "cancel-in-progress": false });
-  assert.equal(site.uses, "./.github/workflows/deploy-site.yml");
+  assert.equal(site.uses, "./.github/workflow-templates/deploy-site.yml");
   const { build, deploy } = jobs("deploy-site");
   assert.equal(build.steps.find((step) => step.id === "checkout").with.ref, "${{ github.ref }}");
   assert.equal(build.outputs.sha, "${{ steps.checkout.outputs.commit }}");
@@ -223,7 +223,7 @@ test("one site lock covers pin resolution through deployment on separate runners
 });
 
 test("publishing an Android release, and no other, deploys only the site from main", () => {
-  const { on, jobs } = YAML.parse(readFileSync(new URL("../../.github/workflows/android-site.yml", import.meta.url), "utf8"));
+  const { on, jobs } = YAML.parse(readFileSync(new URL("../../.github/workflow-templates/android-site.yml", import.meta.url), "utf8"));
   assert.deepEqual(on, { release: { types: ["published"] } });
   const [job, ...others] = Object.values(jobs);
   assert.deepEqual(others, []);

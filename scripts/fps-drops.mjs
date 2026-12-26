@@ -10,11 +10,11 @@ export const visible = { missedRefreshes: 4, workMs: 33 };
 
 const usage = `node scripts/fps-drops.mjs [--data-dir DIR]
 Follow local FPS drops, slow frames and suspected dead clicks with usage sharing enabled.
-Defaults to ARDIA_DATA_DIR or the installed app. Press Ctrl+C to stop.
+Defaults to YUKON_DATA_DIR or the installed app. Press Ctrl+C to stop.
 Newer versions record only visible stutters: ${visible.missedRefreshes} or more missed refreshes in one burst, or a frame with ${visible.workMs} ms or more of work.
 At most 6 of each a minute, up to 10 seconds late. Older versions have neither limit, so a log from one can show smaller and more frequent reports.
 A quiet screen here doesn't mean every frame was on time:
-run ardia call profile --json for totals that count every missed refresh.
+run yukon call profile --json for totals that count every missed refresh.
 
 node scripts/fps-drops.mjs --prod
 Show one aggregate production report covering the past hour. Small stutters from older versions are left out too,
@@ -44,10 +44,10 @@ const maxIdentities = localBytes / 64;
 const localKeepDays = 7;
 
 function dataDir() {
-  if (process.env.ARDIA_DATA_DIR) return process.env.ARDIA_DATA_DIR;
-  if (process.platform === "darwin") return join(homedir(), "Library/Application Support/com.ardia.browser");
-  if (process.platform === "win32") return join(process.env.LOCALAPPDATA || join(homedir(), "AppData/Local"), "Ardia");
-  return join(process.env.XDG_DATA_HOME || join(homedir(), ".local/share"), "ardia-gpui");
+  if (process.env.YUKON_DATA_DIR) return process.env.YUKON_DATA_DIR;
+  if (process.platform === "darwin") return join(homedir(), "Library/Application Support/com.yukon.browser");
+  if (process.platform === "win32") return join(process.env.LOCALAPPDATA || join(homedir(), "AppData/Local"), "Yukon");
+  return join(process.env.XDG_DATA_HOME || join(homedir(), ".local/share"), "yukon-gpui");
 }
 
 function describe(event, props) {
@@ -184,7 +184,7 @@ export async function production(query = queryProduction) {
     if(event != 'app_suspected_dead_click' AND properties['component'] IN ('${components.join("','")}'), properties['component'], '') AS area,
     quantile(0.95)(toFloat64OrNull(properties['pre_draw_wait_us']))
     FROM telemetry.events WHERE event IN ('${events.join("','")}') AND timestamp >= now() - INTERVAL 1 HOUR AND timestamp < now()
-    AND source = 'ardia-app' AND properties['$environment'] = 'production'
+    AND source = 'yukon-app' AND properties['$environment'] = 'production'
     AND ((event = 'app_suspected_dead_click' AND surface IN ('${clickWindows.join("','")}')
       AND category IN ('${controls.join("','")}') AND detail IN ('${reasons.join("','")}'))
       OR (event IN ('app_fps_drop','app_slow_frame') AND surface IN ('${windows.join("','")}')

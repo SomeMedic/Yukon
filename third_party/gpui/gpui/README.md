@@ -97,6 +97,6 @@ In addition to the systems above, GPUI provides a range of smaller services that
 
 Currently, the best way to learn about these APIs is to read the Zed source code or drop a question in the [Zed Discord](https://zed.dev/community-links). We're working on improving the documentation, creating more examples, and will be publishing more guides to GPUI on our [blog](https://zed.dev/blog).
 
-## Ardia Fork Notes
+## Yukon Fork Notes
 
 - A touch pan's first scroll step leaves out `touch_slop` on purpose, so content trails the finger by the slop instead of jumping when a drag starts (zed-industries/gpui#753).

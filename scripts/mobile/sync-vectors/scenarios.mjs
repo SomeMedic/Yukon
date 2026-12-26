@@ -174,7 +174,7 @@ export const scenarios = {
     await phone.call("addBookmark", { profile: P1, key: "55555555-5555-4555-8555-555555555555", u: "https://saved.example/", t: "Saved", at: folder.now });
     await phone.call("addBookmark", { profile: P3, key: "66666666-6666-4666-8666-666666666666", u: "https://saved2.example/", t: "Saved two", at: folder.now });
     await phone.call("addBookmark", { profile: P1, key: "77777777-7777-4777-8777-777777777777", u: "https://saved.example/", t: "Saved", at: folder.now });
-    await phone.call("addBookmark", { profile: P1, key: "88888888-8888-4888-8888-888888888888", u: "ardia://game", t: "Game", at: folder.now });
+    await phone.call("addBookmark", { profile: P1, key: "88888888-8888-4888-8888-888888888888", u: "yukon://game", t: "Game", at: folder.now });
     await phone.call("addBookmark", { profile: "nope", key: "99999999-9999-4999-8999-999999999999", u: "https://x.example/", t: "X", at: folder.now });
     await phone.cycle({ name: "iPhone" });
     await mac.sync();

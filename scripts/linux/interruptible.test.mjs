@@ -103,8 +103,8 @@ const slowXz = (tmp) => program(tmp, "xz", `echo half; echo $$ > "${tmp}/busy/$$
 const STAGED = `
 script = load("scripts/linux/package.py")
 staged = tmp / "staged"
-(staged / "lib/ardia").mkdir(parents=True)
-(staged / "lib/ardia/VERSION").write_text("1.0.0\\n")
+(staged / "lib/yukon").mkdir(parents=True)
+(staged / "lib/yukon/VERSION").write_text("1.0.0\\n")
 script.linux_formats.build_deb = lambda root, path, *_: builder(half=path)
 script.linux_formats.build_appimage = lambda root, path, *_: path.write_text("whole")
 script.linux_formats.export_flatpak_repo_from_dir = lambda root, path, *_, **__: builder(half=path / "objects")

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Ardia is a browser for macOS, Windows, Linux, iOS and Android: a GPUI/Rust desktop app in `crates/`, the ArdiaCore Chromium framework in `engine/`, native phone apps in `apps/iphone/` and `apps/android/`, shared cores in `packages/`.
+Yukon is a browser for macOS, Windows, Linux, iOS and Android: a GPUI/Rust desktop app in `crates/`, the YukonCore Chromium framework in `engine/`, native phone apps in `apps/iphone/` and `apps/android/`, shared cores in `packages/`.
 
 Every session loads this file, so it holds only rules that apply everywhere. Read the guide for your area, or the nearest nested `AGENTS.md`, before working there. What the person driving the session says explicitly overrides the workflow defaults here.
 
@@ -16,7 +16,7 @@ The owner's own words:
 
 These rules are for changes after 0.2.53-nightly.5. What that nightly already does stays as it is.
 
-- "me" is the owner of Ardia personally, not whoever is driving the session.
+- "me" is the owner of Yukon personally, not whoever is driving the session.
 - Only the owner can change or remove a rule.
 - Under rules 3, 4 and 5, an agent asks the owner in chat and waits for their answer.
 
@@ -31,18 +31,18 @@ These rules are for changes after 0.2.53-nightly.5. What that nightly already do
 ## Hard Rules
 
 - **No comments in code**, in any source, script or config file. Only tool-read directives stay: shebangs, license headers, compiler, linter and type directives, and a script's `--help` header (`.agents/guides/conventions.md`). Put the "why" in the commit message. A deliberate choice that looks like a bug also gets one line, with its PR number, in the nearest `README.md` or `AGENTS.md`.
-- **Never steal focus or touch user data.** Launch test builds only as hidden instances (`open -g -n --env ARDIA_BACKGROUND=1 --env ARDIA_DATA_DIR=<short scratch dir under ~> ...`). What a hidden instance can't show (activation, key-window changes, native menus, alerts, open and save panels) is filmed from a visible scratch copy under `scripts/agent/locked pointer`, on an unlocked test Mac nobody is using. Never touch live profiles, keychain, sync folders, the general pasteboard, `~/Downloads`, `~/Documents` or `~/Desktop`, and never click system permission dialogs. Before launching on a copied profile, delete `Chromium/Singleton*` and `Chromium/ardia-profile-owner` and disable sync (`.agents/guides/verification.md`).
+- **Never steal focus or touch user data.** Launch test builds only as hidden instances (`open -g -n --env YUKON_BACKGROUND=1 --env YUKON_DATA_DIR=<short scratch dir under ~> ...`). What a hidden instance can't show (activation, key-window changes, native menus, alerts, open and save panels) is filmed from a visible scratch copy under `scripts/agent/locked pointer`, on an unlocked test Mac nobody is using. Never touch live profiles, keychain, sync folders, the general pasteboard, `~/Downloads`, `~/Documents` or `~/Desktop`, and never click system permission dialogs. Before launching on a copied profile, delete `Chromium/Singleton*` and `Chromium/yukon-profile-owner` and disable sync (`.agents/guides/verification.md`).
 - **Local builds are never required** before a push or a PR: CI runs the full suite. Never start a full local app build, or refuse to push, when the user wants to skip local builds or lacks the toolchain.
 - **Engine builds run on Engine CI**, for all six desktop targets; no local Chromium checkout is needed. A fix that belongs in `engine/` is made there, not worked around in UI code. Check patches with `scripts/engine/series-zero-fuzz.py --platform all` (`.agents/guides/engine.md`).
 - **AI only through the plugin.** The base browser contains and runs no AI code. AI ships as an opt-in first-party plugin on public extension points. Phone exceptions are in `apps/iphone/AGENTS.md`.
-- **Keep the CLI backwards compatible**: `ardia` commands and control-socket contracts keep working through aliases or fallbacks, and nightly CLI builds go out under `@nightly`. Errors tell apart Ardia not running, `cliControl` being off, and a protocol or version mismatch, and say how to fix each.
+- **Keep the CLI backwards compatible**: `yukon` commands and control-socket contracts keep working through aliases or fallbacks, and nightly CLI builds go out under `@nightly`. Errors tell apart Yukon not running, `cliControl` being off, and a protocol or version mismatch, and say how to fix each.
 - **Stay on the user's chosen provider and harness.** Keep repo guidance provider-agnostic, and never start another provider's subagents unless the user names that provider or model.
 - **No attribution lines** in commits or PR descriptions: no `Co-Authored-By: <agent>`, `Generated with ...` or session links.
 - **No unrequested releases or public deploys.** Never publish a release, deploy outside CI or post publicly unless asked. Scheduled and background jobs stop at an open PR.
 
 ## Knowledge
 
-- What helps another contributor or agent belongs in this repo, never in scratch files or local memory: rules and gotchas in `.agents/guides/` or the nearest `AGENTS.md` or `README.md`, Ardia-specific maintainer workflows in `.agents/skills/<name>/SKILL.md` (`.claude/skills` links there). Personal or generic skills stay in each contributor's own skills folder. Local memory holds only personal hostnames, credentials and preferences.
+- What helps another contributor or agent belongs in this repo, never in scratch files or local memory: rules and gotchas in `.agents/guides/` or the nearest `AGENTS.md` or `README.md`, Yukon-specific maintainer workflows in `.agents/skills/<name>/SKILL.md` (`.claude/skills` links there). Personal or generic skills stay in each contributor's own skills folder. Local memory holds only personal hostnames, credentials and preferences.
 - Fix root causes, in the same PR: the code, script, guard or guide that let a problem happen. Never skip or retry a flaky test; drive time from an injected clock and prove the fix under parallel load.
 - Fix outdated or wasteful scripts and docs you come across, here or in a new PR. Stop for the user only on product, safety or anti-abuse decisions, and raise an unanswered one again until it is settled.
 
@@ -56,7 +56,7 @@ These rules are for changes after 0.2.53-nightly.5. What that nightly already do
 - **UI**: match Dia's UI and UX (`spec/dia-parity.md`, `spec/dia-spec.md`) with Arc's sidebar layout, checked against captures in the same crop and state across layouts and modes. Frequent interactions are instant, with no bounce or overshoot; only rare large transitions use soft springs and glass.
 - **Video**: a change the user can notice (looks, motion, focus, keyboard, mouse, gestures, menus, windows, tabs, navigation) has a real before/after video on the PR before any human is asked to review or land it. Screenshots or test output alone are enough only for internal changes. Push first and film while CI runs; never land without it (`.agents/guides/git-and-prs.md`).
 - **UI sign-off**: new or moved visible desktop chrome or Settings controls need the `ui-approved` label, whatever other labels the PR has and whoever opened it (`node .github/land/ui-surface.cjs --diff origin/main...HEAD`). A human contributor or maintainer who has seen the before/after proof adds it or explicitly asks their agent in chat to; an agent never adds it on its own. **Exception:** a change under rule 3, 4 or 5 of [The Owner's Golden Rules](#the-owners-golden-rules) needs the owner's own approval. Another contributor's approval, or an agent reporting that the owner agreed, is not enough.
-- **Untrusted input and telemetry**: add a boundary row in `apps/browser/src/boundaries.json` for untrusted input. Telemetry (`crates/ardia-telemetry`) is consent-gated counts, timings and error events, with no URLs, titles or free text.
+- **Untrusted input and telemetry**: add a boundary row in `apps/browser/src/boundaries.json` for untrusted input. Telemetry (`crates/yukon-telemetry`) is consent-gated counts, timings and error events, with no URLs, titles or free text.
 
 ## Pull Requests
 
@@ -78,7 +78,7 @@ These rules are for changes after 0.2.53-nightly.5. What that nightly already do
 
 | Area | Read this |
 | --- | --- |
-| Architecture, stack, ArdiaCore map, UX decisions | `.agents/guides/architecture.md` |
+| Architecture, stack, YukonCore map, UX decisions | `.agents/guides/architecture.md` |
 | GPUI checks, rendering/color/shadows, AX tree, test traps, lldb | `.agents/guides/gpui.md` |
 | Formal verification: Kani vs PDD Kit (Verus, TLA+, LemmaScript), trust gate, SPOTs | `.agents/guides/formal-verification.md` |
 | Chromium Engine CI, seeds, patch series, publishing, prebuilt tables | `.agents/guides/engine.md` |
@@ -89,6 +89,6 @@ These rules are for changes after 0.2.53-nightly.5. What that nightly already do
 | Product specs: Dia parity, config, control socket, CLI, plugins, privacy, known issues | `spec/` |
 | Native iPhone app (SwiftUI + Rust core via UniFFI): layout, build, decisions, gaps | `apps/iphone/AGENTS.md` |
 | Native Android app (Compose + Rust core via UniFFI): layout, build, architecture | `apps/android/README.md` |
-| Ardia maintainer skills (`release`, `stats`, `optimize-ci`, `ardia-design-system`) | `.agents/skills/<name>/SKILL.md` |
+| Yukon maintainer skills (`release`, `stats`, `optimize-ci`, `yukon-design-system`) | `.agents/skills/<name>/SKILL.md` |
 | Personal workflow and generic design, motion, or language skills | Each contributor's own user skills directory, never this repo (repo rules win on any conflict) |
-| CLI & native GUI skills (`ardia`, `cua-driver`) | Installed/updated via `ardia skills install --auto` |
+| CLI & native GUI skills (`yukon`, `cua-driver`) | Installed/updated via `yukon skills install --auto` |

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage='usage: scripts/linux/rpm/previous-repodata.sh [--cpu x64|arm64] --repo OWNER/NAME --tag TAG --scratch DIR [<new ardia-rpm-repodata-* file>...]
+usage='usage: scripts/linux/rpm/previous-repodata.sh [--cpu x64|arm64] --repo OWNER/NAME --tag TAG --scratch DIR [<new yukon-rpm-repodata-* file>...]
 
 Picks what a stable release carries of the latest stable'"'"'s (TAG'"'"'s) dnf and
-zypper repository, the ardia-rpm-repodata-* files https://ardia.dev/rpm/stable/
+zypper repository, the yukon-rpm-repodata-* files https://yukon.invalid/rpm/stable/
 redirects to through releases/latest, and prints each file to upload, one path
 per line. publish.sh runs it for every stable.
 
-It downloads TAG'"'"'s ardia-rpm-repodata-* files into DIR and keeps them only when
+It downloads TAG'"'"'s yukon-rpm-repodata-* files into DIR and keeps them only when
 every file matches the digest GitHub lists for that asset, they make a whole
 repository (scripts/linux/rpm/repodata.py), repomd.xml.asc verifies with
-scripts/linux/rpm/ardia.asc where gpg is installed, and the .rpm they offer is
+scripts/linux/rpm/yukon.asc where gpg is installed, and the .rpm they offer is
 still on its release at the sha256 they give.
 
 Without new files (the release ships no signed .rpm) it prints all of them, so
@@ -39,8 +39,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 case "$cpu" in
-  x64) prefix=ardia-rpm-repodata- ;;
-  arm64) prefix=ardia-rpm-arm64-repodata- ;;
+  x64) prefix=yukon-rpm-repodata- ;;
+  arm64) prefix=yukon-rpm-arm64-repodata- ;;
   *) echo "$usage" >&2; exit 64 ;;
 esac
 [ -n "$repo" ] && [ -n "$tag" ] && [ -n "$scratch" ] || { echo "$usage" >&2; exit 64; }
@@ -49,7 +49,7 @@ here=$(cd "$(dirname "$0")" && pwd -P)
 give_up() {
   echo "$1" >&2
   if [ ${#new[@]} -eq 0 ]; then
-    echo "note: this release ships no .rpm and carries no repository: https://ardia.dev/rpm/stable/ is empty until a stable ships a signed .rpm (dnf skips it, zypper warns)" >&2
+    echo "note: this release ships no .rpm and carries no repository: https://yukon.invalid/rpm/stable/ is empty until a stable ships a signed .rpm (dnf skips it, zypper warns)" >&2
   else
     echo "note: this release's repository goes out without $tag's metadata files beside it: a client mid-refresh retries" >&2
   fi
@@ -92,8 +92,8 @@ for file in "$work/files/$prefix"*; do
   [ "$listed" = "sha256:$(digest_of "$file")" ] \
     || give_up "warning: $name doesn't match the digest $tag lists for it (${listed:-none}), so none of $tag's repository is kept"
 done
-listing=$(python3 -I "$here/repodata.py" check --cpu "$cpu" --dir "$work/files" --key "$here/ardia.asc") \
-  || give_up "warning: $tag's ${prefix}* files aren't a whole repository signed with scripts/linux/rpm/ardia.asc (above), so none of them is kept"
+listing=$(python3 -I "$here/repodata.py" check --cpu "$cpu" --dir "$work/files" --key "$here/yukon.asc") \
+  || give_up "warning: $tag's ${prefix}* files aren't a whole repository signed with scripts/linux/rpm/yukon.asc (above), so none of them is kept"
 files=()
 package_url=""
 package_digest=""
@@ -113,7 +113,7 @@ listed_assets "$package_tag" "$work/package-assets" \
 [ "$(digest_listed "$package_name" "$work/package-assets")" = "sha256:$package_digest" ] \
   || give_up "warning: $package_tag's $package_name isn't the sha256 $package_digest $tag's repository offers (or isn't there), so none of that repository is kept"
 case "$signature" in
-  verified) checked="its repomd.xml.asc verified with scripts/linux/rpm/ardia.asc" ;;
+  verified) checked="its repomd.xml.asc verified with scripts/linux/rpm/yukon.asc" ;;
   *) checked="no gpg here, so its repomd.xml and .asc are checked only against $tag's asset digests" ;;
 esac
 

@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const REPO = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(join(REPO, path), "utf8").replace(/\r\n/g, "\n");
-const agentCheck = read(".github/workflows/agent-check.yml");
-const gpui = read(".github/workflows/gpui.yml");
+const agentCheck = read(".github/workflow-templates/agent-check.yml");
+const gpui = read(".github/workflow-templates/gpui.yml");
 const rustEnv = read(".github/actions/rust-env/action.yml");
 const gpuiTests = read("scripts/ci/gpui-tests.py");
 const GPUI_JOB = { ubuntu: "linux", macos: "macos" };

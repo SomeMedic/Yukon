@@ -90,7 +90,7 @@ class ZombieDeallocTaggedPointerTests(unittest.TestCase):
         if not compiler:
             self.skipTest('C++ compiler unavailable')
         helper, guard = added_blocks()
-        with tempfile.TemporaryDirectory(prefix='ardia-zombie-dealloc-') as directory:
+        with tempfile.TemporaryDirectory(prefix='yukon-zombie-dealloc-') as directory:
             root = Path(directory)
             (root / 'helper.inc').write_text(helper)
             (root / 'guard.inc').write_text(guard if guarded else '(void)IsTaggedPointer;\n(void)_cmd;\n(void)g_originalDeallocIMP;\n')

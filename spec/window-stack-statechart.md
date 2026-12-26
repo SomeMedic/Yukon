@@ -1,8 +1,8 @@
 # Window Stack, Z-Order, Focus, and Modal Ownership Statechart
 
-This statechart documents the user-visible window stacking, native-view Z-order, modal/menu focus precedence, and AppKit layout-pass deferral model verified by the property-based state machine suite in [`crates/ardia-app/tests/integration/window_stack_props.rs`](../crates/ardia-app/tests/integration/window_stack_props.rs).
+This statechart documents the user-visible window stacking, native-view Z-order, modal/menu focus precedence, and AppKit layout-pass deferral model verified by the property-based state machine suite in [`crates/yukon-app/tests/integration/window_stack_props.rs`](../crates/yukon-app/tests/integration/window_stack_props.rs).
 
-Little Ardia opens at the floating level while `littleArdiaStaysOnTop` is on, its default, which the statechart shows. Off, it opens at level 0 like a main window, and only the pin, or an extension's popup opening while another Ardia window floats, raises it. Such a popup keeps its level when the window it came from is unpinned or closes, until it is unpinned itself. This holds on the Mac, Windows and Linux with X11. Wayland has no way to keep a window on top, so there every window opens at the normal level and neither the setting nor the pin is offered.
+Little Yukon opens at the floating level while `littleYukonStaysOnTop` is on, its default, which the statechart shows. Off, it opens at level 0 like a main window, and only the pin, or an extension's popup opening while another Yukon window floats, raises it. Such a popup keeps its level when the window it came from is unpinned or closes, until it is unpinned itself. This holds on the Mac, Windows and Linux with X11. Wayland has no way to keep a window on top, so there every window opens at the normal level and neither the setting nor the pin is offered.
 
 ## Statechart
 
@@ -15,17 +15,17 @@ stateDiagram-v2
         state "Window Level Layering" as ZOrder {
             [*] --> NormalWindow
             state "Main Window (level 0)" as NormalWindow
-            state "Little Ardia Floating (level 3)" as FloatingLittleArdia
+            state "Little Yukon Floating (level 3)" as FloatingLittleYukon
             state "Utility Window Normal (level 0)" as UtilityNormal
             state "Utility Window Promoted (level 4)" as UtilityPromoted
 
-            NormalWindow --> FloatingLittleArdia : OpenLittleArdia or RestoreLittleArdia
-            FloatingLittleArdia --> NormalWindow : HideLittleArdia or CloseLittleArdia
+            NormalWindow --> FloatingLittleYukon : OpenLittleYukon or RestoreLittleYukon
+            FloatingLittleYukon --> NormalWindow : HideLittleYukon or CloseLittleYukon
 
             NormalWindow --> UtilityNormal : OpenSettings or OpenUtility
-            UtilityNormal --> UtilityPromoted : OpenLittleArdia or RestoreLittleArdia
-            FloatingLittleArdia --> UtilityPromoted : OpenSettings or OpenUtility
-            UtilityPromoted --> UtilityNormal : HideLittleArdia or CloseLittleArdia
+            UtilityNormal --> UtilityPromoted : OpenLittleYukon or RestoreLittleYukon
+            FloatingLittleYukon --> UtilityPromoted : OpenSettings or OpenUtility
+            UtilityPromoted --> UtilityNormal : HideLittleYukon or CloseLittleYukon
         }
 
         --
@@ -76,7 +76,7 @@ stateDiagram-v2
         [*] --> AppActivation
         state "App Activation and Key Window" as AppActivation {
             [*] --> AppActiveKeyWindow
-            state "App Active (key window: Intro, Utility, Little Ardia, or Main)" as AppActiveKeyWindow
+            state "App Active (key window: Intro, Utility, Little Yukon, or Main)" as AppActiveKeyWindow
             state "App Inactive (no key window)" as AppInactive
 
             AppActiveKeyWindow --> AppInactive : DeactivateApp leaves per-window focus intact
@@ -103,6 +103,6 @@ stateDiagram-v2
 | Invariant | Regression Ref | Property Enforced at Every Step |
 | --- | --- | --- |
 | No hitTest Z-order cycle | `#9501` | A promoted native view never simultaneously sits above `GPUIView` and defers hits back to `GPUIView` while visible and unobstructed; covered, hidden, non-opaque, detached, or overlay-obstructed views are never promoted. |
-| Floating Little Ardia & Utility Stacking | `#9820` | While Little Ardia is visible and floating (`level = 3`), open utility windows (`Settings`, `Import`, `Onboarding`) sit strictly above it (`level = 4`); closing or hiding Little Ardia demotes utilities back to `level = 0`; `Intro` preserves its screen-cover level (`level = 25`) across reuse without altering underlying window levels on close. |
+| Floating Little Yukon & Utility Stacking | `#9820` | While Little Yukon is visible and floating (`level = 3`), open utility windows (`Settings`, `Import`, `Onboarding`) sit strictly above it (`level = 4`); closing or hiding Little Yukon demotes utilities back to `level = 0`; `Intro` preserves its screen-cover level (`level = 25`) across reuse without altering underlying window levels on close. |
 | Modal / Menu Focus Precedence | `#8276`, `#8266` | While a menu, popover, or close prompt is open, tab activations defer page focus until dismissal; closing the focused tab or detaching a viewport always leaves focus on a valid live owner (never orphaned or stale). |
 | Layout-Pass Re-entrancy Guard | `#9231`, `#8385` | Window and view mutations requested while `layout_depth > 0` never mutate live state mid-layout; they remain queued and flush in FIFO order only once `EndLayoutPass` unwinds `layout_depth` to `0`. |

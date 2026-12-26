@@ -1,5 +1,5 @@
 Honor the NSWindow restoration opt-out in Chromium's independent archive path (#9478).
-Recheck on delivery because a save can be queued before ArdiaCore takes ownership.
+Recheck on delivery because a save can be queued before YukonCore takes ownership.
 
 --- a/components/remote_cocoa/app_shim/native_widget_mac_nswindow.mm
 +++ b/components/remote_cocoa/app_shim/native_widget_mac_nswindow.mm

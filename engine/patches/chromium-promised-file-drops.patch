@@ -23,7 +23,7 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
                       gfx::ClampFloatGeometry(height - point.y));
  }
  
-+NSArray<NSString*>* ArdiaPromisedFileAndImageDragTypes() {
++NSArray<NSString*>* YukonPromisedFileAndImageDragTypes() {
 +  return [NSFilePromiseReceiver.readableDraggedTypes
 +      arrayByAddingObjectsFromArray:@[
 +        NSPasteboardTypePNG, NSPasteboardTypeTIFF, @"public.jpeg",
@@ -31,18 +31,18 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +      ]];
 +}
 +
-+bool ArdiaIsPlainFileName(NSString* name);
++bool YukonIsPlainFileName(NSString* name);
 +
-+NSString* ArdiaUntitledFileName(NSString* type) {
++NSString* YukonUntitledFileName(NSString* type) {
 +  NSString* extension =
 +      type ? [UTType typeWithIdentifier:type].preferredFilenameExtension : nil;
 +  NSString* fallback =
 +      extension.length ? [@"Untitled." stringByAppendingString:extension]
 +                       : @"Untitled";
-+  return ArdiaIsPlainFileName(fallback) ? fallback : @"Untitled";
++  return YukonIsPlainFileName(fallback) ? fallback : @"Untitled";
 +}
 +
-+bool ArdiaIsPlainFileName(NSString* name) {
++bool YukonIsPlainFileName(NSString* name) {
 +  NSMutableCharacterSet* separators =
 +      [NSMutableCharacterSet characterSetWithRange:NSMakeRange(0, 1)];
 +  [separators addCharactersInString:@"/"];
@@ -51,18 +51,18 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +         [name rangeOfCharacterFromSet:separators].location == NSNotFound;
 +}
 +
-+NSString* ArdiaPromisedFileName(NSPasteboardItem* item,
++NSString* YukonPromisedFileName(NSPasteboardItem* item,
 +                                NSFilePromiseReceiver* receiver) {
 +  NSString* suggested =
 +      [item stringForType:@"com.apple.pasteboard.promised-suggested-file-name"]
 +          .lastPathComponent;
-+  if (ArdiaIsPlainFileName(suggested)) {
++  if (YukonIsPlainFileName(suggested)) {
 +    return suggested;
 +  }
-+  return ArdiaUntitledFileName(receiver.fileTypes.firstObject);
++  return YukonUntitledFileName(receiver.fileTypes.firstObject);
 +}
 +
-+NSString* ArdiaDroppedImageType(NSPasteboardItem* item) {
++NSString* YukonDroppedImageType(NSPasteboardItem* item) {
 +  for (NSString* type in item.types) {
 +    UTType* uttype = [UTType typeWithIdentifier:type];
 +    if (uttype && [uttype conformsToType:UTTypeImage]) {
@@ -72,7 +72,7 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +  return nil;
 +}
 +
-+bool ArdiaWriteDroppedImage(NSData* data, NSURL* delivered) {
++bool YukonWriteDroppedImage(NSData* data, NSURL* delivered) {
 +  constexpr NSUInteger kMaxDroppedImageBytes = 256u * 1024u * 1024u;
 +  if (!data.length || data.length > kMaxDroppedImageBytes) {
 +    return false;
@@ -100,7 +100,7 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +  return true;
 +}
 +
-+void ArdiaRemoveDropFolders(NSArray<NSURL*>* folders) {
++void YukonRemoveDropFolders(NSArray<NSURL*>* folders) {
 +  if (!folders.count) {
 +    return;
 +  }
@@ -111,7 +111,7 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +  });
 +}
 +
-+bool ArdiaPinPromisedFile(NSURL* written, NSURL* delivered) {
++bool YukonPinPromisedFile(NSURL* written, NSURL* delivered) {
 +  const int from = open(written.fileSystemRepresentation,
 +                        O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
 +  if (from < 0) {
@@ -138,14 +138,14 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +  return copied;
 +}
 +
-+struct ArdiaDroppedItems {
++struct YukonDroppedItems {
 +  NSArray<NSFilePromiseReceiver*>* __strong receivers;
 +  NSArray<NSPasteboardItem*>* __strong promise_items;
 +  NSArray<NSPasteboardItem*>* __strong image_items;
 +  NSArray<NSString*>* __strong image_types;
 +};
 +
-+ArdiaDroppedItems ArdiaReadDroppedItems(NSPasteboard* pboard) {
++YukonDroppedItems YukonReadDroppedItems(NSPasteboard* pboard) {
 +  NSSet<NSString*>* promiseTypes =
 +      [NSSet setWithArray:NSFilePromiseReceiver.readableDraggedTypes];
 +  NSMutableArray<NSPasteboardItem*>* promiseItems = [NSMutableArray array];
@@ -154,7 +154,7 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +  for (NSPasteboardItem* item in pboard.pasteboardItems) {
 +    if ([promiseTypes intersectsSet:[NSSet setWithArray:item.types]]) {
 +      [promiseItems addObject:item];
-+    } else if (NSString* type = ArdiaDroppedImageType(item)) {
++    } else if (NSString* type = YukonDroppedImageType(item)) {
 +      [imageItems addObject:item];
 +      [imageTypes addObject:type];
 +    }
@@ -167,7 +167,7 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +  return {receivers ?: @[], promiseItems, imageItems, imageTypes};
 +}
 +
-+struct ArdiaPromisedDrop {
++struct YukonPromisedDrop {
 +  NSURL* __strong folder;
 +  NSArray<NSFilePromiseReceiver*>* __strong receivers;
 +  std::vector<NSUInteger> answered;
@@ -184,11 +184,11 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
    NSWindow* __weak _trackedWindow;
    BOOL _willSetWebContentsOccludedAfterDelay;
 +
-+  uint64_t _ardiaDropGeneration;
-+  NSURL* __strong _ardiaPromisedFolder;
-+  NSArray<NSURL*>* __strong _ardiaPromisedFiles;
-+  std::map<uint64_t, ArdiaPromisedDrop> _ardiaPromisedDrops;
-+  NSMutableArray<NSURL*>* __strong _ardiaDeliveredDropFolders;
++  uint64_t _yukonDropGeneration;
++  NSURL* __strong _yukonPromisedFolder;
++  NSArray<NSURL*>* __strong _yukonPromisedFiles;
++  std::map<uint64_t, YukonPromisedDrop> _yukonPromisedDrops;
++  NSMutableArray<NSURL*>* __strong _yukonDeliveredDropFolders;
  }
  
  + (void)initialize {
@@ -196,7 +196,7 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
    }
    [[NSNotificationCenter defaultCenter] removeObserver:self];
    [self cancelDelayedSetWebContentsOccluded];
-+  [self ardiaRemoveDropFolders];
++  [self yukonRemoveDropFolders];
  }
  
  - (void)enableDroppedScreenShotCopier {
@@ -211,7 +211,7 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
      ui::kUTTypeChromiumInitiatedDrag, ui::kUTTypeChromiumDataTransferCustomData,
      ui::kUTTypeWebKitWebUrlsWithTitles
 -  ]];
-+  ] arrayByAddingObjectsFromArray:ArdiaPromisedFileAndImageDragTypes()]];
++  ] arrayByAddingObjectsFromArray:YukonPromisedFileAndImageDragTypes()]];
  }
  
  - (void)mouseEvent:(NSEvent*)theEvent {
@@ -219,7 +219,7 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
    if (_droppedScreenShotCopier)
      _droppedScreenShotCopier->CopyScreenShotsInDropData(dropData);
  
-+  [self ardiaPlacePromisedFilesInDropData:dropData
++  [self yukonPlacePromisedFilesInDropData:dropData
 +                           fromPasteboard:sender.draggingPasteboard];
    _host->SetDropData(dropData);
  
@@ -228,16 +228,16 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
      return NO;
    auto draggingInfo = DraggingInfo::New();
    [self populateDraggingInfo:draggingInfo.get() fromNSDraggingInfo:sender];
-+  if (_ardiaPromisedFiles) {
-+    const ArdiaDroppedItems items =
-+        ArdiaReadDroppedItems(sender.draggingPasteboard);
++  if (_yukonPromisedFiles) {
++    const YukonDroppedItems items =
++        YukonReadDroppedItems(sender.draggingPasteboard);
 +    NSMutableArray<NSData*>* images = [NSMutableArray array];
 +    for (NSUInteger index = 0; index < items.image_items.count; ++index) {
 +      NSData* data =
 +          [items.image_items[index] dataForType:items.image_types[index]];
 +      [images addObject:data ?: [NSData data]];
 +    }
-+    return [self ardiaReceivePromisedFiles:items.receivers
++    return [self yukonReceivePromisedFiles:items.receivers
 +                                    images:images
 +                              draggingInfo:std::move(draggingInfo)];
 +  }
@@ -246,29 +246,29 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
    return result;
  }
  
-+- (void)ardiaPlacePromisedFilesInDropData:(DropData&)dropData
++- (void)yukonPlacePromisedFilesInDropData:(DropData&)dropData
 +                           fromPasteboard:(NSPasteboard*)pboard {
-+  ++_ardiaDropGeneration;
-+  _ardiaPromisedFiles = nil;
-+  _ardiaPromisedFolder = nil;
++  ++_yukonDropGeneration;
++  _yukonPromisedFiles = nil;
++  _yukonPromisedFolder = nil;
 +  if (dropData.did_originate_from_renderer || !dropData.filenames.empty()) {
 +    return;
 +  }
-+  const ArdiaDroppedItems items = ArdiaReadDroppedItems(pboard);
++  const YukonDroppedItems items = YukonReadDroppedItems(pboard);
 +  if (items.receivers.count != items.promise_items.count ||
 +      !(items.receivers.count + items.image_items.count)) {
 +    return;
 +  }
 +  NSMutableArray<NSString*>* names = [NSMutableArray array];
 +  for (NSUInteger index = 0; index < items.receivers.count; ++index) {
-+    [names addObject:ArdiaPromisedFileName(items.promise_items[index],
++    [names addObject:YukonPromisedFileName(items.promise_items[index],
 +                                           items.receivers[index])];
 +  }
 +  for (NSString* type in items.image_types) {
-+    [names addObject:ArdiaUntitledFileName(type)];
++    [names addObject:YukonUntitledFileName(type)];
 +  }
 +  NSString* folderName =
-+      [@"ardia-drop-" stringByAppendingString:NSUUID.UUID.UUIDString];
++      [@"yukon-drop-" stringByAppendingString:NSUUID.UUID.UUIDString];
 +  NSURL* folder = [NSURL
 +      fileURLWithPath:[NSTemporaryDirectory()
 +                          stringByAppendingPathComponent:folderName]
@@ -286,24 +286,24 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +        base::apple::NSURLToFilePath(file),
 +        base::apple::NSStringToFilePath(names[index]));
 +  }
-+  _ardiaPromisedFolder = folder;
-+  _ardiaPromisedFiles = files;
++  _yukonPromisedFolder = folder;
++  _yukonPromisedFiles = files;
 +}
 +
-+- (BOOL)ardiaReceivePromisedFiles:(NSArray<NSFilePromiseReceiver*>*)receivers
++- (BOOL)yukonReceivePromisedFiles:(NSArray<NSFilePromiseReceiver*>*)receivers
 +                           images:(NSArray<NSData*>*)images
 +                     draggingInfo:
 +                         (remote_cocoa::mojom::DraggingInfoPtr)draggingInfo {
-+  NSArray<NSURL*>* files = _ardiaPromisedFiles;
-+  NSURL* folder = _ardiaPromisedFolder;
-+  _ardiaPromisedFiles = nil;
-+  _ardiaPromisedFolder = nil;
++  NSArray<NSURL*>* files = _yukonPromisedFiles;
++  NSURL* folder = _yukonPromisedFolder;
++  _yukonPromisedFiles = nil;
++  _yukonPromisedFolder = nil;
 +  if (receivers.count + images.count != files.count) {
 +    _host->DraggingExited();
 +    return NO;
 +  }
-+  const uint64_t generation = _ardiaDropGeneration;
-+  ArdiaPromisedDrop& drop = _ardiaPromisedDrops[generation];
++  const uint64_t generation = _yukonDropGeneration;
++  YukonPromisedDrop& drop = _yukonPromisedDrops[generation];
 +  drop.folder = folder;
 +  drop.receivers = receivers;
 +  drop.answered.assign(files.count, 0);
@@ -325,7 +325,7 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +  }
 +  if (!ready) {
 +    drop.failed = true;
-+    [self ardiaFinishPromisedDrop:generation];
++    [self yukonFinishPromisedDrop:generation];
 +    return YES;
 +  }
 +  NSOperationQueue* queue = [[NSOperationQueue alloc] init];
@@ -340,10 +340,10 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +                                   reader:^(NSURL* written, NSError* error) {
 +                                     const bool pinned =
 +                                         !error &&
-+                                         ArdiaPinPromisedFile(written, file);
++                                         YukonPinPromisedFile(written, file);
 +                                     const bool failed = error != nil;
 +                                     dispatch_async(dispatch_get_main_queue(), ^{
-+                                       [weakSelf ardiaPromisedFile:index
++                                       [weakSelf yukonPromisedFile:index
 +                                                         delivered:pinned
 +                                                            failed:failed
 +                                                        generation:generation];
@@ -355,9 +355,9 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +    NSData* data = images[image];
 +    NSURL* file = files[index];
 +    [queue addOperationWithBlock:^{
-+      const bool written = ArdiaWriteDroppedImage(data, file);
++      const bool written = YukonWriteDroppedImage(data, file);
 +      dispatch_async(dispatch_get_main_queue(), ^{
-+        [weakSelf ardiaPromisedFile:index
++        [weakSelf yukonPromisedFile:index
 +                          delivered:written
 +                             failed:!written
 +                         generation:generation];
@@ -367,15 +367,15 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +  return YES;
 +}
 +
-+- (void)ardiaPromisedFile:(NSUInteger)index
++- (void)yukonPromisedFile:(NSUInteger)index
 +                delivered:(BOOL)delivered
 +                   failed:(BOOL)failed
 +               generation:(uint64_t)generation {
-+  auto found = _ardiaPromisedDrops.find(generation);
-+  if (found == _ardiaPromisedDrops.end()) {
++  auto found = _yukonPromisedDrops.find(generation);
++  if (found == _yukonPromisedDrops.end()) {
 +    return;
 +  }
-+  ArdiaPromisedDrop& drop = found->second;
++  YukonPromisedDrop& drop = found->second;
 +  ++drop.answered[index];
 +  drop.delivered[index] = drop.delivered[index] || delivered;
 +  drop.failed = drop.failed || failed;
@@ -388,48 +388,48 @@ diff --git a/content/app_shim_remote_cocoa/web_contents_view_cocoa.mm b/content/
 +      return;
 +    }
 +  }
-+  [self ardiaFinishPromisedDrop:generation];
++  [self yukonFinishPromisedDrop:generation];
 +}
 +
-+- (void)ardiaFinishPromisedDrop:(uint64_t)generation {
-+  auto found = _ardiaPromisedDrops.find(generation);
-+  if (found == _ardiaPromisedDrops.end()) {
++- (void)yukonFinishPromisedDrop:(uint64_t)generation {
++  auto found = _yukonPromisedDrops.find(generation);
++  if (found == _yukonPromisedDrops.end()) {
 +    return;
 +  }
-+  ArdiaPromisedDrop drop = std::move(found->second);
-+  _ardiaPromisedDrops.erase(found);
-+  const bool current = generation == _ardiaDropGeneration && _host;
++  YukonPromisedDrop drop = std::move(found->second);
++  _yukonPromisedDrops.erase(found);
++  const bool current = generation == _yukonDropGeneration && _host;
 +  const bool complete =
 +      !drop.failed && std::find(drop.delivered.begin(), drop.delivered.end(),
 +                                false) == drop.delivered.end();
 +  if (!complete || !current) {
-+    ArdiaRemoveDropFolders(@[ drop.folder ]);
++    YukonRemoveDropFolders(@[ drop.folder ]);
 +    if (current) {
 +      _host->DraggingExited();
 +    }
 +    return;
 +  }
-+  ArdiaRemoveDropFolders(@[ [drop.folder URLByAppendingPathComponent:@"staging"
++  YukonRemoveDropFolders(@[ [drop.folder URLByAppendingPathComponent:@"staging"
 +                                                          isDirectory:YES] ]);
-+  if (!_ardiaDeliveredDropFolders) {
-+    _ardiaDeliveredDropFolders = [NSMutableArray array];
++  if (!_yukonDeliveredDropFolders) {
++    _yukonDeliveredDropFolders = [NSMutableArray array];
 +  }
-+  [_ardiaDeliveredDropFolders addObject:drop.folder];
++  [_yukonDeliveredDropFolders addObject:drop.folder];
 +  bool result = false;
 +  _host->PerformDragOperation(std::move(drop.dragging_info), &result);
 +}
 +
-+- (void)ardiaRemoveDropFolders {
++- (void)yukonRemoveDropFolders {
 +  NSMutableArray<NSURL*>* folders = [NSMutableArray array];
-+  if (_ardiaDeliveredDropFolders) {
-+    [folders addObjectsFromArray:_ardiaDeliveredDropFolders];
++  if (_yukonDeliveredDropFolders) {
++    [folders addObjectsFromArray:_yukonDeliveredDropFolders];
 +  }
-+  for (const auto& [generation, drop] : _ardiaPromisedDrops) {
++  for (const auto& [generation, drop] : _yukonPromisedDrops) {
 +    [folders addObject:drop.folder];
 +  }
-+  _ardiaDeliveredDropFolders = nil;
-+  _ardiaPromisedDrops.clear();
-+  ArdiaRemoveDropFolders(folders);
++  _yukonDeliveredDropFolders = nil;
++  _yukonPromisedDrops.clear();
++  YukonRemoveDropFolders(folders);
 +}
 +
  - (void)clearViewsHostableView {

@@ -32,7 +32,7 @@ export async function waitForFirstFrame({ request, launchedAt, alive = () => {},
       reached = "debug.windows is still waiting for an answer";
       if (unanswered === 1) await onUnanswered();
     }
-    if (now() >= deadline) throw new FirstFrameTimeout(`Ardia drew no first frame within ${seconds(limitMs)} s after its window opened (${reached})`);
+    if (now() >= deadline) throw new FirstFrameTimeout(`Yukon drew no first frame within ${seconds(limitMs)} s after its window opened (${reached})`);
     await wait(ASK_EVERY_MS);
   }
   const tookMs = now() - launchedAt;

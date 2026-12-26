@@ -35,32 +35,32 @@ function killRecorded(pidFile) {
   } catch {}
 }
 
-function fakeApp(quitExit = 0, { replyToQuit = true, quitting = "true", handOff = null, headlessExit = 21, headlessLine = "Another Ardia (pid 7) is using the profile in ", timeoutHello = 0, timeoutStatus = 0, timeoutFrame = 0, framesUntilDrawn = 0, timeoutNewTab = 0 } = {}) {
+function fakeApp(quitExit = 0, { replyToQuit = true, quitting = "true", handOff = null, headlessExit = 21, headlessLine = "Another Yukon (pid 7) is using the profile in ", timeoutHello = 0, timeoutStatus = 0, timeoutFrame = 0, framesUntilDrawn = 0, timeoutNewTab = 0 } = {}) {
   return `#!/usr/bin/env node
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import { join } from "node:path";
 
-const dataDir = process.env.ARDIA_DATA_DIR;
-${handOff === null ? "" : `if (process.argv.includes("--headless=new") && existsSync(join(dataDir, "ArdiaControl.sock"))) {
-  console.error("Ardia hand-off: " + ${JSON.stringify(headlessLine)} + process.argv.find((arg) => arg.startsWith("--user-data-dir=")));
+const dataDir = process.env.YUKON_DATA_DIR;
+${handOff === null ? "" : `if (process.argv.includes("--headless=new") && existsSync(join(dataDir, "YukonControl.sock"))) {
+  console.error("Yukon hand-off: " + ${JSON.stringify(headlessLine)} + process.argv.find((arg) => arg.startsWith("--user-data-dir=")));
   process.exit(${headlessExit});
 }
-if (existsSync(join(dataDir, "ArdiaControl.sock"))) {
+if (existsSync(join(dataDir, "YukonControl.sock"))) {
   const url = process.argv.slice(2).find((arg) => arg.startsWith("http"));
   if (!url) {
-    console.log("Ardia hand-off: Another Ardia is already running");
+    console.log("Yukon hand-off: Another Yukon is already running");
     process.exit(${handOff});
   }
   const reply = await new Promise((done) => {
-    const peer = net.connect(join(dataDir, "ArdiaControl.sock"), () => peer.write(JSON.stringify({ id: 1, method: "open_url", params: { url } }) + "\\n"));
+    const peer = net.connect(join(dataDir, "YukonControl.sock"), () => peer.write(JSON.stringify({ id: 1, method: "open_url", params: { url } }) + "\\n"));
     let text = "";
     peer.setEncoding("utf8");
     peer.on("data", (chunk) => { text += chunk; if (text.includes("\\n")) { peer.end(); done(text); } });
     peer.on("error", () => done(""));
   });
-  console.log("Ardia hand-off: " + reply.trim());
+  console.log("Yukon hand-off: " + reply.trim());
   process.exit(${handOff});
 }`}
 const session = JSON.parse(readFileSync(join(dataDir, "session.json"), "utf8"));
@@ -84,28 +84,28 @@ const server = net.createServer((socket) => {
       if (req.method === "hello") {
         if (helloTimeouts > 0) {
           helloTimeouts -= 1;
-          socket.write(JSON.stringify({ id: req.id, error: { code: "failed", message: "Ardia didn't answer in time; the request may still run." } }) + "\\n");
+          socket.write(JSON.stringify({ id: req.id, error: { code: "failed", message: "Yukon didn't answer in time; the request may still run." } }) + "\\n");
         } else {
-          socket.write(JSON.stringify({ id: req.id, result: { app: "Ardia", version: "0.2.50-nightly.9", protocol: 4 } }) + "\\n");
+          socket.write(JSON.stringify({ id: req.id, result: { app: "Yukon", version: "0.2.50-nightly.9", protocol: 4 } }) + "\\n");
         }
       } else if (req.method === "status") {
         if (statusTimeouts > 0) {
           statusTimeouts -= 1;
-          socket.write(JSON.stringify({ id: req.id, error: { code: "failed", message: "Ardia didn't answer in time; the request may still run." } }) + "\\n");
+          socket.write(JSON.stringify({ id: req.id, error: { code: "failed", message: "Yukon didn't answer in time; the request may still run." } }) + "\\n");
         } else {
           socket.write(JSON.stringify({ id: req.id, result: { started: true, windows: 1, engine: "chromium" } }) + "\\n");
         }
       } else if (req.method === "debug.windows") {
         if (frameTimeouts > 0) {
           frameTimeouts -= 1;
-          socket.write(JSON.stringify({ id: req.id, error: { code: "failed", message: "Ardia didn't answer in time; the request may still run." } }) + "\\n");
+          socket.write(JSON.stringify({ id: req.id, error: { code: "failed", message: "Yukon didn't answer in time; the request may still run." } }) + "\\n");
         } else {
           socket.write(JSON.stringify({ id: req.id, result: { windows: [{ category: "main", first_frame_drawn: framesUntilDrawn <= 0 }] } }) + "\\n");
           framesUntilDrawn -= 1;
         }
       } else if (req.method === "new_tab" && newTabTimeouts > 0) {
         newTabTimeouts -= 1;
-        socket.write(JSON.stringify({ id: req.id, error: { code: "failed", message: "Ardia didn't answer in time; the request may still run." } }) + "\\n");
+        socket.write(JSON.stringify({ id: req.id, error: { code: "failed", message: "Yukon didn't answer in time; the request may still run." } }) + "\\n");
       } else if (req.method === "new_tab") {
         const tab = { id: "tab-1", url: req.params.url, title: "", loading: true };
         tabs.push(tab);
@@ -134,7 +134,7 @@ const server = net.createServer((socket) => {
     }
   });
 });
-server.listen(join(dataDir, "ArdiaControl.sock"));
+server.listen(join(dataDir, "YukonControl.sock"));
 `;
 }
 
@@ -310,8 +310,8 @@ function fullScreenOnScreen(dir) {
 })()`;
 }
 
-function swayTree({ mapped, pid = 4242, appId = "ardia", rect = OUTPUT }) {
-  const view = { id: 7, type: "con", name: "Ardia", focused: true, pid, app_id: appId, visible: true, rect, nodes: [], floating_nodes: [] };
+function swayTree({ mapped, pid = 4242, appId = "yukon", rect = OUTPUT }) {
+  const view = { id: 7, type: "con", name: "Yukon", focused: true, pid, app_id: appId, visible: true, rect, nodes: [], floating_nodes: [] };
   const workspace = { id: 4, type: "workspace", name: "1", focused: !mapped, rect, nodes: mapped ? [view] : [], floating_nodes: [] };
   const scratch = { id: 2, type: "output", name: "__i3", focused: false, nodes: [{ id: 3, type: "workspace", name: "__i3_scratch", focused: false, nodes: [], floating_nodes: [] }], floating_nodes: [] };
   const output = { id: 5, type: "output", name: "HEADLESS-1", focused: false, rect, nodes: [workspace], floating_nodes: [] };
@@ -572,9 +572,9 @@ writeFileSync(args.at(-1), Buffer.concat([Buffer.from("P6\\n" + width + " " + he
 }
 
 function waylandApp(dir, procRoot, { strayLibrary = false, loadsAt = PAGE_RECT } = {}) {
-  const runtime = join(dir, "app/lib/ardia");
+  const runtime = join(dir, "app/lib/yukon");
   mkdirSync(runtime, { recursive: true });
-  writeFileSync(join(runtime, "libardia_app.so"), "so");
+  writeFileSync(join(runtime, "libyukon_app.so"), "so");
   const app = fakeApp()
     .replace(
       "const tabs = [];",
@@ -586,7 +586,7 @@ const mapped = ${JSON.stringify(join(dir, "window-mapped"))};
 const seat = setInterval(() => {
   if (!existsSync(keyboard) || !existsSync(mapped)) return;
   clearInterval(seat);
-  if (process.env.ARDIA_LOG?.includes("gpui_wayland_keyboard=debug")) console.error("focused keyboard received modifiers");
+  if (process.env.YUKON_LOG?.includes("gpui_wayland_keyboard=debug")) console.error("focused keyboard received modifiers");
 }, 10);
 const proc = join(${JSON.stringify(procRoot)}, String(process.pid));
 const library = realpathSync(join(dirname(process.argv[1]), "libwayland-client.so.0"));

@@ -111,7 +111,7 @@ function searchEngine(host: string): string | null {
 const device = parseUserAgent(navigator.userAgent, "brave" in navigator);
 const language = navigator.language || "";
 
-const { device: ardiaDevice, os: ardiaOs } = document.documentElement.dataset;
+const { device: yukonDevice, os: yukonOs } = document.documentElement.dataset;
 
 const constant: Props = {
   $lib: WEB_LIB,
@@ -135,8 +135,8 @@ const constant: Props = {
   $search_engine: referringDomain === "$direct" ? null : searchEngine(referringDomain),
   environment,
   release_version: VERSION,
-  ardia_device: ardiaDevice,
-  ardia_os: ardiaOs,
+  yukon_device: yukonDevice,
+  yukon_os: yukonOs,
 };
 
 if (device.$os === "Android" && !device.$device_model) {
@@ -263,7 +263,7 @@ const resource = {
   }),
 };
 
-type Scope = "ardia.analytics" | "ardia.site";
+type Scope = "yukon.analytics" | "yukon.site";
 interface Queued {
   scope: Scope;
   record: LogRecord;
@@ -293,7 +293,7 @@ function post(items: Queued[], beacon: boolean) {
   const payload = body(items);
   if (beacon && typeof navigator.sendBeacon === "function") {
     try {
-      if (navigator.sendBeacon(`${LOGS_PATH}?ardia_key=${SITE_INGEST_KEY}`, new Blob([payload], { type: "application/json" }))) return;
+      if (navigator.sendBeacon(`${LOGS_PATH}?yukon_key=${SITE_INGEST_KEY}`, new Blob([payload], { type: "application/json" }))) return;
     } catch {}
   }
   const retry = () => {
@@ -366,7 +366,7 @@ export function capture(event: TelemetryEvent, props: Props = {}, options: Captu
       ...props,
     };
     enqueue(
-      "ardia.analytics",
+      "yukon.analytics",
       {
         timeUnixNano: nanos(options.timestamp ?? now),
         severityNumber: 9,
@@ -393,7 +393,7 @@ export function log(level: keyof typeof SEVERITY, message: string, props: Props 
   if (!enabled) return;
   try {
     const [severityNumber, severityText] = SEVERITY[level];
-    enqueue("ardia.site", {
+    enqueue("yukon.site", {
       timeUnixNano: nanos(Date.now()),
       severityNumber,
       severityText,

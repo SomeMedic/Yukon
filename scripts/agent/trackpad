@@ -5,11 +5,11 @@ import Foundation
 let usage = """
 Posts a two-finger trackpad scroll to one app's window through the system event path (CGEventPostToPid), with the
 scroll and momentum phases a real trackpad sends, without moving the pointer or activating the app. NSScrollView's
-responsive scrolling tracks these like a finger, so a list really scrolls, coasts and rubber-bands. ArdiaSwipe's
+responsive scrolling tracks these like a finger, so a list really scrolls, coasts and rubber-bands. YukonSwipe's
 devSimulate hands events straight to NSApp instead: a scroll view only shows the elastic part of those.
 
   scripts/agent/trackpad <pid> <window-number> <x> <y> <dy-per-step> <steps> [end|hold|continue|momentum]
-  ARDIA_TRACKPAD_AXIS=x scripts/agent/trackpad …   posts the same deltas sideways, as a two-finger history swipe does
+  YUKON_TRACKPAD_AXIS=x scripts/agent/trackpad …   posts the same deltas sideways, as a two-finger history swipe does
   scripts/agent/trackpad <pid> <window-number> <x> <y> <dy-per-step> <steps> retouch <x2> <y2> <dy2> <steps2> [gap-ms]
 
 Deltas are at most 10000 points a step and steps at most 10000; anything else, or a value that isn't a number, is a
@@ -24,7 +24,7 @@ which it posted the lift and the second touch's MayBegin and Began.
 """
 
 let args = CommandLine.arguments
-let sideways = ProcessInfo.processInfo.environment["ARDIA_TRACKPAD_AXIS"] == "x"
+let sideways = ProcessInfo.processInfo.environment["YUKON_TRACKPAD_AXIS"] == "x"
 if args.count < 7 || args.contains("-h") || args.contains("--help") {
   print(usage)
   exit(args.count < 7 && !args.contains("-h") && !args.contains("--help") ? 2 : 0)

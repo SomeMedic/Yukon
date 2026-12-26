@@ -8,7 +8,7 @@ export const SPONSOR_TIERS = [
 ];
 export const TIER_CURRENCY = "usd";
 export const SPONSORS_MAX = 200;
-export const HIDE_METADATA = { key: "ardia_sponsor", value: "hide" };
+export const HIDE_METADATA = { key: "yukon_sponsor", value: "hide" };
 export const STRIPE_PAGE_BUDGET = 20;
 export const REFRESH_DEADLINE_MS = 20_000;
 

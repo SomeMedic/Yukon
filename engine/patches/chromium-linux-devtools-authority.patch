@@ -6,7 +6,7 @@
    }
 +
 +  if (is_linux) {
-+    public_deps += [ "//ardia/linux:devtools_authority" ]
++    public_deps += [ "//yukon/linux:devtools_authority" ]
 +    deps += [ "//ui/aura" ]
 +  }
  }
@@ -19,7 +19,7 @@
  #include "base/time/time.h"
  #include "build/build_config.h"
 +#if BUILDFLAG(IS_LINUX)
-+#include "ardia/linux/ac_linux_devtools_authority.h"
++#include "yukon/linux/ac_linux_devtools_authority.h"
 +#endif
  #include "chrome/browser/devtools/devtools_contents_resizing_strategy.h"
  #include "chrome/browser/devtools/devtools_toggle_action.h"
@@ -39,11 +39,11 @@
 
   private:
 +#if BUILDFLAG(IS_LINUX)
-+  void BindLinuxDevToolsLease(std::shared_ptr<ardiacore::LinuxDevToolsLease> lease,
++  void BindLinuxDevToolsLease(std::shared_ptr<yukoncore::LinuxDevToolsLease> lease,
 +                             bool created);
 +  void RevokeLinuxDevToolsLease(uint64_t epoch);
 +  void SettleRevokedLinuxLoad();
-+  ardiacore::LinuxDevToolsState linux_devtools_state_;
++  yukoncore::LinuxDevToolsState linux_devtools_state_;
 +  base::OnceClosure linux_load_completed_callback_;
 +#endif
    friend class DevToolsWindowTesting;
@@ -88,7 +88,7 @@
      DevToolsOpenedByAction toggled_by,
      const content::DevToolsManagerDelegate::DevToolsOptions& devtools_options) {
 +#if BUILDFLAG(IS_LINUX)
-+  auto linux_lease = ardiacore::ScopedLinuxDevToolsOperation::Capture(inspected_web_contents);
++  auto linux_lease = yukoncore::ScopedLinuxDevToolsOperation::Capture(inspected_web_contents);
 +  if (linux_lease && !linux_lease->Matches(inspected_web_contents)) return;
 +#endif
    scoped_refptr<DevToolsAgentHost> agent(
@@ -105,7 +105,7 @@
      }
  #endif
 +#if BUILDFLAG(IS_LINUX)
-+    ardiacore::ScopedLinuxDevToolsOperation creation(inspected_web_contents, linux_lease);
++    yukoncore::ScopedLinuxDevToolsOperation creation(inspected_web_contents, linux_lease);
 +#endif
      window = Create(profile, inspected_web_contents, kFrontendDefault,
                      std::string(), true, settings, panel, agent->IsAttached(),
@@ -138,13 +138,13 @@
  
 +#if BUILDFLAG(IS_LINUX)
 +void DevToolsWindow::RegisterLinuxDevToolsLifecycle() {
-+  ardiacore::InstallLinuxDevToolsDispatcher(
-+      [](content::WebContents* contents, ardiacore::LinuxDevToolsAction action,
-+         std::shared_ptr<ardiacore::LinuxDevToolsLease> lease,
++  yukoncore::InstallLinuxDevToolsDispatcher(
++      [](content::WebContents* contents, yukoncore::LinuxDevToolsAction action,
++         std::shared_ptr<yukoncore::LinuxDevToolsLease> lease,
 +         base::OnceClosure ready) {
 +        if (!lease || !lease->Matches(contents)) return false;
 +        auto* tools = GetInstanceForInspectedWebContents(contents);
-+        if (action == ardiacore::LinuxDevToolsAction::kAdopt) {
++        if (action == yukoncore::LinuxDevToolsAction::kAdopt) {
 +          if (!tools || !tools->linux_devtools_state_.Quarantined()) return false;
 +          auto adopted = tools->weak_factory_.GetWeakPtr();
 +          tools->BindLinuxDevToolsLease(lease, false);
@@ -155,18 +155,18 @@
 +            adopted->UpdateBrowserWindow();
 +          return adopted && adopted->linux_devtools_state_.Capture().lease == lease;
 +        }
-+        if (action == ardiacore::LinuxDevToolsAction::kToggle && tools &&
++        if (action == yukoncore::LinuxDevToolsAction::kToggle && tools &&
 +            tools->IsDocked() && !tools->linux_devtools_state_.Quarantined()) {
 +          tools->BindLinuxDevToolsLease(lease, false);
 +          tools->CloseWindow();
 +          return true;
 +        }
-+        const auto toggle = action == ardiacore::LinuxDevToolsAction::kInspect
++        const auto toggle = action == yukoncore::LinuxDevToolsAction::kInspect
 +            ? DevToolsToggleAction::Inspect()
-+            : action == ardiacore::LinuxDevToolsAction::kConsole
++            : action == yukoncore::LinuxDevToolsAction::kConsole
 +                ? DevToolsToggleAction::ShowConsolePanel()
 +                : DevToolsToggleAction::Show();
-+        ardiacore::ScopedLinuxDevToolsOperation operation(contents, lease);
++        yukoncore::ScopedLinuxDevToolsOperation operation(contents, lease);
 +        OpenDevToolsWindow(contents, toggle,
 +                          DevToolsOpenedByAction::kMainMenuOrMainShortcut);
 +        if (!lease->Matches(contents)) return false;
@@ -174,7 +174,7 @@
 +        if (!tools || tools->linux_devtools_state_.Capture().lease != lease) return false;
 +        base::OnceClosure linux_ready = base::BindOnce(
 +            [](base::WeakPtr<DevToolsWindow> window,
-+               ardiacore::LinuxDevToolsTicket ticket, base::OnceClosure callback) {
++               yukoncore::LinuxDevToolsTicket ticket, base::OnceClosure callback) {
 +              if (window && window->linux_devtools_state_.IsCurrent(ticket) && callback)
 +                std::move(callback).Run();
 +            }, tools->weak_factory_.GetWeakPtr(),
@@ -188,7 +188,7 @@
 +}
 +
 +void DevToolsWindow::BindLinuxDevToolsLease(
-+    std::shared_ptr<ardiacore::LinuxDevToolsLease> lease, bool created) {
++    std::shared_ptr<yukoncore::LinuxDevToolsLease> lease, bool created) {
 +  if (linux_devtools_state_.has_pending_close() && life_stage_ == kClosing)
 +    life_stage_ = linux_close_stage_;
 +  const bool quarantined = linux_devtools_state_.Quarantined();
@@ -261,7 +261,7 @@
      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
 +        FROM_HERE, base::BindOnce(
 +            [](base::WeakPtr<DevToolsWindow> window,
-+               ardiacore::LinuxDevToolsTicket ticket) {
++               yukoncore::LinuxDevToolsTicket ticket) {
 +              if (window && window->linux_devtools_state_.IsCurrent(ticket))
 +                window->ActivateInspectedTab();
 +            }, weak_factory_.GetWeakPtr(), linux_devtools_state_.Capture()));
@@ -366,7 +366,7 @@
  #endif  // BUILDFLAG(IS_MAC)
 +#if BUILDFLAG(IS_LINUX)
 +  BindLinuxDevToolsLease(
-+      ardiacore::ScopedLinuxDevToolsOperation::Capture(inspected_web_contents), true);
++      yukoncore::ScopedLinuxDevToolsOperation::Capture(inspected_web_contents), true);
 +#endif
    // Set up delegate, so we get fully-functional window immediately.
    // It will not appear in UI though until |life_stage_ == kLoadCompleted|.
@@ -394,7 +394,7 @@
 +      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
 +          FROM_HERE, base::BindOnce(
 +              [](base::WeakPtr<DevToolsWindow> window,
-+                 ardiacore::LinuxDevToolsTicket ticket) {
++                 yukoncore::LinuxDevToolsTicket ticket) {
 +                if (window && window->linux_devtools_state_.IsCurrent(ticket))
 +                  window->CloseWindow();
 +              }, weak_factory_.GetWeakPtr(), std::move(*decision.retry)));

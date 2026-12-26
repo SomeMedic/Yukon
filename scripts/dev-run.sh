@@ -5,20 +5,20 @@ usage() {
   cat <<'EOF'
 Usage: scripts/dev-run.sh [options]
 
-Builds the dev Ardia and runs it from a persistent bundle, <target>/dev-app/Ardia.app, that is assembled
+Builds the dev Yukon and runs it from a persistent bundle, <target>/dev-app/Yukon.app, that is assembled
 and signed once per key and then only has its executable swapped:
   cold (no bundle, or its .dev-bundle-key is stale): scripts/build-gpui-macos.sh --skip-build --dev-fast
        clones Chromium Framework.framework copy-on-write, caches the icons in <target>/gpui-app-icon and signs
        the bundle once; the key is <engine key>:<Info.plist sha256>:<entitlements sha256>
-  warm (every run): Contents/MacOS/ardia is a hard link to the cargo binary, swapped in with ln and mv -f
-       whenever it is another file, so current_exe() stays inside Ardia.app and the linker's ad hoc signature
-       is kept; with --entitlements it is a copy-on-write clone signed with Ardia.entitlements instead
-The key is rebuilt when Info.plist, Ardia.entitlements, scripts/build-gpui-macos.sh, the prebuilt engine table
+  warm (every run): Contents/MacOS/yukon is a hard link to the cargo binary, swapped in with ln and mv -f
+       whenever it is another file, so current_exe() stays inside Yukon.app and the linker's ad hoc signature
+       is kept; with --entitlements it is a copy-on-write clone signed with Yukon.entitlements instead
+The key is rebuilt when Info.plist, Yukon.entitlements, scripts/build-gpui-macos.sh, the prebuilt engine table
 or engine/patches/series is newer than it, when the bundled engine is gone, or with --rebundle.
 
 Builds link with -C link-arg=-Wl,-no_deduplicate (dev only; release builds keep deduplication), use
-[profile.dev-fast] when Cargo.toml has it and the ardia-app dev-dylib feature when it exists (ardia-app's
-build.rs bakes the Frameworks, Rust toolchain and target rpaths), symlinking libardia_dev_dylib.dylib into
+[profile.dev-fast] when Cargo.toml has it and the yukon-app dev-dylib feature when it exists (yukon-app's
+build.rs bakes the Frameworks, Rust toolchain and target rpaths), symlinking libyukon_dev_dylib.dylib into
 Contents/Frameworks.
 
 Options:
@@ -27,15 +27,15 @@ Options:
   --cranelift          Compile workspace crates with Cranelift and dependencies with LLVM
                        (cargo +nightly -Zcodegen-backend into <target>/cranelift); needs the nightly toolchain
                        with rustc-codegen-cranelift-preview
-  --no-dylib           Link statically even when ardia-app has a dev-dylib feature
-  --entitlements       Swap in a copy signed with Ardia.entitlements (camera, microphone, location prompts)
+  --no-dylib           Link statically even when yukon-app has a dev-dylib feature
+  --entitlements       Swap in a copy signed with Yukon.entitlements (camera, microphone, location prompts)
                        instead of the hard link
   --skip-build         Swap in the binary that's already built
   --rebundle           Assemble and sign the bundle again even when its key is current
   --out <dir>          Keep the bundle in <dir> (default: <target>/dev-app)
   --no-launch          Stop once the bundle is current
-  --background         Launch hidden, without taking focus (ARDIA_BACKGROUND=1)
-  --data-dir <dir>     Profile folder (default: ~/ardia-scratch/dev-run); never a live profile
+  --background         Launch hidden, without taking focus (YUKON_BACKGROUND=1)
+  --data-dir <dir>     Profile folder (default: ~/yukon-scratch/dev-run); never a live profile
   -h, --help           Print this help
 
 Environment:
@@ -61,7 +61,7 @@ rebundle=0
 launch=1
 background=0
 out=""
-data_dir="$HOME/ardia-scratch/dev-run"
+data_dir="$HOME/yukon-scratch/dev-run"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -114,14 +114,14 @@ build_target="$target_dir"
 out="${out:-$target_dir/dev-app}"
 [[ "$out" == /* ]] || out="$PWD/$out"
 out="${out%/}"
-app="$out/Ardia.app"
-dst="$app/Contents/MacOS/ardia"
+app="$out/Yukon.app"
+dst="$app/Contents/MacOS/yukon"
 stamp="$out/.dev-bundle-key"
 framework_record="$out/.dev-bundle-framework"
-resources="$repo/crates/ardia-app/resources"
-entitlements_file="$resources/Ardia.entitlements"
+resources="$repo/crates/yukon-app/resources"
+entitlements_file="$resources/Yukon.entitlements"
 
-app_manifest_path="$repo/crates/ardia-app/Cargo.toml"
+app_manifest_path="$repo/crates/yukon-app/Cargo.toml"
 facts="$out/.dev-build-facts"
 wanted="$hot_reload $dylib"
 profile=""
@@ -150,8 +150,8 @@ if [[ -z "$profile" ]]; then
   [[ -d "$out" ]] || mkdir -p "$out"
   printf '%s %s %s %s\n' "$wanted" "$profile" "$use_dylib" "$hot_feature" >"$facts"
 fi
-bin="$build_target/$profile/ardia"
-dylib_name=libardia_dev_dylib.dylib
+bin="$build_target/$profile/yukon"
+dylib_name=libyukon_dev_dylib.dylib
 
 framework=""
 [[ -f "$framework_record" ]] && IFS= read -r framework <"$framework_record"
@@ -161,7 +161,7 @@ bundle_current() {
   [[ -x "$app/Contents/Frameworks/Chromium Framework.framework/Chromium Framework" ]] || return 1
   local input
   for input in "$resources/Info.plist" "$entitlements_file" "$repo/scripts/build-gpui-macos.sh" \
-    "$repo/packages/ardiacore/prebuilt-engines.tsv" "$repo/engine/patches/series"; do
+    "$repo/packages/yukoncore/prebuilt-engines.tsv" "$repo/engine/patches/series"; do
     [[ ! "$input" -nt "$stamp" ]] || return 1
   done
 }
@@ -197,12 +197,12 @@ build() {
     local section="${profile/debug/dev}"
     cargo_cmd=(cargo +nightly -Zcodegen-backend)
     codegen=(--config "profile.$section.codegen-backend=\"cranelift\"" --config "profile.$section.package.\"*\".codegen-backend=\"llvm\"")
-    [[ $use_dylib -eq 0 ]] || codegen+=(--config "profile.$section.package.ardia-dev-dylib.codegen-backend=\"llvm\"")
+    [[ $use_dylib -eq 0 ]] || codegen+=(--config "profile.$section.package.yukon-dev-dylib.codegen-backend=\"llvm\"")
   fi
   while IFS= read -r line; do
-    [[ "$line" == ARDIA_MIN_MACOS=* ]] && deployment="${line#ARDIA_MIN_MACOS=}"
+    [[ "$line" == YUKON_MIN_MACOS=* ]] && deployment="${line#YUKON_MIN_MACOS=}"
   done <"$repo/version.env"
-  [[ -n "$deployment" ]] || fail "version.env has no ARDIA_MIN_MACOS"
+  [[ -n "$deployment" ]] || fail "version.env has no YUKON_MIN_MACOS"
   for flags_var in RUSTFLAGS CARGO_ENCODED_RUSTFLAGS; do
     if [[ -n "${!flags_var:-}" && $hot_reload -eq 1 ]]; then
       fail "$flags_var replaces the hot reload flags ($link), so the app couldn't be patched; unset it or put its flags in CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS"
@@ -217,13 +217,13 @@ build() {
   local described="$profile"
   [[ ${#features[@]} -eq 0 ]] || described="$described, ${features[*]}"
   [[ $cranelift -eq 0 ]] || described="$described, cranelift"
-  say "building ardia-app ($described)"
+  say "building yukon-app ($described)"
   ${slot[@]+"${slot[@]}"} env ${unset_flags[@]+"${unset_flags[@]}"} \
     CARGO_TARGET_DIR="$build_target" ${bootstrap[@]+"${bootstrap[@]}"} \
     CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS="${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS:+$CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS }$link" \
-    ARDIA_LINK_CHROMIUM_FRAMEWORK="$framework/Chromium Framework" \
+    YUKON_LINK_CHROMIUM_FRAMEWORK="$framework/Chromium Framework" \
     MACOSX_DEPLOYMENT_TARGET="$deployment" \
-    "${cargo_cmd[@]}" build -p ardia-app --bin ardia --features bin ${profile_flags[@]+"${profile_flags[@]}"} \
+    "${cargo_cmd[@]}" build -p yukon-app --bin yukon --features bin ${profile_flags[@]+"${profile_flags[@]}"} \
     ${features[@]+"${features[@]}"} ${codegen[@]+"${codegen[@]}"} --manifest-path "$repo/Cargo.toml"
 }
 
@@ -239,7 +239,7 @@ assemble() {
 
 swap_binary() {
   [[ -x "$bin" ]] || fail "$bin isn't built; drop --skip-build"
-  local tmp="$app/Contents/MacOS/.ardia.swap.$$" signed="$out/.dev-bundle-signed" wanted="" recorded=""
+  local tmp="$app/Contents/MacOS/.yukon.swap.$$" signed="$out/.dev-bundle-signed" wanted="" recorded=""
   if [[ $entitlements -eq 0 ]]; then
     [[ ! "$bin" -ef "$dst" ]] || return 0
   else
@@ -288,7 +288,7 @@ safe_profile_dir() {
   resolved="$(cd -P "$existing" && pwd)$rest"
   case "$resolved/" in
     "$HOME/Library/Application Support/"* | "$HOME/Downloads/"* | "$HOME/Documents/"* | "$HOME/Desktop/"*)
-      fail "$resolved looks like live user data; pick a scratch folder such as ~/ardia-scratch/dev-run"
+      fail "$resolved looks like live user data; pick a scratch folder such as ~/yukon-scratch/dev-run"
       ;;
   esac
   mkdir -p "$resolved"
@@ -298,15 +298,15 @@ data_dir="$(safe_profile_dir "$data_dir")" || exit 1
 . "$repo/scripts/lib/app-pid.sh"
 running="$(pid_of_executable "$dst")"
 if [[ -n "$running" ]]; then
-  say "quitting the running dev Ardia ($running)"
+  say "quitting the running dev Yukon ($running)"
   kill -TERM "$running" 2>/dev/null || true
   waited=0
   while kill -0 "$running" 2>/dev/null && ((waited < 100)); do
     sleep 0.1
     waited=$((waited + 1))
   done
-  ! kill -0 "$running" 2>/dev/null || fail "the running dev Ardia ($running) didn't quit within 10 s, so a second copy wasn't opened; quit it, then run again"
+  ! kill -0 "$running" 2>/dev/null || fail "the running dev Yukon ($running) didn't quit within 10 s, so a second copy wasn't opened; quit it, then run again"
 fi
-open_flags=(-n --env "ARDIA_DATA_DIR=$data_dir")
-[[ $background -eq 0 ]] || open_flags=(-g -n --env ARDIA_BACKGROUND=1 --env "ARDIA_DATA_DIR=$data_dir")
+open_flags=(-n --env "YUKON_DATA_DIR=$data_dir")
+[[ $background -eq 0 ]] || open_flags=(-g -n --env YUKON_BACKGROUND=1 --env "YUKON_DATA_DIR=$data_dir")
 open "${open_flags[@]}" "$app"

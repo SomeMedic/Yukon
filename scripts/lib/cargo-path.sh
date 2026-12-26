@@ -17,7 +17,7 @@ cargo_dirs() {
   rust_tool_dirs cargo
 }
 
-ardia_cargo_on_path() {
+yukon_cargo_on_path() {
   local tool dir
   (($#)) || set -- cargo
   for tool in "$@"; do
@@ -29,7 +29,7 @@ ardia_cargo_on_path() {
   return 0
 }
 
-ardia_rustc_version() {
+yukon_rustc_version() {
   local version
   if ! command -v rustc >/dev/null 2>&1; then
     echo "error: rustc isn't on PATH, in \$CARGO_HOME/bin, ~/.cargo/bin or Homebrew's rustup; install Rust with rustup (https://rustup.rs)" >&2
@@ -40,7 +40,7 @@ ardia_rustc_version() {
   printf '%s\n' "$version"
 }
 
-ardia_use_rustup_toolchain() {
+yukon_use_rustup_toolchain() {
   local cargo_bin
   cargo_bin=$(cd "${1:-.}" && rustup which cargo) || { echo "error: rustup couldn't name the cargo of the toolchain pinned for ${1:-$PWD}" >&2; return 1; }
   if [[ $cargo_bin != */* || ! -x $cargo_bin ]]; then

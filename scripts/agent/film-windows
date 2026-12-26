@@ -24,7 +24,7 @@ The workflow and its driver always come from main, never from the checkout, so f
 workflow code. Takes about 10 minutes and two runners. Needs ffmpeg here to stitch.
 
 A scenario is a text file with one step per line:
-  setting KEY JSON     set a setting before Ardia starts, such as: setting peekModifier "alt"
+  setting KEY JSON     set a setting before Yukon starts, such as: setting peekModifier "alt"
   open URL             open a web address in a new tab
   key CHORD            press keys, such as ctrl+l, escape or f11
   type TEXT            type into whatever has the keyboard
@@ -33,15 +33,15 @@ A scenario is a text file with one step per line:
   wheel X,Y up|down [N] turn the wheel N notches there (default 1)
   keydown CHORD        hold keys, such as shift for a click; keyup CHORD lets them go
   control METHOD JSON  ask the control socket and show its answer
-  note TEXT            show a line of text; state TEXT also says whether Ardia is still running
+  note TEXT            show a line of text; state TEXT also says whether Yukon is still running
   wait SECONDS         hold still
   shot NAME            save a screenshot beside the video
-X,Y counts from the screen's corner; page:X,Y counts from the web page's and window:X,Y from Ardia's window's.
+X,Y counts from the screen's corner; page:X,Y counts from the web page's and window:X,Y from Yukon's window's.
 
 --dry-run checks the scenario and names the two builds without starting anything."""
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-REPO = "ardia-browser/ardia"
+REPO = "SomeMedic/Yukon"
 BINS = "windows-x64-bins"
 JSON = r"\S+ +(?P<json>\S.*)"
 POINT = r"((page|window):)?\d+,\d+"
@@ -53,7 +53,7 @@ VALUES = {
     "wheel": POINT + r" +(up|down)( +\d+)?", "note": r".+", "state": r".+", "wait": r"\d+(\.\d+)?", "shot": r"[a-z0-9-]+",
 }
 LONGEST_FILM = 180
-WORKFLOW = ".github/workflows/film-windows.yml"
+WORKFLOW = ".github/workflow-templates/film-windows.yml"
 
 
 def fail(message):

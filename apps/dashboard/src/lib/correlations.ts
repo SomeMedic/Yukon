@@ -37,7 +37,7 @@ export type CorrelationMetricDef = {
 
 export const CORRELATION_METRICS: readonly CorrelationMetricDef[] = [
   { id: "tabs", label: "Open tabs", shortLabel: "Tabs", group: "Resources", unit: "count", event: "perf_memory", description: "Open tabs recorded during memory samples" },
-  { id: "total_mb", label: "Total memory (MB)", shortLabel: "Memory", group: "Resources", unit: "mb", event: "perf_memory", description: "Total resident memory across all Ardia processes" },
+  { id: "total_mb", label: "Total memory (MB)", shortLabel: "Memory", group: "Resources", unit: "mb", event: "perf_memory", description: "Total resident memory across all Yukon processes" },
   { id: "gpu_mb", label: "GPU memory (MB)", shortLabel: "GPU MB", group: "Resources", unit: "mb", event: "perf_memory", description: "GPU process memory footprint" },
   { id: "browser_cpu_pct", label: "Main process CPU (%)", shortLabel: "CPU %", group: "Resources", unit: "pct", event: "perf_memory", description: "Main browser process CPU share over the hour" },
   { id: "wakeups_per_s", label: "Main wakeups / sec", shortLabel: "Wakeups/s", group: "Resources", unit: "per_s", event: "perf_memory", description: "Main process idle wake-ups per second" },

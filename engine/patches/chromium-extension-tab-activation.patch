@@ -12,7 +12,7 @@
  
  static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
  
-+bool (*g_ardia_show_tab_for_extension)(content::WebContents* contents,
++bool (*g_yukon_show_tab_for_extension)(content::WebContents* contents,
 +                                       base::OnceClosure shown) = nullptr;
 +
  namespace extensions {
@@ -22,26 +22,26 @@
  #endif
  
    tab_list->HighlightTabs(active_tab->GetHandle(), tabs);
-+  if (g_ardia_show_tab_for_extension) {
++  if (g_yukon_show_tab_for_extension) {
 +    base::RepeatingClosure respond;
 +    base::OnceClosure shown;
 +#if BUILDFLAG(IS_LINUX)
-+    if (ardia_window) {
++    if (yukon_window) {
 +      respond = base::BindRepeating(
 +          [](scoped_refptr<TabsHighlightFunction> function, int window_id) {
 +            if (function->did_respond()) {
 +              return;
 +            }
 +            function->Respond(
-+                function->WithArguments(ardia_app_windows::WindowValue(
++                function->WithArguments(yukon_app_windows::WindowValue(
 +                    window_id, function->extension(), true,
 +                    function->source_context_type())));
 +          },
-+          base::WrapRefCounted(this), *ardia_window);
++          base::WrapRefCounted(this), *yukon_window);
 +      shown = base::BindPostTaskToCurrentDefault(base::OnceClosure(respond));
 +    }
 +#endif
-+    if (g_ardia_show_tab_for_extension(active_tab->GetContents(),
++    if (g_yukon_show_tab_for_extension(active_tab->GetContents(),
 +                                       std::move(shown)) &&
 +        respond) {
 +      base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
@@ -51,12 +51,12 @@
 +  }
  
  #if BUILDFLAG(IS_LINUX)
-   if (ardia_window) {
+   if (yukon_window) {
 @@ -1725,6 +1756,33 @@ ExtensionFunction::ResponseAction TabsUpdateFunction::Run() {
  #endif
    }
  
-+  if (g_ardia_show_tab_for_extension &&
++  if (g_yukon_show_tab_for_extension &&
 +      (params->update_properties.active.value_or(
 +           params->update_properties.selected.value_or(false)) ||
 +       params->update_properties.highlighted.value_or(false))) {
@@ -74,7 +74,7 @@
 +          function->Respond(function->GetResult(contents.get()));
 +        },
 +        base::WrapRefCounted(this), original_contents->GetWeakPtr(), tab_id);
-+    if (g_ardia_show_tab_for_extension(
++    if (g_yukon_show_tab_for_extension(
 +            original_contents,
 +            base::BindPostTaskToCurrentDefault(base::OnceClosure(respond)))) {
 +      base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(

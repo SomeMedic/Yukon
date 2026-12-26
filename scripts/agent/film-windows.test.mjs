@@ -9,7 +9,7 @@ import "../lib/scratch-git.mjs";
 
 const script = fileURLToPath(new URL("./film-windows", import.meta.url));
 const driver = readFileSync(new URL("../windows/film-gpui.ps1", import.meta.url), "utf8");
-const workflow = readFileSync(new URL("../../.github/workflows/film-windows.yml", import.meta.url), "utf8");
+const workflow = readFileSync(new URL("../../.github/workflow-templates/film-windows.yml", import.meta.url), "utf8");
 const parse = (scenario) => {
   const code = `
 import importlib.machinery, importlib.util, json, sys
@@ -75,7 +75,7 @@ test("filming a branch runs main's workflow and driver, never the branch's own",
     assert.equal(done.status, 0, done.stderr);
     return done.stdout.trim();
   };
-  const files = [".github/workflows/film-windows.yml", "scripts/windows/film-gpui.ps1"];
+  const files = [".github/workflow-templates/film-windows.yml", "scripts/windows/film-gpui.ps1"];
   const write = (text) => files.forEach((file) => writeFileSync(join(clone, file), text));
   const commit = () => ran("python3", ["-c", `
 import importlib.machinery, importlib.util, os, sys

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: [ARDIA_ARCH=arm64|x86_64] scripts/release/verify.sh <exported Ardia.app> <archive> <version> <build number>"
+usage="usage: [YUKON_ARCH=arm64|x86_64] scripts/release/verify.sh <exported Yukon.app> <archive> <version> <build number>"
 app="${1:?$usage}"
 archive="${2:?$usage}"
 version="${3:?$usage}"
@@ -38,53 +38,53 @@ deep_pid=$!
     || { echo "error: a pinned official plugin has a program whose signature is invalid or another team's" >&2; exit 1; }
 ) > "$verify_work/plugins.log" 2>&1 &
 plugins_pid=$!
-[ -d "$archive/dSYMs/Ardia.app.dSYM" ] || die "the archive has no Ardia.app.dSYM"
+[ -d "$archive/dSYMs/Yukon.app.dSYM" ] || die "the archive has no Yukon.app.dSYM"
 entitlements() { codesign -d --entitlements - --xml "$1" 2>/dev/null; }
 info() { plutil -extract "$1" raw "$app/Contents/Info.plist" 2>/dev/null; }
-[ "$(info ArdiaMacApp)" = gpui ] || die "ArdiaMacApp is '$(info ArdiaMacApp)', not gpui"
-[ "$(info CFBundleIdentifier)" = com.ardia.browser ] || die "bundle id is $(info CFBundleIdentifier)"
-[ "$(info CFBundleExecutable)" = Ardia ] || die "executable is $(info CFBundleExecutable)"
+[ "$(info YukonMacApp)" = gpui ] || die "YukonMacApp is '$(info YukonMacApp)', not gpui"
+[ "$(info CFBundleIdentifier)" = com.yukon.browser ] || die "bundle id is $(info CFBundleIdentifier)"
+[ "$(info CFBundleExecutable)" = Yukon ] || die "executable is $(info CFBundleExecutable)"
 [ "$(info CFBundleShortVersionString)" = "$version" ] || die "CFBundleShortVersionString is $(info CFBundleShortVersionString)"
 [ "$(info CFBundleVersion)" = "$release_build" ] || die "CFBundleVersion is $(info CFBundleVersion), not $release_build"
 [ "$(info ACUpdateChannel)" = "$channel" ] || die "ACUpdateChannel is '$(info ACUpdateChannel)', not $channel"
 required_keys=(SUFeedURL SUPublicEDKey NSCameraUsageDescription NSMicrophoneUsageDescription
   NSBluetoothAlwaysUsageDescription NSLocationUsageDescription NSLocalNetworkUsageDescription
-  ArdiaGpuiCommit NSCalendarsFullAccessUsageDescription ACReleaseNotesURL)
+  YukonGpuiCommit NSCalendarsFullAccessUsageDescription ACReleaseNotesURL)
 for key in "${required_keys[@]}"; do
   [ -n "$(info "$key")" ] || die "Info.plist has no $key"
 done
 [ -d "$app/Contents/Frameworks/Sparkle.framework" ] || die "no Sparkle.framework"
-release_plist="$root/crates/ardia-app/resources/release/Info.plist"
+release_plist="$root/crates/yukon-app/resources/release/Info.plist"
 release_feed="$(plutil -extract SUFeedURL raw "$release_plist")"
 [ "$arch" = arm64 ] || release_feed="$(mac_feed_url "$release_feed" "$arch")"
 [ "$(info SUFeedURL)" = "$release_feed" ] || die "the GPUI app's feed is $(info SUFeedURL), not the $arch release's $release_feed ($release_plist)"
 [ "$(info SUPublicEDKey)" = "$(plutil -extract SUPublicEDKey raw "$release_plist")" ] || die "the GPUI app's update key isn't the release's ($release_plist)"
-[ ! -e "$app/Contents/Helpers/ArdiaPluginHost" ] || die "the retired plugin host is still in the app"
+[ ! -e "$app/Contents/Helpers/YukonPluginHost" ] || die "the retired plugin host is still in the app"
 [ -f "$app/Contents/Resources/HSTS/subdomains.hosts" ] || [ -n "$(ls "$app/Contents/Resources/HSTS" 2>/dev/null)" ] || die "the GPUI app has no HSTS preload list"
-[ ! -e "$app/Contents/Helpers/ArdiaFairPlay.app" ] || die "the removed FairPlay helper is still in the app"
+[ ! -e "$app/Contents/Helpers/YukonFairPlay.app" ] || die "the removed FairPlay helper is still in the app"
 [ -f "$app/Contents/embedded.provisionprofile" ] || die "no Developer ID provisioning profile (keychain groups need it)"
 [ ! -e "$app/Contents/Resources/Plugins" ] || die "the app bundles plugins; official plugins are fetched on Install"
-! plutil -extract ArdiaBuiltInPlugins json -o /dev/null "$app/Contents/Info.plist" 2>/dev/null || die "Info.plist still lists built-in plugins"
-recorded_pin="$(plutil -extract ArdiaOfficialPlugins json -o - "$app/Contents/Info.plist" 2>/dev/null || true)"
-[ -n "$recorded_pin" ] || die "Info.plist has no ArdiaOfficialPlugins, so Install has nothing to fetch and verify against"
+! plutil -extract YukonBuiltInPlugins json -o /dev/null "$app/Contents/Info.plist" 2>/dev/null || die "Info.plist still lists built-in plugins"
+recorded_pin="$(plutil -extract YukonOfficialPlugins json -o - "$app/Contents/Info.plist" 2>/dev/null || true)"
+[ -n "$recorded_pin" ] || die "Info.plist has no YukonOfficialPlugins, so Install has nothing to fetch and verify against"
 expected_pin="$(python3 -I "$root/scripts/release/official-plugins.py" signed-pin)"
 python3 -I -c 'import json, sys; sys.exit(0 if json.loads(sys.argv[1]) == json.loads(sys.argv[2]) else 1)' "$recorded_pin" "$expected_pin" \
-  || die "Info.plist's ArdiaOfficialPlugins isn't apps/browser/official-plugins.json"
-recorded_registry="$(plutil -extract ArdiaProgramRegistry json -o - "$app/Contents/Info.plist" 2>/dev/null || true)"
-[ -n "$recorded_registry" ] || die "Info.plist has no ArdiaProgramRegistry"
+  || die "Info.plist's YukonOfficialPlugins isn't apps/browser/official-plugins.json"
+recorded_registry="$(plutil -extract YukonProgramRegistry json -o - "$app/Contents/Info.plist" 2>/dev/null || true)"
+[ -n "$recorded_registry" ] || die "Info.plist has no YukonProgramRegistry"
 python3 -I "$root/scripts/release/official-plugins.py" verify-registry "$recorded_registry" \
-  || die "Info.plist's ArdiaProgramRegistry doesn't match the pin's reserved programs and legacy installs"
+  || die "Info.plist's YukonProgramRegistry doesn't match the pin's reserved programs and legacy installs"
 [ -f "$app/Contents/Resources/Extensions/ublock/manifest.json" ] || die "no uBlock Origin in the app"
 [ -f "$app/Contents/Resources/ContentRules/rulesets.json" ] || die "no WebKit content rules in the app"
 for file in "$root"/LICENSE* "$root/NOTICE"; do
   cmp -s "$file" "$app/Contents/Resources/Licenses/$(basename "$file")" || die "the app lacks $(basename "$file") in Contents/Resources/Licenses"
 done
 designated="$(codesign -d -r- "$app" 2>&1 | sed -n 's/^designated => //p')"
-[[ "$designated" == *'identifier "com.ardia.browser"'* && "$designated" == *"subject.OU] = U5L5T3NGVV"* ]] \
+[[ "$designated" == *'identifier "com.yukon.browser"'* && "$designated" == *"subject.OU] = U5L5T3NGVV"* ]] \
   || die "designated requirement: $designated"
 app_ents="$(entitlements "$app")"
 for group in webauthn unexportable-keys secure-payment-confirmation; do
-  [[ "$app_ents" == *"U5L5T3NGVV.com.ardia.browser.$group"* ]] || die "the app lacks the keychain group …$group"
+  [[ "$app_ents" == *"U5L5T3NGVV.com.yukon.browser.$group"* ]] || die "the app lacks the keychain group …$group"
 done
 if grants_browser_passkeys "$app/Contents/embedded.provisionprofile"; then
   [[ "$app_ents" == *web-browser.public-key-credential* ]] || die "the profile grants browser passkeys but the app isn't signed with them"
@@ -96,7 +96,7 @@ for helper in "$fwv"/Helpers/*"Renderer).app" "$fwv"/Helpers/*"GPU).app"; do
 done
 for helper in "$fwv"/Helpers/*"Alerts).app"; do
   for key in CFBundleName CFBundleDisplayName; do
-    [[ "$(plutil -extract "$key" raw "$helper/Contents/Info.plist")" == Ardia ]] || die "$(basename "$helper") has $key $(plutil -extract "$key" raw "$helper/Contents/Info.plist" 2>&1), not Ardia: the notification prompt names it"
+    [[ "$(plutil -extract "$key" raw "$helper/Contents/Info.plist")" == Yukon ]] || die "$(basename "$helper") has $key $(plutil -extract "$key" raw "$helper/Contents/Info.plist" 2>&1), not Yukon: the notification prompt names it"
   done
 done
 while IFS= read -r -d '' code; do

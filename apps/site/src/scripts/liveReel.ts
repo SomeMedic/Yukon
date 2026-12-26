@@ -2,7 +2,7 @@ import { calm, springs } from "./features/spring";
 
 type Box = Partial<Record<(typeof SIDES)[number], string>>;
 type Shot = { steps: string; camera: { zoom: number; x: number; y: number }; spots: [Box, Box] | null; sides: [string, string] | null };
-type Demo = Window & { ardiaShowChange?: (scene: string, amount: number) => void; __ardiaDemoReady?: boolean };
+type Demo = Window & { yukonShowChange?: (scene: string, amount: number) => void; __yukonDemoReady?: boolean };
 
 const LOGICAL_WIDTH = 1200;
 const NARROW_LOGICAL_WIDTH = 620;
@@ -73,7 +73,7 @@ function fit() {
 }
 
 function show() {
-  if (demo && current >= 0) demo.ardiaShowChange?.(shots[current].steps, amount);
+  if (demo && current >= 0) demo.yukonShowChange?.(shots[current].steps, amount);
 }
 
 function place(index: number) {
@@ -138,7 +138,7 @@ sides.forEach((side) => side.addEventListener("click", () => go(current, side.da
 jumps.forEach((jump, index) => jump.addEventListener("click", () => go(index, BEFORE_AT)));
 
 addEventListener("message", (event: MessageEvent<{ type?: string } | null>) => {
-  if (event.source !== frame.contentWindow || event.origin !== location.origin || event.data?.type !== "ardia-demo:ready" || demo) return;
+  if (event.source !== frame.contentWindow || event.origin !== location.origin || event.data?.type !== "yukon-demo:ready" || demo) return;
   demo = frame.contentWindow as Demo;
   const style = demo.document.createElement("style");
   style.textContent = "[data-page] { pointer-events: none; }";

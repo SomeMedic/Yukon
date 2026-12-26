@@ -16,7 +16,7 @@ final class Preview: NSObject, NSApplicationDelegate {
   var allowed = false
 
   func applicationDidFinishLaunching(_ notification: Notification) {
-    window.title = "Ardia UI Preview — Site Controls & Downloads"
+    window.title = "Yukon UI Preview — Site Controls & Downloads"
     window.contentMinSize = NSSize(width: 730, height: 500)
     window.center()
     let canvas = window.contentView!

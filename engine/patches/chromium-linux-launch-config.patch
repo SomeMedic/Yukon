@@ -1,32 +1,32 @@
-Chrome shows its startup window before the Ardia Linux host starts, so the launch environment (ARDIA_BACKGROUND and the
+Chrome shows its startup window before the Yukon Linux host starts, so the launch environment (YUKON_BACKGROUND and the
 rest of ac_linux_launch_config.h) is read in BasicStartupComplete instead of waiting for StartLinuxHost.
 PostEarlyInitialization asks the Linux layer about the data folder twice (ac_linux_hand_off_launch.h). Before the
-process singleton, in every launch mode, ardiacore::ClaimArdiaEngine takes <user data dir>/ardia-profile.lock for the
+process singleton, in every launch mode, yukoncore::ClaimYukonEngine takes <user data dir>/yukon-profile.lock for the
 life of the process when it is free, a lock nothing unlinks; when that lock is held and SingletonLock names no live
 owner yet, it waits up to 3 seconds (never past the holder's tenth second) for the holder to link it or let go, so it
 never makes the singleton ahead of a holder still starting; and then it guards the profile: when its SingletonLock (or
-the ardia-profile-owner record) names a live Ardia here that IsChromeProcess would misjudge, it gives that Ardia's
+the yukon-profile-owner record) names a live Yukon here that IsChromeProcess would misjudge, it gives that Yukon's
 SingletonSocket up to 3 seconds to answer and then goes on, except that a launch that couldn't lock the profile (a
 filesystem without flock) is refused there when the socket stayed silent, since Chromium would otherwise take that
-Ardia's singleton. In app-library mode it also takes the folder's ardia-engine.lock for the life of the process when it
+Yukon's singleton. In app-library mode it also takes the folder's yukon-engine.lock for the life of the process when it
 is free. When another engine holds it, the launch goes on, so Chromium's singleton hands it to the running browser as
-stock. A launch that takes the singleton anyway (IsChromeProcess doesn't know a browser named ardia, or the singleton's
-links are gone) reaches ardiacore::HandOffAfterSingleton right after it: if the profile lock or the engine lock is still
-held, or an Ardia that predates the engine lock holds ardia.lock, it keeps the singleton for a short grace unless
-SingletonLock named a live Ardia that is still starting (a restarting Ardia, a settled one or one Chromium killed for
+stock. A launch that takes the singleton anyway (IsChromeProcess doesn't know a browser named yukon, or the singleton's
+links are gone) reaches yukoncore::HandOffAfterSingleton right after it: if the profile lock or the engine lock is still
+held, or an Yukon that predates the engine lock holds yukon.lock, it keeps the singleton for a short grace unless
+SingletonLock named a live Yukon that is still starting (a restarting Yukon, a settled one or one Chromium killed for
 never answering all get it), then releases it (ChromeProcessSingleton::Cleanup, passed in) itself before it waits longer
-or refuses, and either hands the launch's links to that Ardia over ArdiaControl.sock or, when another Ardia holds the
+or refuses, and either hands the launch's links to that Yukon over YukonControl.sock or, when another Yukon holds the
 profile without holding this launch's data folder, refuses the launch, so the call site never cleans up again and never
-opens a profile a running Ardia holds. Zero from either goes on as stock.
+opens a profile a running Yukon holds. Zero from either goes on as stock.
 
 --- a/chrome/app/chrome_main_delegate.cc
 +++ b/chrome/app/chrome_main_delegate.cc
 @@ -44,6 +44,8 @@
  
  #if BUILDFLAG(IS_LINUX)
- #include "ardia/core/ac_content_hooks.h"  // nogncheck
-+#include "ardia/linux/ac_linux_hand_off_launch.h"  // nogncheck
-+#include "ardia/linux/ac_linux_launch_config.h"  // nogncheck
+ #include "yukon/core/ac_content_hooks.h"  // nogncheck
++#include "yukon/linux/ac_linux_hand_off_launch.h"  // nogncheck
++#include "yukon/linux/ac_linux_launch_config.h"  // nogncheck
  #endif
  #include "chrome/common/buildflags.h"
  #include "chrome/common/channel_info.h"
@@ -35,7 +35,7 @@ opens a profile a running Ardia holds. Zero from either goes on as stock.
    // This doesn't matter as it simply sets global variables.
    RecordMainStartupMetrics(timestamps);
 +#if BUILDFLAG(IS_LINUX)
-+  ardiacore::CaptureLinuxLaunchArgs();
++  yukoncore::CaptureLinuxLaunchArgs();
 +#endif
  #if BUILDFLAG(IS_WIN)
    if (IsCanaryDev()) {
@@ -45,8 +45,8 @@ opens a profile a running Ardia holds. Zero from either goes on as stock.
        base::PathService::CheckedGet(chrome::DIR_USER_DATA);
  
 +#if BUILDFLAG(IS_LINUX)
-+  if (const int ardia_exit_code = ardiacore::ClaimArdiaEngine(user_data_dir)) {
-+    return ardia_exit_code;
++  if (const int yukon_exit_code = yukoncore::ClaimYukonEngine(user_data_dir)) {
++    return yukon_exit_code;
 +  }
 +#endif
 +
@@ -58,22 +58,22 @@ opens a profile a running Ardia holds. Zero from either goes on as stock.
      return process_singleton_result;
    }
 +#if BUILDFLAG(IS_LINUX)
-+  if (const int ardia_exit_code = ardiacore::HandOffAfterSingleton(
++  if (const int yukon_exit_code = yukoncore::HandOffAfterSingleton(
 +          [] { ChromeProcessSingleton::GetInstance()->Cleanup(); })) {
-+    return ardia_exit_code;
++    return yukon_exit_code;
 +  }
 +#endif
  #endif
  
  #if BUILDFLAG(IS_WIN)
-@@ -1227,6 +1244,10 @@ bool IsArdiaLinuxContentBlocker(const extensions::ExtensionId& extension_id) {
+@@ -1227,6 +1244,10 @@ bool IsYukonLinuxContentBlocker(const extensions::ExtensionId& extension_id) {
  std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
  #if BUILDFLAG(IS_LINUX)
-   g_ardia_restricted_component_extension = &IsArdiaLinuxContentBlocker;
-+  ardiacore::InitializeLinuxLaunchConfig();
-   auto* ardia_command = base::CommandLine::ForCurrentProcess();
-+  if (ardia_command->HasSwitch("ardia-hand-off-only")) {
-+    return ardiacore::HandOffWebLinksOnly();
+   g_yukon_restricted_component_extension = &IsYukonLinuxContentBlocker;
++  yukoncore::InitializeLinuxLaunchConfig();
+   auto* yukon_command = base::CommandLine::ForCurrentProcess();
++  if (yukon_command->HasSwitch("yukon-hand-off-only")) {
++    return yukoncore::HandOffWebLinksOnly();
 +  }
-   std::string ardia_features =
-       ardia_command->GetSwitchValueASCII(switches::kEnableFeatures);
+   std::string yukon_features =
+       yukon_command->GetSwitchValueASCII(switches::kEnableFeatures);

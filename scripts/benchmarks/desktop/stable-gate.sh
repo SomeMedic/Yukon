@@ -2,14 +2,14 @@
 # Stable perf gate: a GPUI stable candidate against the previous published stable, the full launch, session and
 # windows phases of native-bench over interleaved rounds, all under the perflab lock (about 40 minutes on mini).
 #
-#   scripts/benchmarks/desktop/stable-gate.sh <candidate: Ardia.app, .dmg or .zip> [options]
+#   scripts/benchmarks/desktop/stable-gate.sh <candidate: Yukon.app, .dmg or .zip> [options]
 #     --previous <version>       the control stable (default: the newest published stable below the candidate)
 #     --control <app>            use this app (.app, .dmg or .zip) as the control instead of downloading one
 #     --control-bundle <file>    the bench bundle for a React Native control (0.2.50 and older): built from its own
 #                                tag, as scripts/benchmarks/perf/README.md › Gating a release says; a GPUI control
 #                                takes none
 #     --rounds <n>               interleaved rounds, 2 to 9 (default 2: one round can only fail on separated ranges)
-#     --out <dir>                work folder (default: $HOME/ardia-scratch/sg-<candidate version>); its deepest
+#     --out <dir>                work folder (default: $HOME/yukon-scratch/sg-<candidate version>); its deepest
 #                                control socket path must fit macOS's 103-byte Unix socket limit
 #     --only-prepare             only make both copies and their templates, with Chromium's parts from Google, in --out
 #     --prepared                 only time the rounds and judge them, with what --only-prepare left in --out for the
@@ -64,18 +64,18 @@ info() {
   local value
   value="$(/usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist" 2>/dev/null)" && printf '%s\n' "$value"
 }
-is_gpui() { [ "$(info "$1" ArdiaMacApp || true)" = gpui ]; }
+is_gpui() { [ "$(info "$1" YukonMacApp || true)" = gpui ]; }
 unpack() {
   local from="$1" into="$2"
   rm -rf "$into" && mkdir -p "$into"
   case "$from" in
-    *.app) ditto --noextattr --noqtn "$from" "$into/Ardia.app" ;;
+    *.app) ditto --noextattr --noqtn "$from" "$into/Yukon.app" ;;
     *.zip) ditto -x -k "$from" "$into" ;;
     *.dmg)
       local mount
       mount="$(mktemp -d /tmp/stable-gate-mount.XXXXXX)"
       hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$from" >/dev/null || die "couldn't mount $from"
-      ditto --noextattr --noqtn "$mount/Ardia.app" "$into/Ardia.app"
+      ditto --noextattr --noqtn "$mount/Yukon.app" "$into/Yukon.app"
       hdiutil detach "$mount" >/dev/null 2>&1 || true
       rmdir "$mount" 2>/dev/null || true ;;
     *) die "an app to gate is an .app, .dmg or .zip: $from" ;;
@@ -92,10 +92,10 @@ unpack() {
 version=""
 [[ "$candidate" == *.app ]] && [ -d "$candidate" ] && version="$(info "$candidate" CFBundleShortVersionString || true)"
 work_name="${version:-$(basename "$candidate" | sed -E 's/\.(app|dmg|zip)$//; s/^[Aa][Rr][Dd][Ii][Aa]-//')}"
-out="${out:-$HOME/ardia-scratch/sg-$work_name}"
+out="${out:-$HOME/yukon-scratch/sg-$work_name}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd -P)"
-deepest_socket="$out/round$rounds/candidate/data/session-9/ArdiaControl.sock"
+deepest_socket="$out/round$rounds/candidate/data/session-9/YukonControl.sock"
 [ "$(printf %s "$deepest_socket" | LC_ALL=C wc -c)" -le 103 ] ||
   code=64 die "--out $out is too deep: $deepest_socket would pass macOS's 103-byte Unix socket path limit, so the bench could never reach the app; pass a shorter --out"
 ready="$out/prep/ready"
@@ -117,7 +117,7 @@ if [ "$mode" = prepared ]; then
     code=12 die "the preparation in $out is older than 10 hours, and Chromium's parts change: run --only-prepare again"
   prepared_for candidate "$candidate"
   [ -z "$control" ] || prepared_for control "$control"
-  cand_app="$out/prep/candidate/app/Ardia.app" ctrl_app="$out/prep/control/app/Ardia.app"
+  cand_app="$out/prep/candidate/app/Yukon.app" ctrl_app="$out/prep/control/app/Yukon.app"
   [ -d "$cand_app" ] && [ -d "$ctrl_app" ] || code=12 die "the prepared copies in $out/prep are gone: run --only-prepare again"
   version="$(info "$cand_app" CFBundleShortVersionString)"
   control_version="$(info "$ctrl_app" CFBundleShortVersionString)"
@@ -129,7 +129,7 @@ else
   rm -f "$ready"
   cand_app="$(unpack "$candidate" "$out/candidate")" || exit 10
   version="$(info "$cand_app" CFBundleShortVersionString)"
-  is_gpui "$cand_app" || die "the candidate $version isn't the GPUI app (ArdiaMacApp): the stable gate times the GPUI app"
+  is_gpui "$cand_app" || die "the candidate $version isn't the GPUI app (YukonMacApp): the stable gate times the GPUI app"
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || code=64 die "the candidate is $version, not a stable: a nightly takes quick-gate.sh against the previous nightly"
   if [ -n "$control" ]; then
     ctrl_app="$(unpack "$control" "$out/control")" || exit 10
@@ -138,8 +138,8 @@ else
       previous="$(node "$here/stable-gate-previous.mjs" "$version")" || die "couldn't list the published stables (above)"
       [ -n "$previous" ] || die "no published stable below $version to compare with"
     fi
-    dmg="$out/Ardia-$previous.dmg"
-    [ -s "$dmg" ] || curl -fsSL -o "$dmg" "https://github.com/ardia-browser/ardia/releases/download/v$previous/Ardia-$previous.dmg" ||
+    dmg="$out/Yukon-$previous.dmg"
+    [ -s "$dmg" ] || curl -fsSL -o "$dmg" "https://github.com/SomeMedic/Yukon/releases/download/v$previous/Yukon-$previous.dmg" ||
       die "couldn't download v$previous's DMG"
     ctrl_app="$(unpack "$dmg" "$out/control")" || exit 10
   fi
@@ -211,8 +211,8 @@ for r in $(seq 1 "$rounds"); do
   note="stable-gate: round $r: $(tail -1 "$dir.quiet.log")"
   echo "$note"
   notes+=("$note")
-  if ! in_own_group "$dir.log" caffeinate -d -i "${bench[@]}" --prepared --app "$out/prep/candidate/app/Ardia.app" \
-    --control "$out/prep/control/app/Ardia.app" --only launch,session,windows,energy --launch-runs 6 --runs 2 ${stored[@]+"${stored[@]}"} "${labels[@]}" --out "$dir"; then
+  if ! in_own_group "$dir.log" caffeinate -d -i "${bench[@]}" --prepared --app "$out/prep/candidate/app/Yukon.app" \
+    --control "$out/prep/control/app/Yukon.app" --only launch,session,windows,energy --launch-runs 6 --runs 2 ${stored[@]+"${stored[@]}"} "${labels[@]}" --out "$dir"; then
     round_code=$((12 + r))
     [ "$r" -lt 3 ] || round_code=$((13 + r))
     code="$round_code" die "round $r failed ($dir.log)"

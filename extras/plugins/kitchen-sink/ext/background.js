@@ -1,4 +1,4 @@
-const bridge = globalThis.ardiaPluginBridge;
+const bridge = globalThis.yukonPluginBridge;
 
 bridge.on("ping", (payload) => {
   bridge.send("pong", { at: Date.now(), echo: payload });

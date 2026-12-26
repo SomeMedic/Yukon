@@ -11,7 +11,7 @@ use gpui::{DevicePixels, Size, size};
 
 pub(super) const PARKED_DRAWABLE_SIZE: Size<DevicePixels> = size(DevicePixels(1), DevicePixels(1));
 
-const PARK_DRAWABLES_ENV: &str = "ARDIA_GPUI_PARK_DRAWABLES";
+const PARK_DRAWABLES_ENV: &str = "YUKON_GPUI_PARK_DRAWABLES";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ParkReason {

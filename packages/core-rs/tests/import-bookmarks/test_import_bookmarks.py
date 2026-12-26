@@ -16,7 +16,7 @@ VECTORS = CORE / 'tests/import-bookmarks-vectors.json'
 HOSTILE = REPO / 'scripts/security/hostile-inputs.mjs'
 WEBKIT_EPOCH_OFFSET_MICROS = 11644473600000000
 SWIFT_CORE = REPO / 'packages/import/ios/Core'
-REQUIRED = set(filter(None, os.environ.get('ARDIA_REQUIRE_IMPORT_CROSSCHECK', '').split(',')))
+REQUIRED = set(filter(None, os.environ.get('YUKON_REQUIRE_IMPORT_CROSSCHECK', '').split(',')))
 CROSSCHECKS = {'rust', 'swift'}
 
 sys.path.insert(0, str(HERE))
@@ -25,7 +25,7 @@ from materialize import materialize, shape, same
 
 def unavailable(platform, why):
     if platform in REQUIRED:
-        raise AssertionError(f'{why}, and ARDIA_REQUIRE_IMPORT_CROSSCHECK asks for {platform}')
+        raise AssertionError(f'{why}, and YUKON_REQUIRE_IMPORT_CROSSCHECK asks for {platform}')
     raise unittest.SkipTest(why)
 
 
@@ -46,7 +46,7 @@ class CrossCheck:
         raise NotImplementedError
 
     def answer(self, files):
-        with tempfile.TemporaryDirectory(prefix='ardia-import-bookmarks-') as scratch:
+        with tempfile.TemporaryDirectory(prefix='yukon-import-bookmarks-') as scratch:
             profile = pathlib.Path(scratch)
             for name, spec in files.items():
                 (profile / name).write_bytes(materialize(spec))
@@ -67,14 +67,14 @@ def build_rust_driver(scratch):
     compiler = shutil.which('cc') or shutil.which('clang')
     if cargo is None or compiler is None:
         unavailable('rust', 'cargo or a C compiler is unavailable')
-    built = subprocess.run([cargo, 'build', '--locked', '--release', '-p', 'ardia-import-ffi'], cwd=CORE,
+    built = subprocess.run([cargo, 'build', '--locked', '--release', '-p', 'yukon-import-ffi'], cwd=CORE,
                            capture_output=True, text=True, timeout=900)
     if built.returncode != 0:
         raise AssertionError(built.stderr[-4000:])
     binary = pathlib.Path(scratch) / 'chromium-bookmarks'
     extra = ['-lpthread', '-ldl', '-lm'] if platform.system() == 'Linux' else []
     linked = subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', '-pedantic', '-I', str(CORE / 'include'),
-                             str(HERE / 'driver.c'), str(CORE / 'target/release/libardia_import.a'), *extra,
+                             str(HERE / 'driver.c'), str(CORE / 'target/release/libyukon_import.a'), *extra,
                              '-o', str(binary)], capture_output=True, text=True, timeout=300)
     if linked.returncode != 0:
         raise AssertionError(linked.stderr[-4000:])
@@ -92,7 +92,7 @@ class RustChromiumBookmarksThroughTheCAbi(CrossCheck, unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-import-rust-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-import-rust-')
         cls.binary = build_rust_driver(cls.scratch.name)
 
     @classmethod
@@ -175,7 +175,7 @@ class HostileInputsThroughTheCAbi(unittest.TestCase):
         if listed.returncode != 0:
             raise AssertionError(listed.stderr)
         cls.values = json.loads(listed.stdout)
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-import-hostile-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-import-hostile-')
         cls.binary = build_rust_driver(cls.scratch.name)
 
     @classmethod
@@ -187,7 +187,7 @@ class HostileInputsThroughTheCAbi(unittest.TestCase):
         for entry in self.values:
             with self.subTest(entry['id']):
                 value = json.loads(entry['json'])
-                with tempfile.TemporaryDirectory(prefix='ardia-import-hostile-case-') as profile:
+                with tempfile.TemporaryDirectory(prefix='yukon-import-hostile-case-') as profile:
                     (pathlib.Path(profile) / 'Bookmarks').write_bytes(hostile_file(entry['json'], value).encode())
                     done = subprocess.run([str(self.binary), profile], capture_output=True, timeout=120)
                 self.assertEqual(done.returncode, 0)
@@ -199,16 +199,16 @@ class HostileInputsThroughTheCAbi(unittest.TestCase):
 def build_apple_library(scratch):
     cargo = shutil.which('cargo')
     if cargo is None:
-        unavailable('swift', 'cargo is unavailable to build libardia_apple')
-    built = subprocess.run([cargo, 'build', '--locked', '--release', '-p', 'ardia-apple-ffi'], cwd=CORE,
+        unavailable('swift', 'cargo is unavailable to build libyukon_apple')
+    built = subprocess.run([cargo, 'build', '--locked', '--release', '-p', 'yukon-apple-ffi'], cwd=CORE,
                            capture_output=True, text=True, timeout=900)
     if built.returncode != 0:
         raise AssertionError(built.stderr[-4000:])
     modules = pathlib.Path(scratch) / 'modules'
     modules.mkdir()
-    headers = ''.join(f'  header {json.dumps(str(CORE / "include" / name))}\n' for name in ('ardia_core.h', 'ardia_import.h'))
-    (modules / 'module.modulemap').write_text('module ArdiaCoreRS {\n' + headers + '  export *\n}\n')
-    return modules, CORE / 'target/release/libardia_apple.a'
+    headers = ''.join(f'  header {json.dumps(str(CORE / "include" / name))}\n' for name in ('yukon_core.h', 'yukon_import.h'))
+    (modules / 'module.modulemap').write_text('module YukonCoreRS {\n' + headers + '  export *\n}\n')
+    return modules, CORE / 'target/release/libyukon_apple.a'
 
 
 class SwiftChromiumBookmarks(CrossCheck, unittest.TestCase):
@@ -219,11 +219,11 @@ class SwiftChromiumBookmarks(CrossCheck, unittest.TestCase):
         compiler = shutil.which('swiftc')
         if compiler is None or sys.platform != 'darwin':
             unavailable('swift', 'swiftc on macOS is unavailable')
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-import-swift-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-import-swift-')
         modules, library = build_apple_library(cls.scratch.name)
         cls.binary = pathlib.Path(cls.scratch.name) / 'chromium-bookmarks'
         sources = sorted(map(str, SWIFT_CORE.glob('*.swift')))
-        built = subprocess.run([compiler, '-Onone', '-module-name', 'ArdiaImportCore', '-o', str(cls.binary),
+        built = subprocess.run([compiler, '-Onone', '-module-name', 'YukonImportCore', '-o', str(cls.binary),
                                 '-I', str(modules), str(HERE / 'main.swift'), *sources, str(library), '-lsqlite3'],
                                capture_output=True, text=True, timeout=600)
         if built.returncode != 0:
@@ -239,7 +239,7 @@ class SwiftChromiumBookmarks(CrossCheck, unittest.TestCase):
 
 class CrossCheckRequests(unittest.TestCase):
     def test_every_required_cross_check_is_one_this_suite_runs(self):
-        self.assertLessEqual(REQUIRED, CROSSCHECKS, f'ARDIA_REQUIRE_IMPORT_CROSSCHECK names {sorted(REQUIRED - CROSSCHECKS)}, which no test here runs')
+        self.assertLessEqual(REQUIRED, CROSSCHECKS, f'YUKON_REQUIRE_IMPORT_CROSSCHECK names {sorted(REQUIRED - CROSSCHECKS)}, which no test here runs')
 
 
 class VectorsAreWellFormed(unittest.TestCase):

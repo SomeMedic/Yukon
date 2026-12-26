@@ -15,7 +15,7 @@ window switch without a new compositor); hiding one more releases the oldest hol
 change, when the page closes, and under memory pressure (the patch's existing `base::MemoryConsumer`; nothing is held
 while the system is under pressure). The renderer is hidden as before, and the DelegatedFrameHost still gets
 `WasHidden` from `RenderWidgetHostViewMac::Hide`, so the renderer's frame stays evictable as for any hidden tab.
-Hidden-tab holds are not reported through `g_ardia_kept_frame_counted`, which keeps counting occlusion holds only.
+Hidden-tab holds are not reported through `g_yukon_kept_frame_counted`, which keeps counting occlusion holds only.
 Trace event `BrowserCompositorMac::HoldHiddenTab` (category `content`).
 The experiment is off by default. `--enable-features=HoldCompositorForRecentTabs:tabs/2/hold_for/30s` enables it and
 `--disable-features=HoldCompositorForRecentTabs` turns it off.
@@ -141,9 +141,9 @@ The experiment is off by default. `--enable-features=HoldCompositorForRecentTabs
      return;
    }
    TRACE_EVENT_INSTANT("content", "BrowserCompositorMac::ReleaseHeld");
--  if (g_ardia_kept_frame_counted) {
-+  if (g_ardia_kept_frame_counted && !held_as_hidden_tab) {
-     g_ardia_kept_frame_counted(held_compositor_timer_.IsRunning()
+-  if (g_yukon_kept_frame_counted) {
++  if (g_yukon_kept_frame_counted && !held_as_hidden_tab) {
+     g_yukon_kept_frame_counted(held_compositor_timer_.IsRunning()
                                     ? "releasedUnderPressure"
                                     : "releasedAtLimit");
 @@ -341,6 +397,7 @@

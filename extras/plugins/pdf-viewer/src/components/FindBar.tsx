@@ -1,4 +1,4 @@
-import { Icon, LiquidGlass, TextInput } from "ardia/widgets";
+import { Icon, LiquidGlass, TextInput } from "yukon/widgets";
 import { countLabel } from "../look.ts";
 import type { DocumentStore } from "../store.ts";
 

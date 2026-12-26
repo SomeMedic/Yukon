@@ -6,7 +6,7 @@ series_win.py takes them, and lists every problem with the file and line it come
   and the patches Windows applies, in order, are accepted-patches.txt;
 - the layer's BUILD.gn has what the Windows build file is made from, the sources Windows compiles from it are
   accepted-layer-sources.txt and all exist, and every engine call in the Windows call table is defined in one of them;
-- engine/ardiacore's ac_launch_switches.cc still has what launch_switches_source() turns into the Windows copy;
+- engine/yukoncore's ac_launch_switches.cc still has what launch_switches_source() turns into the Windows copy;
 - the Windows engine key (engine/engine-key.sh --platform win, from key-inputs.json) hashes every repository file this
   build reads. It is observed, not listed. Under an audit hook that records each file opened, each folder listed and
   each path handed to a subprocess, in a scratch tree removed afterwards, three parts of the build run for real:
@@ -20,7 +20,7 @@ series_win.py takes them, and lists every problem with the file and line it come
   layer's tests do: the key leaves it out, so the build may list its folders and copy its files, but read none of
   them otherwise (engine-key.py refuses a build file that names one). The key must not hash this check or its
   accepted lists either: no build reads them, so accepting a list would move the key without changing the engine.
-- the engine/ardiacore-linux files //ardia/win compiles as they are (the WebUI shell) all exist and are
+- the engine/yukoncore-linux files //yukon/win compiles as they are (the WebUI shell) all exist and are
   accepted-linux-sources.txt, and linux-probe.gn still makes the compile probe's BUILD.gn.
 
 A change to an accepted list is accepted on purpose: run with --accept and commit the lists. --accept writes
@@ -86,10 +86,10 @@ def patch_names(problems):
 
 
 def layer_sources(problems):
-    text = attempt(problems, build.ardia_build_file)
+    text = attempt(problems, build.yukon_build_file)
     sources = attempt(problems, lambda: build.windows_sources(text)) if text is not None else None
     with tempfile.TemporaryDirectory() as scratch:
-        work = attempt(problems, lambda: build.overlaid_layer(os.path.join(scratch, 'ardia')))
+        work = attempt(problems, lambda: build.overlaid_layer(os.path.join(scratch, 'yukon')))
         if work is None or sources is None:
             return sources
         for rel in sources:
@@ -189,7 +189,7 @@ def observe_build():
 
 
 def observe_into(tree):
-    owned = os.path.join('chrome', 'browser', 'ardia')
+    owned = os.path.join('chrome', 'browser', 'yukon')
     for rel in build.files_under(os.path.join(build.REPO, 'engine/chromium/src')):
         if rel != owned and not rel.startswith(owned + os.sep):
             target = os.path.join(tree, 'src', rel)
@@ -334,7 +334,7 @@ def linux_sources(problems):
         return None
     for rel in reused:
         if not os.path.isfile(os.path.join(build.LINUX_LAYER, rel)):
-            problems.append(f'{os.path.relpath(build.WIN_BUILD, build.REPO)}: //ardia/win compiles //ardia/linux/{rel}, '
+            problems.append(f'{os.path.relpath(build.WIN_BUILD, build.REPO)}: //yukon/win compiles //yukon/linux/{rel}, '
                             f'which is not in {os.path.relpath(build.LINUX_LAYER, build.REPO)}')
     attempt(problems, lambda: build.linux_probe_build(build.files_under(build.LINUX_LAYER)))
     return reused

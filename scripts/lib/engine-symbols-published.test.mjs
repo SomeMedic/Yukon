@@ -80,38 +80,38 @@ before(() => {
     return readFileSync(join(dir, "out.tar.xz"));
   };
   release("engine-aaaaaaaaaaaa", {
-    "ArdiaCore-aaaaaaaaaaaa.tar.xz": "engine",
-    "ArdiaCore-aaaaaaaaaaaa-symbols.tar.xz": archive(FRAMEWORK_UUID),
-    "ArdiaCore-aaaaaaaaaaaa-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
+    "YukonCore-aaaaaaaaaaaa.tar.xz": "engine",
+    "YukonCore-aaaaaaaaaaaa-symbols.tar.xz": archive(FRAMEWORK_UUID),
+    "YukonCore-aaaaaaaaaaaa-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
   });
-  release("engine-bbbbbbbbbbbb", { "ArdiaCore-bbbbbbbbbbbb.tar.xz": "engine" });
+  release("engine-bbbbbbbbbbbb", { "YukonCore-bbbbbbbbbbbb.tar.xz": "engine" });
   release("engine-cccccccccccc", {
-    "ArdiaCore-cccccccccccc-symbols.tar.xz": archive(OTHER_UUID),
-    "ArdiaCore-cccccccccccc-uuids.txt": `${OTHER_UUID}\tarm64\t${dwarf}\n`,
+    "YukonCore-cccccccccccc-symbols.tar.xz": archive(OTHER_UUID),
+    "YukonCore-cccccccccccc-uuids.txt": `${OTHER_UUID}\tarm64\t${dwarf}\n`,
   });
   release("engine-dddddddddddd", {
-    "ArdiaCore-dddddddddddd-symbols.tar.xz": "",
-    "ArdiaCore-dddddddddddd-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
+    "YukonCore-dddddddddddd-symbols.tar.xz": "",
+    "YukonCore-dddddddddddd-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
   });
   release("engine-ffffffffffff", {
-    "ArdiaCore-ffffffffffff-symbols.tar.xz": archive(FRAMEWORK_UUID),
-    "ArdiaCore-ffffffffffff-uuids.txt": `${FRAMEWORK_UUID}\tarm64\n`,
+    "YukonCore-ffffffffffff-symbols.tar.xz": archive(FRAMEWORK_UUID),
+    "YukonCore-ffffffffffff-uuids.txt": `${FRAMEWORK_UUID}\tarm64\n`,
   });
   release("engine-222222222222", {
-    "ArdiaCore-222222222222-symbols.tar.xz": archive(FRAMEWORK_UUID, "DYLIB", 2791),
-    "ArdiaCore-222222222222-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
+    "YukonCore-222222222222-symbols.tar.xz": archive(FRAMEWORK_UUID, "DYLIB", 2791),
+    "YukonCore-222222222222-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
   });
   release("engine-333333333333", {
-    "ArdiaCore-333333333333-symbols.tar.xz": archive(FRAMEWORK_UUID, "DSYM", 2791),
-    "ArdiaCore-333333333333-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
+    "YukonCore-333333333333-symbols.tar.xz": archive(FRAMEWORK_UUID, "DSYM", 2791),
+    "YukonCore-333333333333-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
   });
   release("engine-444444444444", {
-    "ArdiaCore-444444444444-symbols.tar.xz": archive(FRAMEWORK_UUID, "DSYM", 1, 100010),
-    "ArdiaCore-444444444444-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
+    "YukonCore-444444444444-symbols.tar.xz": archive(FRAMEWORK_UUID, "DSYM", 1, 100010),
+    "YukonCore-444444444444-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
   });
   release("engine-111111111111", {
-    "ArdiaCore-111111111111-symbols.tar.xz": archive(OTHER_UUID),
-    "ArdiaCore-111111111111-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
+    "YukonCore-111111111111-symbols.tar.xz": archive(OTHER_UUID),
+    "YukonCore-111111111111-uuids.txt": `${FRAMEWORK_UUID}\tarm64\t${dwarf}\n`,
   });
 });
 
@@ -126,7 +126,7 @@ test("an engine release whose uuids list names the framework's UUID passes", () 
 test("an engine release with no symbols fails and says how to publish them", () => {
   const result = run("engine-bbbbbbbbbbbb");
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /has no ArdiaCore-bbbbbbbbbbbb-symbols\.tar\.xz/);
+  assert.match(result.stderr, /has no YukonCore-bbbbbbbbbbbb-symbols\.tar\.xz/);
 });
 
 test("symbols from another build of the engine fail: they can't name this framework's frames", () => {

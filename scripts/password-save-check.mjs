@@ -7,7 +7,7 @@ import { GpuiControl, gpuiSeedSession, writeGpuiAccess } from "./benchmarks/desk
 import { launch, sleep } from "./lib/instance.mjs";
 
 const app = process.argv[2];
-assert(app, "node scripts/password-save-check.mjs <Ardia.app>");
+assert(app, "node scripts/password-save-check.mjs <Yukon.app>");
 const server = createServer((req, res) => {
   if (req.method === "POST" && req.url === "/login") {
     req.resume();
@@ -28,7 +28,7 @@ let instance, control, page;
 try {
   writeGpuiAccess(data);
   const session = gpuiSeedSession(`${origin}/form`, { appearance: "light", warnBeforeQuitting: false });
-  session.profiles.default.passwordManager = "ardia";
+  session.profiles.default.passwordManager = "yukon";
   instance = await launch(app, { data, onboarded: true, session });
   control = await GpuiControl.open(data);
   page = await instance.page(t => t.url === `${origin}/form` && t.title === "Sign in");

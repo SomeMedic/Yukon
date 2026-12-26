@@ -1,0 +1,8 @@
+[yukon]
+name=Yukon
+baseurl=https://yukon.invalid/rpm/stable/$basearch/
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://yukon.invalid/rpm/yukon.asc
+skip_if_unavailable=1

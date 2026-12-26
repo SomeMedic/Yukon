@@ -16,14 +16,14 @@ struct Daemon {
 
 impl Daemon {
     fn spawn(cache: &Path) -> Daemon {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_ardia-darkline"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_yukon-darkline"))
             .arg("--cache-dir")
             .arg(cache)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
             .spawn()
-            .expect("spawn ardia-darkline");
+            .expect("spawn yukon-darkline");
         let stdin = child.stdin.take().expect("stdin");
         let stdout = child.stdout.take().expect("stdout");
         let (tx, rx) = channel();
@@ -122,7 +122,7 @@ impl Drop for Daemon {
 
 fn scratch(name: &str) -> PathBuf {
     let dir =
-        std::env::temp_dir().join(format!("ardia-darkline-test-{name}-{}", std::process::id()));
+        std::env::temp_dir().join(format!("yukon-darkline-test-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -139,7 +139,7 @@ fn sample_pdf() -> Vec<u8> {
         (
             "Introduction",
             &[
-                "Ardia reads documents quickly.",
+                "Yukon reads documents quickly.",
                 "The darkline engine renders every page.",
                 "Search finds the word zebra here.",
             ],
@@ -233,7 +233,7 @@ fn sample_pdf() -> Vec<u8> {
     for o in offsets {
         out.extend_from_slice(format!("{o:010} 00000 n\r\n").as_bytes());
     }
-    out.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R /Info << /Title (Darkline Sample) /Author (Ardia) >> >>\nstartxref\n{xref}\n%%EOF\n", objs.len() + 1).as_bytes());
+    out.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R /Info << /Title (Darkline Sample) /Author (Yukon) >> >>\nstartxref\n{xref}\n%%EOF\n", objs.len() + 1).as_bytes());
     out
 }
 
@@ -270,7 +270,7 @@ fn darkline_daemon_end_to_end() {
 
     let ping = d.call("ping", json!({}));
     assert_eq!(ping["ok"], true);
-    assert_eq!(ping["engine"], "darkline-ardia");
+    assert_eq!(ping["engine"], "darkline-yukon");
 
     let missing = d.call_err("open", json!({ "path": dir.join("nope.pdf") }));
     assert_eq!(missing["code"], 1006);
@@ -368,7 +368,7 @@ fn darkline_daemon_end_to_end() {
     let sel = d.call("selectText", json!({ "docId": doc, "startPage": 0, "startPt": [70.0, 75.0], "endPage": 0, "endPt": [400.0, 160.0], "granularity": "word" }));
     let sel_text = sel["text"].as_str().unwrap();
     assert!(sel_text.starts_with("Introduction"), "{sel_text}");
-    assert!(sel_text.contains("Ardia reads documents"));
+    assert!(sel_text.contains("Yukon reads documents"));
     assert!(!sel["markdown"].as_str().unwrap().is_empty());
     assert!(!sel["rectsByPage"]["0"].as_array().unwrap().is_empty());
 
@@ -525,7 +525,7 @@ fn darkline_daemon_end_to_end() {
         !red_text["text"]
             .as_str()
             .unwrap()
-            .contains("Ardia reads documents"),
+            .contains("Yukon reads documents"),
         "{}",
         red_text["text"]
     );

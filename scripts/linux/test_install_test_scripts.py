@@ -47,7 +47,7 @@ while [ $# -gt 0 ]; do
     bash)
       if [ "$2" = -c ]; then
         bash -n -c "$3" || exit 2
-        if [ -n "${{mounts[/pkg/ardia.deb]:-}}" ]; then
+        if [ -n "${{mounts[/pkg/yukon.deb]:-}}" ]; then
           if [ -n "${{mounts[/var/cache/apt/archives]:-}}" ]; then [ "${{keep_archives:-}}" = 1 ] || exit 64; fi
           echo "${{mounts[/var/cache/apt/archives]:-}}" > "$HOME/$image.cache"
           printf '%s' "$3" > "$HOME/$image.check"
@@ -56,9 +56,9 @@ while [ $# -gt 0 ]; do
         if [ -n "$work_dir" ] && [[ "$3" == *test-repo-build.sh* ]]; then
           mkdir -p "$work_dir/served/good/v1.0.0" "$work_dir/served/older" "$work_dir/served/keys"
           printf '1.0.0\n' > "$work_dir/served/good/latest"
-          : > "$work_dir/served/good/v1.0.0/Ardia-1.0.0-linux-x64.rpm"
-          : > "$work_dir/served/older/Ardia-0.9.9-linux-x64.rpm"
-          : > "$work_dir/served/ardia.asc"
+          : > "$work_dir/served/good/v1.0.0/Yukon-1.0.0-linux-x64.rpm"
+          : > "$work_dir/served/older/Yukon-0.9.9-linux-x64.rpm"
+          : > "$work_dir/served/yukon.asc"
           : > "$work_dir/served/keys/foreign.asc"
           if [ -n "${{mounts[/scripts]:-}}" ]; then
             bash -n "${{mounts[/scripts]}}/rpm/test-repo-build.sh" || exit 2
@@ -82,9 +82,9 @@ done
 exit 64
 '''
 SCRIPTS = {
-    'deb-install-test.sh': ('ardia.deb', ['bash -c'] * 2),
-    'rpm-install-test.sh': ('ardia.rpm', ['bash -c'] * 2 + ['test-repo-build.sh'] + ['python3', 'bash /install-check.sh'] * 3),
-    'flatpak-install-test.sh': ('ardia.flatpak', ['CHECK', 'bash -c'] * 2),
+    'deb-install-test.sh': ('yukon.deb', ['bash -c'] * 2),
+    'rpm-install-test.sh': ('yukon.rpm', ['bash -c'] * 2 + ['test-repo-build.sh'] + ['python3', 'bash /install-check.sh'] * 3),
+    'flatpak-install-test.sh': ('yukon.flatpak', ['CHECK', 'bash -c'] * 2),
 }
 
 
@@ -108,8 +108,8 @@ def run_with_stub_engine(script, package, root, repo=False, images=(), **env):
     engine.chmod(0o755)
     if repo:
         (root / package / 'objects').mkdir(parents=True)
-        (root / package / 'refs/heads/app/dev.ardia.Ardia/x86_64').mkdir(parents=True)
-        (root / package / 'refs/heads/app/dev.ardia.Ardia/x86_64/stable').write_text('0' * 64 + '\n')
+        (root / package / 'refs/heads/app/dev.yukon.Yukon/x86_64').mkdir(parents=True)
+        (root / package / 'refs/heads/app/dev.yukon.Yukon/x86_64/stable').write_text('0' * 64 + '\n')
         (root / package / 'config').write_text('[core]\nmode=archive-z2\n')
     else:
         (root / package).write_bytes(b'stand-in')
@@ -131,7 +131,7 @@ def run_with_stub_engine(script, package, root, repo=False, images=(), **env):
 def deb_check_function(name):
     with tempfile.TemporaryDirectory() as scratch:
         root = pathlib.Path(scratch)
-        result, _, _ = run_with_stub_engine(HERE / 'deb-install-test.sh', 'ardia.deb', root)
+        result, _, _ = run_with_stub_engine(HERE / 'deb-install-test.sh', 'yukon.deb', root)
         assert result.returncode == 0, result.stdout + result.stderr
         lines = (root / 'ubuntu:24.04.check').read_text().splitlines()
     start = next(i for i, line in enumerate(lines) if line.startswith(f'{name}() {{'))
@@ -162,13 +162,13 @@ def deb_alive(stat, vanish_on_read=False):
 
 
 MISSING_TOOLS = [name for name in HOST_TOOLS if shutil.which(name) is None]
-TOOLS_REQUIRED = os.environ.get('ARDIA_REQUIRE_HOST_TOOLS') == '1'
+TOOLS_REQUIRED = os.environ.get('YUKON_REQUIRE_HOST_TOOLS') == '1'
 
 
 @unittest.skipIf(MISSING_TOOLS and not TOOLS_REQUIRED, f'no {", ".join(MISSING_TOOLS)} on this host')
 class InstallTestScriptTests(unittest.TestCase):
     def setUp(self):
-        self.assertEqual(MISSING_TOOLS, [], 'ARDIA_REQUIRE_HOST_TOOLS=1 but the host lacks these tools')
+        self.assertEqual(MISSING_TOOLS, [], 'YUKON_REQUIRE_HOST_TOOLS=1 but the host lacks these tools')
 
     def test_dnf_cache_only_install_and_mirror_fallback(self):
         command = '''
@@ -188,7 +188,7 @@ install which
             ('false', 1, 0, ['online', 'online']),
         ):
             with self.subTest(hit=hit, offline=offline, online=online), tempfile.TemporaryDirectory() as scratch:
-                env = dict(PATH=scratch, ARDIA_TOOLS_READY='1', ARDIA_DNF_CACHE_HIT=hit, offline=str(offline), online=str(online))
+                env = dict(PATH=scratch, YUKON_TOOLS_READY='1', YUKON_DNF_CACHE_HIT=hit, offline=str(offline), online=str(online))
                 result = subprocess.run([shutil.which('bash'), '-c', command, 'test', HERE / 'install-test-deps.sh'],
                                         cwd=scratch, env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 42 if online == 42 else 0, result.stderr)
@@ -214,7 +214,7 @@ install "${@:2}" || status=$?
 echo "status=$status failure=$install_failure"
 """
         result = subprocess.run([shutil.which('bash'), '-c', command, 'test', HERE / 'install-test-deps.sh', *packages],
-                                cwd=scratch, env=dict(PATH=scratch, ARDIA_TOOLS_READY='1', **env), capture_output=True, text=True, timeout=30)
+                                cwd=scratch, env=dict(PATH=scratch, YUKON_TOOLS_READY='1', **env), capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = pathlib.Path(scratch) / 'calls'
         return result.stdout, calls.read_text().splitlines() if calls.exists() else []
@@ -241,10 +241,10 @@ dnf() {
              ['first', 'sleep 5', 'retry'], 0, ''),
             ('Failed to resolve the transaction:\nNo match for argument: libgone.so.1', 9, ['first'], 1, 'dependencies'),
             (f'{curl_23}\nError: Unable to find a match: libgone.so.1', 9, ['first'], 1, 'dependencies'),
-            (f'{curl_23}\nProblem: nothing provides libgone.so.1 needed by ardia', 9, ['first'], 1, 'dependencies'),
+            (f'{curl_23}\nProblem: nothing provides libgone.so.1 needed by yukon', 9, ['first'], 1, 'dependencies'),
             (f'{curl_23}\nNo match for argument: libgone.so.1', 9, ['first'], 1, 'dependencies'),
             ('Failed to download metadata: Zchunk error: Error writing data: No space left on device', 9, ['first'], 1, 'disk'),
-            (f'{curl_23}\ninstalling package ardia-1.x86_64 needs 41MB more space on the / filesystem', 9, ['first'], 1, 'disk'),
+            (f'{curl_23}\ninstalling package yukon-1.x86_64 needs 41MB more space on the / filesystem', 9, ['first'], 1, 'disk'),
             ('Transaction failed: Rpm transaction failed.', 9, ['first'], 1, 'dependencies'),
         ):
             with self.subTest(message=message, failures=failures), tempfile.TemporaryDirectory() as scratch:
@@ -404,7 +404,7 @@ grep() { return 1; }
         for message, failure in (
             ("No provider of 'libgone.so.1' found.", 'dependencies'),
             ("Curl error (22)\nWarning: Skipping repository 'repo-oss' because of the above error.\nNo provider of 'libgone.so.1' found.", 'network'),
-            ("Problem: 1: nothing provides 'libgone.so.1' needed by the to be installed ardia", 'dependencies'),
+            ("Problem: 1: nothing provides 'libgone.so.1' needed by the to be installed yukon", 'dependencies'),
             ("Download (curl) error for 'https://download.opensuse.org/tumbleweed/x.rpm':\nError code: Connection failed", 'network'),
         ):
             with self.subTest(message=message), tempfile.TemporaryDirectory() as scratch:
@@ -421,7 +421,7 @@ dnf() { echo "$*"; }
 install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
 """
             result = subprocess.run([shutil.which('bash'), '-c', command, 'test', HERE / 'install-test-deps.sh'],
-                                    env=dict(PATH=scratch, ARDIA_TOOLS_READY='1'), capture_output=True, text=True, check=True)
+                                    env=dict(PATH=scratch, YUKON_TOOLS_READY='1'), capture_output=True, text=True, check=True)
             self.assertIn('--setopt=max_parallel_downloads=10', result.stdout)
             self.assertNotIn('--setopt=timeout=', result.stdout)
             self.assertNotIn('--setopt=minrate=', result.stdout)
@@ -443,14 +443,14 @@ install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
             with self.subTest(status=status), tempfile.TemporaryDirectory() as scratch:
                 root = pathlib.Path(scratch)
                 result, seen, _ = run_with_stub_engine(
-                    HERE / 'rpm-install-test.sh', 'ardia.rpm', root, images=['fedora:43'],
-                    ARDIA_RPM_PREPARE_TOOLS='1', ARDIA_RPM_CACHE_MOUNT='cache:/var/cache/libdnf5', COMMIT_RESULT=status)
+                    HERE / 'rpm-install-test.sh', 'yukon.rpm', root, images=['fedora:43'],
+                    YUKON_RPM_PREPARE_TOOLS='1', YUKON_RPM_CACHE_MOUNT='cache:/var/cache/libdnf5', COMMIT_RESULT=status)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn('bash /deps.sh', seen)
                 self.assertEqual(seen.count('bash /install-check.sh'), 1)
                 image = (root / 'test-image').read_text().strip()
                 if status == '0':
-                    self.assertRegex(image, r'^ardia-rpm-test-[0-9]+-tools$')
+                    self.assertRegex(image, r'^yukon-rpm-test-[0-9]+-tools$')
                 else:
                     self.assertEqual(image, 'fedora:43')
 
@@ -463,10 +463,10 @@ install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
                 log_file.write_text('prepared container log\n', encoding='utf-8')
                 wait_file.write_text(f'{status}\n', encoding='utf-8')
                 result, seen, _ = run_with_stub_engine(
-                    HERE / 'rpm-install-test.sh', 'ardia.rpm', root, images=['ardia-install-rpm-alma'],
-                    ARDIA_PREFETCHED_IMAGES='ardia-install-rpm-alma python:3.13-alpine',
-                    ARDIA_RPM_PREPARED_WAIT_FILE=str(wait_file),
-                    ARDIA_RPM_PREPARED_LOG=str(log_file))
+                    HERE / 'rpm-install-test.sh', 'yukon.rpm', root, images=['yukon-install-rpm-alma'],
+                    YUKON_PREFETCHED_IMAGES='yukon-install-rpm-alma python:3.13-alpine',
+                    YUKON_RPM_PREPARED_WAIT_FILE=str(wait_file),
+                    YUKON_RPM_PREPARED_LOG=str(log_file))
                 self.assertIn('prepared container log', result.stdout)
                 if status == '0':
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -490,8 +490,8 @@ install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
             rpm_dir = root / 'rpm'
             rpm_dir.mkdir()
             shutil.copy2(HERE / 'rpm/test-repo-build.sh', rpm_dir / 'test-repo-build.sh')
-            for name in ('ardia.repo', 'ardia-zypper.repo'):
-                (rpm_dir / name).write_text('[ardia]\n', encoding='utf-8')
+            for name in ('yukon.repo', 'yukon-zypper.repo'):
+                (rpm_dir / name).write_text('[yukon]\n', encoding='utf-8')
             for name, body in {
                 'new-signing-key.sh': f'#!/usr/bin/env bash\necho "keygen $*" >> "{calls}"\ntouch "$2" "$4"\n',
                 'sign-release.sh': f'#!/usr/bin/env bash\necho "sign $*" >> "{calls}"\n',
@@ -502,7 +502,7 @@ install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
             older_status = root / 'older.status'
             older_status.write_text('1\n', encoding='utf-8')
             (root / 'new.rpm').write_text('rpm', encoding='utf-8')
-            env = {**os.environ, 'PATH': f'{stub_bin}:{os.environ["PATH"]}', 'ARDIA_RPM_OLDER_STATUS': str(older_status)}
+            env = {**os.environ, 'PATH': f'{stub_bin}:{os.environ["PATH"]}', 'YUKON_RPM_OLDER_STATUS': str(older_status)}
             result = subprocess.run(
                 [shutil.which('bash'), str(rpm_dir / 'test-repo-build.sh'), str(root / 'new.rpm'), str(root / 'older.rpm'), str(root / 'out')],
                 capture_output=True, text=True, env=env, timeout=30)
@@ -515,9 +515,9 @@ install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
             self.assertNotIn('/out/older', recorded)
 
     def run_workflow_distro_prep(self, root, docker_cases, limit=None):
-        workflow = (HERE.parent.parent / '.github/workflows/linux.yml').read_text(encoding='utf-8')
+        workflow = (HERE.parent.parent / '.github/workflow-templates/linux.yml').read_text(encoding='utf-8')
         match = re.search(
-            r'            prepared="ardia-install-\$SUITE"\n'
+            r'            prepared="yukon-install-\$SUITE"\n'
             r'([\s\S]*?)'
             r'            distro_pid=\$!',
             workflow,
@@ -537,7 +537,7 @@ install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
         logs.mkdir()
         script = (
             'set -euo pipefail\n'
-            f'logs="{logs}"\nSUITE=rpm-alma\nFAMILY=rpm\nimage=almalinux:9\nmount=/tmp:/tmp\nARDIA_DNF_CACHE_HIT=false\n'
+            f'logs="{logs}"\nSUITE=rpm-alma\nFAMILY=rpm\nimage=almalinux:9\nmount=/tmp:/tmp\nYUKON_DNF_CACHE_HIT=false\n'
             f'{block}\n'
             'wait "$distro_pid" || true\n'
         )
@@ -573,7 +573,7 @@ install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
         self.assertIn('tool log line 21\n', log)
         self.assertIn('tool log line 60\n', log)
         self.assertNotIn('tool log line 20\n', log)
-        self.assertEqual(calls[-1], 'rm -f ardia-install-rpm-alma')
+        self.assertEqual(calls[-1], 'rm -f yukon-install-rpm-alma')
         self.assertNotIn('commit', [call.split()[0] for call in calls])
         self.assertLess(elapsed, 15)
 
@@ -591,9 +591,9 @@ install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
                 'rpm2cpio': '#!/usr/bin/env bash\nexit 42\n',
                 'cpio': (
                     '#!/usr/bin/env bash\n'
-                    'mkdir -p usr/lib/ardia usr/share/ardia/apparmor\n'
-                    'printf bin > usr/lib/ardia/ardia\n'
-                    'printf "profile ardia /usr/lib/ardia/ardia {}\\n" > usr/share/ardia/apparmor/ardia\n'
+                    'mkdir -p usr/lib/yukon usr/share/yukon/apparmor\n'
+                    'printf bin > usr/lib/yukon/yukon\n'
+                    'printf "profile yukon /usr/lib/yukon/yukon {}\\n" > usr/share/yukon/apparmor/yukon\n'
                 ),
                 'python3': f'#!/usr/bin/env bash\ntouch "{packaged}"\n',
             }.items():
@@ -620,7 +620,7 @@ install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             cache = root / 'apt archives'
-            result, _, _ = run_with_stub_engine(HERE / 'deb-install-test.sh', 'ardia.deb', root, ARDIA_DEB_APT_CACHE_DIR=str(cache))
+            result, _, _ = run_with_stub_engine(HERE / 'deb-install-test.sh', 'yukon.deb', root, YUKON_DEB_APT_CACHE_DIR=str(cache))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             for image in ('debian:13', 'ubuntu:24.04'):
                 archives = cache / image.replace(':', '-')
@@ -636,14 +636,14 @@ install 'libgtk-3.so.0()(64bit)' '(curl or curl-minimal)'
                 self.assertIn('diff -u /tmp/before /tmp/after', install)
 
     def test_the_deb_browser_counts_as_alive_only_while_its_stat_reads_a_live_state(self):
-        self.assertEqual(deb_alive('2517 (ardia) S 1 2517 2517 0 -1\n'), 'alive')
-        self.assertEqual(deb_alive('2517 (ardia) Z 1 2517 2517 0 -1\n'), 'dead')
+        self.assertEqual(deb_alive('2517 (yukon) S 1 2517 2517 0 -1\n'), 'alive')
+        self.assertEqual(deb_alive('2517 (yukon) Z 1 2517 2517 0 -1\n'), 'dead')
         self.assertEqual(deb_alive(None), 'dead')
         self.assertEqual(deb_alive('2517 (Web (Content) x) R 1 2517\n'), 'alive')
         self.assertEqual(deb_alive('2517 (Web (Content) x) Z 1 2517\n'), 'dead')
 
     def test_a_deb_browser_reaped_while_its_stat_is_read_counts_as_stopped(self):
-        self.assertEqual(deb_alive('2517 (ardia) S 1 2517 2517 0 -1\n', vanish_on_read=True), 'dead')
+        self.assertEqual(deb_alive('2517 (yukon) S 1 2517 2517 0 -1\n', vanish_on_read=True), 'dead')
 
     def test_the_deb_suite_trusts_the_first_sigterm_exit_it_sees(self):
         script = '\n'.join([
@@ -712,7 +712,7 @@ assert sys.argv[1:-1] == ['bundle-flatpak', '--cpu', 'x64', '--repo', 'repo', '-
 pathlib.Path(sys.argv[-1]).write_bytes(b'' if os.environ['FAIL'] == 'empty' else b'bundle')
 sys.exit(int(os.environ['FAIL'] == 'bundle'))
 ''')
-                package = root / 'Ardia-0.3.0-linux-x64.flatpak'
+                package = root / 'Yukon-0.3.0-linux-x64.flatpak'
                 checksum = root / (package.name + '.sha256')
                 checksum.write_text('stale')
                 env = dict(os.environ, CPU='x64', VERSION='0.3.0', GITHUB_RUN_ID='42', GITHUB_STEP_SUMMARY=str(root / 'summary'),
@@ -742,7 +742,7 @@ sys.exit(int(os.environ['FAIL'] == 'bundle'))
                 build = root / 'build'
                 (build / 'files').mkdir(parents=True)
                 (build / 'export').mkdir()
-                (build / 'metadata').write_text(f'[Application]\nname=dev.ardia.Ardia\nruntime=org.freedesktop.Platform/{arch}/25.08\n')
+                (build / 'metadata').write_text(f'[Application]\nname=dev.yukon.Yukon\nruntime=org.freedesktop.Platform/{arch}/25.08\n')
                 repo = root / 'repo'
                 subprocess.run(['flatpak', 'build-export', f'--arch={arch}', repo, build, 'stable'], check=True, stdout=subprocess.DEVNULL)
                 scripts = root / 'scripts/linux'
@@ -751,12 +751,12 @@ sys.exit(int(os.environ['FAIL'] == 'bundle'))
                 env = dict(os.environ, CPU=cpu, VERSION='0.3.0', GITHUB_RUN_ID='42', GITHUB_STEP_SUMMARY=str(root / 'summary'))
                 parallel = all(shutil.which(tool) for tool in ('cc', 'ostree')) and pathlib.Path('/usr/include/lzma.h').is_file()
                 if parallel:
-                    env['ARDIA_FLATPAK_PARALLEL_XZ'] = '1'
+                    env['YUKON_FLATPAK_PARALLEL_XZ'] = '1'
                 result = subprocess.run([HERE / 'bundle-release.sh', repo, root], cwd=root, env=env, check=True, timeout=30,
                                         text=True, capture_output=True)
                 if parallel:
-                    self.assertIn(f'Verified parallel XZ bundle for app/dev.ardia.Ardia/{arch}/stable', result.stderr)
-                package = root / f'Ardia-0.3.0-linux-{cpu}.flatpak'
+                    self.assertIn(f'Verified parallel XZ bundle for app/dev.yukon.Yukon/{arch}/stable', result.stderr)
+                package = root / f'Yukon-0.3.0-linux-{cpu}.flatpak'
                 self.assertGreater(package.stat().st_size, 0)
                 subprocess.run(['sha256sum', '--check', package.name + '.sha256'], cwd=root, check=True)
                 self.assertEqual((root / 'flatpak-provenance.txt').read_text(), 'flatpak ' + (root / (package.name + '.sha256')).read_text())
@@ -766,25 +766,25 @@ sys.exit(int(os.environ['FAIL'] == 'bundle'))
         self.assertIn('flatpak remote-add --system --if-not-exists flathub', script)
 
     def test_the_flatpak_test_installs_a_bundle_or_an_exported_repo(self):
-        for package, repo, guest, absent in (('ardia.flatpak', False, '/pkg/ardia.flatpak', '/pkg/ardia-repo'),
-                                             ('flatpak-repo', True, '/pkg/ardia-repo', '/pkg/ardia.flatpak')):
+        for package, repo, guest, absent in (('yukon.flatpak', False, '/pkg/yukon.flatpak', '/pkg/yukon-repo'),
+                                             ('flatpak-repo', True, '/pkg/yukon-repo', '/pkg/yukon.flatpak')):
             with self.subTest(package), tempfile.TemporaryDirectory() as scratch:
                 result, _, mounts = run_with_stub_engine(HERE / 'flatpak-install-test.sh', package, pathlib.Path(scratch), repo=repo)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn(guest, mounts)
                 self.assertNotIn(absent, mounts)
 
-    def test_the_flatpak_test_names_what_keeps_ardia_running_after_quit(self):
+    def test_the_flatpak_test_names_what_keeps_yukon_running_after_quit(self):
         script = (HERE / 'flatpak-install-test.sh').read_text()
         with tempfile.TemporaryDirectory() as scratch:
-            _, _, mounts = run_with_stub_engine(HERE / 'flatpak-install-test.sh', 'ardia.flatpak', pathlib.Path(scratch))
+            _, _, mounts = run_with_stub_engine(HERE / 'flatpak-install-test.sh', 'yukon.flatpak', pathlib.Path(scratch))
         self.assertIn('/quit-hang-report.sh', mounts)
         hangs = [line for line in script.splitlines() if 'was still running 30 seconds after' in line]
         self.assertEqual(len(hangs), 2, 'the first run and each Widevine run check their quit')
         for line in hangs:
             self.assertRegex(line, r'quit_hung "\$(box|drm)/[^"]*exited"; fail ')
-        for hang, exit_check in (('still running 30 seconds after quit', 'Ardia exited with $exited after quit'),
-                                 ('still running 30 seconds after the Widevine', 'Ardia exited with $exited after the Widevine')):
+        for hang, exit_check in (('still running 30 seconds after quit', 'Yukon exited with $exited after quit'),
+                                 ('still running 30 seconds after the Widevine', 'Yukon exited with $exited after the Widevine')):
             self.assertLess(script.index(hang), script.index(exit_check),
                             'a run that keeps going after quit writes no exit marker, so the hang report must come before the exit check')
         self.assertIn('flatpak ps --columns=instance,pid,child-pid,application', script)
@@ -806,12 +806,12 @@ sys.exit(int(os.environ['FAIL'] == 'bundle'))
                     (task / 'stat').write_text(f'{tid} ({name}) {state} {ppid} 1 1 0 -1\n')
                     (task / 'wchan').write_text(wchan)
 
-            process(40, 1, ['/app/lib/ardia/ardia', '--ozone-platform=x11'], [(40, 'ardia', 'S', 'futex_wait_queue'), (52, 'Chrome_IOThread', 'D', 'do_epoll_wait')])
-            process(61, 40, ['/app/bin/zypak-helper', 'child', '/app/lib/ardia/ardia', '--type=zygote'], [(61, 'zypak-helper', 'S', 'do_wait')])
+            process(40, 1, ['/app/lib/yukon/yukon', '--ozone-platform=x11'], [(40, 'yukon', 'S', 'futex_wait_queue'), (52, 'Chrome_IOThread', 'D', 'do_epoll_wait')])
+            process(61, 40, ['/app/bin/zypak-helper', 'child', '/app/lib/yukon/yukon', '--type=zygote'], [(61, 'zypak-helper', 'S', 'do_wait')])
             process(77, 1, ['/usr/bin/Xvfb', ':99'], [(77, 'Xvfb', 'S', 'ep_poll')])
             result = subprocess.run(['bash', str(HERE / 'quit-hang-report.sh')], env={**os.environ, 'PROC_ROOT': str(proc)}, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('process 40 parent 1 state S threads 2: /app/lib/ardia/ardia --ozone-platform=x11', result.stdout)
+            self.assertIn('process 40 parent 1 state S threads 2: /app/lib/yukon/yukon --ozone-platform=x11', result.stdout)
             self.assertIn('  thread 52 Chrome_IOThread state D waits in do_epoll_wait', result.stdout)
             self.assertIn('process 61 parent 40 state S threads 1: /app/bin/zypak-helper child', result.stdout)
             self.assertNotIn('Xvfb', result.stdout)
@@ -826,13 +826,13 @@ sys.exit(int(os.environ['FAIL'] == 'bundle'))
             empty.mkdir()
             no_stable = pathlib.Path(scratch) / 'no-stable'
             (no_stable / 'objects').mkdir(parents=True)
-            (no_stable / 'refs/heads/app/dev.ardia.Ardia/x86_64').mkdir(parents=True)
+            (no_stable / 'refs/heads/app/dev.yukon.Yukon/x86_64').mkdir(parents=True)
             (no_stable / 'config').write_text('[core]\nmode=archive-z2\n')
             for folder in (empty, no_stable):
                 with self.subTest(folder.name):
                     result = subprocess.run(['bash', str(HERE / 'flatpak-install-test.sh'), str(folder)], capture_output=True, text=True, timeout=60)
                     self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                    self.assertIn('is not an OSTree repository with app/dev.ardia.Ardia/x86_64/stable', result.stderr)
+                    self.assertIn('is not an OSTree repository with app/dev.yukon.Yukon/x86_64/stable', result.stderr)
 
     def test_the_stub_engine_rejects_a_stray_brace_in_a_container_script(self):
         for name, (package, _) in SCRIPTS.items():
@@ -862,7 +862,7 @@ sys.exit(int(os.environ['FAIL'] == 'bundle'))
             box = pathlib.Path(scratch)
             control = box / 'control.py'
             control.write_text(control_source)
-            sock_path = box / 'ArdiaControl.sock'
+            sock_path = box / 'YukonControl.sock'
             server = socket.socket(socket.AF_UNIX)
             server.bind(str(sock_path))
             server.listen(1)
@@ -879,16 +879,16 @@ sys.exit(int(os.environ['FAIL'] == 'bundle'))
                         if method in counts:
                             counts[method] += 1
                             if counts[method] == 1:
-                                reply = {'id': req['id'], 'error': {'code': 'failed', 'message': "Ardia didn't answer in time; the request may still run."}}
+                                reply = {'id': req['id'], 'error': {'code': 'failed', 'message': "Yukon didn't answer in time; the request may still run."}}
                             elif method == 'hello':
-                                reply = {'id': req['id'], 'result': {'app': 'Ardia', 'version': '0.2.51', 'protocol': 4}}
+                                reply = {'id': req['id'], 'result': {'app': 'Yukon', 'version': '0.2.51', 'protocol': 4}}
                             else:
                                 reply = {'id': req['id'], 'result': {'started': True, 'windows': 1}}
                         elif method == 'new_tab':
                             reply = {'id': req['id'], 'result': {'tab': 'tab-1'}}
                         elif method == 'list_tabs':
                             tabs = [
-                                {'id': 'tab-1', 'url': 'file://' + str(box / 'page.html'), 'title': 'ardia', 'loading': False},
+                                {'id': 'tab-1', 'url': 'file://' + str(box / 'page.html'), 'title': 'yukon', 'loading': False},
                                 {'id': 'tab-2', 'url': 'file://' + str(box / 'second.html'), 'title': 'second', 'loading': False},
                             ]
                             reply = {'id': req['id'], 'result': tabs}

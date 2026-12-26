@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { launchArgs, launchEnv, isArdia } from "../speedometer.mjs";
+import { launchArgs, launchEnv, isYukon } from "../speedometer.mjs";
 
 export const adapters = {
-  ardia: { label: "Ardia", linux: ["ardia", "/opt/ardia/ardia"] },
+  yukon: { label: "Yukon", linux: ["yukon", "/opt/yukon/yukon"] },
   chrome: { label: "Google Chrome", linux: ["google-chrome", "google-chrome-stable", "/opt/google/chrome/chrome"] },
   helium: { label: "Helium", linux: ["helium", "helium-browser"] },
   dia: { label: "Dia", linux: [] },
@@ -26,7 +26,7 @@ export function selectBrowsers(specs, mode, find = detect) {
     if (selected[match[1]]) throw new Error(`duplicate browser ${match[1]}`);
     selected[match[1]] = resolve(match[2]);
   }
-  const wanted = mode === "release" ? Object.keys(adapters) : specs.length ? [] : ["ardia"];
+  const wanted = mode === "release" ? Object.keys(adapters) : specs.length ? [] : ["yukon"];
   for (const name of wanted) {
     if (Object.keys(selected).some((n) => n.split("-")[0] === name)) continue;
     const app = find(name);
@@ -38,11 +38,11 @@ export function selectBrowsers(specs, mode, find = detect) {
 export function launchOptions(name, home, port, { platform = process.platform, link } = {}) {
   const env = launchEnv(name, { home, port });
   const args = launchArgs(name, { home, port }).filter((a) => a !== "about:blank");
-  if (isArdia(name)) Object.assign(env, { ARDIA_TEST_INPUT: "1" });
+  if (isYukon(name)) Object.assign(env, { YUKON_TEST_INPUT: "1" });
   else if (!link && name.split("-")[0] !== "dia") args.push("--restore-last-session");
   if (platform === "linux") {
     Object.assign(env, { XDG_STATE_HOME: join(home, ".local/state"), XDG_CONFIG_HOME: join(home, ".config"), XDG_CACHE_HOME: join(home, ".cache"), XDG_DATA_HOME: join(home, ".local/share") });
-    if (isArdia(name)) args.push(`--remote-debugging-port=${port}`, `--user-data-dir=${join(home, "data/Chromium")}`);
+    if (isYukon(name)) args.push(`--remote-debugging-port=${port}`, `--user-data-dir=${join(home, "data/Chromium")}`);
     if (link) args.push(link);
   }
   return { env, args };

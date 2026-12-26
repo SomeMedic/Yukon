@@ -63,7 +63,7 @@ def verify(path, pin):
 
 
 def asset(pin):
-    return f"ardia-{pin['platform']}-{pin['sha256']}.profdata"
+    return f"yukon-{pin['platform']}-{pin['sha256']}.profdata"
 
 
 def resolve(pin, cache):
@@ -72,7 +72,7 @@ def resolve(pin, cache):
         raise ValueError(f"unsafe GN profile path {path}")
     if not path.exists():
         cache.mkdir(parents=True, exist_ok=True)
-        url = f"https://github.com/ardia-browser/ardia/releases/download/pgo-{pin['source']}/{path.name}"
+        url = f"https://github.com/SomeMedic/Yukon/releases/download/pgo-{pin['source']}/{path.name}"
         with tempfile.TemporaryDirectory(dir=cache) as tmp:
             staged = Path(tmp) / path.name
             subprocess.run(["curl", "--fail", "--location", "--proto", "=https", "--retry", "3", "--max-time", "900",

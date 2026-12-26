@@ -30,7 +30,7 @@ function check(dir, env = {}) {
   return { status: result.status, out: result.stdout + result.stderr };
 }
 
-test("an ad hoc or unsigned program is a loud warning, not a failure: the pinned SHA-256 is what Ardia trusts", { skip: !onMac && "needs codesign" }, () => {
+test("an ad hoc or unsigned program is a loud warning, not a failure: the pinned SHA-256 is what Yukon trusts", { skip: !onMac && "needs codesign" }, () => {
   const dir = fixtures({
     linked: (path) => compiled(path),
     adhoc: (path) => execFileSync("codesign", ["--force", "--sign", "-", compiled(path)]),
@@ -50,7 +50,7 @@ test("an ad hoc or unsigned program is a loud warning, not a failure: the pinned
 
 test("a signature that no longer verifies fails: the bytes were changed after signing", { skip: !onMac && "needs codesign" }, () => {
   const dir = fixtures({
-    ardia: (path) => {
+    yukon: (path) => {
       execFileSync("codesign", ["--force", "--sign", "-", compiled(path)]);
       const fd = openSync(path, "r+");
       writeSync(fd, Buffer.from([0xff, 0xee, 0xdd, 0xcc]), 0, 4, 4000);
@@ -59,19 +59,19 @@ test("a signature that no longer verifies fails: the bytes were changed after si
   });
   const { status, out } = check(dir);
   assert.equal(status, 1, out);
-  assert.match(out, /FAIL {2}cli\/bin\/ardia has a signature that doesn't verify/);
+  assert.match(out, /FAIL {2}cli\/bin\/yukon has a signature that doesn't verify/);
   assert.match(out, /FAIL {2}cli-plugin-9\.9\.9: 1 of 1 Mach-O files have a signature that is invalid or not team U5L5T3NGVV's/);
 });
 
 test("a valid signature from anyone but the expected team fails: that's a mix-up, not our build", { skip: !onMac && "needs codesign" }, () => {
-  const dir = fixtures({ ardia: (path) => copyFileSync("/usr/bin/true", path) });
+  const dir = fixtures({ yukon: (path) => copyFileSync("/usr/bin/true", path) });
   const { status, out } = check(dir);
   assert.equal(status, 1, out);
-  assert.match(out, /FAIL {2}cli\/bin\/ardia is signed by (macOS )?Software Signing \(team .+\), not Developer ID team U5L5T3NGVV/);
+  assert.match(out, /FAIL {2}cli\/bin\/yukon is signed by (macOS )?Software Signing \(team .+\), not Developer ID team U5L5T3NGVV/);
 });
 
 test("files that aren't Mach-O are left alone, and a folder with no pinned macOS tarball is an error", { skip: !onMac && "needs codesign" }, () => {
-  const dir = fixtures({ "ardia.py": (path) => writeFileSync(path, "print('hi')\n") });
+  const dir = fixtures({ "yukon.py": (path) => writeFileSync(path, "print('hi')\n") });
   const { status, out } = check(dir);
   assert.equal(status, 0, out);
   assert.match(out, /PASS {2}cli-plugin-9\.9\.9: no Mach-O files/);

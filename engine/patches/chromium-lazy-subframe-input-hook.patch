@@ -14,11 +14,11 @@ diff --git a/third_party/blink/renderer/core/dom/events/event_dispatcher.cc b/th
  
  // https://dom.spec.whatwg.org/#dispatching-events
 +namespace {
-+void (*g_ardia_subframe_input_hook)(WebLocalFrame*) = nullptr;
++void (*g_yukon_subframe_input_hook)(WebLocalFrame*) = nullptr;
 +}
 +
-+BLINK_EXPORT void SetArdiaSubframeInputHook(void (*hook)(WebLocalFrame*)) {
-+  g_ardia_subframe_input_hook = hook;
++BLINK_EXPORT void SetYukonSubframeInputHook(void (*hook)(WebLocalFrame*)) {
++  g_yukon_subframe_input_hook = hook;
 +}
 +
  DispatchEventResult EventDispatcher::Dispatch() {
@@ -28,14 +28,14 @@ diff --git a/third_party/blink/renderer/core/dom/events/event_dispatcher.cc b/th
    DEVTOOLS_TIMELINE_TRACE_EVENT("EventDispatch",
                                  inspector_event_dispatch_event::Data, *event_,
                                  document.GetAgent().isolate());
-+  if (g_ardia_subframe_input_hook && event_->isTrusted() && frame &&
++  if (g_yukon_subframe_input_hook && event_->isTrusted() && frame &&
 +      !frame->IsOutermostMainFrame() &&
 +      (event_->type() == event_type_names::kMousedown ||
 +       event_->type() == event_type_names::kClick ||
 +       event_->type() == event_type_names::kKeydown ||
 +       event_->type() == event_type_names::kPlay)) {
 +    if (WebLocalFrameImpl* web_frame = WebLocalFrameImpl::FromFrame(frame)) {
-+      g_ardia_subframe_input_hook(web_frame);
++      g_yukon_subframe_input_hook(web_frame);
 +    }
 +  }
    EventDispatchHandlingState* pre_dispatch_event_handler_result = nullptr;

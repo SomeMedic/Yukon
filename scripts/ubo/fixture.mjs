@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { patchStart, SEED_PATH, UBO_SCRIPT } from "./seed.mjs";
 
 export const FIXTURE_ENV = ["chromium", "ipaddress", "native_css_has", "ublock", "webext"];
-export const FIXTURE_KEYS = ["Main", "NetFilteringEngine", "ExtFilteringEngine"].map((component) => `cache/selfie/staticArdia2${component}`);
+export const FIXTURE_KEYS = ["Main", "NetFilteringEngine", "ExtFilteringEngine"].map((component) => `cache/selfie/staticYukon2${component}`);
 export const FIXTURE_MANIFEST_VERSION = "1.77.4.47";
 export const FIXTURE_APP_VERSION = "1.77.4b47";
 const FIXTURE_START = "µb.isReadyPromise = (async function start() {\n    try {\n        await µb.restoreAdminSettings();\n    } catch (ex) {}\n})();\n";
@@ -27,7 +27,7 @@ export function writeSeededBlocker(dir, { seed = fixtureSeed(), loader = true } 
   writeFileSync(join(dir, "js/storage.js"), FIXTURE_KEYS.map((key) => `io.toCache('${key.slice("cache/".length)}', {});`).join("\n"));
   writeFileSync(join(dir, "js/start.js"), loader ? patchStart(FIXTURE_START, readFileSync(UBO_SCRIPT, "utf8")) : FIXTURE_START);
   if (seed) {
-    mkdirSync(join(dir, "ardia-seed"), { recursive: true });
+    mkdirSync(join(dir, "yukon-seed"), { recursive: true });
     writeFileSync(join(dir, SEED_PATH), typeof seed === "string" ? seed : JSON.stringify(seed));
   }
   return dir;

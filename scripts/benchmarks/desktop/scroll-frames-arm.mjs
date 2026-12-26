@@ -2,10 +2,10 @@ import { resolve } from "node:path";
 import { instanceEntries } from "../../lib/launchEnv.mjs";
 import { gpuiSeedSession } from "./gpui-driver.mjs";
 
-const LIST_ENV = new Set(["ARDIA_INSTANCE", "ARDIA_TEST", "ARDIA_TRACE", "ARDIA_SWITCHES"]);
+const LIST_ENV = new Set(["YUKON_INSTANCE", "YUKON_TEST", "YUKON_TRACE", "YUKON_SWITCHES"]);
 const UPPER_ENV_KEY = /^[A-Z][A-Z0-9_]*$/;
 const ANY_ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const ARDIA_CLI_FLAGS = new Set([
+const YUKON_CLI_FLAGS = new Set([
   "--",
   "--help",
   "--version",
@@ -24,8 +24,8 @@ const splitSwitches = (text) => (text ? text.trim().split(/\s+/).filter(Boolean)
 
 export function chromiumSwitches(env) {
   return [
-    ...splitSwitches(instanceEntries(env.ARDIA_INSTANCE).chromiumSwitches),
-    ...splitSwitches(env.ARDIA_CHROMIUM_SWITCHES),
+    ...splitSwitches(instanceEntries(env.YUKON_INSTANCE).chromiumSwitches),
+    ...splitSwitches(env.YUKON_CHROMIUM_SWITCHES),
   ];
 }
 
@@ -89,7 +89,7 @@ export function gpuiSwitchArgs(switches) {
   if (switches[0] === "--") return [...switches];
   const needsSeparator = switches.some((arg) => {
     const name = arg.split("=", 1)[0];
-    return !arg.startsWith("--") || ARDIA_CLI_FLAGS.has(name);
+    return !arg.startsWith("--") || YUKON_CLI_FLAGS.has(name);
   });
   return needsSeparator ? ["--", ...switches] : [...switches];
 }

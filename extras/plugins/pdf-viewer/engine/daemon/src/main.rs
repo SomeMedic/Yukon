@@ -176,12 +176,12 @@ fn cache_dir_from_args() -> Result<PathBuf, String> {
                 ))
             }
             "--version" | "-V" => {
-                println!("ardia-darkline {VERSION}");
+                println!("yukon-darkline {VERSION}");
                 std::process::exit(0);
             }
             "--help" | "-h" => {
                 println!(
-                    "ardia-darkline {VERSION}\nUsage: ardia-darkline [--cache-dir <path>]\nSpeaks newline-delimited JSON-RPC on stdin/stdout."
+                    "yukon-darkline {VERSION}\nUsage: yukon-darkline [--cache-dir <path>]\nSpeaks newline-delimited JSON-RPC on stdin/stdout."
                 );
                 std::process::exit(0);
             }
@@ -192,7 +192,7 @@ fn cache_dir_from_args() -> Result<PathBuf, String> {
         }
     }
     let dir = dir.unwrap_or_else(|| {
-        std::env::temp_dir().join(format!("ardia-darkline-{}", std::process::id()))
+        std::env::temp_dir().join(format!("yukon-darkline-{}", std::process::id()))
     });
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     Ok(dir)
@@ -215,7 +215,7 @@ fn is_slow(method: &str) -> bool {
 fn call(engine: &Arc<Engine>, method: &str, params: &Value) -> RpcResult {
     let p = Params(params);
     match method {
-        "ping" => Ok(json!({ "ok": true, "version": VERSION, "engine": "darkline-ardia" })),
+        "ping" => Ok(json!({ "ok": true, "version": VERSION, "engine": "darkline-yukon" })),
         "open" => info::open(engine, &p),
         "close" => info::close(engine, &p),
         "renderTiles" => info::render_tiles(engine, &p),
@@ -262,7 +262,7 @@ fn main() {
     let cache_dir = match cache_dir_from_args() {
         Ok(d) => d,
         Err(e) => {
-            eprintln!("ardia-darkline: {e}");
+            eprintln!("yukon-darkline: {e}");
             std::process::exit(2);
         }
     };
@@ -345,7 +345,7 @@ mod tests {
 
     fn opened(name: &str) -> (Arc<Engine>, String, Shared, PathBuf) {
         let dir =
-            std::env::temp_dir().join(format!("ardia-darkline-unit-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("yukon-darkline-unit-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let pdf = dir.join("one.pdf");

@@ -1,4 +1,4 @@
-#include "ardia/desktop/ac_desktop_webui_process_policy.h"
+#include "yukon/desktop/ac_desktop_webui_process_policy.h"
 
 #include <cassert>
 #include <iostream>
@@ -8,7 +8,7 @@
 
 namespace {
 
-namespace policy = ardia::desktop_webui_process;
+namespace policy = yukon::desktop_webui_process;
 
 using policy::RecoveryStep;
 using policy::WindowState;

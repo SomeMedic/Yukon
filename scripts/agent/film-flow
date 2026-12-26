@@ -9,9 +9,9 @@
 //
 // Scenarios: omnibox, sidebar, sidebar-peek, sidebar-peek-corners, sidebar-peek-corners-classic, sidebar-outer-edge, ntp-whats-sent, settings-updates, settings-general, settings-profile-theme, group-merge, peek, split-view, swipe-history, page-overlays, update-button, minimalism-top-tabs, media-marquee, settings-strip-modes, settings-filter-lists, page-loading, page-loading-bursts, tab-clone, tab-hover-card-glass, close-last-tab-home, settings-rule-drag, cmd-t-pinned, close-second-window.
 //
-// Launches isolated ad-hoc scratch copies via `open -g -n` with ARDIA_BACKGROUND=1, a short private
-// ARDIA_DATA_DIR under ~, ARDIA_TEST_INPUT=1, and ARDIA_FRAME_TAP=<dir>. Drives each scenario over
-// Ardia's control socket, stitches a 60 fps side-by-side Before | After MP4 plus keyframe PNGs with
+// Launches isolated ad-hoc scratch copies via `open -g -n` with YUKON_BACKGROUND=1, a short private
+// YUKON_DATA_DIR under ~, YUKON_TEST_INPUT=1, and YUKON_FRAME_TAP=<dir>. Drives each scenario over
+// Yukon's control socket, stitches a 60 fps side-by-side Before | After MP4 plus keyframe PNGs with
 // ffmpeg, and always runs scripts/lib/launchservices.sh forget before removing scratch directories.
 // On Linux --before and --after take a .tar.xz package or its extracted folder; each side runs on a private Xvfb
 // screen that ffmpeg records. Blank footage, solid black in light mode and a pair where nothing moves all fail.
@@ -19,7 +19,7 @@
 // runner, where scripts/windows/film-gpui.ps1 records the desktop. .agents/guides/verification.md has the command.
 // Keyframes past the last written frame (a static ending) are taken from that last frame, never dropped.
 //
-// --before main films the prebuilt ~/ardia-warm/main.app (ARDIA_WARM_MAIN_APP moves it) without building anything,
+// --before main films the prebuilt ~/yukon-warm/main.app (YUKON_WARM_MAIN_APP moves it) without building anything,
 // when main.app.sha matches --base (default origin/main); scripts/agent/warm-main --sync --app keeps it current.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";

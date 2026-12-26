@@ -14,7 +14,7 @@ HELP = """Checks Talk to Me's Phonon library before anything uses it.
                                   requested ABI's library passes the ELF checks
   phonon-check.py elf FILE --abis arm64-v8a       check one library against the ELF rules
   phonon-check.py apk APK --abis arm64-v8a[,x86_64]
-                                  check an APK carries the library, libardiatalk.so and the notices, and that its
+                                  check an APK carries the library, libyukontalk.so and the notices, and that its
                                   libptts_ffi.so passes the ELF checks
 
 The ELF checks: a 64-bit little-endian shared object for the ABI's machine, every LOAD segment aligned to a power of
@@ -137,7 +137,7 @@ def check_cache(folder, abis):
 def check_apk(apk, abis):
     archive = zipfile.ZipFile(apk)
     names = set(archive.namelist())
-    problems = [f"{name} is missing" for name in [NOTICES] + [f"lib/{abi}/{lib}" for abi in abis for lib in ("libptts_ffi.so", "libardiatalk.so")] if name not in names]
+    problems = [f"{name} is missing" for name in [NOTICES] + [f"lib/{abi}/{lib}" for abi in abis for lib in ("libptts_ffi.so", "libyukontalk.so")] if name not in names]
     for abi in abis:
         name = f"lib/{abi}/libptts_ffi.so"
         if name in names:

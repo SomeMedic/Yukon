@@ -192,11 +192,11 @@ test("Windows uses the runner CPU count and checkout settings without hardware p
 
 test("only ephemeral host installs opt into the apt speedups", () => {
   for (const workflow of ["gpui", "linux", "rust"]) {
-    const { jobs } = YAML.parse(readFileSync(join(REPO, `.github/workflows/${workflow}.yml`), "utf8"));
+    const { jobs } = YAML.parse(readFileSync(join(REPO, `.github/workflow-templates/${workflow}.yml`), "utf8"));
     for (const [id, job] of Object.entries(jobs)) {
       for (const step of job.steps ?? []) {
         if (!step.run?.includes("scripts/linux/apt-install.sh")) continue;
-        assert.equal(step.env?.ARDIA_APT_EATMYDATA, id.startsWith("release-") ? undefined : "1", `${workflow} ${id}`);
+        assert.equal(step.env?.YUKON_APT_EATMYDATA, id.startsWith("release-") ? undefined : "1", `${workflow} ${id}`);
         assert.doesNotMatch(step.run, /sudo LD_PRELOAD=|export -f sudo|apt-bin\./);
       }
     }
@@ -281,8 +281,8 @@ test("Linux setup joins apt after Node setup and propagates package failures bef
   assert.ok(overlap.every((step) => step.if === "inputs.install_node == 'true'"));
   assert.ok(wait < steps.findIndex((step) => step.name === "Sandbox"));
   assert.ok(wait < steps.findIndex((step) => step.name === "Workspace"));
-  assert.equal(steps[start].env.ARDIA_APT_EATMYDATA, "1");
-  assert.match(steps[start].env.ARDIA_APT_CACHE_READ_ONLY, /steps\.apt-cache\.outputs\.cache-hit == 'true' \|\| github\.event_name == 'pull_request'/);
+  assert.equal(steps[start].env.YUKON_APT_EATMYDATA, "1");
+  assert.match(steps[start].env.YUKON_APT_CACHE_READ_ONLY, /steps\.apt-cache\.outputs\.cache-hit == 'true' \|\| github\.event_name == 'pull_request'/);
   const dir = mkdtempSync(join(tmpdir(), "linux-setup-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, "scripts/linux"), { recursive: true });

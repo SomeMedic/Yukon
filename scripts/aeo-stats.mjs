@@ -4,7 +4,7 @@ import { clickhouse } from "./telemetry-env.mjs";
 const days = Math.max(1, Math.min(365, Number(process.argv[2] ?? 30) || 30));
 
 const SITE =
-  "source IN ('ardia-site', 'netnyahoo-site', 'posthog-cloud') AND lib IN ('web', 'ardia-web', 'netnyahoo-web') AND host IN ('ardia.dev', 'www.ardia.dev', 'netnyahoo.com', 'www.netnyahoo.com')";
+  "source IN ('yukon-site', 'netnyahoo-site', 'posthog-cloud') AND lib IN ('web', 'yukon-web', 'netnyahoo-web') AND host IN ('yukon.invalid', 'www.yukon.invalid', 'netnyahoo.com', 'www.netnyahoo.com')";
 
 const queries = [
   {

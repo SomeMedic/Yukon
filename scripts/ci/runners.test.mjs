@@ -58,7 +58,7 @@ const BLACKSMITH_ALLOWED = {
     android: "blacksmith-16vcpu-ubuntu-2404",
     "android-engine": "blacksmith-4vcpu-ubuntu-2404",
     xcframework: "blacksmith-12vcpu-macos-27",
-    "ardia-ui": "blacksmith-6vcpu-macos-27",
+    "yukon-ui": "blacksmith-6vcpu-macos-27",
   },
   "ios-release.yml": { release: "blacksmith-6vcpu-macos-27" },
   "linux.yml": {
@@ -147,7 +147,7 @@ test("the policy flags paid, self-hosted, unpinned and unreadable runners and al
     jobs: {
       free: job("ubuntu-latest"),
       mac: job("macos-26"),
-      reusable: { uses: "./.github/workflows/linux.yml" },
+      reusable: { uses: "./.github/workflow-templates/linux.yml" },
       heavy: job("blacksmith-32vcpu-ubuntu-2404"),
       bigger: job("blacksmith-16vcpu-ubuntu-2404"),
       paid: job("blacksmith-2vcpu-ubuntu-2404"),
@@ -211,7 +211,7 @@ test("Mac release signing and packaging stay on free GitHub macOS runners", () =
   const { jobs } = YAML.parse(readFileSync(join(WORKFLOWS, "release.yml"), "utf8"));
   for (const id of ["build", "intel-build"]) {
     assert.deepEqual(runnerLabels(jobs[id]), ["blacksmith-12vcpu-macos-27"]);
-    assert.equal(jobs[id].env.ARDIA_DEFER_SIGNING, "1");
+    assert.equal(jobs[id].env.YUKON_DEFER_SIGNING, "1");
   }
   for (const id of ["sign-package", "intel-sign-package", "appcast-deltas", "intel-appcast-deltas"]) assert.deepEqual(runnerLabels(jobs[id]), ["macos-26"]);
 });
@@ -260,7 +260,7 @@ test("a runner chosen by an expression is read as each label it can pick", () =>
   assert.deepEqual(labels({ group: "large" }), ['{"group":"large"}']);
   assert.deepEqual(labels("${{ matrix.runner }}", { strategy: { matrix: { runner: ["ubuntu-latest"], include: [{ runner: "blacksmith-4vcpu-ubuntu-2404" }] } } }), ["ubuntu-latest", "blacksmith-4vcpu-ubuntu-2404"]);
   assert.deepEqual(labels("${{ matrix.runner }}"), ["${{ matrix.runner }}"]);
-  assert.deepEqual(runnerLabels({ uses: "./.github/workflows/linux.yml" }), []);
+  assert.deepEqual(runnerLabels({ uses: "./.github/workflow-templates/linux.yml" }), []);
 });
 
 test("no workflow routes jobs to Boat or reads its settings", () => {

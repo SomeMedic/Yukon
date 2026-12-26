@@ -13,7 +13,7 @@ a Mac, keeps a hold list, or polls GitHub to see whether a PR can go in. The ori
    Once `scripts/agent/land --watch <pr>` or `--status` says "it's green: merge it by hand", merge it with
    the command it prints: `gh pr merge <pr> --squash --match-head-commit <head>`. GitHub then refuses if someone pushed
    after the checks ran.
-2. The **Land gate** check (`.github/workflows/land.yml`, `.github/land/gate.cjs`) is green only when all of these hold:
+2. The **Land gate** check (`.github/workflow-templates/land.yml`, `.github/land/gate.cjs`) is green only when all of these hold:
    - the latest run of every other check and status on the head passed or was skipped, and none is running. A manual run
      that skips a job never replaces what that job said on the PR;
    - `Conventions` ran on the head (it runs on every PR, so its run proves the PR's workflows started; its fork-only
@@ -31,7 +31,7 @@ a Mac, keeps a hold list, or polls GitHub to see whether a PR can go in. The ori
    - a PR that changes UI files shows it: its description embeds or links a before/after video, or before and after
      screenshots. No label waives it. See [Visual proof](#visual-proof) below;
    - a PR that adds or moves visible desktop UI chrome (`div`/`svg`/`img`, `Icon::`, pill/border/shadow shapes) or
-     Settings controls/rows in `crates/ardia-ui/src/` or `crates/ardia-theme/src/` (`.github/land/ui-surface.cjs`)
+     Settings controls/rows in `crates/yukon-ui/src/` or `crates/yukon-theme/src/` (`.github/land/ui-surface.cjs`)
      carries the `ui-approved` label regardless of `bug` labels or external PR scope. Pure bug fixes, color/layout
      tweaks, cross-file helper refactors with net zero additions, and pure removals/reverts pass without `ui-approved`.
      That never exempts a change under golden rules 3 to 5, which the gate doesn't check: see `ui-approved` under
@@ -131,7 +131,7 @@ visual proof in the description) and GitHub's rendered HTML description (`bodyHT
 description re-checks it. A file list GitHub can't page to the end (no cursor, a cursor that doesn't move, or a
 changed total count) waits instead of passing.
 
-- **UI files.** `crates/ardia-ui/src/**` and `crates/ardia-theme/src/**` Rust;
+- **UI files.** `crates/yukon-ui/src/**` and `crates/yukon-theme/src/**` Rust;
   `apps/iphone` and `apps/android` source, layouts and images; `apps/site/src/**` pages, components,
   styles, scripts and assets; `packages/shaders` `src` (except generated native types), `assets` and `windows`
   source, pages and images. Android XML counts only under UI resource directories (`res/layout*`, `drawable*`,
@@ -139,7 +139,7 @@ changed total count) waits instead of passing.
   count (`tests/`, `test/`, `__tests__/`, `__snapshots__/`, `androidTest/`, `tests.rs`, `*_test.rs`, `*.test.*`,
   `*.spec.*`, `*Tests.swift`, `*Test.kt`), and neither do JSON data, docs, phone scripts and config (`res/xml/` backup
   rules, the manifest), the site's release notes and `data/*.json`, or its `.txt`/`.xml` endpoints. Every other directory
-  (`crates/ardia-state`, `engine/`, `scripts/`, `.github/`) needs no proof.
+  (`crates/yukon-state`, `engine/`, `scripts/`, `.github/`) needs no proof.
 - **What counts.** The gate scans GitHub's rendered `bodyHTML`, ignoring `<pre>`, `<code>`, and HTML comments, so
   unused link reference definitions and code blocks never count while reference-style images and `alt` text do. Only
   HTTPS links on GitHub's user-attachment hosts (`github.com/user-attachments/assets/...`,
@@ -155,7 +155,7 @@ changed total count) waits instead of passing.
 
 ## The PR shepherd
 
-`.github/workflows/pr-shepherd.yml` runs every 5 minutes on the Actions token, from the default branch. GitHub drops
+`.github/workflow-templates/pr-shepherd.yml` runs every 5 minutes on the Actions token, from the default branch. GitHub drops
 scheduled runs on this repository (in one 48-hour stretch it ran twice, and the board went 1,167 minutes stale, #6553),
 so Land nudges it. On each `pull_request_target` event, Land's `nudge` job fetches `pr-board` anonymously with `git`
 and reads `board.json`'s `generatedAt`, the time `scripts/agent/land` measures. When the board is over 5 minutes old
@@ -176,8 +176,8 @@ request activity, so during a quiet stretch with no PR events the board can stil
      "added": "2026-11-30", "expires": "2026-12-14" }]
   ```
 - **JSON-only conflicts.** A trusted, same-repository branch whose only conflicts are in
-  `crates/ardia-ui/src/settings/whats_sent.json` or `apps/browser/src/boundaries.json` gets `main` merged in by `.github/land/json-merge.cjs`. That three-way merge
-  takes keys and list items both sides added, and stops on a key both sides changed. The push uses the ardia-agents
+  `crates/yukon-ui/src/settings/whats_sent.json` or `apps/browser/src/boundaries.json` gets `main` merged in by `.github/land/json-merge.cjs`. That three-way merge
+  takes keys and list items both sides added, and stops on a key both sides changed. The push uses the yukon-agents
   App token so CI runs on it, and leaves a note: pull before your next push (`git pull --no-rebase`).
 - **Stalled PRs.** A team PR that has been quiet for 30 minutes and isn't landing gets the `stalled` label and one
   note naming every reason. Both go away once nothing holds it.
@@ -197,7 +197,7 @@ request activity, so during a quiet stretch with no PR events the board can stil
 
 The gate and the shepherd run on the repository's Actions token, not the owner's (`.agents/guides/ci-api-budget.md`). Agents
 read the board with `git fetch`, which counts against no API limit. `scripts/agent/gh-app-token` gives agents the
-ardia-agents App's own token once the owner has created the App (#5613), so they stop sharing the owner's 5,000 calls
+yukon-agents App's own token once the owner has created the App (#5613), so they stop sharing the owner's 5,000 calls
 an hour.
 
 ## Migration

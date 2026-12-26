@@ -4,7 +4,7 @@
  #include "chrome/common/chrome_constants.h"
  #include "chrome/install_static/initialize_from_primary_module.h"
  #include "chrome/install_static/install_details.h"
-+#include "ardia/win/main.h"  // nogncheck
++#include "yukon/win/main.h"  // nogncheck
  
  #define DLLEXPORT __declspec(dllexport)
  #endif  // BUILDFLAG(IS_WIN)
@@ -12,9 +12,9 @@
      base::debug::DumpWithoutCrashing();
    }
    base::CommandLine::Init(0, nullptr);
-+  // Ardia: with the app's library beside the executable, the browser
-+  // process runs the app (//ardia/win) instead of opening Chrome's window.
-+  ardia_win::BeforeChromeMain();
++  // Yukon: with the app's library beside the executable, the browser
++  // process runs the app (//yukon/win) instead of opening Chrome's window.
++  yukon_win::BeforeChromeMain();
  #else
    params.argc = argc;
    params.argv = argv;
@@ -23,7 +23,7 @@
    int rv = content::ContentMain(std::move(params));
  
 +#if BUILDFLAG(IS_WIN)
-+  ardia_win::AfterChromeMain(IsNormalResultCode(static_cast<ResultCode>(rv))
++  yukon_win::AfterChromeMain(IsNormalResultCode(static_cast<ResultCode>(rv))
 +                                 ? content::RESULT_CODE_NORMAL_EXIT
 +                                 : rv);
 +#endif
@@ -38,8 +38,8 @@
  // BrowserMainParts ------------------------------------------------------------
 +
 +#if BUILDFLAG(IS_WIN)
-+// Ardia: the app's own startup and shutdown steps (//ardia/win).
-+void (*g_ardia_win_add_main_parts)(ChromeBrowserMainParts* main_parts) =
++// Yukon: the app's own startup and shutdown steps (//yukon/win).
++void (*g_yukon_win_add_main_parts)(ChromeBrowserMainParts* main_parts) =
 +    nullptr;
 +#endif
  
@@ -50,9 +50,9 @@
        std::make_unique<ChromeBrowserMainExtraPartsPerformanceMonitor>());
  
 +#if BUILDFLAG(IS_WIN)
-+  // Ardia: the app starts after the browser, and stops before it.
-+  if (g_ardia_win_add_main_parts) {
-+    g_ardia_win_add_main_parts(main_parts.get());
++  // Yukon: the app starts after the browser, and stops before it.
++  if (g_yukon_win_add_main_parts) {
++    g_yukon_win_add_main_parts(main_parts.get());
 +  }
 +#endif
 +
@@ -65,7 +65,7 @@
        "//sandbox/win:sandbox",
        "//third_party/cld_3/src/src:cld_3",
        "//third_party/wtl",
-+      "//ardia/win",  # Ardia: the app in the browser process (scripts/windows/engine/src)
++      "//yukon/win",  # Yukon: the app in the browser process (scripts/windows/engine/src)
        "//ui/views",
      ]
  

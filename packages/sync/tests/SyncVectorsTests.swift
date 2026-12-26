@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import XCTest
-@testable import ArdiaSyncCore
+@testable import YukonSyncCore
 
 final class SyncVectorsTests: XCTestCase {
   static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("fixtures/sync-vectors", isDirectory: true)
@@ -212,8 +212,8 @@ final class SyncVectorsTests: XCTestCase {
   }
 
   func testWriteVectors() throws {
-    guard let target = ProcessInfo.processInfo.environment["ARDIA_SYNC_VECTORS_WRITE"], !target.isEmpty else {
-      throw XCTSkip("set ARDIA_SYNC_VECTORS_WRITE to the sync-vectors folder to rewrite swift/; cargo test -p ardia-sync-vectors reproduces expected.json and vault/")
+    guard let target = ProcessInfo.processInfo.environment["YUKON_SYNC_VECTORS_WRITE"], !target.isEmpty else {
+      throw XCTSkip("set YUKON_SYNC_VECTORS_WRITE to the sync-vectors folder to rewrite swift/; cargo test -p yukon-sync-vectors reproduces expected.json and vault/")
     }
     let root = URL(fileURLWithPath: target, isDirectory: true)
     let inputs = try JSONDecoder().decode(Inputs.self, from: Data(contentsOf: root.appendingPathComponent("inputs.json")))

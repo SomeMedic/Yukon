@@ -20,7 +20,7 @@ function record(at, props = {}) {
 }
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), "ardia-fps-"));
+  const root = mkdtempSync(join(tmpdir(), "yukon-fps-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dir = join(root, "local");
   const lines = [];
@@ -38,7 +38,7 @@ test("invoking the reporter directly prints help and rejects unknown options", (
   assert.equal(help.status, 0);
   assert.match(help.stdout, /node scripts\/fps-drops\.mjs --prod/);
   assert.match(help.stdout, /4 or more missed refreshes.*33 ms or more of work/);
-  assert.match(help.stdout, /At most 6 of each a minute.*ardia call profile --json/s);
+  assert.match(help.stdout, /At most 6 of each a minute.*yukon call profile --json/s);
   const bad = run("--unknown");
   assert.equal(bad.status, 2);
   assert.equal(bad.stderr, help.stdout);
@@ -46,7 +46,7 @@ test("invoking the reporter directly prints help and rejects unknown options", (
 
 test("--prod rejects insecure remote endpoints before sending a query", (t) => {
   const { dir } = fixture(t);
-  const config = join(dir, ".config", "ardia");
+  const config = join(dir, ".config", "yukon");
   mkdirSync(config, { recursive: true });
   const stub = join(dir, "offline.mjs");
   writeFileSync(stub, `globalThis.fetch = () => { console.log("request"); return Response.json({ data: [] }); };`);
@@ -411,7 +411,7 @@ test("untrusted labels, misleading numeric strings and terminal escapes cannot r
 });
 
 test("the limits named in the help are the ones the app reports by", () => {
-  const limits = readFileSync(new URL("../crates/ardia-profile/src/record/cadence/limits.rs", import.meta.url), "utf8");
+  const limits = readFileSync(new URL("../crates/yukon-profile/src/record/cadence/limits.rs", import.meta.url), "utf8");
   const constant = (name) => Number(limits.match(new RegExp(`const ${name}: \\w+ = ([\\d_]+);`))?.[1].replaceAll("_", ""));
   assert.deepEqual(visible, {
     missedRefreshes: constant("VISIBLE_STUTTER_MISSED_REFRESHES"),
@@ -452,7 +452,7 @@ test("production uses one bounded aggregate query and displays only validated me
     assert.match(sql, /LIMIT 20 BY event/);
     assert.match(sql, /properties\['component'\] IN/);
     assert.match(sql, /GROUP BY event, surface, category, detail, hz, area/);
-    assert.match(sql, /source = 'ardia-app'.*'production'/);
+    assert.match(sql, /source = 'yukon-app'.*'production'/);
     assert.match(sql, /properties\['work_us'\]\) >= 33000\)/);
     assert.match(sql, /properties\['missed_refreshes'\]\) >= 4 /);
     assert.doesNotMatch(sql, /distinct_id|uuid|url|title/i);

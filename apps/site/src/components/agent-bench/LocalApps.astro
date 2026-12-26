@@ -32,7 +32,7 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
               {c.series.map((s, i) => (
                 <>
                   {i > 0 && " · "}
-                  <span class:list={{ us: s.side === "ardia" }}>
+                  <span class:list={{ us: s.side === "yukon" }}>
                     {s.name} <b>{s.total}</b>
                   </span>
                 </>
@@ -117,13 +117,13 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
                 {cu.partial.length ? `Striped: ${cu.partial.join("; ")}.` : "Every bar passed every run."}
               </li>
               <li>
-                Your own Claude Code or Codex drives Ardia through the <code>ardia</code> command, as shipped in 0.2.45-nightly.3. Nothing in
-                Ardia calls a model.
+                Your own Claude Code or Codex drives Yukon through the <code>yukon</code> command, as shipped in 0.2.45-nightly.3. Nothing in
+                Yukon calls a model.
               </li>
               <li>OpenCode Browse {cu.opencodeVersion}: the same Claude Code and Codex, through its extension and MCP server.</li>
               <li>Aside {cu.asideVersion}: its in-browser agent, not its desktop Computer Use, on its own subscription providers.</li>
               <li>
-                Cold every run: Ardia’s site notes wiped, Aside’s memory off and its bench chats deleted. High effort everywhere. Ardia ran
+                Cold every run: Yukon’s site notes wiped, Aside’s memory off and its bench chats deleted. High effort everywhere. Yukon ran
                 hidden. Aside’s window sat behind other windows, but came to the front during {cu.asideFront.front} of its {cu.asideFront.runs} runs.
               </li>
               <li>On docs research the shell agents can read pages with curl; Aside’s agent can’t.</li>
@@ -132,12 +132,12 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
 
 <style>
   .local-apps {
-    --c-ardia: var(--forest);
+    --c-yukon: var(--forest);
     --plot-h: clamp(170px, 18vw, 230px);
     --axis-w: 44px;
   }
   .archive-head {
-    margin-bottom: var(--ardia-space-small);
+    margin-bottom: var(--yukon-space-small);
   }
   .key {
     list-style: none;
@@ -145,12 +145,12 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
     padding: 0 0 6px;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ardia-space-tight) var(--ardia-space-medium);
+    gap: var(--yukon-space-tight) var(--yukon-space-medium);
   }
   .key li {
     display: inline-flex;
     align-items: center;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
     color: var(--ink);
     font-weight: 600;
   }
@@ -160,9 +160,9 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
     border: 1.5px solid var(--ink);
     border-radius: var(--radius-mark);
   }
-  .swatch.ardia,
-  .bar.ardia {
-    background-color: var(--c-ardia);
+  .swatch.yukon,
+  .bar.yukon {
+    background-color: var(--c-yukon);
   }
   .swatch.aside,
   .bar.aside {
@@ -176,7 +176,7 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
     color: var(--ink-2);
   }
   .totals {
-    margin-top: var(--ardia-space-hairline);
+    margin-top: var(--yukon-space-hairline);
     font-size: var(--t-fine);
     line-height: 1.35;
     color: var(--ink-2);
@@ -195,7 +195,7 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
 
   .plot {
     position: relative;
-    margin-top: clamp(var(--ardia-space-page), 1.8vw, 22px);
+    margin-top: clamp(var(--yukon-space-page), 1.8vw, 22px);
     padding-left: var(--axis-w);
   }
   .grid {
@@ -217,7 +217,7 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
   }
   .tick-text {
     position: absolute;
-    right: calc(100% + var(--ardia-space-tight));
+    right: calc(100% + var(--yukon-space-tight));
     top: -0.62em;
     font-family: var(--mono);
     font-stretch: 87.5%;
@@ -241,7 +241,7 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
     grid-template-columns: repeat(var(--series, 3), minmax(4px, 15px));
     align-items: end;
     justify-content: center;
-    gap: var(--ardia-space-micro);
+    gap: var(--yukon-space-micro);
     width: 100%;
     height: var(--plot-h);
   }
@@ -261,7 +261,7 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
     filter: brightness(1.15);
   }
   .task {
-    margin-top: var(--ardia-space-tight);
+    margin-top: var(--yukon-space-tight);
     font-size: 0.76rem;
     font-weight: 560;
     color: var(--ink-2);
@@ -284,7 +284,7 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
     white-space: nowrap;
   }
   caption {
-    padding-bottom: var(--ardia-space-small);
+    padding-bottom: var(--yukon-space-small);
     text-align: left;
     font-size: 1.1rem;
     font-weight: 600;
@@ -319,12 +319,12 @@ const runsText = (passes: number, runs: number) => (passes === runs ? `all ${run
     margin: 0;
     padding: 0;
     columns: 2 22em;
-    column-gap: clamp(var(--ardia-space-medium), 3vw, 44px);
+    column-gap: clamp(var(--yukon-space-medium), 3vw, 44px);
   }
   .fine li {
     break-inside: avoid;
     padding-left: 10px;
-    margin-bottom: var(--ardia-space-tight);
+    margin-bottom: var(--yukon-space-tight);
     border-left: 1px solid var(--rule);
     color: var(--ink-2);
   }

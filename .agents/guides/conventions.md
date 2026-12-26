@@ -1,6 +1,6 @@
 # Conventions
 
-How Ardia's code is laid out and written. `apps/browser/src/conventions.test.mjs` enforces the repository-wide rules (see
+How Yukon's code is laid out and written. `apps/browser/src/conventions.test.mjs` enforces the repository-wide rules (see
 [The check](#the-check)) and `scripts/gpui-invariants.test.mjs` enforces the GPUI/Rust desktop invariants (new ones: one file each in `scripts/gpui-invariants/`); the rest is
 on review.
 
@@ -10,21 +10,21 @@ The app and its engine ship together (a release bundles its engine; a dev build 
 its commit's engine key for its platform, `engine/engine-key.sh --platform macos|linux`), so code never tolerates a
 mismatched engine.
 
-- No `respondsToSelector` guards for ArdiaCore's API, no optional `?.()` native calls, no always-true `isAvailable`
+- No `respondsToSelector` guards for YukonCore's API, no optional `?.()` native calls, no always-true `isAvailable`
   checks, no metadata probes, no aliases for old names, no duplicate overloads. Keep `respondsToSelector` only for
   private AppKit or Chromium classes looked up at runtime.
-- What stays: versioned on-disk data migrations (Netnyahoo → Ardia included), the versioned sync payload (a nightly Mac
-  syncs with a stable Mac a version behind). The Mac app and its engine bridge build together (`crates/ardia-engine`), so
+- What stays: versioned on-disk data migrations (Netnyahoo → Yukon included), the versioned sync payload (a nightly Mac
+  syncs with a stable Mac a version behind). The Mac app and its engine bridge build together (`crates/yukon-engine`), so
   there is no app/engine version skew to guard; the desktop hosts check theirs through `NATIVE_API_VERSION`.
 
 ## Folders and import direction
 
-- **Desktop (`crates/`)**: Rust + GPUI workspace (`crates/ardia-app`, `crates/ardia-ui`, `crates/ardia-state`,
-  `crates/ardia-theme`, `crates/ardia-telemetry`, `crates/ardia-profile`, `crates/ardia-engine`, `crates/ardia-webkit`,
-  `crates/ardia-sync`, `crates/ardia-fs`, `crates/ardia-shell`). See `.agents/guides/architecture.md` for the crate map
-  and `.agents/skills/ardia-design-system/SKILL.md` for desktop UI tokens, surfaces and component rules (enforced by
+- **Desktop (`crates/`)**: Rust + GPUI workspace (`crates/yukon-app`, `crates/yukon-ui`, `crates/yukon-state`,
+  `crates/yukon-theme`, `crates/yukon-telemetry`, `crates/yukon-profile`, `crates/yukon-engine`, `crates/yukon-webkit`,
+  `crates/yukon-sync`, `crates/yukon-fs`, `crates/yukon-shell`). See `.agents/guides/architecture.md` for the crate map
+  and `.agents/skills/yukon-design-system/SKILL.md` for desktop UI tokens, surfaces and component rules (enforced by
   `scripts/gpui-invariants.test.mjs`).
-- **Mobile (`apps/iphone`, `apps/android`)**: native SwiftUI and Compose apps backed by `crates/ardia-mobile`:
+- **Mobile (`apps/iphone`, `apps/android`)**: native SwiftUI and Compose apps backed by `crates/yukon-mobile`:
 
 ```
 App.tsx                 entry point
@@ -50,7 +50,7 @@ never import `platform/` or call native functions directly — they call actions
 
 `node scripts/parity-check.mjs` (Conventions CI) enforces all of this.
 
-- Every desktop setting (`crates/ardia-state/src/settings.rs`), command (`crates/ardia-state/src/commands.rs`) and domain
+- Every desktop setting (`crates/yukon-state/src/settings.rs`), command (`crates/yukon-state/src/commands.rs`) and domain
   feature is exposed on mobile or registered in `spec/feature-matrix.json` as `shared`, `implemented`,
   `desktop-only:<reason>` or `tracked:#N`.
 - The matrix has separate `macos`, `windows` and `linux` columns. Claim an OS only when the item really works there. Use
@@ -62,14 +62,14 @@ never import `platform/` or call native functions directly — they call actions
   `spec/desktop-stubs/<module>.json`, whatever its file is called, as `tracked:#N` (an issue about that gap, never one from
   `scripts/umbrella-issues.json`) or `desktop-only:<reason>`. Implement a stub on Linux and Windows and delete its entry:
   these baselines only shrink.
-- Shared logic lives in one core (`crates/ardia-browsing-core`, `crates/ardia-omnibox`, `crates/ardia-mobile`). A raw
+- Shared logic lives in one core (`crates/yukon-browsing-core`, `crates/yukon-omnibox`, `crates/yukon-mobile`). A raw
   `target_os` split outside an adapter file fails the `os-split-outside-adapter` ast-grep rule.
 
 ## UI and motion
 
 - **Tokens and shared roles**: desktop colours, spacing, radii, typography and shadows live in
-  `crates/ardia-theme/src/tokens.rs` (see `.agents/skills/ardia-design-system/SKILL.md`); never hard-code raw surface
-  whites or duplicate colour roles (`scripts/gpui-invariants.test.mjs` enforces this in `crates/ardia-ui`).
+  `crates/yukon-theme/src/tokens.rs` (see `.agents/skills/yukon-design-system/SKILL.md`); never hard-code raw surface
+  whites or duplicate colour roles (`scripts/gpui-invariants.test.mjs` enforces this in `crates/yukon-ui`).
 - **Motion by frequency of use**: high-frequency interactions (tab rows, pinned tiles, folders/groups, toolbar buttons,
   menus, the command bar, tab switches) stay instant and snappy with zero bounce, squish or overshoot; rare larger
   transitions (sidebar open/close, onboarding, sheets) may use soft springs and glass. Motion tests step an injected
@@ -77,22 +77,22 @@ never import `platform/` or call native functions directly — they call actions
 
 ## Saved documents
 
-Desktop persistence lives in `crates/ardia-state` (with schema-versioned JSON documents and atomic durability).
+Desktop persistence lives in `crates/yukon-state` (with schema-versioned JSON documents and atomic durability).
 
 - Every persisted JSON document carries a schema version (`version`, except `sync.json` which uses `v` and
-  `ardia-cli.json` which uses `schemaVersion`). A shape change bumps the version and adds a migration step rather than
+  `yukon-cli.json` which uses `schemaVersion`). A shape change bumps the version and adds a migration step rather than
   branching on shape.
 - **Session safety and backups**: a damaged, empty, unreadable or partly dropped `session.json` or `downloads.json` is
   never overwritten until its raw bytes have been copied aside (`<name>-unreadable-<ms>-<n>.json`) and synced to disk.
   Writes wait until that copy lands; recovery falls back to immutable numbered backups (`session-backup-<n>.json` daily,
   `session-premigration-<n>.json` before migrations from source versions below `WRITTEN_SESSION_VERSION` (11), per
-  `crates/ardia-state/src/persistence/session.rs`), keeping the 7 newest daily backups and 3 newest pre-migration
+  `crates/yukon-state/src/persistence/session.rs`), keeping the 7 newest daily backups and 3 newest pre-migration
   snapshots without pruning during recovery.
 - **Rollback safety**: a `session.json` newer than the running build is never overwritten; the older build writes
   `session-older-build-v<version>.json` instead (#3309). The GPUI app stamps `session.json` with
   `WRITTEN_SESSION_VERSION` (11, the newest version the legacy React Native app reads), keeping new fields additive so
   migrations above the written version are no-ops on documents this build wrote (#8689).
-  `crates/ardia-state/tests/integration/react_native_rollback.rs` covers the round trip on every PR.
+  `crates/yukon-state/tests/integration/react_native_rollback.rs` covers the round trip on every PR.
 - **Sealed sync files**: `sync-state.nns` and `sync-journal-<n>.nns` carry their own internal `version` inside the
   sealed JSON, separate from `sync.json`'s `v`.
 - **Out of scope**: regenerated `config-schema/*.json` (`spec/config.md`), Keychain token JSON, logs, bench results,
@@ -101,7 +101,7 @@ Desktop persistence lives in `crates/ardia-state` (with schema-versioned JSON do
 ## Workspaces
 
 - Two pnpm workspaces. The root workspace (`pnpm-workspace.yaml`) holds `packages/core` and `packages/sync`; the
-  desktop app is Rust (`crates/`, Cargo), and native iPhone (`apps/iphone`) and Android (`apps/android`) link the shared Rust mobile core (`crates/ardia-mobile`). TypeScript packages share `@ardia/core`
+  desktop app is Rust (`crates/`, Cargo), and native iPhone (`apps/iphone`) and Android (`apps/android`) link the shared Rust mobile core (`crates/yukon-mobile`). TypeScript packages share `@yukon/core`
   linked into the phone.
 - A package belongs to one workspace, never both. Install each from its own root under `scripts/agent/locked pod`.
 
@@ -111,9 +111,9 @@ Desktop persistence lives in `crates/ardia-state` (with schema-versioned JSON do
   modules are `camelCase.ts`, and platform twins add their suffix (`.macos`, `.ios`, `.windows`, `.linux`, `.win`,
   `.mac`, `.desktop`, `.web`, `.native`).
 - At most 400 lines per TS/TSX file (`apps/browser/src`, `packages/*/src`), 600 per native file (`crates/**/*.rs`,
-  `packages/phone` for Android's Kotlin and Java, `engine/ardiacore/src`,
+  `packages/phone` for Android's Kotlin and Java, `engine/yukoncore/src`,
   `engine/chromium/src`). Tests, fixtures and generated files are exempt, and so are
-  the page scripts, `crates/ardia-engine/src/page_script.js` (the Mac app's) and `packages/ardiacore/ios/page_script.js`
+  the page scripts, `crates/yukon-engine/src/page_script.js` (the Mac app's) and `packages/yukoncore/ios/page_script.js`
   (the Linux engine's copy), each injected as one closure into every frame so its helpers share builtins captured
   before page code runs.
 - One type per native file, named after it.
@@ -130,30 +130,30 @@ Desktop persistence lives in `crates/ardia-state` (with schema-versioned JSON do
 
 ## Names
 
-- App-side ObjC classes and their files are `Ardia<Thing>`; Swift types use plain names (the module namespaces them).
-- The engine's exported ObjC API is `ArdiaCore*`; engine C/C++ is `ac_*`.
-- No `Cef*`/`CEF`/`cef` names, no `AC*` or app-side `ArdiaCore*` classes outside the engine.
+- App-side ObjC classes and their files are `Yukon<Thing>`; Swift types use plain names (the module namespaces them).
+- The engine's exported ObjC API is `YukonCore*`; engine C/C++ is `ac_*`.
+- No `Cef*`/`CEF`/`cef` names, no `AC*` or app-side `YukonCore*` classes outside the engine.
 - No `Netnyahoo` or `NN*` names outside migration code (`LegacyMigration.swift`, `legacy.ts`, `*Migration.swift`,
   `*migrations.ts`).
 
-## Translation layer (GPUI ↔ ArdiaCore ↔ `ac_*`)
+## Translation layer (GPUI ↔ YukonCore ↔ `ac_*`)
 
 - **Typed commands vs. named engine services:**
-  - Typed commands (`TabCommand`, `WindowCommand`, `ProfileCommand`, `GlobalCommand` in `crates/ardia-engine/src/commands.rs`)
-    dispatch through `BrowserEngine`: on macOS, `crates/ardia-engine/src/macos/mod.rs` sends serialized ops through
-    `crates/ardia-engine/src/macos/bridge.mm`; on Linux/Windows, `crates/ardia-engine/src/desktop.rs` translates tab
+  - Typed commands (`TabCommand`, `WindowCommand`, `ProfileCommand`, `GlobalCommand` in `crates/yukon-engine/src/commands.rs`)
+    dispatch through `BrowserEngine`: on macOS, `crates/yukon-engine/src/macos/mod.rs` sends serialized ops through
+    `crates/yukon-engine/src/macos/bridge.mm`; on Linux/Windows, `crates/yukon-engine/src/desktop.rs` translates tab
     commands (for example `TabCommand::LoadUrl` via `tab_method`) into `tab.call` host requests or dedicated desktop ops.
-  - Named `ac_*` services (`crates/ardia-engine/src/services.rs`) dispatch separately through `call_service` /
-    `call_service_raw` / `call_service_secret` (`crates/ardia-engine/src/abi.rs` on macOS,
-    `crates/ardia-engine/src/desktop.rs` on Linux/Windows). Secret-bearing services and views keep dedicated entry points.
+  - Named `ac_*` services (`crates/yukon-engine/src/services.rs`) dispatch separately through `call_service` /
+    `call_service_raw` / `call_service_secret` (`crates/yukon-engine/src/abi.rs` on macOS,
+    `crates/yukon-engine/src/desktop.rs` on Linux/Windows). Secret-bearing services and views keep dedicated entry points.
 - **Error boundary (`EngineError`):** Rust-side engine calls use `EngineError` / `EngineResult<T>`
-  (`crates/ardia-engine/src/error.rs`: `BadArgument`, `UnknownTab`/`UnknownWindow`/`UnknownProfile`, `Unsupported`,
+  (`crates/yukon-engine/src/error.rs`: `BadArgument`, `UnknownTab`/`UnknownWindow`/`UnknownProfile`, `Unsupported`,
   `MissingService`, `Service { service, message }`, `BadReply`, `Cancelled`, `Failed`, etc.). Expected absent or refused
   answers belong in the return type (`Option<…>`, `bool`, empty `Vec`) rather than `Err`. Distinguish synchronous errors
   from host callback failures: `sync` and `Reply<T>` calls surface `EngineError` to the caller, whereas fire-and-forget
-  desktop requests such as `tab.call` via `fire` (`crates/ardia-engine/src/desktop.rs`) return `Ok(())` once dispatched
+  desktop requests such as `tab.call` via `fire` (`crates/yukon-engine/src/desktop.rs`) return `Ok(())` once dispatched
   on the owner thread and log host callback failures asynchronously instead of failing the caller.
-- **One event channel per module.** Event names are `domain.event` (`crates/ardia-engine/src/events.rs`); payloads are
+- **One event channel per module.** Event names are `domain.event` (`crates/yukon-engine/src/events.rs`); payloads are
   parsed once.
 - **IDs at the API surface** are `tabId` (the app's string), `windowId` and `profileId`. Browser ids, transfer keys,
   adopt ids and Chrome's int tab ids stay internal, resolved by one native registry. Per-tab operations live on the
@@ -163,49 +163,49 @@ Desktop persistence lives in `crates/ardia-state` (with schema-versioned JSON do
 
 ## Environment variables
 
-Read once, in one place: the GPUI app reads the environment at start in `crates/ardia-app/src/cli/mod.rs` (`LaunchConfig`).
+Read once, in one place: the GPUI app reads the environment at start in `crates/yukon-app/src/cli/mod.rs` (`LaunchConfig`).
 No `getenv`, `ProcessInfo…environment`, `base::Environment` or `process.env` anywhere else in app or engine code
 (scripts and tests outside the app runtime are free to). The engine reads command-line switches, never the environment:
-the app passes `--ardia-test=<list>`, `--ardia-trace=<list>`, `--ardia-switches=<list>` and
-`--ardia-<instance key>=<value>` to `ChromeMain`.
+the app passes `--yukon-test=<list>`, `--yukon-trace=<list>`, `--yukon-switches=<list>` and
+`--yukon-<instance key>=<value>` to `ChromeMain`.
 
 Three engine lines are exempt, by file and exact line (`ENGINE_ENV_READS` in `apps/browser/src/conventions.test.mjs`);
 any other read in those files still counts:
 
 | File | Read | Why |
 | --- | --- | --- |
-| `engine/ardiacore/src/ardia/core/ac_main_delegate.cc` | `base::Environment` in `EnvironmentThatOpensTheProfile` and `KeepRealProfileClosed` (2 lines, 3 reads) | The profile gate checks for `SSLKEYLOGFILE` and unsets it outside a mock-keychain instance, so nothing records the TLS keys of the real profile. It guards against the environment, so it has to read it. |
-| `engine/chromium/src/chrome/browser/ardia/ac_scripts_policy.cc` | `getenv("HOME")` | Expands `~` in a user script path the way the shell does. |
+| `engine/yukoncore/src/yukon/core/ac_main_delegate.cc` | `base::Environment` in `EnvironmentThatOpensTheProfile` and `KeepRealProfileClosed` (2 lines, 3 reads) | The profile gate checks for `SSLKEYLOGFILE` and unsets it outside a mock-keychain instance, so nothing records the TLS keys of the real profile. It guards against the environment, so it has to read it. |
+| `engine/chromium/src/chrome/browser/yukon/ac_scripts_policy.cc` | `getenv("HOME")` | Expands `~` in a user script path the way the shell does. |
 
 | Variable | Value | What it does |
 | --- | --- | --- |
-| `ARDIA_DATA_DIR` | path | The instance's data directory |
-| `ARDIA_BACKGROUND` | `1` | Hidden instance: never activates, windows sit behind the owner's |
-| `ARDIA_REMOTE_DEBUGGING_PORT` | port | CDP port |
-| `ARDIA_INSTANCE` | `key=value,…` | The few other instance settings (downloads dir, update feed, extra Chromium switches, …) |
-| `ARDIA_TAB_FREEZING` | `off` | macOS only: background tabs stop freezing, as `InfiniteTabsFreezing` (on by default in the Helium engine) goes into `--disable-features` (`crates/ardia-engine/src/launch.rs`). Hosted Linux and Windows start Chromium before the app and set its features natively (`ac_main_delegate.cc`, `scripts/windows/engine/src/ardia/win/main.cc`), so the variable does nothing there |
-| `ARDIA_SWITCHES` | `name=on,…` | Feature switch and experiment overrides (`.agents/guides/kill-switches.md`) |
-| `ARDIA_CORE_DUMPS` | `full` | Linux only: page, GPU and helper processes keep their memory in the system's core dumps ([linux-port.md](../../scripts/linux/linux-port.md#telemetry), Core dumps) |
-| `ARDIA_TRACE` | `pip,visibility,…` | Trace logging per area |
-| `ARDIA_TEST` | `keychain=file,reauth=granted,…` | All test fakes and fixtures |
-| `ARDIA_FEEDBACK_URL` | URL | Where Report a Problem sends (`https://ardia.dev/api/feedback` otherwise); the `ardia` CLI reads the same variable (`spec/feedback.md`) |
+| `YUKON_DATA_DIR` | path | The instance's data directory |
+| `YUKON_BACKGROUND` | `1` | Hidden instance: never activates, windows sit behind the owner's |
+| `YUKON_REMOTE_DEBUGGING_PORT` | port | CDP port |
+| `YUKON_INSTANCE` | `key=value,…` | The few other instance settings (downloads dir, update feed, extra Chromium switches, …) |
+| `YUKON_TAB_FREEZING` | `off` | macOS only: background tabs stop freezing, as `InfiniteTabsFreezing` (on by default in the Helium engine) goes into `--disable-features` (`crates/yukon-engine/src/launch.rs`). Hosted Linux and Windows start Chromium before the app and set its features natively (`ac_main_delegate.cc`, `scripts/windows/engine/src/yukon/win/main.cc`), so the variable does nothing there |
+| `YUKON_SWITCHES` | `name=on,…` | Feature switch and experiment overrides (`.agents/guides/kill-switches.md`) |
+| `YUKON_CORE_DUMPS` | `full` | Linux only: page, GPU and helper processes keep their memory in the system's core dumps ([linux-port.md](../../scripts/linux/linux-port.md#telemetry), Core dumps) |
+| `YUKON_TRACE` | `pip,visibility,…` | Trace logging per area |
+| `YUKON_TEST` | `keychain=file,reauth=granted,…` | All test fakes and fixtures |
+| `YUKON_FEEDBACK_URL` | URL | Where Report a Problem sends (`https://yukon.invalid/api/feedback` otherwise); the `yukon` CLI reads the same variable (`spec/feedback.md`) |
 
-- `ARDIA_TEST` and `ARDIA_TRACE` work only in a test instance (not signed for distribution, a scratch data dir, the
+- `YUKON_TEST` and `YUKON_TRACE` work only in a test instance (not signed for distribution, a scratch data dir, the
   mock keychain); a release build ignores them and logs that once. CDP, argv and extra switches reach Chrome only with
   the mock keychain.
-- On Windows the engine's test gate (`scripts/windows/engine/src/ardia/win/test_gate.cc`) decides. Windows builds aren't signed,
-  so a test instance there is an absolute scratch `ARDIA_DATA_DIR` that isn't, inside or around the real profile
-  folders (compared by final path) and an `Ardia.test-build` marker beside `Ardia.exe`, which only test harnesses
-  write and no installer ships. The test-only `ARDIA_INSTANCE` keys need it too
+- On Windows the engine's test gate (`scripts/windows/engine/src/yukon/win/test_gate.cc`) decides. Windows builds aren't signed,
+  so a test instance there is an absolute scratch `YUKON_DATA_DIR` that isn't, inside or around the real profile
+  folders (compared by final path) and an `Yukon.test-build` marker beside `Yukon.exe`, which only test harnesses
+  write and no installer ships. The test-only `YUKON_INSTANCE` keys need it too
   (`scripts/windows/windows.md` › Test instances).
 - An experiment ends by keeping the winning path and deleting the other branch and its toggle.
 
 ## The check
 
 `apps/browser/src/conventions.test.mjs` runs via `node apps/browser/src/conventions.test.mjs` in
-`.github/workflows/conventions.yml` on every pull request and push to `main` (plain `node`, no install, no paths
+`.github/workflow-templates/conventions.yml` on every pull request and push to `main` (plain `node`, no install, no paths
 filter), alongside `scripts/gpui-invariants.test.mjs` for GPUI/Rust invariants. Every rule above `comments` covers
-`apps/browser/src`, `packages/*/{src,ios}` and `engine/{ardiacore,chromium}/src`. `comments`, `bare-sleep`, `bash-rc`,
+`apps/browser/src`, `packages/*/{src,ios}` and `engine/{yukoncore,chromium}/src`. `comments`, `bare-sleep`, `bash-rc`,
 `exit-output`, `mkdir-lock`, `mktemp-cd` and `expiring-skip` cover every file git tracks in a language the scanners read
 (`apps/browser/scripts/conventions/scanners.mjs` and `apps/browser/scripts/conventions/houseRules.mjs`): JS/TS (and
 `tsconfig*.json`), Swift, C/C++/Objective-C/Mojo/Java, Kotlin and Gradle, Rust, CSS, shell (by extension or shebang),
@@ -224,7 +224,7 @@ The suite also verifies that backticked repository paths under `crates/`, `scrip
 | `native-loops` | `Animated.loop(` around `Animated.sequence(`, `parallel(` or `stagger(` in React Native packages: JS restarts every leg and macOS/iOS starts a new display link each time |
 | `size` | a file over its line cap |
 | `env` | an environment read outside the launch config and the three exempt engine lines |
-| `naming` | a `Cef`, `AC*`/app-side `ArdiaCore*`, `Netnyahoo` or `NN*` name |
+| `naming` | a `Cef`, `AC*`/app-side `YukonCore*`, `Netnyahoo` or `NN*` name |
 | `comments` | a comment that isn't a license header or tool directive |
 | `file-names` | a file name breaking the PascalCase/camelCase rule |
 | `bare-sleep` | a sleep that no loop bounds by a count or a deadline: `sleep N` in shell (and in a workflow's `run:` block), `Start-Sleep`, `time.sleep`/`asyncio.sleep`, and in JS tests `await sleep(…)`, `await new Promise((r) => setTimeout(r, N))`, `timers/promises`' `setTimeout` or a local helper that waits its argument. A sleep inside a `for … in`/`for … of` loop, a loop whose header reads a deadline (`deadline`, `SECONDS`, `Date.now()`, `time.monotonic()`, `attempts`, …) or compares a counter that the loop's update clause or body advances, or a loop whose body reads one on a line that breaks, exits, returns or throws, is a bounded poll and doesn't count (`for ((;;))` and `while true` with no such line are open-ended); in JS a zero delay (`await sleep(0)`, `setTimeout(r, 0)`) is a tick, not a wait, and doesn't count. Wait on the condition instead: `scripts/agent/await` in shell, a deadline loop elsewhere. `scripts/agent/await` itself and `infra/` (services, whose sleep is a schedule) are exempt |
@@ -232,7 +232,7 @@ The suite also verifies that backticked repository paths under `crates/`, `scrip
 | `exit-output` | in a JS test, a child process whose stdout or stderr the test collects (`+=` in a `data` listener) and whose end the function that starts it waits for only as `exit`. Node can emit `exit` before the last output has been read, so under load the message under test is missing (#16938). Wait for `close`; a test that must not wait for a grandchild holding the pipe keeps `exit` beside it for the status alone |
 | `mkdir-lock` | in shell (and a workflow's `run:` block, and any script string a `bash -c`/`sh -c` runs, inline or through the variable it was assigned to), a `mkdir` without `-p` used as the condition of `if`, `elif`, `while` or `until`, or silenced with `2>/dev/null` and followed by `&&` or `||` (other than `|| true`/`|| :`): a lock directory that only its holder's trap removes, so a SIGKILLed or powered-off holder leaves it behind and every later caller waits on it or fails until someone removes it by hand (#12140, #12194, #12208). Take a kernel lock that dies with its holder instead: `scripts/agent/locked`, or `lockf -k` on macOS and `flock` on Linux around the critical command. A lock held for a whole session (`scripts/dev-hot`) is an `flock` on a shell fd, opened on a file in a folder only the caller writes (never shared `/tmp`, where another user can plant a symlink), opened with `O_NOFOLLOW`, never unlinked and written only through that fd, with `N<&-` on every long-lived child so nothing outlives the shell holding it |
 | `mktemp-cd` | in shell (as for `mkdir-lock`), a `cd` or `pushd` straight into the output of `mktemp`: if `mktemp` fails, `cd ""` stays in the current folder, and a clean-up that deletes "the work folder" deletes the checkout (#14590). Make the folder first, stop if that fails, then resolve it: `made="$(mktemp -d …)" \|\| exit 1`, `work="$(cd "${made:?}" && pwd -P)" \|\| exit 1`, then set the trap. The clean-up deletes only a folder whose name starts with the script's own prefix |
-| `test-folder` | in `scripts/release/*.test.mjs`, a direct `mkdtempSync` or `mkdtemp`: such folders pile up on shared and developers' Macs (#14622). `testFolder(prefix, parent)` from `scripts/lib/test-folder.mjs` deletes them when the test file ends, unless `ARDIA_KEEP_TEST_FOLDERS=1` |
+| `test-folder` | in `scripts/release/*.test.mjs`, a direct `mkdtempSync` or `mkdtemp`: such folders pile up on shared and developers' Macs (#14622). `testFolder(prefix, parent)` from `scripts/lib/test-folder.mjs` deletes them when the test file ends, unless `YUKON_KEEP_TEST_FOLDERS=1` |
 | `expiring-skip` | an unconditional skip, `todo`, quarantine or accepted risk without an owner and an expiry (below), or any `.only`; a passed expiry only warns |
 
 `apps/browser/src/conventions-baseline.json` lists the violations that existed when the rules arrived, as
@@ -276,4 +276,4 @@ A missing owner or date counts against the baseline like any rule. A claimed dat
 warns, so the calendar never breaks an unrelated pull request: the check prints a `::warning` annotation for it (a
 diagnostic under `node apps/browser/src/conventions.test.mjs`) and passes. Fix the case, or move the date with the
 owner's OK. `--expired` runs only this part (`--summary <file>` appends a Markdown list), and
-`.github/workflows/expiring-skips.yml` runs it every Monday and shows the lapsed dates in the run's summary.
+`.github/workflow-templates/expiring-skips.yml` runs it every Monday and shows the lapsed dates in the run's summary.

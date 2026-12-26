@@ -7,13 +7,13 @@ const plumbing = [
   /^(clone3?|start_thread|_start|__libc_start\w*)$/,
 ];
 const moduleOnly = /\+0x[0-9a-f]+$/;
-const ours = /(^|[<& ])(ardia_\w+|gpui\w*)(\[[0-9a-f]+\])?::/;
+const ours = /(^|[<& ])(yukon_\w+|gpui\w*)(\[[0-9a-f]+\])?::/;
 
 const isPlumbing = (name) => plumbing.some((pattern) => pattern.test(name));
 const compilerMade = /( \[clone [^\]]*\]|\.llvm\.\d+|\.[0-9a-f]{32}|\.cfi)+/g;
 const steady = (name) => name.replace(compilerMade, "").replace(moduleOnly, "").replace(/(::\{\{closure\}\}|::\{closure#\d+\}|\{\{vtable\.shim\}\})+$/g, "");
 
-const loop = /^(ardia_app_host::|<ardia_app_host::)/;
+const loop = /^(yukon_app_host::|<yukon_app_host::)/;
 const generic = /^<gpui::/;
 
 export function isIdle({ kind, stack }) {
@@ -23,17 +23,17 @@ export function isIdle({ kind, stack }) {
   return kind === "poll" && turn >= 0 && known[turn + 1]?.name === "base::MessagePumpGlib::Run(base::MessagePump::Delegate*)" && known.slice(0, turn).every(inGlib);
 }
 
-const ardia = /^(ardia|libardia_app.*)$/;
+const yukon = /^(yukon|libyukon_app.*)$/;
 const plainLibrary = (module) => module.replace(/\.(so|dylib)\b.*$/, ".$1").replace(/-\d.*\.so$/, ".so");
 
-const outsideName = ({ name, module }) => (module && module !== "?" && !ardia.test(module) ? plainLibrary(module) : name);
+const outsideName = ({ name, module }) => (module && module !== "?" && !yukon.test(module) ? plainLibrary(module) : name);
 
 export function siteOf(stack) {
   const known = stack.filter(({ guessed }) => !guessed);
   const own = known.map(({ name }) => name).filter((name) => ours.test(name) && !isPlumbing(name));
   const first = known.find((frame) => !isPlumbing(frame.name) && (frame.module || !moduleOnly.test(frame.name))) ?? known[0] ?? stack[0];
   const nearest = own[0] ?? (first ? outsideName(first) : "?");
-  const app = own.find((name) => /^<?ardia_/.test(name) && !loop.test(name) && !generic.test(name));
+  const app = own.find((name) => /^<?yukon_/.test(name) && !loop.test(name) && !generic.test(name));
   return app && steady(app) !== steady(nearest) ? `${steady(nearest)} < ${steady(app)}` : steady(nearest);
 }
 
@@ -48,14 +48,14 @@ const driverLocks = new Set([
 
 const leftOut = [
   { kind: "lock", in: /./, why: "a lock is noted only when another thread happened to hold it" },
-  { kind: "file", in: /^ardia_profile::platform::freeze::platform::(reading$|head::<.*::reading::\{closure#\d+\}>$)/, why: "the freeze watcher reads /proc/stat only after a turn that was slow" },
-  { kind: "sleep", in: /^ardiacore::linux_hand_off::GuardProfile\(/, why: "a second launch retries only while the first one hasn't answered yet" },
+  { kind: "file", in: /^yukon_profile::platform::freeze::platform::(reading$|head::<.*::reading::\{closure#\d+\}>$)/, why: "the freeze watcher reads /proc/stat only after a turn that was slow" },
+  { kind: "sleep", in: /^yukoncore::linux_hand_off::GuardProfile\(/, why: "a second launch retries only while the first one hasn't answered yet" },
   { kind: "file", in: /./, on: /^\/memfd:/, why: "a file that exists only in memory never waits for a disk" },
   { kind: "file", in: /./, on: /^\/sys\/(dev\/char|class\/drm|devices\/system\/cpu)\//, why: "which processor and graphics card files are read depends on the machine, and they never wait for a disk" },
   { kind: "file", in: /./, on: /\/mesa_shader_cache(_db)?\//, why: "the graphics driver reads its shader cache on whichever thread builds a pipeline first" },
   ...["condition", "semaphore", "join"].map((kind) => ({ kind, in: /^lib(vulkan_\w+|gallium)\.so$/, why: "the graphics driver waits for its own threads" })),
   { kind: "condition", within: "libvulkan_lvp.so", at: driverLocks, why: "the software graphics driver locks itself while its own threads draw, and we meet that lock only by chance" },
-  { kind: "poll", in: /X11NativeViews>::(view_destroyed$|parent_of < ardia_ui::window::native_views::release$)/, why: "the engine destroys a closed page's window either before or after we let go of it" },
+  { kind: "poll", in: /X11NativeViews>::(view_destroyed$|parent_of < yukon_ui::window::native_views::release$)/, why: "the engine destroys a closed page's window either before or after we let go of it" },
   { kind: "pipe", in: /^base::MessagePumpGlib::ScheduleWork\(\)$/, why: "the message loop wakes itself only when it isn't awake already" },
 ];
 

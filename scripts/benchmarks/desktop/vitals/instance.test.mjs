@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { launchBreakdown, removeProfiles, seedArdia, stopInstance, withInstance } from "./instance.mjs";
+import { launchBreakdown, removeProfiles, seedYukon, stopInstance, withInstance } from "./instance.mjs";
 import { identityLine } from "./identity.mjs";
 
 test("launch timings come from the isolated run and missing marks remain unknown", (t) => {
   const home = mkdtempSync(join(tmpdir(), "vitals-launch-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const url = "http://page0.localhost:1001/story/0";
-  seedArdia(home, url);
+  seedYukon(home, url);
   const session = JSON.parse(readFileSync(join(home, "data/session.json")));
   assert.equal(session.launchTab.url, url);
   assert.equal(session.windows[0].activeTabIds.default, session.launchTab.id);
@@ -23,7 +23,7 @@ test("launch timings come from the isolated run and missing marks remain unknown
 });
 
 test("binary identity includes allocated bytes by directory, code identity and display rate", () => {
-  const line = identityLine("ardia", { cdhash: "abc", stripState: "stripped", engineMatch: "exact", chromiumVersion: "159", displayHz: 120, bundleBytes: { MacOS: 12, Frameworks: 34, Resources: 56 } });
+  const line = identityLine("yukon", { cdhash: "abc", stripState: "stripped", engineMatch: "exact", chromiumVersion: "159", displayHz: 120, bundleBytes: { MacOS: 12, Frameworks: 34, Resources: 56 } });
   assert.match(line, /abc.*stripped.*exact.*159.*120 Hz.*MacOS 12.*Frameworks 34.*Resources 56/);
 });
 
@@ -60,7 +60,7 @@ test("profile cleanup waits for confirmed exit, escalating only while the browse
       assert.deepEqual(events, exitAfter ? order.slice(0, order.indexOf(exitAfter) + 1) : order);
       removeProfiles(home, [instance]);
       assert.equal(existsSync(home), !exitAfter);
-      removeProfiles(scratch, [{ name: "ardia" }, instance]);
+      removeProfiles(scratch, [{ name: "yukon" }, instance]);
       assert.equal(existsSync(home), !exitAfter);
       assert.equal(existsSync(scratch), !exitAfter);
     } finally {

@@ -2,7 +2,7 @@
 set -euo pipefail
 usage='usage: scripts/linux/update-verify.sh [--cpu x64|arm64]
 
-Builds lib/ardia/ardia-update-verify, the verifier lib/ardia/ardia-update checks
+Builds lib/yukon/yukon-update-verify, the verifier lib/yukon/yukon-update checks
 every update manifest and package with, from packages/core-rs: a static
 x86_64-unknown-linux-musl or aarch64-unknown-linux-musl release build linked
 with rust-lld and a GNU build ID, so it runs on any Linux of that architecture whatever its libc,
@@ -40,23 +40,23 @@ esac
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd -P)
 core="$root/packages/core-rs"
 . "$root/scripts/lib/cargo-path.sh"
-ardia_cargo_on_path cargo rustup
+yukon_cargo_on_path cargo rustup
 for tool in cargo rustup; do
   command -v "$tool" >/dev/null || { echo "update-verify.sh: $tool is required (https://rustup.rs)" >&2; exit 1; }
 done
 
 cd "$core"
 rustup target add "$target" >/dev/null 2>&1 || rustup target add "$target" >&2
-ardia_use_rustup_toolchain || exit 1
+yukon_use_rustup_toolchain || exit 1
 build=(env "$linker_env=rust-lld" "$rustflags_env=${!rustflags_env:+${!rustflags_env} }-C link-arg=--build-id=sha1" CARGO_PROFILE_RELEASE_STRIP=symbols \
-  cargo build --locked --release --quiet -p ardia-update-verify --target "$target")
-if [[ -n ${ARDIA_VERIFY_MESSAGES:-} ]]; then
-  "${build[@]}" --message-format=json-render-diagnostics >"$ARDIA_VERIFY_MESSAGES"
+  cargo build --locked --release --quiet -p yukon-update-verify --target "$target")
+if [[ -n ${YUKON_VERIFY_MESSAGES:-} ]]; then
+  "${build[@]}" --message-format=json-render-diagnostics >"$YUKON_VERIFY_MESSAGES"
 else
   "${build[@]}" >&2
 fi
 target_dir=${CARGO_TARGET_DIR:-target}
 [[ "$target_dir" == /* ]] || target_dir="$core/$target_dir"
-binary="$target_dir/$target/release/ardia-update-verify"
+binary="$target_dir/$target/release/yukon-update-verify"
 [[ -x "$binary" ]] || { echo "update-verify.sh: cargo built no $binary" >&2; exit 1; }
 printf '%s\n' "$binary"

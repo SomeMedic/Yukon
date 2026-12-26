@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-WIN = ROOT / 'src/ardia/win'
+WIN = ROOT / 'src/yukon/win'
 
 FIXTURE = r"""
 #include <cassert>
@@ -17,7 +17,7 @@ FIXTURE = r"""
 #include <string_view>
 #include <vector>
 
-#include "ardia/win/launch_features.h"
+#include "yukon/win/launch_features.h"
 
 namespace base {
 class CommandLine {
@@ -84,7 +84,7 @@ class CommandLine {
 
   void InitFromArguments(const std::vector<std::string_view>& args) {
     switches_.clear();
-    argv_ = {"ardia.exe"};
+    argv_ = {"yukon.exe"};
     for (auto arg : args) {
       if (arg == "--") {
         argv_.emplace_back("--");
@@ -119,14 +119,14 @@ inline constexpr char kEnableFeatures[] = "enable-features";
 inline constexpr char kProcessType[] = "type";
 }
 
-namespace ardia_win {
+namespace yukon_win {
 """
 
 SCENARIOS = r"""
 }
 
 int main() {
-  using namespace ardia_win;
+  using namespace yukon_win;
   base::CommandLine command_line;
 
   command_line.InitFromArguments({});
@@ -174,9 +174,9 @@ int main() {
   AddFeatures(&command_line, switches::kDisableFeatures,
               "CalculateNativeWinOcclusion,SettingsGlowupJourneys");
   AddDefaultDisabledFeatures(&command_line,
-                             ardia_win::launch_features::kFrozenTabMemoryPoll);
+                             yukon_win::launch_features::kFrozenTabMemoryPoll);
   AddDefaultDisabledFeatures(&command_line,
-                             ardia_win::launch_features::kFrozenTabMemoryPoll);
+                             yukon_win::launch_features::kFrozenTabMemoryPoll);
   assert(command_line.GetSwitchValueASCII(switches::kDisableFeatures) ==
          "CalculateNativeWinOcclusion,SettingsGlowupJourneys,"
          "MemoryMeasurementInFreezingPolicy");
@@ -194,7 +194,7 @@ int main() {
     AddFeatures(&command_line, switches::kDisableFeatures,
                 "CalculateNativeWinOcclusion,SettingsGlowupJourneys");
     AddDefaultDisabledFeatures(&command_line,
-                               ardia_win::launch_features::kFrozenTabMemoryPoll);
+                               yukon_win::launch_features::kFrozenTabMemoryPoll);
     AddFeatures(&command_line, switches::kEnableFeatures, "WebContentsDiscard");
     assert(command_line.GetSwitchValueASCII(switches::kDisableFeatures) ==
            "HardwareMediaKeyHandling,CalculateNativeWinOcclusion,SettingsGlowupJourneys");
@@ -207,7 +207,7 @@ int main() {
   command_line.InitFromArguments({"--enable-features=MemoryMeasurementInFreezingPolicyExtra"});
   AddFeatures(&command_line, switches::kDisableFeatures, "CalculateNativeWinOcclusion");
   AddDefaultDisabledFeatures(&command_line,
-                             ardia_win::launch_features::kFrozenTabMemoryPoll);
+                             yukon_win::launch_features::kFrozenTabMemoryPoll);
   assert(command_line.GetSwitchValueASCII(switches::kDisableFeatures) ==
          "CalculateNativeWinOcclusion,MemoryMeasurementInFreezingPolicy");
   assert(command_line.SwitchCount(switches::kDisableFeatures) == 1);
@@ -215,14 +215,14 @@ int main() {
   command_line.InitFromArguments({"--disable-features=MemoryMeasurementInFreezingPolicy<Trial"});
   AddFeatures(&command_line, switches::kDisableFeatures, "CalculateNativeWinOcclusion");
   AddDefaultDisabledFeatures(&command_line,
-                             ardia_win::launch_features::kFrozenTabMemoryPoll);
+                             yukon_win::launch_features::kFrozenTabMemoryPoll);
   assert(command_line.GetSwitchValueASCII(switches::kDisableFeatures) ==
          "MemoryMeasurementInFreezingPolicy<Trial,CalculateNativeWinOcclusion");
   assert(command_line.SwitchCount(switches::kDisableFeatures) == 1);
 
   command_line.InitFromArguments({"--enable-features=MemoryMeasurementInFreezingPolicy"});
   AddDefaultDisabledFeatures(&command_line,
-                             ardia_win::launch_features::kFrozenTabMemoryPoll);
+                             yukon_win::launch_features::kFrozenTabMemoryPoll);
   assert(!command_line.HasSwitch(switches::kDisableFeatures));
   assert(command_line.SwitchCount(switches::kDisableFeatures) == 0);
 
@@ -232,7 +232,7 @@ int main() {
   });
   AddFeatures(&command_line, switches::kDisableFeatures, "CalculateNativeWinOcclusion");
   AddDefaultDisabledFeatures(&command_line,
-                             ardia_win::launch_features::kFrozenTabMemoryPoll);
+                             yukon_win::launch_features::kFrozenTabMemoryPoll);
   AddFeatures(&command_line, switches::kEnableFeatures, "WebContentsDiscard");
   assert(command_line.GetSwitchValueASCII(switches::kDisableFeatures) ==
          "CalculateNativeWinOcclusion");
@@ -242,28 +242,28 @@ int main() {
 
   command_line.InitFromArguments({"--enable-features=* MemoryMeasurementInFreezingPolicy"});
   AddDefaultDisabledFeatures(&command_line,
-                             ardia_win::launch_features::kFrozenTabMemoryPoll);
+                             yukon_win::launch_features::kFrozenTabMemoryPoll);
   assert(command_line.GetSwitchValueASCII(switches::kDisableFeatures) ==
          "MemoryMeasurementInFreezingPolicy");
 
   command_line.InitFromArguments({"--disable-features=MemoryMeasurementInFreezingPolicy <Trial"});
   AddDefaultDisabledFeatures(&command_line,
-                             ardia_win::launch_features::kFrozenTabMemoryPoll);
+                             yukon_win::launch_features::kFrozenTabMemoryPoll);
   assert(command_line.GetSwitchValueASCII(switches::kDisableFeatures) ==
          "MemoryMeasurementInFreezingPolicy <Trial,MemoryMeasurementInFreezingPolicy");
 
   command_line.InitFromArguments({"--disable-features=\xC3\x89xample"});
   AddDefaultDisabledFeatures(&command_line,
-                             ardia_win::launch_features::kFrozenTabMemoryPoll);
+                             yukon_win::launch_features::kFrozenTabMemoryPoll);
   assert(command_line.GetSwitchValueASCII(switches::kDisableFeatures) ==
          "MemoryMeasurementInFreezingPolicy");
 
   command_line.InitFromArguments({});
   AddFeatures(&command_line, switches::kEnableFeatures, "WebContentsDiscard");
   AddDefaultEnabledFeatures(&command_line,
-                            ardia_win::launch_features::kCanvas2dDeferredFlush);
+                            yukon_win::launch_features::kCanvas2dDeferredFlush);
   AddDefaultEnabledFeatures(&command_line,
-                            ardia_win::launch_features::kCanvas2dDeferredFlush);
+                            yukon_win::launch_features::kCanvas2dDeferredFlush);
   assert(command_line.GetSwitchValueASCII(switches::kEnableFeatures) ==
          "WebContentsDiscard,Canvas2dDeferredFlush");
   assert(command_line.SwitchCount(switches::kEnableFeatures) == 1);
@@ -274,7 +274,7 @@ int main() {
        }) {
     command_line.InitFromArguments({"--enable-features=Example", disable_arg});
     AddDefaultEnabledFeatures(&command_line,
-                              ardia_win::launch_features::kCanvas2dDeferredFlush);
+                              yukon_win::launch_features::kCanvas2dDeferredFlush);
     assert(command_line.GetSwitchValueASCII(switches::kEnableFeatures) == "Example");
     assert(command_line.SwitchCount(switches::kEnableFeatures) == 1);
     assert(command_line.GetSwitchValueASCII(switches::kDisableFeatures)
@@ -287,7 +287,7 @@ int main() {
       "--disable-features=Example",
   });
   AddDefaultEnabledFeatures(&command_line,
-                            ardia_win::launch_features::kCanvas2dDeferredFlush);
+                            yukon_win::launch_features::kCanvas2dDeferredFlush);
   assert(!command_line.HasSwitch(switches::kEnableFeatures));
   assert(command_line.GetSwitchValueASCII(switches::kDisableFeatures) ==
          "Canvas2dDeferredFlush,Example");
@@ -313,7 +313,7 @@ def launch_helpers(main):
 
 def build_memory_fixture(directory):
     main = (WIN / 'main.cc').read_text()
-    desktop = ROOT.parents[2] / 'engine/ardiacore-desktop/src'
+    desktop = ROOT.parents[2] / 'engine/yukoncore-desktop/src'
     cpp = directory / 'windows.cc'
     binary = directory / 'windows'
     parts = [line for line in main.splitlines() if line.endswith('/ac_desktop_memory_policy.h"')]
@@ -328,8 +328,8 @@ def build_memory_fixture(directory):
 int main(int argc, char** argv) {
   base::CommandLine command;
   command.InitFromArguments(std::vector<std::string_view>(argv + 2, argv + argc));
-  if (std::string_view(argv[1]) == "WebUI") ardia_win::BeforeWebUIChromeMain(&command);
-  else ardia_win::AddLaunchSwitches(&command);
+  if (std::string_view(argv[1]) == "WebUI") yukon_win::BeforeWebUIChromeMain(&command);
+  else yukon_win::AddLaunchSwitches(&command);
   for (const auto& arg : command.argv()) std::wcout << arg << '\n';
 }
 """)
@@ -347,11 +347,11 @@ class LaunchSwitches(unittest.TestCase):
             self.assertIn('AddDiskCacheSizeSwitch(command_line);', startup)
             self.assertRegex(
                 startup,
-                r'AddDefaultDisabledFeatures\(\s*command_line,\s*ardia_win::launch_features::kFrozenTabMemoryPoll\)',
+                r'AddDefaultDisabledFeatures\(\s*command_line,\s*yukon_win::launch_features::kFrozenTabMemoryPoll\)',
             )
             self.assertRegex(
                 startup,
-                r'AddDefaultEnabledFeatures\(\s*command_line,\s*ardia_win::launch_features::kCanvas2dDeferredFlush\)',
+                r'AddDefaultEnabledFeatures\(\s*command_line,\s*yukon_win::launch_features::kCanvas2dDeferredFlush\)',
             )
 
     def test_a_relaunch_tells_the_app_about_incognito_and_new_window(self):
@@ -370,7 +370,7 @@ class LaunchSwitches(unittest.TestCase):
         main = (WIN / 'main.cc').read_text()
         extracted = launch_helpers(main) + '\n' + function(main, 'bool BrowserProcess(')
 
-        with tempfile.TemporaryDirectory(prefix='ardia-windows-launch-switches-') as directory:
+        with tempfile.TemporaryDirectory(prefix='yukon-windows-launch-switches-') as directory:
             cpp = Path(directory) / 'fixture.cc'
             binary = Path(directory) / 'fixture'
             cpp.write_text(FIXTURE + extracted + SCENARIOS)

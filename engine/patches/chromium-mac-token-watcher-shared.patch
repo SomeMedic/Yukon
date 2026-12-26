@@ -2,7 +2,7 @@ Every KeychainV2::GetTokenIDs call made a new TKTokenWatcher, whose init sends a
 UnexportableKeyProfileGarbageCollectionServiceFactory builds with every profile, including off-the-record ones, and on
 macOS it asks GetUnexportableKeyProvider whether the Secure Enclave is there, so each cold profile paid that XPC on the
 UI thread: 10.66 ms before a 4.77 ms frame on a 120 Hz swipe. One watcher now serves the process and keeps its token
-list current as tokens come and go. ArdiaCore warms it on a utility queue before ChromeMain, so the UI thread only
+list current as tokens come and go. YukonCore warms it on a utility queue before ChromeMain, so the UI thread only
 reads it. Remove when Chromium keeps one watcher itself.
 
 --- a/crypto/apple/keychain_v2.h

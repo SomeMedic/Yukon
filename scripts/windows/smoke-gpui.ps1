@@ -10,9 +10,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Ardia.exe"
-if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "'$App' has no Ardia.exe" }
-if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $exe) "ArdiaApp.dll") -PathType Leaf)) { throw "'$App' has no ArdiaApp.dll" }
+$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Yukon.exe"
+if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "'$App' has no Yukon.exe" }
+if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $exe) "YukonApp.dll") -PathType Leaf)) { throw "'$App' has no YukonApp.dll" }
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $outRoot = (Resolve-Path -LiteralPath $Out).Path
@@ -21,7 +21,7 @@ if (-not $NoFeatures) {
   . (Join-Path $PSScriptRoot "gpui-layout.ps1")
   if (Test-PathInside $outRoot (Split-Path -Parent $exe)) { throw "-Out '$outRoot' is inside -App, so the test copy's marker would land in the build the installer packs" }
   $testCopy = New-GpuiTestCopy (Split-Path -Parent $exe) (Join-Path $outRoot "test-build") -Replace
-  $exe = Join-Path $testCopy "Ardia.exe"
+  $exe = Join-Path $testCopy "Yukon.exe"
 }
 $dataDir = Join-Path $outRoot "scratch-data"
 New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
@@ -97,7 +97,7 @@ function Pump-Http {
       if ($ctx.Request.Url.AbsolutePath -eq "/smoke") {
         $script:smokeHits += 1
       }
-      $body = [System.Text.Encoding]::UTF8.GetBytes("<!doctype html><html><head><title>Ardia GPUI Smoke</title></head><body>ok</body></html>")
+      $body = [System.Text.Encoding]::UTF8.GetBytes("<!doctype html><html><head><title>Yukon GPUI Smoke</title></head><body>ok</body></html>")
       $ctx.Response.StatusCode = 200
       $ctx.Response.ContentType = "text/html; charset=utf-8"
       $ctx.Response.ContentLength64 = $body.Length
@@ -113,12 +113,12 @@ function Pump-Http {
 }
 
 function Find-ControlPipe([string]$dir, [string]$sid) {
-  $pipesFile = Join-Path $dir "ardia.pipes"
+  $pipesFile = Join-Path $dir "yukon.pipes"
   if (-not (Test-Path -LiteralPath $pipesFile -PathType Leaf)) { return $null }
   $slot = (Get-Content -LiteralPath $pipesFile -ErrorAction SilentlyContinue | Where-Object { $_.Trim().Length -eq 32 } | Select-Object -First 1)
   if (-not $slot) { return $null }
   $slot = $slot.Trim()
-  $prefix = "\\.\pipe\ardia-control-$sid-"
+  $prefix = "\\.\pipe\yukon-control-$sid-"
   $suffix = "-$slot"
   $match = [System.IO.Directory]::GetFiles("\\.\pipe\") | Where-Object {
     $_.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) -and $_.EndsWith($suffix, [System.StringComparison]::OrdinalIgnoreCase)
@@ -156,10 +156,10 @@ $psi.WorkingDirectory = Split-Path -Parent $exe
 $psi.UseShellExecute = $false
 $psi.RedirectStandardOutput = $true
 $psi.RedirectStandardError = $true
-$psi.EnvironmentVariables["ARDIA_BACKGROUND"] = "1"
-$psi.EnvironmentVariables["ARDIA_DATA_DIR"] = $dataDir
-$psi.EnvironmentVariables["RUST_LOG"] = "info,ardia_app=debug"
-if (-not $NoFeatures) { $psi.EnvironmentVariables["ARDIA_REMOTE_DEBUGGING_PORT"] = "$cdpPort" }
+$psi.EnvironmentVariables["YUKON_BACKGROUND"] = "1"
+$psi.EnvironmentVariables["YUKON_DATA_DIR"] = $dataDir
+$psi.EnvironmentVariables["RUST_LOG"] = "info,yukon_app=debug"
+if (-not $NoFeatures) { $psi.EnvironmentVariables["YUKON_REMOTE_DEBUGGING_PORT"] = "$cdpPort" }
 
 $proc = New-Object System.Diagnostics.Process
 $proc.StartInfo = $psi
@@ -178,13 +178,13 @@ try {
   $pipeName = $null
   while ((Get-Date) -lt $deadline) {
     Pump-Http
-    if ($proc.HasExited) { throw "Ardia.exe exited early with code $($proc.ExitCode) before opening its GPUI control pipe" }
+    if ($proc.HasExited) { throw "Yukon.exe exited early with code $($proc.ExitCode) before opening its GPUI control pipe" }
     $pipeName = Find-ControlPipe $dataDir $sid
     if ($pipeName) { break }
     Start-Sleep -Milliseconds 250
   }
-  if (-not $pipeName) { throw "Ardia.exe did not expose a GPUI control pipe within $TimeoutSeconds s" }
-  $results.Add("PASS  GPUI ArdiaApp.dll loaded and bound control pipe ($pipeName)")
+  if (-not $pipeName) { throw "Yukon.exe did not expose a GPUI control pipe within $TimeoutSeconds s" }
+  $results.Add("PASS  GPUI YukonApp.dll loaded and bound control pipe ($pipeName)")
 
   $pipe = New-Object System.IO.Pipes.NamedPipeClientStream(".", $pipeName, [System.IO.Pipes.PipeDirection]::InOut, [System.IO.Pipes.PipeOptions]::Asynchronous)
   $pipe.Connect(10000)
@@ -194,18 +194,18 @@ try {
 
   $hello = $null
   while (-not $hello) {
-    try { $hello = Invoke-PipeRequest $writer $reader 1 "hello" @{ protocol = 4 } } catch { if ("$_" -notmatch "Ardia didn't answer in time" -or (Get-Date) -ge $deadline) { throw } }
+    try { $hello = Invoke-PipeRequest $writer $reader 1 "hello" @{ protocol = 4 } } catch { if ("$_" -notmatch "Yukon didn't answer in time" -or (Get-Date) -ge $deadline) { throw } }
   }
-  if ($hello.app -ne "Ardia") { throw "hello returned app='$($hello.app)', expected Ardia" }
+  if ($hello.app -ne "Yukon") { throw "hello returned app='$($hello.app)', expected Yukon" }
   if ($hello.protocol -ne 4) { throw "hello returned protocol=$($hello.protocol), expected 4" }
   if ($ExpectedVersion -and $hello.version -ne $ExpectedVersion) { throw "hello returned version='$($hello.version)', expected '$ExpectedVersion'" }
-  $results.Add("PASS  hello -> Ardia $($hello.version) (protocol $($hello.protocol))")
+  $results.Add("PASS  hello -> Yukon $($hello.version) (protocol $($hello.protocol))")
 
   $status = $null
   $statusDeadline = (Get-Date).AddSeconds(30)
   while ((Get-Date) -lt $statusDeadline) {
     Pump-Http
-    try { $status = Invoke-PipeRequest $writer $reader 2 "status" @{} } catch { if ("$_" -notmatch "Ardia didn't answer in time") { throw } }
+    try { $status = Invoke-PipeRequest $writer $reader 2 "status" @{} } catch { if ("$_" -notmatch "Yukon didn't answer in time") { throw } }
     if ($status.started -and $status.windows -ge 1) { break }
     Start-Sleep -Milliseconds 250
   }
@@ -222,11 +222,11 @@ try {
   $reqId = 4
   while ((Get-Date) -lt $loadDeadline) {
     Pump-Http
-    if ($proc.HasExited) { throw "Ardia.exe exited early with code $($proc.ExitCode) while waiting for $smokeUrl to load" }
+    if ($proc.HasExited) { throw "Yukon.exe exited early with code $($proc.ExitCode) while waiting for $smokeUrl to load" }
     $tabs = @(Invoke-PipeRequest $writer $reader $reqId "list_tabs" @{})
     $reqId += 1
     $tab = $tabs | Where-Object { $_.id -eq $opened.tab } | Select-Object -First 1
-    if ($tab -and $script:smokeHits -ge 1 -and $tab.title -eq "Ardia GPUI Smoke" -and -not $tab.loading) {
+    if ($tab -and $script:smokeHits -ge 1 -and $tab.title -eq "Yukon GPUI Smoke" -and -not $tab.loading) {
       $loadedTab = $tab
       break
     }
@@ -258,7 +258,7 @@ try {
       $report = Get-Content -LiteralPath $featureReport -Raw | ConvertFrom-Json
       foreach ($result in $report.results) { $results.Add(("{0,-5} feature {1}: {2}" -f $result.status, $result.id, $result.detail)) }
     }
-    if ($proc.HasExited) { throw "Ardia.exe exited early with code $($proc.ExitCode) during the packaged feature checks" }
+    if ($proc.HasExited) { throw "Yukon.exe exited early with code $($proc.ExitCode) during the packaged feature checks" }
     if ($featureCode -ne 0) { throw "packaged feature checks failed (exit $featureCode, features\features.md)" }
   }
 
@@ -269,8 +269,8 @@ try {
     Pump-Http
     Start-Sleep -Milliseconds 200
   }
-  if (-not $proc.HasExited) { throw "Ardia.exe did not exit within 30 s after quit" }
-  if ($proc.ExitCode -ne 0) { throw "Ardia.exe exited with code $($proc.ExitCode) after quit" }
+  if (-not $proc.HasExited) { throw "Yukon.exe did not exit within 30 s after quit" }
+  if ($proc.ExitCode -ne 0) { throw "Yukon.exe exited with code $($proc.ExitCode) after quit" }
   $results.Add("PASS  quit -> exited cleanly with code 0")
 
   $launchLog = Join-Path $dataDir "logs\launch.log"

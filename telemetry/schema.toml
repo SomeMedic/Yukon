@@ -354,7 +354,7 @@ SafeEnum = [
 [query_only]
 External = [
   "$browser", "$current_url", "$device_type", "$elements_chain", "$geoip_country_code", "$host", "$pathname",
-  "$raw_user_agent", "$referring_domain", "app_build", "app_version", "ardia_device", "attachment_count",
+  "$raw_user_agent", "$referring_domain", "app_build", "app_version", "yukon_device", "attachment_count",
   "attachments", "bot", "bytes", "cli_version", "clicks", "component", "contact", "control", "created_at",
   "description", "diagnostics", "distinct_id", "event", "feedback_id", "first_timestamp", "fps", "fps_source",
   "frame_gap_us", "has_recording", "has_trace", "ingest_key", "install_id", "issue_error", "issue_number",

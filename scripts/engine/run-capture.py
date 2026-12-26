@@ -11,12 +11,12 @@ the child captures from the tree whose stamp is recorded.
 
 It captures once per step-3 run. It refuses when:
 - the tree has no complete step-3 stamp;
-- a capture for this stamp is already recorded beside the tree (<tree's parent>/.ardia-capture-<tree name>.json),
+- a capture for this stamp is already recorded beside the tree (<tree's parent>/.yukon-capture-<tree name>.json),
   which deleting the base doesn't undo;
 - the base already holds files;
 - the tree already carries any series step: engine/chromium's layer directory, or a patch that reverse-applies.
 A new capture needs a fresh tree and a new run-step3.py run. Nothing is written or deleted before capture-base runs,
-and the child's exit code and output pass through unchanged. Once capture-base exits 0, <base>/.ardia-capture.json
+and the child's exit code and output pass through unchanged. Once capture-base exits 0, <base>/.yukon-capture.json
 records the stamp's sha256 and every base file's sha256 and mode, and the marker beside the tree records the stamp.
 series-base-pack.py packs only a base whose files match that record exactly.
 """
@@ -56,12 +56,12 @@ def complete_stamp(src):
 
 def captured_marker(src):
     tree = pathlib.Path(src)
-    return tree.parent / f".ardia-capture-{tree.name}.json"
+    return tree.parent / f".yukon-capture-{tree.name}.json"
 
 
 def series_started(src, steps):
-    if os.path.isdir(os.path.join(src, "chrome/browser/ardia")):
-        return "engine/chromium's layer (chrome/browser/ardia is in the tree)"
+    if os.path.isdir(os.path.join(src, "chrome/browser/yukon")):
+        return "engine/chromium's layer (chrome/browser/yukon is in the tree)"
     env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
     for step in steps:
         if step.kind != "chromium":

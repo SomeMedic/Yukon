@@ -5,8 +5,8 @@
  using extensions::mojom::APIPermissionID;
  #endif
 +
-+extern bool (*g_ardia_adaptive_dark_web_content)(content::WebContents* contents);
-+bool (*g_ardia_adaptive_dark_web_content)(content::WebContents* contents) = nullptr;
++extern bool (*g_yukon_adaptive_dark_web_content)(content::WebContents* contents);
++bool (*g_yukon_adaptive_dark_web_content)(content::WebContents* contents) = nullptr;
  
  #if BUILDFLAG(ENABLE_PLUGINS)
  using plugins::ChromeContentBrowserClientPluginsPart;
@@ -14,8 +14,8 @@
                : blink::mojom::PreferredColorScheme::kLight;
      }
    }
-+  if (g_ardia_adaptive_dark_web_content &&
-+      g_ardia_adaptive_dark_web_content(web_contents)) {
++  if (g_yukon_adaptive_dark_web_content &&
++      g_yukon_adaptive_dark_web_content(web_contents)) {
 +    preferred_color_scheme = blink::mojom::PreferredColorScheme::kDark;
 +  }
    return {preferred_color_scheme, preferred_root_scrollbar_color_scheme};
@@ -26,9 +26,9 @@
    web_prefs->is_xslt_deprecation_banner_suppressed =
        prefs->GetBoolean(prefs::kXSLTDeprecationBannerSuppressed);
 +
-+  if (g_ardia_adaptive_dark_web_content) {
++  if (g_yukon_adaptive_dark_web_content) {
 +    web_prefs->force_dark_mode_enabled =
-+        g_ardia_adaptive_dark_web_content(web_contents);
++        g_yukon_adaptive_dark_web_content(web_contents);
 +  }
  }
  
@@ -38,8 +38,8 @@
        web_prefs->preferred_root_scrollbar_color_scheme !=
            old_preferred_root_scrollbar_color_scheme;
 +
-+  if (g_ardia_adaptive_dark_web_content) {
-+    const bool adaptive_dark = g_ardia_adaptive_dark_web_content(web_contents);
++  if (g_yukon_adaptive_dark_web_content) {
++    const bool adaptive_dark = g_yukon_adaptive_dark_web_content(web_contents);
 +    prefs_changed |= web_prefs->force_dark_mode_enabled != adaptive_dark;
 +    web_prefs->force_dark_mode_enabled = adaptive_dark;
 +  }

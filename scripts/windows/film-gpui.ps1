@@ -9,7 +9,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Ardia.exe"
+$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Yukon.exe"
 $build = (Get-Content -LiteralPath $Plan -Raw | ConvertFrom-Json).$Side
 $steps = @(Get-Content -LiteralPath $Scenario | Where-Object { $_.Trim() } | ForEach-Object { , ($_.Trim() -split "\s+", 2) })
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
@@ -22,11 +22,11 @@ if ($Data) {
   }
   if ((Test-Path -LiteralPath (Join-Path $folder.FullName "session.json")) -and ($steps | Where-Object { $_[0] -eq "setting" })) { throw "the data folder has its own session.json, so put the settings in there" }
   $choice = Join-Path $folder.FullName "telemetry.json"
-  if ((Test-Path -LiteralPath $choice) -and (Get-Content -LiteralPath $choice -Raw | ConvertFrom-Json).sharing -and "$env:ARDIA_TEST_TELEMETRY_ENDPOINT" -cnotmatch "^http://(127\.0\.0\.1|localhost)(:\d+)?(/|\z)") {
-    throw "telemetry sharing is on, so ARDIA_TEST_TELEMETRY_ENDPOINT must be a local http address"
+  if ((Test-Path -LiteralPath $choice) -and (Get-Content -LiteralPath $choice -Raw | ConvertFrom-Json).sharing -and "$env:YUKON_TEST_TELEMETRY_ENDPOINT" -cnotmatch "^http://(127\.0\.0\.1|localhost)(:\d+)?(/|\z)") {
+    throw "telemetry sharing is on, so YUKON_TEST_TELEMETRY_ENDPOINT must be a local http address"
   }
 }
-$dataDir = Join-Path ([System.IO.Path]::GetTempPath()) "ardia-film-$([guid]::NewGuid().ToString('N'))"
+$dataDir = Join-Path ([System.IO.Path]::GetTempPath()) "yukon-film-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $dataDir | Out-Null
 if ($Data) { Get-ChildItem -LiteralPath $folder.FullName -Force | Copy-Item -Destination $dataDir -Recurse }
 $sessionFile = Join-Path $dataDir "session.json"
@@ -124,7 +124,7 @@ function Say([string]$text) {
   $label.Text = "  $($Side.ToUpper()) $($build.sha.Substring(0, 10))   $text"
   $log.Add($text); Write-Host "[$Side] $text"; Rest 50
 }
-function State { if ($script:proc.HasExited) { "Ardia closed by itself (exit code 0x{0:X8})" -f $script:proc.ExitCode } else { "Ardia is still running" } }
+function State { if ($script:proc.HasExited) { "Yukon closed by itself (exit code 0x{0:X8})" -f $script:proc.ExitCode } else { "Yukon is still running" } }
 
 $settings = @{ defaultProfileId = "default"; onboardingCompleted = $true; cliControl = $true; restoreSession = $true; warnBeforeQuitting = $false; warnBeforeClosingWindow = $false; warnBeforeClosingLastTab = $false }
 foreach ($step in $steps | Where-Object { $_[0] -eq "setting" }) { $name, $json = $step[1] -split "\s+", 2; $settings[$name] = $json | ConvertFrom-Json -AsHashtable -NoEnumerate }
@@ -140,10 +140,10 @@ function Connect-Control {
   $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
   $deadline = (Get-Date).AddSeconds(60)
   while ((Get-Date) -lt $deadline) {
-    if ($script:proc.HasExited) { throw "Ardia exited with code $($script:proc.ExitCode) before it opened its control pipe" }
-    $slot = Get-Content -LiteralPath (Join-Path $dataDir "ardia.pipes") -ErrorAction SilentlyContinue | Where-Object { $_.Trim().Length -eq 32 } | Select-Object -First 1
+    if ($script:proc.HasExited) { throw "Yukon exited with code $($script:proc.ExitCode) before it opened its control pipe" }
+    $slot = Get-Content -LiteralPath (Join-Path $dataDir "yukon.pipes") -ErrorAction SilentlyContinue | Where-Object { $_.Trim().Length -eq 32 } | Select-Object -First 1
     if ($slot) {
-      $path = [System.IO.Directory]::GetFiles("\\.\pipe\") | Where-Object { $_ -like "*ardia-control-$sid-*-$($slot.Trim())" } | Select-Object -First 1
+      $path = [System.IO.Directory]::GetFiles("\\.\pipe\") | Where-Object { $_ -like "*yukon-control-$sid-*-$($slot.Trim())" } | Select-Object -First 1
       if ($path) {
         $script:pipe = New-Object System.IO.Pipes.NamedPipeClientStream ".", $path.Substring(9), "InOut", "Asynchronous"
         $script:pipe.Connect(10000)
@@ -155,7 +155,7 @@ function Connect-Control {
     }
     Rest 200
   }
-  throw "Ardia opened no control pipe in 60 s"
+  throw "Yukon opened no control pipe in 60 s"
 }
 function Ask([string]$method, $params) {
   $script:asked += 1
@@ -172,7 +172,7 @@ function Keys([string]$chord) { [uint16[]]@($chord.ToLower() -split "\+" | ForEa
 function Point([string]$at) {
   $space, $xy = if ($at.Contains(":")) { $at -split ":" } else { "screen", $at }
   $origin = New-Object FilmInput+POINT
-  if ($space -ne "screen" -and -not [FilmInput]::Origin($script:proc.Id, $space -eq "page", [ref]$origin)) { throw "Ardia shows no $space to point at" }
+  if ($space -ne "screen" -and -not [FilmInput]::Origin($script:proc.Id, $space -eq "page", [ref]$origin)) { throw "Yukon shows no $space to point at" }
   $x, $y = [int[]]($xy -split ",")
   ($x + $origin.X), ($y + $origin.Y)
 }
@@ -198,7 +198,7 @@ function Shot([string]$name) {
 $recorder = $null
 $failure = $null
 try {
-  $env:ARDIA_DATA_DIR = $dataDir; $env:RUST_LOG = "info"; $env:RUST_BACKTRACE = "1"
+  $env:YUKON_DATA_DIR = $dataDir; $env:RUST_LOG = "info"; $env:RUST_BACKTRACE = "1"
   $noInput = New-Item -ItemType File -Force -Path (Join-Path $dataDir "no-input")
   $script:proc = Start-Process $exe -RedirectStandardInput $noInput.FullName -ArgumentList "--no-onboarding" -WorkingDirectory (Split-Path $exe) -RedirectStandardOutput (Join-Path $outRoot "stdout.log") -RedirectStandardError (Join-Path $outRoot "stderr.log") -PassThru
   $null = $script:proc.Handle
@@ -209,7 +209,7 @@ try {
   do { $status = (Ask "status" @{}).result; Rest 250 } while (-not ($status.started -and $status.windows -ge 1) -and (Get-Date) -lt $deadline)
   $rect = New-Object FilmInput+RECT
   $window = [FilmInput]::Window($script:proc.Id, [ref]$rect)
-  if ($window -eq [IntPtr]::Zero) { throw "Ardia shows no window on this desktop" }
+  if ($window -eq [IntPtr]::Zero) { throw "Yukon shows no window on this desktop" }
   [FilmInput]::Front($window)
   if ([FilmInput]::GetForegroundWindow() -ne $window) {
     [FilmInput]::Click([int]($screen.Width / 2), ($screen.Height - 20), "left"); Rest 200

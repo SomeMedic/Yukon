@@ -334,8 +334,8 @@ mod macos {
     fn cv_display_link_fallback_in_its_own_process() {
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .arg("--cv-display-link")
-            .env("ARDIA_GPUI_METAL_DISPLAY_LINK", "0")
-            .env_remove("ARDIA_FRAME_TAP")
+            .env("YUKON_GPUI_METAL_DISPLAY_LINK", "0")
+            .env_remove("YUKON_FRAME_TAP")
             .status()
             .expect("the CVDisplayLink check runs");
         assert!(status.success(), "the CVDisplayLink check failed");
@@ -345,8 +345,8 @@ mod macos {
         let shown = std::env::temp_dir().join(format!("gpui-refused-link-{}", std::process::id()));
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .arg("--refused-link")
-            .env("ARDIA_FRAME_TAP", &shown)
-            .env("ARDIA_BACKGROUND", "1")
+            .env("YUKON_FRAME_TAP", &shown)
+            .env("YUKON_BACKGROUND", "1")
             .status()
             .expect("the refused-link check runs");
         let _ = std::fs::remove_dir_all(&shown);
@@ -377,12 +377,12 @@ mod macos {
                     "{FILM_HIDDEN_ARG}{}",
                     if films { "on" } else { "off" }
                 ))
-                .env_remove("ARDIA_FRAME_TAP")
-                .env_remove("ARDIA_BACKGROUND");
+                .env_remove("YUKON_FRAME_TAP")
+                .env_remove("YUKON_BACKGROUND");
             if films {
                 child
-                    .env("ARDIA_FRAME_TAP", &dir)
-                    .env("ARDIA_BACKGROUND", "1");
+                    .env("YUKON_FRAME_TAP", &dir)
+                    .env("YUKON_BACKGROUND", "1");
             }
             let status = child.status().expect("the filming check runs");
             assert!(status.success(), "the filming check (films {films}) failed");

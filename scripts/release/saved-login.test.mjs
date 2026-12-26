@@ -29,9 +29,9 @@ test("only the saved password itself passes, and every other outcome says plainl
 
 test("nothing starts without an ad hoc signature, and nothing is saved or read without the mock keychain", () => {
   assert.equal(signatureProblem("Identifier=x\nSignature=adhoc\n"), null);
-  for (const signature of ["", "Signature size=9012\nAuthority=Developer ID Application: Ardia\n"]) assert.match(signatureProblem(signature), /real keychain/);
-  assert.equal(commandLineProblem("/x/ardia --user-data-dir=/x --use-mock-keychain --ardia-background"), null);
-  assert.match(commandLineProblem("/x/ardia --user-data-dir=/x"), /doesn't run on the mock keychain/);
+  for (const signature of ["", "Signature size=9012\nAuthority=Developer ID Application: Yukon\n"]) assert.match(signatureProblem(signature), /real keychain/);
+  assert.equal(commandLineProblem("/x/yukon --user-data-dir=/x --use-mock-keychain --yukon-background"), null);
+  assert.match(commandLineProblem("/x/yukon --user-data-dir=/x"), /doesn't run on the mock keychain/);
   assert.match(commandLineProblem(""), /didn't say how it was started/);
   for (const name of ["gpui-carryover.mjs", "gpui-update-carryover.mjs"]) {
     const source = readFileSync(join(scripts, name), "utf8");
@@ -50,10 +50,10 @@ test("the login is tried before a new tab hides its page, where no click could r
 
 test("both scripts refuse an app that isn't signed ad hoc before they start it", { skip: process.platform !== "darwin" && "needs a Mac" }, () => {
   const dir = testFolder("saved-login-");
-  const app = join(dir, "Ardia.app");
+  const app = join(dir, "Yukon.app");
   mkdirSync(join(app, "Contents"), { recursive: true });
-  writeFileSync(join(app, "Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser.unsigned</string></dict></plist>`);
-  mkdirSync(join(dir, "home/Library/Application Support/com.ardia.browser.unsigned"), { recursive: true });
+  writeFileSync(join(app, "Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.yukon.browser.unsigned</string></dict></plist>`);
+  mkdirSync(join(dir, "home/Library/Application Support/com.yukon.browser.unsigned"), { recursive: true });
   writeFileSync(join(dir, "created.json"), JSON.stringify({ read: {} }));
   const files = [join(dir, "created.json"), join(dir, "out.json")];
   for (const args of [

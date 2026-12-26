@@ -1,4 +1,4 @@
-#include "ardia/win/webui/webui_extension_policy.h"
+#include "yukon/win/webui/webui_extension_policy.h"
 
 #include <cassert>
 #include <cmath>
@@ -11,7 +11,7 @@
 
 namespace {
 
-using namespace ardia_win::webui_extension;
+using namespace yukon_win::webui_extension;
 
 void TestActionStatesRequest() {
   assert(ActionStatesRequestFits("{\"tabId\":\"t\",\"ids\":[]}"));

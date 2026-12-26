@@ -20,7 +20,7 @@ function compareNightly(a, b) {
 export function previousNightly(releases, candidate) {
   const newest = releases
     .filter((release) => release && !release.draft && nightlyParts(release.tag_name))
-    .filter((release) => (release.assets ?? []).some((asset) => asset.name === `Ardia-${release.tag_name.slice(1)}.dmg`))
+    .filter((release) => (release.assets ?? []).some((asset) => asset.name === `Yukon-${release.tag_name.slice(1)}.dmg`))
     .map((release) => release.tag_name)
     .filter((tag) => tag !== `v${candidate}`)
     .sort(compareNightly)
@@ -45,7 +45,7 @@ if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[
     process.exit(64);
   }
   try {
-    process.stdout.write(await findPreviousNightly(candidate, githubPages("ardia-browser/ardia")));
+    process.stdout.write(await findPreviousNightly(candidate, githubPages("SomeMedic/Yukon")));
   } catch (error) {
     console.error(`quick-gate-previous: ${error.message}`);
     process.exit(1);

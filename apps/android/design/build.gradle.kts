@@ -5,11 +5,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val phoneDesign = projectDir.resolve("../../../packages/phone/android/ardia-design/src/main")
-val phoneDesignTests = projectDir.resolve("../../../packages/phone/android/ardia-design/src/test/java")
+val phoneDesign = projectDir.resolve("../../../packages/phone/android/yukon-design/src/main")
+val phoneDesignTests = projectDir.resolve("../../../packages/phone/android/yukon-design/src/test/java")
 
 android {
-    namespace = "com.ardia.design"
+    namespace = "com.yukon.design"
     compileSdk = 37
     defaultConfig {
         minSdk = 29

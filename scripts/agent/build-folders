@@ -8,7 +8,7 @@
 //   scripts/agent/build-folders --reclaim [--idle-hours <n>]
 //   scripts/agent/build-folders -h | --help
 //
-// With no command it lists ~/ardia/target/agent-run-* (scripts/agent/run --host) and ~/ardia-remote/target/*, and
+// With no command it lists ~/yukon/target/agent-run-* (scripts/agent/run --host) and ~/yukon-remote/target/*, and
 // deletes nothing. "by du" counts every block; "alone" is what deleting only that folder gives back, and "together" what
 // deleting every one unused for --idle-hours (default 6) does. APFS clones share blocks, so the two differ a lot
 // (scripts/lib/unique-blocks.py reads each file's private size, clone family and hard links).
@@ -18,26 +18,26 @@
 //            nothing has used for 6 h; a build that wants one makes it again. It takes cargo's own lock files in the folder,
 //            looks for open files while holding them, and only then deletes. Exits 75 and deletes nothing while the
 //            target is in use, and 64 for a folder that isn't a cargo target.
-//            In a build slot's folder (~/ardia/target/agent-run-cargo-*) of a Mac that has the file
-//            ~/.config/ardia/prune-old-versions, and only for the command holding that slot, it also deletes old versions of
+//            In a build slot's folder (~/yukon/target/agent-run-cargo-*) of a Mac that has the file
+//            ~/.config/yukon/prune-old-versions, and only for the command holding that slot, it also deletes old versions of
 //            this checkout's own crates (<profile>/build/<crate>/<hash>). scripts/agent/run --host marks every source as new,
 //            so its builds compile these crates again and never reuse an old version. The newest one of each crate and kind
 //            (library, each test, build script) stays, and so does whatever a build made in the last 2 h.
 // --tidy     is the prune for a worktree's own target folder, which goes unused overnight. It deletes the same debug objects,
 //            and an incremental cache only when 6 newer ones of its crate exist and it was idle for 6 h before the profile's
 //            newest one, so the first build of the next morning still finds its caches. scripts/agent/locked cargo runs it at
-//            most once a day per folder, or an hour later when the folder was in use (ARDIA_TIDY_TARGET=0 turns that off).
+//            most once a day per folder, or an hour later when the folder was in use (YUKON_TIDY_TARGET=0 turns that off).
 //            Same locks and exit codes as --prune. A debug app copied out of the folder can lose the line numbers of a
 //            build that was replaced since.
 // --old-versions  lists what that would delete in a slot's folder, with sizes, and deletes nothing.
 // --reclaim  deletes the folders our own tools marked as disposable once nothing has used them for --idle-hours
-//            (ARDIA_BUILD_FOLDER_IDLE_HOURS, default 6, at least 3) and prints the space that freed. The marker,
-//            .ardia-disposable, names the folder's path, device and inode; scripts/lib/warm-seed.sh writes it when
+//            (YUKON_BUILD_FOLDER_IDLE_HOURS, default 6, at least 3) and prints the space that freed. The marker,
+//            .yukon-disposable, names the folder's path, device and inode; scripts/lib/warm-seed.sh writes it when
 //            scripts/agent/run --host or scripts/agent/locked cargo builds there. A folder whose marker is missing, copied
-//            or unreadable is kept and named, and so is anything that overlaps ARDIA_WARM_ROOT. Holding the folder's cargo
+//            or unreadable is kept and named, and so is anything that overlaps YUKON_WARM_ROOT. Holding the folder's cargo
 //            slot and lock files it checks all that, its age and open files, writes a record beside the folder and renames
 //            it to .reclaiming-*. A moved folder is never put back: this or a later reclaim deletes it, when that record
-//            names it and nothing uses it. warm-main --sync runs this first; ARDIA_BUILD_FOLDER_IDLE_HOURS=0 turns that
+//            names it and nothing uses it. warm-main --sync runs this first; YUKON_BUILD_FOLDER_IDLE_HOURS=0 turns that
 //            off, and --install-launchd keeps the setting.
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../src/main/java/com/ardia/browser/PageScripts.kt", import.meta.url), "utf8");
+const source = readFileSync(new URL("../src/main/java/com/yukon/browser/PageScripts.kt", import.meta.url), "utf8");
 const marker = 'val allowPinchZoom: String = """';
 const start = source.indexOf(marker) + marker.length;
 const end = source.indexOf('"""', start);

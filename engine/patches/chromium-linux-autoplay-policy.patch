@@ -5,8 +5,8 @@
  #endif
  
 +#if BUILDFLAG(IS_LINUX)
-+extern bool (*g_ardia_linux_autoplay_blocked)(content::WebContents* contents);
-+bool (*g_ardia_linux_autoplay_blocked)(content::WebContents* contents) = nullptr;
++extern bool (*g_yukon_linux_autoplay_blocked)(content::WebContents* contents);
++bool (*g_yukon_linux_autoplay_blocked)(content::WebContents* contents) = nullptr;
 +#endif
 +
  namespace {
@@ -18,8 +18,8 @@
  
 +#if BUILDFLAG(IS_LINUX)
 +  if (result != blink::mojom::AutoplayPolicy::kUserGestureRequired &&
-+      g_ardia_linux_autoplay_blocked &&
-+      g_ardia_linux_autoplay_blocked(web_contents)) {
++      g_yukon_linux_autoplay_blocked &&
++      g_yukon_linux_autoplay_blocked(web_contents)) {
 +    return blink::mojom::AutoplayPolicy::kDocumentUserActivationRequired;
 +  }
 +#endif

@@ -8,11 +8,11 @@ usage="usage: run-linux.sh [--host HOST] (--release TAG | --package FILE) [--mod
   checkout's scripts/test-lab and scripts/linux and the package there, boots the VM, runs scripts/linux/smoke-gpui.mjs
   on X11 (Xvfb) and native Wayland (headless sway) in the guest, and pulls back results.json, smoke-gpui.md, logs and
   screenshots (x11/x11-page.png, wayland/wayland-*.png).
-  --host HOST        ssh alias of the lab Mac (default ARDIA_LAB_HOST, or this Mac when unset or 'local')
-  --release TAG      download Ardia-<version>-linux-x64.tar.xz from that GitHub release on the lab Mac (sha256-checked)
+  --host HOST        ssh alias of the lab Mac (default YUKON_LAB_HOST, or this Mac when unset or 'local')
+  --release TAG      download Yukon-<version>-linux-x64.tar.xz from that GitHub release on the lab Mac (sha256-checked)
   --package FILE     a local package to copy over instead
   --provision        rerun the guest provisioning even when the guest already has its tools
-  --out DIR          where the results land (default ARDIA_LAB_ROOT/results/<run id>, ARDIA_LAB_ROOT=~/test-lab)
+  --out DIR          where the results land (default YUKON_LAB_ROOT/results/<run id>, YUKON_LAB_ROOT=~/test-lab)
   Prints the summary JSON last and exits non-zero when any mode failed."
 
 host="" tag="" package="" modes="x11,wayland" out="" expected="" timeout=180 require_ubo=0 provision=0 run_id=""
@@ -82,7 +82,7 @@ fi
 [ "$(uname -s)" = Darwin ] || die "the Linux VM runs on a Mac with Tart; pass --host"
 vm="$test_lab_dir/linux-vm.sh"
 if [ -n "$tag" ]; then
-  package="$(fetch_release_asset "$tag" "Ardia-$version-linux-x64.tar.xz" "$lab_root/cache/releases/$tag")"
+  package="$(fetch_release_asset "$tag" "Yukon-$version-linux-x64.tar.xz" "$lab_root/cache/releases/$tag")"
   package_kind=tar.xz
 fi
 mkdir -p "$out"
@@ -91,11 +91,11 @@ if [ "$provision" = 1 ] || ! "$vm" ssh 'for tool in node sway grim wtype Xvfb sc
   note "provisioning the guest"
   "$vm" provision >&2
 fi
-guest="/tmp/ardia-lab/$run_id"
+guest="/tmp/yukon-lab/$run_id"
 guest_package="$guest/package.$package_kind"
 quoted_guest="$(printf '%q' "$guest")"
 note "copying $(basename "$package") and the smoke scripts into the guest"
-"$vm" ssh "mkdir -p /tmp/ardia-lab && mkdir -m 700 $quoted_guest && mkdir $quoted_guest/smoke $quoted_guest/out"
+"$vm" ssh "mkdir -p /tmp/yukon-lab && mkdir -m 700 $quoted_guest && mkdir $quoted_guest/smoke $quoted_guest/out"
 trap '"$vm" ssh "rm -rf $quoted_guest" >/dev/null 2>&1 || true' EXIT
 "$vm" put "$package" "$guest_package"
 tar -C "$repo_root/scripts/linux" -cf - . | "$vm" ssh "tar -C $quoted_guest/smoke -xf -"

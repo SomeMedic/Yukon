@@ -99,7 +99,7 @@ class SplitViewNeedsNewActiveTabTests(unittest.TestCase):
 
     @unittest.skipUnless(COMPILER, 'needs a C++ compiler')
     def test_only_a_tab_that_became_active_gets_a_split_view(self):
-        with tempfile.TemporaryDirectory(prefix='ardia-split-view-') as root:
+        with tempfile.TemporaryDirectory(prefix='yukon-split-view-') as root:
             for name, sign in (('upstream', '-'), ('patched', '+')):
                 with self.subTest(name):
                     source, binary = Path(root, f'{name}.cc'), Path(root, name)

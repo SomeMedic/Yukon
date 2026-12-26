@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { forgetApps } from "../../../lib/launchservices.mjs";
 import { appEnv, freePort, isAlive, listenerPids } from "../../../lib/instance.mjs";
 import { GpuiControl, gpuiSeedSession } from "../gpui-driver.mjs";
-import { bundleVersion, connect, isArdia, json, mainPid } from "../speedometer.mjs";
+import { bundleVersion, connect, isYukon, json, mainPid } from "../speedometer.mjs";
 import { launchOptions } from "./browsers.mjs";
 import { countWindows } from "./invariants.mjs";
 
@@ -24,7 +24,7 @@ export async function until(read, label, timeout = 15000, interval = 20) {
   throw new Error(`timeout waiting for ${label}`);
 }
 
-export function seedArdia(home, url) {
+export function seedYukon(home, url) {
   const dir = join(home, "data");
   mkdirSync(dir, { recursive: true });
   const session = gpuiSeedSession(url, { restoreSession: true, warnBeforeQuitting: false });
@@ -100,7 +100,7 @@ export async function withInstance(instance, run, { home = instance.home, link }
   const { env, args } = launchOptions(name, home, port, { link });
   const executable = mac ? realpathSync(bundleVersion(app).executable) : app;
   if (mac && mainPid(executable).length) throw new Error(`${app} already running`);
-  const environment = mac && isArdia(name) ? appEnv(app, env) : env;
+  const environment = mac && isYukon(name) ? appEnv(app, env) : env;
   const argv = ["-g", "-n", ...Object.entries(environment).flatMap(([k, v]) => ["--env", `${k}=${v}`]), "-a", app, ...(link ? [link] : []), "--args", ...args];
   const t0 = Date.now();
   let pid, child, root, ctl, stopping;

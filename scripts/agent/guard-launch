@@ -4,7 +4,7 @@
 # the main checkout or cut off the clone's shared history. guard-kill stops killing processes by name or pattern.
 # A clone that never opts in gets no pre-push hook.
 #
-#   scripts/agent/guard-launch --enable            opt this clone in (git config ardia.agentGuards true) and install
+#   scripts/agent/guard-launch --enable            opt this clone in (git config yukon.agentGuards true) and install
 #                                                  the pre-push hook
 #   scripts/agent/guard-launch --disable           opt this clone out and remove the pre-push hook if it is ours
 #   scripts/agent/guard-launch --install           install the pre-push hook when opted in (scripts/agent/worktree-setup
@@ -13,11 +13,11 @@
 #   scripts/agent/guard-launch guard-git           for a PreToolUse Bash hook in .claude/settings.local.json or
 #   scripts/agent/guard-launch guard-kill          ~/.claude/settings.json: checks the command it is given
 #
-# Opted in means ARDIA_AGENT_GUARDS=1 or `git config --bool ardia.agentGuards` is true (this clone's config, or --global
+# Opted in means YUKON_AGENT_GUARDS=1 or `git config --bool yukon.agentGuards` is true (this clone's config, or --global
 # for every clone). A hook that is already installed guards main either way.
 #
-# The guard comes from origin/main, cached by blob in <git common dir>/ardia-guard/; when that fails it falls back to
-# this checkout's copy. Runs also keep <git common dir>/ardia-guard/guard-launch and the common pre-push hook current.
+# The guard comes from origin/main, cached by blob in <git common dir>/yukon-guard/; when that fails it falls back to
+# this checkout's copy. Runs also keep <git common dir>/yukon-guard/guard-launch and the common pre-push hook current.
 # A pre-push hook that isn't ours, or a core.hooksPath, is left alone.
 case "${1:-}" in
   -h | --help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
@@ -46,12 +46,12 @@ case "$found" in *"
 "*) blob="${found#*
 }" ;; esac
 case "$blob" in "" | *[!0-9a-f]*) blob="" ;; esac
-store="$common/ardia-guard"
+store="$common/yukon-guard"
 hook="$common/hooks/pre-push"
 
 pre_push_hook() {
   echo '#!/bin/sh'
-  echo 'launcher="$(git rev-parse --path-format=absolute --git-common-dir)/ardia-guard/guard-launch"'
+  echo 'launcher="$(git rev-parse --path-format=absolute --git-common-dir)/yukon-guard/guard-launch"'
   echo '[ -x "$launcher" ] || exit 0'
   echo 'exec "$launcher" guard-git --pre-push "$@"'
 }
@@ -74,7 +74,7 @@ install_hooks() {
     fi
   fi
   if [ -f "$hook" ]; then
-    grep 'ardia-guard/guard-launch' "$hook" >/dev/null 2>&1 || return 0
+    grep 'yukon-guard/guard-launch' "$hook" >/dev/null 2>&1 || return 0
     if pre_push_hook | cmp -s - "$hook"; then
       touch "$hook"
       return 0
@@ -84,10 +84,10 @@ install_hooks() {
 }
 
 guards_enabled() {
-  [ "${ARDIA_AGENT_GUARDS:-}" = 1 ] && return 0
-  [ "$(git config --bool --get ardia.agentGuards 2>/dev/null)" = true ] && return 0
-  [ "$(git -C "$here" config --bool --get ardia.agentGuards 2>/dev/null)" = true ] && return 0
-  [ -n "$common" ] && [ "$(git --git-dir="$common" config --bool --get ardia.agentGuards 2>/dev/null)" = true ]
+  [ "${YUKON_AGENT_GUARDS:-}" = 1 ] && return 0
+  [ "$(git config --bool --get yukon.agentGuards 2>/dev/null)" = true ] && return 0
+  [ "$(git -C "$here" config --bool --get yukon.agentGuards 2>/dev/null)" = true ] && return 0
+  [ -n "$common" ] && [ "$(git --git-dir="$common" config --bool --get yukon.agentGuards 2>/dev/null)" = true ]
 }
 
 remove_our_hook() {
@@ -98,21 +98,21 @@ remove_our_hook() {
 case "$name" in
   --enable)
     [ -n "$common" ] || { echo "guard-launch: not inside a git repository" >&2; exit 1; }
-    git --git-dir="$common" config --bool ardia.agentGuards true || exit 1
+    git --git-dir="$common" config --bool yukon.agentGuards true || exit 1
     install_hooks
     echo "guard-launch: pushes to main are guarded in this clone (scripts/agent/guard-launch --disable turns it off)"
     exit 0
     ;;
   --disable)
     [ -n "$common" ] || { echo "guard-launch: not inside a git repository" >&2; exit 1; }
-    git --git-dir="$common" config --unset-all ardia.agentGuards
+    git --git-dir="$common" config --unset-all yukon.agentGuards
     unset_status=$?
     if [ "$unset_status" -ne 0 ] && [ "$unset_status" -ne 5 ]; then
-      echo "guard-launch: could not clear ardia.agentGuards in $common/config; the pre-push hook stays" >&2
+      echo "guard-launch: could not clear yukon.agentGuards in $common/config; the pre-push hook stays" >&2
       exit 1
     fi
     if guards_enabled; then
-      echo "guard-launch: this clone's setting is cleared, but ARDIA_AGENT_GUARDS=1, a worktree or a global ardia.agentGuards still opts in, so the pre-push hook stays" >&2
+      echo "guard-launch: this clone's setting is cleared, but YUKON_AGENT_GUARDS=1, a worktree or a global yukon.agentGuards still opts in, so the pre-push hook stays" >&2
       exit 0
     fi
     remove_our_hook
@@ -124,7 +124,7 @@ esac
 pre_push=0
 [ "$name" = guard-git ] && [ "${1:-}" = --pre-push ] && pre_push=1
 if guards_enabled; then
-  export ARDIA_AGENT_GUARDS=1
+  export YUKON_AGENT_GUARDS=1
   if [ "$name" = --install ]; then
     install_hooks
     exit 0
@@ -144,7 +144,7 @@ if [ -n "$blob" ]; then
       rm -f "$cached.$$"
     fi
   fi
-  [ -x "$cached" ] && ARDIA_GUARD_COMMON_DIR="$common" exec "$cached" "$@"
+  [ -x "$cached" ] && YUKON_GUARD_COMMON_DIR="$common" exec "$cached" "$@"
 fi
 [ -x "$here/$name" ] && exec "$here/$name" "$@"
 [ "$name" = guard-git ] && [ "${1:-}" = --pre-push ] && top="$(git rev-parse --show-toplevel 2>/dev/null)" &&

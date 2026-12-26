@@ -1,6 +1,6 @@
 # Stats queries (ClickHouse)
 
-Run with `node scripts/telemetry-sql.mjs "<query>; <query>; …"` (read-only user from `~/.config/ardia/telemetry.env`).
+Run with `node scripts/telemetry-sql.mjs "<query>; <query>; …"` (read-only user from `~/.config/yukon/telemetry.env`).
 Put every query you need in one call, separated by `;` (or pipe them on stdin): they run 4 at a time and print
 in order under `== n` headers. Each request costs about 0.35 s of network on top of the query, so one call with
 ten queries takes about as long as two calls with one each. Most queries take 0.1–0.2 s on the server; the
@@ -9,8 +9,8 @@ slow ones are those without an `event` filter, which decode every row's `propert
 matter: that skips the September history entirely.
 `scripts/stats.mjs` already prints the whole report; these are for what it doesn't cover.
 Everything is in `telemetry.events`: PostHog's event and property naming (`$pageview`, `$lib`…), one row per event, `properties`
-a `Map(String, String)` (booleans are `'true'`/`'false'`). `source` says who sent it: `ardia-site`,
-`ardia-app`, `ardia-feed` (update checks; `netnyahoo-site`, `-app` and `-feed` before the rename) or `posthog-cloud`
+a `Map(String, String)` (booleans are `'true'`/`'false'`). `source` says who sent it: `yukon-site`,
+`yukon-app`, `yukon-feed` (update checks; `netnyahoo-site`, `-app` and `-feed` before the rename) or `posthog-cloud`
 (history only: events from 2026-09-29 09:04 to 2026-09-30 14:31 UTC, before our own pipeline; nothing new
 arrives with it). Times are UTC.
 
@@ -18,15 +18,15 @@ Common filters. They are not SQL macros: paste the expression in place of the na
 
 ```sql
 -- the site, production only (the history has localhost too)
-SITE  = (source IN ('ardia-site', 'netnyahoo-site', 'posthog-cloud') AND properties['$lib'] IN ('web', 'ardia-web', 'netnyahoo-web')
-         AND properties['$host'] IN ('ardia.dev', 'www.ardia.dev', 'netnyahoo.com', 'www.netnyahoo.com'))
+SITE  = (source IN ('yukon-site', 'netnyahoo-site', 'posthog-cloud') AND properties['$lib'] IN ('web', 'yukon-web', 'netnyahoo-web')
+         AND properties['$host'] IN ('yukon.invalid', 'www.yukon.invalid', 'netnyahoo.com', 'www.netnyahoo.com'))
 -- the Mac app's always-on anonymous daily count (one row per copy per UTC day, a fresh random distinct_id each time)
-DAILY = (event = 'daily_active' AND source = 'ardia-app' AND properties['$lib'] = 'ardia-daily' AND properties['$environment'] = 'production')
+DAILY = (event = 'daily_active' AND source = 'yukon-app' AND properties['$lib'] = 'yukon-daily' AND properties['$environment'] = 'production')
 -- the Mac app's opted-in telemetry
-APP   = (source IN ('ardia-app', 'netnyahoo-app', 'posthog-cloud') AND properties['$lib'] IN ('ardia-telemetry', 'netnyahoo-telemetry'))
+APP   = (source IN ('yukon-app', 'netnyahoo-app', 'posthog-cloud') AND properties['$lib'] IN ('yukon-telemetry', 'netnyahoo-telemetry'))
 -- the device the page acted on (Device.astro), with the user-agent rule for events from before 2026-10-29
-MAC   = if(properties['ardia_device'] = '', properties['$os'] = 'Mac OS X' AND properties['$device_type'] = 'Desktop', properties['ardia_device'] = 'mac')
-PHONE = if(properties['ardia_device'] = '', properties['$device_type'] IN ('Mobile', 'Tablet'), properties['ardia_device'] = 'phone')
+MAC   = if(properties['yukon_device'] = '', properties['$os'] = 'Mac OS X' AND properties['$device_type'] = 'Desktop', properties['yukon_device'] = 'mac')
+PHONE = if(properties['yukon_device'] = '', properties['$device_type'] IN ('Mobile', 'Tablet'), properties['yukon_device'] = 'phone')
 ```
 
 ## Site
@@ -167,7 +167,7 @@ SELECT app_version, properties['$environment'] AS environment, properties['$os_v
        properties['kind'] AS kind, properties['reason'] AS reason, properties['foreground'] AS foreground,
        properties['ago'] AS age, count() AS reports, uniqExact(distinct_id) AS installs
 FROM telemetry.events
-WHERE source = 'ardia-phone' AND os = 'Android' AND event IN ('app_crashed', 'app_background_evicted')
+WHERE source = 'yukon-phone' AND os = 'Android' AND event IN ('app_crashed', 'app_background_evicted')
   AND timestamp >= now() - INTERVAL 6 HOUR
 GROUP BY ALL ORDER BY reports DESC;
 ```
@@ -183,7 +183,7 @@ GROUP BY where, type, message, app_version ORDER BY 5 DESC LIMIT 30;
 -- The stack is in properties['$exception_list'] (JSON). Plain warnings/errors (not events): telemetry.logs.
 ```
 
-A native crash is sent by the next launch, so `$app_version` names the build that reported it. `crashed_version` names the build that crashed. On macOS builds from before #13967 that label can name a newer version, which an update had put in the app's place, and helper reports (`source = 'helper_crash'`) carry none, so the recipe falls back to `$app_version` for them. When the version matters there, trust the `Ardia` build ID in `crash_images` over the label. `crashed_build` is only on macOS browser reports. Linux and Windows reports, helpers included, always carry `crashed_version`: `unknown` when the crash came before the running version's first launch and the dump names no version. Never count `unknown`, or a `native_crash` with no version, against the build that sent it.
+A native crash is sent by the next launch, so `$app_version` names the build that reported it. `crashed_version` names the build that crashed. On macOS builds from before #13967 that label can name a newer version, which an update had put in the app's place, and helper reports (`source = 'helper_crash'`) carry none, so the recipe falls back to `$app_version` for them. When the version matters there, trust the `Yukon` build ID in `crash_images` over the label. `crashed_build` is only on macOS browser reports. Linux and Windows reports, helpers included, always carry `crashed_version`: `unknown` when the crash came before the running version's first launch and the dump names no version. Never count `unknown`, or a `native_crash` with no version, against the build that sent it.
 
 ## Replays
 

@@ -1,0 +1,35 @@
+---
+import icon from "../../src/assets/app-icon.png";
+import favicon from "../../public/favicon.png";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Yukon is an open-source browser in development, built with Rust, GPUI and Chromium." />
+    <link rel="icon" type="image/png" href={favicon.src} />
+    <title>Yukon Browser</title>
+  </head>
+  <body>
+    <main>
+      <img src={icon.src} alt="A snowy ridge with a river forming a Y" width="160" height="160" />
+      <h1>Yukon</h1>
+      <p>An open-source browser built with Rust, GPUI and Chromium.</p>
+      <a href="https://github.com/SomeMedic/Yukon">View on GitHub <span aria-hidden="true">↗</span></a>
+      <small>In development · Source code only</small>
+    </main>
+  </body>
+</html>
+<style>
+  :global(html) { background: #f5f9ff; color: #0c214b; font-family: system-ui, sans-serif; }
+  body { margin: 0; }
+  main { min-height: 100svh; display: grid; justify-items: center; align-content: center; text-align: center; padding: 2rem 1.5rem; box-sizing: border-box; }
+  img { width: clamp(7rem, 23vh, 10rem); height: auto; filter: drop-shadow(0 1rem 1.25rem #00359e16); }
+  h1 { font-size: clamp(4rem, 10vw, 6rem); font-weight: 680; line-height: 1; letter-spacing: -.065em; margin: 1.5rem 0 1rem; }
+  p { color: #455e80; max-width: 33ch; font-size: clamp(1.05rem, 2.8vw, 1.3rem); margin: 0; line-height: 1.5; text-wrap: balance; }
+  a { display: inline-flex; gap: .75rem; align-items: center; background: #1238a2; color: white; text-decoration: none; padding: .9rem 1.35rem; margin: 2rem 0 1rem; border-radius: 2rem; font-weight: 600; }
+  a:hover { background: #0b267a; }
+  a:focus-visible { outline: 3px solid #166efc; outline-offset: 4px; }
+  small { font-size: .82rem; color: #586e90; }
+</style>

@@ -84,7 +84,7 @@ if ($LauncherName -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.exe$') { throw "-
 if ($Shippable -and $LauncherName -ine $GpuiLayout.Launcher) { throw "a shippable GPUI build starts from $($GpuiLayout.Launcher), not ${LauncherName}" }
 $renamed = $LauncherName -ine $engineLauncher
 $branded = $Shippable -or ($LauncherName -ieq $GpuiLayout.Launcher) -or [bool]$AppIcon
-if (-not $AppIcon) { $AppIcon = Join-Path $repository "scripts\windows\engine\inputs\Ardia.ico" }
+if (-not $AppIcon) { $AppIcon = Join-Path $repository "scripts\windows\engine\inputs\Yukon.ico" }
 
 $engineRoot = Resolve-Folder $Engine "The engine" $engineLauncher
 if (-not (Test-Path -LiteralPath $AppDll -PathType Leaf)) { throw "The GPUI app library '$AppDll' was not found" }
@@ -145,7 +145,7 @@ if ($uboSource) {
     if ($LASTEXITCODE -ne 0) { throw "precompiling uBlock Origin failed ($LASTEXITCODE); see scripts/ubo/seed.mjs above" }
   }
   Write-UboFingerprint $ublockDest (Join-Path $extensionsDir "ublock.fingerprint")
-  $uboSettings = Join-Path $repository "crates\ardia-app\resources\extensions\ublock-lite-settings"
+  $uboSettings = Join-Path $repository "crates\yukon-app\resources\extensions\ublock-lite-settings"
   if (Test-Path -LiteralPath $uboSettings -PathType Container) {
     Copy-TreeFast $uboSettings (Join-Path $extensionsDir "ublock-lite-settings")
   }
@@ -156,9 +156,9 @@ if ($renamed) {
   Move-Item -LiteralPath (Join-Path $outRoot $engineLauncher) -Destination $launcherPath
 }
 if ($branded) {
-  Copy-Item -LiteralPath $AppIcon -Destination (Join-Path $outRoot "Ardia.ico") -Force
+  Copy-Item -LiteralPath $AppIcon -Destination (Join-Path $outRoot "Yukon.ico") -Force
   & (Join-Path $PSScriptRoot "launcher-identity.ps1") -Icon $AppIcon -To $launcherPath
-  if ($LASTEXITCODE -ne 0) { throw "$LauncherName did not get Ardia's icon and name" }
+  if ($LASTEXITCODE -ne 0) { throw "$LauncherName did not get Yukon's icon and name" }
 }
 
 . (Join-Path $PSScriptRoot "vc-runtime.ps1")
@@ -178,7 +178,7 @@ if ($Build -gt 0) {
   if (-not $Version) { $Version = & (Join-Path $PSScriptRoot "project-version.ps1") }
   $identity = [ordered]@{ version = $Version; build = $Build; cpu = $launcherImage.Cpu; shell = "gpui" } | ConvertTo-Json -Compress
   [System.IO.File]::WriteAllText((Join-Path $outRoot $GpuiLayout.BuildIdentity), $identity, (New-Object System.Text.UTF8Encoding $false))
-  Write-Output "assemble-gpui: this is Ardia $Version, build $Build ($($launcherImage.Cpu))"
+  Write-Output "assemble-gpui: this is Yukon $Version, build $Build ($($launcherImage.Cpu))"
 }
 if ($TestBuild) { New-Item -ItemType File -Path (Join-Path $outRoot $testMarker) -Force | Out-Null }
 

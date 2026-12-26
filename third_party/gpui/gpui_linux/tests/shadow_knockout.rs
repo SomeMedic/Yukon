@@ -71,7 +71,7 @@ fn a_knocked_out_shadow_leaves_its_element_untouched_and_shades_only_outside() {
         Err(error) => {
             assert!(
                 std::env::var_os("CI").is_none()
-                    || std::env::var_os("ARDIA_ALLOW_NO_GPU_TESTS").is_some(),
+                    || std::env::var_os("YUKON_ALLOW_NO_GPU_TESTS").is_some(),
                 "wgpu shadow knockout pixel test requires a headless renderer in CI: {error:#}"
             );
             eprintln!("skipped: no wgpu adapter ({error:#})");

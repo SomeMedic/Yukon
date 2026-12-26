@@ -1,4 +1,4 @@
-Renderers stop pinging their own memory every second for a UMA histogram Ardia never uploads. On the desktop
+Renderers stop pinging their own memory every second for a UMA histogram Yukon never uploads. On the desktop
 HighestPmfReporter is MemoryUsageMonitor's only observer: from renderer start it reads the process's private
 footprint on each 1 s tick to keep the highest value, which it records in
 Memory.Experimental.Renderer.HighestPrivateMemoryFootprint.* at 2, 4, 8 and 16 minutes after the first main-frame

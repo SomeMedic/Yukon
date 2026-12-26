@@ -344,8 +344,8 @@ pub(super) fn run_every_order_shards() {
         .map(|shard| {
             let child = std::process::Command::new(&exe)
                 .arg(format!("--parked-window={shard}/{EVERY_ORDER_SHARDS}"))
-                .env("ARDIA_GPUI_METAL_DISPLAY_LINK", "0")
-                .env_remove("ARDIA_FRAME_TAP")
+                .env("YUKON_GPUI_METAL_DISPLAY_LINK", "0")
+                .env_remove("YUKON_FRAME_TAP")
                 .stdout(std::process::Stdio::piped())
                 .spawn()
                 .expect("the parked-window shard starts");

@@ -27,8 +27,8 @@
  #endif
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+extern std::unique_ptr<device::LocationProvider> (*g_ardia_linux_location_provider)();
-+std::unique_ptr<device::LocationProvider> (*g_ardia_linux_location_provider)() = nullptr;
++extern std::unique_ptr<device::LocationProvider> (*g_yukon_linux_location_provider)();
++std::unique_ptr<device::LocationProvider> (*g_yukon_linux_location_provider)() = nullptr;
 +#endif
 +
  #if !BUILDFLAG(IS_ANDROID)
@@ -41,7 +41,7 @@
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
 +std::unique_ptr<device::LocationProvider>
 +ChromeContentBrowserClient::OverrideSystemLocationProvider() {
-+  return g_ardia_linux_location_provider ? g_ardia_linux_location_provider()
++  return g_yukon_linux_location_provider ? g_yukon_linux_location_provider()
 +                                         : nullptr;
 +}
 +#endif

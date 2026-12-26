@@ -24,7 +24,7 @@
     </queries>
     <application>
         <service
-            android:name="com.ardia.browser.PageMediaSessionService"
+            android:name="com.yukon.browser.PageMediaSessionService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>

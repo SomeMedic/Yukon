@@ -99,9 +99,9 @@ function Closing() {
         <Sequence durationInFrames={77}><FilmCamera source={source} trim={775} keys={[[0, -61, -61, 2042], [76, -198, -141, 2316]]} /></Sequence>
       </AbsoluteFill>
       <div style={{ position: "absolute", top: 540 }}>
-        <Headline text="Ardia" size={136} delay={57} />
+        <Headline text="Yukon" size={136} delay={57} />
       </div>
-      <div style={{ position: "absolute", top: 722, fontFamily: font.mono, fontSize: 25, opacity: move(frame, 82, 108) }}>ardia.dev</div>
+      <div style={{ position: "absolute", top: 722, fontFamily: font.mono, fontSize: 25, opacity: move(frame, 82, 108) }}>yukon.invalid</div>
     </AbsoluteFill>
   );
 }
@@ -115,7 +115,7 @@ export default function Daybreak() {
       <Sequence name="Search open tabs" durationInFrames={310}><Search /></Sequence>
       <Sequence name="From search to folder" from={279} durationInFrames={465}><Collection /></Sequence>
       <Sequence name="Three destinations" from={503} durationInFrames={165}><Triptych /></Sequence>
-      <Sequence name="Summit to Ardia" from={744}><Closing /></Sequence>
+      <Sequence name="Summit to Yukon" from={744}><Closing /></Sequence>
     </Stage>
   );
 }

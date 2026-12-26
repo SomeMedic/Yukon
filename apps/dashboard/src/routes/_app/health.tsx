@@ -14,7 +14,7 @@ import { compareVersions } from "@/lib/versions";
 import type { SectionData } from "@/server/sections";
 
 export const Route = createFileRoute("/_app/health")({
-  head: () => ({ meta: [{ title: "Health · Ardia" }] }),
+  head: () => ({ meta: [{ title: "Health · Yukon" }] }),
   component: HealthPage,
 });
 
@@ -56,7 +56,7 @@ function HealthPage() {
       <Panel
         source="app"
         title="Protected video"
-        description="Protected video refused in Chromium tabs, by the step it stopped at, whether or not WebKit was offered. Ardia has no Widevine support; protected video plays in WebKit. CDM reported: share of installs whose latest daily snapshot reports a Widevine CDM."
+        description="Protected video refused in Chromium tabs, by the step it stopped at, whether or not WebKit was offered. Yukon has no Widevine support; protected video plays in WebKit. CDM reported: share of installs whose latest daily snapshot reports a Widevine CDM."
       >
         <Loaded query={protectedVideo} skeleton={<TableSkeleton rows={4} columns={7} />}>
           {(p) => <ProtectedVideo p={p} />}
@@ -65,7 +65,7 @@ function HealthPage() {
       <Panel
         source="app"
         title={<span className="inline-flex items-center gap-1.5">CLI <SourcePill source="cli" /></span>}
-        description="ardia CLI commands and exceptions from opted-in installs, by CLI version. A command fails when it exits non-zero. Click a command for who hit the failures."
+        description="yukon CLI commands and exceptions from opted-in installs, by CLI version. A command fails when it exits non-zero. Click a command for who hit the failures."
       >
         <Loaded query={cli} skeleton={<TableSkeleton rows={5} columns={6} />}>
           {(c) => <CliHealth c={c} />}
@@ -264,7 +264,7 @@ function CliHealth({ c }: { c: Cli }) {
           )
         }
         columns={[
-          { key: "command", header: "Command", sort: (r) => r.command, cell: (r) => <span className="font-mono text-[11.5px]">{r.command.startsWith("exception: ") ? r.command : `ardia ${r.command}`}</span> },
+          { key: "command", header: "Command", sort: (r) => r.command, cell: (r) => <span className="font-mono text-[11.5px]">{r.command.startsWith("exception: ") ? r.command : `yukon ${r.command}`}</span> },
           { key: "runs", header: "Runs", align: "right", sort: (r) => r.runs, cell: (r) => formatExact(r.runs) },
           { key: "failed", header: "Failed", align: "right", sort: (r) => r.failed, cell: (r) => (r.failed ? <span className="font-medium text-bad">{formatExact(r.failed)}</span> : <span className="text-muted-foreground">0</span>) },
           { key: "people", header: "People", align: "right", sort: (r) => r.people, cell: (r) => formatExact(r.people) },

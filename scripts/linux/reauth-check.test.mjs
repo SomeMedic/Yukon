@@ -16,14 +16,14 @@ test("parseArgs takes one of --app and --package and an --out", () => {
   }
 });
 
-test("launchPlan runs a foreground Ardia in its own D-Bus session and keyring, with no system bus", () => {
-  const base = { PATH: "/bin", ARDIA_BACKGROUND: "1", DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1/bus", XDG_DATA_HOME: "/home/me/.local/share", GNOME_KEYRING_CONTROL: "/run/user/1/keyring", ARDIA_LOG: "warn", [LOGIN_PASSWORD_ENV]: "secret12" };
+test("launchPlan runs a foreground Yukon in its own D-Bus session and keyring, with no system bus", () => {
+  const base = { PATH: "/bin", YUKON_BACKGROUND: "1", DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1/bus", XDG_DATA_HOME: "/home/me/.local/share", GNOME_KEYRING_CONTROL: "/run/user/1/keyring", YUKON_LOG: "warn", [LOGIN_PASSWORD_ENV]: "secret12" };
   const { command, args, env } = launchPlan({ launcher: "/pkg/AppRun", args: ["--no-onboarding"], scratch: "/s", dataDir: "/s/data", marker: "m1", base });
   assert.equal(command, "xvfb-run");
   assert.deepEqual(args, [...XVFB_ARGS, KEYRING_SESSION, "/pkg/AppRun", "--no-onboarding"]);
   assert.equal(KEYRING_SESSION, fileURLToPath(new URL("./keyring-session", import.meta.url)));
-  assert.deepEqual([env.DBUS_SYSTEM_BUS_ADDRESS, env.ARDIA_DATA_DIR, env.ARDIA_TEST_INPUT, env.HOME, env[RUN_MARKER]], ["unix:path=/s/no-system-bus", "/s/data", "1", "/s/home", "m1"]);
-  for (const name of ["ARDIA_BACKGROUND", "DBUS_SESSION_BUS_ADDRESS", "XDG_DATA_HOME", "GNOME_KEYRING_CONTROL", "ARDIA_LOG", LOGIN_PASSWORD_ENV]) assert.equal(name in env, false, name);
+  assert.deepEqual([env.DBUS_SYSTEM_BUS_ADDRESS, env.YUKON_DATA_DIR, env.YUKON_TEST_INPUT, env.HOME, env[RUN_MARKER]], ["unix:path=/s/no-system-bus", "/s/data", "1", "/s/home", "m1"]);
+  for (const name of ["YUKON_BACKGROUND", "DBUS_SESSION_BUS_ADDRESS", "XDG_DATA_HOME", "GNOME_KEYRING_CONTROL", "YUKON_LOG", LOGIN_PASSWORD_ENV]) assert.equal(name in env, false, name);
 });
 
 test("launchPlan execs a native launcher and a launcher script alike inside the keyring session", (t) => {
@@ -54,9 +54,9 @@ test("viewableWindow and settingsOrigin read xwininfo", () => {
   assert.deepEqual(viewableWindow(info), { id: "0x200009", x: 600, y: 393, width: 400, height: 214 });
   assert.equal(viewableWindow(info.replace("IsViewable", "IsUnMapped")), null);
   assert.equal(viewableWindow('xwininfo: error: No window with name "Confirm It\'s You" exists!'), null);
-  const tree = '     0x200009 "Confirm It\'s You": ()  400x214+600+393  +600+393\n     0x1000004 "Settings": ("ardia-settings" "ardia-settings")  900x660+0+0  +190+182\n';
+  const tree = '     0x200009 "Confirm It\'s You": ()  400x214+600+393  +600+393\n     0x1000004 "Settings": ("yukon-settings" "yukon-settings")  900x660+0+0  +190+182\n';
   assert.deepEqual(settingsOrigin(tree), { x: 190, y: 182 });
-  assert.equal(settingsOrigin('     0x1000001 "New Tab": ("ardia" "ardia")  1280x820+160+90  +160+90\n'), null);
+  assert.equal(settingsOrigin('     0x1000001 "New Tab": ("yukon" "yukon")  1280x820+160+90  +160+90\n'), null);
 });
 
 test("codeDrawn tells a drawn code from the Show Code placeholder in dark and light themes", () => {
@@ -96,7 +96,7 @@ test("fieldChanges counts what typing drew in the dialog's field, not elsewhere"
 });
 
 test("the owner check lines the check reads are the ones linux_reauth.rs writes", () => {
-  const reauth = readFileSync(new URL("../../crates/ardia-app/src/sync_engine/actions/platform/linux_reauth.rs", import.meta.url), "utf8");
+  const reauth = readFileSync(new URL("../../crates/yukon-app/src/sync_engine/actions/platform/linux_reauth.rs", import.meta.url), "utf8");
   assert.ok(reauth.includes('"[sync] device owner check on Linux: the engine answered {answer:?}"'));
   assert.match(reauth, /enum EngineAnswer \{\s+Granted,\s+Denied,\s+Unanswered,\s+\}/);
   const log = "x [sync] device owner check unavailable on Linux: no bus\ny [sync] device owner check on Linux: the engine answered Denied\nz other\n";
@@ -106,7 +106,7 @@ test("the owner check lines the check reads are the ones linux_reauth.rs writes"
 });
 
 test("only a refused question the log proves the engine dropped is a gap (#13236)", () => {
-  const reauth = readFileSync(new URL("../../crates/ardia-app/src/sync_engine/actions/platform/linux_reauth.rs", import.meta.url), "utf8");
+  const reauth = readFileSync(new URL("../../crates/yukon-app/src/sync_engine/actions/platform/linux_reauth.rs", import.meta.url), "utf8");
   assert.ok(reauth.includes('"[sync] device owner check refused by the engine on Linux: {problem}"'));
   const answer = (name) => `[sync] device owner check on Linux: the engine answered ${name}`;
   const lost = "[sync] device owner check refused by the engine on Linux: ac_sync_owner_confirm: no reply";
@@ -144,7 +144,7 @@ test("a drawn code, a missing dialog and every other error stay failures even wh
     droppedError("wrong-password", { asked: false, codeShown: true }),
     new Error(noWindow([])),
     new Error("wrong-password: the engine answered Granted and the code was drawn"),
-    new Error("Ardia exited (code=139, signal=null)"),
+    new Error("Yukon exited (code=139, signal=null)"),
   ]) {
     assert.equal(gapLine(error, true), null, error.message);
   }
@@ -156,7 +156,7 @@ test("a drawn code, a missing dialog and every other error stay failures even wh
 test("a gap shows in the job summary and as a warning, and never hides a failure", () => {
   const gap = gapLine(droppedError("wrong-password", { asked: true, codeShown: false }), true);
   const hit = report(["PASS  cancel", gap]);
-  assert.match(hit.summary, /Known bug hit, not a pass:\*\* \[#13236\]\(https:\/\/github\.com\/ardia-browser\/ardia\/issues\/13236\)/);
+  assert.match(hit.summary, /Known bug hit, not a pass:\*\* \[#13236\]\(https:\/\/github\.com\/yukon-browser\/yukon\/issues\/13236\)/);
   assert.match(hit.annotations[0], /^::warning title=.*GAP/);
   assert.deepEqual([hit.json.ok, hit.json.gaps, hit.annotations.length], [true, 1, 1]);
   assert.equal(report([gap, "FAIL  login-password"]).json.ok, false);
@@ -195,11 +195,11 @@ test("a packaged engine that has the fix gets no gap, even as a fallback (#13326
   t.after(() => rmSync(runtime, { recursive: true, force: true }));
   const engine = (name, text) => writeFileSync(join(runtime, name), Buffer.concat([Buffer.alloc(5000, 0x9f), Buffer.from(`\0${text}\0`), Buffer.alloc(300, 0x9f)]));
   engine("chrome", "a relaunch shim");
-  engine("ardia", "an older engine");
+  engine("yukon", "an older engine");
   assert.equal(check.engineHasFix(runtime), false);
   assert.equal(check.gapAllowed({ allowLostAnswer: true }, runtime), true);
   assert.equal(check.gapAllowed({ allowLostAnswer: false }, runtime), false);
-  engine("ardia", `${check.FIX_MARKER}, so nobody was asked`);
+  engine("yukon", `${check.FIX_MARKER}, so nobody was asked`);
   assert.equal(check.engineHasFix(runtime), true);
   assert.equal(check.gapAllowed({ allowLostAnswer: true }, runtime), false);
   for (const chunk of [1, 7, 64, 4096, 5010]) assert.equal(check.engineHasFix(runtime, chunk), true, `read ${chunk} bytes at a time`);
@@ -252,7 +252,7 @@ test("runCheck refuses a login password it can't type before it launches anythin
   const out = mkdtempSync(join(tmpdir(), "reauth-check-test-"));
   t.after(() => rmSync(out, { recursive: true, force: true }));
   await assert.rejects(runCheck({ app: "/nowhere", out }, { [LOGIN_PASSWORD_ENV]: "Has Space" }), new RegExp(`${LOGIN_PASSWORD_ENV} must be`));
-  assert.match(readFileSync(join(out, "reauth-check.md"), "utf8"), /FAIL {2}ARDIA_LOGIN_PASSWORD must be/);
+  assert.match(readFileSync(join(out, "reauth-check.md"), "utf8"), /FAIL {2}YUKON_LOGIN_PASSWORD must be/);
   assert.equal(JSON.parse(readFileSync(join(out, "results.json"), "utf8")).ok, false);
   assert.equal(existsSync(join(out, "01-sync-row.png")), false);
 });

@@ -53,7 +53,7 @@ const testsThatLeaveFrames = (source) =>
     .map(([, , name]) => name);
 
 test("a Mac launch notes its run before Chromium loads, since a crash no run claims is never sent", () => {
-  const boot = read("crates/ardia-app/src/boot/macos.rs");
+  const boot = read("crates/yukon-app/src/boot/macos.rs");
   const launch = boot.slice(boot.indexOf("pub(crate) fn launch("));
   const noted = launch.indexOf("note_this_run(&config.data_dir)");
   assert.ok(noted > 0 && noted < launch.indexOf("load()"));
@@ -66,8 +66,8 @@ test("both ways a session ends mark the run as still alive, since a helper start
     assert.ok(start >= 0, name);
     return text.slice(start, text.indexOf("\n}", start));
   };
-  assert.match(body("crates/ardia-app/src/telemetry_events.rs", "session_ending"), /^pub fn session_ending\(\) \{\s*note_still_running\(\);/);
-  for (const name of ["session_ending_captures", "quit"]) assert.match(body("crates/ardia-app/src/telemetry/mod.rs", name), /telemetry_events::session_ending\(\);/);
+  assert.match(body("crates/yukon-app/src/telemetry_events.rs", "session_ending"), /^pub fn session_ending\(\) \{\s*note_still_running\(\);/);
+  for (const name of ["session_ending_captures", "quit"]) assert.match(body("crates/yukon-app/src/telemetry/mod.rs", name), /telemetry_events::session_ending\(\);/);
 });
 
 test("every Metal test that draws waits for its frames, since one left on a CI Mac's shared GPU fails another test", () => {
@@ -84,7 +84,7 @@ test("app tests never sync to an invented absolute folder, since the Linux watch
   const invented = /"enabled":\s*true,\s*"folder":\s*"\//;
   assert.match('json!({"v": 1, "enabled": true, "folder": "/definitely/not/here"})', invented);
   assert.doesNotMatch('json!({"v": 1, "enabled": true, "folder": data.path().join("missing")})', invented);
-  const tests = ["src", "tests/integration", "tests/common"].flatMap((folder) => files(`crates/ardia-app/${folder}`, (path) => path.endsWith(".rs")));
+  const tests = ["src", "tests/integration", "tests/common"].flatMap((folder) => files(`crates/yukon-app/${folder}`, (path) => path.endsWith(".rs")));
   assert.deepEqual(tests.filter((path) => invented.test(read(path))), []);
 });
 
@@ -125,7 +125,7 @@ test("every way input reaches a GPUI window runs the frame-stall recovery once i
   }
 });
 
-test("a release build never reads ARDIA_GPUI_DEBUG_STALL, so an inherited variable can't freeze a shipped window", () => {
+test("a release build never reads YUKON_GPUI_DEBUG_STALL, so an inherited variable can't freeze a shipped window", () => {
   const stall = "third_party/gpui/gpui_macos/src/window/debug_stall.rs";
   const text = withoutComments(read(stall));
   assert.match(text, /#\[cfg\(debug_assertions\)\]\s*const DEBUG_STALL_ENV\b/, `${stall}: the variable name exists only in debug builds`);
@@ -141,7 +141,7 @@ test("a release build never reads ARDIA_GPUI_DEBUG_STALL, so an inherited variab
   );
   assert.equal((text.match(/std::env::var/g) ?? []).length, 1, `${stall}: one environment read, under cfg(debug_assertions)`);
   for (const path of rust("third_party/gpui").filter((path) => path !== stall)) {
-    assert.doesNotMatch(read(path), /ARDIA_GPUI_DEBUG_STALL/, `${path}: read the debug stall only through debug_stall.rs`);
+    assert.doesNotMatch(read(path), /YUKON_GPUI_DEBUG_STALL/, `${path}: read the debug stall only through debug_stall.rs`);
   }
   for (const [profile, body] of read("Cargo.toml").split(/^\[profile\./m).slice(1).map((part) => [part.split("]")[0], part])) {
     if (profile === "release" || profile === "ci-package") {
@@ -289,12 +289,12 @@ test("sliding snapshots key PiP badges by tab instead of disabling reuse globall
 });
 
 test("a page swipe still waiting on the page's answer survives the fingers lifting", () => {
-  const tracker = withoutComments(read("crates/ardia-ui/src/window/swipe_tracker.rs")).split("#[cfg(test)]")[0];
+  const tracker = withoutComments(read("crates/yukon-ui/src/window/swipe_tracker.rs")).split("#[cfg(test)]")[0];
   const release = tracker.slice(tracker.indexOf("if self.state != State::Tracking {"));
   const untracked = release.slice(0, release.indexOf("return Handled::pass();"));
   assert.match(untracked, /State::Releasing/, "an untracked release must keep a page gesture that only waits on the renderer");
   assert.match(untracked, /tracks_once_the_page_answers\(/);
-  const feed = withoutComments(read("crates/ardia-app/src/page_swipe/mod.rs"));
+  const feed = withoutComments(read("crates/yukon-app/src/page_swipe/mod.rs"));
   const fed = feed.slice(feed.indexOf("fn feed_swipe("), feed.indexOf("fn page_scroll_from_gpui("));
   assert.match(fed, /tracker\.scroll\([\s\S]*tracker\.settle\(/, "a scroll event must settle a flick whose page already answered");
   const production = files("crates", (path) => path.endsWith(".rs"))
@@ -312,7 +312,7 @@ test("a page swipe still waiting on the page's answer survives the fingers lifti
 
 test("Stateright models keep their hot paths optimized under the GPUI test profile", () => {
   const profiles = read("Cargo.toml").split(/^\[/m);
-  for (const name of ["ardia-state", "ardia-sync", "ardia-sync-merge"]) {
+  for (const name of ["yukon-state", "yukon-sync", "yukon-sync-merge"]) {
     const profile = profiles.find((section) => section.startsWith(`profile.test.package.${name}]`));
     assert.match(profile ?? "", /^opt-level\s*=\s*[23]\s*$/m, `${name} would run unoptimized on GPUI shards`);
   }
@@ -321,7 +321,7 @@ test("Stateright models keep their hot paths optimized under the GPUI test profi
 test("cargo test on a developer's machine optimizes the workspace as much as CI does, so a one-line edit doesn't wait on LLVM", () => {
   const sections = read("Cargo.toml").split(/^\[/m);
   const level = (name) => sections.find((section) => section.startsWith(`${name}]`))?.match(/^opt-level\s*=\s*(\d)\s*$/m)?.[1];
-  const ci = new Set([...read(".github/workflows/gpui.yml").matchAll(/^\s+CARGO_PROFILE_TEST_OPT_LEVEL: "(\d)"$/gm)].map(([, found]) => found));
+  const ci = new Set([...read(".github/workflow-templates/gpui.yml").matchAll(/^\s+CARGO_PROFILE_TEST_OPT_LEVEL: "(\d)"$/gm)].map(([, found]) => found));
   assert.deepEqual([level("profile.test")], [...ci], "[profile.test] in Cargo.toml follows CARGO_PROFILE_TEST_OPT_LEVEL in gpui.yml");
   const raised = [...read("scripts/ci/gpui-tests.py").matchAll(/"profile\.test\.package\.([\w-]+)\.opt-level=([1-3])"/g)];
   assert.ok(raised.length, "gpui-tests.py raises some packages above the workspace");
@@ -329,20 +329,20 @@ test("cargo test on a developer's machine optimizes the workspace as much as CI 
 });
 
 test("Linux and Windows tab PiP can reach a player without a media session", () => {
-  for (const host of ["engine/ardiacore-linux/src/ardia/linux/ac_linux_app_host.cc", "scripts/windows/engine/src/ardia/win/tab_calls.cc"]) {
-    assert.match(withoutComments(read(host)), /ardia::desktop::DispatchDesktopTabOp\(/, host);
+  for (const host of ["engine/yukoncore-linux/src/yukon/linux/ac_linux_app_host.cc", "scripts/windows/engine/src/yukon/win/tab_calls.cc"]) {
+    assert.match(withoutComments(read(host)), /yukon::desktop::DispatchDesktopTabOp\(/, host);
   }
-  const desktop = withoutComments(read("engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_tab_calls.cc"));
+  const desktop = withoutComments(read("engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_tab_calls.cc"));
   const enter = block(desktop, /if \(op == "enterPip"\) \{([\s\S]*?)\n  \}/, "desktop enterPip");
-  assert.match(enter, /ArdiaMainFrameHandlesEnterPictureInPicture\(contents\)[\s\S]*?session->EnterPictureInPicture\(\);/);
+  assert.match(enter, /YukonMainFrameHandlesEnterPictureInPicture\(contents\)[\s\S]*?session->EnterPictureInPicture\(\);/);
   assert.match(enter, /else if \(RequestPlayerPictureInPicture\(contents\)\)/);
   const player = block(desktop, /bool RequestPlayerPictureInPicture\([^{]+\{([\s\S]*?)\n\}/, "player PiP");
   assert.doesNotMatch(player, /MediaSession|SessionIsActive|SessionHasVideo/);
-  assert.match(player, /ArdiaLinuxPictureInPictureCandidates\(contents\)[\s\S]*?ArdiaLinuxRequestPictureInPicture\(contents,/);
+  assert.match(player, /YukonLinuxPictureInPictureCandidates\(contents\)[\s\S]*?YukonLinuxRequestPictureInPicture\(contents,/);
 });
 
-test("every engine mute names Ardia as its reason, so Chromium keeps it across reloads and wakes", () => {
-  const roots = ["engine/ardiacore/src", "engine/ardiacore-desktop/src", "engine/ardiacore-linux/src", "engine/chromium/src/chrome/browser/ardia", "scripts/windows/engine/src"];
+test("every engine mute names Yukon as its reason, so Chromium keeps it across reloads and wakes", () => {
+  const roots = ["engine/yukoncore/src", "engine/yukoncore-desktop/src", "engine/yukoncore-linux/src", "engine/chromium/src/chrome/browser/yukon", "scripts/windows/engine/src"];
   const sources = roots.flatMap((dir) => files(dir, (path) => /\.(?:cc|mm|h)$/.test(path)));
   assert.ok(sources.length > 100, "cannot read the engine sources");
   const muting = [];
@@ -355,10 +355,10 @@ test("every engine mute names Ardia as its reason, so Chromium keeps it across r
     }
   }
   assert.deepEqual([...new Set(muting)].sort(), [
-    "engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_tab_calls.cc",
-    "engine/ardiacore-linux/src/ardia/linux/ac_linux_host.cc",
-    "engine/ardiacore/src/ardia/core/ardiacore_tab.mm",
-    "scripts/windows/engine/src/ardia/win/webui/webui_host_tabs.cc",
+    "engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_tab_calls.cc",
+    "engine/yukoncore-linux/src/yukon/linux/ac_linux_host.cc",
+    "engine/yukoncore/src/yukon/core/yukoncore_tab.mm",
+    "scripts/windows/engine/src/yukon/win/webui/webui_host_tabs.cc",
   ]);
 });
 
@@ -376,7 +376,7 @@ test("every engine mute report reaches the tab's mute mirror, asleep or not, and
 
 test("copied links are cleaned and written as Markdown in one place (#13285)", () => {
   const byHand = crateRustPaths.filter((path) => /"[^"\n]*\]\(\{/.test(production(read(path))));
-  assert.deepEqual(byHand, ["crates/ardia-omnibox/src/copied_link.rs"],
+  assert.deepEqual(byHand, ["crates/yukon-omnibox/src/copied_link.rs"],
     "build a Markdown link with copied_link::markdown_link or copied_links, which strip trackers and escape the title and the address");
 });
 
@@ -436,10 +436,10 @@ test("automatic clean-up waits for the coordinator to apply pending engine repor
     "pump must snapshot posted jobs before taking engine events so reports queued before a job are applied first");
 });
 
-test("every close Ardia dispatches says who picked the tab, and an automatic one asks the shared answer first (#13211)", () => {
+test("every close Yukon dispatches says who picked the tab, and an automatic one asks the shared answer first (#13211)", () => {
   const picked = {
     "app_link_tabs.rs": 1,
-    "ardia-sync/src/adapters/pinned/open_tabs.rs": 1,
+    "yukon-sync/src/adapters/pinned/open_tabs.rs": 1,
     "auto_clean_up.rs": 1,
     "control_apply.rs": 4,
     "control_decide/new_tab.rs": 1,
@@ -471,7 +471,7 @@ test("every close Ardia dispatches says who picked the tab, and an automatic one
     for (const match of code.matchAll(close)) {
       arm.lastIndex = match.index + match[0].length - 1;
       if (arm.test(code)) continue;
-      const key = path.replace(/^crates\/(?:ardia-app\/src\/)?/, "");
+      const key = path.replace(/^crates\/(?:yukon-app\/src\/)?/, "");
       found[key] = (found[key] ?? 0) + 1;
     }
   }
@@ -545,7 +545,7 @@ test("every extension view the browser window hosts takes the keyboard when it o
   }
   const focusEngine = block(modules, /(fn focus_engine_extension_view[\s\S]*?\n    \})/, "focus_engine_extension_view");
   assert.match(focusEngine, /ExtensionCommand::FocusExtensionView\(/, "an extension view's WebContents is asked to focus once its native view holds the keyboard");
-  const app = production(read("crates/ardia-app/src/extensions/popup_focus.rs"));
+  const app = production(read("crates/yukon-app/src/extensions/popup_focus.rs"));
   assert.match(app, /TabCommand::Focus\b/, "FocusExtensionView reaches the engine as a tab focus on the extension view's WebContents");
   for (const entries of ["popups", "side_panels"]) {
     assert.match(app, new RegExp(`\\.${entries}\\b`), `FocusExtensionView can focus the WebContents behind ${entries}`);
@@ -611,8 +611,8 @@ test("Linux hands a window move to the window manager only after a held drag pas
   assert.match(waylandClient, /Enter::ExitThenFresh => self\.pointer_left\(\),/, "a held button that enters another window ends first");
   const pointerLeft = block(waylandClient, /fn pointer_left\(&self\) \{([\s\S]*?)\n    \}/, "WaylandClientStatePtr::pointer_left");
   assert.match(pointerLeft, /state\.fast_move_gate\.released\(\);\s*state\.fast_move_press = None;/, "leaving the surface, or losing the seat's pointer, drops a pending move");
-  assert.match(read("crates/ardia-ui/src/sidebar/header/press_to_drag.rs"), /super::move_window_after_drag\(window\);/, "PressToDrag starts its move only after its own drag, so it must not be gated a second time in another coordinate space");
-  assert.doesNotMatch(read("crates/ardia-ui/src/sidebar/header/press_to_drag.rs"), /move_window_natively/);
+  assert.match(read("crates/yukon-ui/src/sidebar/header/press_to_drag.rs"), /super::move_window_after_drag\(window\);/, "PressToDrag starts its move only after its own drag, so it must not be gated a second time in another coordinate space");
+  assert.doesNotMatch(read("crates/yukon-ui/src/sidebar/header/press_to_drag.rs"), /move_window_natively/);
   const x11Held = block(x11, /fn start_held_window_move\(&self\) \{([\s\S]*?)\n    \}/, "X11Window::start_held_window_move");
   assert.match(x11Held, /x11_window_move::disarm\(&self\.0\);\s*self\.0\.begin_window_move\(\);/);
   const waylandHeld = block(wayland, /fn start_held_window_move\(&self\) \{([\s\S]*?)\n    \}/, "WaylandWindow::start_held_window_move");
@@ -631,34 +631,34 @@ test("a held key can't act on the window behind the one it closed (#17115)", () 
   const x11 = read("third_party/gpui/gpui_linux/src/linux/x11/client.rs");
   assert.match(block(x11, /(\n {12}Event::KeyPress\(event\) => \{[\s\S]*?PlatformInput::KeyDown)/, "KeyPress"), /fast_key_repeats\.repeat\(&event\)[\s\S]*dispatch_native_key\(repeat, names, /, "X11 sends a repeat as a new press");
   assert.match(block(x11, /(pub fn drop_window\([\s\S]*?\n {4}\}\n)/, "drop_window"), /\.window_closed\(/);
-  const effects = read("crates/ardia-app/src/shell/effects.rs");
+  const effects = read("crates/yukon-app/src/shell/effects.rs");
   assert.match(block(effects, /(ShellEffect::RunPageShortcut \{[\s\S]*?dispatch_page_shortcut)/, "RunPageShortcut"), /page_key_outlived_its_window\(/);
   assert.match(x11, /KeyRepeats::watching\(\)/, "an X11 release can be half of a repeat");
-  assert.match(block(production(read("crates/ardia-app/src/page_keys.rs")), /(WM_KEYUP \| WM_SYSKEYUP => \{[\s\S]*?\n {8}\}\n)/, "WM_KEYUP"), /note_key_is_up\(/, "a key let go over a page is held no longer (#17224)");
+  assert.match(block(production(read("crates/yukon-app/src/page_keys.rs")), /(WM_KEYUP \| WM_SYSKEYUP => \{[\s\S]*?\n {8}\}\n)/, "WM_KEYUP"), /note_key_is_up\(/, "a key let go over a page is held no longer (#17224)");
 });
 
 test("a held key can't answer the question its first press opened (#17158)", () => {
-  const view = read("crates/ardia-ui/src/window/browser_window.rs");
+  const view = read("crates/yukon-ui/src/window/browser_window.rs");
   assert.match(block(view, /(fn request_close\([\s\S]*?\n {4}\}\n)/, "request_close"), /if self\.confirm_close\.is_some\(\) && gpui::key_repeats\(\) \{\s+return;/);
   const both = ["note_key_repeats", "note_key_let_go"];
   const reports = {
     "third_party/gpui/gpui/src/fast/held_keys.rs": both,
-    "crates/ardia-app/src/held_keys/macos.rs": both,
-    "crates/ardia-app/src/page_keys.rs": both,
-    "crates/ardia-app/src/shell/effects.rs": ["note_key_repeats"],
+    "crates/yukon-app/src/held_keys/macos.rs": both,
+    "crates/yukon-app/src/page_keys.rs": both,
+    "crates/yukon-app/src/shell/effects.rs": ["note_key_repeats"],
   };
   for (const [path, calls] of Object.entries(reports)) {
     for (const call of calls) assert.match(production(read(path)), new RegExp(`(?<!fn )\\b${call}\\(`), `${path} sees keys the others don't, so it calls ${call}`);
   }
 });
 
-test("keys a focused page hands to Ardia never wait on or give up for the bridge lock (#12753)", () => {
-  const policy = production(read("crates/ardia-app/src/policy.rs"));
+test("keys a focused page hands to Yukon never wait on or give up for the bridge lock (#12753)", () => {
+  const policy = production(read("crates/yukon-app/src/policy.rs"));
   for (const name of ["take_mac_page_key", "take_mac_safe_mode_key", "take_linux_page_shortcut", "run_page_key", "step_linux_page_hold", "linux_page_keys_held"]) {
     const body = block(policy, new RegExp(`(fn ${name}\\([\\s\\S]*?\\n    \\}\\n)`), name);
     assert.doesNotMatch(body, /\bbridge\b/, `${name} reads the bridge, so a reconcile holding it drops the key: use engine_windows and linux_page_holds`);
   }
-  const bridge = production(read("crates/ardia-app/src/coordinator/bridge.rs"));
+  const bridge = production(read("crates/yukon-app/src/coordinator/bridge.rs"));
   assert.match(bridge, /pub windows: crate::maps::MirroredBiMap<WindowId, EngineWindowId>,/);
   assert.doesNotMatch(bridge, /linux_page_holds/);
 });
@@ -691,19 +691,19 @@ test("the busy-bridge scanners see chains split across lines", () => {
 });
 
 test("engine callbacks never give up on a busy bridge: no try_lock, and the read indexes stay mirrored (#12773)", () => {
-  const app = "crates/ardia-app/src";
+  const app = "crates/yukon-app/src";
   const sources = rust(app).map((path) => [path, production(read(path))]);
   const allowed = new Map([
-    [`${app}/policy.rs:escape_closes_little_ardia`, "defers the ask check and the close to the pump while the bridge is busy"],
+    [`${app}/policy.rs:escape_closes_little_yukon`, "defers the ask check and the close to the pump while the bridge is busy"],
   ]);
   const policy = production(read(`${app}/policy.rs`));
   const tryLocks = sources.flatMap(([path, code]) => bridgeTryLocks(code).map((found) => ({ ...found, key: `${path}:${found.name}` })));
   assert.deepEqual(tryLocks.filter(({ key }) => !allowed.has(key)).map(({ key, line }) => `${key}:${line}`), [], "bridge.try_lock() drops the person's action whenever a reconcile or another thread holds the bridge: read engine_windows, engine_tabs, engine_profiles or escape_facts instead");
   for (const [key] of allowed) assert.equal(tryLocks.filter((found) => found.key === key).length, 1, `${key} should hold exactly one tracked bridge.try_lock(): drop or update its allowance`);
-  const deferring = tryLocks.find(({ key }) => key === `${app}/policy.rs:escape_closes_little_ardia`).body;
-  assert.match(deferring, /let Some\(bridge\) = self\.bridge\.try_lock\(\) else \{\s*self\.post\(/, "a busy bridge must defer Little Ardia's Escape to the pump, never drop or block on it");
-  assert.match(deferring, /little_ardia_ask_waits\(&bridge, /, "Little Ardia's Escape reads the ask from the guard its probe holds, so nothing between the probe and the read can block it");
-  const askWaits = block(policy, /(fn little_ardia_ask_waits\([\s\S]*?\n\}\n)/, "little_ardia_ask_waits");
+  const deferring = tryLocks.find(({ key }) => key === `${app}/policy.rs:escape_closes_little_yukon`).body;
+  assert.match(deferring, /let Some\(bridge\) = self\.bridge\.try_lock\(\) else \{\s*self\.post\(/, "a busy bridge must defer Little Yukon's Escape to the pump, never drop or block on it");
+  assert.match(deferring, /little_yukon_ask_waits\(&bridge, /, "Little Yukon's Escape reads the ask from the guard its probe holds, so nothing between the probe and the read can block it");
+  const askWaits = block(policy, /(fn little_yukon_ask_waits\([\s\S]*?\n\}\n)/, "little_yukon_ask_waits");
   for (const body of [deferring.replace(/self\.post\(move \|coordinator\| \{[\s\S]*?\n            \}\);/, ""), askWaits]) {
     assert.doesNotMatch(body, /\.lock\(\)|prompt_waits_on_screen|site_page\(/, "the Escape callback takes no blocking bridge read; only the job it posts to the pump may");
   }
@@ -730,8 +730,8 @@ test("engine callbacks never give up on a busy bridge: no try_lock, and the read
   assert.match(bridge, /pub closing_windows: crate::maps::SharedMap<EngineWindowId, crate::counted::Token>,/);
 });
 
-test("the overflow resync names every TabInfo field and re-reads each engine value Ardia mirrors", () => {
-  const types = read("crates/ardia-engine/src/types.rs");
+test("the overflow resync names every TabInfo field and re-reads each engine value Yukon mirrors", () => {
+  const types = read("crates/yukon-engine/src/types.rs");
   const struct = block(types, /pub struct TabInfo \{([\s\S]*?)\n\}/, "TabInfo");
   const fields = [...struct.matchAll(/^\s*pub (\w+):/gm)].map((m) => m[1]);
   assert.ok(fields.length > 20, "cannot read the TabInfo fields");
@@ -746,17 +746,17 @@ test("the overflow resync names every TabInfo field and re-reads each engine val
   assert.match(resync, /self\.resync_page_chrome\(&tab, engine_tab, \*has_dev_tools, \*fullscreen\);/);
   assert.match(resync, /self\.resync_icon\(&tab, &info\);/);
   assert.match(production(read(`${app}/events_pump/resync_page.rs`)), /info\.favicon_url\.as_deref\(\)/);
-  const desktop = production(read("crates/ardia-engine/src/desktop.rs"));
+  const desktop = production(read("crates/yukon-engine/src/desktop.rs"));
   assert.match(desktop, /"favicon" => events\.push\(entry\.favicon_changed\(tab, text\("url"\)\)\)/);
   assert.match(desktop, /DevToolsChanged \{ tab, open, \.\. \} => state\.note_dev_tools\(\*tab, \*open\)/);
-  const chrome = production(read("crates/ardia-engine/src/desktop/page_chrome.rs"));
+  const chrome = production(read("crates/yukon-engine/src/desktop/page_chrome.rs"));
   assert.match(chrome, /self\.info\.favicon_url = url\.clone\(\);/);
   assert.match(desktop, /entry\.info\.fullscreen = Some\(fullscreen\);/);
   assert.match(chrome, /entry\.info\.has_dev_tools = open;/);
   assert.match(pump, /EngineEvent::ZoomChanged \{ tab, zoom \} => \{\s*self\.note_engine_zoom\(tab, zoom, crate::engine_zoom::ZoomReport::Event\);/);
   const reconcile = production(read(`${app}/reconcile.rs`));
-  assert.match(reconcile, /ardia_state::zoom::to_send\(listed\.zoom, applied\.zoom\)/);
-  assert.doesNotMatch(reconcile, /\.zoom\)\.abs\(\) > 1e-6/, "a NaN record must not stop Ardia resending its zoom");
+  assert.match(reconcile, /yukon_state::zoom::to_send\(listed\.zoom, applied\.zoom\)/);
+  assert.doesNotMatch(reconcile, /\.zoom\)\.abs\(\) > 1e-6/, "a NaN record must not stop Yukon resending its zoom");
 });
 
 test("the pinned tab PiP badge raises its own window without activating the tab", () => {
@@ -765,8 +765,8 @@ test("the pinned tab PiP badge raises its own window without activating the tab"
   assert.match(badge, /on_mouse_down\(MouseButton::Left,[^;]*?stop_propagation\(\)/);
   assert.match(badge, /on_click\([\s\S]*?stop_propagation\(\);[\s\S]*?HostCommand::EnterPip\(/);
   assert.match(production(read(`${app}/coordinator/host_commands.rs`)), /HostCommand::EnterPip\(tab\) => self\.enter_pip\(tab\)[\s\S]*?engine\.enter_pip\(engine_tab,/);
-  assert.match(withoutComments(read("crates/ardia-engine/src/macos/bridge.mm")), /@"enterPip"\]\) \{\s*if \(\[\[ACPiPSource existingForTab:tab\] raisePictureInPicture\]\)/);
-  const desktop = withoutComments(read("engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_tab_calls.cc"));
+  assert.match(withoutComments(read("crates/yukon-engine/src/macos/bridge.mm")), /@"enterPip"\]\) \{\s*if \(\[\[ACPiPSource existingForTab:tab\] raisePictureInPicture\]\)/);
+  const desktop = withoutComments(read("engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_tab_calls.cc"));
   assert.match(desktop, /if \(already_open\) \{\s*RaisePictureInPicture\(contents, manager\);/);
   assert.match(block(desktop, /void RaisePictureInPicture\([^{]+\{([\s\S]*?)\n\}/, "raise PiP"), /manager->GetWebContents\(\) != contents[\s\S]*?window->Activate\(\);/);
 });
@@ -795,20 +795,20 @@ test("every macOS glass view is built with adaptive appearance off", () => {
 
 test("an open popover and a drawn frame reuse what macOS said about the screens until it says they changed (#15267)", () => {
   const gpui = "third_party/gpui";
-  const popovers = "crates/ardia-app/swift/popovers/Popovers.swift";
+  const popovers = "crates/yukon-app/swift/popovers/Popovers.swift";
   const code = (path) => path.endsWith(".rs") ? maskLiterals(production(read(path))) : withoutComments(read(path));
   const sources = ["crates", gpui].flatMap((dir) => files(dir, (path) => /\.(?:rs|swift|mm|m)$/.test(path) && !/(?:^|\/)[^/]*tests?\.rs$/.test(path)));
   assert.deepEqual(sources.filter((path) => /\bvisibleFrame\b/.test(code(path))), [
-    "crates/ardia-app/src/acted_full_screen/macos.rs",
-    "crates/ardia-app/src/host_window/macos.rs",
-    "crates/ardia-app/src/window_frames/macos/placement.rs",
-    "crates/ardia-app/src/window_frames/macos/utility.rs",
+    "crates/yukon-app/src/acted_full_screen/macos.rs",
+    "crates/yukon-app/src/host_window/macos.rs",
+    "crates/yukon-app/src/window_frames/macos/placement.rs",
+    "crates/yukon-app/src/window_frames/macos/utility.rs",
     popovers,
-    "crates/ardia-engine/src/macos/bridge.mm",
-    "crates/ardia-engine/src/macos/pip/ArdiaPiPController+Swipe.mm",
-    "crates/ardia-engine/src/macos/pip/ArdiaPiPController.mm",
-    "crates/ardia-engine/src/macos/pip/ArdiaPiPZoom.mm",
-    "crates/ardia-webkit/src/dropdown/macos.rs",
+    "crates/yukon-engine/src/macos/bridge.mm",
+    "crates/yukon-engine/src/macos/pip/YukonPiPController+Swipe.mm",
+    "crates/yukon-engine/src/macos/pip/YukonPiPController.mm",
+    "crates/yukon-engine/src/macos/pip/YukonPiPZoom.mm",
+    "crates/yukon-webkit/src/dropdown/macos.rs",
     `${gpui}/gpui_macos/src/display.rs`,
     `${gpui}/gpui_macos/src/fast/anchored_popup.rs`,
     `${gpui}/gpui_macos/src/window.rs`,
@@ -842,7 +842,7 @@ test("every engine NSGlassEffectView is built by NewGlassView with adaptive appe
   assert.ok(sources.length > 500, "cannot read the engine sources");
   const offenders = sources.flatMap((path) => rawEngineGlass(withoutComments(read(path))).map((line) => `${path}: ${line}`));
   assert.deepEqual(offenders, [], "build engine glass with NewGlassView in ac_pip_glass_controls_mac.mm so adaptive appearance is off; a re-pinned PiP overlay re-dirties layout 475 times in-pass across 8 switches with it on, 5 with it off");
-  const controls = withoutComments(read("engine/chromium/src/chrome/browser/ardia/pip/ac_pip_glass_controls_mac.mm"));
+  const controls = withoutComments(read("engine/chromium/src/chrome/browser/yukon/pip/ac_pip_glass_controls_mac.mm"));
   assert.match(controls, /\bconstexpr NSInteger kAdaptiveAppearanceOff = 1;/);
   assert.match(controls, /\bvoid DisableAdaptiveAppearance\(NSView\* view\) \{\s*SEL setter = NSSelectorFromString\(@"set_adaptiveAppearance:"\);\s*if \(\[view respondsToSelector:setter\]\) \{[^}]*objc_msgSend\)\(\s*view, setter, kAdaptiveAppearanceOff\);/);
   assert.match(controls, /\bNSView\* NewGlassView\(NSRect frame\) \{[^}]*\bDisableAdaptiveAppearance\(view\);\s*return view;\s*\}/);
@@ -874,7 +874,7 @@ test("every crash-note dirty-view category reaches the telemetry allowlist", () 
     "none",
   ]);
   assert.ok(categories.has("compositor_superview") && categories.has("swiftui_hosting"), [...categories].join(", "));
-  const layout = production(read("crates/ardia-telemetry/src/native_crash/layout.rs"));
+  const layout = production(read("crates/yukon-telemetry/src/native_crash/layout.rs"));
   const allowed = new Set(matches(block(layout, /const LAYOUT_DIRTY_VIEWS: \[&str; \d+\] = \[([^\]]*)\]/, "telemetry dirty views"), /"([a-z_]+)"/g));
   const dropped = [...categories].filter((category) => !allowed.has(category));
   assert.deepEqual(dropped, [], "a category GPUI writes but telemetry drops reads as an empty crash_layout_dirty_view");
@@ -942,7 +942,7 @@ test("macOS screen rates are read in one place, whose worker never asks for the 
 });
 
 test("the launch hooks both macOS calls that start a drag, so its source hears one end", () => {
-  const app = "crates/ardia-app/src";
+  const app = "crates/yukon-app/src";
   const fns = rustFns(maskLiterals(production(read(`${app}/drag_sessions/macos.rs`))));
   const body = (name) => fns.find((fn) => fn.name === name).body;
   assert.match(body("end_each_drag_once"), /beginDraggingSessionWithItems:event:source:[^]*?&BEGIN[^]*drag_image_selector\(\),\s*&DRAG_IMAGE/);
@@ -1016,7 +1016,7 @@ test("a warped page changes its corners and its warp only with the frame that wa
 });
 
 test("visible IOSurface frames keep their cadence budget without a drawable ID", () => {
-  const profile = maskLiterals(production(read("crates/ardia-ui/src/profiled.rs")));
+  const profile = maskLiterals(production(read("crates/yukon-ui/src/profiled.rs")));
   const watch = rustFns(profile).find((fn) => fn.name === "watch_window_with").body;
   assert.match(watch, /let refresh = if window\.is_visible\(\) \{\s*frame_budget\(window\.refresh_interval\(cx\), event\.minimum_interval\)/);
   assert.doesNotMatch(watch, /drawable\.is_(?:some|none)\(\)/);
@@ -1049,7 +1049,7 @@ test("macOS chrome moves only with its rendered scene and ready drawable", () =>
   assert.match(draw, /if draws_into_link_drawable\s*&& !this\.renderer\.uses_chrome_surfaces\(\)\s*&& composited_groups::moves_groups/);
   assert.match(draw, /let present = \|\| self\.present_and_place\([\s\S]*?if uses_chrome_surfaces \{\s*liquid_glass::with_disabled_actions\(present\)/);
   assert.doesNotMatch(draw, /native_views::apply_layout/, "a parked or skipped drawable cannot advance the native panel");
-  assert.match(draw, /if this\.keeps_drawables_parked\(\) \{\s*this\.unpresented_frames = 0;\s*self\.place_native_views_unseen\(this, scene\);\s*return false;\s*\}/, "an unseen parked window (ARDIA_BACKGROUND=1, occluded) still sizes its pages: they otherwise stay 0x0 forever (#12123)");
+  assert.match(draw, /if this\.keeps_drawables_parked\(\) \{\s*this\.unpresented_frames = 0;\s*self\.place_native_views_unseen\(this, scene\);\s*return false;\s*\}/, "an unseen parked window (YUKON_BACKGROUND=1, occluded) still sizes its pages: they otherwise stay 0x0 forever (#12123)");
   const unseen = body(`${mac}.rs`, "place_native_views_unseen");
   assert.match(unseen, /let places_every_view = this\.deferred_presents\.holds_layouts\(\);\s*let native_view_layout = native_views::plan_layout\(&this, scene, places_every_view, &\[\]\);\s*let native_view_layout = this\.deferred_presents\.supersede_all\(native_view_layout\);[\s\S]*?native_views::scene_drawn\(&mut this, scene\);\s*drop\(this\);\s*native_views::apply_layout\(&self\.0, native_view_layout\);/, "a parked window places every page with the layouts its frames left behind");
   assert.doesNotMatch(unseen, /traffic_light/, "window buttons still move only with a presented frame");
@@ -1128,10 +1128,10 @@ test("macOS chrome moves only with its rendered scene and ready drawable", () =>
 
 test("only Copy Diagnostics reads the GPU's failed frames, so they never leave the Mac by themselves (#16293)", () => {
   const readers = globSync("crates/**/*.rs", { cwd: root }).filter((file) => read(file).includes("gpu_frame_failures"));
-  assert.deepEqual(readers, ["crates/ardia-app/src/graphics_report.rs"]);
-  assert.match(read("crates/ardia-app/src/shell/effects.rs"), /ShellEffect::CopyDiagnostics\(text\) => \{\s*let graphics = crate::graphics_report::lines\(cx\);\s*cx\.write_to_clipboard/);
+  assert.deepEqual(readers, ["crates/yukon-app/src/graphics_report.rs"]);
+  assert.match(read("crates/yukon-app/src/shell/effects.rs"), /ShellEffect::CopyDiagnostics\(text\) => \{\s*let graphics = crate::graphics_report::lines\(cx\);\s*cx\.write_to_clipboard/);
   const users = globSync("crates/**/*.rs", { cwd: root }).filter((file) => read(file).includes("graphics_report::"));
-  assert.deepEqual(users, ["crates/ardia-app/src/shell/effects.rs"]);
+  assert.deepEqual(users, ["crates/yukon-app/src/shell/effects.rs"]);
 });
 
 test("consecutive macOS chrome frames leave the drawable pool available", () => {
@@ -1236,14 +1236,14 @@ const settingsTargets = () => {
   ].map((name) => name.toLowerCase()));
 };
 
-const explicitRoutes = (source) => matches(source, /(?:["'`])ardia:\/\/([a-z][a-z\d-]*(?:\/[a-z][a-z\d-]*)?)(?=[/?#"'\x60\\])/gi);
+const explicitRoutes = (source) => matches(source, /(?:["'`])yukon:\/\/([a-z][a-z\d-]*(?:\/[a-z][a-z\d-]*)?)(?=[/?#"'\x60\\])/gi);
 const isDestination = (route, native, sections) => {
   const [host, section] = route.toLowerCase().split("/");
   return native.has(host) && (host !== "settings" || !section || sections.has(section));
 };
 
 test("Design System lint blocks new violations even when an old one disappears", (t) => {
-  const cwd = mkdtempSync(join(tmpdir(), "ardia-design-"));
+  const cwd = mkdtempSync(join(tmpdir(), "yukon-design-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
   const git = (...args) => execFileSync("git", args, { cwd, env, encoding: "utf8" }).trim();
@@ -1268,7 +1268,7 @@ test("Design System lint blocks new violations even when an old one disappears",
 });
 
 test("all production desktop surfaces require before and after proof at the Land gate", () => {
-  for (const file of [...rust(ui), ...rust("crates/ardia-theme/src")]) {
+  for (const file of [...rust(ui), ...rust("crates/yukon-theme/src")]) {
     const facts = land.visualFacts({ bodyHTML: "<p>Verified manually</p>", files: { nodes: [{ path: file }], totalCount: 1 } });
     assert.equal(facts.state, "none", file);
   }
@@ -1348,7 +1348,7 @@ test("the Dev gallery references each shared control variant and color role", ()
       }
     }
   }
-  const tokens = read("crates/ardia-theme/src/tokens.rs");
+  const tokens = read("crates/yukon-theme/src/tokens.rs");
   const colors = block(tokens, /pub struct ColorRoles \{([^}]+)\}/, "ColorRoles");
   const roles = matches(colors, /pub (\w+): (?:\[)?RgbaColor/g);
   assert.ok(roles.length, "no named color roles parsed");
@@ -1360,10 +1360,10 @@ test("the Dev gallery references each shared control variant and color role", ()
 
 test("shared core crates deny production panics and unchecked indexing", () => {
   for (const path of [
-    "crates/ardia-omnibox",
-    "crates/ardia-browsing-core",
-    "packages/core-rs/crates/ardia-crypto",
-    "packages/core-rs/crates/ardia-import-core",
+    "crates/yukon-omnibox",
+    "crates/yukon-browsing-core",
+    "packages/core-rs/crates/yukon-crypto",
+    "packages/core-rs/crates/yukon-import-core",
   ]) {
     const source = maskLiterals(read(path + "/src/lib.rs")).replace(/\s/g, "");
     const guard = block(source, /#!\[cfg_attr\(not\(test\),deny\(([^)]+)\),?\)\]/, path);
@@ -1374,7 +1374,7 @@ test("shared core crates deny production panics and unchecked indexing", () => {
 });
 
 test("omnibox selection streams into bounded heaps and reuses the tab index", () => {
-  const core = "crates/ardia-omnibox/src";
+  const core = "crates/yukon-omnibox/src";
   const desktop = `${ui}/omnibox`;
   const ranked = [`${core}/suggest.rs`, `${core}/suggest/actions.rs`, `${core}/suggest/groups.rs`,
     `${core}/suggest/session.rs`, `${desktop}/mod.rs`, `${desktop}/index.rs`, `${app}/control_ops/bookmarks.rs`];
@@ -1397,7 +1397,7 @@ test("omnibox selection streams into bounded heaps and reuses the tab index", ()
 });
 
 test("omnibox matchers cannot truncate ranked hits directly by query length", () => {
-  const suggest = "crates/ardia-omnibox/src/suggest";
+  const suggest = "crates/yukon-omnibox/src/suggest";
   for (const path of [`${suggest}.rs`, ...rust(suggest)]) {
     const source = maskLiterals(production(read(path)));
     assert.doesNotMatch(source, /\.\s*(?:take|truncate)\s*\(\s*(?:if|match)\b/, `${path} must budget exact ties before capping partial matches`);
@@ -1407,7 +1407,7 @@ test("omnibox matchers cannot truncate ranked hits directly by query length", ()
 test("desktop internal URLs are routed and native routes render through the GPUI page dispatcher", () => {
   const appPages = ["history", "bookmarks", "downloads", "plugin"];
   const builtin = ["newtab", "settings"];
-  const router = read("crates/ardia-omnibox/src/url/app_route.rs");
+  const router = read("crates/yukon-omnibox/src/url/app_route.rs");
   const appHosts = quoted(block(router, /const APP_PAGES[^=]+=[^\[]*\[([\s\S]+?)\];/, "GPUI app URL hosts"));
   const renderHosts = matches(block(read(`${ui}/pages/mod.rs`), /pub fn of\([\s\S]*?match [^\n]+\.as_str\(\) \{([\s\S]*?)\n        \}\)?/, "GPUI page dispatcher"), /"([a-z-]+)"\s*=>/g);
   const destinations = settingsTargets();
@@ -1416,14 +1416,14 @@ test("desktop internal URLs are routed and native routes render through the GPUI
   for (const host of builtin) assert.match(gpuiRouter, new RegExp(`"${host}"\\s*=>`));
   requireParity([...appPages, ...builtin], native);
   const exceptions = {
-    "crates/ardia-ui/src/pages/history_model.rs#flags": "Chromium diagnostic WebUI",
-    "crates/ardia-sync/src/adapters/mod.rs#game": "Legacy game URL retained for data migration",
+    "crates/yukon-ui/src/pages/history_model.rs#flags": "Chromium diagnostic WebUI",
+    "crates/yukon-sync/src/adapters/mod.rs#game": "Legacy game URL retained for data migration",
   };
   const unrouted = [];
   for (const path of [...rust(ui), ...rust(app), ...rust(webkit), ...rust(sync)]) {
     for (const url of explicitRoutes(production(read(path)))) {
       if (exceptions[`${path}#${url}`] || isDestination(url, native, destinations)) continue;
-      unrouted.push(`${path} → ardia://${url}`);
+      unrouted.push(`${path} → yukon://${url}`);
     }
   }
   assert.deepEqual([...new Set(unrouted)], []);
@@ -1469,7 +1469,7 @@ test("Mac preflight yields only the default Copy URL binding to focused docked D
 
 test("Windows hosted pages resolve Copy URL with Chromium's docked DevTools focus", () => {
   const hook = production(read(`${app}/page_keys.rs`));
-  const host = read("scripts/windows/engine/src/ardia/win/host.cc");
+  const host = read("scripts/windows/engine/src/yukon/win/host.cc");
   const message = block(hook, /RegisterWindowMessageW\(windows_sys::w!\("([^"]+)"\)/, "Windows focus query");
   assert.ok(host.includes(`RegisterWindowMessageW(L"${message}")`));
   assert.match(host, /message == devtools_focus\) \{\s*return Host::Get\(\)->DockedDevToolsFocused\(window\)/);
@@ -1498,7 +1498,7 @@ test("desktop default shortcuts and native menu actions are registered in GPUI",
   const ids = new Map([...rustCatalog.matchAll(/^    (\w+) = "([^"]+)",/gm)].map(([, variant, id]) => [variant, id]));
   const rustSpecs = [...rustCatalog.matchAll(/\bspec\(\s*Command::(\w+),([\s\S]*?)(?=\bspec\(\s*Command::|^\];)/gm)];
   const nativeKeys = new Set(rustSpecs.flatMap(([, id, spec]) => matches(spec, /\.keys\(\s*&\[([\s\S]*?)\]\)/g).flatMap(quoted).map((key) => `${ids.get(id)} ${key}`)));
-  const nativeMenus = production(read("crates/ardia-engine/src/macos/menu.rs"));
+  const nativeMenus = production(read("crates/yukon-engine/src/macos/menu.rs"));
   const actions = new Set(matches(nativeMenus, /\bcommand\(\s*(?:&?format!\([^\n]+?\)|&entry\.title|"[^"]+")\s*,\s*"([^"]+)"/g));
   for (const id of matches(nativeMenus, /\bentries\(\s*&context\.\w+\s*,\s*"([^"]+)"/g)) actions.add(id);
   const menuBridge = production(read(`${app}/menu_bridge.rs`));
@@ -1627,7 +1627,7 @@ test("app and UI timers and loops never add a dedicated worker thread", () => {
     "control_events.rs#start_idle_thread": 1,
     "control_holds.rs#keep_refreshing_cli_holds": 1,
     "control_signals.rs#watch_user_idle": 1,
-    "crates/ardia-telemetry/src/counted.rs#start": 1,
+    "crates/yukon-telemetry/src/counted.rs#start": 1,
     "intro_music/macos.rs#play": 1,
     "native_messaging/macos.rs#resync_after_activation": 1,
     "plugins/official/fetch.rs#download": 1,
@@ -1642,7 +1642,7 @@ test("app and UI timers and loops never add a dedicated worker thread", () => {
   const found = new Map();
   for (const path of [...rust(app), ...rust(ui), ...rust(webkit), ...rust(sync), counted]) {
     for (const { owner, line } of threadTimers(read(path))) {
-      const key = `${path.replace(/^crates\/ardia-app\/src\//, "")}#${owner}`;
+      const key = `${path.replace(/^crates\/yukon-app\/src\//, "")}#${owner}`;
       found.set(key, [...(found.get(key) ?? []), line]);
     }
   }
@@ -1678,7 +1678,7 @@ test("production code drops test modules at any indent", () => {
 
 test("app and UI files that spawn threads keep their thread::sleep budget", () => {
   const found = Object.fromEntries([...rust(app), ...rust(ui), ...rust(webkit), ...rust(sync), counted]
-    .map((path) => [path.replace(/^crates\/ardia-app\/src\//, ""), threadSleeps(read(path))])
+    .map((path) => [path.replace(/^crates\/yukon-app\/src\//, ""), threadSleeps(read(path))])
     .filter(([, count]) => count > 0));
   assert.deepEqual(found, {
     "context_menu_share.rs": 1,
@@ -1694,8 +1694,8 @@ test("app and UI files that spawn threads keep their thread::sleep budget", () =
     "scripting.rs": 1,
     "shutdown_watchdog.rs": 1,
     "symbols/mod.rs": 1,
-    "crates/ardia-sync/src/lib.rs": 1,
-    "crates/ardia-webkit/src/page_safety.rs": 1,
+    "crates/yukon-sync/src/lib.rs": 1,
+    "crates/yukon-webkit/src/page_safety.rs": 1,
   }, "use counted::schedule_under or counted::sleep_under instead of a sleeping thread");
 });
 
@@ -1706,9 +1706,9 @@ test("the wall-clock pattern catches sleeps, elapsed reads and Instant::now", ()
   assert.doesNotMatch("let a = motion_clock::now(); motion_clock::since(a);", wallClock);
 });
 
-test("the Mac gives its shortcuts back only when it hears that Ardia became active (#17244)", () => {
+test("the Mac gives its shortcuts back only when it hears that Yukon became active (#17244)", () => {
   const source = production(read(`${app}/global_hotkey/macos.rs`));
-  assert.doesNotMatch(functionBody(source, "refresh"), /\bactive_now\b|\bapp_active\b|\bapp_in_front\b/, "nothing would tell Ardia to take them again");
+  assert.doesNotMatch(functionBody(source, "refresh"), /\bactive_now\b|\bapp_active\b|\bapp_in_front\b/, "nothing would tell Yukon to take them again");
   assert.match(functionBody(source, "refresh"), /let active = HOT_KEY\.with\(\|h\| h\.borrow\(\)\.active\) == Some\(true\);/);
   const watched = functionBody(source, "watch_activation");
   assert.match(watched, /DidBecomeActiveNotification",\s*Some\(true\)/);
@@ -1728,7 +1728,7 @@ test("work that stops after a few milliseconds reads the clock a test can hold s
 });
 
 test("hosted input waits for events without fixed sleeps", () => {
-  const source = maskLiterals(withoutComments(read("crates/ardia-app/tests/macos_harnesses/hosted_input.rs")));
+  const source = maskLiterals(withoutComments(read("crates/yukon-app/tests/macos_harnesses/hosted_input.rs")));
   const route = functionBody(source, "gpui_routes_input_through_a_plain_host_window");
   const fixedWait = /\b(?:run_main_queue|sleep|pump)\s*\([^;]*?\)|\brunUntilDate\s*:/;
   const fixed = route?.match(fixedWait) ?? source.match(fixedWait);
@@ -1741,7 +1741,7 @@ const layoutNamedKeys = (source) =>
   matches(source, /\bkeystroke\s*\.\s*key\s*(?:\.\s*as_str\s*\(\s*\)\s*)?[!=]=\s*("(?:\\.|[^"\\])")/g);
 
 test("hosted input never presses a key whose name depends on the Mac's keyboard layout", () => {
-  const source = withoutComments(read("crates/ardia-app/tests/macos_harnesses/hosted_input.rs"));
+  const source = withoutComments(read("crates/yukon-app/tests/macos_harnesses/hosted_input.rs"));
   assert.deepEqual(layoutNamedKeys(source), [], "GPUI names letters from the host layout; compare with a named key such as space or enter");
   const code = maskLiterals(source).replace(/\bfn\s+CGEventCreateKeyboardEvent\b/g, "");
   const presses = [...code.matchAll(/\bCGEventCreateKeyboardEvent\b(?:\s*\(\s*[^,]*,\s*([^,]*?)\s*,)?/g)].map((match) => match[1]);
@@ -1764,9 +1764,9 @@ test("attached macOS tests never expect a key name that depends on the Mac's key
 });
 
 test("macOS harness pages never pace the steps a test waits on with a repeating page timer", () => {
-  const harnesses = readdirSync(join(root, "crates/ardia-app/tests/macos_harnesses"))
+  const harnesses = readdirSync(join(root, "crates/yukon-app/tests/macos_harnesses"))
     .filter((name) => name.endsWith(".rs"))
-    .map((name) => `crates/ardia-app/tests/macos_harnesses/${name}`);
+    .map((name) => `crates/yukon-app/tests/macos_harnesses/${name}`);
   assert.ok(harnesses.length > 0, "no macOS harnesses found");
   const paced = harnesses.flatMap((path) => {
     const source = withoutComments(read(path));
@@ -1777,7 +1777,7 @@ test("macOS harness pages never pace the steps a test waits on with a repeating 
 });
 
 test("every macOS harness check that stands alone can be run by name", () => {
-  const app = maskLiterals(withoutComments(read("crates/ardia-app/tests/macos_harnesses/webkit_native.rs")));
+  const app = maskLiterals(withoutComments(read("crates/yukon-app/tests/macos_harnesses/webkit_native.rs")));
   const groups = matches(app, /groups!\[([^\]]*)\]/g).join("");
   const alone = matches(app, /\bfn (\w+)\(\s*\w+: &mut Run,\s*\w+: &str,?(?:\s*\w+: &Server,?)?\s*\)/g);
   assert.ok(alone.length >= 8, "the check functions are no longer found");
@@ -1806,7 +1806,7 @@ test("every macOS harness check that stands alone can be run by name", () => {
 });
 
 test("a pending WebKit navigation waits for the request before sampling the document", () => {
-  const source = maskLiterals(withoutComments(read("crates/ardia-app/tests/macos_harnesses/webkit_native.rs")));
+  const source = maskLiterals(withoutComments(read("crates/yukon-app/tests/macos_harnesses/webkit_native.rs")));
   const upload = functionBody(source, "uploads_reach_the_page");
   assert.match(upload, /\bwait\([^;]*\bserver\s*\.\s*pending\b[^;]*;[^]*?\bpage::committed_document\(tab\)[^]*?\bpage::stop\(tab\)/,
     "wait for the held request because isLoading can be true before it reaches the server");
@@ -1814,7 +1814,7 @@ test("a pending WebKit navigation waits for the request before sampling the docu
 
 test("a launch starts the thread that saves files before anything else, while threads can still start (#16455)", () => {
   const boot = functionBody(production(read(`${app}/coordinator/launch.rs`)), "boot_session") ?? "";
-  assert.match(boot, /^\{\s*if !ardia_fs::durable::start_saving\(\) \{/, "without a thread, a save writes the file on its caller's thread, which can be the main thread");
+  assert.match(boot, /^\{\s*if !yukon_fs::durable::start_saving\(\) \{/, "without a thread, a save writes the file on its caller's thread, which can be the main thread");
 });
 
 function linkTestsStartedWithoutTheRules(text) {
@@ -1833,7 +1833,7 @@ function linkTestsStartedWithoutTheRules(text) {
 }
 
 test("a link test that holds the rules lock starts the app with the rules already read", () => {
-  const source = read("crates/ardia-app/src/automation_rules/link_rules.rs");
+  const source = read("crates/yukon-app/src/automation_rules/link_rules.rs");
   assert.deepEqual(linkTestsStartedWithoutTheRules(source), [],
     "start with start_with_the_rules_read(): a launch that still reads the rules posts its approval check late, and pumping it under the lock hangs forever (#16419)");
   const change = (from, to) => {
@@ -1848,7 +1848,7 @@ test("a link test that holds the rules lock starts the app with the rules alread
 });
 
 test("the WebKit checks wait for the history, which WebKit puts back after a refused Back has already settled", () => {
-  const source = maskLiterals(withoutComments(read("crates/ardia-app/tests/macos_harnesses/webkit_native.rs")));
+  const source = maskLiterals(withoutComments(read("crates/yukon-app/tests/macos_harnesses/webkit_native.rs")));
   const waits = [...source.matchAll(/\bwait\s*\(/g)].map(({ index, 0: call }) => {
     const open = index + call.length - 1;
     return [open, open + expressionAt(source, open).length];
@@ -1880,7 +1880,7 @@ test("every Stop on a WebKit page is kept until the load starts or goes through 
   assert.doesNotMatch(passOn, /\bfirst_load\b/,
     "a held Stop must not drop a newer address still waiting for the content rules");
   assert.match(functionBody(sources["gate.rs"], "note_sent"), /\bearly_stop\b[^;]*\.sent\([^]*\bStoppedLoad::replaced\b/,
-    "every load Ardia sends replaces the one a held Stop was meant for, and keeps an older load WebKit still has in mind");
+    "every load Yukon sends replaces the one a held Stop was meant for, and keeps an older load WebKit still has in mind");
   assert.match(functionBody(sources["gate.rs"], "note_restoring"), /\bown_navigations\b[^;]*\.restoring\(\);[^]*\bearly_stop\b[^;]*\.restoring\(\)/,
     "WebKit names no navigation for a restored load: mark it, so a Stop can wait for its start");
   assert.match(functionBody(sources["delegate.rs"], "terminated"), /\bearly_stop\b[^;]*\.process_gone\(\)/,
@@ -1893,10 +1893,10 @@ test("every Stop on a WebKit page is kept until the load starts or goes through 
 });
 
 test("Back and Forward over a running load keep a WebKit tab's place in history (#17284)", () => {
-  const page = (file) => maskLiterals(production(read(`crates/ardia-webkit/src/page/macos/${file}`)));
+  const page = (file) => maskLiterals(production(read(`crates/yukon-webkit/src/page/macos/${file}`)));
   const [gate, delegate, navigation] = ["gate.rs", "delegate.rs", "navigation.rs"].map(page);
   assert.match(functionBody(gate, "step"), /\bunshown\(\) \{\s*stop_load\([^]*\bgoBack\(\)/, "stop a load that hasn't shown before stepping");
-  assert.match(delegate, /fn heading_for\([^{]*\{[^}]*\bhistory_step\b[^;]*\.heading_for\(/, "swipes and pages step without Ardia: WebKit names the entry");
+  assert.match(delegate, /fn heading_for\([^{]*\{[^}]*\bhistory_step\b[^;]*\.heading_for\(/, "swipes and pages step without Yukon: WebKit names the entry");
   assert.match(functionBody(navigation, "decide_navigation"), /\bnote_history_step\(delegate, action\)/);
   assert.match(functionBody(delegate, "committed"), /\bcompare_with_history\([^]*\bself\.on_commit\([^]*\bfinish_history_step\(self\)/, "compare the page with the list before reporting its address, and repair the list after");
   assert.match(functionBody(navigation, "committed_address"), /!load_dropped\(web\) && !list_lags\(web\)/, "a list that lags names the wrong page");
@@ -1905,7 +1905,7 @@ test("Back and Forward over a running load keep a WebKit tab's place in history 
 });
 
 test("a new WebKit page sends its first request, restored or not, only through the content-rules gate", () => {
-  const source = maskLiterals(withoutComments(read("crates/ardia-webkit/src/page/macos/lifecycle.rs")));
+  const source = maskLiterals(withoutComments(read("crates/yukon-webkit/src/page/macos/lifecycle.rs")));
   const open = functionBody(source, "open");
   assert.ok(open, "page open is missing");
   assert.match(open, /\bbegin_first_load\s*\([^;]*\bcontent_rules::when_ready\s*\(/,
@@ -1915,7 +1915,7 @@ test("a new WebKit page sends its first request, restored or not, only through t
 });
 
 test("a typed WebKit URL waits for the content-rules gate and the newest navigation wins", () => {
-  const commands = maskLiterals(withoutComments(read("crates/ardia-webkit/src/page/macos/commands.rs")));
+  const commands = maskLiterals(withoutComments(read("crates/yukon-webkit/src/page/macos/commands.rs")));
   const load = functionBody(commands, "load");
   assert.ok(load, "page load is missing");
   assert.match(load, /\bfirst_load\s*\.\s*arm\s*\(\)[^]*\bqueue_navigation\s*\(/,
@@ -1926,7 +1926,7 @@ test("a typed WebKit URL waits for the content-rules gate and the newest navigat
     assert.match(functionBody(commands, name), /\bqueue_page_step\s*\(/,
       `${name} must replace a typed URL still waiting for the content rules with its own ticket`);
   }
-  const lifecycle = maskLiterals(withoutComments(read("crates/ardia-webkit/src/page/macos/lifecycle.rs")));
+  const lifecycle = maskLiterals(withoutComments(read("crates/yukon-webkit/src/page/macos/lifecycle.rs")));
   const queue = functionBody(lifecycle, "queue_navigation");
   assert.ok(queue, "queue_navigation is missing");
   assert.match(queue, /\bbegin_navigation\s*\([^;]*\bcontent_rules::when_ready\s*\(\s*1\.0\b/,
@@ -1976,30 +1976,30 @@ test("every WebKit request, even one inside define_class!, is sent only from the
     }
   }
   assert.deepEqual(offenders, [], "send WebKit requests only from FirstLoadTarget::load or StepTarget::step behind content_rules::when_ready");
-  const delegate = maskLiterals(production(read("crates/ardia-webkit/src/page/macos/delegate.rs")));
-  const loadUrl = delegate.match(/#\[unsafe\(method\(ardiaLoadUrl:\)\)\]\s*fn\s+(\w+)/);
-  assert.ok(loadUrl, "the strict-blocker proceed selector ardiaLoadUrl: is missing");
+  const delegate = maskLiterals(production(read("crates/yukon-webkit/src/page/macos/delegate.rs")));
+  const loadUrl = delegate.match(/#\[unsafe\(method\(yukonLoadUrl:\)\)\]\s*fn\s+(\w+)/);
+  assert.ok(loadUrl, "the strict-blocker proceed selector yukonLoadUrl: is missing");
   assert.match(functionBody(delegate, loadUrl[1]), /\bqueue_delegate_load\s*\(/,
-    "ardiaLoadUrl: must queue its URL behind the content rules with queue_delegate_load");
-  const gate = maskLiterals(production(read("crates/ardia-webkit/src/page/macos/gate.rs")));
+    "yukonLoadUrl: must queue its URL behind the content rules with queue_delegate_load");
+  const gate = maskLiterals(production(read("crates/yukon-webkit/src/page/macos/gate.rs")));
   assert.match(functionBody(gate, "queue_step"), /\bbegin_step\s*\([^;]*\bcontent_rules::when_ready\s*\(\s*1\.0\b/,
     "queue reloads and history moves behind content_rules::when_ready with the first load's 1 s cap");
   assert.match(functionBody(gate, "delegate_ticket"), /\bfirst_load\s*\.\s*arm\s*\(\)/,
     "a request from the page delegate must arm a fresh ticket so the newest navigation wins");
-  const commands = maskLiterals(production(read("crates/ardia-webkit/src/page/macos/commands.rs")));
+  const commands = maskLiterals(production(read("crates/yukon-webkit/src/page/macos/commands.rs")));
   for (const name of ["go_back", "go_forward", "reload"]) {
     assert.match(functionBody(commands, name), /\bqueue_page_step\s*\(/, `${name} must queue its step behind the content rules`);
   }
   assert.match(functionBody(commands, "queue_page_step"), /\bfirst_load\s*\.\s*arm\s*\(\)[^]*\bqueue_step\s*\(/,
     "arm a fresh ticket and queue the step with queue_step");
-  const safety = maskLiterals(production(read("crates/ardia-webkit/src/page_safety.rs")));
+  const safety = maskLiterals(production(read("crates/yukon-webkit/src/page_safety.rs")));
   const action = functionBody(safety, "page_action");
   assert.ok(action, "page_action is missing");
   assert.equal((action.match(/\bqueue_delegate_step\s*\(/g) ?? []).length, 3,
     "error-page reload, back and proceed must each queue a step behind the content rules");
   for (const sample of [
     "fn go_back(tab: &TabId) { with_page(tab, |page| unsafe { page.web.goBack(); }); }",
-    "define_class!( impl D { #[unsafe(method(ardiaLoadUrl:))] fn load_url_later(&self, url: &NSString) { start_loading(&web, &url.to_string()); } } );",
+    "define_class!( impl D { #[unsafe(method(yukonLoadUrl:))] fn load_url_later(&self, url: &NSString) { start_loading(&web, &url.to_string()); } } );",
     "fn again(web: &WKWebView) { let _: () = unsafe { msg_send![web, reload] }; }",
     "fn request(web: &WKWebView) { let _: Option<Retained<WKNavigation>> = unsafe { msg_send![web, loadRequest: &request] }; }",
     "fn item(web: &WKWebView) { let _: Option<Retained<WKNavigation>> = unsafe { msg_send![web, goToBackForwardListItem: &item] }; }",
@@ -2051,7 +2051,7 @@ test("a Stop on a WebKit tab whose restored load hasn't started waits for that s
 const pageDecisionBypass = /\bsite_settings::apply\s*\(|\bsite_gate::hold\s*\(|\.\s*give\s*\(\s*WKNavigationActionPolicy::Allow\b|\bhandler\s*\.\s*call\s*\(\s*\(\s*WKNavigationActionPolicy::Allow\b/;
 
 test("a page-started or adopted-popup WebKit navigation waits for the content-rules gate and answers WebKit once", () => {
-  const navigation = maskLiterals(production(read("crates/ardia-webkit/src/page/macos/navigation.rs")));
+  const navigation = maskLiterals(production(read("crates/yukon-webkit/src/page/macos/navigation.rs")));
   const decide = functionBody(navigation, "decide_navigation");
   assert.ok(decide, "decide_navigation is missing");
   const bypass = decide.match(pageDecisionBypass);
@@ -2068,10 +2068,10 @@ test("a page-started or adopted-popup WebKit navigation waits for the content-ru
   assert.ok(settle, "settle_page_decision is missing");
   assert.match(settle, /\(\s*FirstLoadOutcome::Loaded\s*,\s*Some\s*\(\s*web\s*\)\s*\)\s*=[^;]*else\s*\{\s*return\s+answer\s*\.\s*give\s*\(\s*WKNavigationActionPolicy::Cancel\s*\)/,
     "a closed, freed or superseded page decision must answer Cancel");
-  const gate = maskLiterals(production(read("crates/ardia-webkit/src/page/macos/gate.rs")));
+  const gate = maskLiterals(production(read("crates/yukon-webkit/src/page/macos/gate.rs")));
   assert.match(functionBody(gate, "queue_page_decision"), /\bfirst_load\s*\.\s*hold_page\s*\([^]*\bbegin_page_navigation\s*\([^;]*\bcontent_rules::when_ready\s*\(\s*1\.0\b/,
     "hold the page decision and release it behind content_rules::when_ready with the first load's 1 s cap");
-  const lifecycle = maskLiterals(production(read("crates/ardia-webkit/src/page/macos/lifecycle.rs")));
+  const lifecycle = maskLiterals(production(read("crates/yukon-webkit/src/page/macos/lifecycle.rs")));
   const adopt = functionBody(lifecycle, "adopt_held");
   assert.ok(adopt, "adopt_held is missing");
   assert.match(adopt, /\bheld_decisions\s*\.\s*take\s*\(\)[^]*\bdecide_navigation\s*\(/,
@@ -2084,7 +2084,7 @@ test("a page-started or adopted-popup WebKit navigation waits for the content-ru
   for (const path of rust(webkit)) {
     const code = maskLiterals(production(read(path)));
     for (const call of code.matchAll(/\.\s*(hold_page|take_page)\s*\(/g)) {
-      holders.push(`${path.replace(/^.*ardia-webkit\/src\//, "")}:${call[1]}`);
+      holders.push(`${path.replace(/^.*yukon-webkit\/src\//, "")}:${call[1]}`);
     }
   }
   assert.deepEqual(holders.sort(), ["page/macos/gate.rs:hold_page", "page/macos/gate.rs:take_page"],
@@ -2114,7 +2114,7 @@ test("sidebar_part never wraps a folding group container", () => {
 });
 
 test("a WebKit notification worker page loads only behind the content-rules gate and answers WebKit once", () => {
-  const worker = maskLiterals(withoutComments(read("crates/ardia-webkit/src/page/macos/worker.rs")));
+  const worker = maskLiterals(withoutComments(read("crates/yukon-webkit/src/page/macos/worker.rs")));
   const hold = functionBody(worker, "hold_worker_window");
   assert.ok(hold, "hold_worker_window is missing");
   const direct = hold.match(/\b(?:start_loading|apply_history)\s*\(|loadRequest|loadFileURL/);
@@ -2123,7 +2123,7 @@ test("a WebKit notification worker page loads only behind the content-rules gate
   assert.ok(load, "load_worker_window is missing");
   assert.match(load, /\bfirst_load\s*\.\s*arm\s*\(\)[^]*\bbegin_worker_load\s*\([^;]*\bcontent_rules::when_ready\s*\(\s*1\.0\b/,
     "arm a ticket and queue the worker load behind content_rules::when_ready with the first load's 1 s cap");
-  const workers = maskLiterals(withoutComments(read("crates/ardia-webkit/src/notification_workers/macos.rs")));
+  const workers = maskLiterals(withoutComments(read("crates/yukon-webkit/src/notification_workers/macos.rs")));
   const open = functionBody(workers, "open_worker_window");
   assert.ok(open, "open_worker_window is missing");
   assert.match(open, /\bopen_worker_window\s*\([^]*\bdrop_held\s*\([^]*\bload_worker_window\s*\(/,
@@ -2179,13 +2179,13 @@ function subsecondPollingLoops(code, shared = new Map()) {
 
 test("idle app, UI, engine and sync code never polls an executor timer faster than once a second", () => {
   const approved = {
-    "crates/ardia-app/src/shell/pump.rs#keep_pumping": 1,
-    "crates/ardia-ui/src/plugins/inspector/view.rs#new": 1,
-    "crates/ardia-ui/src/primitives/text_input.rs#drag_select_to": 1,
-    "crates/ardia-ui/src/sidebar/drag.rs#auto_scroll": 1,
-    "crates/ardia-ui/src/sidebar/drag.rs#retarget_after_relift": 1,
-    "crates/ardia-ui/src/window/browser_window.rs#cover_then_toggle": 1,
-    "crates/ardia-ui/src/window/browser_window.rs#wait_for_page_focus": 1,
+    "crates/yukon-app/src/shell/pump.rs#keep_pumping": 1,
+    "crates/yukon-ui/src/plugins/inspector/view.rs#new": 1,
+    "crates/yukon-ui/src/primitives/text_input.rs#drag_select_to": 1,
+    "crates/yukon-ui/src/sidebar/drag.rs#auto_scroll": 1,
+    "crates/yukon-ui/src/sidebar/drag.rs#retarget_after_relift": 1,
+    "crates/yukon-ui/src/window/browser_window.rs#cover_then_toggle": 1,
+    "crates/yukon-ui/src/window/browser_window.rs#wait_for_page_focus": 1,
   };
   const paths = [app, ui, engine, sync, webkit, telemetry].flatMap(rust);
   const codes = new Map(paths.map((path) => [path, production(read(path))]));
@@ -2262,7 +2262,7 @@ test("GPUI text caches bound raster keys, idle wrappers and character widths", (
 test("Apple text keeps every UI font style in a sixteen-slot move-to-front thread cache", () => {
   const tables = production(read("third_party/gpui/gpui_apple/src/fast/ascii_tables.rs"));
   const slots = Number(/const TLS_ASCII_TABLE_SLOTS:\s*usize\s*=\s*(\d+)\s*;/.exec(tables)?.[1]);
-  assert.ok(slots >= 16, `TLS_ASCII_TABLE_SLOTS is ${slots}; Ardia draws at least eight font styles at once, and fewer than sixteen slots sends text runs back to the shared table lock`);
+  assert.ok(slots >= 16, `TLS_ASCII_TABLE_SLOTS is ${slots}; Yukon draws at least eight font styles at once, and fewer than sixteen slots sends text runs back to the shared table lock`);
   const hit = rustFns(tables).find((fn) => fn.name === "hit")?.body ?? "";
   assert.match(hit, /self\.promote\(at\)/, "a cache hit must move its table to the most recent slot");
   const text = production(read("third_party/gpui/gpui_apple/src/text_system.rs"));
@@ -2314,8 +2314,8 @@ test("Apple glyph rasterization releases the text system lock before CoreGraphic
 });
 
 test("the software window backdrop rasterizes a small fixed grid and batches few swipe rasters", () => {
-  const fallback = production(read("crates/ardia-ui/src/window/backdrop_fallback.rs"));
-  const backdrop = production(read("crates/ardia-ui/src/window/backdrop.rs"));
+  const fallback = production(read("crates/yukon-ui/src/window/backdrop_fallback.rs"));
+  const backdrop = production(read("crates/yukon-ui/src/window/backdrop.rs"));
   const longSide = Number(/const RASTER_LONG_SIDE:\s*f32\s*=\s*([\d.]+)\s*;/.exec(fallback)?.[1]);
   const retired = Number(/const SWIPE_RASTER_LIMIT:\s*usize\s*=\s*(\d+)\s*;/.exec(backdrop)?.[1]);
   assert.ok(longSide > 0 && longSide <= 128, `RASTER_LONG_SIDE is ${longSide}; the GPU stretches the backdrop, so the CPU raster must stay a small grid, never the window's size`);
@@ -2469,11 +2469,11 @@ test("state_download forwards Chromium's last interrupt reason to the failure al
 });
 
 const engineServiceArguments = () => {
-  const sources = files("engine/chromium/src/chrome/browser/ardia", (path) => /\.(?:cc|h)$/.test(path)).map((path) => withoutComments(read(path)));
+  const sources = files("engine/chromium/src/chrome/browser/yukon", (path) => /\.(?:cc|h)$/.test(path)).map((path) => withoutComments(read(path)));
   const bodyAt = (code, start) => code.slice(start, code.indexOf("\n}", start));
   const helpers = new Map();
   for (const code of sources) {
-    for (const { 1: name, index } of code.matchAll(/\b(\w+)\((?:const )?(?:ardia::)?(?:Args)?Call& call\b[^;{]*\{/g)) {
+    for (const { 1: name, index } of code.matchAll(/\b(\w+)\((?:const )?(?:yukon::)?(?:Args)?Call& call\b[^;{]*\{/g)) {
       helpers.set(name, `${helpers.get(name) ?? ""}${bodyAt(code, index)}`);
     }
   }
@@ -2486,7 +2486,7 @@ const engineServiceArguments = () => {
     }
     return names;
   };
-  const everyCall = Array.from(read("engine/chromium/src/chrome/browser/ardia/ac_engine.cc").matchAll(/\bargs_\.Find\w+\("(\w+)"\)/g), (found) => found[1]);
+  const everyCall = Array.from(read("engine/chromium/src/chrome/browser/yukon/ac_engine.cc").matchAll(/\bargs_\.Find\w+\("(\w+)"\)/g), (found) => found[1]);
   const services = new Map();
   for (const code of sources) {
     for (const { 1: name, index } of code.matchAll(/^AC_(?:PROFILE|ARGS)_CALL\((\w+)/gm)) {
@@ -2535,7 +2535,7 @@ test("every argument written at an engine service call is one the engine reads",
 });
 
 test("the app and the engine use the same names for every address and card field", () => {
-  const engine = "engine/chromium/src/chrome/browser/ardia";
+  const engine = "engine/chromium/src/chrome/browser/yukon";
   const names = (code, pattern) => new Set(Array.from(code.matchAll(pattern), (found) => found[1]));
   const body = (path, start) => {
     const code = withoutComments(read(path));
@@ -2549,19 +2549,19 @@ test("the app and the engine use the same names for every address and card field
     const code = body(path, start);
     return new Set([...objectNames(code, code.indexOf("json!({")), ...names(code, /\b(?:input|entry)\["(\w+)"\]\s*=/g)]);
   };
-  const address = sent("crates/ardia-ui/src/settings/data.rs", "pub fn address_input(");
+  const address = sent("crates/yukon-ui/src/settings/data.rs", "pub fn address_input(");
   const readsOfAddress = names(body(`${engine}/ac_autofill_edit.cc`, "AC_PROFILE_CALL(ac_autofill_save_address)"), reads);
   readsOfAddress.delete("address");
   assert.ok(fields.size > 5 && address.size > 5);
   assert.deepEqual([...address].sort(), [...new Set([...fields, ...readsOfAddress])].sort(), "an address field without its twin would be erased or ignored");
-  const card = sent("crates/ardia-ui/src/settings/data.rs", "pub fn card_input(");
+  const card = sent("crates/yukon-ui/src/settings/data.rs", "pub fn card_input(");
   const readsOfCard = names(body(`${engine}/ac_autofill_edit.cc`, "AC_PROFILE_CALL(ac_autofill_save_card"), reads);
   readsOfCard.delete("card");
   assert.ok(card.size > 3);
   assert.deepEqual([...card].sort(), [...readsOfCard].sort());
-  const webkitCard = objectNames(withoutComments(read("crates/ardia-app/src/webkit/autofill/save.rs")).match(/let fields = json!\([\s\S]*?\);/)[0], 0);
+  const webkitCard = objectNames(withoutComments(read("crates/yukon-app/src/webkit/autofill/save.rs")).match(/let fields = json!\([\s\S]*?\);/)[0], 0);
   assert.deepEqual(webkitCard.filter((name) => !readsOfCard.has(name)), []);
-  const importer = "crates/ardia-import-readers/src/lib.rs";
+  const importer = "crates/yukon-import-readers/src/lib.rs";
   const importedAddress = names(body(importer, "impl ImportedAddress {"), /\("(\w+)", &self\.\w+\)/g);
   assert.deepEqual([...importedAddress].sort(), [...fields].sort());
   const importedCard = sent(importer, "pub fn autofill_wire(");
@@ -2584,8 +2584,8 @@ test("the argument check sees names in objects, later assignments and engine hel
   assert.ok(services.get("ac_passwords_add").has("password"));
 });
 
-const faviconLinks = "engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js";
-const webkitPage = "crates/ardia-webkit/src/page/mod.rs";
+const faviconLinks = "engine/yukoncore-desktop/src/yukon/desktop/renderer/favicon_links.js";
+const webkitPage = "crates/yukon-webkit/src/page/mod.rs";
 
 function webkitFallbackPage(href) {
   const reports = [];
@@ -2668,7 +2668,7 @@ test("a loaded document reports icon removal, blank href and repeated links with
     let pending;
     const window = {
       addEventListener() {},
-      webkit: { messageHandlers: { ardia: { postMessage: (json) => reports.push(JSON.parse(json).data.icons[0] ?? "") } } },
+      webkit: { messageHandlers: { yukon: { postMessage: (json) => reports.push(JSON.parse(json).data.icons[0] ?? "") } } },
       setTimeout(fn) { assert.equal(pending, undefined); pending = fn; },
       MutationObserver: class {
         constructor(callback) { changed = callback; }
@@ -2683,12 +2683,12 @@ test("a loaded document reports icon removal, blank href and repeated links with
     };
     const context = {
       window, post, document: { head, readyState: "complete" }, location: { protocol: "https:" },
-      ardiaPeekSend(json) { const { kind, data } = JSON.parse(json); post(kind, JSON.stringify(data)); },
+      yukonPeekSend(json) { const { kind, data } = JSON.parse(json); post(kind, JSON.stringify(data)); },
     };
     const adapter = {
-      mac: ["crates/ardia-engine/src/page_script.rs", /r#"(\(url => post[\s\S]*?;) return "#/],
-      linux: ["engine/ardiacore-linux/src/ardia/linux/renderer/ac_linux_page_agent.cc", /R"\((\(url => post[\s\S]*?;) return \)"/],
-      windows: ["scripts/windows/engine/src/ardia/win/renderer/win_page_agent.cc", /R"\((\(url => globalThis\.ardiaPeekSend[\s\S]*?;)\)"/],
+      mac: ["crates/yukon-engine/src/page_script.rs", /r#"(\(url => post[\s\S]*?;) return "#/],
+      linux: ["engine/yukoncore-linux/src/yukon/linux/renderer/ac_linux_page_agent.cc", /R"\((\(url => post[\s\S]*?;) return \)"/],
+      windows: ["scripts/windows/engine/src/yukon/win/renderer/win_page_agent.cc", /R"\((\(url => globalThis\.yukonPeekSend[\s\S]*?;)\)"/],
       webkit: [webkitPage, /r#"(\(url => window\.webkit[\s\S]*?;)"#/],
     }[platform];
     runInNewContext(read(faviconLinks) + block(read(adapter[0]), adapter[1], platform), context);
@@ -2723,9 +2723,9 @@ test("a loaded document reports icon removal, blank href and repeated links with
 });
 
 test("all desktop page channels forward missing driver updates and revalidate icon bytes", () => {
-  const linux = "engine/ardiacore-linux/src/ardia/linux";
-  const win = "scripts/windows/engine/src/ardia/win";
-  for (const file of ["crates/ardia-engine/src/page_script.rs", webkitPage]) {
+  const linux = "engine/yukoncore-linux/src/yukon/linux";
+  const win = "scripts/windows/engine/src/yukon/win";
+  for (const file of ["crates/yukon-engine/src/page_script.rs", webkitPage]) {
     const include = block(read(file), /include_str!\(\s*"([^"]+favicon_links\.js)"\s*\)/, file);
     assert.equal(posix.join(posix.dirname(file), include), faviconLinks);
   }
@@ -2734,20 +2734,20 @@ test("all desktop page channels forward missing driver updates and revalidate ic
   }
   assert.match(read(linux + "/ac_linux_page_channel.cc"), /case LinuxPageMessageKind::kFaviconLinks:[\s\S]*?tab->Send\("favicon",/);
   assert.match(read(win + "/page_links.cc"), /"faviconLinks" && frame->IsInPrimaryMainFrame\(\)[\s\S]*?tab->Send\("favicon",/);
-  assert.match(read("crates/ardia-engine/src/bridge_event.rs"), /"pageMessage" if event\["kind"\] == "faviconLinks"[\s\S]*?EngineEvent::FaviconChanged/);
-  for (const file of ["engine/ardiacore/src/ardia/core/ac_icon_fetch.mm", "engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_profile_ops.cc"]) {
+  assert.match(read("crates/yukon-engine/src/bridge_event.rs"), /"pageMessage" if event\["kind"\] == "faviconLinks"[\s\S]*?EngineEvent::FaviconChanged/);
+  for (const file of ["engine/yukoncore/src/yukon/core/ac_icon_fetch.mm", "engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_profile_ops.cc"]) {
     assert.match(read(file), /request->load_flags = net::LOAD_VALIDATE_CACHE;/);
   }
 });
 
 test("WebKit and Chromium validate inline favicon prefixes without changing the payload", () => {
-  const bridge = production(read("crates/ardia-engine/src/bridge_event.rs"));
+  const bridge = production(read("crates/yukon-engine/src/bridge_event.rs"));
   const webkit = production(read(webkitPage));
   for (const receiver of [bridge, webkit]) {
     assert.doesNotMatch(receiver, /\.(?:starts_with|strip_prefix)\("data:image\/"\)/);
   }
   assert.match(bridge, /!is_favicon_link\(url\)/);
-  assert.match(webkit, /ardia_engine::bridge_event::is_favicon_link\(icon\)/);
+  assert.match(webkit, /yukon_engine::bridge_event::is_favicon_link\(icon\)/);
   const check = rustFns(bridge).find(({ name }) => name === "is_favicon_link");
   assert.match(check.body, /\.eq_ignore_ascii_case\(/);
   assert.doesNotMatch(check.body, /url\.to_(?:ascii_)?lowercase\(/);
@@ -2781,7 +2781,7 @@ test("a live favicon report can replace cached pixels even at the same URL", () 
 });
 
 test("an explicit favicon clear cannot restore the last badge from pin or page history", () => {
-  const observer = read("engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_tab_observer.cc");
+  const observer = read("engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_tab_observer.cc");
   const update = block(observer, /void DesktopTabObserver::OnFaviconUpdated\(([\s\S]*?)\n}/, "desktop favicon observer");
   assert.doesNotMatch(update, /if\s*\(!icon_url\.is_valid\(\)\)\s*\{?\s*return/);
   const pinned = production(read(`${ui}/primitives/favicon/pinned_site_icons.rs`));
@@ -2986,7 +2986,7 @@ test("a server decoration alone never decides who supplies Linux window buttons"
 
 test("every UI window that draws caption buttons redraws when the desktop's button layout changes", () => {
   const drawing = rust(ui).filter((path) => !path.endsWith("/window/caption_buttons.rs") && drawsCaptionButtons.test(production(read(path))));
-  assert.ok(drawing.length >= 3, `expected the browser, Settings and Little Ardia windows to draw caption buttons, found ${drawing}`);
+  assert.ok(drawing.length >= 3, `expected the browser, Settings and Little Yukon windows to draw caption buttons, found ${drawing}`);
   const deaf = drawing.filter((path) => !/\.observe_button_layout_changed\(/.test(production(read(path))));
   assert.deepEqual(deaf, []);
   const scale = production(read(`${ui}/scale.rs`));
@@ -3006,7 +3006,7 @@ const missingTabPrompts = (source) => {
 
 test("every UI window that shows a tab's page also shows and answers that tab's prompts", () => {
   const pages = rust(ui).filter((path) => !path.endsWith("/content/web_slot.rs") && /\bweb_slot\(/.test(production(read(path))));
-  assert.ok(pages.length >= 2, `expected the browser and Little Ardia windows to show pages, found ${pages}`);
+  assert.ok(pages.length >= 2, `expected the browser and Little Yukon windows to show pages, found ${pages}`);
   const dropping = pages.flatMap((path) => missingTabPrompts(read(path)).map((need) => `${path} never ${need}`));
   assert.deepEqual(dropping, [], "route the window through site::render::page_layer, Msg::Site and HostTopics::SITE so prompts never wait for a hand-off");
 });
@@ -3036,13 +3036,13 @@ test("chrome tints a page's colour through Adaptive Dark Mode, never the raw the
     rawPageTintReads(read(path))
       .filter((name) => !(hueOnlyPageTints[path] ?? []).includes(name))
       .map((name) => `${path}::${name}`));
-  assert.deepEqual(offenders, [], "read a tab's tint with ardia_state::adaptive_dark::page_tint so a darkened page never leaves a light toolbar (#8761)");
+  assert.deepEqual(offenders, [], "read a tab's tint with yukon_state::adaptive_dark::page_tint so a darkened page never leaves a light toolbar (#8761)");
 });
 
 test("the page tint rule rejects the raw reads it targets", () => {
   assert.deepEqual(rawPageTintReads("fn ink(tab: &Tab) -> Option<RgbaColor> {\n    tab.live.theme_color\n}"), ["ink"]);
   assert.deepEqual(rawPageTintReads("fn backdrop(tab: &Tab) {\n    let theme = tab\n        .live\n        .theme_color\n        .filter(|_| true);\n}"), ["backdrop"]);
-  assert.deepEqual(rawPageTintReads("fn ink(c: &Chrome, tab: &Tab) {\n    ardia_state::adaptive_dark::page_tint(c.state, tab, dark);\n}"), []);
+  assert.deepEqual(rawPageTintReads("fn ink(c: &Chrome, tab: &Tab) {\n    yukon_state::adaptive_dark::page_tint(c.state, tab, dark);\n}"), []);
   assert.deepEqual(rawPageTintReads("fn f() {\n    let note = \"tab.live.theme_color\";\n}\n#[cfg(test)]\nmod tests {\n    fn t() { tab.live.theme_color; }\n}"), []);
 });
 
@@ -3146,7 +3146,7 @@ test("sidebar and toolbar rows reserve width or clip horizontal overflow", () =>
   assert.deepEqual(violations, []);
 });
 
-const opaqueWhite = new RegExp(String.raw`^(?:(?:(?:::)?gpui::)?(?:(?:Hsla::)?white\(\)|rgb\(\s*0x[fF]{6}\s*\)|rgba\(\s*0x[fF]{8}\s*\))|(?:(?:crate::primitives::theme_bridge::)?hsla\(\s*)?(?:(?:ardia_theme::)?RgbaColor::WHITE)(?:\s*,?\s*\))?)(?:\.into\(\))?$`);
+const opaqueWhite = new RegExp(String.raw`^(?:(?:(?:::)?gpui::)?(?:(?:Hsla::)?white\(\)|rgb\(\s*0x[fF]{6}\s*\)|rgba\(\s*0x[fF]{8}\s*\))|(?:(?:crate::primitives::theme_bridge::)?hsla\(\s*)?(?:(?:yukon_theme::)?RgbaColor::WHITE)(?:\s*,?\s*\))?)(?:\.into\(\))?$`);
 const surfaceCalls = /\.(?:bg|attach|set_background)\s*\(/g;
 const letHeads = /\blet\s+(?:mut\s+)?(\w+)\s*(?::[^=;]*)?=(?![=>])/g;
 const assignments = /(?<![\w.:])(\w+)\s*=(?![=>])/g;
@@ -3167,7 +3167,7 @@ function checkTargetOs(paths, limits, source = read) {
     if (count > limit) problems.push(`${path} has ${count} target_os lines, allowed ${limit}`);
     if (count < limit) problems.push(`${path} dropped to ${count}, lower targetOsLines in scripts/gpui-invariants-baseline.json`);
   }
-  assert.deepEqual(problems, [], "Route OS behavior through platform/{macos,linux,windows}.rs or ardia_platform::OsKind");
+  assert.deepEqual(problems, [], "Route OS behavior through platform/{macos,linux,windows}.rs or yukon_platform::OsKind");
 }
 
 test("target_os stays confined to existing platform routers and dependency tables", () => {
@@ -3239,14 +3239,14 @@ test("shared app code calls no engine function that Windows and Linux lack, unle
     copy_capture: "tracked:#12460",
     pick_native_display_source: "desktop-only:macos-content-sharing-picker",
   };
-  const defaults = withoutComments(read("crates/ardia-engine/src/lib.rs")).split(/\n    (?=fn \w+)/).slice(1)
+  const defaults = withoutComments(read("crates/yukon-engine/src/lib.rs")).split(/\n    (?=fn \w+)/).slice(1)
     .filter((declaration) => /EngineError::Unsupported\(/.test(declaration.split(/\n    }\n/)[0]))
     .map((declaration) => /^fn (\w+)/.exec(declaration)[1]);
   assert.ok(defaults.length > 5, "cannot read the engine's unsupported defaults");
-  const desktop = files("crates/ardia-engine/src", (path) => path.endsWith(".rs") && !/\/(?:macos|mock)[/.]|\/lib\.rs$/.test(path))
+  const desktop = files("crates/yukon-engine/src", (path) => path.endsWith(".rs") && !/\/(?:macos|mock)[/.]|\/lib\.rs$/.test(path))
     .map((path) => withoutComments(read(path))).join("\n");
   const missing = defaults.filter((name) => !new RegExp(`\\bfn ${name}\\b`).test(desktop));
-  const shared = files("crates/ardia-app/src", (path) => path.endsWith(".rs") && !/\/macos(?:\/|\.rs$)/.test(path))
+  const shared = files("crates/yukon-app/src", (path) => path.endsWith(".rs") && !/\/macos(?:\/|\.rs$)/.test(path))
     .map((path) => withoutComments(read(path))).join("\n");
   const called = missing.filter((name) => new RegExp(`\\bengine(?:\\(\\))?\\s*\\??\\s*\\.${name}\\(`).test(shared));
   assert.deepEqual(called.sort(), Object.keys(tracked).sort());
@@ -3417,7 +3417,7 @@ test("hard-coded white surfaces are caught however they reach the paint call", (
   assert.deepEqual(unthemedSurfaces("let fill: Hsla = white();\nview.set_background(fill, cx);"), [2]);
   assert.deepEqual(unthemedSurfaces("div().bg(Hsla::white())\ndiv().bg(gpui::Hsla::white().into())\nview.set_background(rgb(0xffffff).into(), cx);"), [1, 2, 3]);
   assert.deepEqual(unthemedSurfaces("div().bg(Hsla::white().opacity(0.15))"), []);
-  assert.deepEqual(unthemedSurfaces("div().bg(hsla(RgbaColor::WHITE))\ndiv().bg(crate::primitives::theme_bridge::hsla(\n    ardia_theme::RgbaColor::WHITE,\n))"), [1, 2]);
+  assert.deepEqual(unthemedSurfaces("div().bg(hsla(RgbaColor::WHITE))\ndiv().bg(crate::primitives::theme_bridge::hsla(\n    yukon_theme::RgbaColor::WHITE,\n))"), [1, 2]);
   assert.deepEqual(unthemedSurfaces("div().bg(rgba(0xFFFFFF))\ndiv().bg(rgb(0xffffff))\ndiv().bg(rgba(0xFFFFFFFF))"), [2, 3]);
   assert.deepEqual(unthemedSurfaces("let bg = gpui::white();\n{\n    let bg = p.card;\n    view.set_background(bg, cx);\n}\nview.set_background(bg, cx);"), [6]);
   assert.deepEqual(unthemedSurfaces("let sample = r#\"div().bg(gpui::white())\"#;\nlet note = \"natives.attach(&s, false, h, gpui::white(), w, cx)\";\ndiv().bg(p.card)"), []);
@@ -3535,8 +3535,8 @@ const scriptFiles = () => [
 function hiddenOpen(args) {
   const end = args.findIndex((arg) => arg === "--args" || arg === "--");
   const options = end === -1 ? args : args.slice(0, end);
-  const background = options.filter((arg, i) => options[i - 1] === "--env" && arg.startsWith("ARDIA_BACKGROUND=")).at(-1);
-  return background === "ARDIA_BACKGROUND=1" && options.some((arg) => /^-[a-z]*g[a-z]*$/.test(arg));
+  const background = options.filter((arg, i) => options[i - 1] === "--env" && arg.startsWith("YUKON_BACKGROUND=")).at(-1);
+  return background === "YUKON_BACKGROUND=1" && options.some((arg) => /^-[a-z]*g[a-z]*$/.test(arg));
 }
 
 function unsafeLaunches(source) {
@@ -3561,7 +3561,7 @@ function unsafeLaunches(source) {
   }
   for (const [i, line] of code.split("\n").entries()) {
     const clipboard = /(?:^|[\s"'])(?:pbpaste|pbcopy|NSPasteboard\.general|kAXPasteboard)(?=$|[\s"'.])/.test(line);
-    const profile = /(?:~|\$HOME|\$\{HOME\})\/Library\/(?:Application Support|Documents)\/(?:Ardia|Netnyahoo)(?=[/"'\s]|$)/.test(line);
+    const profile = /(?:~|\$HOME|\$\{HOME\})\/Library\/(?:Application Support|Documents)\/(?:Yukon|Netnyahoo)(?=[/"'\s]|$)/.test(line);
     if (clipboard || profile) violations.add(i + 1);
   }
   return [...violations].sort((a, b) => a - b);
@@ -3582,7 +3582,7 @@ function localPaths(source, path) {
       paths.push(action);
     }
   }
-  if (!path.startsWith(".github/workflows/")) {
+  if (!path.startsWith(".github/workflow-templates/")) {
     paths.push(...matches(source, /(?:\bfrom\s+|\bnew URL\()"((?:\.\.\/|\.\/)[^"\n]+\.(?:mjs|js|swift|json|html|png|svg))"/g)
       .map((name) => posix.join(dirname(path), name)));
     paths.push(...matches(source, /\$\{?here\}?\/([\w./-]+\.(?:mjs|sh|py|swift|json|html|png|svg))(?=[\s"';)|]|$)/gm)
@@ -3785,7 +3785,7 @@ test("the lint rules reject the nightly regressions they target", () => {
   assert.equal(unbudgetedRows("div().flex_row().child(action).flex_none(),").length, 1);
   assert.equal(unbudgetedRows("div().flex().flex_none().children(actions),", true).length, 1);
   assert.equal(unbudgetedRows("div().flex_row().flex_none().max_w(width).child(action),").length, 0);
-  assert.deepEqual(unsafeLaunches('open "$bundle"\npbpaste\nopen -ng --env ARDIA_BACKGROUND=1 "$bundle"'), [1, 2]);
+  assert.deepEqual(unsafeLaunches('open "$bundle"\npbpaste\nopen -ng --env YUKON_BACKGROUND=1 "$bundle"'), [1, 2]);
   assert.deepEqual(localPaths('node scripts/missing.mjs\n"$here/gone.sh"', "scripts/release/smoke.sh"), ["scripts/missing.mjs", "scripts/release/gone.sh"]);
 });
 
@@ -3817,15 +3817,15 @@ test("a worker with an ordinary while condition is detected", () => {
 
 test("JavaScript open calls are checked across line boundaries", () => {
   assert.deepEqual(unsafeLaunches('const bundle = getBundle();\nspawn(\n  "open",\n  [bundle]\n);'), [2]);
-  assert.deepEqual(unsafeLaunches('execFile(\n  "/usr/bin/open",\n  ["-g", "--env", "ARDIA_BACKGROUND=1", bundle]\n);'), []);
-  assert.deepEqual(unsafeLaunches('spawn("open", ["-g", bundle]); spawn("other", ["--env", "ARDIA_BACKGROUND=1"]);'), [1]);
+  assert.deepEqual(unsafeLaunches('execFile(\n  "/usr/bin/open",\n  ["-g", "--env", "YUKON_BACKGROUND=1", bundle]\n);'), []);
+  assert.deepEqual(unsafeLaunches('spawn("open", ["-g", bundle]); spawn("other", ["--env", "YUKON_BACKGROUND=1"]);'), [1]);
 });
 
 test("background mode belongs to the shell open command", () => {
-  assert.deepEqual(unsafeLaunches('open -g "$bundle"\nARDIA_BACKGROUND=1'), [1]);
-  assert.deepEqual(unsafeLaunches('open -g "$bundle"; ARDIA_BACKGROUND=1'), [1]);
-  assert.deepEqual(unsafeLaunches('open -g "$bundle" --args --env ARDIA_BACKGROUND=1'), [1]);
-  assert.deepEqual(unsafeLaunches('open -g -n \\\n  --env "ARDIA_BACKGROUND=1" "$bundle"'), []);
+  assert.deepEqual(unsafeLaunches('open -g "$bundle"\nYUKON_BACKGROUND=1'), [1]);
+  assert.deepEqual(unsafeLaunches('open -g "$bundle"; YUKON_BACKGROUND=1'), [1]);
+  assert.deepEqual(unsafeLaunches('open -g "$bundle" --args --env YUKON_BACKGROUND=1'), [1]);
+  assert.deepEqual(unsafeLaunches('open -g -n \\\n  --env "YUKON_BACKGROUND=1" "$bundle"'), []);
 });
 
 function requiresTest(predicate, negated = false) {
@@ -3919,13 +3919,13 @@ const crateRustPaths = execFileSync("git", ["ls-files", "-z", "--cached", "--oth
   .split("\0").filter((path) => path && existsSync(join(root, path))).sort();
 
 test("release builds can't read the debug switches (#12100)", () => {
-  const switched = crateRustPaths.filter((path) => /"ARDIA_DEBUG_/.test(read(path)));
-  assert.deepEqual(switched, ["crates/ardia-engine/src/events/loss/debug_switch.rs"], "read an ARDIA_DEBUG_ variable only in a debug_switch.rs module");
+  const switched = crateRustPaths.filter((path) => /"YUKON_DEBUG_/.test(read(path)));
+  assert.deepEqual(switched, ["crates/yukon-engine/src/events/loss/debug_switch.rs"], "read an YUKON_DEBUG_ variable only in a debug_switch.rs module");
   for (const path of crateRustPaths.filter((path) => read(path).includes("debug_switch"))) {
     const uses = withoutComments(read(path)).matchAll(/([^\n]*)\n[^\n]*\bdebug_switch(?:;|::)/g);
     for (const [, before] of uses) assert.equal(before.trim(), "#[cfg(debug_assertions)]", `${path} must put #[cfg(debug_assertions)] right above each use of debug_switch`);
   }
-  assert.match(read("crates/ardia-engine/src/events/loss.rs"), /^#\[cfg\(debug_assertions\)\]\nmod debug_switch;/m);
+  assert.match(read("crates/yukon-engine/src/events/loss.rs"), /^#\[cfg\(debug_assertions\)\]\nmod debug_switch;/m);
 });
 
 test("AppKit's shared clear colour exists before Chromium replaces dealloc (#13505)", () => {
@@ -4025,21 +4025,21 @@ test("the early guard check tells guards from plain values", () => {
 });
 
 const crashHandledIn = {
-  "crates/ardia-app/src/app_icon_choice/mod.rs warm": "fill",
-  "crates/ardia-app/src/app_icon_choice/platform.rs save": "write_until_settled",
-  "crates/ardia-app/src/plugins/v3/hot_reload/mod.rs settle": "drain",
-  "crates/ardia-app/src/plugins/v3/hot_reload/mod.rs track_replacing": "drain",
-  "crates/ardia-app/src/system_state/mod.rs ask_for_power": "read_power_while_asked",
+  "crates/yukon-app/src/app_icon_choice/mod.rs warm": "fill",
+  "crates/yukon-app/src/app_icon_choice/platform.rs save": "write_until_settled",
+  "crates/yukon-app/src/plugins/v3/hot_reload/mod.rs settle": "drain",
+  "crates/yukon-app/src/plugins/v3/hot_reload/mod.rs track_replacing": "drain",
+  "crates/yukon-app/src/system_state/mod.rs ask_for_power": "read_power_while_asked",
 };
 const markOutlivesNoCrash = {
-  "crates/ardia-app/src/favicons.rs start_with_prune_idle": "the mark means pruned once",
-  "crates/ardia-app/src/find_replace.rs queue_find_work": "the work runs on the main thread, where a crash ends the app",
-  "crates/ardia-app/src/idle_profiles/deletion.rs delete_profile_once_saved": "the mark means told once",
-  "crates/ardia-app/src/link_activation/mac/stage_manager.rs watch": "the watcher starts once",
-  "crates/ardia-app/src/native_messaging/macos.rs resync_after_activation": "the mark goes back before the work",
-  "crates/ardia-app/src/webkit/notifications.rs show_web_notification": "the mark means shown once",
-  "crates/ardia-mobile/src/omnibox.rs schedule": "the mark goes back before the work",
-  "crates/ardia-webkit/src/site_data.rs save_soon_on": "the mark goes back before the work",
+  "crates/yukon-app/src/favicons.rs start_with_prune_idle": "the mark means pruned once",
+  "crates/yukon-app/src/find_replace.rs queue_find_work": "the work runs on the main thread, where a crash ends the app",
+  "crates/yukon-app/src/idle_profiles/deletion.rs delete_profile_once_saved": "the mark means told once",
+  "crates/yukon-app/src/link_activation/mac/stage_manager.rs watch": "the watcher starts once",
+  "crates/yukon-app/src/native_messaging/macos.rs resync_after_activation": "the mark goes back before the work",
+  "crates/yukon-app/src/webkit/notifications.rs show_web_notification": "the mark means shown once",
+  "crates/yukon-mobile/src/omnibox.rs schedule": "the mark goes back before the work",
+  "crates/yukon-webkit/src/site_data.rs save_soon_on": "the mark goes back before the work",
 };
 const handlesCrash = /\bIfItCrashes\(|\bcatch_unwind\(|\blet _\w+ = \w*Guard\b/;
 
@@ -4229,7 +4229,7 @@ function checkClippySuppressions(paths, ceilings, source = read) {
   const testRoots = [];
   const candidates = [];
   for (const path of paths) {
-    if (/^crates\/ardia-mobile(?:[-/]|$)/.test(path)) continue;
+    if (/^crates\/yukon-mobile(?:[-/]|$)/.test(path)) continue;
     if (/\/(?:tests|race_lab|fixtures)\/|[/_]tests?\.rs$/.test(path)) continue;
     const text = source(path);
     if (/^\s*#!\[cfg\(test\)\]/.test(text)) continue;
@@ -4271,7 +4271,7 @@ test("the Clippy suppression ratchet rejects new allows, expects and cfg_attr su
     (file) => file === path ? "#[cfg(test)]\nmod suite;\n" : "#[allow(clippy::too_many_arguments)]\nfn t() {}\n",
   );
   checkClippySuppressions(
-    ["crates/ardia-mobile/src/lib.rs"],
+    ["crates/yukon-mobile/src/lib.rs"],
     empty,
     () => "#[allow(clippy::too_many_arguments)]\nfn m() {}\n",
   );
@@ -4320,7 +4320,7 @@ function unnamedPublicItems(sources, corpus) {
 
 test("crate roots never allow dead code wholesale", () => {
   const roots = tracked("crates/*/src/lib.rs", "crates/*/src/main.rs");
-  assert.ok(roots.includes("crates/ardia-app/src/lib.rs"), "cannot read the crate roots");
+  assert.ok(roots.includes("crates/yukon-app/src/lib.rs"), "cannot read the crate roots");
   assert.deepEqual(roots.filter((path) => wholesaleDeadCode(read(path))), [], "gate the platform-only items with #[cfg] instead");
 });
 
@@ -4349,12 +4349,12 @@ function testOnlyItems(sources, corpus) {
   return unnamedPublicItems(shipped, [...shipped.map(([, text]) => text), ...corpus]);
 }
 
-test("a pub item in ardia-ui or ardia-theme that only tests use is on the shrinking list", () => {
+test("a pub item in yukon-ui or yukon-theme that only tests use is on the shrinking list", () => {
   const sources = tracked("crates/*/src/*.rs", "crates/*/src/**/*.rs", "crates/*/examples/*.rs").map((path) => [path, read(path)]);
   const other = tracked("apps", "engine", "scripts", "third_party/gpui")
     .filter((path) => /\.(?:rs|mm|m|h|cc|cpp|swift|kt|toml|json|mjs|py|sh)$/.test(path) && !/\.test\.mjs$|-baseline\.json$/.test(path) && existsSync(join(root, path)))
     .map((path) => readCache.get(path) ?? readFileSync(join(root, path), "utf8"));
-  const found = testOnlyItems(sources, other).filter((item) => /^crates\/ardia-(?:ui|theme)\//.test(item)).sort();
+  const found = testOnlyItems(sources, other).filter((item) => /^crates\/yukon-(?:ui|theme)\//.test(item)).sort();
   assert.deepEqual(found, baseline.testOnlyItems,
     "delete an item only tests use, along with the test of it, or put #[cfg(test)] on a test helper; the testOnlyItems list in scripts/gpui-invariants-baseline.json only shrinks");
 });
@@ -4371,7 +4371,7 @@ test("the dead code rules reject the leftovers they target", () => {
   assert.deepEqual(testOnlyItems([["crates/a/src/lib.rs", lib]], ["probed(); leftover();"]), []);
 });
 
-const minMacos = () => block(read("version.env"), /^ARDIA_MIN_MACOS=["']?([\d.]+)/m, "ARDIA_MIN_MACOS in version.env");
+const minMacos = () => block(read("version.env"), /^YUKON_MIN_MACOS=["']?([\d.]+)/m, "YUKON_MIN_MACOS in version.env");
 const newerMacos = (version, floor) => {
   const [wanted, base] = [version, floor].map((text) => text.split(".").map(Number));
   const at = [...Array(Math.max(wanted.length, base.length)).keys()].find((index) => (wanted[index] ?? 0) !== (base[index] ?? 0));
@@ -4391,14 +4391,14 @@ function unlinkedAvailabilityChecks(crates, floor) {
     .flatMap(({ sources }) => sources.flatMap(([path, text]) => runtimeAvailabilityChecks(text, floor).map((check) => `${path}:${check}`)));
 }
 
-test("crates that build Objective-C or C with cc link the clang runtime behind @available checks above ARDIA_MIN_MACOS", () => {
+test("crates that build Objective-C or C with cc link the clang runtime behind @available checks above YUKON_MIN_MACOS", () => {
   const present = (path) => existsSync(join(root, path));
   const crates = tracked("crates", "third_party/gpui").filter((path) => /(?:^|\/)build\.rs$/.test(path) && present(path)).map((buildPath) => {
     const dir = posix.dirname(buildPath);
     const sources = tracked(dir).filter((path) => /\.(?:m|mm|c|cc|cpp|h|hh)$/.test(path) && !path.slice(dir.length).includes("/tests/") && present(path));
     return { buildScript: read(buildPath), sources: sources.map((path) => [path, read(path)]) };
   });
-  assert.ok(crates.some(({ sources }) => sources.some(([path]) => path === "crates/ardia-engine/src/macos/bridge.mm")), "cannot read the cc-built crates");
+  assert.ok(crates.some(({ sources }) => sources.some(([path]) => path === "crates/yukon-engine/src/macos/bridge.mm")), "cannot read the cc-built crates");
   assert.deepEqual(unlinkedAvailabilityChecks(crates, minMacos()), [],
     "link clang_rt.osx from the compiler's -print-runtime-dir in that crate's build.rs: release thin LTO drops the weak ___isPlatformVersionAtLeast in std, so only --release links fail");
 });
@@ -4581,10 +4581,10 @@ test("menu slots require a target route and a renderer that consumes it", () => 
 });
 
 const extensionTabHosts = {
-  mac: "engine/ardiacore/src/ardia/core/ardiacore_window.mm",
-  macStrip: "engine/ardiacore/src/ardia/core/ac_window_host_tabs.mm",
-  windows: "scripts/windows/engine/src/ardia/win/host.cc",
-  linux: "engine/ardiacore-linux/src/ardia/linux/ac_linux_app_host.cc",
+  mac: "engine/yukoncore/src/yukon/core/yukoncore_window.mm",
+  macStrip: "engine/yukoncore/src/yukon/core/ac_window_host_tabs.mm",
+  windows: "scripts/windows/engine/src/yukon/win/host.cc",
+  linux: "engine/yukoncore-linux/src/yukon/linux/ac_linux_app_host.cc",
 };
 
 function hostBody(code, signature) {
@@ -4594,16 +4594,16 @@ function hostBody(code, signature) {
   return code.slice(open, closingBrace(code, open) + 1);
 }
 
-test("Little Ardia refreshes pending web modals on desktop host reveal", () => {
-  const core = "engine/ardiacore/src/ardia/core";
+test("Little Yukon refreshes pending web modals on desktop host reveal", () => {
+  const core = "engine/yukoncore/src/yukon/core";
   const hosts = [
     `${core}/ac_host_visibility.mm`,
-    "engine/ardiacore-linux/src/ardia/linux/ac_linux_host_shown.cc",
-    "scripts/windows/engine/src/ardia/win/host_visibility.cc",
+    "engine/yukoncore-linux/src/yukon/linux/ac_linux_host_shown.cc",
+    "scripts/windows/engine/src/yukon/win/host_visibility.cc",
   ];
   for (const path of hosts) {
     const note = hostBody(withoutComments(read(path)), /void NoteTabShownByHost\([^)]*\) \{/);
-    assert.match(note, /if \(shown\) \{\s*ardia::RefreshWebModalDialogs\(contents\);/, path);
+    assert.match(note, /if \(shown\) \{\s*yukon::RefreshWebModalDialogs\(contents\);/, path);
   }
   const tab = hostBody(read(`${core}/ac_modal_dialog_host.mm`), /ACTabDialogHost::GetHostView\(\) const \{/);
   assert.match(tab, /host->GetHostView\(\)/, "tab dialogs use the window's synchronized widget level");
@@ -4614,14 +4614,14 @@ test("Little Ardia refreshes pending web modals on desktop host reveal", () => {
   assert.match(view, /level = GetZOrderLevel\(\);[\s\S]*widget_->SetZOrderLevel\(level\);[\s\S]*return gfx::NativeView\(host_view_\)/);
   const browser = hostBody(read(`${core}/ac_browser_window.mm`), /ACBrowserWindow::GetZOrderLevel\(\) const \{/);
   assert.match(browser, /host_->GetZOrderLevel\(\)/, "floating browser windows cannot always report kNormal");
-  for (const path of ["engine/ardiacore-linux/src/ardia/linux/ac_linux_host.cc", "scripts/windows/engine/src/ardia/win/webui/webui_host_view.cc"]) {
+  for (const path of ["engine/yukoncore-linux/src/yukon/linux/ac_linux_host.cc", "scripts/windows/engine/src/yukon/win/webui/webui_host_view.cc"]) {
     const attach = hostBody(withoutComments(read(path)), /void ShellHostView::ReattachViewports\(\) \{/);
-    assert.match(attach, /page->SetWebContents\(contents\);\s*ardia::RefreshWebModalDialogs\(contents\);/, path);
+    assert.match(attach, /page->SetWebContents\(contents\);\s*yukon::RefreshWebModalDialogs\(contents\);/, path);
   }
   const companion = read("engine/patches/chromium-linux-companion-browsers.patch");
   for (const name of ["GetWebContentsModalDialogHost", "GetWebContentsModalDialogHostFor"]) {
     const hook = companion.split(`BrowserView::${name}(`)[1]?.split("@@")[0];
-    assert.match(hook, /g_ardia_linux_companion_owner\(browser_\.get\(\)\)[\s\S]*return view->/, name);
+    assert.match(hook, /g_yukon_linux_companion_owner\(browser_\.get\(\)\)[\s\S]*return view->/, name);
   }
 });
 
@@ -4663,8 +4663,8 @@ function extensionTabHomeBreaks(sources) {
   const windowsCreate = hostBody(code.windows, /\bvoid Host::CreateTab\(base::DictValue args, HWND parent, Reply reply\) \{/);
   const windowsAdopt = windowsCreate.slice(windowsCreate.indexOf("existing = FindOffered(adopt);"), windowsCreate.indexOf("std::string profile_name"));
   const windowsBinding = windowsAdopt.split('result.Set("tab", TabState::TabIdOf(existing));');
-  const macAdopt = hostBody(code.mac, /- \(ArdiaCoreAdoption\)adoptTab:\(ArdiaCoreTab\*\)tab \{/);
-  const macCanAdopt = hostBody(code.mac, /- \(ArdiaCoreAdoption\)canAdoptTab:\(ArdiaCoreTab\*\)tab \{/);
+  const macAdopt = hostBody(code.mac, /- \(YukonCoreAdoption\)adoptTab:\(YukonCoreTab\*\)tab \{/);
+  const macCanAdopt = hostBody(code.mac, /- \(YukonCoreAdoption\)canAdoptTab:\(YukonCoreTab\*\)tab \{/);
   const macStrip = hostBody(code.macStrip, /\bvoid WindowHost::OnTabStripModelChanged\([^)]*\) \{/);
   const rules = {
     "linux: an offered tab first stays where it opened": /\bif \( ?!StaysWhereOpened\(offered, parent\) && !PlaceTabInParent\(offered, parent, key\) ?\)/.test(linuxAdopt),
@@ -4682,9 +4682,9 @@ function extensionTabHomeBreaks(sources) {
     "windows: PlaceTab never moves a tab into the Browser it lives in":
       guardsBefore(windowsPlace, "true", ["from == target"], "MoveTab(contents, from, target)"),
     "macos: adoptTab never moves a tab out of the Browser it lives in":
-      guardsBefore(macAdopt, "ArdiaCoreAdoptionAdopted", ["from == to"], "DetachTabAtForInsertion("),
+      guardsBefore(macAdopt, "YukonCoreAdoptionAdopted", ["from == to"], "DetachTabAtForInsertion("),
     "macos: canAdoptTab accepts a tab already in its window's Browser for its profile":
-      guardsBefore(macCanAdopt, "ArdiaCoreAdoptionAdopted", ["_host->ExistingBrowserFor(profile) == from"], "AdmitTabsFor(profile)"),
+      guardsBefore(macCanAdopt, "YukonCoreAdoptionAdopted", ["_host->ExistingBrowserFor(profile) == from"], "AdmitTabsFor(profile)"),
     "macos: a tab Chromium inserts is reported where it is, never re-homed":
       macStrip.includes("didInsertTab:bridge->tab()") && !/\b(?:DetachTabAtForInsertion|InsertDetachedTabAt|DetachAndDeleteWebContentsAt|MoveTabTo|adoptTab|placeTab)\b/.test(macStrip),
   };
@@ -4701,8 +4701,8 @@ const extensionTabReverts = [
   ["windows", "windows: an adopted offer keeps the id Chromium gave it", /!PlaceTab\(existing, parent\)/, "false"],
   ["windows", "windows: an adopted offer keeps the id Chromium gave it", /result\.Set\("tab", TabState::TabIdOf\(existing\)\);(\s*std::move\(reply\)\.Run\(std::move\(result\)\);\s*return;\s*\}\s*std::string profile_name)/, 'result.Set("tab", 0);$1'],
   ["windows", "windows: PlaceTab never moves a tab into the Browser it lives in", /if \(from == target\) \{\s*return true;\s*\}\s*/],
-  ["mac", "macos: adoptTab never moves a tab out of the Browser it lives in", /if \(from == to\) \{\s*return ArdiaCoreAdoptionAdopted;\s*\}\s*/],
-  ["mac", "macos: canAdoptTab accepts a tab already in its window's Browser for its profile", /if \(_host->ExistingBrowserFor\(profile\) == from\) \{\s*return ArdiaCoreAdoptionAdopted;\s*\}\s*/],
+  ["mac", "macos: adoptTab never moves a tab out of the Browser it lives in", /if \(from == to\) \{\s*return YukonCoreAdoptionAdopted;\s*\}\s*/],
+  ["mac", "macos: canAdoptTab accepts a tab already in its window's Browser for its profile", /if \(_host->ExistingBrowserFor\(profile\) == from\) \{\s*return YukonCoreAdoptionAdopted;\s*\}\s*/],
   ["macStrip", "macos: a tab Chromium inserts is reported where it is, never re-homed", /(\[delegate window:owner\s*didInsertTab:)/, "tab_strip_model->DetachTabAtForInsertion(inserted.index);\n        $1"],
 ];
 
@@ -4735,7 +4735,7 @@ test("the extension tab home rule rejects every guard it targets when that guard
 const waylandClient = "third_party/gpui/gpui_linux/src/linux/wayland/client.rs";
 
 test("Wayland external links forward the launch token to the routed surface", () => {
-  const linux = "engine/ardiacore-linux/src/ardia/linux";
+  const linux = "engine/yukoncore-linux/src/yukon/linux";
   const fn = (path, name) => rustFns(production(read(path))).find((item) => item.name === name)?.body ?? "";
   const launch = withoutComments(read(`${linux}/ac_linux_launch_urls.cc`));
   assert.match(launch, /LinkActivation\([\s\S]*kXdgActivationTokenSwitch[\s\S]*kDesktopStartupIdSwitch[\s\S]*Pending\(\)\.Add\(launch.urls, std::move\(activation\)\)/);
@@ -4746,7 +4746,7 @@ test("Wayland external links forward the launch token to the routed surface", ()
   assert.match(fn(`${app}/control_protocol.rs`, "parse_request"), /LinkActivation::from_wire\(doc.get\("activationToken"\)/);
   assert.match(fn(`${app}/ipc_wire.rs`, "answer_parsed"), /answer_control_with_activation\(\s*connection,\s*&method,\s*&params,\s*activation/);
   assert.match(fn(`${app}/ipc.rs`, "answer_control_with_activation"), /open_url_activated\(url, crate::links::Batch::SINGLE, activation\)/);
-  assert.match(production(read("crates/ardia-engine/src/bridge_event.rs")), /"openUrls" => EngineEvent::OpenUrls \{\s*activation: LinkActivation::from_wire\(\s*event.get\("activationToken"\)/);
+  assert.match(production(read("crates/yukon-engine/src/bridge_event.rs")), /"openUrls" => EngineEvent::OpenUrls \{\s*activation: LinkActivation::from_wire\(\s*event.get\("activationToken"\)/);
   assert.match(fn(`${app}/events_pump.rs`, "apply_event"), /EngineEvent::OpenUrls[^]*?activation\.take_for_link\(\)/);
   const links = (name) => fn(`${app}/coordinator/links.rs`, name);
   const planned = links("open_planned_link");
@@ -4910,9 +4910,9 @@ function unclassedWindows(source) {
 test("every titled GPUI window advertises the app id its Linux package installs a desktop entry for", () => {
   const sources = [...rust(ui), ...rust(app)];
   const unclassed = sources.flatMap((path) => unclassedWindows(read(path)).map((miss) => `${path}: ${miss}`));
-  assert.deepEqual(unclassed, [], "a hardcoded or missing app id leaves Wayland's xdg_toplevel app id and X11's WM_CLASS matching no installed desktop entry, so docks lose Ardia's name, icon and grouping (#9000)");
-  const bundleIds = rust(ui).filter((path) => production(read(path)).includes('"dev.ardia.browser"'));
-  assert.deepEqual(bundleIds, [], "dev.ardia.browser is the macOS dev bundle id, never a window's app id");
+  assert.deepEqual(unclassed, [], "a hardcoded or missing app id leaves Wayland's xdg_toplevel app id and X11's WM_CLASS matching no installed desktop entry, so docks lose Yukon's name, icon and grouping (#9000)");
+  const bundleIds = rust(ui).filter((path) => production(read(path)).includes('"dev.yukon.browser"'));
+  assert.deepEqual(bundleIds, [], "dev.yukon.browser is the macOS dev bundle id, never a window's app id");
 });
 
 test("the window classes match the packaged desktop entries and the Chromium host's classes", () => {
@@ -4922,12 +4922,12 @@ test("the window classes match the packaged desktop entries and the Chromium hos
     ...matches(block(formats, /^MAIN_DESKTOP_ENTRY = ([\s\S]*?)\nWINDOW_CLASSES/m, "MAIN_DESKTOP_ENTRY"), /StartupWMClass=([\w-]+)\\n/g),
     ...matches(block(formats, /^WINDOW_CLASSES = \{(.*)\}$/m, "WINDOW_CLASSES"), /'([\w-]+)':/g),
   ].sort();
-  const host = matches(read("engine/ardiacore-linux/src/ardia/linux/ac_linux_window_lifecycle.h"), /k\w+WindowClass\[\] = "([^"]+)"/g);
+  const host = matches(read("engine/yukoncore-linux/src/yukon/linux/ac_linux_window_lifecycle.h"), /k\w+WindowClass\[\] = "([^"]+)"/g);
   assert.deepEqual(classes, packaged, "each GPUI window class needs a desktop entry with that StartupWMClass");
-  assert.deepEqual([...host, "ardia"].sort(), classes, "GPUI and the Chromium host give the same windows the same class");
+  assert.deepEqual([...host, "yukon"].sort(), classes, "GPUI and the Chromium host give the same windows the same class");
 });
 
-test("Import looks in every Firefox and Zen folder that Ardia's Flatpak may read, and in no other (#16832)", () => {
+test("Import looks in every Firefox and Zen folder that Yukon's Flatpak may read, and in no other (#16832)", () => {
   const granted = matches(block(read("scripts/linux/linux_formats.py"), /^FLATPAK_IMPORT_FOLDERS = \(([\s\S]*?)^\)/m, "FLATPAK_IMPORT_FOLDERS"), /'([^']+)'/g);
   const folders = matches(read(`${app}/import/browsers.rs`), /"((?:\.|snap\/)[^"]*(?:firefox|zen))"/g);
   const grants = folders.map((folder) => folder.startsWith(".config/") ? folder.replace(".config/", "xdg-config/") : `~/${folder}`);
@@ -4936,7 +4936,7 @@ test("Import looks in every Firefox and Zen folder that Ardia's Flatpak may read
 
 test("the window app id rule rejects a hardcoded, missing or bundle app id", () => {
   const titled = (field) => `fn options() -> WindowOptions {\n    WindowOptions {\n        titlebar: Some(TitlebarOptions::default()),\n${field}        ..WindowOptions::default()\n    }\n}\n`;
-  assert.deepEqual(unclassedWindows(titled('        app_id: Some("dev.ardia.browser".into()),\n')), ["WindowOptions {", 'app_id: Some("dev.ardia.browser"']);
+  assert.deepEqual(unclassedWindows(titled('        app_id: Some("dev.yukon.browser".into()),\n')), ["WindowOptions {", 'app_id: Some("dev.yukon.browser"']);
   assert.deepEqual(unclassedWindows(titled("")), ["WindowOptions {"]);
   assert.deepEqual(unclassedWindows(titled("        app_id: Some(crate::window::WindowClass::Main.app_id()),\n")), []);
   assert.deepEqual(unclassedWindows(titled("        app_id: Some(spec.class.app_id()),\n")), []);
@@ -5048,7 +5048,7 @@ const designLength = String.raw`(?:gpui::)?(?:px|rems)\(\s*${designNumber}\s*\)`
 const rawRadius = new RegExp(String.raw`\.rounded(?:_(?:t|b|l|r|tl|tr|bl|br))?\(\s*${designLength}\s*\)|\.rounded_(?:xs|sm|md|lg|xl|[2-9]xl)\(\)`, "g");
 const spacingCall = String.raw`\.(?:gap(?:_x|_y)?|p[xytblr]?|m[xytblr]?)`;
 const rawSpacing = new RegExp(String.raw`${spacingCall}\(\s*(?:gpui::)?(?:px|rems)\(\s*(${designNumber})\s*\)\s*\)|${spacingCall}_(?!0\(\))\d+(?:p5)?\(\)`, "g");
-const badgeCorner = /\.rounded(?:_\w+)?\(\s*(?:gpui::)?px\(\s*(?:(?:crate|ardia_theme|tokens|primitives|::)\s*::\s*)*(?:\w+\s*::\s*)*radius\s*::\s*badge\(\)\s*\)\s*\)/g;
+const badgeCorner = /\.rounded(?:_\w+)?\(\s*(?:gpui::)?px\(\s*(?:(?:crate|yukon_theme|tokens|primitives|::)\s*::\s*)*(?:\w+\s*::\s*)*radius\s*::\s*badge\(\)\s*\)\s*\)/g;
 const stateFillCall = /\.(?:hover|active|group_hover|group_active)\s*\(/g;
 const washCall = /\.(?:opacity|with_alpha)\s*\(|(?<![.\w])(?:white|black)\s*\(/g;
 const washNumber = String.raw`-?\d[\d_]*(?:\.\d*)?(?:_?f(?:32|64))?`;
@@ -5218,8 +5218,8 @@ function restyledPrimitives(code, helpers = primitiveHelpers(code)) {
   return [...hits].sort((a, b) => a - b);
 }
 
-const sizeToken = /^px\(\s*(?:(?:crate|ardia_theme|primitives|tokens|::)\s*::\s*)*(?:type_size\s*::\s*(\w+)\s*\(\s*\)|TypeSize\s*::\s*(\w+)\s*\.\s*points\s*\(\s*\))\s*\)$/;
-const heightToken = /^px\(\s*(?:(?:crate|ardia_theme|primitives|tokens|::)\s*::\s*)*(?:line_height\s*::\s*(\w+)\s*\(\s*\)|TypeSize\s*::\s*(\w+)\s*\.\s*line_height\s*\(\s*\)|(DISPLAY_LINE_HEIGHT))\s*\)$/;
+const sizeToken = /^px\(\s*(?:(?:crate|yukon_theme|primitives|tokens|::)\s*::\s*)*(?:type_size\s*::\s*(\w+)\s*\(\s*\)|TypeSize\s*::\s*(\w+)\s*\.\s*points\s*\(\s*\))\s*\)$/;
+const heightToken = /^px\(\s*(?:(?:crate|yukon_theme|primitives|tokens|::)\s*::\s*)*(?:line_height\s*::\s*(\w+)\s*\(\s*\)|TypeSize\s*::\s*(\w+)\s*\.\s*line_height\s*\(\s*\)|(DISPLAY_LINE_HEIGHT))\s*\)$/;
 const weightToken = /^(?:(?:gpui|crate)\s*::\s*)*FontWeight\s*::\s*(\w+)$/;
 const textRoles = {
   "large SEMIBOLD": "Heading", "title SEMIBOLD": "Title",
@@ -5361,7 +5361,7 @@ function sortedBaseline(counts) {
     [rule, Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b)))]));
 }
 
-const heldTextRoleFiles = /^crates\/ardia-ui\/src\/(?:sidebar\/(?:tab_strip|header|tab_row|mod)\.rs|sidebar\/drag|sidebar\/pinned_grid|content\/|window\/|popovers\/|omnibox\/|site\/|report\/sheet\.rs)/;
+const heldTextRoleFiles = /^crates\/yukon-ui\/src\/(?:sidebar\/(?:tab_strip|header|tab_row|mod)\.rs|sidebar\/drag|sidebar\/pinned_grid|content\/|window\/|popovers\/|omnibox\/|site\/|report\/sheet\.rs)/;
 
 function designRegressions(current, changes) {
   const problems = [];
@@ -5369,14 +5369,14 @@ function designRegressions(current, changes) {
     if (!design.rules.has(rule)) continue;
     for (const [path, lines] of Object.entries(files)) {
       const fresh = lines.filter((line) => design.regression({ ruleId: rule, file: path, range: { start: { line: line - 1 }, end: { line: line - 1 } } }, changes));
-      if (fresh.length) problems.push(`${rule}: ${path} lines ${fresh.join(", ")} changed since ARDIA_DESIGN_BASE: ${designRules[rule]}`);
+      if (fresh.length) problems.push(`${rule}: ${path} lines ${fresh.join(", ")} changed since YUKON_DESIGN_BASE: ${designRules[rule]}`);
     }
   }
   return problems;
 }
 
 test("native popovers receive the shared style fields and use role-based corners", () => {
-  const swift = "crates/ardia-app/swift/popovers";
+  const swift = "crates/yukon-app/swift/popovers";
   const payload = read(ui + "/native_popover/style.rs").split("struct PopoverStyle {")[1].split("}")[0];
   const style = read(swift + "/PopoverStyle.swift").split("struct PopoverStyle:")[1].split("static func fallback")[0];
   const rustFields = matches(payload, /^\s+(\w+):/gm).map((key) => key.replace(/_(\w)/g, (_, letter) => letter.toUpperCase()));
@@ -5394,7 +5394,7 @@ test("native popovers receive the shared style fields and use role-based corners
 });
 
 test("native popovers grow under their arrow only where macOS grows the content with them", () => {
-  const swift = "crates/ardia-app/swift/popovers";
+  const swift = "crates/yukon-app/swift/popovers";
   const controls = withoutComments(read(swift + "/Controls.swift"));
   const popovers = withoutComments(read(swift + "/Popovers.swift"));
   assert.match(
@@ -5433,8 +5433,8 @@ test("UI controls take radius, spacing and state fills from the design system, r
     "a chain that equals a TextRole is an error; the baseline holds only files other branches are editing, so apply TextRole::<Role>.apply(el) everywhere else",
   );
   const current = designCounts();
-  assert.deepEqual(designDrift(current, ceilings), [], "keep hand-built styling out of ardia-ui; when a count drops, run node scripts/gpui-invariants.test.mjs --update-design-baseline");
-  if (process.env.ARDIA_DESIGN_BASE) {
+  assert.deepEqual(designDrift(current, ceilings), [], "keep hand-built styling out of yukon-ui; when a count drops, run node scripts/gpui-invariants.test.mjs --update-design-baseline");
+  if (process.env.YUKON_DESIGN_BASE) {
     assert.deepEqual(designRegressions(current, design.changedLines(root)), [], "findings on changed lines fail even under the baseline");
   }
 });
@@ -5443,7 +5443,7 @@ test("the design ratchet catches hand-built controls and ignores tokens, primiti
   const sample = [
     "fn chip() -> Div {",
     "    let base = div().rounded(px(radius::badge())).gap(px(0.)).cursor_pointer();",
-    "    let tag = div().rounded(px(ardia_theme::tokens::radius::badge())).bg(fill);",
+    "    let tag = div().rounded(px(yukon_theme::tokens::radius::badge())).bg(fill);",
     "    div().rounded(px(6.)).rounded_t(px(4)).rounded_md()",
     "        .gap(px(3.)).px(px(spacing(space::M))).py(px(5_f32)).gap_2().p_0()",
     "        .hover(|s| s.bg(ink.hover)).active(|s| s.opacity(0.5)).group_hover(\"g\", |s| s.bg(x))",
@@ -5540,17 +5540,17 @@ test("the design ratchet catches restyled primitives, hand-built text styles, ca
   assert.deepEqual(found["hand-text-style"], [12, 13, 18]);
   assert.deepEqual(found["hand-text-pair"], [14, 15]);
   assert.deepEqual(found["hand-built-card-or-pill"], [19, 21, 22, 24, 25]);
-  const files = { "crates/ardia-ui/src/a.rs": sample };
+  const files = { "crates/yukon-ui/src/a.rs": sample };
   const current = designCounts(Object.keys(files), (path) => files[path]);
   const ceilings = Object.fromEntries(Object.keys(designRules).map((rule) => [rule, { ...current.counts[rule] }]));
   assert.deepEqual(designDrift(current, ceilings), []);
-  ceilings["hand-text-style"]["crates/ardia-ui/src/a.rs"] = 2;
-  assert.match(designDrift(current, ceilings)[0], /hand-text-style: crates\/ardia-ui\/src\/a\.rs has 3, the baseline allows 2 \(lines 12, 13, 18\): .*TextRole::<Role>\.apply/);
-  assert.ok(!heldTextRoleFiles.test("crates/ardia-ui/src/live/card.rs"));
-  assert.ok(heldTextRoleFiles.test("crates/ardia-ui/src/sidebar/tab_row.rs") && heldTextRoleFiles.test("crates/ardia-ui/src/content/toolbar/pane.rs"));
-  const changes = new Map([["crates/ardia-ui/src/a.rs", [[11, 12]]]]);
+  ceilings["hand-text-style"]["crates/yukon-ui/src/a.rs"] = 2;
+  assert.match(designDrift(current, ceilings)[0], /hand-text-style: crates\/yukon-ui\/src\/a\.rs has 3, the baseline allows 2 \(lines 12, 13, 18\): .*TextRole::<Role>\.apply/);
+  assert.ok(!heldTextRoleFiles.test("crates/yukon-ui/src/live/card.rs"));
+  assert.ok(heldTextRoleFiles.test("crates/yukon-ui/src/sidebar/tab_row.rs") && heldTextRoleFiles.test("crates/yukon-ui/src/content/toolbar/pane.rs"));
+  const changes = new Map([["crates/yukon-ui/src/a.rs", [[11, 12]]]]);
   assert.deepEqual(designRegressions(current, changes), [
-    "hand-text-style: crates/ardia-ui/src/a.rs lines 12 changed since ARDIA_DESIGN_BASE: " + designRules["hand-text-style"],
+    "hand-text-style: crates/yukon-ui/src/a.rs lines 12 changed since YUKON_DESIGN_BASE: " + designRules["hand-text-style"],
   ]);
 });
 
@@ -5620,7 +5620,7 @@ test("Linux exchanges a live link only in its adapter and frees the displaced li
   const linux = maskLiterals(production(read(`${app}/plugins/os_fs/linux.rs`)));
   assert.match(
     functionBody(linux, "discard_staged"),
-    /open_at\([^;]*libc::O_PATH\s*\|\s*libc::O_NOFOLLOW[^;]*;\s*let _ = ardia_fs::atomic::unlink_at\([^;]*;[\s\S]*PATH_WALK_GRACES_STARTED\.load\([\s\S]*schedule_under\([\s\S]*release_after_path_walks\(needed,\s*displaced\)/,
+    /open_at\([^;]*libc::O_PATH\s*\|\s*libc::O_NOFOLLOW[^;]*;\s*let _ = yukon_fs::atomic::unlink_at\([^;]*;[\s\S]*PATH_WALK_GRACES_STARTED\.load\([\s\S]*schedule_under\([\s\S]*release_after_path_walks\(needed,\s*displaced\)/,
   );
   const release = functionBody(linux, "release_after_path_walks");
   assert.match(release, /PATH_WALK_GRACES_PASSED\.load\([^)]*\)\s*<\s*needed/);
@@ -5693,7 +5693,7 @@ test("browser-update plugin updates never turn an enabled plugin off", () => {
     "a plugin update keeps every enabled plugin enabled; only the user's toggle or an uninstall turns one off");
 });
 
-test("an intact official copy Ardia installed keeps running after a browser update moves its pin", () => {
+test("an intact official copy Yukon installed keeps running after a browser update moves its pin", () => {
   const trusted = functionBody(production(read(`${app}/plugins/v3/official.rs`)), "trusted_copy");
   assert.ok(trusted, "trusted_copy exists");
   assert.doesNotMatch(trusted, /\.trusts\s*\(/, "a pin bump must not stop the copy that still matches its receipt before its update lands");
@@ -5724,7 +5724,7 @@ test("browser-update plugin updates run once from the plugin start thread under 
   assert.deepEqual(callersOf(paths, "upgrade_legacy_officials"), ["plugins/v3/manager_updates.rs#update_officials_at_start"]);
   const background = functionBody(production(read(`${app}/plugins/v3/mod.rs`)), "start_in_background");
   assert.ok(background, "start_in_background exists");
-  assert.match(background, /crate::counted::thread_under\(\s*"ardia-plugins-v3-start",\s*crate::counted::token\(\),\s*move \|\| \{[^}]*\}\s*manager\.start\(\)\s*\},\s*\);/);
+  assert.match(background, /crate::counted::thread_under\(\s*"yukon-plugins-v3-start",\s*crate::counted::token\(\),\s*move \|\| \{[^}]*\}\s*manager\.start\(\)\s*\},\s*\);/);
   assert.match(background, /manager\.start\(\)/);
   const starts = paths.flatMap((path) => (production(read(path)).match(/\bmanager\.start\(\)/g) ?? []).map(() => path));
   assert.deepEqual(starts, [`${app}/plugins/v3/mod.rs`], "the v3 manager starts only on its counted background thread");
@@ -5871,7 +5871,7 @@ function launchServicesOnActivation(path, source, files = null) {
   return [...new Set(found)];
 }
 
-const readsOnlyWhenPipHandsFocusBack = ["crates/ardia-app/src/pip_activation/macos.rs: became_active reaches gives_focus_back"];
+const readsOnlyWhenPipHandsFocusBack = ["crates/yukon-app/src/pip_activation/macos.rs: became_active reaches gives_focus_back"];
 
 test("app activation observers never read LaunchServices or cfprefsd on the main thread", () => {
   const files = new Map([app, webkit, ui].flatMap((dir) => rust(dir)).map((path) => [path.replaceAll("\\", "/"), production(read(path))]));
@@ -6068,8 +6068,8 @@ test("folder_watch only attaches RecursiveMode::Recursive through streams::watch
   assert.match(functionBody(backend, "set_roots"), /!state\.covered\(\)/, "set_roots must retry the same roots while any planned watch is missing");
 });
 
-test("Linux ardia-launch agrees with the Rust plugin store and legacy CLI install paths", () => {
-  const launcher = read("scripts/linux/ardia-launch");
+test("Linux yukon-launch agrees with the Rust plugin store and legacy CLI install paths", () => {
+  const launcher = read("scripts/linux/yukon-launch");
   const v3Programs = production(read(`${app}/plugins/v3/programs.rs`));
   const programs = production(read(`${app}/plugins/programs.rs`));
   const linuxCli = production(read(`${app}/cli/platform.rs`));
@@ -6083,15 +6083,15 @@ test("Linux ardia-launch agrees with the Rust plugin store and legacy CLI instal
   const legacyRelative = block(legacy, /Some\(data_home\)\s*=>\s*Some\(\(data_home\.to_path_buf\(\),\s*"([^"]+)"\.to_owned\(\)\)\)/, "Linux legacy CLI relative folder");
   const cliPlugin = official.plugins.find((entry) => entry.name === "cli");
   assert.ok(cliPlugin, "official-plugins.json lists cli");
-  assert.ok(cliPlugin.reservedPrograms.includes("ardia"), "cli reserves ardia");
+  assert.ok(cliPlugin.reservedPrograms.includes("yukon"), "cli reserves yukon");
 
-  const pluginTail = `/${store}/${cliPlugin.name}/${current}/bin/ardia`;
-  const legacyTail = `/${legacyRelative}/${current}/bin/ardia`;
-  assert.ok(launcher.includes(`gpui_data_home=\${XDG_DATA_HOME:-\${HOME:-}/${xdgFallback}}`), `ardia-launch matches Linux XDG_DATA_HOME fallback ${xdgFallback}`);
-  assert.ok(launcher.includes(`"\${ARDIA_CLI_HOME%/}/${current}/bin/ardia"`), `ardia-launch checks ARDIA_CLI_HOME/${current}/bin/ardia`);
-  assert.ok(launcher.includes(`"\${ARDIA_DATA_DIR%/}${pluginTail}"`), `ardia-launch checks ARDIA_DATA_DIR${pluginTail}`);
-  assert.ok(launcher.includes(`"$data_home${legacyTail}"`), `ardia-launch checks data_home${legacyTail}`);
-  assert.ok(launcher.includes(`"$gpui_data_home/${linuxDataFolder}${pluginTail}"`), `ardia-launch checks default ${linuxDataFolder}${pluginTail}`);
+  const pluginTail = `/${store}/${cliPlugin.name}/${current}/bin/yukon`;
+  const legacyTail = `/${legacyRelative}/${current}/bin/yukon`;
+  assert.ok(launcher.includes(`gpui_data_home=\${XDG_DATA_HOME:-\${HOME:-}/${xdgFallback}}`), `yukon-launch matches Linux XDG_DATA_HOME fallback ${xdgFallback}`);
+  assert.ok(launcher.includes(`"\${YUKON_CLI_HOME%/}/${current}/bin/yukon"`), `yukon-launch checks YUKON_CLI_HOME/${current}/bin/yukon`);
+  assert.ok(launcher.includes(`"\${YUKON_DATA_DIR%/}${pluginTail}"`), `yukon-launch checks YUKON_DATA_DIR${pluginTail}`);
+  assert.ok(launcher.includes(`"$data_home${legacyTail}"`), `yukon-launch checks data_home${legacyTail}`);
+  assert.ok(launcher.includes(`"$gpui_data_home/${linuxDataFolder}${pluginTail}"`), `yukon-launch checks default ${linuxDataFolder}${pluginTail}`);
   assert.match(programs, /fn withdraw_locked\([\s\S]*?for link in \[CURRENT, PREVIOUS\]\s*\{\s*pointer::remove\(&plugin_store, link\);/, "withdrawing a plugin always clears current and previous pointers");
   assert.doesNotMatch(programs, /pub fn withdraw[\s\S]*?if keep_copy\s*\{\s*unlink_plugin\(plugin, places\);\s*return;\s*\}/, "keep_copy withdraw must not return before clearing current");
 });
@@ -6116,8 +6116,8 @@ test("inline New Tab search and command bar overlays stay properly ordered again
   assert.doesNotMatch(browserWindow, /self\.panel\.is_hero\(\)\s*&&\s*popup\.is_some\(\)/);
   assert.match(browserWindow, /overlay_layers::close_extension_popup\(/);
 
-  const littleArdia = production(read(`${ui}/little_ardia/mod.rs`));
-  assert.match(littleArdia, /overlay_layers::command_panel_priority\(/);
+  const littleYukon = production(read(`${ui}/little_yukon/mod.rs`));
+  assert.match(littleYukon, /overlay_layers::command_panel_priority\(/);
 
   const dispatch = functionBody(production(read(`${app}/coordinator/dispatch.rs`)), "dispatch_action");
   assert.ok(dispatch, "dispatch_action exists");
@@ -6215,7 +6215,7 @@ function checkRestartFlags(source) {
   assert.match(file("relaunch/linux"), /waiter\(lifeline,\s*&self\.program,\s*&self\.flags\.0\)/);
   const windows = file("relaunch/windows");
   assert.match(functionBody(windows, "reopen_waiter"), /\.env\(\s*REOPEN_ARGS_ENV,\s*target\s*\.flags\s*\.0/);
-  assert.match(windows, /\$arguments = \$env:ARDIA_REOPEN_ARGS;[\s\S]*\$start\.Arguments = \$arguments;/);
+  assert.match(windows, /\$arguments = \$env:YUKON_REOPEN_ARGS;[\s\S]*\$start\.Arguments = \$arguments;/);
 }
 
 test("desktop restart preserves launch flags through each target and waiter", () => {
@@ -6248,13 +6248,13 @@ function checkDesktopRestart(source) {
   };
   assert.match(body(`${app}/boot.rs`, "hosted_coordinator"), /RelaunchTarget::current\(/);
   assert.match(body(`${app}/page_overlays.rs`, "page_overlay_of"), /\*can_restart\s*=\s*bridge\.relaunch\.is_some\(\)/);
-  assert.match(body(`${ui}/window/page_overlays.rs`, "crashed_page"), /LaunchFailed\s*\{\s*can_restart:\s*true\s*\}[\s\S]*"Restart Ardia"/);
+  assert.match(body(`${ui}/window/page_overlays.rs`, "crashed_page"), /LaunchFailed\s*\{\s*can_restart:\s*true\s*\}[\s\S]*"Restart Yukon"/);
   assert.match(body(`${app}/boot/shutdown.rs`, "shut_down_or_exit"), /shut_down_then\(coordinator, budget, crate::relaunch::chosen\)/);
   const hosted = `${app}/hosted_desktop/mod.rs`;
   assert.match(body(hosted, "next_start"), /relaunch::chosen\(/);
   for (const [path, name] of [["relaunch/mod", "chosen"], ["windows_updates/blocks", "reopen_after_refused_install"]]) {
     assert.match(body(`${app}/${path}.rs`, name), /\.start_at_quit\(\)/);
-    assert.doesNotMatch(body(`${app}/${path}.rs`, name), /\.start\(\)/, "a restart that hangs after everything is saved must not keep Ardia open (#14494)");
+    assert.doesNotMatch(body(`${app}/${path}.rs`, name), /\.start\(\)/, "a restart that hangs after everything is saved must not keep Yukon open (#14494)");
   }
   assert.match(body(hosted, "let_go"), /let_go_then\(hosted, next_start\)/);
   const order = "the restart and the update installer start only once everything is saved (#14494, #14518)";
@@ -6272,7 +6272,7 @@ function checkDesktopRestart(source) {
       assert.doesNotMatch(code, /(?<!struct |impl )\bRelaunchTarget\s*\{/, `${path} must use the shared restart constructor`);
     }
     if (path.startsWith(`${app}/relaunch/`)) continue;
-    assert.doesNotMatch(code, /"ardia-relaunch"|ARDIA_REOPEN_(?:AFTER_HANDLE|PROGRAM|ARGS)/, path);
+    assert.doesNotMatch(code, /"yukon-relaunch"|YUKON_REOPEN_(?:AFTER_HANDLE|PROGRAM|ARGS)/, path);
     if (!/restart|relaunch|reopen/i.test(code) || !/Command::new|spawn\s*\(/.test(code)) continue;
     for (const fn of rustFns(maskLiterals(code))) {
       if (/restart|relaunch|reopen/i.test(fn.name) || /\bRelaunchTarget\b|\.relaunch\b/.test(fn.body)) {
@@ -6310,9 +6310,9 @@ test("desktop restart follows the shared target and has no private launchers", (
 });
 
 test("large engine library replies build and serialize away from the UI thread", () => {
-  const engine = (name) => withoutComments(read(`engine/chromium/src/chrome/browser/ardia/ac_${name}.cc`));
+  const engine = (name) => withoutComments(read(`engine/chromium/src/chrome/browser/yukon/ac_${name}.cc`));
   const query = block(engine("history"), /AC_PROFILE_CALL\(ac_history_query\) \{([\s\S]*?)\n\}/, "history query");
-  assert.match(query, /BuildAndSend\(base::BindOnce\(&ardia::HistoryEntries,/);
+  assert.match(query, /BuildAndSend\(base::BindOnce\(&yukon::HistoryEntries,/);
   assert.doesNotMatch(query, /\b(?:for|while)\s*\(|\.Send\(|WriteJson|ToJSON/);
   const reply = engine("engine");
   const worker = block(reply, /void Reply::BuildAndSend\([^{]*\{([\s\S]*?)\n\}/, "reply worker");
@@ -6335,7 +6335,7 @@ test("large engine library replies build and serialize away from the UI thread",
 });
 
 test("history changes coalesce before publication and queries decode on workers", () => {
-  const sync = withoutComments(read("crates/ardia-app/src/history_sync.rs"));
+  const sync = withoutComments(read("crates/yukon-app/src/history_sync.rs"));
   const changes = block(sync, /fn engine_history_changed\([^{]*\{([\s\S]*?)\n    \}/, "history events");
   assert.doesNotMatch(changes, /dispatch_quietly|\.dispatch\(/);
   assert.match(changes, /\.dispatch_batch\(/);
@@ -6345,15 +6345,15 @@ test("history changes coalesce before publication and queries decode on workers"
     assert.doesNotMatch(source, /\.history\(\)\s*\.query\(/, path);
     if (!path.endsWith("/history_sync.rs")) assert.doesNotMatch(source, /history_sync::merged_history\(/, path);
   }
-  const search = production(read("crates/ardia-app/src/control_ops/history.rs"));
-  assert.match(search, /history_worker\([^{]*\{\s*ardia_engine::services::parse_service_reply/);
-  const adapter = production(read("crates/ardia-sync/src/adapters/history.rs"));
+  const search = production(read("crates/yukon-app/src/control_ops/history.rs"));
+  assert.match(search, /history_worker\([^{]*\{\s*yukon_engine::services::parse_service_reply/);
+  const adapter = production(read("crates/yukon-sync/src/adapters/history.rs"));
   assert.doesNotMatch(adapter, /data_engine::edit_state\(/);
   assert.match(adapter, /\.update_state\(\|state\|[\s\S]*?merged_state\(/);
   assert.match(adapter, /plan\.add\.chunks\(ENGINE_BATCH\)/);
   assert.match(adapter, /plan\.remove\.chunks\(ENGINE_BATCH\)/);
   assert.ok(Number(adapter.match(/const ENGINE_BATCH: usize = (\d+)/)?.[1]) <= 128);
-  const watcher = read("engine/chromium/src/chrome/browser/ardia/ac_history.cc");
+  const watcher = read("engine/chromium/src/chrome/browser/yukon/ac_history.cc");
   assert.ok(Number(watcher.match(/constexpr size_t kBatchMax = (\d+)/)?.[1]) <= 256);
   assert.match(watcher, /pending_rows_ \+ count > kBatchMax/);
   assert.match(watcher, /batch\.size\(\) < kBatchMax/);
@@ -6362,7 +6362,7 @@ test("history changes coalesce before publication and queries decode on workers"
 });
 
 test("product strings reuse the resource bundle result for unchanged text", () => {
-  const source = read("engine/ardiacore/src/ardia/core/ac_strings.cc");
+  const source = read("engine/yukoncore/src/yukon/core/ac_strings.cc");
   const lookup = block(source, /bool GetLocalizedString\([^{]*\{([\s\S]*?)\n  \}/, "localized strings");
   assert.match(lookup, /RenameProduct\(\*value\);\s*return true;/);
 });
@@ -6370,18 +6370,18 @@ test("product strings reuse the resource bundle result for unchanged text", () =
 test("every SwipeOverlay owner dismisses a stuck history list on Escape, page press, tab or profile change and window blur", () => {
   const holds = /^\s*(?:pub(?:\([a-z]+\))?\s+)?\w+:\s*(?:crate::window::swipe_overlay::)?SwipeOverlay,$/m;
   const owners = {
-    "crates/ardia-ui/src/window/browser_window.rs": {
+    "crates/yukon-ui/src/window/browser_window.rs": {
       abandon: "abandon_swipe",
       escape: /pub\(crate\) fn dismiss\(&mut self, window: &mut Window, cx: &mut Context<Self>\) \{\s*if self\.abandon_swipe\(cx\) \{\s*return;/,
       press: /take_page_press\(&self\.window_id\)\s*&& \(self\.overlay_state\.occludes_page \|\| self\.swipe\.engaged\(\)\)/,
     },
-    "crates/ardia-ui/src/little_ardia/mod.rs": {
+    "crates/yukon-ui/src/little_yukon/mod.rs": {
       abandon: "abandon_history_swipe",
       escape: /Msg::CloseOverlays => \{\s*if self\.abandon_history_swipe\(cx\)/,
       press: /HostTopics::PAGE_PRESSED\)\s*&& self\.host\.take_page_press\(&self\.window_id\)\s*\{\s*self\.abandon_history_swipe\(cx\);/,
     },
   };
-  const holders = files("crates/ardia-ui/src", (path) => path.endsWith(".rs") && !path.endsWith("swipe_overlay.rs"))
+  const holders = files("crates/yukon-ui/src", (path) => path.endsWith(".rs") && !path.endsWith("swipe_overlay.rs"))
     .filter((path) => holds.test(withoutComments(read(path))));
   assert.deepEqual(holders, Object.keys(owners).sort(), "every view holding a SwipeOverlay is checked for dismissal");
   for (const [path, { abandon, escape, press }] of Object.entries(owners)) {
@@ -6394,14 +6394,14 @@ test("every SwipeOverlay owner dismisses a stuck history list on Escape, page pr
     assert.match(activation, new RegExp(`if !window\\.is_window_active\\(\\) \\{\\s*this\\.${abandon}\\(cx\\);`), `${path} dismisses the swipe when the window resigns key`);
     assert.match(text, new RegExp(`let swipe_outlived = self\\s*\\.(?:history_)?swipe\\s*\\.input_stale\\(&self\\.state, &next, &self\\.window_id\\);\\s*self\\.state = next;\\s*if swipe_outlived \\{\\s*self\\.${abandon}\\(cx\\);`), `${path} dismisses the swipe when the tab or profile changes`);
   }
-  const tracker = withoutComments(read("crates/ardia-ui/src/window/swipe_tracker.rs"));
+  const tracker = withoutComments(read("crates/yukon-ui/src/window/swipe_tracker.rs"));
   assert.match(tracker, /pub fn scroll\([^)]*\) -> Handled \{\s*if self\.state == State::Tracking && Self::outlives_gesture\(input\) \{\s*self\.dropped = self\.emit\(SwipePhase::Cancelled/, "a dropped Ended or Cancelled is replaced by a Cancelled on the next input");
-  const pageSwipe = withoutComments(read("crates/ardia-app/src/page_swipe/mod.rs"));
+  const pageSwipe = withoutComments(read("crates/yukon-app/src/page_swipe/mod.rs"));
   assert.match(pageSwipe, /let dropped = dropped\.map\([^\n]*\n\s*let emitted = emitted\.map/, "the stale Cancelled is queued ahead of the new gesture");
 });
 
 test("sync retention windows handle the full range of millisecond clocks", () => {
-  for (const path of ["crates/ardia-sync-merge/src/scope.rs", "crates/ardia-sync-protocol/src/history.rs", `${sync}/adapters/history.rs`, "crates/ardia-mobile-sync/src/companion/adapters.rs"]) {
+  for (const path of ["crates/yukon-sync-merge/src/scope.rs", "crates/yukon-sync-protocol/src/history.rs", `${sync}/adapters/history.rs`, "crates/yukon-mobile-sync/src/companion/adapters.rs"]) {
     assert.doesNotMatch(production(read(path)), /\b(?:now\s*-\s*(?:HISTORY_(?:KEPT|WINDOW)_MS|since|at|wall|f\.at|state\.snapshot_at)|wall\s*-\s*now)\b/, path);
   }
 });
@@ -6426,7 +6426,7 @@ const requestedFeatures = (manifest) => manifest.split(/^(?=\[)/m).flatMap((tabl
   const [, target, kind, only] = table.match(/^\[(?:target\.(.+)\.)?((?:dev-|build-)?dependencies)(?:\.([\w-]+))?\]/) ?? [];
   if (!kind || (target && !appliesToMac(target))) return [];
   const declared = only ? table.replace(/^features(?=\s*=)/m, `${only}.features`) : table;
-  return [...declared.matchAll(/^(ardia-[\w-]+)(?:\.features\s*=|\s*=\s*\{[^}]*?features\s*=)\s*\[([^\]]*)\]/gm)]
+  return [...declared.matchAll(/^(yukon-[\w-]+)(?:\.features\s*=|\s*=\s*\{[^}]*?features\s*=)\s*\[([^\]]*)\]/gm)]
     .flatMap(([, dependency, features]) => quoted(features).map((feature) => ({ dev: kind === "dev-dependencies", key: `${dependency}/${feature}` })));
 });
 
@@ -6436,30 +6436,30 @@ const testOnlyFeaturesMissing = (manifests, shared) => {
   return requests.filter(({ key }) => !known.has(key)).map(({ crate, key }) => `${crate}: ${key}`).sort();
 };
 
-test("a feature one crate's tests turn on for another is in ardia-test-features, so a focused build reuses the warm snapshot", () => {
-  const shared = "crates/ardia-test-features/Cargo.toml";
+test("a feature one crate's tests turn on for another is in yukon-test-features, so a focused build reuses the warm snapshot", () => {
+  const shared = "crates/yukon-test-features/Cargo.toml";
   const crates = readdirSync(join(root, "crates")).map((name) => `crates/${name}/Cargo.toml`).filter((path) => path !== shared && existsSync(join(root, path)));
   const manifests = Object.fromEntries(crates.map((path) => [path, read(path)]));
-  assert.ok(requestedFeatures(manifests["crates/ardia-app/Cargo.toml"]).some(({ dev }) => dev), "the scan reads test features");
+  assert.ok(requestedFeatures(manifests["crates/yukon-app/Cargo.toml"]).some(({ dev }) => dev), "the scan reads test features");
   assert.deepEqual(testOnlyFeaturesMissing(manifests, read(shared)), [], `add these to the dev-dependencies that ${shared} has for macOS`);
-  const inline = 'ardia-b = { workspace = true, features = ["probe"] }\n';
-  const probe = `[dependencies]\nardia-b.workspace = true\n\n[dev-dependencies]\n${inline}`;
-  for (const form of [probe, '[dev-dependencies]\nardia-b.workspace = true\nardia-b.features = ["probe"]\n', '[dev-dependencies.ardia-b]\nworkspace = true\nfeatures = ["probe"]\n']) {
-    assert.deepEqual(testOnlyFeaturesMissing({ a: form }, ""), ["a: ardia-b/probe"], form);
+  const inline = 'yukon-b = { workspace = true, features = ["probe"] }\n';
+  const probe = `[dependencies]\nyukon-b.workspace = true\n\n[dev-dependencies]\n${inline}`;
+  for (const form of [probe, '[dev-dependencies]\nyukon-b.workspace = true\nyukon-b.features = ["probe"]\n', '[dev-dependencies.yukon-b]\nworkspace = true\nfeatures = ["probe"]\n']) {
+    assert.deepEqual(testOnlyFeaturesMissing({ a: form }, ""), ["a: yukon-b/probe"], form);
   }
   for (const [target, covered] of [["windows", false], ['not(target_os = "macos")', false], ['any(target_os = "macos", windows)', true], ['all(unix, not(target_os = "linux"))', true]]) {
     const table = `[target.'cfg(${target})'.dev-dependencies]\n${inline}`;
-    assert.deepEqual(testOnlyFeaturesMissing({ a: probe }, table), covered ? [] : ["a: ardia-b/probe"], `ardia-test-features under ${target}`);
-    assert.deepEqual(testOnlyFeaturesMissing({ a: table }, ""), covered ? ["a: ardia-b/probe"] : [], `a crate's tests under ${target}`);
+    assert.deepEqual(testOnlyFeaturesMissing({ a: probe }, table), covered ? [] : ["a: yukon-b/probe"], `yukon-test-features under ${target}`);
+    assert.deepEqual(testOnlyFeaturesMissing({ a: table }, ""), covered ? ["a: yukon-b/probe"] : [], `a crate's tests under ${target}`);
   }
   assert.deepEqual(testOnlyFeaturesMissing({ a: probe, c: `[dependencies]\n${inline}` }, ""), []);
 });
 
-test("ardia-webkit does not depend on ardia-import-readers", () => {
-  const manifest = read("crates/ardia-webkit/Cargo.toml");
-  assert.doesNotMatch(manifest, /\bardia-import-readers\b/, "crates/ardia-webkit/Cargo.toml must depend on ardia-fs directly, not ardia-import-readers");
-  const offenders = rust("crates/ardia-webkit/src").filter((path) => /\bardia_import_readers\b/.test(withoutComments(read(path))));
-  assert.deepEqual(offenders, [], "crates/ardia-webkit must import filesystem helpers from ardia_fs directly");
+test("yukon-webkit does not depend on yukon-import-readers", () => {
+  const manifest = read("crates/yukon-webkit/Cargo.toml");
+  assert.doesNotMatch(manifest, /\byukon-import-readers\b/, "crates/yukon-webkit/Cargo.toml must depend on yukon-fs directly, not yukon-import-readers");
+  const offenders = rust("crates/yukon-webkit/src").filter((path) => /\byukon_import_readers\b/.test(withoutComments(read(path))));
+  assert.deepEqual(offenders, [], "crates/yukon-webkit must import filesystem helpers from yukon_fs directly");
 });
 
 test("the browser window root is spliced around nested views and every nested write it reads wakes it", () => {
@@ -6534,18 +6534,18 @@ function hostedKeyboardSources() {
     appHost: production(read(`${app}/coordinator/ui_host.rs`)),
     observers: {
       browser: production(read(`${ui}/window/browser_window.rs`)),
-      little: production(read(`${ui}/little_ardia/mod.rs`)),
+      little: production(read(`${ui}/little_yukon/mod.rs`)),
       settings: production(read(`${ui}/settings/mod.rs`)),
       search: production(read(`${ui}/little_search.rs`)),
     },
   };
 }
 
-test("hosted windows give key presses to GPUI's focus and Ardia follows the key window", () => {
+test("hosted windows give key presses to GPUI's focus and Yukon follows the key window", () => {
   assert.deepEqual(hostedKeyboardProblems(hostedKeyboardSources()), []);
 });
 
-test("a summoned Little Ardia asks which app is in front, never whether Ardia is active", () => {
+test("a summoned Little Yukon asks which app is in front, never whether Yukon is active", () => {
   const mac = production(read(`${app}/main_thread/macos.rs`));
   const hotkey = production(read(`${app}/global_hotkey/macos.rs`));
   const summon = functionBody(production(read(`${app}/link_activation/mac/mod.rs`)), "activate_summoned");
@@ -6556,17 +6556,17 @@ test("a summoned Little Ardia asks which app is in front, never whether Ardia is
   assert.doesNotMatch(summon, /app_active\(\)/);
 });
 
-test("a video in Picture in Picture never pulls the browser past a Little Ardia or a link on its way", () => {
+test("a video in Picture in Picture never pulls the browser past a Little Yukon or a link on its way", () => {
   const pip = production(read(`${app}/pip_activation/macos.rs`));
   const links = production(read(`${app}/link_activation/mac/mod.rs`));
   assert.match(functionBody(pip, "became_active"), /came_forward\(\)[^]*?settle_focus\(generation, came\)/);
-  assert.match(functionBody(pip, "came_forward"), /little_ardia_expected\(\)[^]*?activation_may_bring_a_link\(\)/);
+  assert.match(functionBody(pip, "came_forward"), /little_yukon_expected\(\)[^]*?activation_may_bring_a_link\(\)/);
   assert.match(functionBody(pip, "settle_focus"), /came\.next\([^]*?browser_candidates\(/);
-  assert.match(functionBody(links, "little_ardia_expected"), /shortcut_at[^]*?little_link_expected/);
-  assert.match(functionBody(links, "will_become_active"), /let expected = little_ardia_expected\(\);/);
+  assert.match(functionBody(links, "little_yukon_expected"), /shortcut_at[^]*?little_link_expected/);
+  assert.match(functionBody(links, "will_become_active"), /let expected = little_yukon_expected\(\);/);
 });
 
-test("every new Little Ardia, from a link too, is brought to the Space being looked at before anything else", () => {
+test("every new Little Yukon, from a link too, is brought to the Space being looked at before anything else", () => {
   const comesHereFirst = /\bif visible\b[^{]*\{\s*here::bring\(&window\);\s*if summoned \{\s*activate_summoned\(&window\);\s*\} else \{\s*shown_from_link\(&window\);/;
   const opened = functionBody(production(read(`${app}/link_activation/mac/mod.rs`)), "little_opened");
   assert.match(opened, comesHereFirst);
@@ -6577,22 +6577,22 @@ test("every new Little Ardia, from a link too, is brought to the Space being loo
   assert.match(functionBody(here, "bring"), /bring_little_window_here\(/);
 });
 
-test("a summoned Little Ardia takes the keyboard when macOS gives it to a window on another display", () => {
+test("a summoned Little Yukon takes the keyboard when macOS gives it to a window on another display", () => {
   const links = production(read(`${app}/link_activation/mac/mod.rs`));
   assert.match(functionBody(links, "did_become_active"), /if summoned \{\s*show_hidden\(\);\s*give_opened_the_key\(\);\s*\}/);
   assert.match(functionBody(links, "give_opened_the_key"), /order\.opened[^]*?let visible: bool = [^;]*isVisible\][^;]*;\s*let key: bool = [^;]*isKeyWindow\][^;]*;\s*if visible && !key \{[^}]*makeKeyWindow\]/);
 });
 
-test("Search with Little Ardia is never larger than its display, and its panel follows the window (#17252)", () => {
+test("Search with Little Yukon is never larger than its display, and its panel follows the window (#17252)", () => {
   const search = production(read(`${ui}/little_search.rs`));
   assert.match(functionBody(search, "options"), /\[width\.min\(frame\[2\]\), height\.min\(frame\[3\]\)\]/);
   assert.doesNotMatch(search, /px\(BAR_WIDTH/, "a fixed width runs past a narrow display");
 });
 
-test("a link from another app carries where it was clicked to the Little Ardia it opens", () => {
-  const bridge = read("crates/ardia-engine/src/macos/bridge.mm");
-  assert.match(bridge, /opened\[@"pointer"\] = ardia_links::Pointer\(NSEvent\.mouseLocation\);/);
-  assert.match(bridge, /@"event" : @"continueActivity"[^;]*@"pointer" : ardia_links::Pointer\(NSEvent\.mouseLocation\)/);
+test("a link from another app carries where it was clicked to the Little Yukon it opens", () => {
+  const bridge = read("crates/yukon-engine/src/macos/bridge.mm");
+  assert.match(bridge, /opened\[@"pointer"\] = yukon_links::Pointer\(NSEvent\.mouseLocation\);/);
+  assert.match(bridge, /@"event" : @"continueActivity"[^;]*@"pointer" : yukon_links::Pointer\(NSEvent\.mouseLocation\)/);
   assert.match(production(read(`${app}/reconcile.rs`)), /Placement \{[^}]*pointer: crate::little_handoff::link_pointer\(&window\.id\),/);
 });
 
@@ -6617,38 +6617,38 @@ test("the hosted keyboard check rejects each way a window can drop typing or los
 
 const powerReadProblems = (files) => [...files].flatMap(([path, text]) => {
   const source = production(text).split("#[cfg(test)]\n#[test]")[0];
-  if (path === "crates/ardia-app/src/system_state/mod.rs") {
+  if (path === "crates/yukon-app/src/system_state/mod.rs") {
     const uses = source.match(/\bplatform::read\b/g) ?? [];
     const queued = source.includes("hub.start_with(platform::start_notifications, platform::read);");
-    const onWorker = /thread_under\("ardia-power-read", counting, move \|\| \{\s*ardia_platform::scheduling::ThreadRole::Utility\.apply\(\);\s*self\.read_power_while_asked\(\);/.test(source)
+    const onWorker = /thread_under\("yukon-power-read", counting, move \|\| \{\s*yukon_platform::scheduling::ThreadRole::Utility\.apply\(\);\s*self\.read_power_while_asked\(\);/.test(source)
       && (source.match(/\bread_power_while_asked\(/g) ?? []).length === 2;
     const callers = source.match(/\.refresh_with\(/g) ?? [];
     return uses.length === 1 && queued && onWorker && callers.length === 1 ? [] : [`${path}: only the worker start_with spawns may read the power state`];
   }
-  const bare = path.startsWith("crates/ardia-app/src/system_state/")
+  const bare = path.startsWith("crates/yukon-app/src/system_state/")
     ? (path.endsWith("/macos.rs") ? source.replace(/refresh_with\(read\)/g, "") : source).match(/(?<!fn )\bread(?:\(\)|\))/g)
     : source.match(/\bsystem_state::(?:platform::)?read\b/g);
   return (bare ?? []).map((use) => `${path}: ${use} can wait for the battery driver on the caller's thread; use system_state::current_for`);
 });
 
 test("only a worker asks the battery driver for the power state", () => {
-  const files = new Map(rust("crates/ardia-app/src").map((path) => [path.replaceAll("\\", "/"), read(path)]));
-  assert.ok(files.has("crates/ardia-app/src/system_state/mod.rs"));
+  const files = new Map(rust("crates/yukon-app/src").map((path) => [path.replaceAll("\\", "/"), read(path)]));
+  assert.ok(files.has("crates/yukon-app/src/system_state/mod.rs"));
   assert.deepEqual(powerReadProblems(files), []);
   const broken = (path, from, to) => {
     const text = files.get(path);
     assert.ok(text.includes(from), `${path} has ${from}`);
     return powerReadProblems(new Map([[path, text.replace(from, to)]]));
   };
-  assert.equal(broken("crates/ardia-app/src/system_state/mod.rs", "WatchHub::new(read_memory_now())", "WatchHub::new(platform::read())").length, 1);
-  assert.equal(broken("crates/ardia-app/src/system_state/mod.rs", "let notified = register();", "let notified = register();\n            self.refresh_with(&reader);").length, 1);
-  assert.equal(broken("crates/ardia-app/src/system_state/windows.rs", "arm_memory_wait(wait, read_memory_pressure_only())", "arm_memory_wait(wait, read().memory_pressure)").length, 1);
-  assert.equal(broken("crates/ardia-app/src/system_state/windows.rs", "hub.ask_for_power();", "hub.refresh_with(read);").length, 1);
-  assert.equal(broken("crates/ardia-app/src/telemetry_events.rs", "crate::system_state::current_for(false)", "crate::system_state::read()").length, 1);
+  assert.equal(broken("crates/yukon-app/src/system_state/mod.rs", "WatchHub::new(read_memory_now())", "WatchHub::new(platform::read())").length, 1);
+  assert.equal(broken("crates/yukon-app/src/system_state/mod.rs", "let notified = register();", "let notified = register();\n            self.refresh_with(&reader);").length, 1);
+  assert.equal(broken("crates/yukon-app/src/system_state/windows.rs", "arm_memory_wait(wait, read_memory_pressure_only())", "arm_memory_wait(wait, read().memory_pressure)").length, 1);
+  assert.equal(broken("crates/yukon-app/src/system_state/windows.rs", "hub.ask_for_power();", "hub.refresh_with(read);").length, 1);
+  assert.equal(broken("crates/yukon-app/src/telemetry_events.rs", "crate::system_state::current_for(false)", "crate::system_state::read()").length, 1);
 });
 
 test("WebKit parses content rule lists in the helper process, never on the app's main thread", () => {
-  const folder = "crates/ardia-webkit/src";
+  const folder = "crates/yukon-webkit/src";
   const compile = /compileContentRuleListForIdentifier_encodedContentRuleList_completionHandler|compileContentRuleListForIdentifier:/g;
   const problems = (changed = {}) => {
     const text = (path) => changed[path] ?? production(read(path));
@@ -6673,10 +6673,10 @@ test("WebKit parses content rule lists in the helper process, never on the app's
     const loading = text(`${folder}/content_rules/mac.rs`);
     if (!/fn finish_loading\([^{]*\{\s*if made\.is_some\(\) \{\s*rules_loaded\(&wanted\);\s*\}/.test(loading) || [...(loading + compiling).matchAll(/\brules_loaded\(/g)].length !== 2) found.push("rules that loaded, compiled or cached, clear a marker from an earlier start, and nothing else does");
     if (!/\nfn compile\(rulesets: Vec<String>, wanted: String\) \{\s*if with\(\|b\| b\.desired_key != wanted\) \{\s*with\(\|b\| b\.loading_key = None\);\s*reselect\(\);\s*return;/.test(loading)) found.push("rules compile only under the key of the filters in use");
-    if (!/let Ok\(requests\) = until_the_end_of\(io::stdin\(\), move \|\| end\(0\)\) else \{\s*std::process::exit\(126\);\s*\};\s*let served = args/.test(text(`${folder}/content_rules/mac/helper.rs`))) found.push("the helper watches for the end of Ardia before it opens the store");
+    if (!/let Ok\(requests\) = until_the_end_of\(io::stdin\(\), move \|\| end\(0\)\) else \{\s*std::process::exit\(126\);\s*\};\s*let served = args/.test(text(`${folder}/content_rules/mac/helper.rs`))) found.push("the helper watches for the end of Yukon before it opens the store");
     if (!/self\.wait\(libc::POLLOUT\)\?;\s*if self\.over\(\) \{\s*return Err\(ErrorKind::TimedOut\.into\(\)\);\s*\}\s*self\.pipe\.write\(/.test(text(`${folder}/content_rules/mac/helper.rs`))) found.push("the clock is read right before each write, so nothing is sent after the limit");
-    const main = text("crates/ardia-app/src/main.rs");
-    if (!/fn main\(\) \{\s*ardia_app::enter_pty_if_requested\(\);\s*ardia_app::enter_content_rules_if_requested\(\);\s*let code = ardia_app::run\(/.test(main)) found.push("the helper starts before Ardia does");
+    const main = text("crates/yukon-app/src/main.rs");
+    if (!/fn main\(\) \{\s*yukon_app::enter_pty_if_requested\(\);\s*yukon_app::enter_content_rules_if_requested\(\);\s*let code = yukon_app::run\(/.test(main)) found.push("the helper starts before Yukon does");
     return found;
   };
   assert.deepEqual(problems(), []);
@@ -6692,32 +6692,32 @@ test("WebKit parses content rule lists in the helper process, never on the app's
     [compiling, source.replace("save_marker(marker, move || {", "std::thread::spawn(move || {")],
     [`${folder}/content_rules/mac/isolation.rs`, production(read(`${folder}/content_rules/mac/isolation.rs`)).replace("Err(Failure::Ended) => return self.step_again(),", "Err(Failure::Ended) => false,")],
     [`${folder}/content_rules/mac.rs`, `${production(read(`${folder}/content_rules/mac.rs`))}\nfn again() { store.compileContentRuleListForIdentifier_encodedContentRuleList_completionHandler(None, None, None); }\n`],
-    ["crates/ardia-app/src/main.rs", production(read("crates/ardia-app/src/main.rs")).replace("    ardia_app::enter_content_rules_if_requested();\n", "")],
+    ["crates/yukon-app/src/main.rs", production(read("crates/yukon-app/src/main.rs")).replace("    yukon_app::enter_content_rules_if_requested();\n", "")],
   ]) assert.notDeepEqual(problems({ [path]: text }), [], path);
 });
 
-test("every parking queue the watchdog ages holds an ardia_profile gate for each waiter", () => {
+test("every parking queue the watchdog ages holds an yukon_profile gate for each waiter", () => {
   const holds = [
-    ["crates/ardia-ui/src/omnibox/index.rs", "OmniboxIndex", /pending\.held\.get_or_insert_with\(\|\| hold\(Gate::OmniboxIndex\)\);/],
-    ["crates/ardia-webkit/src/content_rules/macos.rs", "ContentRules", /pub fn when_ready\(seconds: f64, then: Box<dyn FnOnce\(\)>\) \{\s*let held = ardia_profile::gate::hold\(ardia_profile::gate::Gate::ContentRules\);/],
-    ["crates/ardia-app/src/page_first.rs", "PageFirst", /_held: ardia_profile::gate::hold\(ardia_profile::gate::Gate::PageFirst\)/],
-    ["crates/ardia-app/src/coordinator/profile_waits.rs", "ProfileWaits", /\.insert\(profile, \(wait, hold\(Gate::ProfileWaits\)\)\)/],
-    ["crates/ardia-ui/src/window/switch_hold.rs", "SwitchHold", /held: ardia_profile::gate::hold\(ardia_profile::gate::Gate::SwitchHold\)/],
+    ["crates/yukon-ui/src/omnibox/index.rs", "OmniboxIndex", /pending\.held\.get_or_insert_with\(\|\| hold\(Gate::OmniboxIndex\)\);/],
+    ["crates/yukon-webkit/src/content_rules/macos.rs", "ContentRules", /pub fn when_ready\(seconds: f64, then: Box<dyn FnOnce\(\)>\) \{\s*let held = yukon_profile::gate::hold\(yukon_profile::gate::Gate::ContentRules\);/],
+    ["crates/yukon-app/src/page_first.rs", "PageFirst", /_held: yukon_profile::gate::hold\(yukon_profile::gate::Gate::PageFirst\)/],
+    ["crates/yukon-app/src/coordinator/profile_waits.rs", "ProfileWaits", /\.insert\(profile, \(wait, hold\(Gate::ProfileWaits\)\)\)/],
+    ["crates/yukon-ui/src/window/switch_hold.rs", "SwitchHold", /held: yukon_profile::gate::hold\(yukon_profile::gate::Gate::SwitchHold\)/],
   ];
   for (const [path, gate, wired] of holds) {
     assert.match(production(read(path)), wired, `${path} holds Gate::${gate} for each waiter it parks`);
   }
-  assert.match(read("crates/ardia-ui/src/omnibox/index.rs"), /use ardia_profile::gate::\{Gate, Held, hold\};/, "the omnibox queue's hold is ardia_profile's gate");
-  const gates = read("crates/ardia-profile/src/expect/gates.rs");
+  assert.match(read("crates/yukon-ui/src/omnibox/index.rs"), /use yukon_profile::gate::\{Gate, Held, hold\};/, "the omnibox queue's hold is yukon_profile's gate");
+  const gates = read("crates/yukon-profile/src/expect/gates.rs");
   const named = [...(/pub const ALL: \[Gate; GATES\] = \[([^\]]*)\]/.exec(gates)?.[1] ?? "").matchAll(/Gate::(\w+)/g)].map((m) => m[1]);
   assert.deepEqual(named.sort(), holds.map(([, gate]) => gate).sort(), "every gate the watchdog reports is wired to the queue it names, and no queue is left unnamed");
-  assert.match(read("crates/ardia-app/src/coordinator/bridge.rs"), /pub profile_waits: super::profile_waits::ProfileWaits,/, "the bridge keeps profile waits in the gate-holding map");
-  assert.doesNotMatch(read("crates/ardia-webkit/src/content_rules/macos.rs"), /pub use mac::\{[^}]*\bwhen_ready\b/, "content rule waiters reach the engine only through the gated when_ready");
+  assert.match(read("crates/yukon-app/src/coordinator/bridge.rs"), /pub profile_waits: super::profile_waits::ProfileWaits,/, "the bridge keeps profile waits in the gate-holding map");
+  assert.doesNotMatch(read("crates/yukon-webkit/src/content_rules/macos.rs"), /pub use mac::\{[^}]*\bwhen_ready\b/, "content rule waiters reach the engine only through the gated when_ready");
 });
 
 test("the freeze watcher counts awake time, never the raw clock", () => {
   const raw = (text) => production(text).match(/(?<!turn_)\bnow_ns\(\)/g) ?? [];
-  for (const path of ["crates/ardia-profile/src/freeze/watch.rs", "crates/ardia-profile/src/freeze/watch/worker.rs"]) {
+  for (const path of ["crates/yukon-profile/src/freeze/watch.rs", "crates/yukon-profile/src/freeze/watch/worker.rs"]) {
     const text = read(path);
     assert.deepEqual(raw(text), [], `${path} uses record::turn_now_ns, which leaves out time the machine slept`);
     assert.equal(raw(text.replace("turn_now_ns()", "now_ns()")).length, 1);
@@ -6735,7 +6735,7 @@ const rawTimingProblems = (record, frames, cadence) => {
 };
 
 test("span, key, command and frame timings leave out the time the machine slept", () => {
-  const dir = "crates/ardia-profile/src/record";
+  const dir = "crates/yukon-profile/src/record";
   const sources = [`${dir}.rs`, `${dir}/frames.rs`, `${dir}/cadence.rs`].map(read);
   assert.deepEqual(rawTimingProblems(...sources), []);
   const broken = (index, from, to) => {
@@ -6750,9 +6750,9 @@ test("span, key, command and frame timings leave out the time the machine slept"
 
 test("private windows register dead-click watching, not only regular ones", () => {
   const sites = [
-    ["crates/ardia-ui/src/lib.rs", "open_browser_window"],
-    ["crates/ardia-ui/src/lib.rs", "open_little_ardia_window"],
-    ["crates/ardia-ui/src/little_search.rs", "open"],
+    ["crates/yukon-ui/src/lib.rs", "open_browser_window"],
+    ["crates/yukon-ui/src/lib.rs", "open_little_yukon_window"],
+    ["crates/yukon-ui/src/little_search.rs", "open"],
   ];
   for (const [path, name] of sites) {
     const body = functionBody(production(read(path)), name) ?? "";
@@ -6761,12 +6761,12 @@ test("private windows register dead-click watching, not only regular ones", () =
   }
 });
 
-test("every window Ardia opens and tracks feeds its presented frames to the watchdog", () => {
+test("every window Yukon opens and tracks feeds its presented frames to the watchdog", () => {
   const builders = [
-    "crates/ardia-ui/src/lib.rs",
-    "crates/ardia-ui/src/little_search.rs",
-    "crates/ardia-ui/src/onboarding/intro_window.rs",
-    "crates/ardia-app/src/shell/mod.rs",
+    "crates/yukon-ui/src/lib.rs",
+    "crates/yukon-ui/src/little_search.rs",
+    "crates/yukon-ui/src/onboarding/intro_window.rs",
+    "crates/yukon-app/src/shell/mod.rs",
   ];
   let opened = 0;
   for (const path of builders) {
@@ -6778,7 +6778,7 @@ test("every window Ardia opens and tracks feeds its presented frames to the watc
     }
   }
   assert.ok(opened >= 9, "every tracked window builder is checked");
-  assert.doesNotMatch(production(read("crates/ardia-profile/src/record/frames.rs")), /expect::presented/, "frames reach the watchdog only through window_health::watch_frames, so profiled windows aren't counted twice");
+  assert.doesNotMatch(production(read("crates/yukon-profile/src/record/frames.rs")), /expect::presented/, "frames reach the watchdog only through window_health::watch_frames, so profiled windows aren't counted twice");
 });
 
 function lastCallArgument(code, open) {
@@ -6833,39 +6833,39 @@ test("the blocking animation rule rejects animated frame changes in both languag
 });
 
 test("a save dialog whose window closes asks again, and no popover covers a dialog (#14015)", () => {
-  const bridge = withoutComments(read("crates/ardia-engine/src/macos/bridge.mm"));
+  const bridge = withoutComments(read("crates/yukon-engine/src/macos/bridge.mm"));
   const panels = bridge.slice(bridge.indexOf("int gOwnPanels"), bridge.lastIndexOf("namespace guard {"));
   assert.match(panels, /if \(!Answered\(panel, window, &response\)\)\s*return kept_panels::Begin\(panel, window, handler, PanelDesk\(\),/);
   assert.equal(panels.match(/\boriginal\(panel, sheet,/g)?.length, 1, "AppKit's sheet call runs only inside kept_panels::Begin");
   assert.match(panels, /Desk PanelDesk\(\)[\s\S]*in \[\[Windows\(\) liveObjects\] arrayByAddingObjectsFromArray:\[ABPopupWindow coreWindows\]\]\)[\s\S]*core\.activeProfile\)\s*return kept_panels::Session\{ProfileIdent\(core\.activeProfile\), bool\(core\.activeProfile\.offTheRecord\)\};[\s\S]*return kept_panels::Session\{\};/, "each window, page popups included, names its session, and an unknown one stays unknown");
-  const kept = withoutComments(read("crates/ardia-engine/src/macos/sheets/kept_panels.mm"));
+  const kept = withoutComments(read("crates/yukon-engine/src/macos/sheets/kept_panels.mm"));
   assert.match(kept, /if \(!MayAskAgain\(question\.session, desk\)\) return;/, "a private dialog never outlives its session or reopens outside it");
   assert.equal(kept.match(/beginWithCompletionHandler:/g)?.length, 1, "a dialog stands alone only through StandAlone");
   assert.match(kept, /void StandAlone\([\s\S]*if \(question\.session\.isPrivate\)\s*sessionWatch = [\s\S]*NSWindowWillCloseNotification[\s\S]*beginWithCompletionHandler:/, "a private dialog that stands alone leaves with its session");
   assert.match(kept, /Dismiss\(panel\);[\s\S]*AskAgain\(question, panel, parent, desk\)[\s\S]*watch\(NSWindowWillCloseNotification, recover\);[\s\S]*watch\(NSWindowDidEndSheetNotification[\s\S]*recover\(\)/);
-  const popovers = withoutComments(read("crates/ardia-app/swift/popovers/Popovers.swift"));
+  const popovers = withoutComments(read("crates/yukon-app/swift/popovers/Popovers.swift"));
   assert.match(popovers, /anchorWindow\.sheetParent == nil, anchorWindow\.attachedSheet == nil,[\s\S]*?else \{\s*Self\.send\("closed"/);
 });
 
 test("opening or closing a sheet never spins AppKit's slide animation on the main thread", () => {
-  const bridge = withoutComments(read("crates/ardia-engine/src/macos/bridge.mm"));
-  const install = bridge.slice(bridge.indexOf('extern "C" ArdiaBridgeStatus ardia_bridge_install(const ArdiaBridgeHost *host) {'));
-  assert.match(install.slice(0, install.indexOf("\n}\n")), /instant_sheets::Install\(\);/, "ardia_bridge_install skips NSSheetMoveHelper's slide animation, a nested run loop that held the main thread ~270-650ms on every file panel and alert sheet open and close");
-  const hook = withoutComments(read("crates/ardia-engine/src/macos/sheets/instant_sheets.mm"));
+  const bridge = withoutComments(read("crates/yukon-engine/src/macos/bridge.mm"));
+  const install = bridge.slice(bridge.indexOf('extern "C" YukonBridgeStatus yukon_bridge_install(const YukonBridgeHost *host) {'));
+  assert.match(install.slice(0, install.indexOf("\n}\n")), /instant_sheets::Install\(\);/, "yukon_bridge_install skips NSSheetMoveHelper's slide animation, a nested run loop that held the main thread ~270-650ms on every file panel and alert sheet open and close");
+  const hook = withoutComments(read("crates/yukon-engine/src/macos/sheets/instant_sheets.mm"));
   assert.match(hook, /NSClassFromString\(@"NSSheetMoveHelper"\)/);
   assert.match(hook, /@selector\(shouldSkipAnimation\)/);
-  assert.match(withoutComments(read("crates/ardia-engine/build.rs")), /\.files\(&sheets_sources\)/, "build.rs compiles src/macos/sheets into the bridge");
-  assert.match(read("crates/ardia-engine/tests/integration/macos/mod.rs"), /^mod instant_sheets;$/m);
+  assert.match(withoutComments(read("crates/yukon-engine/build.rs")), /\.files\(&sheets_sources\)/, "build.rs compiles src/macos/sheets into the bridge");
+  assert.match(read("crates/yukon-engine/tests/integration/macos/mod.rs"), /^mod instant_sheets;$/m);
 });
 
-const metricsAdapters = "crates/ardia-app/src/telemetry_events/platform";
+const metricsAdapters = "crates/yukon-app/src/telemetry_events/platform";
 const adapterFunctions = (code) => new Map([
   ...[...code.matchAll(/\bpub(?:\([^)]*\))?\s+fn\s+(\w+)/g)].map((m) => [m[1], (functionBody(code, m[1]) ?? "").replace(/\s+/g, "")]),
   ...[...code.matchAll(/\bpub(?:\([^)]*\))?\s+use\s+[\w:]+\s+as\s+(\w+)\s*;/g)].map((m) => [m[1], "reexport"]),
 ]);
 
 test("every macOS telemetry adapter has a Linux and Windows twin, and each one that answers nothing is a named gap", () => {
-  const gaps = JSON.parse(read("crates/ardia-telemetry/os-gaps.json"));
+  const gaps = JSON.parse(read("crates/yukon-telemetry/os-gaps.json"));
   const mac = adapterFunctions(production(read(`${metricsAdapters}/macos.rs`)));
   const other = adapterFunctions(production(read(`${metricsAdapters}/native.rs`)));
   assert.deepEqual([...other.keys()].sort(), [...mac.keys()].sort(), "native.rs answers every question macos.rs does, so shared code never needs an OS branch");
@@ -6886,7 +6886,7 @@ test("every macOS telemetry adapter has a Linux and Windows twin, and each one t
 });
 
 test("perf_memory's CPU share and perf_launch's marks come from one shared builder on every desktop entry", () => {
-  const memory = production(read("crates/ardia-app/src/telemetry_events/memory.rs"));
+  const memory = production(read("crates/yukon-app/src/telemetry_events/memory.rs"));
   const work = functionBody(memory, "main_process_work") ?? "";
   assert.match(work, /platform::process_work\(\)/, "the CPU share reads the OS through the platform adapter");
   assert.match(work, /work_fields\(.*work_share\(/s, "the CPU share is computed by the shared work_share");
@@ -6895,28 +6895,28 @@ test("perf_memory's CPU share and perf_launch's marks come from one shared build
     return cut < 0 ? code : code.slice(0, cut);
   };
   const owners = rust("crates").filter((path) => /"browser_(?:cpu_pct|wakeups_per_s)"/.test(beforeTests(withoutComments(read(path)))));
-  assert.deepEqual(owners, ["crates/ardia-app/src/telemetry_events/process_work.rs"], "only the shared builder names the CPU share fields");
+  assert.deepEqual(owners, ["crates/yukon-app/src/telemetry_events/process_work.rs"], "only the shared builder names the CPU share fields");
   const entries = [
-    ["crates/ardia-app/src/boot.rs", "run", /telemetry_events::mark_main_entry\(\)/],
-    ["crates/ardia-app-host/src/platform.rs", "start", /telemetry_events::mark_main_entry\(\)/],
-    ["crates/ardia-app/src/boot.rs", "launch", /launch_journey::mark_startup\(\)/],
-    ["crates/ardia-app/src/hosted_desktop/mod.rs", "prepare_profile", /launch_journey::mark_startup\(\)/],
-    ["crates/ardia-app/src/boot.rs", "run_standalone", /telemetry_events::mark_engine_started\(\)/],
-    ["crates/ardia-app/src/hosted_desktop/mod.rs", "boot", /telemetry_events::mark_engine_started\(\)/],
+    ["crates/yukon-app/src/boot.rs", "run", /telemetry_events::mark_main_entry\(\)/],
+    ["crates/yukon-app-host/src/platform.rs", "start", /telemetry_events::mark_main_entry\(\)/],
+    ["crates/yukon-app/src/boot.rs", "launch", /launch_journey::mark_startup\(\)/],
+    ["crates/yukon-app/src/hosted_desktop/mod.rs", "prepare_profile", /launch_journey::mark_startup\(\)/],
+    ["crates/yukon-app/src/boot.rs", "run_standalone", /telemetry_events::mark_engine_started\(\)/],
+    ["crates/yukon-app/src/hosted_desktop/mod.rs", "boot", /telemetry_events::mark_engine_started\(\)/],
   ];
   for (const [path, name, mark] of entries) {
     const body = functionBody(production(read(path)), name) ?? "";
     assert.match(body, mark, `${path} ${name} records ${mark.source.replace(/\\/g, "")} so perf_launch is filled on that entry`);
   }
-  const prepare = functionBody(production(read("crates/ardia-app/src/hosted_desktop/mod.rs")), "prepare_profile") ?? "";
+  const prepare = functionBody(production(read("crates/yukon-app/src/hosted_desktop/mod.rs")), "prepare_profile") ?? "";
   const at = (call) => prepare.search(call);
   const marked = at(/launch_journey::mark_startup\(\)/);
   assert.ok(at(/other_app_holding\(/) >= 0 && at(/other_app_holding\(/) < marked, "the hosted startup mark follows the instance claim and the other-app check, as boot::launch's does");
   for (const later of [/adopt::decide\(/, /take_adoption_or_ask\(/, /import_for_start\(/]) {
     assert.ok(at(later) > marked, `the hosted startup mark comes before ${later.source.replace(/\\/g, "")}, which macOS leaves out of startup_ms`);
   }
-  const start = functionBody(production(read("crates/ardia-app-host/src/platform.rs")), "start") ?? "";
-  assert.match(start, /^\{\s*ardia_app::telemetry_events::mark_main_entry\(\);/, "the Linux and Windows entry records main before any other app work, as boot::run does on macOS");
+  const start = functionBody(production(read("crates/yukon-app-host/src/platform.rs")), "start") ?? "";
+  assert.match(start, /^\{\s*yukon_app::telemetry_events::mark_main_entry\(\);/, "the Linux and Windows entry records main before any other app work, as boot::run does on macOS");
 });
 
 function checkProfiledLaunches(source) {
@@ -6972,7 +6972,7 @@ test("save_in_order writes the blocker's files only on its own thread, as backgr
     const calls = [...body.matchAll(/\b(?:write|run|then)\(/g)].map((call) => call.index);
     return thread >= 0 && calls.length === 3 && calls.every((call) => call > thread);
   };
-  const source = read("crates/ardia-webkit/src/content_rules/mac/saves.rs");
+  const source = read("crates/yukon-webkit/src/content_rules/mac/saves.rs");
   assert.ok(written(source));
   assert.ok(!written(source.replace("std::thread::spawn(move || {", "(move || {")));
 });
@@ -7015,14 +7015,14 @@ test("every desktop launch starts profiling and attached loops report their turn
 });
 
 test("every uBlock Origin bridge answers once uBO filters, never only when its start sequence settles", () => {
-  const knownSiblings = { "engine/ardiacore-linux/content-blocker/ardia-linux-bridge.js": "#12436" };
-  const bridges = ["crates", "engine/ardiacore", "engine/ardiacore-desktop", "engine/ardiacore-linux"]
+  const knownSiblings = { "engine/yukoncore-linux/content-blocker/yukon-linux-bridge.js": "#12436" };
+  const bridges = ["crates", "engine/yukoncore", "engine/yukoncore-desktop", "engine/yukoncore-linux"]
     .flatMap((dir) => files(dir, (path) => /\.(?:rs|js|mjs|cc|mm)$/.test(path)))
     .filter((path) => {
       const text = read(path);
       return text.includes("isReadyPromise") && text.includes("dashboard");
     });
-  assert.ok(bridges.includes("crates/ardia-app/src/content_blocker/scripts.rs"), "the GPUI bridge is scanned");
+  assert.ok(bridges.includes("crates/yukon-app/src/content_blocker/scripts.rs"), "the GPUI bridge is scanned");
   const waitsOnStartOnly = (text) => {
     const firstWait = text.indexOf("isReadyPromise");
     const filtering = /readyToFilter\)\s*return\b/.exec(text);
@@ -7031,32 +7031,32 @@ test("every uBlock Origin bridge answers once uBO filters, never only when its s
   const offenders = bridges.filter((path) => waitsOnStartOnly(read(path)));
   assert.deepEqual(offenders.filter((path) => !knownSiblings[path]), [], "a bridge must return on µBlock.readyToFilter before waiting on isReadyPromise, which can stall after uBO already filters");
   assert.deepEqual(Object.keys(knownSiblings).filter((path) => !offenders.includes(path)), [], "remove fixed bridges from knownSiblings");
-  for (const path of ["crates/ardia-app/resources/ubo.sh", "packages/ardiacore/scripts/ubo.sh"]) {
+  for (const path of ["crates/yukon-app/resources/ubo.sh", "packages/yukoncore/scripts/ubo.sh"]) {
     const ubo = read(path);
-    assert.match(ubo, /"    µb\.readyToFilter = true;\\n"\n\s+"    ardiaFilteringReady\(\);\\n"\)/, `${path} resolves µb.ardiaFilteringReady the moment uBO starts filtering`);
-    assert.match(ubo, /"        return µb\.isReadyPromise\.then\(\( \) => \{\\n",\n\s+"    case 'getLists':\\n"\n\s+"        return µb\.ardiaFilteringReady\.then\(\( \) => \{\\n"\)/, `${path} answers uBO's dashboard getLists once uBO filters, not when its whole start sequence settles`);
+    assert.match(ubo, /"    µb\.readyToFilter = true;\\n"\n\s+"    yukonFilteringReady\(\);\\n"\)/, `${path} resolves µb.yukonFilteringReady the moment uBO starts filtering`);
+    assert.match(ubo, /"        return µb\.isReadyPromise\.then\(\( \) => \{\\n",\n\s+"    case 'getLists':\\n"\n\s+"        return µb\.yukonFilteringReady\.then\(\( \) => \{\\n"\)/, `${path} answers uBO's dashboard getLists once uBO filters, not when its whole start sequence settles`);
   }
 });
 
 test("a desktop engine serves page views exactly when its host answers the nativeView op, so page focus never waits on a view that cannot come", () => {
-  const coordinator = withoutComments(read("crates/ardia-app/src/coordinator.rs"));
+  const coordinator = withoutComments(read("crates/yukon-app/src/coordinator.rs"));
   const serves = coordinator.match(/pub fn engine_serves_page_views\(&self\) -> bool \{\s*matches!\(self\.backend,([^)]*)\)/);
   assert.ok(serves, "coordinator.rs names the engines that serve page views in engine_serves_page_views");
   const named = new Set(matches(serves[1], /EngineBackend::(\w+)/g));
   assert.ok(named.has("Mac"), "the Mac engine serves page views through its bridge");
-  const hosts = { Linux: "engine/ardiacore-linux/src", Windows: "scripts/windows/engine/src" };
+  const hosts = { Linux: "engine/yukoncore-linux/src", Windows: "scripts/windows/engine/src" };
   for (const [backend, dir] of Object.entries(hosts)) {
     const registers = files(dir, (path) => /\.(cc|h|mm)$/.test(path))
       .some((path) => /\bhooks\.native_view\s*=/.test(withoutComments(read(path))));
     assert.equal(named.has(backend), registers,
       `${backend}: engine_serves_page_views says ${named.has(backend)} but its host ${registers ? "registers" : "never registers"} hooks.native_view`);
   }
-  const view = withoutComments(read("crates/ardia-ui/src/window/browser_window.rs"));
+  const view = withoutComments(read("crates/yukon-ui/src/window/browser_window.rs"));
   assert.match(view, /page_views_never_attach\(\)\s*\{[\s\S]*?focus_engine_page/,
     "refocus_page asks a viewless engine for page focus instead of waiting for a native view");
-  const refocusers = files("crates/ardia-ui/src", (path) => path.endsWith(".rs") && !path.includes("/tests/"))
+  const refocusers = files("crates/yukon-ui/src", (path) => path.endsWith(".rs") && !path.includes("/tests/"))
     .filter((path) => /\bfn refocus_page\s*\(/.test(withoutComments(read(path))));
-  assert.ok(refocusers.includes("crates/ardia-ui/src/little_ardia/page_focus.rs"), "Little Ardia's refocus_page is scanned");
+  assert.ok(refocusers.includes("crates/yukon-ui/src/little_yukon/page_focus.rs"), "Little Yukon's refocus_page is scanned");
   for (const path of refocusers) {
     const bodies = withoutComments(read(path)).split(/\bfn (?=refocus_page\w*\s*\()/).slice(1)
       .map((rest) => rest.split(/\n    (?:pub(?:\([^)]*\))?\s+)?fn /)[0]).join("\n");
@@ -7068,8 +7068,8 @@ test("a desktop engine serves page views exactly when its host answers the nativ
     assert.match(withoutComments(read(owner)), /self\.keyboard\.follow\(&self\.focus, &self\.host, window, cx\)/,
       `${owner}: a window that hands a viewless page the keyboard must claim it back when one of its own controls takes focus, or typing goes to the page (#12968)`);
   }
-  assert.match(withoutComments(read("crates/ardia-ui/src/window/keyboard_claim.rs")), /fn focus_field\([\s\S]*?take_keyboard_from_page\([\s\S]*?focus_input\(/);
-  for (const path of ["crates/ardia-ui/src/window/browser_window.rs", "crates/ardia-ui/src/little_ardia/find.rs"]) {
+  assert.match(withoutComments(read("crates/yukon-ui/src/window/keyboard_claim.rs")), /fn focus_field\([\s\S]*?take_keyboard_from_page\([\s\S]*?focus_input\(/);
+  for (const path of ["crates/yukon-ui/src/window/browser_window.rs", "crates/yukon-ui/src/little_yukon/find.rs"]) {
     const code = withoutComments(read(path));
     assert.match(code, /keyboard_claim::focus_field\(\s*&self\.find(?:_input|\.input)\b/,
       `${path}: Find pressed again over a page finds its field already focused, so it must take the keyboard itself`);
@@ -7191,8 +7191,8 @@ test("every DirectWrite glyph run is placed by its bidi level, so right-to-left 
 });
 
 test("the Mac Peek's Genie plays the numbers spec/peek-motion.md gives it", () => {
-  const genie = readFileSync(join(root, "crates/ardia-ui/src/content/peek_genie.rs"), "utf8");
-  const motion = readFileSync(join(root, "crates/ardia-ui/src/content/peek_motion.rs"), "utf8");
+  const genie = readFileSync(join(root, "crates/yukon-ui/src/content/peek_genie.rs"), "utf8");
+  const motion = readFileSync(join(root, "crates/yukon-ui/src/content/peek_motion.rs"), "utf8");
   const spec = readFileSync(join(root, "spec/peek-motion.md"), "utf8");
   const constant = (source, name) => {
     const found = source.match(new RegExp(`pub const ${name}: [a-z0-9]+ = ([0-9.]+);`));
@@ -7219,31 +7219,31 @@ test("promised files and bare images reach both GPUI's hosted view and the page'
     .filter((line) => /^[+ ]/.test(line) && !line.startsWith("+++"))
     .map((line) => line.slice(1))
     .join("\n");
-  const engineTypes = added.split("NSArray<NSString*>* ArdiaPromisedFileAndImageDragTypes() {")[1]?.split("\n}\n")[0];
+  const engineTypes = added.split("NSArray<NSString*>* YukonPromisedFileAndImageDragTypes() {")[1]?.split("\n}\n")[0];
   assert.ok(engineTypes, "the web view names the promised file and image types it registers");
   assert.match(engineTypes, /NSFilePromiseReceiver\.readableDraggedTypes/);
   assert.match(engineTypes, /NSPasteboardTypePNG, NSPasteboardTypeTIFF/);
-  assert.match(added, /registerForDraggedTypes:\[@\[[\s\S]*?\] arrayByAddingObjectsFromArray:ArdiaPromisedFileAndImageDragTypes\(\)\]\]/);
-  const enter = added.split("[self ardiaPlacePromisedFilesInDropData:dropData")[1];
+  assert.match(added, /registerForDraggedTypes:\[@\[[\s\S]*?\] arrayByAddingObjectsFromArray:YukonPromisedFileAndImageDragTypes\(\)\]\]/);
+  const enter = added.split("[self yukonPlacePromisedFilesInDropData:dropData")[1];
   assert.match(enter ?? "", /^\s*fromPasteboard:sender\.draggingPasteboard\];\n\s*_host->SetDropData\(dropData\);/, "placeholders are in the drop data before the page sees the drag");
-  const receive = added.split("- (BOOL)ardiaReceivePromisedFiles:")[1]?.split("\n- (")[0] ?? "";
+  const receive = added.split("- (BOOL)yukonReceivePromisedFiles:")[1]?.split("\n- (")[0] ?? "";
   assert.match(receive, /receivePromisedFilesAtDestination:/);
   assert.doesNotMatch(receive, /PerformDragOperation/, "the drop waits for every promised file");
   assert.match(receive, /receivePromisedFilesAtDestination:staging/, "every receiver of a drag writes into the one staging folder");
-  const pin = added.split("bool ArdiaPinPromisedFile(NSURL* written, NSURL* delivered) {")[1]?.split("\n}\n")[0] ?? "";
+  const pin = added.split("bool YukonPinPromisedFile(NSURL* written, NSURL* delivered) {")[1]?.split("\n}\n")[0] ?? "";
   assert.match(pin, /O_RDONLY \| O_NOFOLLOW[\s\S]*fstat\(from, &status\) != 0 \|\| !S_ISREG\(status\.st_mode\)[\s\S]*O_CREAT \| O_EXCL \| O_NOFOLLOW[\s\S]*fcopyfile\(from, to/,
     "a promised file reaches the page only as a private copy of a regular file opened without following links");
-  const answered = added.split("- (void)ardiaPromisedFile:(NSUInteger)index")[1]?.split("\n- (")[0] ?? "";
-  assert.match(answered, /std::max<NSUInteger>\(1, drop\.receivers\[each\]\.fileNames\.count\)[\s\S]*return;[\s\S]*\[self ardiaFinishPromisedDrop:generation\]/,
+  const answered = added.split("- (void)yukonPromisedFile:(NSUInteger)index")[1]?.split("\n- (")[0] ?? "";
+  assert.match(answered, /std::max<NSUInteger>\(1, drop\.receivers\[each\]\.fileNames\.count\)[\s\S]*return;[\s\S]*\[self yukonFinishPromisedDrop:generation\]/,
     "a drop waits for every file each receiver promised");
   assert.match(added, /if \(dropData\.did_originate_from_renderer \|\| !dropData\.filenames\.empty\(\)\) \{\s*return;\s*\}/,
     "a promise or bare image wins over file contents, which Chromium strips from a drag no renderer started");
-  assert.match(added, /bool ArdiaWriteDroppedImage\(NSData\* data, NSURL\* delivered\) \{[\s\S]*?O_CREAT \| O_EXCL \| O_NOFOLLOW/,
+  assert.match(added, /bool YukonWriteDroppedImage\(NSData\* data, NSURL\* delivered\) \{[\s\S]*?O_CREAT \| O_EXCL \| O_NOFOLLOW/,
     "bare image data reaches the page only as its own private file");
-  const finish = added.split("- (void)ardiaFinishPromisedDrop:(uint64_t)generation {")[1]?.split("\n- (")[0] ?? "";
-  assert.match(finish, /if \(!complete \|\| !current\) \{\s*ArdiaRemoveDropFolders\(@\[ drop\.folder \]\);[\s\S]*_host->DraggingExited\(\);[\s\S]*return;\s*\}[\s\S]*@"staging"[\s\S]*_host->PerformDragOperation/,
+  const finish = added.split("- (void)yukonFinishPromisedDrop:(uint64_t)generation {")[1]?.split("\n- (")[0] ?? "";
+  assert.match(finish, /if \(!complete \|\| !current\) \{\s*YukonRemoveDropFolders\(@\[ drop\.folder \]\);[\s\S]*_host->DraggingExited\(\);[\s\S]*return;\s*\}[\s\S]*@"staging"[\s\S]*_host->PerformDragOperation/,
     "a drop goes to the page only when every promise arrived, staging goes once it ends, and a failed or abandoned one is removed");
-  assert.match(added, /\[self cancelDelayedSetWebContentsOccluded\];\n  \[self ardiaRemoveDropFolders\];\n\}/, "the view removes the folders it delivered when it goes away");
+  assert.match(added, /\[self cancelDelayedSetWebContentsOccluded\];\n  \[self yukonRemoveDropFolders\];\n\}/, "the view removes the folders it delivered when it goes away");
   assert.match(added, /preferredFilenameExtension/, "a fallback name takes its extension from the promised type");
 
   const gpui = withoutComments(read("third_party/gpui/gpui_macos/src/window/external_drop.rs"));
@@ -7288,21 +7288,21 @@ test("the start after launch loads Sparkle on a worker, never on the main thread
 });
 
 test("every sync cycle drains what Cocoa hands back to the sync thread (#13720)", () => {
-  const loop = functionBody(production(read("crates/ardia-sync/src/folder_news.rs")), "run_loop");
-  assert.match(loop, /ardia_platform::scheduling::drained\(\|\| me\.cycle\(false, job\)\);/);
+  const loop = functionBody(production(read("crates/yukon-sync/src/folder_news.rs")), "run_loop");
+  assert.match(loop, /yukon_platform::scheduling::drained\(\|\| me\.cycle\(false, job\)\);/);
   assert.equal(matches(loop, /\b(cycle)\b/g).length, 1, "no cycle runs outside the pool, however it is called");
-  const once = functionBody(production(read("crates/ardia-sync/src/lib.rs")), "run_cycle_now");
-  assert.match(once, /ardia_platform::scheduling::drained\(\|\| self\.cycle\(retiring, force_passwords\)\);/);
+  const once = functionBody(production(read("crates/yukon-sync/src/lib.rs")), "run_cycle_now");
+  assert.match(once, /yukon_platform::scheduling::drained\(\|\| self\.cycle\(retiring, force_passwords\)\);/);
   assert.equal(matches(once, /\b(cycle)\b/g).length, 1, "no cycle runs outside the pool, however it is called");
-  assert.match(functionBody(production(read("crates/ardia-platform/src/scheduling.rs")), "drained"), /crate::native::drained\(work\)/);
-  assert.match(functionBody(production(read("crates/ardia-platform/src/macos/mod.rs")), "drained"), /objc2::rc::autoreleasepool\(\|_\| work\(\)\)/);
+  assert.match(functionBody(production(read("crates/yukon-platform/src/scheduling.rs")), "drained"), /crate::native::drained\(work\)/);
+  assert.match(functionBody(production(read("crates/yukon-platform/src/macos/mod.rs")), "drained"), /objc2::rc::autoreleasepool\(\|_\| work\(\)\)/);
 });
 
 test("typed text reaches a suggestion endpoint only as a SuggestRequest", () => {
   const callers = [...rust("crates")].filter((path) => /"ac_search_suggest"/.test(production(read(path))));
   assert.deepEqual(callers, [`${app}/ntp_extras.rs`], "one function talks to the engine's suggestion service");
   assert.match(production(read(callers[0])), /pub fn fetch_search_suggestions\(\s*&self,\s*profile: &ProfileId,\s*request: SuggestRequest,/);
-  const type = production(read("crates/ardia-omnibox/src/suggest_request.rs"));
+  const type = production(read("crates/yukon-omnibox/src/suggest_request.rs"));
   assert.match(type, /pub struct SuggestRequest\(String\);/, "the address stays private to the module that checks it");
   assert.doesNotMatch(type, /pub(?:\([^)]*\))?\s+fn new\b|impl\s+(?:From|FromStr|TryFrom|Deserialize)/, "nothing outside the module builds one from an address");
   assert.doesNotMatch(type, /\bDeserialize\b/);
@@ -7407,7 +7407,7 @@ test("nothing between the engine and the first window waits for the control pipe
 });
 
 test("the content blocker's state read asks uBlock for its version and never opens a file", () => {
-  const blocker = "crates/ardia-app/src/content_blocker";
+  const blocker = "crates/yukon-app/src/content_blocker";
   for (const [path, name] of [["mod.rs", "read_content_blocker"], ["launch.rs", "read_content_blocker_at_launch"], ["launch.rs", "publish_launch_read_timed_out"]]) {
     assert.doesNotMatch(functionBody(read(`${blocker}/${path}`), name), /\bfs::|File::open|manifest\.json|bundled_version/, `${name} runs on the main thread`);
   }
@@ -7427,7 +7427,7 @@ test("the window manager hears of every X11 focus move, so its next focus reques
   const moves = (text) => (text.match(/\bset_input_focus\(/g) ?? []).length;
   const popup = production(read("third_party/gpui/gpui_linux/src/fast/x11_popup_keyboard.rs"));
   assert.deepEqual([moves(views), moves(popup), ...others.map(moves)], [1, 1, 0, 0, 0, 0], "only X11NativeViews::move_focus and PopupKeyboard::give set the X focus");
-  assert.match(functionBody(popup, "give"), /set_input_focus\([\s\S]*PropMode::APPEND[\s\S]*_ARDIA_FOCUS_MOVED/);
+  assert.match(functionBody(popup, "give"), /set_input_focus\([\s\S]*PropMode::APPEND[\s\S]*_YUKON_FOCUS_MOVED/);
   assert.match(functionBody(views, "move_focus"), /set_input_focus\([\s\S]*self\.tell_window_manager_focus_moved\(\);/);
   assert.match(functionBody(views, "tell_window_manager_focus_moved"), /PropMode::APPEND[\s\S]*self\.focus_moved/);
   assert.match(others[0], /Event::XinputFocusIn\(event\) => \{[^}]*\.move_keys_off_window\(event\.time\);/, "an answer to the window's focus carries that event's time");
@@ -7435,7 +7435,7 @@ test("the window manager hears of every X11 focus move, so its next focus reques
   const silent = (text) => (text.match(/\.focus_page\(/g) ?? []).length - (text.match(/\.focus_page\([^;]*;\s*window\.tell_window_manager_focus_moved\(\);/g) ?? []).length;
   assert.equal(silent("host.focus_page(tab);\nwindow.tell_window_manager_focus_moved();\nlet took = host.focus_page(tab);\n"), 1);
   const callers = rust(ui).filter((path) => /\.focus_page\(/.test(production(read(path))));
-  assert.ok(callers.length >= 3, `expected the browser window and Little Ardia to ask the engine for a page's focus, found ${callers}`);
+  assert.ok(callers.length >= 3, `expected the browser window and Little Yukon to ask the engine for a page's focus, found ${callers}`);
   assert.deepEqual(callers.filter((path) => silent(production(read(path))) > 0), [], "the engine moves the X focus on a connection of its own, so tell the window manager after each request");
 });
 
@@ -7477,29 +7477,29 @@ test("the app, its launcher and its installer agree on which Windows errors are 
     assert.ok(list, `${path} lists its app-control errors`);
     return [...new Set(list.match(/\b\d{3,4}(?=u?\b)/g))].sort();
   };
-  const app = codes("crates/ardia-app/src/windows_updates/blocks.rs", /fn block_of\([\s\S]*?\n}/);
+  const app = codes("crates/yukon-app/src/windows_updates/blocks.rs", /fn block_of\([\s\S]*?\n}/);
   assert.ok(app.includes("4551"));
-  const launcher = readFileSync(new URL("../scripts/windows/engine/src/ardia/win/start_failure.h", import.meta.url), "utf8");
+  const launcher = readFileSync(new URL("../scripts/windows/engine/src/yukon/win/start_failure.h", import.meta.url), "utf8");
   const blocked = /BlockedByPolicy\(uint32_t error\)[\s\S]*?\n}/.exec(launcher)?.[0].match(/(?<=case )\w+/g) ?? [];
   assert.deepEqual(blocked.map((name) => new RegExp(`${name} = (\\d+);`).exec(launcher)?.[1]).sort(), app);
-  assert.deepEqual(codes("scripts/windows/installer/Ardia.iss", /function IsAppControlBlock\([\s\S]*?\nend;/), app);
+  assert.deepEqual(codes("scripts/windows/installer/Yukon.iss", /function IsAppControlBlock\([\s\S]*?\nend;/), app);
 });
 
-test("a Windows setup opened by hand asks for Ardia to be quit before anything else, and never closes a program by force", () => {
-  const setup = read("scripts/windows/installer/Ardia.iss");
-  assert.match(setup, /function PrepareToInstall\([\s\S]*?begin\s+Result := '';\s+if ArdiaLeftOpen then/);
+test("a Windows setup opened by hand asks for Yukon to be quit before anything else, and never closes a program by force", () => {
+  const setup = read("scripts/windows/installer/Yukon.iss");
+  assert.match(setup, /function PrepareToInstall\([\s\S]*?begin\s+Result := '';\s+if YukonLeftOpen then/);
   assert.match(setup, /^CloseApplications=yes\s*$/m);
 });
 
 test("a message in a sheet is announced to screen readers, never only drawn", () => {
-  const drawn = files("crates/ardia-ui/src", (path) => path.endsWith(".rs") && !path.endsWith("primitives/sheets.rs"))
+  const drawn = files("crates/yukon-ui/src", (path) => path.endsWith(".rs") && !path.endsWith("primitives/sheets.rs"))
     .filter((path) => /\bsheet_note\(\s*(?!p\.text_secondary\))/.test(read(path)));
   assert.deepEqual(drawn, [], "use sheet_message");
 });
 
 test("the app renames the very file in which Windows' launch guard counts starts, and the guard reads a missing one as 0", () => {
-  const guard = read("scripts/windows/engine/src/ardia/win/launch_guard.cc");
-  const app = read("crates/ardia-state/src/launch_rescue/sign_out.rs");
+  const guard = read("scripts/windows/engine/src/yukon/win/launch_guard.cc");
+  const app = read("crates/yukon-state/src/launch_rescue/sign_out.rs");
   const counted = guard.match(/kStartsFile\[\] = L"([^"]+)"/)?.[1];
   assert.ok(counted, "launch_guard.cc names no file for its count");
   assert.equal(app.match(/UNFINISHED_STARTS: &str = "([^"]+)"/)?.[1], counted);
@@ -7507,13 +7507,13 @@ test("the app renames the very file in which Windows' launch guard counts starts
 });
 
 test("every Settings call goes through the one gate that opens a profile the engine closed", () => {
-  const gate = read("crates/ardia-app/src/reconcile/service_profile.rs").match(/fn run_settings_call\([\s\S]*?\n    }\n/)?.[0] ?? "";
+  const gate = read("crates/yukon-app/src/reconcile/service_profile.rs").match(/fn run_settings_call\([\s\S]*?\n    }\n/)?.[0] ?? "";
   assert.match(gate, /call\.profile\(\)/);
   assert.match(gate, /self\.with_service_profile\(&profile,/);
   const calls = (text) => text.match(/\.settings_call_in\(/g)?.length ?? 0;
-  const app = rust("crates/ardia-app/src").reduce((sum, path) => sum + calls(read(path)), 0);
+  const app = rust("crates/yukon-app/src").reduce((sum, path) => sum + calls(read(path)), 0);
   assert.equal(app, calls(gate), "call run_settings_call instead of settings_call_in");
-  const profiles = read("crates/ardia-ui/src/settings/data.rs").match(/impl SettingsCall \{\s*pub fn profile\([\s\S]*?\n    }\n/)?.[0] ?? "";
+  const profiles = read("crates/yukon-ui/src/settings/data.rs").match(/impl SettingsCall \{\s*pub fn profile\([\s\S]*?\n    }\n/)?.[0] ?? "";
   assert.match(profiles, /SettingsCall::SaveCard/);
   assert.doesNotMatch(profiles, /\b_ =>/, "name the profile of a new Settings call");
 });
@@ -7538,7 +7538,7 @@ test("every promisor stdin blob fetch disables negotiation and blob filtering", 
 });
 
 test("plugin host containers clip plugin children with GPU rounded clips, paint borders above children, and follow live Liquid Glass", () => {
-  const surface = read("crates/ardia-ui/src/primitives/plugin_surface.rs");
+  const surface = read("crates/yukon-ui/src/primitives/plugin_surface.rs");
   assert.match(surface, /window\.with_rounded_clip\(/, "plugin_surface must apply GPU rounded clipping");
   const dockCard = block(surface, /pub\(crate\) fn dock_card\(([\s\S]*?)\n\}/, "dock_card");
   const clipPos = dockCard.indexOf("rounded_clip_frame(");
@@ -7546,46 +7546,46 @@ test("plugin host containers clip plugin children with GPU rounded clips, paint 
   assert.ok(clipPos > 0 && borderPos > clipPos, "dock_card must paint host_border_overlay after rounded_clip_frame");
   assert.match(dockCard, /host_surface_backing\(/, "dock_card must route glass backing through host_surface_backing");
 
-  const dockRails = read("crates/ardia-ui/src/window/dock_rails.rs");
+  const dockRails = read("crates/yukon-ui/src/window/dock_rails.rs");
   assert.match(dockRails, /plugin_surface::dock_card\(/, "dock_rails::rail must use plugin_surface::dock_card");
   assert.match(dockRails, /CloseButton::new\([\s\S]*?DockOp::Collapse/, "dock_rails header must provide a close button");
   assert.match(dockRails, /pub fn toggle_ops\(/, "dock_rails must expose toggle_ops covering every registered edge");
 
-  const trailing = read("crates/ardia-ui/src/content/toolbar/trailing.rs");
+  const trailing = read("crates/yukon-ui/src/content/toolbar/trailing.rs");
   assert.match(trailing, /dock_panel_edges\(c\)\s*\.into_iter\(\)[\s\S]*?\.map\(\|edge\| dock_panel_button\(bar, edge\)\)/, "toolbar must render a reopen/toggle button for every registered dock edge");
 
-  const webSlot = read("crates/ardia-ui/src/content/web_slot.rs");
+  const webSlot = read("crates/yukon-ui/src/content/web_slot.rs");
   assert.match(webSlot, /plugin_surface::rounded_clip_frame\([\s\S]*?internal/, "web_slot internal/plugin pages must use rounded_clip_frame");
 
-  const viewports = read("crates/ardia-ui/src/window/viewports.rs");
+  const viewports = read("crates/yukon-ui/src/window/viewports.rs");
   assert.match(viewports, /plugin_surface::current_host_corners\(\)/, "TabViewport must inherit enclosing host corners");
   assert.match(viewports, /plugin_surface::rounded_clip_frame\([\s\S]*?drawn/, "TabViewport drawn pages must use rounded_clip_frame");
 
-  const sidePanel = read("crates/ardia-ui/src/popovers/side_panel.rs");
+  const sidePanel = read("crates/yukon-ui/src/popovers/side_panel.rs");
   const spClip = sidePanel.indexOf("plugin_surface::rounded_clip_frame(");
   const spBorder = sidePanel.indexOf("plugin_surface::host_border_overlay(");
   assert.ok(spClip > 0 && spBorder > spClip, "extension side panel must clip body and paint border overlay after it");
 
-  const shellWidgets = read("crates/ardia-ui/src/shell_widgets.rs");
+  const shellWidgets = read("crates/yukon-ui/src/shell_widgets.rs");
   const lgWidget = block(shellWidgets, /impl NativeWidget for LiquidGlassWidget \{([\s\S]*?)\n\}/, "LiquidGlassWidget");
   assert.match(lgWidget, /window_palette\(window,\s*app\)/, "LiquidGlassWidget must read live window_palette");
   assert.match(lgWidget, /p\.glass\s*&&/, "LiquidGlassWidget must honor the live Liquid Glass user preference");
 });
 
 test("plugin slots cap deferred priority below chrome overlays and GPUI occludes lower NativeGlassSurface under higher native overlays", () => {
-  const layers = read("crates/ardia-ui/src/window/overlay_layers.rs");
+  const layers = read("crates/yukon-ui/src/window/overlay_layers.rs");
   assert.match(layers, /pub const PLUGIN_OVERLAY_PRIORITY:\s*usize\s*=\s*0;/);
   assert.match(layers, /pub const fn slot_priority_cap\(/, "overlay_layers must declare slot_priority_cap");
   assert.match(layers, /assert!\(PLUGIN_OVERLAY_PRIORITY\s*<\s*HERO_PANEL_PRIORITY\)/);
   assert.match(layers, /assert!\(HERO_PANEL_PRIORITY\s*<\s*OVERLAY_CATCHER_PRIORITY\)/);
   assert.match(layers, /assert!\(OVERLAY_CATCHER_PRIORITY\s*<\s*POPOVER_PRIORITY\)/);
 
-  const slots = read("crates/ardia-ui/src/chrome_slots.rs");
+  const slots = read("crates/yukon-ui/src/chrome_slots.rs");
   assert.match(slots, /overlay_layers::slot_priority_cap\(slot\)/, "compose_inner must resolve slot_priority_cap");
   assert.match(slots, /plugin_surface::plugin_layer_cap\(\s*cap,/, "compose_inner must cap plugin contributions");
   assert.match(slots, /window\.without_deferred_priority_cap\(/, "NativeSlot must restore uncapped chrome priorities");
 
-  const dockRails = read("crates/ardia-ui/src/window/dock_rails.rs");
+  const dockRails = read("crates/yukon-ui/src/window/dock_rails.rs");
   assert.match(dockRails, /plugin_surface::plugin_layer_cap\(\s*crate::window::overlay_layers::PLUGIN_OVERLAY_PRIORITY,/, "dock_rails::rail must cap dock panel body priority");
 
   const gpuiGroup = read("third_party/gpui/gpui/src/scene/group.rs");
@@ -7607,19 +7607,19 @@ const phasedCommandScrolls = (path, source) => {
 
 test("a scroll that acts on Command decides when it begins (#16960)", () => {
   const latches = {
-    "crates/ardia-app/src/scroll_zoom/macos.rs": () => {
-      const { fns } = productionFns(read("crates/ardia-app/src/scroll_zoom.rs"));
+    "crates/yukon-app/src/scroll_zoom/macos.rs": () => {
+      const { fns } = productionFns(read("crates/yukon-app/src/scroll_zoom.rs"));
       const zooms = fns.find((fn) => fn.name === "zooms")?.body ?? "";
       assert.match(zooms, /Phase::Began => \{[^}]*self\.gesture_command = command;/, "a phased scroll remembers Command from its first event");
       assert.match(zooms, /self\.gesture_command && !self\.gesture_trackpad\s*\}?\s*$/, "a phased scroll zooms by what it remembered, not by the Command key of the current event");
     },
-    "crates/ardia-engine/src/macos/pip/ArdiaPiPController+Swipe.mm": () => {
-      const swipe = block(read("crates/ardia-engine/src/macos/pip/ArdiaPiPController+Swipe.mm"), /\+ \(BOOL\)handleSwipe:\(NSEvent \*\)event \{([\s\S]*?)\n\}/, "the PiP swipe");
+    "crates/yukon-engine/src/macos/pip/YukonPiPController+Swipe.mm": () => {
+      const swipe = block(read("crates/yukon-engine/src/macos/pip/YukonPiPController+Swipe.mm"), /\+ \(BOOL\)handleSwipe:\(NSEvent \*\)event \{([\s\S]*?)\n\}/, "the PiP swipe");
       const began = block(swipe, /\n  if \(phase & \(NSEventPhaseBegan \| NSEventPhaseMayBegin\)\) \{([\s\S]*?)\n  \}/, "the start of a PiP swipe");
       assert.equal(swipe.replace(began, "").includes("modifierFlags"), false, "a PiP swipe reads Command only when it begins");
     },
-    "crates/ardia-engine/src/macos/pip/ArdiaPiPZoom+Routing.mm": () => {
-      const route = block(read("crates/ardia-engine/src/macos/pip/ArdiaPiPZoom+Routing.mm"), /\+ \(BOOL\)route:\(NSEvent \*\)event \{([\s\S]*?)\n\}/, "the PiP scroll route");
+    "crates/yukon-engine/src/macos/pip/YukonPiPZoom+Routing.mm": () => {
+      const route = block(read("crates/yukon-engine/src/macos/pip/YukonPiPZoom+Routing.mm"), /\+ \(BOOL\)route:\(NSEvent \*\)event \{([\s\S]*?)\n\}/, "the PiP scroll route");
       assert.match(route, /StartsScrollZoom\(gScrollHeldCommand, fresh, command\)/);
       assert.match(route, /if \(!starts\) return NO;/);
     },
@@ -7631,7 +7631,7 @@ test("a scroll that acts on Command decides when it begins (#16960)", () => {
 });
 
 test("the page script never cancels a pinch as a Command scroll (#16959)", () => {
-  const script = read("crates/ardia-engine/src/page_script.js");
+  const script = read("crates/yukon-engine/src/page_script.js");
   const handler = block(script, /const onCommandWheel = guard\(\(e\) => \{([\s\S]*?)\n    \}\);/, "onCommandWheel");
   const pinch = handler.indexOf("if (isPinch(e)) return;");
   assert.ok(pinch >= 0 && pinch < handler.indexOf("apply(cancel, e, [])"), "Chromium sends a pinch as wheel events with ctrlKey: let them through before cancelling anything");
@@ -7671,12 +7671,12 @@ test("Linux and Windows tell the window which page the pointer is over (#17098)"
   assert.match(production(read("third_party/gpui/gpui_windows/src/fast/page_pointer.rs")), /WM_MOUSEMOVE => moved_over\(message\.hwnd\),\s*WM_MOUSELEAVE => left\(message\.hwnd\),/);
   assert.match(production(read("third_party/gpui/gpui_windows/src/fast/page_pointer.rs")), /if previous != window \{\s*tell\(previous, HWND::default\(\)\);\s*\}\s*if !window\.is_invalid\(\) \{\s*crate::fast::pointer_exit::track\(page, TME_LEAVE\);/, "Windows: a move to another window's page ends the first window's hover, and a page that never asked Windows for its leave still sends one");
   assert.match(production(read("third_party/gpui/gpui_windows/src/events.rs")), /fn handle_mouse_move_msg\([\s\S]{0,300}?self\.pointer_over_page\(HWND::default\(\)\);/, "Windows: a move over the window itself ends the page's hover before the move is dispatched");
-  const handle = production(read("crates/ardia-ui/src/content/pane_handle.rs"));
+  const handle = production(read("crates/yukon-ui/src/content/pane_handle.rs"));
   assert.match(handle, /NativeViewPointerEvent/, "a page there takes the mouse moves itself, so a hover watch that only hears MouseMoveEvent never fires over it");
 });
 
 test("a page is cut only for an overlay on screen, and covered before the overlay goes (#17280)", () => {
-  const cuts = "crates/ardia-ui/src/content/page_cuts.rs";
+  const cuts = "crates/yukon-ui/src/content/page_cuts.rs";
   const code = production(read(cuts));
   const why = "on Windows a page is a window above the app's own, so a hole without its overlay shows the blank card";
   assert.match(code, /on_next_frame\([\s\S]*?frame_on_screen\(\)[\s\S]*?\.tick\(on_screen\)/, why);

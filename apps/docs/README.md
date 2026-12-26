@@ -1,6 +1,6 @@
-# Ardia Docs
+# Yukon Docs
 
-The user documentation for Ardia, built with [Doccupine](https://doccupine.com). You write MDX in `docs/`, and Doccupine generates a Next.js site from it.
+The user documentation for Yukon, built with [Doccupine](https://doccupine.com). You write MDX in `docs/`, and Doccupine generates a Next.js site from it.
 
 Only the sources are committed. The generated site (`nextjs-app/`) is rebuilt from them every time and is ignored by Git.
 
@@ -10,11 +10,11 @@ Only the sources are committed. The generated site (`nextjs-app/`) is rebuilt fr
 | ----------------- | ----------------------------------------------------------------- |
 | `docs/`           | The pages, one `.mdx` file each. `docs/cli/` is the Command Line section. |
 | `config.json`     | Site name, description, favicon, share image and public URL.      |
-| `theme.json`      | Colors and logo, matched to ardia.dev.                            |
+| `theme.json`      | Colors and logo, matched to yukon.invalid.                            |
 | `fonts.json`      | The Allo font, served from `public/fonts/`.                       |
 | `links.json`      | Header links.                                                     |
 | `doccupine.json`  | Doccupine settings: source folder, output folder, port, npm.      |
-| `icon.png`        | The favicon (same as ardia.dev).                                  |
+| `icon.png`        | The favicon (same as yukon.invalid).                                  |
 | `apple-icon.png`  | The icon iPhones show when the site is added to the home screen.  |
 | `public/`         | Logos, font, fallback `favicon.ico` and share image, copied into the site. |
 
@@ -52,9 +52,9 @@ order: 2
 
 ## Deploy on Hexclave
 
-The docs app deploys as a private Hexclave service (`ardia-docs` in `infra/docs/`) and is served at `https://ardia.dev/docs` through `infra/site/nginx.conf`.
+The docs app deploys as a private Hexclave service (`yukon-docs` in `infra/docs/`) and is served at `https://yukon.invalid/docs` through `infra/site/nginx.conf`.
 
-`.github/workflows/deploy.yml` builds and deploys it on pushes to `main` touching `apps/docs/**` or `infra/docs/**`. To build the image contents locally (this needs Docker) and check what Hexclave would receive, run these commands from the repository root.
+`.github/workflow-templates/deploy.yml` builds and deploys it on pushes to `main` touching `apps/docs/**` or `infra/docs/**`. To build the image contents locally (this needs Docker) and check what Hexclave would receive, run these commands from the repository root.
 
 ```bash
 npm ci --prefix infra/hexclave-cli --ignore-scripts --no-audit --no-fund
@@ -65,6 +65,6 @@ node infra/hexclave-cli/check-uploads.mjs
 `deploy.sh build` runs the Dockerfile's build stage and writes its output to `infra/docs/app.tar`. Hexclave gets only that file and the Dockerfile, and unpacks it into the runtime image. It's a tar because Hexclave drops every `node_modules` folder and symlink from an upload. `.gitignore` leaves `app.tar` out and `.dockerignore` puts it back, so keep both entries.
 
 - `infra/docs/Dockerfile` installs Doccupine (`0.1.6`), generates `nextjs-app/`, runs `scripts/prepare-subpath.mjs /docs` to configure Next.js `basePath: "/docs"` and `output: "standalone"` and to prefix root links in the `.md` mirrors, `llms-full.txt` and the MCP corpus with `/docs`, and builds the Next.js server.
-- `config.json` keeps `"url": "https://ardia.dev/docs"` so the sitemap, `robots.txt`, `llms.txt`, and `.well-known/mcp.json` point at `/docs`.
+- `config.json` keeps `"url": "https://yukon.invalid/docs"` so the sitemap, `robots.txt`, `llms.txt`, and `.well-known/mcp.json` point at `/docs`.
 - To update Doccupine, change the version in `package.json`, run `npm install`, run `node --test scripts/prepare-subpath.test.mjs`, check the site locally, and commit both files.
 - Building and checking the archive locally requires no secrets. CI gives the Hexclave key only to the deploy step.

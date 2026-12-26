@@ -1,21 +1,21 @@
 ---
 name: release
-description: Cut and ship an Ardia release end to end, stable or nightly — write the Dia-style release notes from git log, bump the version, build/sign/package with scripts/release.sh, smoke-test the build in a hidden instance, publish the GitHub release (a prerelease for a nightly) + Sparkle appcast, and deploy ardia.dev with the release-notes entry, the new download link and the landing page's claims and screenshots brought up to date. Use this whenever the user asks to ship, release, cut/push a new version, a nightly or an update, publish a build, "ship it as a nightly", "get this to me", bump the version, or write release notes for Ardia — even if they only say "ship it", "nightly" or "new release" after a batch of fixes.
+description: Cut and ship an Yukon release end to end, stable or nightly — write the Dia-style release notes from git log, bump the version, build/sign/package with scripts/release.sh, smoke-test the build in a hidden instance, publish the GitHub release (a prerelease for a nightly) + Sparkle appcast, and deploy yukon.invalid with the release-notes entry, the new download link and the landing page's claims and screenshots brought up to date. Use this whenever the user asks to ship, release, cut/push a new version, a nightly or an update, publish a build, "ship it as a nightly", "get this to me", bump the version, or write release notes for Yukon — even if they only say "ship it", "nightly" or "new release" after a batch of fixes.
 ---
 
-# Releasing Ardia
+# Releasing Yukon
 
-The Mac app on both channels, nightly and stable, is the GPUI app (`crates/ardia-app`), released from `main`. The
+The Mac app on both channels, nightly and stable, is the GPUI app (`crates/yukon-app`), released from `main`. The
 React Native app, its smoke test, JS ratchet and perf gate live only on the `release/legacy-desktop` branch (the
 rollback path, below).
 
 A release is: notes → version bump → `scripts/release.sh` → smoke test → GitHub release → site deploy.
-The build and the publishing run in GitHub Actions: the **Release** workflow (`.github/workflows/release.yml`,
+The build and the publishing run in GitHub Actions: the **Release** workflow (`.github/workflow-templates/release.yml`,
 `.agents/guides/releasing-reference.md` › CI releases) runs `release.sh`, signs, notarizes and publishes.
 Locally you write the notes, bump the version, confirm Engine CI's `engine-tables/*` PR is merged when `engine/` changed, smoke-test, run the
-stable perf gate and the site's Ardia-only benchmarks, and update the site.
-Users get it through Sparkle (Ardia › Check for Updates…), and the first launch of the new version
-opens `https://ardia.dev/release-notes#<version>`. So the release isn't done until the site is
+stable perf gate and the site's Yukon-only benchmarks, and update the site.
+Users get it through Sparkle (Yukon › Check for Updates…), and the first launch of the new version
+opens `https://github.com/SomeMedic/Yukon/releases#<version>`. So the release isn't done until the site is
 deployed with the new entry — otherwise that tab opens on a page that doesn't mention the update.
 
 There are two channels (`.agents/guides/releasing-reference.md` › Channels):
@@ -73,13 +73,13 @@ For each fix:
      the nightly's own appcast item twice: a copy of the previous nightly on Stable must not be offered it, one on
      Nightly must install it.
    - Publishing tags the commit the dry run built and runs `publish.sh` (a prerelease; the merged feed goes onto the
-     latest stable release, `Ardia-Nightly.dmg` behind https://ardia.dev/nightly), then refreshes the Windows feed (5e).
+     latest stable release, `Yukon-Nightly.dmg` behind https://yukon.invalid/nightly), then refreshes the Windows feed (5e).
    - Intel Mac: the same run builds the `x86_64` app in `intel-build` and `intel-sign-package` when a `mac-x64` engine is published
      for the commit. After `intel-launch` passes and Apple Silicon publishes,
-     `publish` adds `Ardia-<version>-x86_64.*`, `appcast-x86_64.xml` and
-     `Ardia-Nightly-x86_64.dmg` (https://ardia.dev/nightly-intel) to the release and the Intel DMG to the tap's cask
-     (the run summary says when it's skipped). Locally: `ARDIA_ARCH=x86_64 scripts/release.sh <version>`, then
-     `ARDIA_ARCH=x86_64 .claude/skills/release/scripts/publish.sh <version>` after the Apple Silicon publish
+     `publish` adds `Yukon-<version>-x86_64.*`, `appcast-x86_64.xml` and
+     `Yukon-Nightly-x86_64.dmg` (https://yukon.invalid/nightly-intel) to the release and the Intel DMG to the tap's cask
+     (the run summary says when it's skipped). Locally: `YUKON_ARCH=x86_64 scripts/release.sh <version>`, then
+     `YUKON_ARCH=x86_64 .claude/skills/release/scripts/publish.sh <version>` after the Apple Silicon publish
      (`.agents/guides/releasing-reference.md` › Intel Macs).
    - Report in two lines: the version, the fix, the smoke result and the quick gate's verdict.
 
@@ -98,7 +98,7 @@ For each fix:
 
 **The Mac app is the GPUI app** (`.agents/guides/releasing-reference.md` › The GPUI app as the Mac app): dispatch the
 loop above, or a stable, with `version` and `dry_run`; `gpui_ref` defaults to the dispatched commit, whose checks must
-be green. CI builds `crates/ardia-app` as `com.ardia.browser`, refuses an engine older than the newest release's
+be green. CI builds `crates/yukon-app` as `com.yukon.browser`, refuses an engine older than the newest release's
 Chromium, signs and notarizes it, and its `gpui-smoke` and `gpui-update-smoke` jobs (`gpui-smoke.sh` against the newest published build
 of the release's own channel: the appcast item on that channel, Sparkle and, on CI, the delta from that build,
 entitlement parity and data carry-over) must pass before publish. The carry-over is `carryover.sh --gpui` from
@@ -121,12 +121,12 @@ everything since the previous stable, nightlies included.
 ## Ground rules (why they exist)
 
 - **Use published CI prebuilt engines.** `release.sh` and the Release workflow fetch prebuilt engines automatically
-  from `packages/ardiacore/prebuilt-engines*.tsv` and `scripts/windows/engine/prebuilt.json` (no local
-  Chromium checkout is needed). When `engine/` changed, wait for Engine CI (`.github/workflows/engine-ci.yml`)
+  from `packages/yukoncore/prebuilt-engines*.tsv` and `scripts/windows/engine/prebuilt.json` (no local
+  Chromium checkout is needed). When `engine/` changed, wait for Engine CI (`.github/workflow-templates/engine-ci.yml`)
   on `main` to publish the new engines and merge its `engine-tables/*` PR before cutting the release.
-- **Never launch or touch `/Applications/Ardia.app`** (`Netnyahoo.app` until the owner updates past the rename) —
+- **Never launch or touch `/Applications/Yukon.app`** (`Netnyahoo.app` until the owner updates past the rename) —
   the user is using it. Test only the exported
-  build in `dist/`, only hidden (`ARDIA_BACKGROUND=1`, throwaway `ARDIA_DATA_DIR`), never with
+  build in `dist/`, only hidden (`YUKON_BACKGROUND=1`, throwaway `YUKON_DATA_DIR`), never with
   plain `open`. The smoke and gate scripts do this for you.
 - **Build from a clean tree.** release.sh archives the working tree, so another agent's half-finished
   edit would ship. Check `git status` first (below).
@@ -180,25 +180,25 @@ update themselves from the network, as uBO's do everywhere):
 
 ```bash
 scripts/update-ubo.sh     # "uBO <x> is the latest release", or "uBO <old> -> <new> (sha256 …)"
-git add packages/ardiacore/scripts/ubo.sh && git commit -m "Content blocker: uBlock Origin <new>"   # only if it moved
+git add packages/yukoncore/scripts/ubo.sh && git commit -m "Content blocker: uBlock Origin <new>"   # only if it moved
 scripts/update-ubol.sh    # WebKit pages: uBlock Origin Lite's Safari rulesets, converted to WebKit content rules
-git add packages/ardiacore/scripts/ubol.sh && git commit -m "WebKit content blocker: uBlock Origin Lite <new>"   # only if it moved
+git add packages/yukoncore/scripts/ubol.sh && git commit -m "WebKit content blocker: uBlock Origin Lite <new>"   # only if it moved
 ```
 
 WebKit pages block with uBlock Origin Lite's rulesets (its Safari build), which, like uBOL everywhere, change only
-with a new uBOL release, so they are as fresh as the last Ardia release that moved `UBOL_VERSION`.
+with a new uBOL release, so they are as fresh as the last Yukon release that moved `UBOL_VERSION`.
 
 It checks the zip against GitHub's SHA-256 digest and the manifest's version, rewrites the pin in
-`packages/ardiacore/scripts/ubo.sh` and installs it into `packages/ardiacore/vendor/ubo`. Verify after release.sh
+`packages/yukoncore/scripts/ubo.sh` and installs it into `packages/yukoncore/vendor/ubo`. Verify after release.sh
 that the export carries it: `python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])'
-dist/<version>/export/Ardia.app/Contents/Resources/Extensions/ublock/manifest.json` prints the
+dist/<version>/export/Yukon.app/Contents/Resources/Extensions/ublock/manifest.json` prints the
 pinned `UBO_VERSION` followed by ubo.sh's patch level as a fourth part (`1.75.0.8`: uBO refreshes its cached
 scriptlets when that version changes, so our patches reach existing profiles), and the smoke test's "uBlock blocks an ad script" check passes. An error means
 the release is odd (no digest, a version mismatch): keep the old pin and say so in the report.
 
 Profiles updating from `1.77.4b45` or later keep their compiled filter lists while `compiledMagic` is unchanged. When the
 pin moves, always raise `compiledMagic` in both `ubo.sh` copies, then run
-`node --test packages/ardiacore/tests/ubo-compiled-lists.test.mjs` and record the values it reports in that file.
+`node --test packages/yukoncore/tests/ubo-compiled-lists.test.mjs` and record the values it reports in that file.
 
 For a stable bump (`nightly.mjs` does it for a nightly), append a row to `plugins.<name>` in `apps/browser/official-plugins-history.json`
 for each plugin with a published `macos-arm64` artifact in `apps/browser/official-plugins.json`, even when the pin
@@ -206,7 +206,7 @@ hasn't changed. Set `release` to `v<version>`, copy the plugin's `version`, and 
 for `artifact`. Commit the history with `version.env` and the notes.
 
 ```bash
-sed -i '' 's/^ARDIA_VERSION=.*/ARDIA_VERSION=<version>/; s/^ARDIA_BUILD=.*/ARDIA_BUILD=<n+1>/' version.env
+sed -i '' 's/^YUKON_VERSION=.*/YUKON_VERSION=<version>/; s/^YUKON_BUILD=.*/YUKON_BUILD=<n+1>/' version.env
 git add apps/site/src/content/release-notes/<version>.md version.env apps/browser/official-plugins-history.json
 git commit -m "Release <version>"
 scripts/release.sh <version>     # ~15–25 min with notarization; run it in the background and wait
@@ -219,7 +219,7 @@ scripts/release/preflight.mjs <version>    # --mode dry-run as the CI dry run ch
 ```
 
 It reads the published appcast once and fails on everything that would stop the release later: a version that fits
-no channel, missing, empty or unreadable notes, `ARDIA_VERSION`, `ARDIA_BUILD` or `ARDIA_MIN_MACOS` set more than
+no channel, missing, empty or unreadable notes, `YUKON_VERSION`, `YUKON_BUILD` or `YUKON_MIN_MACOS` set more than
 once in `version.env` or a version that isn't `<version>`, a GPUI `Info.plist` template that stopped taking them from
 the build (`@VERSION@`, `@BUILD@`), a missing or mismatched plugin history entry for `v<version>`, a stable
 that isn't above the latest stable in the feed, and a build number that isn't above every build in it (stable and
@@ -234,19 +234,19 @@ GitHub notes without touching anything.
 
 To release from CI instead, push the commit and dispatch the Release workflow (step 5): it runs this same `release.sh`
 on GitHub's runner, so everything below about what it checks holds there too.
-When `engine/` changed since the last published engine, wait for Engine CI (`.github/workflows/engine-ci.yml`) on
+When `engine/` changed since the last published engine, wait for Engine CI (`.github/workflow-templates/engine-ci.yml`) on
 `main` to build and publish all six targets (`mac-arm64`, `mac-x64`, `linux-x64`, `linux-arm64`, `win-x64`,
-`win-arm64`) and merge its `engine-tables/*` PR (`packages/ardiacore/prebuilt-engines*.tsv` and
+`win-arm64`) and merge its `engine-tables/*` PR (`packages/yukoncore/prebuilt-engines*.tsv` and
 `scripts/windows/engine/prebuilt.json`) before cutting the release, or CI has nothing to link. (Manual local fallback
 only if building from `AC_CHROMIUM_BUILD`: `scripts/publish-engine.sh`.)
 
-`ARDIA_BUILD` in `version.env` is the build number Sparkle compares — it must go up every release, nightlies included
-(release.sh refuses one that isn't above every build in the published feed; read the current value with `grep ARDIA_BUILD version.env`). release.sh refuses to run
-if `ARDIA_VERSION` doesn't match, the notes file is missing, the tree has uncommitted app or engine
+`YUKON_BUILD` in `version.env` is the build number Sparkle compares — it must go up every release, nightlies included
+(release.sh refuses one that isn't above every build in the published feed; read the current value with `grep YUKON_BUILD version.env`). release.sh refuses to run
+if `YUKON_VERSION` doesn't match, the notes file is missing, the tree has uncommitted app or engine
 changes, or `prebuilt-engines*.tsv` lacks a published engine for HEAD's engine key (`.agents/guides/releasing-reference.md` lists what it checks). It notarizes the app and the DMG with the
-`ardia` notarytool profile (an App Store Connect API key in the login keychain, set up 2026-09-26) and
+`yukon` notarytool profile (an App Store Connect API key in the login keychain, set up 2026-09-26) and
 ends with "Notarized and stapled." If it says "NOT notarized.", the profile is gone or invalid
-(`xcrun notarytool history --keychain-profile ardia` shows why): stop and tell the user rather than
+(`xcrun notarytool history --keychain-profile yukon` shows why): stop and tell the user rather than
 shipping an unnotarized build. Never store or re-create the credential yourself; that's the user's step.
 Notarization adds a few minutes per submission.
 
@@ -270,7 +270,7 @@ It compares the release with the newest published build of its own channel (the 
   previous build's designated requirement, keeps every entitlement it had (passkeys, keychain groups) and has a higher
   build number;
 - `update-test.sh`: the previous build's own Sparkle updates a scratch copy of it to this build, installed as
-  `Ardia.app` and as `Netnyahoo.app`, through a local feed made of the appcast's item (test bundle id and key; no
+  `Yukon.app` and as `Netnyahoo.app`, through a local feed made of the appcast's item (test bundle id and key; no
   relaunch, no UI); for a nightly, a copy on Stable must not be offered it;
 - `delta-test.sh` (CI only, under the real bundle id): an untouched copy installs it from the delta the release built
   from that build; a release with no delta from it (a React Native to GPUI delta skipped or dropped) serves the whole
@@ -278,7 +278,7 @@ It compares the release with the newest published build of its own channel (the 
 - the data: `carryover.sh --gpui` from a React Native build, the build it replaces or else the newest React Native
   stable the feed still offers, each stable's Info.plist read with range requests (`shipped-engine.py --app-kind`) so
   only that one is downloaded (two profiles of tabs, a pin, cookies, localStorage, passwords;
-  the GPUI app, started without `ARDIA_DATA_DIR`, keeps a backup, restores and reads them, then the React Native build
+  the GPUI app, started without `YUKON_DATA_DIR`, keeps a backup, restores and reads them, then the React Native build
   reads every item back) and `signed-carryover.sh` on the real keychain (CI only; from the previous GPUI build it only reports for now); a stable also has that React Native
   stable's Sparkle update a copy of it, since its users can skip a release. Once the build it replaces and the newest
   stable are both the GPUI app, `carryover.sh --gpui-update` too (the previous GPUI build saves cookies and localStorage
@@ -290,7 +290,7 @@ Everything must pass before publishing. A failure is either a real regression (f
 publish) or the check itself going stale after an intended change (fix the check and say so). When a release fixes a
 new class of bug that can be observed over CDP or the control socket, add a check for it to
 `scripts/gpui-ux-invariants.mjs` or the carry-over so the next release guards it. The feed in the build's Info.plist
-must answer too (`.claude/skills/release/scripts/feed.sh <version> --before-publish <app>`): a 404 means ardia.dev is
+must answer too (`.claude/skills/release/scripts/feed.sh <version> --before-publish <app>`): a 404 means yukon.invalid is
 running a deploy without the feed endpoint (`infra/site/nginx.conf`), so deploy the site first, or copies of this
 build never update.
 
@@ -307,7 +307,7 @@ ships only when every row passes (`scripts/benchmarks/perf/README.md` › Gating
 the candidate exists (`run_in_background`; about 40 minutes), and start 4c on the Mac mini at the same time:
 
 ```bash
-scripts/benchmarks/desktop/stable-gate.sh dist/<version>-rc/export/Ardia.app   # or CI's Ardia-<version>.dmg or .zip
+scripts/benchmarks/desktop/stable-gate.sh dist/<version>-rc/export/Yukon.app   # or CI's Yukon-<version>.dmg or .zip
 ```
 
 To prepare earlier than you time, run it twice with the same candidate, control and `--out`: `--only-prepare`, then
@@ -340,13 +340,13 @@ The notes get a `## Faster` section only when the release is measurably faster: 
 moved (old, new, change) and one sentence naming the biggest win. A release that's the same within noise has no
 Faster section.
 
-Once the gate is done with the Mac, or on another one, run `node scripts/release/quick-profiles.mjs <candidate Ardia.app> <0.2.52 Ardia.app>`
+Once the gate is done with the Mac, or on another one, run `node scripts/release/quick-profiles.mjs <candidate Yukon.app> <0.2.52 Yukon.app>`
 by hand (about 3 minutes, `--help`). Publish only on `PASSED`; `PROVES NOTHING` means run it again.
 
-### 4c. The site's benchmarks: Ardia again, rivals kept (stable only)
+### 4c. The site's benchmarks: Yukon again, rivals kept (stable only)
 
-Measure the same build against the stored Dia and Helium rows, so ardia.dev's Benchmarks section and `/benchmarks`
-show this release. Only Ardia runs; the rivals' figures, versions and dates come from `apps/site/src/data/bench.json`
+Measure the same build against the stored Dia and Helium rows, so yukon.invalid's Benchmarks section and `/benchmarks`
+show this release. Only Yukon runs; the rivals' figures, versions and dates come from `apps/site/src/data/bench.json`
 (`scripts/benchmarks/perf/vs-browsers.md` › Running it). Nightlies skip it, as they skip the perf gate.
 
 It never blocks the binary: publishing (step 5) doesn't wait for it. It has to run on the Mac mini, the machine
@@ -358,15 +358,15 @@ deploy ships bench.json with the release notes when it's ready by then; otherwis
 ship it with the next site deploy. Never hold the notes for it.
 
 ```bash
-V=<version>; A=dist/$V-rc/export/Ardia.app   # dist/$V/export without an rc
-X=$HOME/ardia-scratch/xbench-$V-$(plutil -extract CFBundleVersion raw $A/Contents/Info.plist)-$(codesign -dvvv $A 2>&1 | sed -n 's/^CDHash=//p' | cut -c1-12)
-mkdir -p $X/apps/ardia && { [ -e $X/apps/ardia/Ardia.app ] || cp -Rc $A $X/apps/ardia/; }
-codesign --force --deep --sign - $X/apps/ardia/Ardia.app   # ad hoc, as the stored rows' Ardia and Helium ran
-node scripts/benchmarks/desktop/xbench.mjs run --out $X/out --apps $X/apps --browsers ardia --rounds 3 --launches 2 \
+V=<version>; A=dist/$V-rc/export/Yukon.app   # dist/$V/export without an rc
+X=$HOME/yukon-scratch/xbench-$V-$(plutil -extract CFBundleVersion raw $A/Contents/Info.plist)-$(codesign -dvvv $A 2>&1 | sed -n 's/^CDHash=//p' | cut -c1-12)
+mkdir -p $X/apps/yukon && { [ -e $X/apps/yukon/Yukon.app ] || cp -Rc $A $X/apps/yukon/; }
+codesign --force --deep --sign - $X/apps/yukon/Yukon.app   # ad hoc, as the stored rows' Yukon and Helium ran
+node scripts/benchmarks/desktop/xbench.mjs run --out $X/out --apps $X/apps --browsers yukon --rounds 3 --launches 2 \
   --gate off --deadline 60   # run_in_background, about 35 min; exit 75 means items are left: run it again
-node scripts/benchmarks/desktop/xbench.mjs report --out $X/out --apps $X/apps --browsers ardia \
+node scripts/benchmarks/desktop/xbench.mjs report --out $X/out --apps $X/apps --browsers yukon \
   --rivals-from apps/site/src/data/bench.json --json apps/site/src/data/bench.json --md $X/table.md
-node scripts/benchmarks/desktop/xbench.mjs clean --out $X/out --apps $X/apps --browsers ardia && rm -rf $X
+node scripts/benchmarks/desktop/xbench.mjs clean --out $X/out --apps $X/apps --browsers yukon && rm -rf $X
 ```
 
 - The folder is named after the candidate's version, build and code signature hash, so running it again after exit 75
@@ -378,7 +378,7 @@ node scripts/benchmarks/desktop/xbench.mjs clean --out $X/out --apps $X/apps --b
   `/Applications` is a new major or minor version (1.53 → 1.54, 0.19 → 0.20). Put the line in the release report so
   the owner can schedule the full rerun (`scripts/benchmarks/perf/vs-browsers.md` › Every browser: it needs Dia's sign-in). It
   never blocks the release.
-- Check `git diff apps/site/src/data/bench.json`: Ardia's figures, `date`, `machine` and `best` change; no rival's
+- Check `git diff apps/site/src/data/bench.json`: Yukon's figures, `date`, `machine` and `best` change; no rival's
   figure, version or `measured` date does (the first merge also stamps `measured` on every entry). Read `$X/table.md` against the perf gate's numbers; a row that moved by more than the ranges deserves a look before
   it goes on the site.
 - Commit it as "Site bench: <version> against the stored rivals", and step 6's `pnpm -C apps/site run deploy` ships it
@@ -391,16 +391,16 @@ and, for a stable, the perf gate passed, promote the dry run that passed them ("
 Around a build started by hand, run `scripts/agent/ci-lane release --minutes 60 --reason "<version>"`, then `scripts/agent/ci-lane normal`:
 
 ```bash
-gh workflow run release.yml -R ardia-browser/ardia --ref main -f version=<version> -f dry_run=false -f windows=true -f linux=true -f from_run=<dry-run id>
-gh run list -R ardia-browser/ardia -w release.yml -L 1        # its id; then gh run watch <id> --exit-status, in pieces
-.claude/skills/release/scripts/feed.sh <version>           # with a local dist/<version>/export, or curl ardia.dev/appcast.xml
+gh workflow run release.yml -R SomeMedic/Yukon --ref main -f version=<version> -f dry_run=false -f windows=true -f linux=true -f from_run=<dry-run id>
+gh run list -R SomeMedic/Yukon -w release.yml -L 1        # its id; then gh run watch <id> --exit-status, in pieces
+.claude/skills/release/scripts/feed.sh <version>           # with a local dist/<version>/export, or curl yukon.invalid/appcast.xml
 ```
 
 The `publish` job pushes `v<version>` (on the dry run's commit when promoting) and runs `publish.sh`, which merges the appcast
-onto the published feed, creates the release as latest with the DMG, zip and appcast (the `ardia` command is released from ardia-browser/plugins, `spec/cli.md`), checks
-`releases/latest/download/appcast.xml` and `https://ardia.dev/appcast.xml` list the version, and updates the tap when it has `HOMEBREW_TAP_TOKEN` (else run `update-tap.sh <version>`). Locally:
+onto the published feed, creates the release as latest with the DMG, zip and appcast (the `yukon` command is released from SomeMedic/Yukon-plugins, `spec/cli.md`), checks
+`releases/latest/download/appcast.xml` and `https://yukon.invalid/appcast.xml` list the version, and updates the tap when it has `HOMEBREW_TAP_TOKEN` (else run `update-tap.sh <version>`). Locally:
 `git tag v<version> && git push origin main v<version>`, then `.claude/skills/release/scripts/publish.sh <version>`.
-The release also ships up to three Sparkle deltas (`Ardia<build>-<earlier build>.delta`) that `appcast.sh` builds
+The release also ships up to three Sparkle deltas (`Yukon<build>-<earlier build>.delta`) that `appcast.sh` builds
 from the newest earlier zips; when none come out the appcast job warns and the release goes on, so mention it in the
 report (`.agents/guides/releasing-reference.md` › Deltas). `publish.sh` stops when the live feed is listed but won't download, and when the
 latest stable has no `appcast.xml` unless `PUBLISH_NEW_FEED=1`. If it stops on a missing feed, re-upload the last good
@@ -423,11 +423,11 @@ only warns (`publish.sh --dry-run` refuses an already released stable anyway). I
 `gpui-update-smoke` jobs already ran the smoke test on it (step 4); to run it again locally, or to gate a stable on it:
 
 ```bash
-gh run download <id> -R ardia-browser/ardia -n release -D dist/<version>-rc
-gh run download <id> -R ardia-browser/ardia -n release-zip -D dist/<version>-rc
-gh run download <id> -R ardia-browser/ardia -n release-dmg -D dist/<version>-rc
+gh run download <id> -R SomeMedic/Yukon -n release -D dist/<version>-rc
+gh run download <id> -R SomeMedic/Yukon -n release-zip -D dist/<version>-rc
+gh run download <id> -R SomeMedic/Yukon -n release-dmg -D dist/<version>-rc
 .claude/skills/release/scripts/gpui-smoke.sh dist/<version>-rc <version>
-scripts/benchmarks/desktop/stable-gate.sh dist/<version>-rc/Ardia-<version>.dmg      # a stable only (step 4b)
+scripts/benchmarks/desktop/stable-gate.sh dist/<version>-rc/Yukon-<version>.dmg      # a stable only (step 4b)
 ```
 
 **Promoting a dry run.** Once a dry run passed its smoke jobs and the perf gate, publish its exact artifacts with
@@ -450,10 +450,10 @@ Xcode development build or the iOS Release `device` IPA over USB or Xcode's pair
 `apps/phone/ARCHITECTURE.md` for both paths.
 
 The engine is never packed by a release: when `engine/` changed since the last prebuilt engine, `release.sh` stops
-until the new engine is published and pinned. Engine CI (`.github/workflows/engine-ci.yml`) on `main` publishes
+until the new engine is published and pinned. Engine CI (`.github/workflow-templates/engine-ci.yml`) on `main` publishes
 `engine-<key:12>` (with the Helium source and unstripped symbols that `scripts/symbolicate-crash.sh` reads) and
 `windows-engine-<key:12>`, and opens an `engine-tables/*` PR adding the rows to
-`packages/ardiacore/prebuilt-engines*.tsv` and `scripts/windows/engine/prebuilt.json`; merge that PR before
+`packages/yukoncore/prebuilt-engines*.tsv` and `scripts/windows/engine/prebuilt.json`; merge that PR before
 cutting the release. Every release's notes end
 with a Source section linking its tag, so never delete or move a published tag (`.agents/guides/releasing-reference.md` › Source and
 licenses).
@@ -461,12 +461,12 @@ licenses).
 `appcast.py merge` puts this release's item onto the feed as it's published right now, so nightlies that shipped while
 this release was being tested stay listed (it rewrites `dist/<version>/appcast.xml`, keeping `appcast.built.xml`).
 Both must show the new version. Copies from 0.2.13 and earlier poll GitHub's URL directly; 0.2.14 to 0.2.32 poll
-netnyahoo.com/appcast.xml and later ones ardia.dev/appcast.xml, both served by the site, which counts the check
+netnyahoo.com/appcast.xml and later ones yukon.invalid/appcast.xml, both served by the site, which counts the check
 (version, day, first check or not) and redirects to the same GitHub file. feed.sh reads the URL from the built
 Info.plist, so it checks what this build will poll; the copies from before the rename poll the other host
 (`curl -sI https://netnyahoo.com/appcast.xml` must redirect to the same file).
 
-### 5b. Staged rollout (an ArdiaCore-sized or risky release)
+### 5b. Staged rollout (an YukonCore-sized or risky release)
 
 Three steps, in this order. Nothing here publishes by itself; each needs the owner's go-ahead (the first is the standing
 rule that a release which changes the engine or something users would notice publishes only after the owner has tested
@@ -497,46 +497,46 @@ A release without `--phased` goes to everyone at once, as before.
 
 ### 5c. Homebrew tap
 
-https://github.com/ardia-browser/homebrew-tap holds `Casks/ardia.rb` (stable) and `Casks/ardia@nightly.rb`, so
-`brew install ardia-browser/tap/ardia` installs the latest DMG. `update-tap.sh <version>` clones the tap into a temp dir,
+https://github.com/SomeMedic/homebrew-yukon holds `Casks/yukon.rb` (stable) and `Casks/yukon@nightly.rb`, so
+`brew install yukon-browser/tap/yukon` installs the latest DMG. `update-tap.sh <version>` clones the tap into a temp dir,
 sets the matching cask's `version` and `sha256` (GitHub's digest of the published DMG, checked against
 `dist/<version>/`), and pushes; `--dry-run` prints the diff instead. When `v<version>` also has
-`Ardia-<version>-x86_64.dmg` (checked against `dist/<version>-x86_64/`; with `RELEASE_DIST` set, both DMGs are looked
+`Yukon-<version>-x86_64.dmg` (checked against `dist/<version>-x86_64/`; with `RELEASE_DIST` set, both DMGs are looked
 for only there), the cask becomes the two-architecture form
-(`arch intel: "-x86_64"`, `sha256 arm:` and `intel:`, `Ardia-#{version}#{arch}.dmg`, no `depends_on arch:`);
+(`arch intel: "-x86_64"`, `sha256 arm:` and `intel:`, `Yukon-#{version}#{arch}.dmg`, no `depends_on arch:`);
 without it, the Apple Silicon form with `depends_on arch: :arm64`, so a nightly that skips Intel never points Intel
-Macs at a missing DMG. It refuses a version older than the cask's (an Intel publish, `ARDIA_ARCH=x86_64`, leaves the tap alone then), a digest that isn't 64 hex digits, a DMG
+Macs at a missing DMG. It refuses a version older than the cask's (an Intel publish, `YUKON_ARCH=x86_64`, leaves the tap alone then), a digest that isn't 64 hex digits, a DMG
 GitHub lists without a digest yet, a `gh` error other than a missing release, an Intel publish whose DMG isn't on the
 release, and a cask laid out some other way, and does nothing when the cask is already there. `publish.sh` runs it for both channels and
 both architectures, so `intel-publish` adds the Intel DMG after `publish` wrote the Apple Silicon one (in CI only with
 the `HOMEBREW_TAP_TOKEN` secret; otherwise run it yourself after the workflow). `node --test
 scripts/release/update-tap.test.mjs` runs it against fixture casks in a local tap. The casks have `auto_updates true`: Sparkle updates installed copies and `brew upgrade`
 skips them, so a late tap push only delays new installs. Lint after a cask edit by hand (never `brew install` it: that
-writes `/Applications/Ardia.app`): `brew audit --cask --online ardia-browser/tap/ardia` and `brew style ardia-browser/tap`.
+writes `/Applications/Yukon.app`): `brew audit --cask --online yukon-browser/tap/yukon` and `brew style yukon-browser/tap`.
 
 ### 5d. Linux package
 
 The Release workflow builds it in its `linux` job (`scripts/linux/release.sh <version> --engine exact`, smoke gate
 included, then the `.deb` installed and purged on Debian 13 and Ubuntu 24.04, the `.rpm` installed, upgraded and
 removed on Fedora 43, AlmaLinux 9 and openSUSE Tumbleweed, and the Flatpak installed and run on Ubuntu 24.04 and Fedora 43), and
-`publish.sh` attaches `Ardia-<version>-linux-x64.tar.xz`, `.deb`, `.rpm`, `.AppImage` and `.flatpak`,
-`ardia-bin-<version>.src.tar.gz` (the Arch PKGBUILD), `ardia-cli-<version>-linux-x64.tar.gz` (the pinned `ardia`
+`publish.sh` attaches `Yukon-<version>-linux-x64.tar.xz`, `.deb`, `.rpm`, `.AppImage` and `.flatpak`,
+`yukon-bin-<version>.src.tar.gz` (the Arch PKGBUILD), `yukon-cli-<version>-linux-x64.tar.gz` (the pinned `yukon`
 command, renamed for this version) and their `.sha256` files to the release, nightly or stable. A `.deb`, `.rpm` or
 Flatpak that fails its install test (or, for the `.rpm`, its build or smoke gate, and for the Flatpak, its build) is dropped (`deb dropped`, `rpm dropped`,
 `flatpak dropped` in `provenance.txt`) and the rest still ships. The `linux-rpm-sign` job signs the `.rpm` with the
 `LINUX_RPM_GPG_PRIVATE_KEY` secret and builds its dnf and zypper repository (`scripts/linux/rpm/sign-release.sh`); when
 it fails, `publish` drops the `.rpm` rather than ship it unsigned, and `scripts/linux/release-assets.sh` refuses an `.rpm` whose
-sha256 isn't the one on its `rpm signed` provenance line, or a `repomd.xml` and `.asc` that aren't the pair on its `rpm repo` line. A stable also carries the repository metadata (`ardia-rpm-repodata-*`, what
-`https://ardia.dev/rpm/stable/` redirects to), or the previous stable's when it has no signed `.rpm` (`scripts/linux/rpm/previous-repodata.sh`; if carrying the previous metadata fails, `publish.sh` warns and still publishes without it, so check the log and upload it with `--clobber` if needed). That needs the Linux engine for the release commit's engine
-key (`engine/engine-key.sh --platform linux`) published in ardia-browser/ardia. Without it the `linux` job fails, the Mac release
+sha256 isn't the one on its `rpm signed` provenance line, or a `repomd.xml` and `.asc` that aren't the pair on its `rpm repo` line. A stable also carries the repository metadata (`yukon-rpm-repodata-*`, what
+`https://yukon.invalid/rpm/stable/` redirects to), or the previous stable's when it has no signed `.rpm` (`scripts/linux/rpm/previous-repodata.sh`; if carrying the previous metadata fails, `publish.sh` warns and still publishes without it, so check the log and upload it with `--clobber` if needed). That needs the Linux engine for the release commit's engine
+key (`engine/engine-key.sh --platform linux`) published in SomeMedic/Yukon. Without it the `linux` job fails, the Mac release
 still ships, and `publish` warns that Linux was skipped. After a stable release the `aur` job moves the AUR package
-`ardia-bin` to it (`scripts/linux/arch/publish-aur.sh`) when the `AUR_SSH_PRIVATE_KEY` secret is set; a dry run, or a
+`yukon-bin` to it (`scripts/linux/arch/publish-aur.sh`) when the `AUR_SSH_PRIVATE_KEY` secret is set; a dry run, or a
 missing secret, only shows the commit it would push.
 
 Linux engines (`linux-x64` and `linux-arm64`) are built and published on Blacksmith Engine CI
-(`.github/workflows/engine-ci.yml`) on `main`, which publishes the `engine-<key12>` prerelease assets and opens an
-`engine-tables/*` PR updating `packages/ardiacore/prebuilt-engines-linux.tsv` and
-`packages/ardiacore/prebuilt-engines-linux-arm64.tsv`. Merge that PR before dispatching the release; fetches also read
+(`.github/workflow-templates/engine-ci.yml`) on `main`, which publishes the `engine-<key12>` prerelease assets and opens an
+`engine-tables/*` PR updating `packages/yukoncore/prebuilt-engines-linux.tsv` and
+`packages/yukoncore/prebuilt-engines-linux-arm64.tsv`. Merge that PR before dispatching the release; fetches also read
 the tables on `main`, so older commits find them.
 
 To add Linux to a release that shipped without it: wait for Engine CI to publish the engine and merge its table PR,
@@ -547,12 +547,12 @@ it prints, then for a stable `scripts/linux/arch/publish-aur.sh <version> --pack
 ### 5e. Windows installers and update feed
 
 Dispatched with `windows=true`, the Release workflow's `windows` job builds both installers and `windows-sign` writes
-and signs `windows-update.json` (version, build from `Ardia.build.json`, and per CPU the installer's release URL,
+and signs `windows-update.json` (version, build from `Yukon.build.json`, and per CPU the installer's release URL,
 SHA-256 and size) with the `LINUX_UPDATE_ED_PRIVATE_KEY` secret (the Windows and Linux feeds share one pinned key,
-`scripts/windows/windows-update.pem`), checks it against both installers with `ardia-update-verify`, and wraps both in
-one envelope, `windows-update.feed` ("ardia-windows-update 1" and a newline, the 64-byte signature, the manifest), so a
+`scripts/windows/windows-update.pem`), checks it against both installers with `yukon-update-verify`, and wraps both in
+one envelope, `windows-update.feed` ("yukon-windows-update 1" and a newline, the 64-byte signature, the manifest), so a
 feed and its signature can never drift apart. `publish.sh` puts it on the latest stable release, where installed GPUI
-Windows apps read it (`releases/latest/download/windows-update-<channel>.feed`, `crates/ardia-app/src/windows_updates.rs`):
+Windows apps read it (`releases/latest/download/windows-update-<channel>.feed`, `crates/yukon-app/src/windows_updates.rs`):
 a stable attaches it as `windows-update-stable.feed` and `windows-update-nightly.feed` (keeping the live nightly feed
 instead when its build is newer), a nightly uploads it over `windows-update-nightly.feed` unless the live one's build
 is already at or past it. A stable without Windows files carries both live feeds over, so `latest` never loses them.
@@ -566,9 +566,9 @@ Then sign it by hand from the run's `windows-release-*` artifacts (each download
 lock (`publish-lock.sh`) so no publish moves the feeds meanwhile:
 
 ```bash
-gh run download <run id> -R ardia-browser/ardia -p 'windows-release-*' -D /tmp/win-artifacts
+gh run download <run id> -R SomeMedic/Yukon -p 'windows-release-*' -D /tmp/win-artifacts
 mkdir -p /tmp/win && cp /tmp/win-artifacts/windows-release-*/* /tmp/win/
-node scripts/windows/sign-update.mjs --release-dir /tmp/win --version <version> --key <pem> --verify-bin packages/core-rs/target/release/ardia-update-verify
+node scripts/windows/sign-update.mjs --release-dir /tmp/win --version <version> --key <pem> --verify-bin packages/core-rs/target/release/yukon-update-verify
 scripts/release/restore-windows-feeds.sh <version> /tmp/win/windows-update.feed
 ```
 
@@ -585,7 +585,7 @@ noted).
 ## 6. Deploy the site
 
 The download buttons and the root `README.md` (the landing page on GitHub) link the DMG of one tag
-(`releases/download/v<VERSION>/Ardia-<VERSION>.dmg`), so they keep working after a publish and only point at the
+(`releases/download/v<VERSION>/Yukon-<VERSION>.dmg`), so they keep working after a publish and only point at the
 older version until this step. After a stable publish, point both at it:
 
 ```bash
@@ -595,7 +595,7 @@ older version until this step. After a stable publish, point both at it:
 It reads the published DMG's size from GitHub, writes `apps/site/src/data/release.json` (`VERSION` and `DMG_SIZE`
 in `release.ts` come from it, `linux`, the Linux download, when the release has its tarball, `windows` when both
 GPUI installers are uploaded, and `intel`, the Intel Mac
-download, when it has `Ardia-<version>-x86_64.dmg`) and rewrites the README's links, labels and sizes.
+download, when it has `Yukon-<version>-x86_64.dmg`) and rewrites the README's links, labels and sizes.
 For a stable release with a Linux x64 tarball, it also writes `nix/stable.json` using GitHub's SHA-256 for that asset and for the ARM64 tarball.
 Commit the updated Nix pin with the site metadata and README. If GitHub hasn't published the digest yet, rerun
 the command once it has.
@@ -633,16 +633,16 @@ app (listed in `apps/site/README.md` › Screenshots):
 
 - **When:** if the release visibly changes something a shot shows (the sidebar, the tiles, the New Tab page,
   the logo or mark, the icon, a Settings pane, the window chrome), retake the affected shots from **this
-  release's export** (`dist/<version>/export/Ardia.app`).
-- **How:** use a hidden instance with the smoke test's rules (`ARDIA_BACKGROUND=1`, a throwaway
-  `ARDIA_DATA_DIR`, never plain `open`, never `/Applications`).
+  release's export** (`dist/<version>/export/Yukon.app`).
+- **How:** use a hidden instance with the smoke test's rules (`YUKON_BACKGROUND=1`, a throwaway
+  `YUKON_DATA_DIR`, never plain `open`, never `/Applications`).
   - Set up the same state as the old shot (the same sites, profiles, light or dark).
   - Take a real window capture at 2× with a transparent outside: `screencapture -l <windowID> -o`.
 - **Screen locked:** WindowServer captures fail. Leave the old shot, and tell the user which shots are stale.
   An in-process snapshot is not a substitute: it drops glass and Metal views.
 - **Replace in place:** save the new capture over the file with the same name, since Astro makes the sizes.
   Update the shot's `alt` text if what it shows changed, and check its phone crop (`focus` where the shot is used).
-- **Don't touch the rest:** leave the painted logo (`ardia-mark.png`, from `assets/brand/ardia`) alone unless
+- **Don't touch the rest:** leave the painted logo (`yukon-mark.png`, from `assets/brand/yukon`) alone unless
   the brand changed.
 
 Keep to the site's bar: few words, witty over wordy (see the existing lines). Build with `pnpm -C apps/site build`
@@ -652,18 +652,18 @@ and check the changed sections and shots render, on a phone width too (the "site
 pnpm -C apps/site run deploy   # the upload can drop on a weak connection: rerun it until it succeeds
 ```
 
-Then verify live: `https://ardia.dev/release-notes/` contains the new headline, the home page links
-`Ardia-<version>.dmg`, that URL returns 200, and any claim you changed shows. Commit `release.json`, the README
+Then verify live: `https://github.com/SomeMedic/Yukon/releases/` contains the new headline, the home page links
+`Yukon-<version>.dmg`, that URL returns 200, and any claim you changed shows. Commit `release.json`, the README
 and the claim changes ("Site: download <version>", plus what changed) and push.
 
 The SEO data follows `release.json` and the notes by itself, with no extra step; check that it did:
 - The home page's JSON-LD `softwareVersion` is the new version.
-- `https://ardia.dev/release-notes/<version>/` exists (every notes file gets its own page, built from the
+- `https://github.com/SomeMedic/Yukon/releases/<version>/` exists (every notes file gets its own page, built from the
   `releaseNotes` collection), and its description reads well: it comes from the intro paragraph, or else the
   headline plus the bold leads, so a clear first line pays off.
-- `https://ardia.dev/sitemap.xml` has today's `lastmod` and lists the new stable page. Nightly pages exist too,
+- `https://yukon.invalid/sitemap.xml` has today's `lastmod` and lists the new stable page. Nightly pages exist too,
   but stay `noindex` and out of the sitemap.
-- If the release changed what Ardia is (a new headline feature, a new platform), update the home page's
+- If the release changed what Yukon is (a new headline feature, a new platform), update the home page's
   `description` in `src/pages/index.astro`: ~150 characters, and it is also the share text.
 - If `og.png` changes, its URL's `?v=` hash changes with it, so X and others fetch the new card.
 
@@ -715,9 +715,9 @@ redeploys and plays it above the notes. `release.sh` links it in the GitHub body
 the build, so for a film made after publishing add the same section by hand:
 
 ```bash
-gh release view v<version> -R ardia-browser/ardia --json body -q .body > /tmp/body.md
-printf '\n## Before and after\n\nThe fixes, filmed on the previous release and on this one: https://ardia.dev/release-videos/fixes-<id>.mp4\n' >> /tmp/body.md
-gh release edit v<version> -R ardia-browser/ardia --notes-file /tmp/body.md
+gh release view v<version> -R SomeMedic/Yukon --json body -q .body > /tmp/body.md
+printf '\n## Before and after\n\nThe fixes, filmed on the previous release and on this one: https://yukon.invalid/release-videos/fixes-<id>.mp4\n' >> /tmp/body.md
+gh release edit v<version> -R SomeMedic/Yukon --notes-file /tmp/body.md
 ```
 
 The section goes before `## Install` when release.sh writes it; appended at the end is fine by hand. Keep the footage

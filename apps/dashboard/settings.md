@@ -4,7 +4,7 @@
 
 ## The event
 
-`settings_snapshot` goes through the normal telemetry client, so it lands in `telemetry.events` with `source` `ardia-app`, `lib` `ardia-telemetry`, `distinct_id` = the install id and `app_version` = the build. For every allowlisted boolean, enum and number setting it carries:
+`settings_snapshot` goes through the normal telemetry client, so it lands in `telemetry.events` with `source` `yukon-app`, `lib` `yukon-telemetry`, `distinct_id` = the install id and `app_version` = the build. For every allowlisted boolean, enum and number setting it carries:
 
 - `setting_<key>`: the current value (`"true"`/`"false"`, the enum string, or the number as ClickHouse renders a double, e.g. `"0.8"`, `"1"`);
 - `default_<key>`: that build's default, same encoding.
@@ -27,4 +27,4 @@ Nothing reads production for this. Run a throwaway `clickhouse server` with a `t
 PORT=4417 DASHBOARD_DEV_BYPASS_AUTH=1 CLICKHOUSE_URL=http://127.0.0.1:18123/ CLICKHOUSE_USER=reader CLICKHOUSE_PASSWORD=<fixture> pnpm -C apps/dashboard dev
 ```
 
-Explicit env vars win over `~/.config/ardia/*.env`, so the dev server never touches the real ClickHouse this way.
+Explicit env vars win over `~/.config/yukon/*.env`, so the dev server never touches the real ClickHouse this way.

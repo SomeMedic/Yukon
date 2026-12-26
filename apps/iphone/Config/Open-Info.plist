@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>ArdiaIdentity</key>
-	<string>$(ARDIA_IDENTITY)</string>
+	<key>YukonIdentity</key>
+	<string>$(YUKON_IDENTITY)</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>
@@ -21,7 +21,7 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.ui-services</string>
 		<key>NSExtensionPrincipalClass</key>
-		<string>$(PRODUCT_MODULE_NAME).OpenInArdiaViewController</string>
+		<string>$(PRODUCT_MODULE_NAME).OpenInYukonViewController</string>
 	</dict>
 </dict>
 </plist>

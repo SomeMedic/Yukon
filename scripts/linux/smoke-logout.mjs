@@ -48,7 +48,7 @@ async function mainProcessesOnceThereAre(expected, { browser, results, procRoot 
     const found = mainProcesses({ browser, procRoot });
     if (found.length === expected) {
       for (const { pid } of found) passing.delete(pid);
-      if (passing.size) results.push(`INFO  logout: another process ran Ardia's program for a moment, gone within ${now() - began} ms: ${[...passing.values()].join("; ")}`);
+      if (passing.size) results.push(`INFO  logout: another process ran Yukon's program for a moment, gone within ${now() - began} ms: ${[...passing.values()].join("; ")}`);
       return found;
     }
     if (now() - began >= limitMs) throw new Error([`logout: ${found.length} main processes still run ${browser} after ${limitMs} ms, not ${expected}`, ...found.map(described)].join("; "));
@@ -80,15 +80,15 @@ export async function verifyLogoutSaves({ dataDir, url, openTab, main, exited, n
   const asked = Date.now();
   kill(browser, "SIGTERM");
   while (!exited()) {
-    if (Date.now() - asked > limitMs) throw new Error(`logout: Ardia still runs ${limitMs} ms after SIGTERM`);
+    if (Date.now() - asked > limitMs) throw new Error(`logout: Yukon still runs ${limitMs} ms after SIGTERM`);
     await tick(20);
   }
   const took = Date.now() - asked;
   await noneLeft();
-  if (!read(session).includes(last)) throw new Error(`logout: ${last}, opened ${CHANGE_TO_LOGOUT_MS} ms before SIGTERM, isn't in session.json; Ardia ended ${took} ms after it. Chromium may answer the signal before Ardia's own handler does (crates/ardia-app/src/hosted_desktop/session_end.rs)`);
+  if (!read(session).includes(last)) throw new Error(`logout: ${last}, opened ${CHANGE_TO_LOGOUT_MS} ms before SIGTERM, isn't in session.json; Yukon ended ${took} ms after it. Chromium may answer the signal before Yukon's own handler does (crates/yukon-app/src/hosted_desktop/session_end.rs)`);
   const telemetry = join(dataDir, "telemetry.json");
   const marked = !existsSync(telemetry) || JSON.parse(read(telemetry)).sessionOpen === false;
   if (!marked && took < SAVE_LIMIT_MS) throw new Error("logout: the session isn't marked as ended, so the next start would take the logout for a crash");
   const before = unsaved ? `${CHANGE_TO_LOGOUT_MS} ms after a tab opened` : `after ${TABS_AT_MOST} tabs, each saved before the signal on this slow machine`;
-  results.push(`PASS  logout -> SIGTERM ${before}: the last tab is saved, the session ${marked ? "marked as ended" : "not marked, since saving ran into its limit on this slow machine"}, Ardia gone after ${took} ms`);
+  results.push(`PASS  logout -> SIGTERM ${before}: the last tab is saved, the session ${marked ? "marked as ended" : "not marked, since saving ran into its limit on this slow machine"}, Yukon gone after ${took} ms`);
 }

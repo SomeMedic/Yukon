@@ -62,7 +62,7 @@ exec /usr/bin/xmllint "$@"`,
   writeTool("codesign", `exit 0`);
   writeTool("curl", `exit 1`);
   if (failClone) {
-    writeTool("cp", `if [[ "$1" == -c && "$2" == "$CARGO_TARGET_DIR/debug/ardia" ]]; then
+    writeTool("cp", `if [[ "$1" == -c && "$2" == "$CARGO_TARGET_DIR/debug/yukon" ]]; then
   touch "$CARGO_TARGET_DIR/clone-attempted"
   exit 1
 fi
@@ -95,8 +95,8 @@ function realPackage(t, extra, opts = {}) {
   const out = swapOut(t, join(work, "out"));
   mkdirSync(debugDir, { recursive: true });
   mkdirSync(binDir, { recursive: true });
-  writeFileSync(join(debugDir, "ardia"), "stub-ardia");
-  chmodSync(join(debugDir, "ardia"), 0o755);
+  writeFileSync(join(debugDir, "yukon"), "stub-yukon");
+  chmodSync(join(debugDir, "yukon"), 0o755);
   makeFakeTools(binDir, opts);
   if (opts.ubo !== undefined) preparedUbo(target, opts.ubo);
   const result = spawnSync("bash", [bundler, "--no-framework", ...(opts.build ? [] : ["--skip-build"]), "--out", out, ...extra], {
@@ -106,16 +106,16 @@ function realPackage(t, extra, opts = {}) {
   });
   if (opts.expectFailure) {
     assert.notEqual(result.status, 0, "the bundler should refuse");
-    return { app: join(out, "Ardia.app"), target, stderr: result.stderr };
+    return { app: join(out, "Yukon.app"), target, stderr: result.stderr };
   }
   assert.equal(result.status, 0, result.stderr);
-  return { app: join(out, "Ardia.app"), target, stderr: result.stderr };
+  return { app: join(out, "Yukon.app"), target, stderr: result.stderr };
 }
 
 test("the app executable falls back to a regular copy when cloning fails", onMac, (t) => {
   const { app, target } = realPackage(t, [], { failClone: true });
   assert.ok(existsSync(join(target, "clone-attempted")));
-  assert.equal(readFileSync(join(app, "Contents/MacOS/ardia"), "utf8"), "stub-ardia");
+  assert.equal(readFileSync(join(app, "Contents/MacOS/yukon"), "utf8"), "stub-yukon");
 });
 
 test("Cargo sees all three resource builds and failed downloads still warn and package offline", onMac, (t) => {
@@ -123,7 +123,7 @@ test("Cargo sees all three resource builds and failed downloads still warn and p
   assert.match(stderr, /the WebKit content rules could not be built; WebKit tabs have no ad blocking/);
   assert.match(stderr, /the HSTS preload list could not be built; WebKit tabs upgrade only known hosts/);
   assert.match(stderr, /uBlock Origin could not be prepared; the app has no content blocker/);
-  assert.ok(existsSync(join(app, "Contents/MacOS/ardia")));
+  assert.ok(existsSync(join(app, "Contents/MacOS/yukon")));
 });
 
 test("a build into an empty target starts from the warm snapshot of its profile, though the resource jobs write there too", onMac, (t) => {
@@ -144,8 +144,8 @@ until [[ -d gpui-ubo && -d gpui-hsts-preload && -d gpui-ubol-webkit ]]; do (( SE
 echo "started from: $(cat from-snapshot 2>/dev/null || echo nothing)" >&2
 exit 42
 `);
-    const env = { ...process.env, CARGO_TARGET_DIR: target, ARDIA_WARM_ROOT: warm, AC_LOCK_ROOT: work, AC_CARGO_CAP_FILE: join(work, "no-cap"), AC_CARGO_FLOOR_GB: "0", GPUI_CHECKS_RUNTIME_SHADERS: "0", PATH: `${bin}:${process.env.PATH}` };
-    for (const name of ["CI", "ARDIA_WARM_PROFILE", "ARDIA_WARM_SEED", "RUSTC_WRAPPER", "AC_LOCKED_CARGO_SLOT"]) delete env[name];
+    const env = { ...process.env, CARGO_TARGET_DIR: target, YUKON_WARM_ROOT: warm, AC_LOCK_ROOT: work, AC_CARGO_CAP_FILE: join(work, "no-cap"), AC_CARGO_FLOOR_GB: "0", GPUI_CHECKS_RUNTIME_SHADERS: "0", PATH: `${bin}:${process.env.PATH}` };
+    for (const name of ["CI", "YUKON_WARM_PROFILE", "YUKON_WARM_SEED", "RUSTC_WRAPPER", "AC_LOCKED_CARGO_SLOT"]) delete env[name];
     const result = spawnSync("bash", [bundler, "--no-framework", "--out", join(work, "out"), ...extra], { cwd: root, encoding: "utf8", timeout: 60_000, env });
     assert.equal(result.status, 42, result.stderr);
     assert.match(result.stderr, new RegExp(`started from: ${wanted}\n`), extra.join(" "));
@@ -161,7 +161,7 @@ test("unsigned releases assemble assets during Cargo and only stage successful c
   const bin = join(work, "bin");
   const out = swapOut(t, join(work, "out"));
   const target = join(work, "target");
-  const binary = join(target, "release/ardia");
+  const binary = join(target, "release/yukon");
   mkdirSync(dirname(binary), { recursive: true });
   mkdirSync(bin);
   makeFakeTools(bin, { build: true });
@@ -172,25 +172,25 @@ set -eu
 cd "$CARGO_TARGET_DIR"
 read -r ready < icons
 if [[ "$CARGO_RESULT" != 0 ]]; then exit "$CARGO_RESULT"; fi
-printf fresh > release/ardia
-printf popovers > release/libardia_popovers.dylib
+printf fresh > release/yukon
+printf popovers > release/libyukon_popovers.dylib
 `);
   const build = (code, args = ["--release", "--brand", "release", "--no-framework", "--out", out], defer = "1") =>
     spawnSync("bash", [bundler, ...args], {
       cwd: root, encoding: "utf8", timeout: 30000,
-      env: { ...process.env, CI: "true", CARGO_TARGET_DIR: target, CARGO_RESULT: String(code), ARDIA_DEFER_SIGNING: defer, PATH: `${bin}:${process.env.PATH}` },
+      env: { ...process.env, CI: "true", CARGO_TARGET_DIR: target, CARGO_RESULT: String(code), YUKON_DEFER_SIGNING: defer, PATH: `${bin}:${process.env.PATH}` },
     });
   const failed = build(42);
   assert.equal(failed.status, 42, failed.stderr);
   assert.deepEqual(readdirSync(out), []);
   const built = build(0);
   assert.equal(built.status, 0, built.stderr);
-  const contents = join(out, "Ardia.app/Contents");
-  assert.equal(readFileSync(join(contents, "MacOS/ardia"), "utf8"), "fresh");
-  assert.equal(readFileSync(join(contents, "Frameworks/libardia_popovers.dylib"), "utf8"), "popovers");
+  const contents = join(out, "Yukon.app/Contents");
+  assert.equal(readFileSync(join(contents, "MacOS/yukon"), "utf8"), "fresh");
+  assert.equal(readFileSync(join(contents, "Frameworks/libyukon_popovers.dylib"), "utf8"), "popovers");
   assert.equal(readFileSync(join(contents, "Resources/Assets.car"), "utf8"), "fake-car-AppIcon");
   const devOut = swapOut(t, join(work, "dev-out"));
-  const devBinary = join(target, "debug/ardia");
+  const devBinary = join(target, "debug/yukon");
   mkdirSync(dirname(devBinary), { recursive: true });
   writeFileSync(devBinary, "stale", { mode: 0o755 });
   writeFileSync(join(bin, "cargo"), `#!/usr/bin/env bash
@@ -198,19 +198,19 @@ set -eu
 cd "$CARGO_TARGET_DIR"
 read -r ready < icons
 if [[ "$CARGO_RESULT" != 0 ]]; then exit "$CARGO_RESULT"; fi
-printf fresh-dev > debug/ardia
+printf fresh-dev > debug/yukon
 `);
   const devFailed = build(42, ["--no-framework", "--out", devOut], "0");
   assert.equal(devFailed.status, 42, devFailed.stderr);
   assert.deepEqual(readdirSync(devOut), []);
   const devBuilt = build(0, ["--no-framework", "--out", devOut], "0");
   assert.equal(devBuilt.status, 0, devBuilt.stderr);
-  assert.equal(readFileSync(join(devOut, "Ardia.app/Contents/MacOS/ardia"), "utf8"), "fresh-dev");
-  assert.equal(readFileSync(join(devOut, "Ardia.app/Contents/Resources/Assets.car"), "utf8"), "fake-car-AppIcon-Dev");
+  assert.equal(readFileSync(join(devOut, "Yukon.app/Contents/MacOS/yukon"), "utf8"), "fresh-dev");
+  assert.equal(readFileSync(join(devOut, "Yukon.app/Contents/Resources/Assets.car"), "utf8"), "fake-car-AppIcon-Dev");
 });
 
 function swapLockOf(out) {
-  return `/tmp/ardia-app-swap-${createHash("sha256").update(realpathSync(out)).digest("hex").slice(0, 16)}.lockf`;
+  return `/tmp/yukon-app-swap-${createHash("sha256").update(realpathSync(out)).digest("hex").slice(0, 16)}.lockf`;
 }
 
 function swapOut(t, out) {
@@ -246,8 +246,8 @@ exec /bin/mv "$@"
   const build = (name, hold) => {
     const target = join(work, `target-${name}`);
     mkdirSync(join(target, "debug"), { recursive: true });
-    writeFileSync(join(target, "debug/ardia"), `stub-${name}`);
-    chmodSync(join(target, "debug/ardia"), 0o755);
+    writeFileSync(join(target, "debug/yukon"), `stub-${name}`);
+    chmodSync(join(target, "debug/yukon"), 0o755);
     return {
       args: [bundler, "--no-framework", "--skip-build", "--out", out],
       options: {
@@ -258,7 +258,7 @@ exec /bin/mv "$@"
           CI: "1",
           CARGO_TARGET_DIR: target,
           PATH: `${binDir}:${process.env.PATH}`,
-          SWAP_APP: join(out, "Ardia.app"),
+          SWAP_APP: join(out, "Yukon.app"),
           SWAP_LOG: log,
           SWAP_HOLD: String(hold),
           BUILD_NAME: name,
@@ -287,7 +287,7 @@ exec /bin/mv "$@"
     });
     return { child, exited, closed };
   };
-  const appBinary = () => readFileSync(join(out, "Ardia.app/Contents/MacOS/ardia"), "utf8");
+  const appBinary = () => readFileSync(join(out, "Yukon.app/Contents/MacOS/yukon"), "utf8");
   const outEntries = () => readdirSync(out).sort();
   return { out, lock, swaps, runToEnd, start, appBinary, outEntries };
 }
@@ -312,9 +312,9 @@ test("a build SIGKILLed while it swaps the app in leaves no lock behind, so the 
   assert.ok(existsSync(rig.lock), `the swap ran under ${rig.lock}`);
 });
 
-test("a stale .ardia-app-swap folder an older killed build left behind does not block the next build (#12194)", onMac, (t) => {
+test("a stale .yukon-app-swap folder an older killed build left behind does not block the next build (#12194)", onMac, (t) => {
   const rig = swapRig(t);
-  mkdirSync(join(rig.out, ".ardia-app-swap"), { recursive: true });
+  mkdirSync(join(rig.out, ".yukon-app-swap"), { recursive: true });
   const next = rig.runToEnd("next", 0);
   assert.equal(next.status, 0, next.stderr);
   assert.ok(next.seconds < 30, `the build waited ${next.seconds}s on a stale swap folder`);
@@ -333,7 +333,7 @@ test("concurrent builds into one folder swap the app in one at a time, and all o
     assert.deepEqual(swaps.slice(i, i + 2), [`start ${name}`, `end ${name}`], `swaps overlapped: ${swaps.join(", ")}`);
   }
   assert.equal(rig.appBinary(), `stub-${swaps.at(-1).replace(/^end /, "")}`);
-  assert.deepEqual(rig.outEntries(), ["Ardia.app"]);
+  assert.deepEqual(rig.outEntries(), ["Yukon.app"]);
 });
 
 test("the swap lock lives outside the output folder, keyed by the folder's real path, so a symlinked or relative --out shares it (#12194)", onMac, (t) => {
@@ -349,13 +349,13 @@ test("the swap lock lives outside the output folder, keyed by the folder's real 
       env: { ...process.env, CARGO_TARGET_DIR: join(work, "target") },
     });
     assert.equal(result.status, 0, result.stderr);
-    const swap = result.stdout.match(/\n\+ lockf -s -k -t 60 (\S+) \/bin\/sh -c .+ swap-in-app \S+\/Ardia\.app \S+\/\.ardia-app-partial\.\w+\/Ardia\.app\n/);
+    const swap = result.stdout.match(/\n\+ lockf -s -k -t 60 (\S+) \/bin\/sh -c .+ swap-in-app \S+\/Yukon\.app \S+\/\.yukon-app-partial\.\w+\/Yukon\.app\n/);
     assert.ok(swap, result.stdout);
-    assert.doesNotMatch(result.stdout, /\+ (mkdir|rmdir) \S*\.ardia-app-swap\b/);
+    assert.doesNotMatch(result.stdout, /\+ (mkdir|rmdir) \S*\.yukon-app-swap\b/);
     return swap[1];
   };
   const direct = lockIn(out, root);
-  assert.match(direct, /^\/tmp\/ardia-app-swap-[0-9a-f]{16}\.lockf$/);
+  assert.match(direct, /^\/tmp\/yukon-app-swap-[0-9a-f]{16}\.lockf$/);
   assert.equal(direct, swapLockOf(out));
   assert.equal(lockIn(join(work, "linked-out"), root), direct);
   assert.equal(lockIn(relative(root, out), root), direct);
@@ -365,7 +365,7 @@ test("the swap lock lives outside the output folder, keyed by the folder's real 
 
 test("--require-ubo-seed bundles a seeded uBlock Origin and its seed, so a new profile's first page skips compiling every list (#13004)", onMac, (t) => {
   for (const extra of [["--require-ubo-seed"], []]) {
-    const env = extra.length ? {} : { ARDIA_REQUIRE_UBO_SEED: "1" };
+    const env = extra.length ? {} : { YUKON_REQUIRE_UBO_SEED: "1" };
     const { app } = realPackage(t, extra, { ubo: fixtureSeed(), env });
     const bundled = join(app, "Contents/Resources/Extensions/ublock");
     assert.deepEqual(JSON.parse(readFileSync(join(bundled, SEED_PATH), "utf8")), fixtureSeed());
@@ -397,8 +397,8 @@ function workflowJob(workflow, name) {
 }
 
 test("macOS release builds bundle the seed the release's own Linux job makes, handed over as an artifact (#13004)", () => {
-  const release = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
-  const linux = readFileSync(join(root, ".github/workflows/linux.yml"), "utf8");
+  const release = readFileSync(join(root, ".github/workflow-templates/release.yml"), "utf8");
+  const linux = readFileSync(join(root, ".github/workflow-templates/linux.yml"), "utf8");
   const seeder = workflowJob(release, "ubo-seed");
   assert.match(seeder, /\n    runs-on: ubuntu-24\.04\n/);
   assert.match(seeder, /ref: \$\{\{ needs\.preflight\.outputs\.port_sha \}\}/, "the seed is made for the commit the Mac app is built from");
@@ -415,7 +415,7 @@ test("macOS release builds bundle the seed the release's own Linux job makes, ha
       /actions\/download-artifact@[0-9a-f]{40}\n\s+with:\n\s+name: ubo-seeded\n\s+path: \$\{\{ runner\.temp \}\}\/ubo-seeded\n/,
       /- id: gpui-cache\n/,
       /rm -rf "\$GPUI_TARGET_DIR\/gpui-ubo\/ubo"\n\s+mkdir -p "\$GPUI_TARGET_DIR\/gpui-ubo"\n\s+mv "\$RUNNER_TEMP\/ubo-seeded" "\$GPUI_TARGET_DIR\/gpui-ubo\/ubo"\n\s+node "\$GPUI_TREE\/scripts\/ubo\/seed\.mjs" --check --blocker "\$GPUI_TARGET_DIR\/gpui-ubo\/ubo\/ext"\n/,
-      /- name: Build\n(?:.*\n){1,4}?\s+ARDIA_REQUIRE_UBO_SEED: "1"\n/,
+      /- name: Build\n(?:.*\n){1,4}?\s+YUKON_REQUIRE_UBO_SEED: "1"\n/,
     ].map((step) => job.search(step));
     assert.ok(order.every((at) => at >= 0), `${name} downloads, stages, checks and requires the seed: ${order}`);
     assert.deepEqual([...order].sort((x, y) => x - y), order, `${name} does those in order, before Build`);
@@ -451,7 +451,7 @@ function localDependencies(file, text) {
 
 function dependencyClosure(entryText) {
   const seen = new Set();
-  const queue = [...localDependencies(".github/workflows/release.yml", entryText)];
+  const queue = [...localDependencies(".github/workflow-templates/release.yml", entryText)];
   while (queue.length) {
     const file = queue.shift();
     if (seen.has(file)) continue;
@@ -462,12 +462,12 @@ function dependencyClosure(entryText) {
 }
 
 test("the release's ubo-seed job checks out every local file it runs, down to the engine fetch's Python helpers (#13004)", () => {
-  const release = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
+  const release = readFileSync(join(root, ".github/workflow-templates/release.yml"), "utf8");
   const job = workflowJob(release, "ubo-seed");
   const sparse = /sparse-checkout: \|\n((?:\s{12}\/.*\n)+)/.exec(job)[1].trim().split(/\s+/).map((path) => path.slice(1));
   const covered = (path) => sparse.some((entry) => (entry.endsWith("/") ? path.startsWith(entry) : path === entry));
   const closure = dependencyClosure(job);
-  for (const needed of ["scripts/linux/runtime_files.py", "scripts/linux/glibc_baseline.py", "scripts/linux/wayland_dispatch_probe.py", "engine/engine-key.sh", "crates/ardia-app/resources/ubo.sh", "scripts/ubo/seed.mjs"]) {
+  for (const needed of ["scripts/linux/runtime_files.py", "scripts/linux/glibc_baseline.py", "scripts/linux/wayland_dispatch_probe.py", "engine/engine-key.sh", "crates/yukon-app/resources/ubo.sh", "scripts/ubo/seed.mjs"]) {
     assert.ok(closure.includes(needed), `the dependency walk reaches ${needed}: ${closure.join(", ")}`);
   }
   assert.deepEqual(closure.filter((path) => !covered(path)), [], "ubo-seed's sparse checkout misses files the job runs");
@@ -482,11 +482,11 @@ test("no workflow or action hands the uBlock Origin seed across operating system
   }
 });
 
-test("a real build leaves nothing but Ardia.app in its output folder", onMac, (t) => {
+test("a real build leaves nothing but Yukon.app in its output folder", onMac, (t) => {
   const rig = swapRig(t);
   const built = rig.runToEnd("only", 0);
   assert.equal(built.status, 0, built.stderr);
-  assert.deepEqual(rig.outEntries(), ["Ardia.app"]);
+  assert.deepEqual(rig.outEntries(), ["Yukon.app"]);
 });
 
 function plistValue(app, key) {
@@ -498,14 +498,14 @@ function plistValue(app, key) {
 
 test("a release bundle compiles AppIcon.icon into its asset catalog, so the icon follows the Dark, Clear and Tinted styles", onMac, (t) => {
   const steps = dryRun(t, "--brand", "release");
-  assert.match(steps, /actool --compile .* --app-icon AppIcon .*crates\/ardia-app\/resources\/AppIcon\.icon/);
-  assert.doesNotMatch(steps, /Ardia\\? Dev/);
+  assert.match(steps, /actool --compile .* --app-icon AppIcon .*crates\/yukon-app\/resources\/AppIcon\.icon/);
+  assert.doesNotMatch(steps, /Yukon\\? Dev/);
 });
 
-test("a dev bundle compiles the Debug icon instead and is named Ardia Dev", onMac, (t) => {
+test("a dev bundle compiles the Debug icon instead and is named Yukon Dev", onMac, (t) => {
   const steps = dryRun(t);
-  assert.match(steps, /actool --compile .* --app-icon AppIcon-Dev .*crates\/ardia-app\/resources\/AppIcon-Dev\.icon/);
-  assert.match(steps, /CFBundleDisplayName -string Ardia\\ Dev/);
+  assert.match(steps, /actool --compile .* --app-icon AppIcon-Dev .*crates\/yukon-app\/resources\/AppIcon-Dev\.icon/);
+  assert.match(steps, /CFBundleDisplayName -string Yukon\\ Dev/);
 });
 
 test("real release packaging copies Assets.car and AppIcon.icns and sets both icon keys in Info.plist", onMac, (t) => {
@@ -513,7 +513,7 @@ test("real release packaging copies Assets.car and AppIcon.icns and sets both ic
   const resources = join(app, "Contents/Resources");
   assert.equal(readFileSync(join(resources, "Assets.car"), "utf8"), "fake-car-AppIcon");
   assert.equal(readFileSync(join(resources, "AppIcon.icns"), "utf8"), "fake-icns-AppIcon");
-  assert.equal(plistValue(app, "CFBundleDisplayName"), "Ardia");
+  assert.equal(plistValue(app, "CFBundleDisplayName"), "Yukon");
   assert.equal(plistValue(app, "CFBundleIconFile"), "AppIcon");
   assert.equal(plistValue(app, "CFBundleIconName"), "AppIcon");
 });
@@ -523,7 +523,7 @@ test("real dev packaging copies Assets.car and AppIcon-Dev.icns and sets both ic
   const resources = join(app, "Contents/Resources");
   assert.equal(readFileSync(join(resources, "Assets.car"), "utf8"), "fake-car-AppIcon-Dev");
   assert.equal(readFileSync(join(resources, "AppIcon-Dev.icns"), "utf8"), "fake-icns-AppIcon-Dev");
-  assert.equal(plistValue(app, "CFBundleDisplayName"), "Ardia Dev");
+  assert.equal(plistValue(app, "CFBundleDisplayName"), "Yukon Dev");
   assert.equal(plistValue(app, "CFBundleIconFile"), "AppIcon-Dev");
   assert.equal(plistValue(app, "CFBundleIconName"), "AppIcon-Dev");
 });
@@ -551,27 +551,27 @@ function planBuild(t, env, ...extra) {
   return spawnSync("bash", [bundler, "--dry-run", "--no-framework", "--release", "--out", out, ...extra], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, CARGO_TARGET_DIR: join(out, "target"), CI: "1", ARDIA_ARCH: "", ...env },
+    env: { ...process.env, CARGO_TARGET_DIR: join(out, "target"), CI: "1", YUKON_ARCH: "", ...env },
   });
 }
 
 test("release CI defers ad hoc signing to the packaging runner", onMac, (t) => {
   for (const defer of ["0", "1"]) {
-    const result = planBuild(t, { ARDIA_DEFER_SIGNING: defer }, "--brand", "release");
+    const result = planBuild(t, { YUKON_DEFER_SIGNING: defer }, "--brand", "release");
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout.includes("codesign --force"), defer === "0");
   }
 });
 
 test("an Intel build compiles for x86_64-apple-darwin and bundles from that target's folder", onMac, (t) => {
-  for (const [how, env, extra] of [["--arch", {}, ["--arch", "x86_64"]], ["ARDIA_ARCH", { ARDIA_ARCH: "x86_64" }, []]]) {
+  for (const [how, env, extra] of [["--arch", {}, ["--arch", "x86_64"]], ["YUKON_ARCH", { YUKON_ARCH: "x86_64" }, []]]) {
     const result = planBuild(t, env, ...extra);
     assert.equal(result.status, 0, `${how}: ${result.stderr}`);
     const cargo = result.stdout.split("\n").filter((line) => / cargo build /.test(line));
     assert.equal(cargo.length, 1, `${how}: ${result.stdout}`);
     for (const line of cargo) assert.match(line, /--target x86_64-apple-darwin/, how);
     assert.match(result.stdout, /rustup.* rustup-target \S+ x86_64-apple-darwin\n/, how);
-    assert.match(result.stdout, /\+ cp \S*\/target\/x86_64-apple-darwin\/release\/ardia \S*\/Contents\/MacOS\/ardia/, how);
+    assert.match(result.stdout, /\+ cp \S*\/target\/x86_64-apple-darwin\/release\/yukon \S*\/Contents\/MacOS\/yukon/, how);
   }
 });
 
@@ -585,13 +585,13 @@ function planShaders(t, { metal, env = {} }, ...extra) {
   const metadata = join(work, "metadata.json");
   const member = (name, features, dependencies = []) => ({ name, features: Object.fromEntries(features.map((feature) => [feature, []])), dependencies: dependencies.map((dependency) => ({ name: dependency })) });
   writeFileSync(metadata, JSON.stringify({ packages: [
-    member("ardia-app", ["default", "test-build"], ["gpui_platform", "gpui_macos"]),
+    member("yukon-app", ["default", "test-build"], ["gpui_platform", "gpui_macos"]),
     member("gpui_macos", ["default", "runtime_shaders"], ["gpui_apple"]),
     member("gpui_platform", ["default", "runtime_shaders"], ["gpui_macos"]),
   ] }));
   writeFileSync(join(bin, "cargo"), `#!/usr/bin/env bash\n[[ "$1" == metadata ]] || exit 1\ncat ${JSON.stringify(metadata)}\n`);
   chmodSync(join(bin, "cargo"), 0o755);
-  const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CI|GITHUB_ACTIONS|GPUI_CHECKS_|ARDIA_)/.test(name)));
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CI|GITHUB_ACTIONS|GPUI_CHECKS_|YUKON_)/.test(name)));
   const result = spawnSync("bash", [bundler, "--dry-run", "--no-framework", "--out", join(work, "out"), ...extra], {
     cwd: root,
     encoding: "utf8",
@@ -605,8 +605,8 @@ function planShaders(t, { metal, env = {} }, ...extra) {
 
 const runtimeShaders = /--features gpui_macos\/runtime_shaders\\?,gpui_platform\/runtime_shaders /;
 
-test("ardia-app depends on the GPUI crates whose runtime_shaders feature the bundler turns on", () => {
-  const app = readFileSync(join(root, "crates/ardia-app/Cargo.toml"), "utf8");
+test("yukon-app depends on the GPUI crates whose runtime_shaders feature the bundler turns on", () => {
+  const app = readFileSync(join(root, "crates/yukon-app/Cargo.toml"), "utf8");
   for (const crate of ["gpui_macos", "gpui_platform"]) {
     assert.match(app, new RegExp(`^${crate}(?:\\.workspace = true| = \\{ workspace = true)`, "m"), crate);
     assert.match(readFileSync(join(root, "third_party/gpui", crate, "Cargo.toml"), "utf8"), /^runtime_shaders = \[/m, crate);
@@ -663,7 +663,7 @@ test("a release build drops an exported but empty RUSTFLAGS or CARGO_ENCODED_RUS
   assert.doesNotMatch(planShaders(t, { metal: true, env: { ...unset, RUSTFLAGS: "" } }).cargo, / -u /);
 });
 
-const devQuiet = { RUSTFLAGS: undefined, CARGO_ENCODED_RUSTFLAGS: undefined, CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS: undefined, CARGO_TARGET_X86_64_APPLE_DARWIN_RUSTFLAGS: undefined, ARDIA_ARCH: "" };
+const devQuiet = { RUSTFLAGS: undefined, CARGO_ENCODED_RUSTFLAGS: undefined, CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS: undefined, CARGO_TARGET_X86_64_APPLE_DARWIN_RUSTFLAGS: undefined, YUKON_ARCH: "" };
 const devFlags = (cargo) => cargo.match(/ CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS=((?:\\.|[^\s\\])+) /)?.[1].replace(/\\(.)/g, "$1").split(" ") ?? [];
 const definesDevFast = () => /^\[profile\.dev-fast\]$/m.test(readFileSync(join(root, "Cargo.toml"), "utf8"));
 
@@ -677,13 +677,13 @@ function refused(t, ...extra) {
   });
 }
 
-test("--profile dev-hot --hot-reload builds the dev-hot profile with GPUI hot reload and links for ardia-hotpatch", onMac, (t) => {
+test("--profile dev-hot --hot-reload builds the dev-hot profile with GPUI hot reload and links for yukon-hotpatch", onMac, (t) => {
   const plan = planShaders(t, { metal: true, env: devQuiet }, "--arch", "arm64", "--profile", "dev-hot", "--hot-reload");
   assert.match(plan.cargo, / --profile dev-hot /);
   assert.match(plan.cargo, / --features (?:hot-reload|gpui\/hot-reload) /);
   assert.deepEqual(devFlags(plan.cargo), ["-C", "link-arg=-Wl,-export_dynamic", "-C", "link-arg=-Wl,-no_deduplicate", "-C", "symbol-mangling-version=v0", "-Z", "default-visibility=interposable", "-Z", "direct-access-external-data=no"]);
   assert.match(plan.cargo, / RUSTC_BOOTSTRAP=1 /);
-  assert.match(plan.stdout, /\+ cp \S*\/dev-hot\/ardia \S*\/Contents\/MacOS\/ardia/);
+  assert.match(plan.stdout, /\+ cp \S*\/dev-hot\/yukon \S*\/Contents\/MacOS\/yukon/);
 });
 
 test("--dev-fast links without ld-prime's dedup pass, and only dev builds get it", onMac, (t) => {
@@ -694,7 +694,7 @@ test("--dev-fast links without ld-prime's dedup pass, and only dev builds get it
     assert.match(fast.cargo, / --profile dev-fast /);
   } else {
     assert.doesNotMatch(fast.cargo, / --profile /);
-    assert.match(fast.stdout, /\+ cp \S*\/debug\/ardia /);
+    assert.match(fast.stdout, /\+ cp \S*\/debug\/yukon /);
   }
   const both = planShaders(t, { metal: true, env: devQuiet }, "--arch", "arm64", "--dev-fast", "--hot-reload");
   assert.equal(devFlags(both.cargo).filter((flag) => flag === "link-arg=-Wl,-no_deduplicate").length, 1, both.cargo);
@@ -741,13 +741,13 @@ test("--release, --brand release and Intel builds refuse the dev-only profiles a
   if (!definesDevFast()) assert.match(refused(t, "--profile", "dev-fast").stderr, /Cargo\.toml has no \[profile\.dev-fast\]/);
 });
 
-const shippedFloor = () => readFileSync(join(root, "version.env"), "utf8").match(/^ARDIA_MIN_MACOS=(.+)$/m)?.[1].trim();
+const shippedFloor = () => readFileSync(join(root, "version.env"), "utf8").match(/^YUKON_MIN_MACOS=(.+)$/m)?.[1].trim();
 
 test("every Mac build compiles and links for the macOS floor releases ship, so the Swift runtime is the OS's /usr/lib/swift and not @rpath (#8687)", onMac, (t) => {
   const floor = shippedFloor();
-  assert.ok(floor, "version.env names ARDIA_MIN_MACOS");
+  assert.ok(floor, "version.env names YUKON_MIN_MACOS");
   for (const [cpu, host] of [["x86_64", "arm64"], ["arm64", "arm64"], ["arm64", "x86_64"]]) {
-    const result = planBuild(t, { ARDIA_HOST_ARCH: host, MACOSX_DEPLOYMENT_TARGET: "" }, "--arch", cpu);
+    const result = planBuild(t, { YUKON_HOST_ARCH: host, MACOSX_DEPLOYMENT_TARGET: "" }, "--arch", cpu);
     assert.equal(result.status, 0, result.stderr);
     const cargo = result.stdout.split("\n").filter((line) => / cargo build /.test(line));
     assert.equal(cargo.length, 1, result.stdout);
@@ -765,28 +765,28 @@ test("the bundle declares the floor it is built for, and the Swift shim targets 
     return true;
   };
   const floor = shippedFloor();
-  const plist = readFileSync(join(root, "crates/ardia-app/resources/Info.plist"), "utf8");
+  const plist = readFileSync(join(root, "crates/yukon-app/resources/Info.plist"), "utf8");
   assert.equal(plist.match(/<key>LSMinimumSystemVersion<\/key>\s*<string>([^<]+)<\/string>/)?.[1], floor);
-  const shim = readFileSync(join(root, "crates/ardia-app/build.rs"), "utf8").match(/"\{arch\}-apple-macos([0-9.]+)"/)?.[1];
+  const shim = readFileSync(join(root, "crates/yukon-app/build.rs"), "utf8").match(/"\{arch\}-apple-macos([0-9.]+)"/)?.[1];
   assert.ok(shim, "build.rs passes swiftc -target {arch}-apple-macos<version>");
   assert.ok(atLeast(version(floor), version(shim)), `the shim targets ${shim}, newer than the ${floor} floor`);
   assert.ok(atLeast(version(floor), [10, 14, 4]), `${floor} is below 10.14.4, where the SDK starts naming the OS Swift runtime /usr/lib/swift`);
 });
 
-test("an Apple Silicon build is unchanged: no --target, no rustup, builds bin ardia with feature bin, binaries from target/release", onMac, (t) => {
-  for (const env of [{}, { ARDIA_ARCH: "arm64" }]) {
-    const result = planBuild(t, { ARDIA_HOST_ARCH: "arm64", ...env });
+test("an Apple Silicon build is unchanged: no --target, no rustup, builds bin yukon with feature bin, binaries from target/release", onMac, (t) => {
+  for (const env of [{}, { YUKON_ARCH: "arm64" }]) {
+    const result = planBuild(t, { YUKON_HOST_ARCH: "arm64", ...env });
     assert.equal(result.status, 0, result.stderr);
     assert.doesNotMatch(result.stdout, /--target|rustup/);
-    assert.match(result.stdout, / cargo build -p ardia-app --bin ardia --features bin /);
-    assert.match(result.stdout, /\+ cp \S*\/target\/release\/ardia \S*\/Contents\/MacOS\/ardia/);
+    assert.match(result.stdout, / cargo build -p yukon-app --bin yukon --features bin /);
+    assert.match(result.stdout, /\+ cp \S*\/target\/release\/yukon \S*\/Contents\/MacOS\/yukon/);
   }
 });
 
 test("an unknown architecture is refused before anything runs", onMac, (t) => {
   const result = planBuild(t, {}, "--arch", "ppc");
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /--arch \(or ARDIA_ARCH\) is arm64 or x86_64, got 'ppc'/);
+  assert.match(result.stderr, /--arch \(or YUKON_ARCH\) is arm64 or x86_64, got 'ppc'/);
   assert.equal(result.stdout, "");
 });
 
@@ -795,9 +795,9 @@ test("the Intel build picks the mac-x64 engine table and archive", () => {
   assert.deepEqual(names.stdout.trim().split("\n"), [
     "prebuilt-engines-mac-x64.tsv",
     "prebuilt-engines.tsv",
-    "ArdiaCore-0123456789ab-mac-x64.tar.xz",
-    "ArdiaCore-0123456789ab.tar.xz",
-    "ArdiaCore-0123456789ab-mac-x64-source.tar.xz",
+    "YukonCore-0123456789ab-mac-x64.tar.xz",
+    "YukonCore-0123456789ab.tar.xz",
+    "YukonCore-0123456789ab-mac-x64-source.tar.xz",
   ]);
 });
 
@@ -819,7 +819,7 @@ test("real Intel packaging bundles x86_64 binaries and refuses arm64 ones", onMa
     const target = join(work, `target-${arch}`);
     const built = join(target, "x86_64-apple-darwin/debug");
     mkdirSync(built, { recursive: true });
-    if (!compileFor(arch, built, "ardia")) return null;
+    if (!compileFor(arch, built, "yukon")) return null;
     return spawnSync("bash", [bundler, "--no-framework", "--skip-build", "--arch", "x86_64", "--out", swapOut(t, join(work, `out-${arch}`))], {
       cwd: root,
       encoding: "utf8",
@@ -829,11 +829,11 @@ test("real Intel packaging bundles x86_64 binaries and refuses arm64 ones", onMa
   const intel = pack("x86_64");
   if (!intel) return t.skip("this Mac's compiler can't build x86_64");
   assert.equal(intel.status, 0, intel.stderr);
-  const app = join(work, "out-x86_64/Ardia.app/Contents");
-  assert.equal(spawnSync("lipo", ["-archs", join(app, "MacOS/ardia")], { encoding: "utf8" }).stdout.trim(), "x86_64");
+  const app = join(work, "out-x86_64/Yukon.app/Contents");
+  assert.equal(spawnSync("lipo", ["-archs", join(app, "MacOS/yukon")], { encoding: "utf8" }).stdout.trim(), "x86_64");
   const wrong = pack("arm64");
   assert.notEqual(wrong.status, 0);
-  assert.match(wrong.stderr, /ardia has no x86_64 slice \(arm64\)/);
+  assert.match(wrong.stderr, /yukon has no x86_64 slice \(arm64\)/);
 });
 
 test("a binary that loads a library from the bundle before main() is refused before it is bundled", onMac, (t) => {
@@ -843,8 +843,8 @@ test("a binary that loads a library from the bundle before main() is refused bef
   const debugDir = join(work, "target", "debug");
   mkdirSync(binDir, { recursive: true });
   mkdirSync(debugDir, { recursive: true });
-  writeFileSync(join(debugDir, "ardia"), "stub-ardia");
-  chmodSync(join(debugDir, "ardia"), 0o755);
+  writeFileSync(join(debugDir, "yukon"), "stub-yukon");
+  chmodSync(join(debugDir, "yukon"), 0o755);
   makeFakeTools(binDir);
   const otool = (loads) =>
     writeFileSync(join(binDir, "otool"), `#!/usr/bin/env bash\ncat <<'EOF'\n${loads}          cmd LC_RPATH\n         path @executable_path/../Frameworks (offset 12)\nEOF\n`);
@@ -859,25 +859,25 @@ test("a binary that loads a library from the bundle before main() is refused bef
   assert.notEqual(refused.status, 0);
   assert.match(refused.stderr, /LC_LOAD_WEAK_DYLIB @executable_path\/\.\.\/Frameworks\/Big\.framework/);
   assert.match(refused.stderr, /loads a library from outside the OS before main\(\)/);
-  assert.equal(existsSync(join(work, "out", "Ardia.app")), false);
+  assert.equal(existsSync(join(work, "out", "Yukon.app")), false);
   otool("          cmd LC_LOAD_DYLIB\n         name /usr/lib/libSystem.B.dylib (offset 24)\n");
   const clean = pack();
   assert.equal(clean.status, 0, clean.stderr);
 });
 
 test("an Apple Silicon build on an Intel Mac targets aarch64-apple-darwin, and a build without --arch stays the host's", onMac, (t) => {
-  const arm = planBuild(t, { ARDIA_HOST_ARCH: "x86_64" }, "--arch", "arm64");
+  const arm = planBuild(t, { YUKON_HOST_ARCH: "x86_64" }, "--arch", "arm64");
   assert.equal(arm.status, 0, arm.stderr);
   for (const line of arm.stdout.split("\n").filter((line) => / cargo build /.test(line))) assert.match(line, /--target aarch64-apple-darwin/);
-  assert.match(arm.stdout, /\+ cp \S*\/target\/aarch64-apple-darwin\/release\/ardia \S*\/Contents\/MacOS\/ardia/);
-  const host = planBuild(t, { ARDIA_HOST_ARCH: "x86_64" });
+  assert.match(arm.stdout, /\+ cp \S*\/target\/aarch64-apple-darwin\/release\/yukon \S*\/Contents\/MacOS\/yukon/);
+  const host = planBuild(t, { YUKON_HOST_ARCH: "x86_64" });
   assert.equal(host.status, 0, host.stderr);
   assert.doesNotMatch(host.stdout, /--target/);
-  const names = spawnSync("bash", ["-c", ". scripts/lib/releases.sh; ARDIA_HOST_ARCH=arm64 mac_rust_target arm64; echo -; ARDIA_HOST_ARCH=x86_64 mac_rust_target arm64; ARDIA_HOST_ARCH=arm64 mac_rust_target x86_64"], { cwd: root, encoding: "utf8" });
+  const names = spawnSync("bash", ["-c", ". scripts/lib/releases.sh; YUKON_HOST_ARCH=arm64 mac_rust_target arm64; echo -; YUKON_HOST_ARCH=x86_64 mac_rust_target arm64; YUKON_HOST_ARCH=arm64 mac_rust_target x86_64"], { cwd: root, encoding: "utf8" });
   assert.deepEqual(names.stdout.trim().split("\n"), ["-", "aarch64-apple-darwin", "x86_64-apple-darwin"]);
 });
 
-test("ARDIACORE_ENGINE_TABLE names the table the Intel engine's row is read from first", onMac, (t) => {
+test("YUKONCORE_ENGINE_TABLE names the table the Intel engine's row is read from first", onMac, (t) => {
   const work = mkdtempSync(join(tmpdir(), "gpui-engine-table-"));
   t.after(() => rmSync(work, { recursive: true, force: true }));
   const key = spawnSync(join(root, "engine/engine-key.sh"), ["--platform", "macos"], { cwd: root, encoding: "utf8" }).stdout.trim();
@@ -887,14 +887,14 @@ test("ARDIACORE_ENGINE_TABLE names the table the Intel engine's row is read from
   const result = spawnSync("bash", [bundler, "--dry-run", "--arch", "x86_64", "--print-framework"], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, ARDIA_ARCH: "", ARDIACORE_ENGINE_TABLE: table, ARDIA_ENGINE_CACHE: join(work, "cache") },
+    env: { ...process.env, YUKON_ARCH: "", YUKONCORE_ENGINE_TABLE: table, YUKON_ENGINE_CACHE: join(work, "cache") },
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stderr, new RegExp(`\\+ download engine ${key.slice(0, 12)} \\(engine-from-release-checkout, ArdiaCore-${key.slice(0, 12)}-mac-x64\\.tar\\.xz\\)`));
+  assert.match(result.stderr, new RegExp(`\\+ download engine ${key.slice(0, 12)} \\(engine-from-release-checkout, YukonCore-${key.slice(0, 12)}-mac-x64\\.tar\\.xz\\)`));
   assert.equal(result.stdout.trim(), join(work, "cache", `${key.slice(0, 12)}-mac-x64`, "Chromium Framework.framework"));
 });
 
-test("ARDIACORE_ENGINE_TABLE serves --engine-commit's key, as the Release workflow fetches a pinned port's Intel engine", onMac, (t) => {
+test("YUKONCORE_ENGINE_TABLE serves --engine-commit's key, as the Release workflow fetches a pinned port's Intel engine", onMac, (t) => {
   const work = mkdtempSync(join(tmpdir(), "gpui-engine-commit-"));
   t.after(() => rmSync(work, { recursive: true, force: true }));
   const commit = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout.trim();
@@ -906,10 +906,10 @@ test("ARDIACORE_ENGINE_TABLE serves --engine-commit's key, as the Release workfl
   const result = spawnSync("bash", [bundler, "--dry-run", "--arch", "x86_64", "--engine-commit", commit, "--print-framework"], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, ARDIA_ARCH: "", ARDIACORE_ENGINE_TABLE: table, ARDIA_ENGINE_CACHE: join(work, "cache") },
+    env: { ...process.env, YUKON_ARCH: "", YUKONCORE_ENGINE_TABLE: table, YUKON_ENGINE_CACHE: join(work, "cache") },
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stderr, new RegExp(`download engine ${key.slice(0, 12)} \\(engine-pinned-port, ArdiaCore-${key.slice(0, 12)}-mac-x64\\.tar\\.xz\\)`));
+  assert.match(result.stderr, new RegExp(`download engine ${key.slice(0, 12)} \\(engine-pinned-port, YukonCore-${key.slice(0, 12)}-mac-x64\\.tar\\.xz\\)`));
 });
 
 test("compile_styled_icon caches compiled Assets.car and icns under CARGO_TARGET_DIR and invalidates on stamp mismatch", onMac, (t) => {
@@ -920,7 +920,7 @@ test("compile_styled_icon caches compiled Assets.car and icns under CARGO_TARGET
   const actoolLog = join(work, "actool.log");
   mkdirSync(join(targetDir, "debug"), { recursive: true });
   mkdirSync(binDir, { recursive: true });
-  writeFileSync(join(targetDir, "debug", "ardia"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  writeFileSync(join(targetDir, "debug", "yukon"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
   makeFakeTools(binDir);
   writeFileSync(
     join(binDir, "xcrun"),
@@ -963,7 +963,7 @@ exec /usr/bin/xcrun "$@"
   const second = pack("out-2");
   assert.equal(second.status, 0, second.stderr);
   assert.equal(readFileSync(actoolLog, "utf8").trim().split("\n").length, 1);
-  assert.equal(readFileSync(join(work, "out-2", "Ardia.app", "Contents", "Resources", "Assets.car"), "utf8"), "car-bytes");
+  assert.equal(readFileSync(join(work, "out-2", "Yukon.app", "Contents", "Resources", "Assets.car"), "utf8"), "car-bytes");
   rmSync(cacheDir, { recursive: true, force: true });
   mkdirSync(join(iconRoot, "stale"), { recursive: true });
   const siblingRelease = join(targetDir, "gpui-app-icon", "styled", "AppIcon", "keep");

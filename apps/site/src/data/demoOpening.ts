@@ -34,7 +34,7 @@ export const openingPage = (size: [number, number]) => ({
       tab("inari", "inari", { folder: "trip" }),
       tab("film", "film", { folder: "watchlist" }),
       tab("wikipedia", "wikipedia", { folder: "watchlist" }),
-      tab("ardia", "ardia", { top: 225, active: true }),
+      tab("yukon", "yukon", { top: 225, active: true }),
       tab("guide", "guide", { top: 262 }),
       tab("map", "map", { top: 299 }),
     ],

@@ -109,7 +109,7 @@ test("the smoke step runs exactly the checks its job names, and refuses to pass 
     const dir = mkdtempSync(join(tmpdir(), "linux-checks-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     mkdirSync(join(dir, "linux"));
-    for (const ext of ["tar.xz", "AppImage"]) writeFileSync(join(dir, "linux", `Ardia-test-linux-x64.${ext}`), "");
+    for (const ext of ["tar.xz", "AppImage"]) writeFileSync(join(dir, "linux", `Yukon-test-linux-x64.${ext}`), "");
     const result = spawnSync("bash", ["--norc", "-c", mock + run], {
       encoding: "utf8", timeout: 10000,
       env: { PATH: process.env.PATH, HOME: dir, RUNNER_TEMP: dir, GITHUB_STEP_SUMMARY: join(dir, "summary"), VERSION: "test", CPU: "x64", CHECKS, SMOKE_DISPLAY, FAILS,

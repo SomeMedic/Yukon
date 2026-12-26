@@ -1,0 +1,6 @@
+[bindings.swift]
+module_name = "YukonMobile"
+ffi_module_name = "YukonMobileFFI"
+ffi_module_filename = "yukon_mobileFFI"
+generate_immutable_records = true
+omit_checksums = false

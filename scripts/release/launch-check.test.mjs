@@ -50,8 +50,8 @@ const fakeClient = `
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 if (process.argv[1]?.endsWith("verify-packaged-features.mjs")) throw new Error("unexpected CLI entry");
-export const CHECK_CLIENT_NAME = "ardia-feature-check";
-export const SOCKET_NAME = "ArdiaControl.sock";
+export const CHECK_CLIENT_NAME = "yukon-feature-check";
+export const SOCKET_NAME = "YukonControl.sock";
 export function buildCheckClient(socket, dir) {
   if (process.env.FAKE_CLIENT_FAIL === "1") throw new Error("client failed");
   const client = join(dir, CHECK_CLIENT_NAME);
@@ -68,7 +68,7 @@ test("launch-check.sh launches, runs the packaged feature checks, quits cleanly,
   mkdirSync(join(fixture, "scripts/release"), { recursive: true });
   mkdirSync(join(fixture, "scripts/lib"), { recursive: true });
   mkdirSync(join(fixture, "bin"), { recursive: true });
-  mkdirSync(join(fixture, "Ardia.app"), { recursive: true });
+  mkdirSync(join(fixture, "Yukon.app"), { recursive: true });
   copyFileSync(join(root, "scripts/release/launch-check.sh"), join(fixture, "scripts/release/launch-check.sh"));
   copyFileSync(join(root, "scripts/release/lib.sh"), join(fixture, "scripts/release/lib.sh"));
   copyFileSync(join(root, "scripts/lib/releases.sh"), join(fixture, "scripts/lib/releases.sh"));
@@ -110,7 +110,7 @@ export async function main(args, client) {
   const socket = flag("--attach-socket");
   if (!args.includes("--check-client") || readFileSync(client, "utf8") !== socket ||
       readFileSync(join(dirname(socket), "approval"), "utf8") !== client) throw new Error("wrong client");
-  appendFileSync(events, \`features:\${flag("--cdp-port")}:\${flag("--platform")}:\${flag("--timeout-seconds")}:\${flag("--attach-socket").endsWith("ArdiaControl.sock")}\\n\`);
+  appendFileSync(events, \`features:\${flag("--cdp-port")}:\${flag("--platform")}:\${flag("--timeout-seconds")}:\${flag("--attach-socket").endsWith("YukonControl.sock")}\\n\`);
   if (process.env.FAKE_FEATURES_FAIL === "throw") throw new Error("cannot write feature report");
   return process.env.FAKE_FEATURES_FAIL === "1" ? 1 : 0;
 }
@@ -128,27 +128,27 @@ process.exit(process.env.FAKE_PREMAIN_FAIL === "1" ? 1 : 0);
   stub("codesign", `printf "codesign:%s\\n" "$*" >> ${JSON.stringify(events)}`);
   stub("sleep", `printf "sleep:%s\\n" "$*" >> ${JSON.stringify(events)}`);
   stub("lsregister", `printf "lsregister:%s\\n" "$*" >> ${JSON.stringify(events)}`);
-  const installed = join(fixture, "Installed/Ardia.app");
+  const installed = join(fixture, "Installed/Yukon.app");
   mkdirSync(installed, { recursive: true });
 
-  const runCheck = (extraEnv = {}) => spawnSync("bash", [join(fixture, "scripts/release/launch-check.sh"), join(fixture, "Ardia.app")], {
+  const runCheck = (extraEnv = {}) => spawnSync("bash", [join(fixture, "scripts/release/launch-check.sh"), join(fixture, "Yukon.app")], {
     encoding: "utf8",
-    env: { ...process.env, PATH: `${join(fixture, "bin")}:${process.env.PATH}`, ARDIA_LSREGISTER: join(fixture, "bin/lsregister"), ARDIA_INSTALLED_APP: installed, ...extraEnv },
+    env: { ...process.env, PATH: `${join(fixture, "bin")}:${process.env.PATH}`, YUKON_LSREGISTER: join(fixture, "bin/lsregister"), YUKON_INSTALLED_APP: installed, ...extraEnv },
   });
 
   const ok = runCheck();
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
   const log = readFileSync(events, "utf8").trim().split("\n");
   assert.deepEqual(log.slice(0, 6), [
-    `premain:${join(fixture, "Ardia.app")}`,
+    `premain:${join(fixture, "Yukon.app")}`,
     "seed",
-    `launch:${join(fixture, "Ardia.app")}`,
+    `launch:${join(fixture, "Yukon.app")}`,
     "features:49152:macos:90:true",
     "quit:true",
-    `codesign:--verify --deep --strict ${join(fixture, "Ardia.app")}`,
+    `codesign:--verify --deep --strict ${join(fixture, "Yukon.app")}`,
   ]);
   assert.ok(!log.some((entry) => entry.startsWith("sleep:")));
-  assert.deepEqual(log.slice(-2), [`lsregister:-u ${join(fixture, "Ardia.app")}`, `lsregister:-f ${installed}`]);
+  assert.deepEqual(log.slice(-2), [`lsregister:-u ${join(fixture, "Yukon.app")}`, `lsregister:-f ${installed}`]);
 
   const prep = join(fixture, "prep");
   mkdirSync(prep);
@@ -163,19 +163,19 @@ process.exit(process.env.FAKE_PREMAIN_FAIL === "1" ? 1 : 0);
   const gone = runCheck({ FAKE_APP_GONE: "1" });
   assert.notEqual(gone.status, 0);
   assert.match(gone.stderr, /the app quit before the check ended/);
-  assert.deepEqual(readFileSync(events, "utf8").trim().split("\n").slice(-2), [`lsregister:-u ${join(fixture, "Ardia.app")}`, `lsregister:-f ${installed}`]);
+  assert.deepEqual(readFileSync(events, "utf8").trim().split("\n").slice(-2), [`lsregister:-u ${join(fixture, "Yukon.app")}`, `lsregister:-f ${installed}`]);
 
   writeFileSync(events, "");
   const premainFail = runCheck({ FAKE_PREMAIN_FAIL: "1" });
   assert.notEqual(premainFail.status, 0);
   assert.match(premainFail.stderr, /loads a library from outside the OS before main\(\)/);
-  assert.deepEqual(readFileSync(events, "utf8").trim().split("\n"), [`premain:${join(fixture, "Ardia.app")}`]);
+  assert.deepEqual(readFileSync(events, "utf8").trim().split("\n"), [`premain:${join(fixture, "Yukon.app")}`]);
 
   writeFileSync(events, "");
   const clientFail = runCheck({ FAKE_CLIENT_FAIL: "1" });
   assert.notEqual(clientFail.status, 0);
   assert.match(clientFail.stderr, /could not prepare the signed feature check client/);
-  assert.deepEqual(readFileSync(events, "utf8").trim().split("\n"), [`premain:${join(fixture, "Ardia.app")}`]);
+  assert.deepEqual(readFileSync(events, "utf8").trim().split("\n"), [`premain:${join(fixture, "Yukon.app")}`]);
 
   for (const failure of ["1", "throw"]) {
     writeFileSync(events, "");
@@ -188,7 +188,7 @@ process.exit(process.env.FAKE_PREMAIN_FAIL === "1" ? 1 : 0);
 
 test("launch-check.sh runs an Intel app under Rosetta, and without Rosetta checks its x86_64 slice instead of launching", () => {
   const fixture = testFolder("ac-launch-intel-");
-  for (const dir of ["scripts/release", "scripts/lib", "bin", "Ardia.app/Contents/MacOS"]) mkdirSync(join(fixture, dir), { recursive: true });
+  for (const dir of ["scripts/release", "scripts/lib", "bin", "Yukon.app/Contents/MacOS"]) mkdirSync(join(fixture, dir), { recursive: true });
   copyFileSync(join(root, "scripts/release/launch-check.sh"), join(fixture, "scripts/release/launch-check.sh"));
   copyFileSync(join(root, "scripts/release/lib.sh"), join(fixture, "scripts/release/lib.sh"));
   copyFileSync(join(root, "scripts/lib/releases.sh"), join(fixture, "scripts/lib/releases.sh"));
@@ -228,14 +228,14 @@ export async function main(args) {
   stub("lipo", `echo "$FAKE_SLICES"`);
   stub("arch", `[ "$FAKE_ROSETTA" = 1 ]`);
   stub("lsregister", `printf "lsregister:%s\\n" "$*" >> ${JSON.stringify(events)}`);
-  const app = join(fixture, "Ardia.app");
+  const app = join(fixture, "Yukon.app");
   const scratch = join(fixture, "tmp");
   mkdirSync(scratch, { recursive: true });
   const runCheck = (env) => {
     writeFileSync(events, "");
     const result = spawnSync("bash", [join(fixture, "scripts/release/launch-check.sh"), app], {
       encoding: "utf8",
-      env: { ...process.env, PATH: `${join(fixture, "bin")}:${process.env.PATH}`, ARDIA_LSREGISTER: join(fixture, "bin/lsregister"), ARDIA_INSTALLED_APP: join(fixture, "Installed/Ardia.app"), ARDIA_ARCH: "x86_64", LAUNCH_CHECK_HOST_ARCH: "arm64", TMPDIR: scratch, ...env },
+      env: { ...process.env, PATH: `${join(fixture, "bin")}:${process.env.PATH}`, YUKON_LSREGISTER: join(fixture, "bin/lsregister"), YUKON_INSTALLED_APP: join(fixture, "Installed/Yukon.app"), YUKON_ARCH: "x86_64", LAUNCH_CHECK_HOST_ARCH: "arm64", TMPDIR: scratch, ...env },
     });
     return { ...result, events: readFileSync(events, "utf8").trim().split("\n").filter(Boolean) };
   };
@@ -268,6 +268,6 @@ export async function main(args) {
 
   const wrong = runCheck({ FAKE_SLICES: "arm64", FAKE_ROSETTA: "1" });
   assert.notEqual(wrong.status, 0);
-  assert.match(wrong.stderr, /Ardia is arm64, with no x86_64 slice for the x86_64 app/);
+  assert.match(wrong.stderr, /Yukon is arm64, with no x86_64 slice for the x86_64 app/);
   assert.deepEqual(wrong.events, []);
 });

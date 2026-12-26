@@ -62,7 +62,7 @@ const [first] = shots;
             </div>
             <img class="view" src={dawn.src} alt="" width={dawn.width} height={dawn.height} />
           </div>
-          <iframe data-src={`${base}/demo/?embed&address=sidebar`} title="Ardia, live"></iframe>
+          <iframe data-src={`${base}/demo/?embed&address=sidebar`} title="Yukon, live"></iframe>
           <div class="layer" data-layer aria-hidden="true">
             {stops.map(({ scene }) => <div class="props" data-props>{scene.props?.map((prop) => <Prop prop={prop} />)}</div>)}
             <div class="spot" data-spot></div>
@@ -119,7 +119,7 @@ const [first] = shots;
   }
   .label-row {
     display: flex;
-    gap: var(--ardia-space-small);
+    gap: var(--yukon-space-small);
     font-variant-numeric: tabular-nums;
   }
   .label-row > :first-child {
@@ -135,7 +135,7 @@ const [first] = shots;
     color: var(--ink-3);
   }
   h2 {
-    margin-top: var(--ardia-space-tight);
+    margin-top: var(--yukon-space-tight);
     font-size: clamp(1.6rem, 1.15rem + 1.3vw, 2.25rem);
     line-height: 1.1;
     letter-spacing: -0.035em;
@@ -143,7 +143,7 @@ const [first] = shots;
   }
   .text,
   .captions ul {
-    margin-top: var(--ardia-space-small);
+    margin-top: var(--yukon-space-small);
     color: var(--ink-2);
     text-wrap: pretty;
   }
@@ -180,7 +180,7 @@ const [first] = shots;
     --tone: #5d6678;
     display: grid;
     justify-items: center;
-    gap: var(--ardia-space-page);
+    gap: var(--yukon-space-page);
     min-width: 0;
   }
   .viewer[data-after] {
@@ -388,7 +388,7 @@ const [first] = shots;
     height: auto;
   }
   :global(:root:not(.js)) .captions {
-    gap: var(--ardia-space-section);
+    gap: var(--yukon-space-section);
   }
   @media (max-width: 860px) {
     .reel {
@@ -398,12 +398,12 @@ const [first] = shots;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr);
       align-content: start;
-      gap: var(--ardia-space-page);
-      padding-top: var(--ardia-space-small);
+      gap: var(--yukon-space-page);
+      padding-top: var(--yukon-space-small);
     }
     .viewer {
       grid-row: 1;
-      gap: var(--ardia-space-small);
+      gap: var(--yukon-space-small);
     }
     .switch {
       width: 100%;

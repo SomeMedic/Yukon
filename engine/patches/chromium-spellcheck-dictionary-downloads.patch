@@ -2,7 +2,7 @@ SPDX-License-Identifier: GPL-3.0-only
 Changes code from Helium's helium/core/reenable-spellcheck-downloads.patch (GPL-3.0, The Helium Authors).
 
 Helium routes Hunspell .bdic dictionary downloads through helium::GetSpellcheckURL, gated on ShouldAccessServices.
-Ardia keeps Helium services disabled for good (chromium-helium-branding.patch), so every dictionary URL became the
+Yukon keeps Helium services disabled for good (chromium-helium-branding.patch), so every dictionary URL became the
 unresolvable services-disabled.qjz9zk placeholder and spell check downloads always failed on Linux and for
 non-OS-dictionary languages on Windows. Gate dictionary downloads on Chromium's browser.enable_spellchecking pref
 instead and fetch dictionaries from Chromium's own redirector.gvt1.com/edgedl/chrome/dict/ server. Defer Hunspell

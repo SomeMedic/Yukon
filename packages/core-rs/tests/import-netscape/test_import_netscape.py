@@ -17,9 +17,9 @@ VECTORS = CORE / 'tests/import-netscape-vectors.json'
 HOSTILE = REPO / 'scripts/security/hostile-inputs.mjs'
 SWIFT_CORE = REPO / 'packages/import/ios/Core'
 SWIFT_SOURCES = ['NetscapeBookmarks', 'Model']
-LINUX_SOURCE = REPO / 'engine/ardiacore-linux/src'
-LINUX_SHIM = REPO / 'engine/ardiacore-linux/tests/fixtures/import_base.h'
-REQUIRED = set(filter(None, os.environ.get('ARDIA_REQUIRE_IMPORT_CROSSCHECK', '').split(',')))
+LINUX_SOURCE = REPO / 'engine/yukoncore-linux/src'
+LINUX_SHIM = REPO / 'engine/yukoncore-linux/tests/fixtures/import_base.h'
+REQUIRED = set(filter(None, os.environ.get('YUKON_REQUIRE_IMPORT_CROSSCHECK', '').split(',')))
 WHITE_SPACE = set('\t\n\v\f\r \x85\xa0     　') | {chr(c) for c in range(0x2000, 0x200b)}
 PLATFORMS = {'swift', 'linux'}
 CROSSCHECKS = {'rust', 'swift', 'linux'}
@@ -30,7 +30,7 @@ from materialize import materialize, shape, same
 
 def unavailable(platform_name, why):
     if platform_name in REQUIRED:
-        raise AssertionError(f'{why}, and ARDIA_REQUIRE_IMPORT_CROSSCHECK asks for {platform_name}')
+        raise AssertionError(f'{why}, and YUKON_REQUIRE_IMPORT_CROSSCHECK asks for {platform_name}')
     raise unittest.SkipTest(why)
 
 
@@ -57,7 +57,7 @@ class CrossCheck:
         raise NotImplementedError
 
     def answer(self, spec):
-        with tempfile.TemporaryDirectory(prefix='ardia-import-netscape-') as scratch:
+        with tempfile.TemporaryDirectory(prefix='yukon-import-netscape-') as scratch:
             path = pathlib.Path(scratch) / 'bookmarks.html'
             path.write_bytes(materialize(spec))
             done = subprocess.run(self.command(path), capture_output=True, timeout=900)
@@ -79,14 +79,14 @@ def build_rust_driver(scratch):
     compiler = shutil.which('cc') or shutil.which('clang')
     if cargo is None or compiler is None:
         unavailable('rust', 'cargo or a C compiler is unavailable')
-    built = subprocess.run([cargo, 'build', '--locked', '--release', '-p', 'ardia-import-ffi'], cwd=CORE,
+    built = subprocess.run([cargo, 'build', '--locked', '--release', '-p', 'yukon-import-ffi'], cwd=CORE,
                            capture_output=True, text=True, timeout=900)
     if built.returncode != 0:
         raise AssertionError(built.stderr[-4000:])
     binary = pathlib.Path(scratch) / 'netscape-bookmarks'
     extra = ['-lpthread', '-ldl', '-lm'] if platform.system() == 'Linux' else []
     linked = subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', '-pedantic', '-I', str(CORE / 'include'),
-                             str(HERE / 'driver.c'), str(CORE / 'target/release/libardia_import.a'), *extra,
+                             str(HERE / 'driver.c'), str(CORE / 'target/release/libyukon_import.a'), *extra,
                              '-o', str(binary)], capture_output=True, text=True, timeout=300)
     if linked.returncode != 0:
         raise AssertionError(linked.stderr[-4000:])
@@ -98,7 +98,7 @@ class RustNetscapeBookmarksThroughTheCAbi(CrossCheck, unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-import-netscape-rust-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-import-netscape-rust-')
         cls.binary = build_rust_driver(cls.scratch.name)
 
     @classmethod
@@ -120,10 +120,10 @@ class SwiftNetscapeBookmarks(CrossCheck, unittest.TestCase):
         compiler = shutil.which('swiftc')
         if compiler is None or sys.platform != 'darwin':
             unavailable('swift', 'swiftc on macOS is unavailable')
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-import-netscape-swift-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-import-netscape-swift-')
         cls.binary = pathlib.Path(cls.scratch.name) / 'netscape-bookmarks'
         sources = [str(SWIFT_CORE / f'{name}.swift') for name in SWIFT_SOURCES]
-        built = subprocess.run([compiler, '-Onone', '-module-name', 'ArdiaImportCore', '-o', str(cls.binary),
+        built = subprocess.run([compiler, '-Onone', '-module-name', 'YukonImportCore', '-o', str(cls.binary),
                                 str(HERE / 'main.swift'), *sources, '-lsqlite3'],
                                capture_output=True, text=True, timeout=900)
         if built.returncode != 0:
@@ -145,7 +145,7 @@ class LinuxNetscapeBookmarks(CrossCheck, unittest.TestCase):
         compiler = shutil.which('clang++') or shutil.which('c++')
         if compiler is None:
             unavailable('linux', 'a C++ compiler is unavailable')
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-import-netscape-linux-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-import-netscape-linux-')
         root = pathlib.Path(cls.scratch.name)
         (root / 'include/base').mkdir(parents=True)
         shutil.copy(LINUX_SHIM, root / 'include/import_base.h')
@@ -153,7 +153,7 @@ class LinuxNetscapeBookmarks(CrossCheck, unittest.TestCase):
         cls.binary = root / 'netscape-bookmarks'
         sanitize = ['-fsanitize=address,undefined', '-fno-omit-frame-pointer'] if platform.system() == 'Linux' else []
         built = subprocess.run([compiler, '-std=c++20', '-O1', '-Wall', '-Wextra', '-Werror', *sanitize, '-I', str(root / 'include'),
-                                '-I', str(LINUX_SOURCE), str(LINUX_SOURCE / 'ardia/linux/ac_linux_import_formats.cc'),
+                                '-I', str(LINUX_SOURCE), str(LINUX_SOURCE / 'yukon/linux/ac_linux_import_formats.cc'),
                                 str(HERE / 'linux.cc'), '-o', str(cls.binary)], capture_output=True, text=True, timeout=600)
         if built.returncode != 0:
             raise AssertionError(built.stderr[-4000:])
@@ -235,7 +235,7 @@ class HostileInputsThroughTheCAbi(unittest.TestCase):
         if listed.returncode != 0:
             raise AssertionError(listed.stderr)
         cls.values = json.loads(listed.stdout)
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-import-netscape-hostile-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-import-netscape-hostile-')
         cls.binary = build_rust_driver(cls.scratch.name)
 
     @classmethod
@@ -246,7 +246,7 @@ class HostileInputsThroughTheCAbi(unittest.TestCase):
         self.assertGreater(len(self.values), 80)
         for entry in self.values:
             with self.subTest(entry['id']):
-                with tempfile.TemporaryDirectory(prefix='ardia-import-netscape-hostile-case-') as scratch:
+                with tempfile.TemporaryDirectory(prefix='yukon-import-netscape-hostile-case-') as scratch:
                     path = pathlib.Path(scratch) / 'bookmarks.html'
                     path.write_bytes(hostile_file(entry['text']).encode())
                     done = subprocess.run([str(self.binary), str(path)], capture_output=True, timeout=120)
@@ -258,7 +258,7 @@ class HostileInputsThroughTheCAbi(unittest.TestCase):
 
 class CrossCheckRequests(unittest.TestCase):
     def test_every_required_cross_check_is_one_this_suite_runs(self):
-        self.assertLessEqual(REQUIRED, CROSSCHECKS, f'ARDIA_REQUIRE_IMPORT_CROSSCHECK names {sorted(REQUIRED - CROSSCHECKS)}, which no test here runs')
+        self.assertLessEqual(REQUIRED, CROSSCHECKS, f'YUKON_REQUIRE_IMPORT_CROSSCHECK names {sorted(REQUIRED - CROSSCHECKS)}, which no test here runs')
 
 
 class VectorsAreWellFormed(unittest.TestCase):

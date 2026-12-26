@@ -1,6 +1,6 @@
-import { message, connected, reply, broadcast } from "ardia/extensions";
-import { apply } from "ardia/theme";
-import { command } from "ardia/chrome";
+import { message, connected, reply, broadcast } from "yukon/extensions";
+import { apply } from "yukon/theme";
+import { command } from "yukon/chrome";
 import { answerFor, nextTheme, SINK_THEME } from "./sink";
 import type { BridgeMessage } from "./sink";
 

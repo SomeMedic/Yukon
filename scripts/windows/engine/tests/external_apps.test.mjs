@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
-const HOOK = "g_ardia_external_protocol_dialog";
-const WINDOWS = "scripts/windows/engine/src/ardia/win";
+const HOOK = "g_yukon_external_protocol_dialog";
+const WINDOWS = "scripts/windows/engine/src/yukon/win";
 const refused = JSON.parse(read("engine/desktop-unsupported-ops.json"));
 
 const sources = readdirSync(join(ROOT, WINDOWS), { recursive: true })
@@ -53,7 +53,7 @@ test("the check sees an installed hook however it is written", () => {
     ]) {
       assert.equal(takesOverAppLinks([installer(value), start(line)]), false, `${value} ${line}`);
     }
-    for (const line of ["InstallAsks();", "ardia_win::InstallAsks();", "if (ready) InstallAsks();", "Run(&InstallAsks);"]) {
+    for (const line of ["InstallAsks();", "yukon_win::InstallAsks();", "if (ready) InstallAsks();", "Run(&InstallAsks);"]) {
       assert.equal(takesOverAppLinks([installer(value), start(line)]), true, `${value} ${line}`);
     }
   }
@@ -67,7 +67,7 @@ test("Chromium asks before an app link opens whenever no host takes the ask", ()
 });
 
 test("Linux hands back asks from tabs its web UI doesn't show", () => {
-  const linux = read("engine/ardiacore-linux/src/ardia/linux/ac_linux_external_apps.cc");
+  const linux = read("engine/yukoncore-linux/src/yukon/linux/ac_linux_external_apps.cc");
   const ask = linux.slice(linux.indexOf("bool AskHost("));
   const canAnswer = !("engine.resolveExternalApp" in refused.linux);
   assert.ok(canAnswer || /\{\n\s+if \(!contents \|\| !TabFor\(contents\)\.window\) return false;/.test(ask));

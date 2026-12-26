@@ -37,7 +37,7 @@ test("a page that never loads leaves the caller running, with a note, instead of
   assert.equal(result.stdout.trim(), "after:");
   assert.match(readFileSync(result.output, "utf8"), /no process of \/Apps\/Test\.app was running when the wait ended/);
   const args = readFileSync(join(dir, "open.args"), "utf8");
-  assert.match(args, /-n -g -a \/Apps\/Test\.app --stdout .*app\.log --stderr .*app\.log --env HOME=.*home --env CFFIXED_USER_HOME=.*home --env ARDIA_BACKGROUND=1 http:\/\/127\.0\.0\.1:1\/set/);
+  assert.match(args, /-n -g -a \/Apps\/Test\.app --stdout .*app\.log --stderr .*app\.log --env HOME=.*home --env CFFIXED_USER_HOME=.*home --env YUKON_BACKGROUND=1 http:\/\/127\.0\.0\.1:1\/set/);
 });
 
 test("a page that loads is returned with its cookies", () => {
@@ -76,23 +76,23 @@ test("explain_launch prints the app's own output and the crash reports since the
   const home = join(dir, "home");
   const reports = join(home, "Library/Logs/DiagnosticReports");
   mkdirSync(reports, { recursive: true });
-  writeFileSync(join(reports, "Ardia-2026-11-30-001.ips"), '{"exception":"EXC_CRASH (SIGKILL (Code Signature Invalid))"}');
+  writeFileSync(join(reports, "Yukon-2026-11-30-001.ips"), '{"exception":"EXC_CRASH (SIGKILL (Code Signature Invalid))"}');
   writeFileSync(join(dir, "app.log"), "line one\nTermination Reason: CODESIGNING\n");
-  const result = spawnSync("bash", ["-c", `set -euo pipefail; . ${JSON.stringify(harness)}; explain_launch ${JSON.stringify(join(dir, "app.log"))} 0 Ardia`], {
+  const result = spawnSync("bash", ["-c", `set -euo pipefail; . ${JSON.stringify(harness)}; explain_launch ${JSON.stringify(join(dir, "app.log"))} 0 Yukon`], {
     encoding: "utf8",
     env: { ...process.env, HOME: home, EXPLAIN_LAUNCH_SYSTEM_LOG: "0" },
   });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /app: Termination Reason: CODESIGNING/);
-  assert.match(result.stdout, /crash report Ardia-2026-11-30-001\.ips/);
+  assert.match(result.stdout, /crash report Yukon-2026-11-30-001\.ips/);
   assert.match(result.stdout, /Code Signature Invalid/);
 });
 
 test("extra KEY=VALUE arguments reach the app as its environment", () => {
   const dir = testFolder("smoke-harness-");
-  const result = openUntilSeen(dir, stubs(dir, "exit 0"), "ARDIA_UPDATE_FEED=http://127.0.0.1:1/appcast.xml");
+  const result = openUntilSeen(dir, stubs(dir, "exit 0"), "YUKON_UPDATE_FEED=http://127.0.0.1:1/appcast.xml");
   assert.equal(result.status, 0, result.stderr);
-  assert.match(readFileSync(join(dir, "open.args"), "utf8"), /--env ARDIA_BACKGROUND=1 --env ARDIA_UPDATE_FEED=http:\/\/127\.0\.0\.1:1\/appcast\.xml http:\/\/127\.0\.0\.1:1\/set/);
+  assert.match(readFileSync(join(dir, "open.args"), "utf8"), /--env YUKON_BACKGROUND=1 --env YUKON_UPDATE_FEED=http:\/\/127\.0\.0\.1:1\/appcast\.xml http:\/\/127\.0\.0\.1:1\/set/);
 });
 
 test("a page that doesn't load while the app runs records where its main thread was", () => {
@@ -121,5 +121,5 @@ test("with no home given, the app runs in the user's own home", () => {
   assert.equal(result.status, 0, result.stderr);
   const args = readFileSync(join(dir, "open.args"), "utf8");
   assert.doesNotMatch(args, /HOME=/);
-  assert.match(args, /--env ARDIA_BACKGROUND=1 --env X=1 http:\/\/127\.0\.0\.1:1\/set/);
+  assert.match(args, /--env YUKON_BACKGROUND=1 --env X=1 http:\/\/127\.0\.0\.1:1\/set/);
 });

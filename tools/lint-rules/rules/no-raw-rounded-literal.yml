@@ -1,10 +1,10 @@
 id: no-raw-rounded-literal
 language: rust
 severity: error
-message: "a raw numeric corner radius (any literal radius, or a literal of 4 or more inside its arithmetic) bypasses Ardia's role-named radius tokens"
-note: "Use ardia_theme::tokens::radius::{badge,control,field,card,panel,sheet,toolbar,chrome,pinned}(), capsule(h), or concentric(outer, inset)."
+message: "a raw numeric corner radius (any literal radius, or a literal of 4 or more inside its arithmetic) bypasses Yukon's role-named radius tokens"
+note: "Use yukon_theme::tokens::radius::{badge,control,field,card,panel,sheet,toolbar,chrome,pinned}(), capsule(h), or concentric(outer, inset)."
 files:
-  - crates/ardia-ui/src/**
+  - crates/yukon-ui/src/**
 ignores:
   - crates/**/tests/**
   - crates/**/tests.rs

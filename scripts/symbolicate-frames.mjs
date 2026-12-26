@@ -15,13 +15,13 @@ const HELP = `Names the native frames of recent Mac and Linux crashes and of app
   node scripts/symbolicate-frames.mjs [--days <n>] [--dry-run] [--cache <dir>] [--maps <dir>]... [--repo <owner/name>]
 
 Every frame keeps its image's UUID (crash_images, freeze_images). For each UUID it hasn't named yet it finds the
-release whose *-uuids.txt lists it (engine-<key:12> for Chromium Framework and its helpers, v<version> for Ardia),
+release whose *-uuids.txt lists it (engine-<key:12> for Chromium Framework and its helpers, v<version> for Yukon),
 downloads that release's *-symbols.tar.xz, unpacks only that image's DWARF file and reads its symbol table (no atos,
 so it runs on Linux too: tar and xz, plus swift-demangle and c++filt when present to demangle names).
 
 A Linux image has a 40-digit GNU build ID instead. Its symbols are the .build-id/<xx>/<rest>.debug ELF file in a
-v<version> release's Ardia-<version>-linux-<cpu>-symbols.tar.xz (the app library, "libardia app.so") or in the
-ArdiaCore-<key:12>-linux-<cpu>-symbols.tar.xz of the engine that release shipped (the browser binary "ardia", its
+v<version> release's Yukon-<version>-linux-<cpu>-symbols.tar.xz (the app library, "libyukon app.so") or in the
+YukonCore-<key:12>-linux-<cpu>-symbols.tar.xz of the engine that release shipped (the browser binary "yukon", its
 crash handler and GPU libraries). No list of build IDs is published, so archives are opened newest release first, at
 most 24 a run, and the IDs each one holds are remembered in --cache. System libraries keep their offsets.
 

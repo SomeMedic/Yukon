@@ -8,7 +8,7 @@ pids=()
 smoke() {
   local compiler=$1 standard=$2 source=$3 library=$4
   shift 4
-  "$compiler" "-std=$standard" -Wall -Wextra -Werror -pedantic -I include "$source" "target/release/libardia_$library.a" "$@" -o "$TMPDIR/smoke"
+  "$compiler" "-std=$standard" -Wall -Wextra -Werror -pedantic -I include "$source" "target/release/libyukon_$library.a" "$@" -o "$TMPDIR/smoke"
   if [[ $* == *-fsanitize=* ]]; then
     LD_PRELOAD="" "$TMPDIR/smoke"
   else
@@ -56,7 +56,7 @@ PY
   )
   [[ -n "$classes" ]]
   for class in $classes; do
-    start "$suite-$class" env ARDIA_REQUIRE_IMPORT_CROSSCHECK="$required" python3 -I "$file" -v "$class"
+    start "$suite-$class" env YUKON_REQUIRE_IMPORT_CROSSCHECK="$required" python3 -I "$file" -v "$class"
   done
 }
 
@@ -64,9 +64,9 @@ case "$1" in
   linux)
     imports import-netscape rust,linux
     imports import-bookmarks rust
-    start linux-sync env ARDIA_REQUIRE_LINUX_CROSSCHECK=1 python3 -I tests/linux-sync/test_linux_sync.py -v
-    start linux-update env ARDIA_REQUIRE_LINUX_CROSSCHECK=1 python3 -I tests/linux-update/test_linux_update.py -v
-    start windows-update env ARDIA_REQUIRE_WINDOWS_CROSSCHECK=1 python3 -I tests/windows-update/test_windows_update.py -v
+    start linux-sync env YUKON_REQUIRE_LINUX_CROSSCHECK=1 python3 -I tests/linux-sync/test_linux_sync.py -v
+    start linux-update env YUKON_REQUIRE_LINUX_CROSSCHECK=1 python3 -I tests/linux-update/test_linux_update.py -v
+    start windows-update env YUKON_REQUIRE_WINDOWS_CROSSCHECK=1 python3 -I tests/windows-update/test_windows_update.py -v
     extra=(-lpthread -ldl -lm)
     sanitize=("-fsanitize=address,undefined" -fno-omit-frame-pointer -fno-sanitize-recover=all -g)
     for library in core update import; do

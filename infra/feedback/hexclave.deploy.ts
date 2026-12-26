@@ -15,9 +15,9 @@ export const deploy = ({ secret, service }: any) => ({
         COLLECTOR_HOST: service(SERVICES.collector).hostname(),
         FEEDBACK_UPLOAD_SECRET: secret(SECRETS.feedbackUploadSecret),
         DONATE_STRIPE_KEY: secret(SECRETS.donateStripeKey),
-        GITHUB_REPO: "ardia-browser/ardia",
-        DASHBOARD_URL: "https://dash.ardia.dev",
-        PUBLIC_URL: "https://ardia.dev",
+        GITHUB_REPO: "SomeMedic/Yukon",
+        DASHBOARD_URL: "https://dash.yukon.invalid",
+        PUBLIC_URL: "https://yukon.invalid",
       },
     },
 

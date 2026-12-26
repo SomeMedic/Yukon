@@ -9,8 +9,8 @@ import { fixStatus, type FixStatus, type InstallHistory, type Issue } from "./fi
 import { gh, github } from "./github";
 import { OTEL_APP_SOURCE, OTEL_VALID, otelDateSpan, otelLogs } from "./sql";
 
-const REPO = "ardia-browser/ardia";
-const REPO_ISSUE_URL = /^https:\/\/github\.com\/ardia-browser\/ardia\/issues\/(\d+)\/?$/;
+const REPO = "SomeMedic/Yukon";
+const REPO_ISSUE_URL = /^https:\/\/github\.com\/yukon-browser\/yukon\/issues\/(\d+)\/?$/;
 const ISSUE_TTL_MS = 10 * 60_000;
 const LIST_LIMIT = 500;
 const GITHUB_PROBLEM = "GitHub couldn't be read, so whether some reports are fixed is unknown.";
@@ -119,7 +119,7 @@ function toReport(uuid: string, at: number, event: string, distinctId: string, r
     attachments,
     issueNumber,
     issueUrl,
-    agent: legacy ? str(p.agent) || "ardia" : "",
+    agent: legacy ? str(p.agent) || "yukon" : "",
     command: str(p.about_command),
     recent: jsonList<unknown>(p.recent_commands ?? "").filter((x): x is string => typeof x === "string"),
     diagnostics: str(p.diagnostics),

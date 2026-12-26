@@ -1,12 +1,12 @@
 # Plugins v3: manifest 3 runtime
 
-Manifest 3 plugins run on `ardia-shell` (one QuickJS VM per plugin on its own thread) beside the
-legacy manifest 2 plugin host. Code: `crates/ardia-app/src/plugins/v3/`.
+Manifest 3 plugins run on `yukon-shell` (one QuickJS VM per plugin on its own thread) beside the
+legacy manifest 2 plugin host. Code: `crates/yukon-app/src/plugins/v3/`.
 
 ## Where plugins live
 
 - `<data>/Plugins/<id>/plugin.json` (installed copies)
-- `~/.config/ardia/plugins/<id>/plugin.json` (development folders, shared with manifest 2)
+- `~/.config/yukon/plugins/<id>/plugin.json` (development folders, shared with manifest 2)
 
 Discovery only takes folders whose `plugin.json` says `"manifest": 3`, and manifest 2 discovery
 (`PluginFolders::list`) skips those folders, so one folder never loads twice. An installed copy wins
@@ -58,14 +58,14 @@ Settings › Plugins lists every installed plugin (official and your own) as one
 switch. Its page's **What it gets** lists everything it declares, grouped by blast radius
 (Subprocesses, Filesystem, Network, CDP DevTools, Engine & Browser State, Browser & Tabs, Chrome &
 Window Overrides, Extensions & Page Scripts, WebView Origins, Secrets & Clipboard, plus Private
-Windows and, for Command Line, Ardia control), and is never empty: a plugin that declares nothing
+Windows and, for Command Line, Yukon control), and is never empty: a plugin that declares nothing
 says it has no special access. Installing an official plugin turns it on.
 
-Official plugins follow Ardia's pinned catalog (`apps/browser/official-plugins.json`). When Ardia
+Official plugins follow Yukon's pinned catalog (`apps/browser/official-plugins.json`). When Yukon
 launches with a newer pin for an official plugin you installed, it updates it in the background:
 the download must match the pinned SHA-256 before the copy is swapped in, an enabled plugin stops,
 restarts on the new version and relinks its programs, and a turned-off one updates in place and
-stays off. Its row reads **Updating…** meanwhile. Ardia never installs one you haven't, and never
+stays off. Its row reads **Updating…** meanwhile. Yukon never installs one you haven't, and never
 replaces a copy that changed after it installed it (that one offers Install again). A failed
 download keeps the working copy and **Update…**, and the next launch tries again. The same
 background pass runs on every platform after any kind of browser update (Sparkle, a package manager,
@@ -74,27 +74,27 @@ plugin still on its manifest 2 copy, on or off, and records the version whose pl
 `PluginsV3/browser-upgrade.json`. No step of it turns a plugin off: only your switch or an uninstall
 does (`scripts/gpui-invariants.test.mjs` checks the update paths). The first launch of a build with
 this pass turns an installed Command Line on, with control, exactly once; turning it off afterwards
-stays off, and Ardia never installs it for you. It records the step before it turns anything on and
+stays off, and Yukon never installs it for you. It records the step before it turns anything on and
 keeps a backup of the record. A damaged record, or a backup without one, counts as already done, so
 a lost file never undoes your Off.
 
 - Nothing runs until the user turns the plugin on. Once enabled, a plugin runs trusted with full
-  direct access to every host module (`ardia/fs`, `ardia/net`, `ardia/process`, `ardia/browser`,
-  `ardia/engine`, `ardia/state`, `ardia/cdp`, `ardia/chrome`, `ardia/shortcuts`, `ardia/secrets`,
-  `ardia/clipboard`, `ardia/worker`, `ardia/storage`, `ardia/theme`) without per-capability grant
+  direct access to every host module (`yukon/fs`, `yukon/net`, `yukon/process`, `yukon/browser`,
+  `yukon/engine`, `yukon/state`, `yukon/cdp`, `yukon/chrome`, `yukon/shortcuts`, `yukon/secrets`,
+  `yukon/clipboard`, `yukon/worker`, `yukon/storage`, `yukon/theme`) without per-capability grant
   sub-toggles, path jails, or capability-hash re-review. `capabilities` in `plugin.json` remains
   parsed for manifest compatibility and **What it gets** disclosure. **Enabled** can always be
   turned off while a plugin runs.
 - The official Command Line plugin's switch is also the control switch: turning it on (or installing
-  it) lets the `ardia` command and the programs you let in reach the control socket, and turning it
+  it) lets the `yukon` command and the programs you let in reach the control socket, and turning it
   off or removing it shuts the socket. Its switch shows whether control is on, so control left on
   while the plugin itself is off (turned off in the Plugin Inspector, or waiting on new access)
-  still has a switch that turns it off. Settings › Advanced › Let programs control Ardia is available
+  still has a switch that turns it off. Settings › Advanced › Let programs control Yukon is available
   where Command Line isn't offered. It also lets existing profiles turn off control when Command Line
-  is absent. Programs that aren't part of Ardia still ring the doorbell and
+  is absent. Programs that aren't part of Yukon still ring the doorbell and
   are listed under Programs you let in on Command Line's page, which also holds Show the control
   pill. Settings › Advanced keeps only Automation rules for Command Line installs; Let programs
-  control Ardia and Show the control pill sit there only while Command Line isn't installed.
+  control Yukon and Show the control pill sit there only while Command Line isn't installed.
 - A toggle saves first, then brings the runtime in line with the latest saved grants one plugin
   change at a time, so a quick off and on never leaves an enabled plugin stopped. A grant that
   can't be saved is shown on the plugin's row and never kept; turning off still stops the plugin and says
@@ -108,21 +108,21 @@ a lost file never undoes your Off.
 
 | Module | What it does |
 | --- | --- |
-| `ardia/process` | `spawn(command, args, { cwd, env, pty, cols, rows })`, `write`, `closeStdin`, `kill`, `resize`, `list`; events `output`, `exit`. Login `PATH`. Process groups + watchdog (macOS, Linux; plus `PR_SET_PDEATHSIG` on Linux), `KILL_ON_JOB_CLOSE` job objects (Windows). PTY on macOS and Linux. |
-| `ardia/fs` | `pickFile`, `saveFile`, `printFile`, `paths`, `readText`, `readBase64`, `writeText`, `writeBase64`, `stat`, `exists`, `readDir`, `mkdir`, `remove`, `rename`, `watch`/`unwatch` (event `changed`). Relative paths resolve inside the plugin's storage folder; absolute and `~` paths run with the user's account access directly. |
-| `ardia/net` | `fetchToFile`, streaming `fetch` (events `chunk`, `end`), `websocket` (events `message`, `closed`), `connect` to TCP or Unix sockets (events `data`, `closed`), `send`, `close`. |
-| `ardia/storage` | Per-profile (validated against existing browser profiles) or global KV (`get`, `set`, `remove`, `keys`, `clear`, up to 64 MB per store) plus private file and append-log APIs (`readFile`, `writeFile`, `append`, `listFiles`, `removeFile`, `path`, up to 256 MB per scope, 512 MB total per plugin) under `<data>/PluginStorage/<id>/` with private permissions. When a profile is deleted, Ardia automatically wipes `<data>/PluginStorage/<id>/profiles/<profile>/` for every plugin. If `kv.json` can't be read, calls fail and nothing is replaced. If it is damaged, storage starts empty and the damaged file is kept beside it as `kv-unreadable-*.json` (newest three, outside the storage limit) until `clear` or the profile is deleted. Local-only and excluded from Ardia Sync by default. |
-| `ardia/secrets` | `get`, `set`, `remove`, `keys` in the system keychain under `v3.<id>`, a name no manifest 2 plugin can take; in memory for hidden and scratch instances. |
-| `ardia/clipboard` | `readText`, `writeText`; a private clipboard for hidden and scratch instances. |
-| `ardia/worker` | `start(module)`, `post`, `terminate`; event `message`. Workers run with a 512 MB heap, 10 s turn budget, and 16 MB messages, and can import `ardia/worker/self`, `ardia/storage`, `ardia/process`, `ardia/fs`, `ardia/net`, `ardia/secrets`, `ardia/clipboard`, `ardia/tabs`, `ardia/browser`, `ardia/state`, and `ardia/engine` (each gated by the plugin's declared capabilities; `ardia/cdp`, `ardia/theme`, `ardia/shortcuts`, and `ardia/chrome` run on the main plugin VM). |
-| `ardia/state` | `snapshot({ include })`, `windowLayout(windowId?)`, `eventsSince(cursor?, { limit, types })`, `latestCursor()`, `apiVersion()`; events `changed`, `historyDeleted`, `profileDeleted`. Exposes full browser state (windows, tabs, groups, folders, splits, profiles, settings, bookmarks, history, downloads, closed tabs) filtered by the Private Windows grant, plus a durable host-maintained event journal (`<data>/PluginsV3/event-journal.jsonl`, non-private windows only) for catch-up across plugin restarts, crashes, hot reloads, and Safe Mode. Clearing a profile's history or deleting a profile purges prior `navigation` entries for that profile from the journal. |
-| `ardia/engine` | `call(service, args, { profile })`, `profiles()`. Calls any Chromium or WebKit engine service in a loaded regular profile when the Engine Services grant is on, except `ac_profile_data_delete`, which is refused: `profiles.delete` asks the person and deletes a profile. Services that handle secrets, such as revealing or exporting passwords, are refused too: see `SECRET_SERVICES` and `DESKTOP_SECRET_SERVICES` in `crates/ardia-engine/src/services.rs`. |
-| `ardia/tabs` | `contentType`, `saveDocument`, `active`, `list`, `layout`, `open`, `activate`, `close`, `navigate`, `restoreLayout` (see › Saving and restoring a tab layout); events `activeChanged`, `opened`, `updated`, `closed`, with full tab metadata (pin kind, home URL, group, split, order, favicon, audio, mute, discard, back/forward, unread count). |
-| `ardia/browser` | `call(method, params)` across Ardia's control catalog, `methods()`, `windows()`. Page-reading/driving methods (`tabs.snapshot`, `tabs.pageDelta`, `tabs.networkDelta`, `tabs.act`, `tabs.waitSettled`, `tabs.hitTest`, `tabs.click`, `tabs.screenshot`, `tabs.diagnostics`, `tabs.input`, `tabs.setInterceptors`, `tabs.getInterceptors`, `tabs.answerDialog`, `offscreen`) require `cdp`, `extensions.*` requires `extensions`, `downloads.open`/`downloads.reveal` require `process`, and `files.*`, `passwords.*`, `autofill.*`, `permissions.*`, `sites.set`/`sites.reset`, `downloads.setSettings`/`downloads.keep`, `devtools.*` (use `ardia/cdp`), and `test.*` are excluded. |
-| `ardia/cdp` | `attach(tabId)`, `send`, `detach`; events `event`, `detached`. |
-| `ardia/theme` | `current`, `isDark`; event `changed`. |
-| `ardia/shortcuts` | `register(command, keys, { when })`, `unregister`; event `fired`. Chords must start with Cmd, Ctrl, Alt or a function key. In a browser window they also run while a web page has focus on macOS, Windows and native Wayland; on Linux X11 a focused page keeps them (#8681). |
-| `ardia/chrome` | `slots`, `registerSlot`, `registerDock`, `unregister`, `commands`, `notify`; event `command`. |
+| `yukon/process` | `spawn(command, args, { cwd, env, pty, cols, rows })`, `write`, `closeStdin`, `kill`, `resize`, `list`; events `output`, `exit`. Login `PATH`. Process groups + watchdog (macOS, Linux; plus `PR_SET_PDEATHSIG` on Linux), `KILL_ON_JOB_CLOSE` job objects (Windows). PTY on macOS and Linux. |
+| `yukon/fs` | `pickFile`, `saveFile`, `printFile`, `paths`, `readText`, `readBase64`, `writeText`, `writeBase64`, `stat`, `exists`, `readDir`, `mkdir`, `remove`, `rename`, `watch`/`unwatch` (event `changed`). Relative paths resolve inside the plugin's storage folder; absolute and `~` paths run with the user's account access directly. |
+| `yukon/net` | `fetchToFile`, streaming `fetch` (events `chunk`, `end`), `websocket` (events `message`, `closed`), `connect` to TCP or Unix sockets (events `data`, `closed`), `send`, `close`. |
+| `yukon/storage` | Per-profile (validated against existing browser profiles) or global KV (`get`, `set`, `remove`, `keys`, `clear`, up to 64 MB per store) plus private file and append-log APIs (`readFile`, `writeFile`, `append`, `listFiles`, `removeFile`, `path`, up to 256 MB per scope, 512 MB total per plugin) under `<data>/PluginStorage/<id>/` with private permissions. When a profile is deleted, Yukon automatically wipes `<data>/PluginStorage/<id>/profiles/<profile>/` for every plugin. If `kv.json` can't be read, calls fail and nothing is replaced. If it is damaged, storage starts empty and the damaged file is kept beside it as `kv-unreadable-*.json` (newest three, outside the storage limit) until `clear` or the profile is deleted. Local-only and excluded from Yukon Sync by default. |
+| `yukon/secrets` | `get`, `set`, `remove`, `keys` in the system keychain under `v3.<id>`, a name no manifest 2 plugin can take; in memory for hidden and scratch instances. |
+| `yukon/clipboard` | `readText`, `writeText`; a private clipboard for hidden and scratch instances. |
+| `yukon/worker` | `start(module)`, `post`, `terminate`; event `message`. Workers run with a 512 MB heap, 10 s turn budget, and 16 MB messages, and can import `yukon/worker/self`, `yukon/storage`, `yukon/process`, `yukon/fs`, `yukon/net`, `yukon/secrets`, `yukon/clipboard`, `yukon/tabs`, `yukon/browser`, `yukon/state`, and `yukon/engine` (each gated by the plugin's declared capabilities; `yukon/cdp`, `yukon/theme`, `yukon/shortcuts`, and `yukon/chrome` run on the main plugin VM). |
+| `yukon/state` | `snapshot({ include })`, `windowLayout(windowId?)`, `eventsSince(cursor?, { limit, types })`, `latestCursor()`, `apiVersion()`; events `changed`, `historyDeleted`, `profileDeleted`. Exposes full browser state (windows, tabs, groups, folders, splits, profiles, settings, bookmarks, history, downloads, closed tabs) filtered by the Private Windows grant, plus a durable host-maintained event journal (`<data>/PluginsV3/event-journal.jsonl`, non-private windows only) for catch-up across plugin restarts, crashes, hot reloads, and Safe Mode. Clearing a profile's history or deleting a profile purges prior `navigation` entries for that profile from the journal. |
+| `yukon/engine` | `call(service, args, { profile })`, `profiles()`. Calls any Chromium or WebKit engine service in a loaded regular profile when the Engine Services grant is on, except `ac_profile_data_delete`, which is refused: `profiles.delete` asks the person and deletes a profile. Services that handle secrets, such as revealing or exporting passwords, are refused too: see `SECRET_SERVICES` and `DESKTOP_SECRET_SERVICES` in `crates/yukon-engine/src/services.rs`. |
+| `yukon/tabs` | `contentType`, `saveDocument`, `active`, `list`, `layout`, `open`, `activate`, `close`, `navigate`, `restoreLayout` (see › Saving and restoring a tab layout); events `activeChanged`, `opened`, `updated`, `closed`, with full tab metadata (pin kind, home URL, group, split, order, favicon, audio, mute, discard, back/forward, unread count). |
+| `yukon/browser` | `call(method, params)` across Yukon's control catalog, `methods()`, `windows()`. Page-reading/driving methods (`tabs.snapshot`, `tabs.pageDelta`, `tabs.networkDelta`, `tabs.act`, `tabs.waitSettled`, `tabs.hitTest`, `tabs.click`, `tabs.screenshot`, `tabs.diagnostics`, `tabs.input`, `tabs.setInterceptors`, `tabs.getInterceptors`, `tabs.answerDialog`, `offscreen`) require `cdp`, `extensions.*` requires `extensions`, `downloads.open`/`downloads.reveal` require `process`, and `files.*`, `passwords.*`, `autofill.*`, `permissions.*`, `sites.set`/`sites.reset`, `downloads.setSettings`/`downloads.keep`, `devtools.*` (use `yukon/cdp`), and `test.*` are excluded. |
+| `yukon/cdp` | `attach(tabId)`, `send`, `detach`; events `event`, `detached`. |
+| `yukon/theme` | `current`, `isDark`; event `changed`. |
+| `yukon/shortcuts` | `register(command, keys, { when })`, `unregister`; event `fired`. Chords must start with Cmd, Ctrl, Alt or a function key. In a browser window they also run while a web page has focus on macOS, Windows and native Wayland; on Linux X11 a focused page keeps them (#8681). |
+| `yukon/chrome` | `slots`, `registerSlot`, `registerDock`, `unregister`, `commands`, `notify`; event `command`. |
 
 ## Document files
 
@@ -131,7 +131,7 @@ a lost file never undoes your Off.
 - `net.fetchToFile(url, path, { method?, headers?, timeoutMs?, maxBytes? }?)` streams HTTP(S)
   bytes to a temporary sibling and renames it on success. The result is
   `{ status, contentType, bytes, path, finalUrl }`. Non-2xx responses report zero bytes and
-  preserve the destination. The default and maximum size is 256 MiB. Paths follow `ardia/fs`.
+  preserve the destination. The default and maximum size is 256 MiB. Paths follow `yukon/fs`.
 - `fs.pickFile({ title?, extensions?, multiple? }?)` returns an array of paths.
   `fs.saveFile({ title?, defaultName?, extensions? }?)` returns a destination without writing it.
   Use bare extensions such as `["pdf"]`. Cancellation and isolated instances return `[]` and
@@ -147,16 +147,16 @@ a lost file never undoes your Off.
 
 ## Saving and restoring a tab layout
 
-`layout({ windowId?, profile? })` in `ardia/tabs` reads one window's tabs in one profile (the
+`layout({ windowId?, profile? })` in `yukon/tabs` reads one window's tabs in one profile (the
 window's shown profile by default) as `{ windowId, profile, tabs, groups, folders, splits }`. It
-reads the same window `restoreLayout` would pick, refuses a Little Ardia window, and refuses a
+reads the same window `restoreLayout` would pick, refuses a Little Yukon window, and refuses a
 window it couldn't put back (more than 500 tabs or 256 groups, or a tab whose address, home or name
 is longer than `restoreLayout` takes), naming the tab, instead of returning or shortening it.
 `restoreLayout(options)` takes the same shape, so `restoreLayout({ ...layout(), closeOthers: true })`
 puts a window back as it was, as long as the plugin may open every tab's URL (see below).
 
 - `windowId` names the window to restore into: a main window, or a private one with the Private
-  Windows grant. Left out, it is the most recently focused such window, so a focused Little Ardia
+  Windows grant. Left out, it is the most recently focused such window, so a focused Little Yukon
   window is passed over. A window that has closed is refused, so a layout kept for later (after a
   restart, say) drops `windowId` or names a window that is open now.
 - Tabs come back in the order given, with their pins (`pinKind`, `homeUrl`), pinned tile folders
@@ -206,12 +206,12 @@ puts a window back as it was, as long as the plugin may open every tab's URL (se
 - Unlike the old one-tab-at-a-time call, it refuses an entry without a string `url`, a `profile`
   that doesn't exist, and a `homeUrl` the plugin can't open, instead of skipping or ignoring them.
 
-`windowLayout()` in `ardia/state` is the raw state view and needs the Ardia Data grant. `layout()`
+`windowLayout()` in `yukon/state` is the raw state view and needs the Yukon Data grant. `layout()`
 is the shape `restoreLayout` takes, and it needs only `tabs`.
 
 ## Customizing browser chrome
 
-A desktop plugin can compose any of the 53 slots below. Call `slots()` from `ardia/chrome` to
+A desktop plugin can compose any of the 53 slots below. Call `slots()` from `yukon/chrome` to
 discover the slot names, whether each accepts a `key`, and how siblings are laid out (`row`,
 `column`, or `layers`). Check for the function before using it on older builds. Older hosts
 accepted some slot names without drawing them.
@@ -224,7 +224,7 @@ registering dynamically. A single unkeyed registration shares its view across ma
 The window root has its own per-window lifecycle described below.
 
 ```ts
-import { registerSlot, unregister } from "ardia/chrome";
+import { registerSlot, unregister } from "yukon/chrome";
 
 export async function customizeGroup(groupId: string) {
   const handle = await registerSlot({
@@ -238,7 +238,7 @@ export async function customizeGroup(groupId: string) {
 }
 ```
 
-Render `<NativeSlot />` from `ardia/widgets` once inside a wrapper to keep the native element.
+Render `<NativeSlot />` from `yukon/widgets` once inside a wrapper to keep the native element.
 Use `replace` for a fully custom view. An omitted mode appends. Higher priority wins among
 matching replacements, with registration order breaking ties. A keyed and a general replacement
 can coexist. Use a higher priority on the specific one to give it precedence. Removing the
@@ -254,7 +254,7 @@ contribution, muting the slot or entering Safe Mode restores the underlying view
 | `tabStrip.root`, `tabStrip.leading`, `tabStrip.trailing` | — | Horizontal strip or one button-sized area at either end. System caption controls remain separate. |
 | `tabStrip.tab` | Tab ID | Tab face, including pinned tabs and split members. |
 | `toolbar.root`, `toolbar.leading`, `toolbar.omnibox`, `toolbar.trailing`, `toolbar.extensions` | Tab ID when present | Toolbar, navigation, displayed address, trailing actions or extensions. Trailing controls use the nonsplit toolbar and scroll horizontally when space is limited. |
-| `omnibox.popup`, `omnibox.input` | — | Command panel and editable field. Native focus and keyboard handling stay with Ardia. |
+| `omnibox.popup`, `omnibox.input` | — | Command panel and editable field. Native focus and keyboard handling stay with Yukon. |
 | `omnibox.resultRow` | Zero-based decimal position | One suggestion row. The key carries no search text. |
 | `content.root`, `content.overlay` | Tab ID | Individual pane or whole page overlay for the active tab. |
 | `content.topBar`, `content.bottomBar`, `content.statusBar` | Tab ID | Top and bottom overlays preserve the viewport size. Status appears with the link hover indicator. |
@@ -262,7 +262,7 @@ contribution, muting the slot or entering Safe Mode restores the underlying view
 | `newTab.root` | Tab ID | Built-in new tab page. |
 | `menus.tab`, `menus.group` | Tab ID or group ID | Matching context menus use the composable in-window menu. Other items keep native menus. |
 | `menus.toolbar` | — | Reload, address, pane, downloads button, extension overflow and split menus. |
-| `menus.page` | Tab ID | The browser engine's page menu offers **Plugin actions…** to open the contributed panel for the active tab. Engine menu items stay intact. Little Ardia omits this action. |
+| `menus.page` | Tab ID | The browser engine's page menu offers **Plugin actions…** to open the contributed panel for the active tab. Engine menu items stay intact. Little Yukon omits this action. |
 | `dock.left`, `dock.right`, `dock.top`, `dock.bottom` | — | Dock rails on each window edge. |
 | `sidebar.layout` | — | Native sidebar contents inside the existing drag and scroll container. |
 | `component.button` | Kind and element ID | Shared buttons inside the sidebar, tab strip, toolbar, bookmarks bar and Find. |
@@ -274,7 +274,7 @@ contribution, muting the slot or entering Safe Mode restores the underlying view
 | `tab.hoverCard`, `find.bar`, `peek.root` | Tab ID | Hover preview, find controls and Peek. |
 | `menus.app`, `profile.switcher`, `bookmarks.bar` | — | In-window app menu, profile menus and bookmarks bar. |
 
-While a visible download awaits approval, Ardia renders the native Downloads page and popover so Keep and Discard remain accessible.
+While a visible download awaits approval, Yukon renders the native Downloads page and popover so Keep and Discard remain accessible.
 
 See [plugin pages](plugin-pages.md) for route ownership and eligible settings and onboarding
 panes. See [theme tokens](plugin-tokens.md) for type, spacing, layout, icons and motion.
@@ -298,13 +298,13 @@ other windows, other profiles and private windows.
 
 ### Action hooks
 
-Call `actions()` from `ardia/chrome` to discover command IDs, page history gestures
+Call `actions()` from `yukon/chrome` to discover command IDs, page history gestures
 (`swipe.back`, `swipe.forward`, `swipe.history`) and sidebar drops (`drop.tab`,
 `drop.group`, `drop.split`, `drop.pin`, `drop.folder`). Declare `chrome` and the
 target plugin command. A replacement also requires UI Overrides.
 
 ```ts
-import { bindAction } from "ardia/chrome"
+import { bindAction } from "yukon/chrome"
 
 export async function watchGroups() {
   await bindAction("drop.group", "reading.refresh", "observe")
@@ -330,17 +330,17 @@ sidebar drops. OS menus and system gestures remain under platform control.
   `image/bmp`, `image/x-icon`, `image/vnd.microsoft.icon`, `image/ico`), `http(s)://` URLs (gated
   by `capabilities.net` and any declared host allow-list, bounded to 16 MiB with same-host
   redirects only and a 30 s deadline), and `file://` / local paths (gated by `capabilities.fs` or
-  `ardiaData` and the protected-path guard, opened once and read with a 16 MiB cap). All plugin
+  `yukonData` and the protected-path guard, opened once and read with a 16 MiB cap). All plugin
   images are checked to at most 8192×8192 / 16 MP decoded and share a 256 MiB per-plugin decoded
   raster budget. The cache retains up to 512 entries and evicts least recently used images
   under byte pressure.
-- Standard native widgets in `ardia/widgets`: `TextInput`, `LiquidGlass`, `VirtualList`, `Markdown`,
+- Standard native widgets in `yukon/widgets`: `TextInput`, `LiquidGlass`, `VirtualList`, `Markdown`,
   `TabViewport`, `NativeSlot`, `DockArea`, `WebView`, `Canvas`, `Favicon`, `Modal`, `Animated`,
   `PinnedTile`, `TabRow`, `StripTab`, `PinnedFolder`, `TabGroup`, and `TabHoverCard`.
 - `PinnedTile`, `TabRow`, and `StripTab` draw a tab exactly as the sidebar's pinned grid, the
   vertical tab list, and the horizontal tab strip do, from plain data instead of a live tab id, so
   a plugin can show tabs that are closed, archived, saved, remote, or made up. They take the
-  `ardia/tabs` tab fields (`url`, `title`, `favicon`, `active`, `asleep`, `unloaded`, `discarded`,
+  `yukon/tabs` tab fields (`url`, `title`, `favicon`, `active`, `asleep`, `unloaded`, `discarded`,
   `audible`, `muted`, `unreadCount`), so a tab from `list()` or `active()` spreads straight in, plus
   `icon`, `selected`, `hoverable`, and `width` (`TabRow` also takes `depth` and `loading`). `asleep`
   (or `discarded`) dims the face as the sidebar does for a sleeping tab, and `unloaded` as it does
@@ -351,7 +351,7 @@ sidebar drops. OS menus and system gestures remain under platform control.
 - `PinnedFolder` and `TabGroup` draw the sidebar's two containers the same way. `PinnedFolder`
   takes `members` (an array of those tab fields), `open`, `hoverable`, and `width`: it draws the
   mosaic of the first four members, or the active member's tile with a folder badge, as the pinned
-  grid does; `hoverable` holds for that standing-in tile too. `TabGroup` takes `title`, `color` (the `ardia/tabs` group colour keys), `icon`, `open`,
+  grid does; `hoverable` holds for that standing-in tile too. `TabGroup` takes `title`, `color` (the `yukon/tabs` group colour keys), `icon`, `open`,
   `hoverable`, and `width`, draws the box, folder or icon, title, and chevron, and lays its
   children out as member rows inside the box. It draws whatever children it is given, so the
   plugin decides which members a closed group still shows. Clicking its header emits `onToggle`
@@ -359,7 +359,7 @@ sidebar drops. OS menus and system gestures remain under platform control.
 - `TabHoverCard` draws the tab hover card the same way: the sidebar's backdrop, shadow and rim, the
   favicon (through the plugin's image loader), title and address, and the sleeping note for an
   `asleep` or `discarded` tab. It takes the same tab fields plus `homeUrl`, so a pinned tab from
-  `ardia/tabs` that has moved away from its home shows the pinned line and away title as the stock
+  `yukon/tabs` that has moved away from its home shows the pinned line and away title as the stock
   card does. `actions` is a row of up to eight buttons
   drawn like the stock card's pinned-tile buttons, each `{ id, label, icon, active }` with `icon`
   an SF Symbol name; pressing one emits `onAction` with its `id`. The card does not show, hide, or
@@ -379,13 +379,13 @@ sidebar drops. OS menus and system gestures remain under platform control.
   profile emits `profileDeleted`, purges the journal, and causes the host to immediately delete
   `<data>/PluginStorage/<id>/profiles/<profile>/` across all plugins.
 - **Sync policy:** Plugin storage (`<data>/PluginStorage/`) and the plugin event journal
-  (`<data>/PluginsV3/event-journal.jsonl`) are local-only and excluded from Ardia Sync by default.
+  (`<data>/PluginsV3/event-journal.jsonl`) are local-only and excluded from Yukon Sync by default.
 
 ## Bundled extensions and page scripts
 
 `contributes.extensions` and `capabilities.scripts` reach the plugin through a private loopback
 bridge. Only the extension's background service worker, its extension pages and ISOLATED-world
-content scripts get `ardiaPluginBridge` (`send`, `request`, `on`). MAIN-world scripts run in the
+content scripts get `yukonPluginBridge` (`send`, `request`, `on`). MAIN-world scripts run in the
 page's own JavaScript, so they get no bridge and no `window.postMessage` relay, on Chromium and
 WebKit alike, the same way Chrome keeps `chrome.runtime` away from pages; a MAIN script that needs
 the plugin hands work to an ISOLATED script of its own through the DOM.
@@ -398,7 +398,7 @@ sockets, fetches, watches, CDP sessions, store subscriptions), release every slo
 view it owns, and stop its VM. App exit gives every plugin 4 seconds in all, including one that is
 still starting. Host events waiting for a plugin's VM hold at most 8 MiB; process and socket readers
 wait for room instead of piling up. Work queued on a plugin's VM counts telemetry under the consent
-in force when it was queued. Counts, timings and error kinds go to `ardia_telemetry::plugins_v3`
+in force when it was queued. Counts, timings and error kinds go to `yukon_telemetry::plugins_v3`
 with no URLs, titles or free text.
 
 ## Plugin Inspector
@@ -407,7 +407,7 @@ Open it with ⌥⇧⌘P on macOS or Ctrl+Alt+Shift+P on Windows and Linux (the P
 command), from the command bar, or with **Open Plugin Inspector** in Settings › Plugins. It refreshes
 every 500 ms and shows, for each manifest 3 plugin:
 
-- **Processes**: every process tree its `ardia/process` host started, with PID, argv, CPU % and
+- **Processes**: every process tree its `yukon/process` host started, with PID, argv, CPU % and
   resident memory sampled natively (`proc_pidinfo` on macOS, `/proc/<pid>/stat` and `statm` on
   Linux, `GetProcessTimes` and `K32GetProcessMemoryInfo` on Windows; nothing is spawned), the last
   40 lines of stdout and stderr (512 bytes each), and **Kill**. Output, argv and console lines are
@@ -423,7 +423,7 @@ every 500 ms and shows, for each manifest 3 plugin:
 
 ## Hot reload
 
-Ardia watches the folder of every enabled plugin, including one whose last reload failed or whose
+Yukon watches the folder of every enabled plugin, including one whose last reload failed or whose
 `plugin.json` is briefly invalid or missing, so saving the fix brings it back (FSEvents with 5 ms latency on macOS, `notify` on
 Linux and Windows) and reloads once the folder has been quiet for 20 ms, or after 250 ms of
 continuous saves. A rescan compares sizes, times and content hashes, reading at most 4096 directory entries (files and folders together), skipping
@@ -445,10 +445,10 @@ Each reload's duration is shown in the Inspector and counted (`plugins_v3_hot_re
 
 Safe Mode restores stock chrome and pauses every manifest 3 plugin. It turns on with:
 
-- `--safe-mode` or `ARDIA_SAFE_MODE=1`;
-- Shift held while Ardia starts (macOS and Windows; hidden instances never read the keyboard);
+- `--safe-mode` or `YUKON_SAFE_MODE=1`;
+- Shift held while Yukon starts (macOS and Windows; hidden instances never read the keyboard);
 - the Crash Guard: `<data>/PluginsV3/crash-guard.json` records each launch and is cleared once
-  Ardia has run for 15 seconds or quits cleanly. Two launches with plugins on (a discovered plugin
+  Yukon has run for 15 seconds or quits cleanly. Two launches with plugins on (a discovered plugin
   approved for its current capabilities and turned on) that did neither,
   within ten minutes, start the next one in Safe Mode;
 - ⌘⌥⇧R on macOS or Ctrl+Alt+Shift+R on Windows and Linux, which a focused page can't swallow
@@ -459,7 +459,7 @@ Safe Mode restores stock chrome and pauses every manifest 3 plugin. It turns on 
 Safe Mode is a sticky latch: all 53 slots and every dock are muted, plugin shortcuts pass through,
 running plugins are stopped, and enable and reload refuse, so no timer, callback or event can bring
 plugin chrome or `window.root` back. Extensions the plugins installed are turned off in every loaded
-profile (and in a profile that loads later) but never uninstalled, so their storage survives; Ardia
+profile (and in a profile that loads later) but never uninstalled, so their storage survives; Yukon
 records which ones it turned off in `<data>/PluginExtensions/suspended.json` and turns only those
 back on when Safe Mode ends, even after a restart. Safe Mode changes run one at a time and the latest
 request wins. A single slot can be let back in from the Inspector, and

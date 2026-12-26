@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const slotScript = join(here, "browser_slot.py");
-const workflow = readFileSync(join(here, "../../.github/workflows/linux.yml"), "utf8");
+const workflow = readFileSync(join(here, "../../.github/workflow-templates/linux.yml"), "utf8");
 const scratch = mkdtempSync(join(tmpdir(), "browser-slot-test-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
@@ -79,14 +79,14 @@ async function runJobs(name, slots, jobs, releaseWhenRunning) {
   return { codes, counts };
 }
 
-test("half the CPUs, at least one, are browser slots, and ARDIA_BROWSER_SLOTS overrides it", () => {
+test("half the CPUs, at least one, are browser slots, and YUKON_BROWSER_SLOTS overrides it", () => {
   for (const [cpus, slots] of [[1, 1], [2, 1], [3, 1], [4, 2], [8, 4], [16, 8]]) {
     const result = slot(["--print-slots", "--cpus", String(cpus)]);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout.trim(), String(slots), `${cpus} CPUs`);
   }
-  assert.equal(slot(["--print-slots"], { ARDIA_BROWSER_SLOTS: "3" }).stdout.trim(), "3");
-  assert.equal(slot(["--print-slots", "--slots", "5"], { ARDIA_BROWSER_SLOTS: "3" }).stdout.trim(), "5");
+  assert.equal(slot(["--print-slots"], { YUKON_BROWSER_SLOTS: "3" }).stdout.trim(), "3");
+  assert.equal(slot(["--print-slots", "--slots", "5"], { YUKON_BROWSER_SLOTS: "3" }).stdout.trim(), "5");
 });
 
 test("the command's exit status comes back, and a signal death exits 128 plus the signal", () => {
@@ -153,10 +153,10 @@ test("a command whose wrapper was killed keeps its slot until the command itself
   assert.ok(existsSync(env.SECOND), "the second command never ran once the slot was free");
 });
 
-test("every Ardia a Linux workflow step starts in the background holds a browser slot", () => {
+test("every Yukon a Linux workflow step starts in the background holds a browser slot", () => {
   const launches = workflow.split("\n").filter((line) => /node scripts\/linux\/(?:smoke-gpui|drm-check)\.mjs\b.*&\s*$/.test(line));
   assert.ok(launches.length >= 6, `expected the release step's six background checks, found ${launches.length}`);
   const unslotted = launches.filter((line) => !line.includes('"${browser_slot[@]}" timeout '));
-  assert.deepEqual(unslotted.map((line) => line.trim()), [], "background Ardia launches must run through browser_slot.py, or they starve each other on a 4-vCPU runner");
+  assert.deepEqual(unslotted.map((line) => line.trim()), [], "background Yukon launches must run through browser_slot.py, or they starve each other on a 4-vCPU runner");
   assert.match(workflow, /browser_slot=\(python3 -I scripts\/linux\/browser_slot\.py --dir "\$RUNNER_TEMP\/browser-slots" --\)/);
 });

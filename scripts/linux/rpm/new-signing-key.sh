@@ -8,21 +8,21 @@ and no expiry, so rpm 4.16 (RHEL 9), rpm 6 (Fedora 43, Sequoia) and zypper all
 verify it. It is made in a throwaway GNUPGHOME that is deleted afterwards.
 
 It writes the ASCII-armored public key to every --public FILE, by default the
-two committed copies, scripts/linux/rpm/ardia.asc (the one the signing script
-and the install test check against) and apps/site/public/rpm/ardia.asc (served
-at https://ardia.dev/rpm/ardia.asc, the gpgkey of ardia.repo). It writes the
+two committed copies, scripts/linux/rpm/yukon.asc (the one the signing script
+and the install test check against) and apps/site/public/rpm/yukon.asc (served
+at https://yukon.invalid/rpm/yukon.asc, the gpgkey of yukon.repo). It writes the
 ASCII-armored private key, with no passphrase, to --private FILE (mode 0600),
 by default a new file in a new private temporary folder, and prints its path
 and the key'"'"'s fingerprint. It never uploads anything or sets a secret: store
 the private key as the LINUX_RPM_GPG_PRIVATE_KEY repository secret yourself,
 then delete the file:
 
-  gh secret set LINUX_RPM_GPG_PRIVATE_KEY -R ardia-browser/ardia < <private file>
+  gh secret set LINUX_RPM_GPG_PRIVATE_KEY -R SomeMedic/Yukon < <private file>
 
 It writes every public key first, keeping a copy of each file it replaces, and
 the private key last: when anything fails, every public key file is put back as
 it was and no private key is written. To rotate the key, write the new public
-key to a scratch file and append it to both copies of ardia.asc, which keep
+key to a scratch file and append it to both copies of yukon.asc, which keep
 every key that ever signed (scripts/linux/linux-ci.md, The rpm signing key).
 
   --public FILE   write the public key here (repeatable; replaces the defaults)
@@ -44,7 +44,7 @@ while [ $# -gt 0 ]; do
     *) echo "$usage" >&2; exit 64 ;;
   esac
 done
-[ ${#publics[@]} -gt 0 ] || publics=("$root/scripts/linux/rpm/ardia.asc" "$root/apps/site/public/rpm/ardia.asc")
+[ ${#publics[@]} -gt 0 ] || publics=("$root/scripts/linux/rpm/yukon.asc" "$root/apps/site/public/rpm/yukon.asc")
 command -v gpg >/dev/null || die "gpg is required (apt install gnupg, dnf install gnupg2)"
 absolute() {
   [ -d "$(dirname "$1")" ] || die "no folder $(dirname "$1") for $1"
@@ -54,9 +54,9 @@ absolute() {
 if [ -n "$private" ]; then
   private=$(absolute "$private")
 else
-  private_dir=$(mktemp -d "${TMPDIR:-/tmp}/ardia-rpm-key.XXXXXX")
+  private_dir=$(mktemp -d "${TMPDIR:-/tmp}/yukon-rpm-key.XXXXXX")
   chmod 0700 "$private_dir"
-  private="$private_dir/ardia-rpm-signing-key.asc"
+  private="$private_dir/yukon-rpm-signing-key.asc"
 fi
 [ ! -e "$private" ] && [ ! -L "$private" ] || die "$private already exists: the private key never overwrites a file"
 for index in "${!publics[@]}"; do
@@ -68,7 +68,7 @@ done
 if [ "$(uname -s)" = Darwin ]; then
   home=$(mktemp -d /tmp/agpg.XXXXXX)
 else
-  home=$(mktemp -d "${TMPDIR:-/tmp}/ardia-rpm-gnupg.XXXXXX")
+  home=$(mktemp -d "${TMPDIR:-/tmp}/yukon-rpm-gnupg.XXXXXX")
 fi
 staged=()
 placed=()
@@ -126,21 +126,21 @@ gpg --homedir "$home" --batch --quiet --gen-key 2>/dev/null <<'EOF' || die "gpg 
 Key-Type: RSA
 Key-Length: 4096
 Key-Usage: sign
-Name-Real: Ardia
+Name-Real: Yukon
 Name-Comment: rpm packages and repository
-Name-Email: hello@ardia.dev
+Name-Email: hello@yukon.invalid
 Expire-Date: 0
 %commit
 EOF
 fingerprint=$(gpg --homedir "$home" --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" && !seen { print $10; seen = 1 }')
 [[ "$fingerprint" =~ ^[0-9A-F]{40}$ ]] || die "gpg made a key without a fingerprint"
-private_staged=$(umask 077 && mktemp "$(dirname "$private")/.ardia-rpm-key.XXXXXX") || die "could not write in $(dirname "$private")"
+private_staged=$(umask 077 && mktemp "$(dirname "$private")/.yukon-rpm-key.XXXXXX") || die "could not write in $(dirname "$private")"
 staged+=("$private_staged")
 gpg --homedir "$home" --batch --armor --export-secret-keys "$fingerprint" > "$private_staged" || die "gpg could not export the private key"
 grep -q 'BEGIN PGP PRIVATE KEY BLOCK' "$private_staged" || die "gpg exported no private key"
 public_staged=()
 for public in "${publics[@]}"; do
-  file=$(mktemp "$(dirname "$public")/.ardia-rpm-public.XXXXXX") || die "could not write in $(dirname "$public")"
+  file=$(mktemp "$(dirname "$public")/.yukon-rpm-public.XXXXXX") || die "could not write in $(dirname "$public")"
   staged+=("$file")
   public_staged+=("$file")
   gpg --homedir "$home" --batch --armor --export-options export-minimal --export "$fingerprint" > "$file" || die "gpg could not export the public key"
@@ -149,7 +149,7 @@ done
 for index in "${!publics[@]}"; do
   backups[$index]=""
   if [ -e "${publics[$index]}" ]; then
-    backups[$index]=$(mktemp "$(dirname "${publics[$index]}")/.ardia-rpm-public-earlier.XXXXXX") || { put_back_public_keys; die "could not keep a copy of ${publics[$index]}"; }
+    backups[$index]=$(mktemp "$(dirname "${publics[$index]}")/.yukon-rpm-public-earlier.XXXXXX") || { put_back_public_keys; die "could not keep a copy of ${publics[$index]}"; }
     staged+=("${backups[$index]}")
     cp -p "${publics[$index]}" "${backups[$index]}" || { put_back_public_keys; die "could not keep a copy of ${publics[$index]}"; }
   fi

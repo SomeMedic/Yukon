@@ -10,7 +10,7 @@ const list = (entries) =>
 export const scratchInstance = (data, instance = {}) => ({ downloadsDir: join(data, "Downloads"), ...instance });
 
 export function testCopyArgs(args = [], { cast = false, env = {} } = {}) {
-  const asksForCast = cast || /(^|,)\s*mediaRouteProvider(=|,|$)/.test(env.ARDIA_TEST ?? "");
+  const asksForCast = cast || /(^|,)\s*mediaRouteProvider(=|,|$)/.test(env.YUKON_TEST ?? "");
   return asksForCast ? [...args] : ["--disable-features=MediaRouter", ...args];
 }
 
@@ -19,34 +19,34 @@ export function launchVariables({ instance = {}, test = {}, trace = [], switchOv
   const instanceList = list(instance);
   const testList = list(test);
   const switchList = Object.entries(switchOverrides).map(([name, on]) => `${name}=${on ? "on" : "off"}`).join(",");
-  if (instanceList) env.ARDIA_INSTANCE = instanceList;
-  if (testList) env.ARDIA_TEST = testList;
-  if (trace.length) env.ARDIA_TRACE = trace.join(",");
-  if (switchList) env.ARDIA_SWITCHES = switchList;
+  if (instanceList) env.YUKON_INSTANCE = instanceList;
+  if (testList) env.YUKON_TEST = testList;
+  if (trace.length) env.YUKON_TRACE = trace.join(",");
+  if (switchList) env.YUKON_SWITCHES = switchList;
   return env;
 }
 
 const OLD_INSTANCE = {
-  jsLocation: "ARDIA_JS_LOCATION", chromiumSwitches: "ARDIA_CHROMIUM_SWITCHES", downloadsDir: "ARDIA_DOWNLOADS_DIR",
-  updateFeed: "ARDIA_UPDATE_FEED_URL", allowAudio: "ARDIA_ALLOW_AUDIO", allowOcclusion: "ARDIA_ALLOW_OCCLUSION",
-  releaseNotes: "ARDIA_RELEASE_NOTES", cliHome: "ARDIA_CLI_HOME", cliBinDir: "ARDIA_CLI_BIN_DIR", cliUrl: "ARDIA_CLI_URL",
-  syncFolder: "ARDIA_SYNC_DEFAULT_FOLDER", importSourceDir: "ARDIA_IMPORT_SOURCE_DIR", importSafariHome: "ARDIA_IMPORT_SAFARI_HOME",
+  jsLocation: "YUKON_JS_LOCATION", chromiumSwitches: "YUKON_CHROMIUM_SWITCHES", downloadsDir: "YUKON_DOWNLOADS_DIR",
+  updateFeed: "YUKON_UPDATE_FEED_URL", allowAudio: "YUKON_ALLOW_AUDIO", allowOcclusion: "YUKON_ALLOW_OCCLUSION",
+  releaseNotes: "YUKON_RELEASE_NOTES", cliHome: "YUKON_CLI_HOME", cliBinDir: "YUKON_CLI_BIN_DIR", cliUrl: "YUKON_CLI_URL",
+  syncFolder: "YUKON_SYNC_DEFAULT_FOLDER", importSourceDir: "YUKON_IMPORT_SOURCE_DIR", importSafariHome: "YUKON_IMPORT_SAFARI_HOME",
 };
 const OLD_TEST = {
-  keychain: "ARDIA_TEST_KEYCHAIN", keychainHiddenReads: "ARDIA_TEST_KEYCHAIN_HIDDEN_READS", keychainFail: "ARDIA_TEST_KEYCHAIN_FAIL",
-  safeStorageAnswer: "ARDIA_TEST_SAFE_STORAGE_ANSWER", reauth: "ARDIA_TEST_REAUTH", pipSelfTest: "ARDIA_PIP_SELFTEST",
-  pipHover: "ARDIA_PIP_HOVER", fakeFullScreenMs: "ARDIA_FAKE_FULLSCREEN_MS", shadersKeyWindow: "ARDIA_SHADERS_FORCE_KEY",
-  peekStrict: "ARDIA_PEEK_STRICT", importSecret: "ARDIA_IMPORT_TEST_SECRET", importDiaBundleId: "ARDIA_IMPORT_DIA_BUNDLE_ID",
-  cliInstallScript: "ARDIA_CLI_INSTALL_SCRIPT", legacySource: "ARDIA_LEGACY_SOURCE", legacyCrashAfter: "ARDIA_LEGACY_CRASH_AFTER",
-  bangsUrl: "ARDIA_BANGS_URL", onboarding: "ARDIA_ONBOARDING", whatsNew: "ARDIA_WHATS_NEW", telemetry: "ARDIA_TELEMETRY",
-  liveMock: "ARDIA_LIVE_MOCK", calendarFixture: "ARDIA_CALENDAR_FIXTURE",
+  keychain: "YUKON_TEST_KEYCHAIN", keychainHiddenReads: "YUKON_TEST_KEYCHAIN_HIDDEN_READS", keychainFail: "YUKON_TEST_KEYCHAIN_FAIL",
+  safeStorageAnswer: "YUKON_TEST_SAFE_STORAGE_ANSWER", reauth: "YUKON_TEST_REAUTH", pipSelfTest: "YUKON_PIP_SELFTEST",
+  pipHover: "YUKON_PIP_HOVER", fakeFullScreenMs: "YUKON_FAKE_FULLSCREEN_MS", shadersKeyWindow: "YUKON_SHADERS_FORCE_KEY",
+  peekStrict: "YUKON_PEEK_STRICT", importSecret: "YUKON_IMPORT_TEST_SECRET", importDiaBundleId: "YUKON_IMPORT_DIA_BUNDLE_ID",
+  cliInstallScript: "YUKON_CLI_INSTALL_SCRIPT", legacySource: "YUKON_LEGACY_SOURCE", legacyCrashAfter: "YUKON_LEGACY_CRASH_AFTER",
+  bangsUrl: "YUKON_BANGS_URL", onboarding: "YUKON_ONBOARDING", whatsNew: "YUKON_WHATS_NEW", telemetry: "YUKON_TELEMETRY",
+  liveMock: "YUKON_LIVE_MOCK", calendarFixture: "YUKON_CALENDAR_FIXTURE",
 };
 const OLD_TEST_SWITCH = {
-  bluetoothChooser: "--ardia-test-bluetooth-chooser", externalProtocolNoLaunch: "--ardia-test-external-protocol-no-launch",
-  mediaRouteProvider: "--ardia-test-media-route-provider", systemMediaPermission: "--ardia-test-system-media-permission",
-  applyProfileGate: "--ardia-apply-profile-gate",
+  bluetoothChooser: "--yukon-test-bluetooth-chooser", externalProtocolNoLaunch: "--yukon-test-external-protocol-no-launch",
+  mediaRouteProvider: "--yukon-test-media-route-provider", systemMediaPermission: "--yukon-test-system-media-permission",
+  applyProfileGate: "--yukon-apply-profile-gate",
 };
-const OLD_TRACE = { visibility: "ARDIA_TRACE_VISIBILITY", pip: "ARDIA_TRACE_PIP", pipZoom: "ARDIA_PIP_ZOOM_TRACE" };
+const OLD_TRACE = { visibility: "YUKON_TRACE_VISIBILITY", pip: "YUKON_TRACE_PIP", pipZoom: "YUKON_PIP_ZOOM_TRACE" };
 
 export const INSTANCE_KEYS = [
   "jsLocation", "chromiumSwitches", "downloadsDir", "updateFeed", "allowAudio", "allowOcclusion", "releaseNotes",
@@ -71,7 +71,7 @@ const commaKeys = new Set(COMMA_KEYS);
 
 export const instanceEntries = (text) => entriesOf(text, knownKeys.instance);
 
-const LIST_VARIABLES = new Set(["ARDIA_INSTANCE", "ARDIA_TEST", "ARDIA_TRACE", "ARDIA_SWITCHES"]);
+const LIST_VARIABLES = new Set(["YUKON_INSTANCE", "YUKON_TEST", "YUKON_TRACE", "YUKON_SWITCHES"]);
 
 export function mergeLaunchEnv(...envs) {
   const out = {};
@@ -83,9 +83,9 @@ export function mergeLaunchEnv(...envs) {
         out[name] = value;
         continue;
       }
-      if (name === "ARDIA_INSTANCE") Object.assign(instance, entriesOf(value, knownKeys.instance));
-      else if (name === "ARDIA_TEST") Object.assign(test, entriesOf(value, knownKeys.test));
-      else if (name === "ARDIA_TRACE") for (const area of value.split(",").map((a) => a.trim()).filter(Boolean)) trace.add(area);
+      if (name === "YUKON_INSTANCE") Object.assign(instance, entriesOf(value, knownKeys.instance));
+      else if (name === "YUKON_TEST") Object.assign(test, entriesOf(value, knownKeys.test));
+      else if (name === "YUKON_TRACE") for (const area of value.split(",").map((a) => a.trim()).filter(Boolean)) trace.add(area);
       else
         for (const piece of value.split(",")) {
           const [switchName, on] = piece.split("=").map((s) => s.trim());
@@ -123,7 +123,7 @@ function binaryReadsLaunchConfig(binary) {
   const debugDylib = `${binary}.debug.dylib`;
   if (existsSync(debugDylib)) binary = debugDylib;
   if (readsLaunchConfig.has(binary)) return readsLaunchConfig.get(binary);
-  const needle = Buffer.from("ARDIA_INSTANCE");
+  const needle = Buffer.from("YUKON_INSTANCE");
   const fd = openSync(binary, "r");
   const chunk = Buffer.alloc(1 << 22);
   let found = false;
@@ -142,21 +142,21 @@ function binaryReadsLaunchConfig(binary) {
 
 export function forBuild(binary, env) {
   if (binaryReadsLaunchConfig(binary)) return env;
-  const { ARDIA_INSTANCE, ARDIA_TEST, ARDIA_TRACE, ...rest } = env;
-  const instance = entriesOf(ARDIA_INSTANCE, knownKeys.instance);
-  const test = entriesOf(ARDIA_TEST, knownKeys.test);
+  const { YUKON_INSTANCE, YUKON_TEST, YUKON_TRACE, ...rest } = env;
+  const instance = entriesOf(YUKON_INSTANCE, knownKeys.instance);
+  const test = entriesOf(YUKON_TEST, knownKeys.test);
   const out = { ...rest };
   for (const [key, value] of Object.entries(instance)) if (OLD_INSTANCE[key]) out[OLD_INSTANCE[key]] = value;
   for (const [key, value] of Object.entries(test)) if (OLD_TEST[key]) out[OLD_TEST[key]] = value;
   const switches = Object.entries(test).filter(([key]) => OLD_TEST_SWITCH[key])
     .map(([key, value]) => (value === "1" ? OLD_TEST_SWITCH[key] : `${OLD_TEST_SWITCH[key]}=${value}`));
-  const data = env.ARDIA_DATA_DIR;
-  if (test.contextMenu && data) out.ARDIA_CONTEXT_MENU_LOG = `${data}/context-menu.json`;
-  for (const area of (ARDIA_TRACE ?? "").split(",").filter(Boolean)) {
+  const data = env.YUKON_DATA_DIR;
+  if (test.contextMenu && data) out.YUKON_CONTEXT_MENU_LOG = `${data}/context-menu.json`;
+  for (const area of (YUKON_TRACE ?? "").split(",").filter(Boolean)) {
     if (OLD_TRACE[area]) out[OLD_TRACE[area]] = "1";
-    if (area === "trafficLights" && data) out.ARDIA_TRAFFIC_LIGHTS_LOG = `${data}/traffic-lights.log`;
-    if (area === "profileGate") switches.push("--ardia-show-profile-gate");
+    if (area === "trafficLights" && data) out.YUKON_TRAFFIC_LIGHTS_LOG = `${data}/traffic-lights.log`;
+    if (area === "profileGate") switches.push("--yukon-show-profile-gate");
   }
-  if (switches.length) out.ARDIA_CHROMIUM_SWITCHES = [out.ARDIA_CHROMIUM_SWITCHES, ...switches].filter(Boolean).join(" ");
+  if (switches.length) out.YUKON_CHROMIUM_SWITCHES = [out.YUKON_CHROMIUM_SWITCHES, ...switches].filter(Boolean).join(" ");
   return out;
 }

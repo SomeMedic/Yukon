@@ -38,12 +38,12 @@ function fakeTree(t, { published = false, git = true } = {}) {
   const bin = join(work, "bin");
   const calls = join(work, "calls");
   mkdirSync(join(repo, "scripts/lib"), { recursive: true });
-  mkdirSync(join(repo, "packages/ardiacore"), { recursive: true });
+  mkdirSync(join(repo, "packages/yukoncore"), { recursive: true });
   copyFileSync(join(root, "scripts/build-gpui-macos.sh"), join(repo, "scripts/build-gpui-macos.sh"));
   copyFileSync(join(root, "scripts/lib/releases.sh"), join(repo, "scripts/lib/releases.sh"));
   copyFileSync(join(root, "scripts/lib/runtime-shaders.sh"), join(repo, "scripts/lib/runtime-shaders.sh"));
   const row = (key) => `${key}\tengine-${key.slice(0, 12)}\t${"0".repeat(64)}\n`;
-  writeFileSync(join(repo, "packages/ardiacore/prebuilt-engines.tsv"), published ? `# key\tversion\tsha256\n${row(older)}${row(requested)}` : "");
+  writeFileSync(join(repo, "packages/yukoncore/prebuilt-engines.tsv"), published ? `# key\tversion\tsha256\n${row(older)}${row(requested)}` : "");
   if (git) assert.equal(spawnSync("git", ["init", "-q", repo]).status, 0);
   writeTool(join(repo, "engine/engine-key.sh"), `[[ -d ${JSON.stringify(join(repo, ".git"))} ]] || { echo "engine-key: not a git checkout" >&2; exit 1; }\n[[ " $* " == *" --paths "* ]] && { echo engine; exit 0; }\necho ${requested}`);
   writeTool(join(bin, "curl"), `printf '%s\\n' "$*" >> ${JSON.stringify(calls)}\nexit 22`);
@@ -53,13 +53,13 @@ function fakeTree(t, { published = false, git = true } = {}) {
   mkdirSync(cache, { recursive: true });
   const run = (args = [], env = {}, options = {}) => {
     const clean = Object.fromEntries(
-      Object.entries(process.env).filter(([name]) => !/^(CI|GITHUB_ACTIONS|ARDIA_|ARDIACORE_)/.test(name)),
+      Object.entries(process.env).filter(([name]) => !/^(CI|GITHUB_ACTIONS|YUKON_|YUKONCORE_)/.test(name)),
     );
     return spawnSync("bash", [join(repo, "scripts/build-gpui-macos.sh"), "--print-framework", ...args], {
       cwd: work,
       encoding: "utf8",
       ...options,
-      env: { ...clean, PATH: `${bin}:${process.env.PATH}`, ARDIA_ENGINE_CACHE: cache, ...env },
+      env: { ...clean, PATH: `${bin}:${process.env.PATH}`, YUKON_ENGINE_CACHE: cache, ...env },
     });
   };
   const curlCalls = () => {
@@ -86,7 +86,7 @@ exit "$DECODER_STATUS"`);
   assert.match(run(["--release"], env).stderr, /doesn't match its SHA-256/);
   assert.throws(() => readFileSync(archive + ".decoded"), { code: "ENOENT" });
   const sha = createHash("sha256").update(readFileSync(archive)).digest("hex");
-  writeFileSync(join(work, "repo/packages/ardiacore/prebuilt-engines.tsv"), `${requested}\tengine-fixture\t${sha}\n`);
+  writeFileSync(join(work, "repo/packages/yukoncore/prebuilt-engines.tsv"), `${requested}\tengine-fixture\t${sha}\n`);
   const failed = run(["--release"], env);
   assert.notEqual(failed.status, 0);
   assert.match(failed.stderr, /holds no Chromium Framework/);
@@ -112,9 +112,9 @@ const strictModes = [
   ["--strict-engine", ["--strict-engine"], {}],
   ["--brand release", ["--brand", "release"], {}],
   ["CI", [], { CI: "true" }],
-  ["ARDIA_STRICT_ENGINE", [], { ARDIA_STRICT_ENGINE: "1" }],
-  ["ARDIA_RELEASE", [], { ARDIA_RELEASE: "1" }],
-  ["ARDIA_RELEASE_VERSION", [], { ARDIA_RELEASE_VERSION: "1.2.3" }],
+  ["YUKON_STRICT_ENGINE", [], { YUKON_STRICT_ENGINE: "1" }],
+  ["YUKON_RELEASE", [], { YUKON_RELEASE: "1" }],
+  ["YUKON_RELEASE_VERSION", [], { YUKON_RELEASE_VERSION: "1.2.3" }],
 ];
 
 test("a dev build whose engine key has no published engine bundles the newest complete cached engine for its CPU and says so", (t) => {
@@ -136,7 +136,7 @@ test("a dev build whose published engine can't be downloaded falls back to the c
   const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), newest);
-  assert.match(result.stderr, /couldn't download ArdiaCore-abcdef012345\.tar\.xz/);
+  assert.match(result.stderr, /couldn't download YukonCore-abcdef012345\.tar\.xz/);
   assert.match(result.stderr, /WARNING: bundling the cached engine 222222222222/);
 });
 
@@ -167,7 +167,7 @@ test("a strict build whose published engine can't be downloaded fails too", (t) 
   const result = run(["--release"]);
   assert.notEqual(result.status, 0);
   assert.equal(result.stdout, "");
-  assert.match(result.stderr, /couldn't download ArdiaCore-abcdef012345\.tar\.xz/);
+  assert.match(result.stderr, /couldn't download YukonCore-abcdef012345\.tar\.xz/);
   assert.doesNotMatch(result.stderr, /WARNING/);
 });
 
@@ -191,7 +191,7 @@ test("a dev build in a tree without .git bundles the cached engine of the table'
   const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), newest);
-  assert.match(result.stderr, /has no \.git, so its engine key is unknown; bundling the newest engine in packages\/ardiacore\/prebuilt-engines\.tsv \(abcdef012345\)/);
+  assert.match(result.stderr, /has no \.git, so its engine key is unknown; bundling the newest engine in packages\/yukoncore\/prebuilt-engines\.tsv \(abcdef012345\)/);
   assert.doesNotMatch(result.stderr, /couldn't compute the engine key/);
   assert.equal(curlCalls(), "");
 });
@@ -202,7 +202,7 @@ test("a dev build in a tree without .git falls back to the newest cached engine 
   const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), newest);
-  assert.match(curlCalls(), /ArdiaCore-abcdef012345\.tar\.xz/);
+  assert.match(curlCalls(), /YukonCore-abcdef012345\.tar\.xz/);
   assert.match(result.stderr, /WARNING: bundling the cached engine 222222222222 \(engine-222222222222\)\n/);
 });
 
@@ -249,11 +249,11 @@ test("a gh download that hangs after curl fails is killed at its deadline, so th
   const realSleep = spawnSync("bash", ["-c", "command -v sleep"], { encoding: "utf8" }).stdout.trim();
   writeTool(join(bin, "gh"), `echo $$ > ${JSON.stringify(ghPid)}\nexec ${JSON.stringify(realSleep)} 600`);
   const started = Date.now();
-  const result = run(undefined, { ARDIA_ENGINE_GH_DEADLINE: "2" }, { timeout: 180_000 });
+  const result = run(undefined, { YUKON_ENGINE_GH_DEADLINE: "2" }, { timeout: 180_000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), newest);
-  assert.match(result.stderr, /couldn't download ArdiaCore-abcdef012345\.tar\.xz/);
+  assert.match(result.stderr, /couldn't download YukonCore-abcdef012345\.tar\.xz/);
   assert.ok(Date.now() - started >= 2_000);
   const pid = Number(readFileSync(ghPid, "utf8").trim());
   assert.throws(() => process.kill(pid, 0));
@@ -269,7 +269,7 @@ for (const [script, vendorVar, lockVar] of [
     t.after(() => rmSync(work, { recursive: true, force: true }));
     const calls = join(work, "calls");
     writeTool(join(work, "bin/curl"), `printf '%s\\n' "$*" >> ${JSON.stringify(calls)}\nexit 28`);
-    const result = spawnSync("bash", [join(root, "crates/ardia-app/resources", script)], {
+    const result = spawnSync("bash", [join(root, "crates/yukon-app/resources", script)], {
       cwd: work,
       encoding: "utf8",
       env: { ...process.env, PATH: `${join(work, "bin")}:${process.env.PATH}`, [vendorVar]: join(work, "vendor"), [lockVar]: "1" },
@@ -289,7 +289,7 @@ for (const [script, vendorVar, lockVar] of [
 function hstsMirrorTree(t, mirrorBody) {
   const work = mkdtempSync(join(tmpdir(), "hsts-mirror-"));
   t.after(() => rmSync(work, { recursive: true, force: true }));
-  const script = join(root, "crates/ardia-app/resources/hsts-preload.sh");
+  const script = join(root, "crates/yukon-app/resources/hsts-preload.sh");
   const source = readFileSync(script, "utf8");
   const pin = source.match(/^HSTS_SHA256="([0-9a-f]{64})"$/m)[1];
   const tag = source.match(/^CHROMIUM_TAG="([^"]+)"$/m)[1];
@@ -311,7 +311,7 @@ esac`,
     join(work, "bin/shasum"),
     `if [ "$3" = -c ]; then
   read -r hash path
-  if [ "$hash" = ${pin} ] && grep -q ardia-test-pinned-bytes "$path"; then echo "$path: OK"; exit 0; fi
+  if [ "$hash" = ${pin} ] && grep -q yukon-test-pinned-bytes "$path"; then echo "$path: OK"; exit 0; fi
   echo "$path: FAILED"; exit 1
 fi
 echo "0000000000000000000000000000000000000000000000000000000000000000  $3"`,
@@ -328,7 +328,7 @@ echo "0000000000000000000000000000000000000000000000000000000000000000  $3"`,
 }
 
 test("hsts-preload.sh takes the pinned list from GitHub's Chromium mirror at the same tag when googlesource fails", (t) => {
-  const pinned = JSON.stringify({ entries: [{ name: "ardia-test-pinned-bytes.example", mode: "force-https", include_subdomains: true }] });
+  const pinned = JSON.stringify({ entries: [{ name: "yukon-test-pinned-bytes.example", mode: "force-https", include_subdomains: true }] });
   const { run, vendor, tag, calls } = hstsMirrorTree(t, pinned);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
@@ -355,8 +355,8 @@ test("hsts-preload.sh refuses a mirror's bytes that miss the pin, so a fallback 
 
 test("every release path that lets the bundler pick the engine runs it strict, so a release never bundles a cached engine", () => {
   const callers = [
-    ["scripts/release.sh", /ARDIA_STRICT_ENGINE=1 "\$gpui_tree\/scripts\/build-gpui-macos\.sh" --release --print-framework/],
-    [".github/workflows/release.yml", /build-gpui-macos\.sh" --release (?:--arch x86_64 --engine-commit "\$PORT_SHA" )?--print-framework/],
+    ["scripts/release.sh", /YUKON_STRICT_ENGINE=1 "\$gpui_tree\/scripts\/build-gpui-macos\.sh" --release --print-framework/],
+    [".github/workflow-templates/release.yml", /build-gpui-macos\.sh" --release (?:--arch x86_64 --engine-commit "\$PORT_SHA" )?--print-framework/],
     ["scripts/release/gpui-archive.sh", /build_args=\(--release --brand release --framework "\$framework"/],
   ];
   for (const [file, strict] of callers) {

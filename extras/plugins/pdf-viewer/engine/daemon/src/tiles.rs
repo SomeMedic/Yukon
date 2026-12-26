@@ -344,7 +344,7 @@ impl Tiler {
         let bmp = encode_bmp(tw, th, &px);
         let announce = || self.emit(w, Some(w.path.clone()), None, [tile.x, tile.y, tw, th]);
         if let Err(e) = self.publish(&w.doc_id, &w.path, &bmp, announce) {
-            eprintln!("ardia-darkline: writing tile {}: {e}", w.path.display());
+            eprintln!("yukon-darkline: writing tile {}: {e}", w.path.display());
         }
     }
 }
@@ -395,7 +395,7 @@ fn dispatch(weak: Weak<Tiler>) {
                 t.rewant(&s);
             }
             for name in failed {
-                eprintln!("ardia-darkline: tile {name} failed to render");
+                eprintln!("yukon-darkline: tile {name} failed to render");
             }
             landed
         };
@@ -505,7 +505,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("ardia-darkline-unit-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("yukon-darkline-unit-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

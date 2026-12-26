@@ -48,7 +48,7 @@
     },
     {
       "entropy" : "ordinary",
-      "origin" : "https://ardia.dev",
+      "origin" : "https://yukon.invalid",
       "password" : "correct horse battery staplé",
       "sealed" : "Ac1l+ZsHh+q2jU4f3hf6FH7nM4dGnhfb2lRCCcB5sFvzNgZrd0ngNxuYUFIq+jMbPzFCWZpcz5OYYiAl1L5QBtJk1L6rVuV1LsXVJKKI8jBGOggKUJnXp+sfaP/L",
       "username" : ""
@@ -69,7 +69,7 @@
     },
     {
       "entropy" : "sparse",
-      "origin" : "https://ardia.dev",
+      "origin" : "https://yukon.invalid",
       "password" : "correct horse battery staplé",
       "sealed" : "AffHgdV83jblmbmG8JLLHYhIjIGhH/+7cQlL2NAbxkACxHH0E1Dsf/AHwFlOU0e3yKRrsskaYGuvI6urbmgkmavW5kdNNbIPRyHJ/c9M2l+8nnUEImmBXYVX0/vu",
       "username" : ""

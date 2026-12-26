@@ -1,7 +1,7 @@
 id: no-sync-heavy-in-pressure-or-trim
 language: rust
 severity: error
-message: "[ardia perf] synchronous heavy trim, fs::write, or serde_json::to_vec inside memory-pressure, trim, or render path stalls the main thread"
+message: "[yukon perf] synchronous heavy trim, fs::write, or serde_json::to_vec inside memory-pressure, trim, or render path stalls the main thread"
 note: "Move allocator trims (malloc_trim, HeapCompact, malloc_zone_pressure_relief), disk writes, and JSON serialization off the main thread onto a low-priority background thread."
 ignores:
   - crates/**/tests/**

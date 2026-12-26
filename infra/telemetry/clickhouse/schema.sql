@@ -99,7 +99,7 @@ SELECT
     Country AS country
 FROM telemetry.otel_logs FINAL
 WHERE Event != ''
-  AND ServiceName NOT IN ('ardia-selftest', 'netnyahoo-selftest')
+  AND ServiceName NOT IN ('yukon-selftest', 'netnyahoo-selftest')
   AND ServiceVersion != '0.0.0-selftest'
 UNION ALL
 SELECT
@@ -133,7 +133,7 @@ SELECT
     Body AS message,
     LogAttributes AS attributes
 FROM telemetry.otel_logs
-WHERE Event = '' AND ServiceName NOT IN ('ardia-selftest', 'netnyahoo-selftest') AND ResourceAttributes['service.version'] != '0.0.0-selftest';
+WHERE Event = '' AND ServiceName NOT IN ('yukon-selftest', 'netnyahoo-selftest') AND ResourceAttributes['service.version'] != '0.0.0-selftest';
 
 CREATE OR REPLACE VIEW telemetry.replay_sessions AS
 SELECT
@@ -214,4 +214,4 @@ SELECT
     nullIf(LogAttributes['issue_error'], '') AS issue_error,
     LogAttributes['ingest_key'] AS ingest_key
 FROM telemetry.otel_logs FINAL
-WHERE Event = 'feedback_submitted' AND ServiceName = 'ardia-feedback';
+WHERE Event = 'feedback_submitted' AND ServiceName = 'yukon-feedback';

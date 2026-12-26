@@ -4,8 +4,8 @@ Run from `packages/core-rs` with Kani 0.68.0. Keep the target directory private 
 
 ```sh
 export CARGO_TARGET_DIR=target/kani-core-rs
-RUSTC_WRAPPER='' cargo kani -p ardia-crypto -p ardia-import-core --features ed25519 -Z stubbing --target-dir "$CARGO_TARGET_DIR" --output-format terse -j 2
-RUSTC_WRAPPER='' cargo kani -p ardia-sync-core -Z stubbing --target-dir "$CARGO_TARGET_DIR" --output-format terse -j 2
+RUSTC_WRAPPER='' cargo kani -p yukon-crypto -p yukon-import-core --features ed25519 -Z stubbing --target-dir "$CARGO_TARGET_DIR" --output-format terse -j 2
+RUSTC_WRAPPER='' cargo kani -p yukon-sync-core -Z stubbing --target-dir "$CARGO_TARGET_DIR" --output-format terse -j 2
 ```
 
 The commands run seven crypto harnesses, one import harness and 32 sync harnesses. Append `--harness <name>` to select a proof. Keep unwinding assertions enabled. The `tag_length` and `password_text` proofs unroll nested standard library loops and can take longer than the rest.

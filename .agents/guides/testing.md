@@ -1,21 +1,21 @@
 # Testing
 
 `pnpm test` at the root runs every workspace package's tests through Turbo, then the root's own `node --test` (`test:root`
-in `package.json`) over `extras/raycast-ardia/src/scripts.test.ts`, `scripts/**/*.test.mjs`, `engine/*.test.mjs`,
-`packages/ardiacore/tests/*.test.mjs`, `apps/site/src/**/*.test.ts`, `apps/docs/scripts/*.test.mjs` and
+in `package.json`) over `extras/raycast-yukon/src/scripts.test.ts`, `scripts/**/*.test.mjs`, `engine/*.test.mjs`,
+`packages/yukoncore/tests/*.test.mjs`, `apps/site/src/**/*.test.ts`, `apps/docs/scripts/*.test.mjs` and
 `apps/browser/src/boundaries.test.mjs`. Turbo caches the results; a cold run spends most of its time in `swift test`'s
 first build. Each area also runs on its own:
 
 | Area | Command | What runs |
 | --- | --- | --- |
 | `crates/` (GPUI desktop) | `scripts/gpui-checks.sh --touched fmt lint clippy test` | Formatting, pattern lint, Clippy and Rust tests for touched crates (`.agents/guides/gpui-checks.md`) |
-| Conventions & invariants | `node apps/browser/src/conventions.test.mjs` and `node --test scripts/gpui-invariants.test.mjs` | Repo-wide conventions, dead agent-doc path check, dated skips and GPUI/Rust static invariants (`.github/workflows/conventions.yml`). A new GPUI check goes in its own file in `scripts/gpui-invariants/`; the command above finds it, and `scripts/lib/gpui-source.mjs` has the shared helpers |
-| Verus proofs (PDD Kit) | `pdd-kit tool verus trust --crate crates/ardia-sync-merge` | Verifies each crate with `[package.metadata.verus]`, its SPOTs and refuted twins, and requires a justified trust account (`.agents/guides/formal-verification.md`, `.github/workflows/verus.yml`) |
-| `packages/core` | `pnpm --filter @ardia/core test` | `src/**/*.test.ts` |
-| `packages/sync` | `pnpm --filter @ardia/sync test` | `swift test`, `node --test`, then the rename's launch migration end to end (`packages/sync/scripts/legacy-migration-e2e.mjs`) |
+| Conventions & invariants | `node apps/browser/src/conventions.test.mjs` and `node --test scripts/gpui-invariants.test.mjs` | Repo-wide conventions, dead agent-doc path check, dated skips and GPUI/Rust static invariants (`.github/workflow-templates/conventions.yml`). A new GPUI check goes in its own file in `scripts/gpui-invariants/`; the command above finds it, and `scripts/lib/gpui-source.mjs` has the shared helpers |
+| Verus proofs (PDD Kit) | `pdd-kit tool verus trust --crate crates/yukon-sync-merge` | Verifies each crate with `[package.metadata.verus]`, its SPOTs and refuted twins, and requires a justified trust account (`.agents/guides/formal-verification.md`, `.github/workflow-templates/verus.yml`) |
+| `packages/core` | `pnpm --filter @yukon/core test` | `src/**/*.test.ts` |
+| `packages/sync` | `pnpm --filter @yukon/sync test` | `swift test`, `node --test`, then the rename's launch migration end to end (`packages/sync/scripts/legacy-migration-e2e.mjs`) |
 | `packages/shaders` | `node packages/shaders/scripts/meadow.mjs --check` | Generated meadow shader check |
-| `packages/ardiacore` | `node --test "packages/ardiacore/tests/*.test.mjs"` | Engine wiring, uBlock Origin filters/scriptlets and Chromium helper tests |
-| `extras/raycast-ardia` | `node --test extras/raycast-ardia/src/scripts.test.ts` | AppleScript quoting and parsing |
+| `packages/yukoncore` | `node --test "packages/yukoncore/tests/*.test.mjs"` | Engine wiring, uBlock Origin filters/scriptlets and Chromium helper tests |
+| `extras/raycast-yukon` | `node --test extras/raycast-yukon/src/scripts.test.ts` | AppleScript quoting and parsing |
 
 End-to-end checks need a built app and are run by hand. Checks written in Node start their hidden instances through
 `scripts/lib/instance.mjs`.
@@ -37,7 +37,7 @@ For plugin restore measurements, add `--control <baseline app> --only launch --s
 - `checks.yml` starts only on the paths one of its jobs reads. The `which checks run` job uses a local Git diff
   against the merge commit’s first parent on PRs and the previous tip on pushes. It selects `typecheck and tests`
   for workspace packages and `repository, vouch and stale tests` (`test:root`) for `scripts/`, `engine/`, `.github/`,
-  `.claude/`, `packages/ardiacore/tests/`, the site, the release notes, `spec/dia-parity.md` and any test file
+  `.claude/`, `packages/yukoncore/tests/`, the site, the release notes, `spec/dia-parity.md` and any test file
   (for the promises lock and the parity citations). Changes to `apps/docs/` also run the docs upload check.
   Every job runs if the diff is unavailable, the second parent differs from the PR head, a push is forced, a PR
   has at least 3,000 files, or `which checks run` fails. `scripts/ci/workflow-paths.test.mjs` keeps the
@@ -138,7 +138,7 @@ Face ID through the device session, then turn on Settings › Passwords › Fill
 system's AutoFill providers off: the app's page-menu action must work without the old credential-provider route.
 Keep all fixture data, recordings and build output in the task's temporary directory.
 
-Focus a username or current-password field, choose Fill Password from Ardia's page menu, select the matching login
+Focus a username or current-password field, choose Fill Password from Yukon's page menu, select the matching login
 and authenticate. Record the empty form, selected origin/login, authentication, filled fields and the server's
 acceptance of the exact submitted username and password. Do this in normal and Incognito tabs, after a fresh launch
 and after switching tabs. A filled form or a script dispatch alone is not an authenticated login.
@@ -161,11 +161,11 @@ failed or were not run. Simulator Face ID and Keychain checks do not prove hardw
 
 The Mac app's tests are written in Rust. `scripts/gpui-checks.sh` runs the Rust checks locally, and
 `scripts/check-fast.sh` runs the quick subset (`.agents/guides/gpui-checks.md`). View tests render
-without a window (`ARDIA_SHOTS=<dir> cargo test -p ardia-ui --test shots`; on Linux add `--features gpui_platform/x11` and
+without a window (`YUKON_SHOTS=<dir> cargo test -p yukon-ui --test shots`; on Linux add `--features gpui_platform/x11` and
 `FONTCONFIG_FILE=third_party/gpui/gpui_linux/src/linux/test-fonts.conf`, or no text is drawn), the configuration matrix runs every layout
 and mode (`scripts/agent/config-matrix`), and a hidden instance is driven through its control socket
-(`spec/control-socket.md`; `ARDIA_TEST_INPUT=1` for real mouse and keys) and CDP for pages. The React Native Mac app's
-harnesses (`apps/browser/scripts/*-test.mjs`, the ArdiaCore acceptance run) were deleted with it; git history keeps
+(`spec/control-socket.md`; `YUKON_TEST_INPUT=1` for real mouse and keys) and CDP for pages. The React Native Mac app's
+harnesses (`apps/browser/scripts/*-test.mjs`, the YukonCore acceptance run) were deleted with it; git history keeps
 them.
 
 ### Desktop state benchmarks and models
@@ -175,14 +175,14 @@ Measure history writes through `BrowserStore::dispatch_at` with earlier snapshot
 same test binary source on the base and candidate builds, with one timing run at a time.
 
 ```sh
-ARDIA_RUNTIME_BENCH=1 scripts/agent/run --local -- cargo test --release -p ardia-state --test hot_path_scale bench_history_store_snapshots -- --nocapture
-ARDIA_RUNTIME_BENCH=1 scripts/agent/run --local -- cargo test --release -p ardia-state --test tab_membership tab_membership_scale -- --nocapture
-z3 crates/ardia-state/tests/previously_active.smt2
-z3 crates/ardia-ui/tests/store_link.smt2
-z3 crates/ardia-app/tests/renderer_sleep.smt2
-z3 crates/ardia-theme/tests/control_corners.smt2
-z3 crates/ardia-ui/tests/suggestion_layout.smt2
-z3 crates/ardia-ui/tests/chrome_layout.smt2
+YUKON_RUNTIME_BENCH=1 scripts/agent/run --local -- cargo test --release -p yukon-state --test hot_path_scale bench_history_store_snapshots -- --nocapture
+YUKON_RUNTIME_BENCH=1 scripts/agent/run --local -- cargo test --release -p yukon-state --test tab_membership tab_membership_scale -- --nocapture
+z3 crates/yukon-state/tests/previously_active.smt2
+z3 crates/yukon-ui/tests/store_link.smt2
+z3 crates/yukon-app/tests/renderer_sleep.smt2
+z3 crates/yukon-theme/tests/control_corners.smt2
+z3 crates/yukon-ui/tests/suggestion_layout.smt2
+z3 crates/yukon-ui/tests/chrome_layout.smt2
 ```
 
 The three desktop geometry models should print one, two and five `unsat` results respectively.
@@ -215,36 +215,36 @@ benchmark's process tree footprint for before-and-after memory measurements.
 
 ## Test instances
 
-Launch the Mac app hidden with `open -g -n --env ARDIA_BACKGROUND=1 --env ARDIA_DATA_DIR=<dir> <app>`, or a script
-with `launch(app, { instance, test, trace, switches })` in `scripts/lib/instance.mjs`. `ARDIA_BACKGROUND=1` and a
-scratch `ARDIA_DATA_DIR` make an instance a test instance; `ARDIA_INSTANCE`, `ARDIA_TEST` and `ARDIA_TRACE` carry the
-rest. Drive the running GPUI app through its control socket (`spec/control-socket.md`, with `ARDIA_TEST_INPUT=1` for
+Launch the Mac app hidden with `open -g -n --env YUKON_BACKGROUND=1 --env YUKON_DATA_DIR=<dir> <app>`, or a script
+with `launch(app, { instance, test, trace, switches })` in `scripts/lib/instance.mjs`. `YUKON_BACKGROUND=1` and a
+scratch `YUKON_DATA_DIR` make an instance a test instance; `YUKON_INSTANCE`, `YUKON_TEST` and `YUKON_TRACE` carry the
+rest. Drive the running GPUI app through its control socket (`spec/control-socket.md`, with `YUKON_TEST_INPUT=1` for
 real mouse and keyboard input) and pages through CDP. See `.agents/guides/verification.md` for hidden-instance capture
 and filming rules, and `.agents/guides/conventions.md` › Environment variables for the full variable list.
 
 - **CDP and the profile gate.** CDP (`--remote-allow-origins=*`), argv and `chromiumSwitches` reach Chrome only on its
-  mock keychain (a scratch `ARDIA_DATA_DIR`, or an ad hoc build). A team-signed build on its real data dir ignores
+  mock keychain (a scratch `YUKON_DATA_DIR`, or an ad hoc build). A team-signed build on its real data dir ignores
   them, and its browser process removes every switch that would open the profile to outside control, however it's
   spelled, at startup and again once `chrome://flags` have become switches, and unsets `SSLKEYLOGFILE`
   (`ac_main_delegate.cc` `kSwitchesThatOpenTheProfile`; `--trace profileGate` logs the parsed and gated command lines
   both times, `--test applyProfileGate` applies the gate on the mock keychain too).
-- **The debugging port keeps the profile loaded.** Ardia adds `--no-startup-window` on macOS, Windows and Linux. With
+- **The debugging port keeps the profile loaded.** Yukon adds `--no-startup-window` on macOS, Windows and Linux. With
   `--remote-debugging-port` or `--remote-debugging-pipe` as well, Chromium holds the browser process and the last used
-  profile for the whole run (`chrome_devtools_manager_delegate.cc`, `kRemoteDebugging`), which a person's Ardia doesn't
-  do. Such an instance proves nothing about a profile unloading, its extension processes ending or Ardia staying open:
+  profile for the whole run (`chrome_devtools_manager_delegate.cc`, `kRemoteDebugging`), which a person's Yukon doesn't
+  do. Such an instance proves nothing about a profile unloading, its extension processes ending or Yukon staying open:
   60 of 60 tries for #13319 passed that way and had to be withdrawn. Test those without either switch, through the
   control socket and real input, and watch the profile in Chromium's own log
   (`--enable-logging=stderr --vmodule=profile_manager=1`, `Unloading profile`). If no try logs an unload, report "no
   unload seen", not a pass.
 - **`reauth=granted`** (engine `ac_reauth.cc`) grants macOS re-auth requests in background mode (otherwise refused,
-  each reported as `reauth.requested`). Like every `ARDIA_TEST` key it counts only in a build that isn't signed for
-  distribution, on a scratch data dir and Chrome's mock keychain, so it can never reveal what the real "Ardia Safe
+  each reported as `reauth.requested`). Like every `YUKON_TEST` key it counts only in a build that isn't signed for
+  distribution, on a scratch data dir and Chrome's mock keychain, so it can never reveal what the real "Yukon Safe
   Storage" key encrypts; a Developer ID build refuses every request in background mode.
 - **`contextMenu`**: context menus go to the host instead of the screen; the menu is written to
   `<data dir>/context-menu.json`, the pick read from `context-menu.json.pick` runs on the model that owns it, logged as
-  `[ardiacore-menu]` in the system log.
+  `[yukoncore-menu]` in the system log.
 - **`applePasswordsPanel`** (macOS system Passwords panel test hook): background mode only logs
-  `[ardiacore] system passwords panel (background mode, not shown)` for the key and Edit › AutoFill › Passwords…; with
+  `[yukoncore] system passwords panel (background mode, not shown)` for the key and Edit › AutoFill › Passwords…; with
   this key it sends AppKit's `_handleInsertFromPasswordsCommand:` for real and logs the first responder, the target and
   whether AppKit took it (`log show --predicate 'eventMessage CONTAINS "system passwords panel"'`). Apple's panel
   belongs to another process and can show on screen, so use it only with the screen locked or the owner's OK. After a
@@ -252,33 +252,33 @@ and filming rules, and `.agents/guides/conventions.md` › Environment variables
   panel still opening. A pass skipped meanwhile runs once when the hold ends (`hold ended, replaying …`), and the hold
   ends at once if the send is refused or focus leaves the page (`hold ended early`). It then compares the Passwords
   panel windows on screen with those there before the send, at 0.6 s and again at 1.5 s, and logs `seen`, `missing`
-  (reported as `noPanel`, which opens nothing in Ardia) or `unchecked` (another app's window names were hidden). Every
+  (reported as `noPanel`, which opens nothing in Yukon) or `unchecked` (another app's window names were hidden). Every
   refusal logs `refused reason=<reason> via=<badge|menu> field=<username|password|code|other>`.
 - **`systemPanelRace`**: right after sending the Passwords command, runs AppKit's
-  `_showOrHideAutoFillForCurrentTextInputContextIfAppropriate` at once, while Ardia is still active: the ordering that
+  `_showOrHideAutoFillForCurrentTextInputContextIfAppropriate` at once, while Yukon is still active: the ordering that
   lost the panel before the hold. Use it with a visible instance to check the panel still shows.
 - **`allowOcclusion`**: macOS posts no occlusion change for a window a band below normal, so minimizing and
   deminiaturizing post one for it (the page goes hidden as in a user's minimized window).
-- **The `ardia` command** (`cliHome`, `cliBinDir`, `cliUrl` (`file://` works), test `cliInstallScript`, test
+- **The `yukon` command** (`cliHome`, `cliBinDir`, `cliUrl` (`file://` works), test `cliInstallScript`, test
   `bundledPlugins`): on macOS a test instance links built-in plugins' programs only into `cliBinDir`, takes its program
   registry from the bundled manifests' `claim`s, and adopts an old install only from `cliHome`, so it never touches the
-  real home; give it the plugin folder with `ARDIA_TEST bundledPlugins=<dir>`
+  real home; give it the plugin folder with `YUKON_TEST bundledPlugins=<dir>`
   (`scripts/release/official-plugins.py bundle <dir>` for the pinned ones, or `plugins/cli/build.sh <dir>` in
-  ardia-browser/plugins for a local one), since a Debug build bundles none. On Linux a test instance installs or
-  upgrades only with the first two set. Its `--remote-debugging-port` makes the "Let the ardia command control Ardia"
+  SomeMedic/Yukon-plugins for a local one), since a Debug build bundles none. On Linux a test instance installs or
+  upgrades only with the first two set. Its `--remote-debugging-port` makes the "Let the yukon command control Yukon"
   setting stand aside; test that setting in an instance launched without one.
 
-`ARDIA_BACKGROUND=1` changes:
+`YUKON_BACKGROUND=1` changes:
 - **Activation and windows:** the process never steals focus or activates; windows stay behind every other app's
-  windows, full screen is acted out without creating a Space (`crates/ardia-app/src/acted_full_screen.rs`), PiP windows
+  windows, full screen is acted out without creating a Space (`crates/yukon-app/src/acted_full_screen.rs`), PiP windows
   stay hidden and click-through, and file panels/context menus never show on screen.
 - **Media:** `--mute-audio`, `--use-fake-device-for-media-stream` with the microphone kept on a fake input
   (`ac_fake_media.mm`), and `--disable-modal-animations` (a locked screen never ends a dialog's close animation).
-- **Other:** macOS re-auth prompts never show unless `ARDIA_TEST` `reauth=granted` in an eligible build. Nothing
+- **Other:** macOS re-auth prompts never show unless `YUKON_TEST` `reauth=granted` in an eligible build. Nothing
   system-wide changes: default browser, scheme/file-type setters, Add to Dock and Launch at Login are no-ops
   (`chromium-background-instance-no-default-handlers.patch`).
 
-A scratch `ARDIA_DATA_DIR` holds Chrome's user data and the app's documents, its defaults, keychain items and
+A scratch `YUKON_DATA_DIR` holds Chrome's user data and the app's documents, its defaults, keychain items and
 Sparkle state; Chrome gets `--use-mock-keychain`; update checks are off without `updateFeed`; a Release build's
 telemetry is tagged `test`, and the release-notes page stays closed unless `releaseNotes`.
 
@@ -286,9 +286,9 @@ telemetry is tagged `test`, and the release-notes page stays closed unless `rele
 
 Hover controls in the sidebar, tab strip and toolbar must never shift sibling layout when revealed.
 The static check in `scripts/gpui-invariants.test.mjs` only checks that horizontal `flex_none` rows in
-`crates/ardia-ui/src/sidebar` and `crates/ardia-ui/src/content` set a width constraint (`w`, `w_full`, `max_w`) or clip
+`crates/yukon-ui/src/sidebar` and `crates/yukon-ui/src/content` set a width constraint (`w`, `w_full`, `max_w`) or clip
 horizontal overflow (`overflow_hidden`, `overflow_x_hidden`, `overflow_x_scroll`); it does not inspect hover children
-or whether hover-revealed controls reserve space. Verify actual hover layout stability separately with `crates/ardia-ui`
+or whether hover-revealed controls reserve space. Verify actual hover layout stability separately with `crates/yukon-ui`
 view tests (measuring sibling bounds hovered vs. unhovered) or real before/after hover captures (`verify-ui`).
 
 ## Core test suites
@@ -297,14 +297,14 @@ High-value regression tests guard data loss, privacy, security boundaries and st
 
 | Suite | Covers |
 | --- | --- |
-| `crates/ardia-state/tests/integration/session_compat.rs`, `crates/ardia-state/tests/integration/react_native_rollback.rs`, `crates/ardia-state/tests/integration/state_invariants.rs` | Session persistence, v11 rollback compatibility, store invariants, tabs, groups, splits and pinned-tab lifecycle |
-| `crates/ardia-state/tests/integration/sync_parity.rs`, `crates/ardia-app/src/sync_engine/pinned_tests.rs`, `packages/sync` | Concurrent pinned-tab sync convergence, wire interop and vault encryption (`packages/sync/sync.md`) |
-| `crates/ardia-telemetry` | Consent-gated metrics with zero URLs, titles or free text |
+| `crates/yukon-state/tests/integration/session_compat.rs`, `crates/yukon-state/tests/integration/react_native_rollback.rs`, `crates/yukon-state/tests/integration/state_invariants.rs` | Session persistence, v11 rollback compatibility, store invariants, tabs, groups, splits and pinned-tab lifecycle |
+| `crates/yukon-state/tests/integration/sync_parity.rs`, `crates/yukon-app/src/sync_engine/pinned_tests.rs`, `packages/sync` | Concurrent pinned-tab sync convergence, wire interop and vault encryption (`packages/sync/sync.md`) |
+| `crates/yukon-telemetry` | Consent-gated metrics with zero URLs, titles or free text |
 | `apps/browser/src/boundaries.test.mjs` | Untrusted-input boundary table (`apps/browser/src/boundaries.json`) |
-| `crates/ardia-omnibox/tests/safety_corpus.rs` | Shared hostile inputs (`scripts/security/security-testing.md`) against addresses from outside the app and file names |
+| `crates/yukon-omnibox/tests/safety_corpus.rs` | Shared hostile inputs (`scripts/security/security-testing.md`) against addresses from outside the app and file names |
 | `apps/browser/src/conventions.test.mjs`, `scripts/gpui-invariants.test.mjs` | Repository-wide conventions, agent-doc path check, dated skips and GPUI/Rust static invariants |
-| `crates/ardia-omnibox` (`tests/old_app_cases.json` holds the old app's cases) | URL fixup, IDN homograph protection, tracking-parameter stripping and omnibox suggestion ranking |
-| `extras/raycast-ardia` | AppleScript quoting and profile matching |
+| `crates/yukon-omnibox` (`tests/old_app_cases.json` holds the old app's cases) | URL fixup, IDN homograph protection, tracking-parameter stripping and omnibox suggestion ranking |
+| `extras/raycast-yukon` | AppleScript quoting and profile matching |
 
 Every `cargo nextest run` in a workflow passes `--profile ci` from the root `.config/nextest.toml` (jobs in
 `packages/core-rs` add `--config-file ../../.config/nextest.toml`). That profile reports a test after each 60 s,
@@ -355,14 +355,14 @@ the workspace manifest, lockfile, vendored GPUI or workflow trigger the full sui
 the pattern lint and Clippy run on each GPUI PR. The app bundle runs for packaging inputs. Linux and
 Windows attached checks are skipped when every changed path is macOS-only.
 
-**What a ready pull request runs.** Once it is ready for review, a change to shared code in `ardia-ui`, `ardia-engine`,
-`ardia-webkit` or shared GPUI runs the native Mac tests and Mac lint, and one in `ardia-ui` also compiles and lints for
+**What a ready pull request runs.** Once it is ready for review, a change to shared code in `yukon-ui`, `yukon-engine`,
+`yukon-webkit` or shared GPUI runs the native Mac tests and Mac lint, and one in `yukon-ui` also compiles and lints for
 Windows. The `land` label adds the macOS bundle. A draft skips the Mac and Windows tests.
 
 **Files another system compiles only for its tests.** A module or item behind `#[cfg(any(windows, test))]`, or reached through a
 `#[path]` from one, also builds on the Mac, but only in the test build, where a function can lose its last caller while Linux
 still uses it (#17221). `gpui-plan.py` follows those gates and runs Mac and Windows lint for the edited file's own crate on each
-system that compiles it. Mac lint covers only `MACOS_CLIPPY_CRATES`. Every edit under `ardia-app`'s `updater` and
+system that compiles it. Mac lint covers only `MACOS_CLIPPY_CRATES`. Every edit under `yukon-app`'s `updater` and
 `updater_progress` is linted on each system that compiles it. A file compiled only for tests everywhere counts too; an inline
 `#[cfg(test)]` module in a shared file doesn't, and is linted on Linux only. Name a folder `windows`, `linux` or `macos` only
 when no other system builds it: `gpui-plan.test.py` fails otherwise. `BROWSER_WINDOW_SOURCES` exempts only paths named after
@@ -370,14 +370,14 @@ Windows. For a shared path named after Linux or macOS, change its rule in `platf
 
 **Tests that depend on the Mac's file system.** A Mac ignores upper and lower case in file names and reaches its temporary
 folder through a link, so a test can pass on Linux and fail there. A ready pull request that touches a crate in
-`MACOS_FILESYSTEM_CRATES` (`scripts/ci/gpui-plan.py`: `ardia-app`, `ardia-fs`, `ardia-import-readers`, `ardia-profile`,
-`ardia-sync`, `ardia-ui`) runs the native Mac tests, without Mac lint unless something else asks for it. Those include each
+`MACOS_FILESYSTEM_CRATES` (`scripts/ci/gpui-plan.py`: `yukon-app`, `yukon-fs`, `yukon-import-readers`, `yukon-profile`,
+`yukon-sync`, `yukon-ui`) runs the native Mac tests, without Mac lint unless something else asks for it. Those include each
 test in these crates whose own body makes a call in `FILESYSTEM_CALL` (`scripts/ci/gpui-tests.py`: links, `canonicalize`,
 folder identity). Add a new helper's name there if a test reaches the file system through it. The list holds only crates
-whose test binaries the Mac builds anyway. The link tests in `ardia-state` and `ardia-shell` would each need another binary,
+whose test binaries the Mac builds anyway. The link tests in `yukon-state` and `yukon-shell` would each need another binary,
 so they run on Linux only.
 
-Other shared code, such as `ardia-state`, and other portable tests still run on Linux only, so green CI doesn't prove them on
+Other shared code, such as `yukon-state`, and other portable tests still run on Linux only, so green CI doesn't prove them on
 Windows or a Mac. Before asking for `land`, show
 the new tests passing by name on Windows and on a Mac (`scripts/agent/run --ci --runner windows`, and a build Mac or
 `--runner macos`), or write "Linux only" in the pull request.
@@ -412,8 +412,8 @@ because it touches none of those paths, for the newest main commit before it wit
 have skipped Windows or the Mac.
 
 For warm macOS and Windows test builds, `gpui-tests.py` uses the extra unification scope to select
-`ardia-test-features`. Inspect the actual Cargo package flags and dev-dependencies before trimming
-`UNIFY_CRATES`. For example, `ardia-sync` tests use `ardia-mobile-sync` for phone interoperability.
+`yukon-test-features`. Inspect the actual Cargo package flags and dev-dependencies before trimming
+`UNIFY_CRATES`. For example, `yukon-sync` tests use `yukon-mobile-sync` for phone interoperability.
 
 macOS lists the compiled test binaries directly. Linux shards list the archived binaries, and Windows lists the ones it just built.
 All three run exact-name libtest chunks. macOS groups up to 24 tests per process, Linux and Windows up to four.
@@ -462,7 +462,7 @@ just those packages to rustdoc. Cargo's explicit `--doc` can invoke rustdoc even
 Long Windows command lines can put `--test` inside an `@file`. Filter those invocations too. Keep rustdoc for
 possible code blocks, included or generated docs, and sources outside the crate.
 `GPUI Linux (x64) build` builds once, packs `gpui-linux-tests` and runs doctests. Full runs and scopes
-containing `ardia-ui` use 8 `blacksmith-4vcpu-ubuntu-2404` shards, and scopes with `ardia-app` but not `ardia-ui` use 6.
+containing `yukon-ui` use 8 `blacksmith-4vcpu-ubuntu-2404` shards, and scopes with `yukon-app` but not `yukon-ui` use 6.
 Other scopes use one shard for one or two crates, then one per crate up to 8. Tests that mostly sleep on a real
 timer (`LIBTEST_WAITING_TESTS`) are balanced apart from the rest and run in two extra lanes, so they never hold a CPU
 worker. List a test there only when its time barely changes between runs and it has
@@ -475,9 +475,9 @@ listed test passed exactly once across all reports.
 When tuning `LIBTEST_SINGLETON_WEIGHTS`, put specific names before broader prefixes. The log reports
 elapsed time for the whole chunk. Split suspected outliers before attributing that time to one test.
 The ten macOS app harnesses share one Cargo target. Run one with
-`cargo test --locked -p ardia-app --test macos_harnesses -- <name>`. Each invocation starts a separate
+`cargo test --locked -p yukon-app --test macos_harnesses -- <name>`. Each invocation starts a separate
 process on its own AppKit main thread. A harness that relaunches itself must pass its name to the child.
-To repeat a flaky check without the rest, add `--only=<part of its name>`: `cargo test --locked -p ardia-app --test
+To repeat a flaky check without the rest, add `--only=<part of its name>`: `cargo test --locked -p yukon-app --test
 macos_harnesses -- webkit_native --only=early_stop` or `cargo test --locked -p gpui_platform --test attached_macos --
 --only=fades_a_material`. A name that matches nothing fails and lists the names. `webkit_native` can run only its last
 checks this way: the ones written straight into `run()` build on each other. Write a new check as a function in its
@@ -488,7 +488,7 @@ harness lanes run alongside them. Both engine harnesses stream after the attache
 its own process. `framework_load` never starts Chromium and `appkit_main_thread` orders its background
 window behind other windows with activation prohibited. Move any future foreground checks to the serial lane.
 Duplicate Cargo messages must never schedule a second run. Run `webkit_native`, `webkit_tab_stores` and
-each `scale` part (`ARDIA_SCALE_PART` selects owner with 4x, auto-hiding sidebar or tabs on top)
+each `scale` part (`YUKON_SCALE_PART` selects owner with 4x, auto-hiding sidebar or tabs on top)
 in separate lanes alongside libtest and one sequential lane for the remaining foreground harnesses.
 Reserve one core per foreground lane including WebKit, with at least one libtest worker.
 Harness logs are buffered by lane, so their print order does not show when processes started.
@@ -509,5 +509,5 @@ its Xcode version.
 Give a new slow check a shard, and keep the jobs about equally long ([CI runners](ci-runners.md)). A release runs them on
 the installer it ships.
 
-`crates/ardia-engine/tests/kept_panels.mm` opens real windows and file panels, because AppKit only drops a sheet that is really
-on screen. It runs on CI and is skipped elsewhere: set `ARDIA_TEST_DESKTOP=1` on a Mac nobody is using to run it.
+`crates/yukon-engine/tests/kept_panels.mm` opens real windows and file panels, because AppKit only drops a sheet that is really
+on screen. It runs on CI and is skipped elsewhere: set `YUKON_TEST_DESKTOP=1` on a Mac nobody is using to run it.

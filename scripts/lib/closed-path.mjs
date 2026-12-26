@@ -6,8 +6,8 @@ import { join } from "node:path";
 const thisHost = hostname().split(".")[0];
 
 export function refusedHere(what, { env = process.env, platform = process.platform, host = thisHost } = {}) {
-  if (platform !== "darwin" || env.GITHUB_ACTIONS === "true" || (env.ARDIA_THROWAWAY_HOST && env.ARDIA_THROWAWAY_HOST === host)) return false;
-  return `${what}: only in GitHub Actions or on the throwaway Mac that ARDIA_THROWAWAY_HOST names (this is ${host})`;
+  if (platform !== "darwin" || env.GITHUB_ACTIONS === "true" || (env.YUKON_THROWAWAY_HOST && env.YUKON_THROWAWAY_HOST === host)) return false;
+  return `${what}: only in GitHub Actions or on the throwaway Mac that YUKON_THROWAWAY_HOST names (this is ${host})`;
 }
 
 function realPath(tool) {

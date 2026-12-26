@@ -1,4 +1,4 @@
-import ArdiaCoreRS
+import YukonCoreRS
 import Foundation
 
 public final class SyncKeys: @unchecked Sendable {
@@ -17,23 +17,23 @@ public final class SyncKeys: @unchecked Sendable {
   public init(entropy: Data) {
     precondition(entropy.count == RecoveryPhrase.entropyBytes, "sync entropy must be \(RecoveryPhrase.entropyBytes) bytes")
     var made: OpaquePointer?
-    let status = CoreCall.bytes(entropy) { ardia_sync_keys_new($0, $1, &made) }
-    guard status == ARDIA_STATUS_OK, let made else { preconditionFailure("ardia_sync_keys_new refused 32 bytes of entropy: \(status.rawValue)") }
+    let status = CoreCall.bytes(entropy) { yukon_sync_keys_new($0, $1, &made) }
+    guard status == YUKON_STATUS_OK, let made else { preconditionFailure("yukon_sync_keys_new refused 32 bytes of entropy: \(status.rawValue)") }
     handle = made
-    chainTag = CoreCall.text { ardia_sync_chain_tag(made, $0) }
+    chainTag = CoreCall.text { yukon_sync_chain_tag(made, $0) }
   }
 
-  deinit { ardia_sync_keys_free(handle) }
+  deinit { yukon_sync_keys_free(handle) }
 
   public func scopeTag(_ scope: String) throws -> String {
-    try CoreCall.string { out in CoreCall.bytes(scope) { ardia_sync_scope_tag(handle, $0, $1, out) } }
+    try CoreCall.string { out in CoreCall.bytes(scope) { yukon_sync_scope_tag(handle, $0, $1, out) } }
   }
 
   public func seal(_ payload: Data, scopeTag: String, fileId: String) throws -> Data {
     try CoreCall.mapped { out in
       CoreCall.bytes(payload) { payload, payloadCount in
         CoreCall.bytes(scopeTag) { tag, tagCount in
-          CoreCall.bytes(fileId) { id, idCount in ardia_sync_seal(handle, payload, payloadCount, tag, tagCount, id, idCount, out) }
+          CoreCall.bytes(fileId) { id, idCount in yukon_sync_seal(handle, payload, payloadCount, tag, tagCount, id, idCount, out) }
         }
       }
     }
@@ -45,7 +45,7 @@ public final class SyncKeys: @unchecked Sendable {
       return try CoreCall.data { out in
         CoreCall.bytes(file) { file, fileCount in
           CoreCall.bytes(scopeTag) { tag, tagCount in
-            CoreCall.bytes(fileId) { id, idCount in ardia_sync_open(handle, file, fileCount, tag, tagCount, id, idCount, out) }
+            CoreCall.bytes(fileId) { id, idCount in yukon_sync_open(handle, file, fileCount, tag, tagCount, id, idCount, out) }
           }
         }
       }
@@ -60,7 +60,7 @@ public final class SyncKeys: @unchecked Sendable {
       CoreCall.bytes(password) { password, passwordCount in
         CoreCall.bytes(origin) { origin, originCount in
           CoreCall.bytes(username) { username, usernameCount in
-            ardia_sync_seal_password(handle, password, passwordCount, origin, originCount, username, usernameCount, out)
+            yukon_sync_seal_password(handle, password, passwordCount, origin, originCount, username, usernameCount, out)
           }
         }
       }
@@ -72,7 +72,7 @@ public final class SyncKeys: @unchecked Sendable {
       CoreCall.bytes(sealed) { sealed, sealedCount in
         CoreCall.bytes(origin) { origin, originCount in
           CoreCall.bytes(username) { username, usernameCount in
-            ardia_sync_open_password(handle, sealed, sealedCount, origin, originCount, username, usernameCount, out)
+            yukon_sync_open_password(handle, sealed, sealedCount, origin, originCount, username, usernameCount, out)
           }
         }
       }
@@ -80,7 +80,7 @@ public final class SyncKeys: @unchecked Sendable {
   }
 
   public static func newFileId() -> String {
-    CoreCall.text { ardia_sync_new_file_id($0) }
+    CoreCall.text { yukon_sync_new_file_id($0) }
   }
 
   public static func takeOpenFailures() -> [String: Int] { OpenFailures.take() }
@@ -99,12 +99,12 @@ enum OpenFailures {
   private static var counts: [String: Int] = [:]
   private static var countedEpoch = ""
 
-  static func note(_ status: ardia_status, startedIn epoch: String) {
+  static func note(_ status: yukon_status, startedIn epoch: String) {
     let code: String
     switch status {
-    case ARDIA_STATUS_FORMAT: code = "format"
-    case ARDIA_STATUS_AUTHENTICATION: code = "authentication"
-    case ARDIA_STATUS_TOO_LARGE: code = "too_large"
+    case YUKON_STATUS_FORMAT: code = "format"
+    case YUKON_STATUS_AUTHENTICATION: code = "authentication"
+    case YUKON_STATUS_TOO_LARGE: code = "too_large"
     default: code = "other"
     }
     guard !epoch.isEmpty, epoch == SyncKeys.consentEpoch() else { return }
@@ -129,13 +129,13 @@ enum OpenFailures {
 
 enum CoreCall {
   struct Refused: Error {
-    let status: ardia_status
+    let status: yukon_status
     let detail: [String: Any]
 
     var syncFailure: SyncKeys.Failure {
       switch status {
-      case ARDIA_STATUS_AUTHENTICATION: .authentication
-      case ARDIA_STATUS_RANDOM: .random
+      case YUKON_STATUS_AUTHENTICATION: .authentication
+      case YUKON_STATUS_RANDOM: .random
       default: .format
       }
     }
@@ -150,22 +150,22 @@ enum CoreCall {
     return text.withUTF8 { body($0.baseAddress, $0.count) }
   }
 
-  static func data(_ call: (UnsafeMutablePointer<ardia_buf>) -> ardia_status) throws -> Data {
-    var buffer = ardia_buf(ptr: nil, len: 0)
+  static func data(_ call: (UnsafeMutablePointer<yukon_buf>) -> yukon_status) throws -> Data {
+    var buffer = yukon_buf(ptr: nil, len: 0)
     let status = call(&buffer)
-    guard status == ARDIA_STATUS_OK else {
-      defer { ardia_buf_free(&buffer) }
+    guard status == YUKON_STATUS_OK else {
+      defer { yukon_buf_free(&buffer) }
       let detail = buffer.ptr.map { Data(bytes: $0, count: buffer.len) } ?? Data()
       throw Refused(status: status, detail: (try? JSONSerialization.jsonObject(with: detail)) as? [String: Any] ?? [:])
     }
     guard let bytes = buffer.ptr else { return Data() }
     return Data(bytesNoCopy: bytes, count: buffer.len, deallocator: .custom { pointer, count in
-      var owned = ardia_buf(ptr: pointer.assumingMemoryBound(to: UInt8.self), len: count)
-      ardia_buf_free(&owned)
+      var owned = yukon_buf(ptr: pointer.assumingMemoryBound(to: UInt8.self), len: count)
+      yukon_buf_free(&owned)
     })
   }
 
-  static func mapped(_ call: (UnsafeMutablePointer<ardia_buf>) -> ardia_status) throws -> Data {
+  static func mapped(_ call: (UnsafeMutablePointer<yukon_buf>) -> yukon_status) throws -> Data {
     do {
       return try data(call)
     } catch let failure as Refused {
@@ -173,14 +173,14 @@ enum CoreCall {
     }
   }
 
-  static func string(_ call: (UnsafeMutablePointer<ardia_buf>) -> ardia_status) throws -> String {
+  static func string(_ call: (UnsafeMutablePointer<yukon_buf>) -> yukon_status) throws -> String {
     let bytes = try mapped(call)
     let text = String(decoding: bytes, as: UTF8.self)
     guard text.utf8.elementsEqual(bytes) else { throw SyncKeys.Failure.format }
     return text
   }
 
-  static func text(_ call: (UnsafeMutablePointer<ardia_buf>) -> ardia_status) -> String {
+  static func text(_ call: (UnsafeMutablePointer<yukon_buf>) -> yukon_status) -> String {
     do {
       return try string(call)
     } catch {

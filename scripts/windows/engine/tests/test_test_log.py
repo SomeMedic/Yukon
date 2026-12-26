@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-WIN = Path(__file__).resolve().parents[1] / 'src/ardia/win'
+WIN = Path(__file__).resolve().parents[1] / 'src/yukon/win'
 CALL_PATHS = ('api.cc', 'host.cc', 'page_links.cc', 'page_links_peek.cc', 'page_links_session.cc', 'tab_calls.cc')
 FILE_CALL = re.compile(
     r'\b(?:_?w?f?s?open(?:_s)?|_wfsopen|_wfopen_s|fopen(?:_s)?|WriteLaunchLog|AppendToLaunchLog|'
@@ -39,7 +39,7 @@ std::vector<std::function<void()>> g_posted;
 std::vector<std::pair<std::wstring, std::string>> g_written;
 std::wstring g_asked = L"asked.log";
 
-namespace ardiacore {
+namespace yukoncore {
 bool TestInstance() { return g_test_instance; }
 }
 

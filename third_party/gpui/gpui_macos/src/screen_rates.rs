@@ -12,7 +12,7 @@ use objc2_foundation::{NSObjectProtocol, NSProcessInfo};
 use std::{cell::RefCell, sync::LazyLock, time::Duration};
 
 const MACOS_VERSIONS_WITH_SCREENS_OFF_MAIN_TESTED: [isize; 3] = [15, 26, 27];
-const ASK_DIRECTLY_SWITCH: &str = "--ardia-ask-screens-directly";
+const ASK_DIRECTLY_SWITCH: &str = "--yukon-ask-screens-directly";
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(10);
 const MOST_UNPLUGGED_SCREENS_KEPT: usize = 16;
 

@@ -9,7 +9,7 @@ namespace helium_before {
 #include "before.inc"
 }
 
-namespace ardia_after {
+namespace yukon_after {
 #include "after.inc"
 }
 
@@ -38,13 +38,13 @@ struct Tally {
 
 Tally tally;
 
-void Expect(bool ok, const char* what, int channel, double input, double helium, double ardia) {
+void Expect(bool ok, const char* what, int channel, double input, double helium, double yukon) {
   ++tally.checks;
   if (ok) {
     return;
   }
   if (++tally.failures <= 20) {
-    std::printf("FAIL %s: channel %d input %.9g helium %.9g ardia %.9g\n", what, channel, input, helium, ardia);
+    std::printf("FAIL %s: channel %d input %.9g helium %.9g yukon %.9g\n", what, channel, input, helium, yukon);
   }
 }
 
@@ -58,28 +58,28 @@ long Quantized(float value) {
 
 void CheckBytePixel(const std::array<uint8_t, 4>& input, const std::array<int, 3>& rgb_noise, uint64_t seed) {
   std::array<uint8_t, 4> helium = input;
-  std::array<uint8_t, 4> ardia = input;
+  std::array<uint8_t, 4> yukon = input;
   HeliumNoiseHash helium_hash(seed);
-  HeliumNoiseHash ardia_hash(seed);
+  HeliumNoiseHash yukon_hash(seed);
   helium_before::HeliumNoisePixel(base::span<uint8_t, 4>(helium), helium_hash, rgb_noise);
-  ardia_after::HeliumNoisePixel(base::span<uint8_t, 4>(ardia), ardia_hash, rgb_noise);
-  Expect(helium_hash == ardia_hash, "byte pixel draws the same hash sequence", -1, static_cast<double>(seed),
-         helium_hash.draws(), ardia_hash.draws());
+  yukon_after::HeliumNoisePixel(base::span<uint8_t, 4>(yukon), yukon_hash, rgb_noise);
+  Expect(helium_hash == yukon_hash, "byte pixel draws the same hash sequence", -1, static_cast<double>(seed),
+         helium_hash.draws(), yukon_hash.draws());
   for (int i = 0; i < 4; ++i) {
     const int value = input[i];
     const int max_noise = i == 3 ? 1 : 2;
     if (value == 0 || value == 255) {
       ++tally.byte_limits;
       tally.byte_limits_helium_moved += helium[i] != value;
-      Expect(ardia[i] == value, "byte channel at 0 or 255 keeps its value", i, value, helium[i], ardia[i]);
+      Expect(yukon[i] == value, "byte channel at 0 or 255 keeps its value", i, value, helium[i], yukon[i]);
       continue;
     }
-    tally.byte_noised += ardia[i] != value;
-    Expect(ardia[i] >= 1 && ardia[i] <= 254, "noised byte channel stays off 0 and 255", i, value, helium[i], ardia[i]);
-    Expect(ardia[i] == std::clamp<int>(helium[i], 1, 254), "byte channel keeps Helium's noise", i, value, helium[i],
-           ardia[i]);
-    Expect(std::abs(ardia[i] - value) <= max_noise, "byte noise stays within its bound", i, value, helium[i],
-           ardia[i]);
+    tally.byte_noised += yukon[i] != value;
+    Expect(yukon[i] >= 1 && yukon[i] <= 254, "noised byte channel stays off 0 and 255", i, value, helium[i], yukon[i]);
+    Expect(yukon[i] == std::clamp<int>(helium[i], 1, 254), "byte channel keeps Helium's noise", i, value, helium[i],
+           yukon[i]);
+    Expect(std::abs(yukon[i] - value) <= max_noise, "byte noise stays within its bound", i, value, helium[i],
+           yukon[i]);
   }
 }
 
@@ -116,7 +116,7 @@ std::vector<float> FloatInputs() {
   return values;
 }
 
-bool AlphaHeldOnlyByArdia(float alpha) {
+bool AlphaHeldOnlyByYukon(float alpha) {
   if (!std::isfinite(alpha) || alpha <= 0.0f || alpha >= 1.0f) {
     return false;
   }
@@ -126,61 +126,61 @@ bool AlphaHeldOnlyByArdia(float alpha) {
 
 void CheckFloatPixel(const std::array<float, 4>& input, const std::array<int, 3>& rgb_noise, uint64_t seed) {
   std::array<float, 4> helium = input;
-  std::array<float, 4> ardia = input;
+  std::array<float, 4> yukon = input;
   HeliumNoiseHash helium_hash(seed);
-  HeliumNoiseHash ardia_hash(seed);
+  HeliumNoiseHash yukon_hash(seed);
   helium_before::HeliumNoiseFloatPixel(base::span<float, 4>(helium), helium_hash, rgb_noise);
-  ardia_after::HeliumNoiseFloatPixel(base::span<float, 4>(ardia), ardia_hash, rgb_noise);
-  if (AlphaHeldOnlyByArdia(input[3])) {
+  yukon_after::HeliumNoiseFloatPixel(base::span<float, 4>(yukon), yukon_hash, rgb_noise);
+  if (AlphaHeldOnlyByYukon(input[3])) {
     ++tally.alpha_draws_skipped;
-    Expect(ardia_hash.draws() == helium_hash.draws() - 1, "a held alpha skips only its own draw, the pixel's last", 3,
-           input[3], helium_hash.draws(), ardia_hash.draws());
+    Expect(yukon_hash.draws() == helium_hash.draws() - 1, "a held alpha skips only its own draw, the pixel's last", 3,
+           input[3], helium_hash.draws(), yukon_hash.draws());
   } else {
-    Expect(helium_hash == ardia_hash, "float pixel draws the same hash sequence", -1, static_cast<double>(seed),
-           helium_hash.draws(), ardia_hash.draws());
+    Expect(helium_hash == yukon_hash, "float pixel draws the same hash sequence", -1, static_cast<double>(seed),
+           helium_hash.draws(), yukon_hash.draws());
   }
   for (int i = 0; i < 4; ++i) {
     const float value = input[i];
     const bool is_alpha = i == 3;
     if (!std::isfinite(value)) {
-      Expect(SameBits(ardia[i], value) && SameBits(helium[i], value), "non-finite channel is left alone", i, value,
-             helium[i], ardia[i]);
+      Expect(SameBits(yukon[i], value) && SameBits(helium[i], value), "non-finite channel is left alone", i, value,
+             helium[i], yukon[i]);
       continue;
     }
     if (is_alpha && (value <= 0.0f || value >= 1.0f)) {
-      Expect(SameBits(ardia[i], std::clamp(value, 0.0f, 1.0f)) && SameBits(ardia[i], helium[i]),
-             "alpha outside (0, 1) clamps as Helium does", i, value, helium[i], ardia[i]);
+      Expect(SameBits(yukon[i], std::clamp(value, 0.0f, 1.0f)) && SameBits(yukon[i], helium[i]),
+             "alpha outside (0, 1) clamps as Helium does", i, value, helium[i], yukon[i]);
       continue;
     }
     if (value < 0.0f || value > 1.0f) {
       ++tally.float_extended;
-      tally.float_extended_noised += !SameBits(ardia[i], value);
-      Expect(SameBits(ardia[i], helium[i]), "extended-range channel keeps Helium's noise exactly", i, value, helium[i],
-             ardia[i]);
-      Expect(ardia[i] >= 0.0f, "extended-range channel stays at or above 0", i, value, helium[i], ardia[i]);
+      tally.float_extended_noised += !SameBits(yukon[i], value);
+      Expect(SameBits(yukon[i], helium[i]), "extended-range channel keeps Helium's noise exactly", i, value, helium[i],
+             yukon[i]);
+      Expect(yukon[i] >= 0.0f, "extended-range channel stays at or above 0", i, value, helium[i], yukon[i]);
       continue;
     }
     const long quantized = Quantized(value);
     if (quantized == 0 || quantized == 255) {
       ++tally.float_limits;
       tally.float_limits_helium_moved += !SameBits(helium[i], value);
-      Expect(SameBits(ardia[i], std::round(value)), "float channel that reads back as 0 or 255 is exactly 0 or 1", i,
-             value, helium[i], ardia[i]);
+      Expect(SameBits(yukon[i], std::round(value)), "float channel that reads back as 0 or 255 is exactly 0 or 1", i,
+             value, helium[i], yukon[i]);
       if (value != 0.0f && value != 1.0f) {
         ++tally.float_near_limits;
-        Expect(!SameBits(ardia[i], value), "a near-limit float never reads back as its raw value", i, value, helium[i],
-               ardia[i]);
+        Expect(!SameBits(yukon[i], value), "a near-limit float never reads back as its raw value", i, value, helium[i],
+               yukon[i]);
       }
       continue;
     }
-    tally.float_noised += !SameBits(ardia[i], value);
-    Expect(ardia[i] >= kLowestNoised && ardia[i] <= kHighestNoised, "noised float channel stays inside [1, 254] / 255",
-           i, value, helium[i], ardia[i]);
-    Expect(SameBits(ardia[i], std::clamp(helium[i], kLowestNoised, kHighestNoised)),
-           "float channel keeps Helium's noise", i, value, helium[i], ardia[i]);
-    const long readback = Quantized(ardia[i]);
+    tally.float_noised += !SameBits(yukon[i], value);
+    Expect(yukon[i] >= kLowestNoised && yukon[i] <= kHighestNoised, "noised float channel stays inside [1, 254] / 255",
+           i, value, helium[i], yukon[i]);
+    Expect(SameBits(yukon[i], std::clamp(helium[i], kLowestNoised, kHighestNoised)),
+           "float channel keeps Helium's noise", i, value, helium[i], yukon[i]);
+    const long readback = Quantized(yukon[i]);
     Expect(readback >= 1 && readback <= 254, "noised float channel never reads back as 0 or 255", i, value, helium[i],
-           ardia[i]);
+           yukon[i]);
   }
 }
 
@@ -252,28 +252,28 @@ void CheckByteRead(const ByteRead& read, std::mt19937& random) {
   }
   const SkColorType color_type = tally.byte_reads % 2 ? kBGRA_8888_SkColorType : kRGBA_8888_SkColorType;
   const std::vector<uint32_t> plain_quantized = helium_before::QuantizePixels(color_type, source_bytes);
-  const std::vector<uint32_t> fast_quantized = ardia_after::QuantizePixels(color_type, source_bytes);
+  const std::vector<uint32_t> fast_quantized = yukon_after::QuantizePixels(color_type, source_bytes);
   Expect(plain_quantized == fast_quantized, "QuantizePixels matches for 8-bit formats", -1,
          static_cast<double>(color_type), static_cast<double>(plain_quantized.size()),
          static_cast<double>(fast_quantized.size()));
-  const ardia_after::NoiseSource plain_source{source_rect, read.canvas, plain_quantized};
-  const ardia_after::NoiseSource fast_source{source_rect, read.canvas, fast_quantized};
+  const yukon_after::NoiseSource plain_source{source_rect, read.canvas, plain_quantized};
+  const yukon_after::NoiseSource fast_source{source_rect, read.canvas, fast_quantized};
   std::vector<uint8_t> pixels(static_cast<size_t>(read.rect.width()) * read.rect.height() * 4, 77);
   for (int y = noised.y(); y < noised.bottom(); ++y) {
     for (int x = noised.x(); x < noised.right(); ++x) {
       const uint32_t pixel = plain_source.At(x, y);
-      std::memcpy(&pixels[size_t{ardia_after::PixelIndex(read.rect, x, y)} * 4], &pixel, sizeof(pixel));
+      std::memcpy(&pixels[size_t{yukon_after::PixelIndex(read.rect, x, y)} * 4], &pixel, sizeof(pixel));
     }
   }
   std::vector<uint8_t> plain = pixels;
   std::vector<uint8_t> fast = pixels;
   const HeliumNoiseToken token(read.token);
-  ardia_after::HeliumNoisePixels(HeliumNoiseHash(token), plain_source, read.rect,
+  yukon_after::HeliumNoisePixels(HeliumNoiseHash(token), plain_source, read.rect,
                                  [&plain](size_t index, HeliumNoiseHash& hash, const std::array<int, 3>& rgb_noise) {
-                                   ardia_after::HeliumNoisePixel(
+                                   yukon_after::HeliumNoisePixel(
                                        base::span(plain).subspan(index * 4).first<4>(), hash, rgb_noise);
                                  });
-  ardia_after::HeliumNoisePixelBuffer(token, fast_source, color_type, fast, read.rect);
+  yukon_after::HeliumNoisePixelBuffer(token, fast_source, color_type, fast, read.rect);
   ++tally.byte_reads;
   tally.byte_reads_noised += plain != pixels;
   size_t i = 0;

@@ -31,16 +31,16 @@
     </queries>
 
     <application
-        android:name=".ArdiaRustApp"
+        android:name=".YukonRustApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="${ardiaLabel}"
+        android:label="${yukonLabel}"
         android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security_config"
         android:usesCleartextTraffic="true"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@style/ArdiaRust">
+        android:theme="@style/YukonRust">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -78,7 +78,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="ardia" />
+                <data android:scheme="yukon" />
             </intent-filter>
         </activity>
         <activity
@@ -87,7 +87,7 @@
             android:excludeFromRecents="true"
             android:label="@string/share_label"
             android:taskAffinity=""
-            android:theme="@style/ArdiaShare"
+            android:theme="@style/YukonShare"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -96,7 +96,7 @@
             </intent-filter>
         </activity>
         <activity-alias
-            android:name="com.ardia.browser.android.MainActivity"
+            android:name="com.yukon.browser.android.MainActivity"
             android:exported="true"
             android:targetActivity=".MainActivity">
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
@@ -106,7 +106,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="com.ardia.browser.android.system.ShortcutActivity"
+            android:name="com.yukon.browser.android.system.ShortcutActivity"
             android:exported="false"
             android:targetActivity=".MainActivity" />
         <service
@@ -123,11 +123,11 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="ardiarust-chatgpt" android:host="signed-in" />
+                <data android:scheme="yukonrust-chatgpt" android:host="signed-in" />
             </intent-filter>
         </activity>
         <service
-            android:name="com.ardia.browser.android.system.SearchTileService"
+            android:name="com.yukon.browser.android.system.SearchTileService"
             android:exported="true"
             android:icon="@drawable/ic_shortcut_search"
             android:label="@string/tile_search"
@@ -143,7 +143,7 @@
                 android:value="false" />
         </service>
         <service
-            android:name="com.ardia.browser.android.system.VoiceSearchTileService"
+            android:name="com.yukon.browser.android.system.VoiceSearchTileService"
             android:exported="true"
             android:icon="@drawable/ic_shortcut_voice"
             android:label="@string/tile_voice_search"
@@ -159,7 +159,7 @@
                 android:value="false" />
         </service>
         <service
-            android:name="com.ardia.browser.android.system.IncognitoTileService"
+            android:name="com.yukon.browser.android.system.IncognitoTileService"
             android:exported="true"
             android:icon="@drawable/ic_shortcut_incognito"
             android:label="@string/tile_incognito"
@@ -175,7 +175,7 @@
                 android:value="false" />
         </service>
         <receiver
-            android:name="com.ardia.browser.android.system.SearchWidgetReceiver"
+            android:name="com.yukon.browser.android.system.SearchWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_search">
             <intent-filter>
@@ -186,8 +186,8 @@
                 android:resource="@xml/search_widget_info" />
         </receiver>
         <receiver
-            android:name="com.ardia.browser.android.system.MacTabsWidgetReceiver"
-            android:enabled="@bool/ardia_sync_offered"
+            android:name="com.yukon.browser.android.system.MacTabsWidgetReceiver"
+            android:enabled="@bool/yukon_sync_offered"
             android:exported="true"
             android:label="@string/widget_mac_tabs_name">
             <intent-filter>
@@ -210,70 +210,70 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/shared_files" />
         </provider>
-        <activity-alias android:name="com.ardia.browser.android.icon.Midnight" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_midnight" android:roundIcon="@mipmap/ic_launcher_midnight" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.Midnight" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_midnight" android:roundIcon="@mipmap/ic_launcher_midnight" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="midnight" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="midnight" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.Daylight" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_daylight" android:roundIcon="@mipmap/ic_launcher_daylight" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.Daylight" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_daylight" android:roundIcon="@mipmap/ic_launcher_daylight" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="daylight" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="daylight" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.Plum" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_plum" android:roundIcon="@mipmap/ic_launcher_plum" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.Plum" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_plum" android:roundIcon="@mipmap/ic_launcher_plum" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="plum" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="plum" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.Ocean" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_ocean" android:roundIcon="@mipmap/ic_launcher_ocean" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.Ocean" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_ocean" android:roundIcon="@mipmap/ic_launcher_ocean" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="ocean" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="ocean" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.Mono" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_mono" android:roundIcon="@mipmap/ic_launcher_mono" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.Mono" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_mono" android:roundIcon="@mipmap/ic_launcher_mono" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="mono" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="mono" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.Noir" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_noir" android:roundIcon="@mipmap/ic_launcher_noir" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.Noir" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_noir" android:roundIcon="@mipmap/ic_launcher_noir" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="noir" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="noir" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.DefaultFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_default_flat" android:roundIcon="@mipmap/ic_launcher_default_flat" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.DefaultFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_default_flat" android:roundIcon="@mipmap/ic_launcher_default_flat" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="default-flat" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="default-flat" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.MidnightFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_midnight_flat" android:roundIcon="@mipmap/ic_launcher_midnight_flat" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.MidnightFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_midnight_flat" android:roundIcon="@mipmap/ic_launcher_midnight_flat" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="midnight-flat" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="midnight-flat" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.DaylightFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_daylight_flat" android:roundIcon="@mipmap/ic_launcher_daylight_flat" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.DaylightFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_daylight_flat" android:roundIcon="@mipmap/ic_launcher_daylight_flat" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="daylight-flat" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="daylight-flat" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.PlumFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_plum_flat" android:roundIcon="@mipmap/ic_launcher_plum_flat" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.PlumFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_plum_flat" android:roundIcon="@mipmap/ic_launcher_plum_flat" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="plum-flat" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="plum-flat" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.OceanFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_ocean_flat" android:roundIcon="@mipmap/ic_launcher_ocean_flat" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.OceanFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_ocean_flat" android:roundIcon="@mipmap/ic_launcher_ocean_flat" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="ocean-flat" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="ocean-flat" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.MonoFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_mono_flat" android:roundIcon="@mipmap/ic_launcher_mono_flat" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.MonoFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_mono_flat" android:roundIcon="@mipmap/ic_launcher_mono_flat" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="mono-flat" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="mono-flat" />
         </activity-alias>
-        <activity-alias android:name="com.ardia.browser.android.icon.NoirFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_noir_flat" android:roundIcon="@mipmap/ic_launcher_noir_flat" android:targetActivity=".MainActivity">
+        <activity-alias android:name="com.yukon.browser.android.icon.NoirFlat" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_noir_flat" android:roundIcon="@mipmap/ic_launcher_noir_flat" android:targetActivity=".MainActivity">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/phone_shortcuts" />
-            <meta-data android:name="com.ardia.phone.appIcon" android:value="noir-flat" />
+            <meta-data android:name="com.yukon.phone.appIcon" android:value="noir-flat" />
         </activity-alias>
     </application>
 </manifest>

@@ -78,17 +78,17 @@ async function main() {
   try {
     instance = await launch(app, {
       data: docs, port, session: seed, log: logPath,
-      env: { HOME: home, CFFIXED_USER_HOME: home, ARDIA_DATA_DIR: null }, switches: "--disable-backgrounding-occluded-windows",
+      env: { HOME: home, CFFIXED_USER_HOME: home, YUKON_DATA_DIR: null }, switches: "--disable-backgrounding-occluded-windows",
     });
   } catch (e) {
-    line(false, `${who} starts on the installed copy's folder, without ARDIA_DATA_DIR`, e.message);
+    line(false, `${who} starts on the installed copy's folder, without YUKON_DATA_DIR`, e.message);
     try {
       const tail = fs.readFileSync(logPath, "utf8").trim().split("\n").slice(-40).join("\n");
       if (tail) console.error(`--- gpui-${phase}.app.log (tail) ---\n${scrubbed(tail, secrets)}\n--- end gpui-${phase}.app.log ---`);
     } catch {}
     process.exit(1);
   }
-  line(true, `${who} starts on the installed copy's folder, without ARDIA_DATA_DIR`, `pid ${instance.pid}`);
+  line(true, `${who} starts on the installed copy's folder, without YUKON_DATA_DIR`, `pid ${instance.pid}`);
   const unconfirmed = await keychainProblem(instance);
   line(!unconfirmed, `${who} uses the mock keychain`, unconfirmed);
   if (unconfirmed) {

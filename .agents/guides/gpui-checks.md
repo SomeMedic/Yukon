@@ -46,7 +46,7 @@ scripts unless noted. Errors fail the check; warnings are printed.
 | `flex-text-without-min-width` | error | `.flex_1()` text columns without `.min_w_0()` (the consent card and settings overlaps) |
 | `unwrap-on-io` | warning | `unwrap`/`expect` on file, IPC or parse results in app code |
 | `no-raw-libc-dup` | error | `libc::dup`: the copy isn't close-on-exec and shares the directory's read offset; use `crate::posix::listing_copy` or `close_on_exec_copy` |
-| `readdir-without-errno-check` | error | `libc::readdir` without `clear_errno()` right before it and `last_os_error()` first thing in the `if entry.is_null()` branch right after it: it returns NULL for a failed read and for the end of the folder, so a failure passes for a short listing; use `ardia_fs::atomic::read_dir_names` |
+| `readdir-without-errno-check` | error | `libc::readdir` without `clear_errno()` right before it and `last_os_error()` first thing in the `if entry.is_null()` branch right after it: it returns NULL for a failed read and for the end of the folder, so a failure passes for a short listing; use `yukon_fs::atomic::read_dir_names` |
 | `no-proc-read-to-string` | error | `read_to_string("/proc/..")`: a process name that isn't UTF-8 fails the whole read; use `crate::posix::read_lossy` |
 | `no-pointer-address-map-key` | error | a pointer cast to `usize` used as a map key, directly or through a `let` in the same block: a freed object's address comes back for a new one |
 | `unsafe-clamp-bound` | error | `.clamp(min, a + w - b)` with a computed `min` and no `.max(min)` floor: the bound can round an ulp below `min` and panic |
@@ -84,7 +84,7 @@ as `pending` and don't fail. `tools/lint-rules/allow.txt` lists statics and cons
 <reason>`). Both lists only shrink: a full scan fails on an entry in either one that no finding matches, so fixed code
 takes its entry with it, and a new finding in a listed file still needs its own entry in `allow.txt` or a fix.
 
-`process-wide-view-state` flags a mutable `static` in `ardia-ui` (atomics, `Mutex`, `RwLock`, cells, `static mut`, and a `OnceLock` whose `set()` the file calls).
+`process-wide-view-state` flags a mutable `static` in `yukon-ui` (atomics, `Mutex`, `RwLock`, cells, `static mut`, and a `OnceLock` whose `set()` the file calls).
 Every window and every parallel test shares it, so one's write changes another's (#5490). Keep the state on the view,
 entity or task that owns it. Only an id generator, a cache keyed by its inputs, or state the app truly has once goes in
 `allow.txt`. `thread_local!` isn't flagged, because each test runs on its own thread.
@@ -114,7 +114,7 @@ only this check uses: `path.exists()`, `file.metadata()`, `write_all`, `child.wa
 `status()` or `output()` counts only on a command, `is_file()` doesn't count on metadata already read, and nothing
 followed by `.await` counts.
 
-**Shared helpers count as blocking calls.** A call to a function that can block in `ardia-fs`, `DataDir`, the secret stores
+**Shared helpers count as blocking calls.** A call to a function that can block in `yukon-fs`, `DataDir`, the secret stores
 or one of the other shared file helpers (`sharedHelpers` in the script) is reported in the function that uses it, never
 inside the helper. So accepting one user of `durable::replace` says nothing about the next one.
 
@@ -122,7 +122,7 @@ inside the helper. So accepting one user of `durable::replace` says nothing abou
 
 ```
 <file>::<function> from <caller> <calls> <reason>
-crates/ardia-app/src/report.rs::files_of from files metadata*2 draft files of the problem report, when it opens, previews, records or closes (#13501)
+crates/yukon-app/src/report.rs::files_of from files metadata*2 draft files of the problem report, when it opens, previews, records or closes (#13501)
 ```
 
 `<caller>` is a function in the same file, `<file>::<function>` elsewhere, or `main` when the function is itself
@@ -167,7 +167,7 @@ the collect, a serde or validator signature that takes `&T`) the code carries `#
 The formatting step remembers its last run in `$CARGO_TARGET_DIR/check-fast/` (default `target/check-fast/`): it
 checks only files changed since then plus the files that failed last time; `--all-files` checks everything.
 
-`check-fast.sh` runs clippy with `-D warnings` on every crate that builds on macOS; `ardia-update-verify` needs its own
+`check-fast.sh` runs clippy with `-D warnings` on every crate that builds on macOS; `yukon-update-verify` needs its own
 host. On a Mac without a Metal compiler it adds the same `--features <dep>/runtime_shaders` as `gpui-checks.sh` (the
 Metal Toolchain entry in [gpui.md](gpui.md)).
 
@@ -178,7 +178,7 @@ See [Strict mode](../../scripts/benchmarks/perf/README.md#gpui-strict-mode-debug
 
 ## 4. Scale gate (frames per interaction)
 
-`crates/ardia-ui/tests/scale/cases.rs` opens a real browser window on the headless GPUI platform with a generated session
+`crates/yukon-ui/tests/scale/cases.rs` opens a real browser window on the headless GPUI platform with a generated session
 the size of a heavy profile (4 spaces, 50 tabs, 18 groups, tiles and pinned rows each, two spaces ending on a new tab
 page) and again at 4x, delivers display frames the way the display link does (one 8.3 ms step of the animation clock
 per frame) and counts, per interaction, the frames drawn before the window goes quiet, the time each took and the
@@ -194,8 +194,8 @@ callers, and the element id of a looping `with_animation`), recorded by GPUI's t
 but never gated, so the result doesn't depend on the machine's load.
 
 ```sh
-cargo test -p ardia-ui --release --test scale                                   # the gate
-ARDIA_SCALE_SESSION_DIR=<copy of a data dir> cargo test -p ardia-ui --release --test scale   # report on a real session
+cargo test -p yukon-ui --release --test scale                                   # the gate
+YUKON_SCALE_SESSION_DIR=<copy of a data dir> cargo test -p yukon-ui --release --test scale   # report on a real session
 ```
 
 A new surface joins the gate as one more `interact(..)` call in `measure` with its budget. Run the session form on a
@@ -204,7 +204,7 @@ copy of the profile that lags (never the live one) to see which interaction and 
 
 ## Native quit questions on macOS
 
-`scripts/gpui-checks.sh dialogs` runs `cargo test --locked -p ardia-app -p ardia-test-features --test macos_harnesses -- quit_question_attached` on macOS.
+`scripts/gpui-checks.sh dialogs` runs `cargo test --locked -p yukon-app -p yukon-test-features --test macos_harnesses -- quit_question_attached` on macOS.
 It uses an attached GPUI application, the real AppKit quit warning and the coordinator's engine-event pump.
 It waits for the native window and its Quit and suppression controls, then ends that quit with
 `terminateUnanswered` from a native timer that also runs the shell pump. The alert must become invisible without an answer.
@@ -212,7 +212,7 @@ A second case clicks Quit with suppression selected after the engine has ended i
 coordinator pumps the end event; the app must stay open and keep the warning setting. Each case has a
 five-second native timer that fails the check and closes a stuck modal, so a regression cannot hang CI.
 
-Run it without `ARDIA_BACKGROUND`: background mode auto-cancels native alerts and cannot prove dismissal.
+Run it without `YUKON_BACKGROUND`: background mode auto-cancels native alerts and cannot prove dismissal.
 The harness prohibits application activation without installing the background guard, so the native alert
 remains real. On Linux and Windows the `dialogs` step continues to run the GPUI refusal-dialog harness;
 that harness is compiled out on macOS and does not host the native quit warning.

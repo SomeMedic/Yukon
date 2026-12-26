@@ -41,6 +41,6 @@ export function crashedVersionSql(label, builds) {
   const known = [...builds].filter(([uuid, version]) => UUID.test(uuid) && VERSION.test(version));
   if (!known.length) return label;
   const list = (values) => `[${values.map((value) => `'${value}'`).join(", ")}]`;
-  const build = "lower(JSONExtractString(arrayFirst(i -> JSONExtractString(i, 'name') = 'Ardia', JSONExtractArrayRaw(properties['crash_images'])), 'uuid'))";
+  const build = "lower(JSONExtractString(arrayFirst(i -> JSONExtractString(i, 'name') = 'Yukon', JSONExtractArrayRaw(properties['crash_images'])), 'uuid'))";
   return `transform(${build}, ${list(known.map(([uuid]) => uuid))}, ${list(known.map(([, version]) => version))}, ${label})`;
 }

@@ -284,9 +284,9 @@ test("the toolchain cache key names the runner, the pinned channel and the targe
 });
 
 test("GPUI Windows starts retried rustup alongside Cargo without a serial toolchain cache", () => {
-  const workflow = readFileSync(join(REPO, ".github/workflows/gpui.yml"), "utf8");
+  const workflow = readFileSync(join(REPO, ".github/workflow-templates/gpui.yml"), "utf8");
   assert.match(workflow, /cache_prefix: gpui-windows-v5\s+cache_toolchain: "false"/);
-  const { jobs } = YAML.parse(readFileSync(join(REPO, ".github/workflows/windows.yml"), "utf8"));
+  const { jobs } = YAML.parse(readFileSync(join(REPO, ".github/workflow-templates/windows.yml"), "utf8"));
   for (const cpu of ["x64", "arm64"]) {
     const rust = jobs[`gpui-${cpu}-build`].steps.find((step) => step.uses === "./.github/actions/rust-env");
     assert.equal(rust.with.cache_toolchain, "false");
@@ -422,7 +422,7 @@ const CI_BUILD_SCRIPTS = ["packages/core-rs/scripts/build-xcframework.sh", "scri
 
 export function rawRustupInstalls(root) {
   const files = [
-    ...readdirSync(join(root, ".github/workflows")).filter((name) => /\.ya?ml$/.test(name)).map((name) => `.github/workflows/${name}`),
+    ...readdirSync(join(root, ".github/workflows")).filter((name) => /\.ya?ml$/.test(name)).map((name) => `.github/workflow-templates/${name}`),
     ...readdirSync(join(root, ".github/actions"), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .flatMap((entry) => readdirSync(join(root, ".github/actions", entry.name)).map((name) => `.github/actions/${entry.name}/${name}`))
@@ -464,14 +464,14 @@ test("the checker catches each way a workflow can download Rust without retries"
       "uses: ./.github/actions/rust-env",
       'with_retries rustup toolchain install "$TOOLCHAIN" --profile minimal',
     ];
-    writeFileSync(join(dir, ".github/workflows/ci.yml"), `jobs:\n  build:\n    steps:\n${[...raw, ...retried].map((line) => `      - run: ${line}`).join("\n")}\n`);
+    writeFileSync(join(dir, ".github/workflow-templates/ci.yml"), `jobs:\n  build:\n    steps:\n${[...raw, ...retried].map((line) => `      - run: ${line}`).join("\n")}\n`);
     writeFileSync(join(dir, ".github/actions/setup/action.yml"), "runs:\n  steps:\n    - run: rustup target add wasm32-unknown-unknown\n");
     writeFileSync(join(dir, ".github/actions/setup/install.sh"), "with_retries rustup component add clippy\ncurl https://sh.rustup.rs | sh\n");
     mkdirSync(join(dir, "packages/core-rs/scripts"), { recursive: true });
     writeFileSync(join(dir, "packages/core-rs/scripts/build-xcframework.sh"), 'rustup target add "${missing[@]}"\n');
     const found = rawRustupInstalls(dir);
     assert.deepEqual(found.map((hit) => hit.split(":").slice(0, 2).join(":")), [
-      ...raw.map((_, index) => `.github/workflows/ci.yml:${index + 4}`),
+      ...raw.map((_, index) => `.github/workflow-templates/ci.yml:${index + 4}`),
       ".github/actions/setup/action.yml:3",
       ".github/actions/setup/install.sh:2",
       "packages/core-rs/scripts/build-xcframework.sh:1",
@@ -624,7 +624,7 @@ test("rust-env rotates default Blacksmith main keys with the Rust workspace and 
     assert.match(clippyDaily.main_scope, /^main-deadbeef-\d{8}$/, "github-hosted clippy defaults to daily UTC window");
     const windowedSelfHosted = mainScopeOutputs(dir, { RUNNER_ENVIRONMENT: "self-hosted", CACHE_WINDOW_HOURS: "2" });
     assert.match(windowedSelfHosted.main_scope, /^main-deadbeef-\d{8}-\d{2}$/, "explicit cache_window_hours throttles Blacksmith inside a git repo");
-    const { jobs } = YAML.parse(readFileSync(join(REPO, ".github/workflows/gpui.yml"), "utf8"));
+    const { jobs } = YAML.parse(readFileSync(join(REPO, ".github/workflow-templates/gpui.yml"), "utf8"));
     const native = jobs.macos.steps.find((step) => step.id === "env").with;
     const nativeScope = () => mainScopeOutputs(dir, {
       RUNNER_ENVIRONMENT: "self-hosted", PREFIX: native.cache_prefix,

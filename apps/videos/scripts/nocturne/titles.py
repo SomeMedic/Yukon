@@ -20,7 +20,7 @@ def font(name, size, **axes):
 
 
 captions = [
-    (236, ["Ardia", "Nightly"]),
+    (236, ["Yukon", "Nightly"]),
     (146, ["One site.", "Two accounts."]),
     (164, ["Tab previews", "match your", "theme."]),
     (152, ["Hover for the", "bookmark", "button."]),

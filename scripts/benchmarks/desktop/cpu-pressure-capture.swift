@@ -9,7 +9,7 @@ struct RecordingError: Error {
 final class Frames: NSObject, SCStreamOutput, @unchecked Sendable {
     let writer: AVAssetWriter
     let input: AVAssetWriterInput
-    let queue = DispatchQueue(label: "ardia.bench.capture")
+    let queue = DispatchQueue(label: "yukon.bench.capture")
     var timestamps: [Double] = []
     var discarded = 0
     let epoch = Date().timeIntervalSince1970 - CMClockGetTime(CMClockGetHostTimeClock()).seconds

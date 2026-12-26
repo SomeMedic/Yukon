@@ -13,17 +13,17 @@ import {
 const request = (headers: Record<string, string>, url = "http://127.0.0.1:3000/mcp") => new Request(url, { method: "POST", headers });
 
 test("origins require exact scheme and host allowlist match without trusting forwarded headers", () => {
-  const prodAllowed = buildAllowedOrigins({ dashboardUrl: "https://dash.ardia.dev", isDev: false });
+  const prodAllowed = buildAllowedOrigins({ dashboardUrl: "https://dash.yukon.invalid", isDev: false });
   assert.equal(originAllowed(request({}), prodAllowed), true);
-  assert.equal(originAllowed(request({ origin: "https://dash.ardia.dev" }), prodAllowed), true);
-  assert.equal(originAllowed(request({ origin: "http://dash.ardia.dev" }), prodAllowed), false);
+  assert.equal(originAllowed(request({ origin: "https://dash.yukon.invalid" }), prodAllowed), true);
+  assert.equal(originAllowed(request({ origin: "http://dash.yukon.invalid" }), prodAllowed), false);
   assert.equal(originAllowed(request({ "x-forwarded-host": "evil.example", origin: "https://evil.example" }), prodAllowed), false);
   assert.equal(originAllowed(request({ host: "evil.example", origin: "https://evil.example" }), prodAllowed), false);
   assert.equal(originAllowed(request({ origin: "null" }), prodAllowed), false);
-  assert.equal(originAllowed(request({ origin: "https://dash.ardia.dev.evil.example" }), prodAllowed), false);
-  assert.equal(originAllowed(request({ origin: "https://tools.ardia.dev" }), prodAllowed), false);
+  assert.equal(originAllowed(request({ origin: "https://dash.yukon.invalid.evil.example" }), prodAllowed), false);
+  assert.equal(originAllowed(request({ origin: "https://tools.yukon.invalid" }), prodAllowed), false);
 
-  const devAllowed = buildAllowedOrigins({ dashboardUrl: "https://dash.ardia.dev", devRequestUrl: "http://localhost:4410/mcp", isDev: true });
+  const devAllowed = buildAllowedOrigins({ dashboardUrl: "https://dash.yukon.invalid", devRequestUrl: "http://localhost:4410/mcp", isDev: true });
   assert.equal(originAllowed(request({ origin: "http://localhost:4410" }, "http://localhost:4410/mcp"), devAllowed), true);
   assert.equal(originAllowed(request({ origin: "https://evil.example" }, "http://localhost:4410/mcp"), devAllowed), false);
 });

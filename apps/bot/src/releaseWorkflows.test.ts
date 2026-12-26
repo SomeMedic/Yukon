@@ -40,7 +40,7 @@ const OWNER_LOGIN = readFileSync(new URL("../../../.github/OWNER.td", import.met
   .find((line) => line && !line.startsWith("#")) ?? "";
 
 function readWorkflow(name: WorkflowName): WorkflowFile {
-  return parseYaml(readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), "utf8")) as WorkflowFile;
+  return parseYaml(readFileSync(new URL(`../../../.github/workflow-templates/${name}`, import.meta.url), "utf8")) as WorkflowFile;
 }
 
 function evaluate(expression: string, context: Values): unknown {

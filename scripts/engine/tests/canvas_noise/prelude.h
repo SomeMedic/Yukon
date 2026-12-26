@@ -1,5 +1,5 @@
-#ifndef ARDIA_CANVAS_NOISE_PRELUDE_H_
-#define ARDIA_CANVAS_NOISE_PRELUDE_H_
+#ifndef YUKON_CANVAS_NOISE_PRELUDE_H_
+#define YUKON_CANVAS_NOISE_PRELUDE_H_
 
 #include <algorithm>
 #include <array>

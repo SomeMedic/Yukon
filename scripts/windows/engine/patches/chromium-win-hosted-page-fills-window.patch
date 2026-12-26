@@ -5,7 +5,7 @@
  #include "ui/views/view_class_properties.h"
  
 +#if BUILDFLAG(IS_WIN)
-+#include "ardia/win/hooks.h"  // nogncheck
++#include "yukon/win/hooks.h"  // nogncheck
 +#endif
 +
  #if BUILDFLAG(IS_MAC)
@@ -18,7 +18,7 @@
 -  if (IsInSplitView() || ShouldUseRoundedFrame()) {
 +#if BUILDFLAG(IS_WIN)
 +  const bool app_draws_the_card =
-+      g_ardia_win_hosts_normal_windows && browser_view_->GetIsNormalType();
++      g_yukon_win_hosts_normal_windows && browser_view_->GetIsNormalType();
 +#else
 +  const bool app_draws_the_card = false;
 +#endif
@@ -31,9 +31,9 @@
  
  bool MultiContentsView::ShouldUseRoundedFrame() const {
 +#if BUILDFLAG(IS_WIN)
-+  // Ardia: a window the app hosts (//ardia/win) is the page alone, edge to
++  // Yukon: a window the app hosts (//yukon/win) is the page alone, edge to
 +  // edge. The app draws the card around it.
-+  if (g_ardia_win_hosts_normal_windows && browser_view_->GetIsNormalType()) {
++  if (g_yukon_win_hosts_normal_windows && browser_view_->GetIsNormalType()) {
 +    return false;
 +  }
 +#endif

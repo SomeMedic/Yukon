@@ -29,9 +29,9 @@ function scratch(t) {
 }
 
 test("a scenario reads its settings first and then one step per line", () => {
-  assert.deepEqual(parse('setting appearance "dark"\n\nplace ardia 120,110 1000x640\nclick ardia:-8,40 right\nwheel 10,20 down 3\nkey ctrl+comma\ntype two  words\nrelease\nscale 1.25\n'), [
+  assert.deepEqual(parse('setting appearance "dark"\n\nplace yukon 120,110 1000x640\nclick yukon:-8,40 right\nwheel 10,20 down 3\nkey ctrl+comma\ntype two  words\nrelease\nscale 1.25\n'), [
     { appearance: "dark" },
-    [["place", "ardia 120,110 1000x640"], ["click", "ardia:-8,40 right"], ["wheel", "10,20 down 3"], ["key", "ctrl+comma"], ["type", "two  words"], ["release", ""], ["scale", "1.25"]],
+    [["place", "yukon 120,110 1000x640"], ["click", "yukon:-8,40 right"], ["wheel", "10,20 down 3"], ["key", "ctrl+comma"], ["type", "two  words"], ["release", ""], ["scale", "1.25"]],
   ]);
 });
 
@@ -87,7 +87,7 @@ import os
 film.time.sleep = lambda seconds: None
 clock = iter(range(10**6))
 film.time.monotonic = lambda: next(clock)
-desktop = film.Desktop(dict(os.environ), "after", "ardia", pathlib.Path(${JSON.stringify(dir)}))
+desktop = film.Desktop(dict(os.environ), "after", "yukon", pathlib.Path(${JSON.stringify(dir)}))
 for verb, value in json.loads(sys.stdin.read()):
     try:
         desktop.step(verb, value)
@@ -97,29 +97,29 @@ for verb, value in json.loads(sys.stdin.read()):
   return { said: said.split("\n").map((line) => JSON.parse(line)), sent: readFileSync(log, "utf8") };
 }
 
-const ARDIA = { name: "ardia", frame: [120, 110, 1000, 640], focused: true };
+const YUKON = { name: "yukon", frame: [120, 110, 1000, 640], focused: true };
 const EDITOR = { name: "org.gnome.TextEditor", frame: [1180, 600, 380, 340], focused: false };
 
 test("a click beside a window lands where that window is now", (t) => {
-  const { said, sent } = gnome(t, [["click", "ardia:1008,120 right"], ["click", "5,6"]], [ARDIA, EDITOR]);
+  const { said, sent } = gnome(t, [["click", "yukon:1008,120 right"], ["click", "5,6"]], [YUKON, EDITOR]);
   assert.deepEqual(said, [null, null]);
   assert.match(sent, /notify_absolute_motion\(now, 1128, 230\);\s[^]*notify_button\(now, 3, 1\);\s[^]*notify_button\(now, 3, 0\);\s[^]*notify_absolute_motion\(now, 5, 6\);\s[^]*notify_button\(now, 1, 1\);/);
 });
 
 test("a chord is let go in the opposite order and typing keeps every space", (t) => {
-  const { sent } = gnome(t, [["key", "ctrl+comma"], ["type", "a  b"]], [ARDIA]);
+  const { sent } = gnome(t, [["key", "ctrl+comma"], ["type", "a  b"]], [YUKON]);
   const keys = [...sent.matchAll(/notify_keyval\(now, (\d+), ([01])\)/g)].map(([, key, down]) => `${key}${down === "1" ? "+" : "-"}`);
   assert.deepEqual(keys, ["65507+", "44+", "44-", "65507-", "97+", "97-", "32+", "32-", "32+", "32-", "98+", "98-"]);
 });
 
 test("a held chord stays down for its time before it is let go", (t) => {
-  const { said, sent } = gnome(t, [["hold", "ctrl+w 0.2"]], [ARDIA]);
+  const { said, sent } = gnome(t, [["hold", "ctrl+w 0.2"]], [YUKON]);
   assert.deepEqual(said, [null]);
   const keys = [...sent.matchAll(/notify_keyval\(now, (\d+), ([01])\)/g)].map(([, key, down]) => `${key}${down === "1" ? "+" : "-"}`);
   assert.deepEqual(keys, ["65507+", "119+", "119-", "65507-"]);
   assert.equal(python(`
 done = []
-desktop = film.Desktop({}, "before", "ardia", pathlib.Path("."))
+desktop = film.Desktop({}, "before", "yukon", pathlib.Path("."))
 desktop.js = lambda body: done.append("down" if ", 1);" in body else "up")
 desktop.wait = lambda seconds: done.append(seconds)
 desktop.hold("w", "2")
@@ -127,18 +127,18 @@ print(done)`), "['down', 2.0, 'up']");
 });
 
 test("a size GNOME ignores while a window is still opening is asked for again", (t) => {
-  const { said, sent } = gnome(t, [["place", "ardia 10,20 800x500"], ["click", "ardia:1,1"]], [ARDIA]);
+  const { said, sent } = gnome(t, [["place", "yukon 10,20 800x500"], ["click", "yukon:1,1"]], [YUKON]);
   assert.deepEqual(said, [null, null]);
   assert.equal(sent.match(/move_resize_frame\(true, 10, 20, 800, 500\)/g).length, 3);
   assert.match(sent, /notify_absolute_motion\(now, 11, 21\)/);
 });
 
 test("a check that doesn't hold fails its step and names what it waited for", (t) => {
-  const { said } = gnome(t, [["expect", "ardia"], ["expect", "editor"], ["absent", "settings"], ["absent", "ardia"], ["place", "editor 0,40 340x300"], ["click", "settings:1,1"]], [ARDIA, EDITOR]);
+  const { said } = gnome(t, [["expect", "yukon"], ["expect", "editor"], ["absent", "settings"], ["absent", "yukon"], ["place", "editor 0,40 340x300"], ["click", "settings:1,1"]], [YUKON, EDITOR]);
   assert.equal(said[0], null);
   assert.match(said[1], /editor getting the focus took over 5 s/);
   assert.equal(said[2], null);
-  assert.match(said[3], /ardia going away took over 5 s/);
+  assert.match(said[3], /yukon going away took over 5 s/);
   assert.match(said[4], /editor is \[380, 340\], not \[340, 300\]; it may not go that small/);
   assert.match(said[5], /there is no settings window/);
 });
@@ -150,7 +150,7 @@ test("an error inside GNOME Shell is never taken for success", (t) => {
   assert.match(python(`
 import os
 try:
-    film.Desktop(dict(os.environ), "after", "ardia", None).step("move", "1,1")
+    film.Desktop(dict(os.environ), "after", "yukon", None).step("move", "1,1")
 except film.Problem as problem:
     print(problem)`, { env: { PATH: `${dir}:${process.env.PATH}` } }), /GNOME Shell couldn't do that: TypeError: w is undefined/);
 });
@@ -158,9 +158,9 @@ except film.Problem as problem:
 test("filming waits until GNOME has started and its overview is closed", () => {
   const source = python(`import inspect\nprint(inspect.getsource(film.film))`);
   const [started, closed, filmed] = ["until(desktop.ready, 60", "until(desktop.ready, 10", "recorder.mark()"].map((part) => source.indexOf(part));
-  assert.ok(0 < started && started < source.indexOf('start("editor"') && source.indexOf('start("ardia"') < closed && closed < filmed);
+  assert.ok(0 < started && started < source.indexOf('start("editor"') && source.indexOf('start("yukon"') < closed && closed < filmed);
   const shell = python(`
-desktop = film.Desktop({}, "after", "ardia", None)
+desktop = film.Desktop({}, "after", "yukon", None)
 desktop.js = lambda body: body
 print(desktop.ready())`);
   const ready = (layoutManager, overview) => new Function("Main", shell)({ layoutManager, overview });
@@ -194,22 +194,22 @@ test("a film opens on the last picture before its first step, and a side that ne
 });
 
 test("a window that closes between two looks fails its step instead of ending the whole run", (t) => {
-  for (const step of [["place", "ardia 10,20 800x500"], ["focus", "ardia"], ["click", "ardia:1,1"]]) {
+  for (const step of [["place", "yukon 10,20 800x500"], ["focus", "yukon"], ["click", "yukon:1,1"]]) {
     const said = python(`
 film.time.sleep = lambda seconds: None
 clock = iter(range(10**6))
 film.time.monotonic = lambda: next(clock)
-desktop = film.Desktop({}, "before", "ardia", pathlib.Path(${JSON.stringify(scratch(t))}))
+desktop = film.Desktop({}, "before", "yukon", pathlib.Path(${JSON.stringify(scratch(t))}))
 desktop.js = lambda body: None
 desktop.change = lambda name, code: None
 desktop.window = lambda name: None
-for look in (lambda: desktop.step(*${JSON.stringify(step)}), lambda: desktop.drawn("ardia")):
+for look in (lambda: desktop.step(*${JSON.stringify(step)}), lambda: desktop.drawn("yukon")):
     try:
         look()
         print("passed")
     except film.Problem as problem:
         print(problem)`);
-    assert.match(said, /^.*there is no ardia window.*\n.*there is no ardia window.*$/, step[0]);
+    assert.match(said, /^.*there is no yukon window.*\n.*there is no yukon window.*$/, step[0]);
   }
 });
 
@@ -264,45 +264,45 @@ class Recorder:
     def mark(self): self.marks.append(now[0])
     def finish(self): self.mark()
 film.Desktop, film.Recorder = Desktop, Recorder
-problems, take = film.film("before", "ardia", {}, steps, pathlib.Path(${JSON.stringify(dir)}))
+problems, take = film.film("before", "yukon", {}, steps, pathlib.Path(${JSON.stringify(dir)}))
 print(json.dumps({"problems": problems, "recorded": bool(take), "steps": done, "cleaned": 2 in killed}))`, { input: JSON.stringify([steps, opens, exit, exitsAt, second]) }).split("\n").at(-1));
 }
 
 test("a side whose app never opens still brings back a recording and says why", (t) => {
   const { problems, recorded, steps } = filmed(t, { opens: false });
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /starting Ardia took over 60 s/);
+  assert.match(problems[0], /starting Yukon took over 60 s/);
   assert.equal(recorded, true);
   assert.deepEqual(steps, []);
 });
 
-test("Ardia may quit after its window is closed on purpose, but not badly and not before", (t) => {
-  const steps = [["close", "ardia"], ["wait", "1"], ["shot", "end"]];
+test("Yukon may quit after its window is closed on purpose, but not badly and not before", (t) => {
+  const steps = [["close", "yukon"], ["wait", "1"], ["shot", "end"]];
   for (const exitsAt of [0, 1]) assert.deepEqual(filmed(t, { steps, exit: 0, exitsAt }), { problems: [], recorded: true, steps: ["close", "wait", "shot"], cleaned: false });
-  assert.deepEqual(filmed(t, { steps, exit: -11, exitsAt: 1 }).problems, ["Ardia quit badly (exit code -11) at wait 1"]);
-  const early = filmed(t, { steps: [["wait", "1"], ["close", "ardia"]], exit: 0, exitsAt: 0 });
-  assert.deepEqual([early.problems, early.steps], [["Ardia closed by itself (exit code 0) at wait 1"], ["wait"]]);
-  assert.deepEqual(filmed(t, { steps: [["close", "settings"]], exit: 0, exitsAt: 0 }).problems, ["Ardia closed by itself (exit code 0) at close settings"]);
+  assert.deepEqual(filmed(t, { steps, exit: -11, exitsAt: 1 }).problems, ["Yukon quit badly (exit code -11) at wait 1"]);
+  const early = filmed(t, { steps: [["wait", "1"], ["close", "yukon"]], exit: 0, exitsAt: 0 });
+  assert.deepEqual([early.problems, early.steps], [["Yukon closed by itself (exit code 0) at wait 1"], ["wait"]]);
+  assert.deepEqual(filmed(t, { steps: [["close", "settings"]], exit: 0, exitsAt: 0 }).problems, ["Yukon closed by itself (exit code 0) at close settings"]);
 });
 
-test("an Ardia that a link starts after the first one quit is watched in its place", (t) => {
-  const steps = [["close", "ardia"], ["open", "https://example.com"], ["wait", "1"], ["shot", "end"]];
+test("an Yukon that a link starts after the first one quit is watched in its place", (t) => {
+  const steps = [["close", "yukon"], ["open", "https://example.com"], ["wait", "1"], ["shot", "end"]];
   const quit = { steps, exit: 0, exitsAt: 0 };
   assert.deepEqual(filmed(t, quit), { problems: [], recorded: true, steps: ["close", "open", "wait", "shot"], cleaned: true });
-  assert.deepEqual(filmed(t, { ...quit, second: { exit: -11, exitsAt: 2 } }).problems, ["Ardia closed by itself (exit code -11) at wait 1"]);
-  assert.deepEqual(filmed(t, { ...quit, second: { exit: 0, exitsAt: 1 } }).problems, ["Ardia closed by itself (exit code 0) at open https://example.com"]);
+  assert.deepEqual(filmed(t, { ...quit, second: { exit: -11, exitsAt: 2 } }).problems, ["Yukon closed by itself (exit code -11) at wait 1"]);
+  assert.deepEqual(filmed(t, { ...quit, second: { exit: 0, exitsAt: 1 } }).problems, ["Yukon closed by itself (exit code 0) at open https://example.com"]);
   const quitsLate = { steps, exit: 0, exitsAt: 2 };
   assert.deepEqual(filmed(t, { ...quitsLate, second: { exit: 0, exitsAt: 1 } }).problems, [], "it only passed the link on");
-  assert.deepEqual(filmed(t, { ...quitsLate, second: { exit: 1, exitsAt: 3 } }).problems, ["Ardia closed by itself (exit code 1) at shot end"]);
+  assert.deepEqual(filmed(t, { ...quitsLate, second: { exit: 1, exitsAt: 3 } }).problems, ["Yukon closed by itself (exit code 1) at shot end"]);
   const forwards = { steps: [["open", "https://example.com"], ["wait", "1"]], second: { exit: 0, exitsAt: 0 } };
   assert.deepEqual(filmed(t, forwards).problems, []);
-  assert.deepEqual(filmed(t, { ...forwards, exit: -6, exitsAt: 1 }).problems, ["Ardia closed by itself (exit code -6) at wait 1"]);
+  assert.deepEqual(filmed(t, { ...forwards, exit: -6, exitsAt: 1 }).problems, ["Yukon closed by itself (exit code -6) at wait 1"]);
 });
 
 test("a step waits until the picture stops changing, and never past its deadline", (t) => {
   const dir = scratch(t);
   const pictures = (changing) => Number(python(`
-desktop = film.Desktop({}, "after", "ardia", pathlib.Path(${JSON.stringify(dir)}))
+desktop = film.Desktop({}, "after", "yukon", pathlib.Path(${JSON.stringify(dir)}))
 now, taken = [0.0], []
 film.time.monotonic = lambda: now[0]
 def picture(path):

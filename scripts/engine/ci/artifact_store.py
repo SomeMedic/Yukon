@@ -56,10 +56,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import snapshot_index  # noqa: E402
 
 API = os.environ.get("GITHUB_API_URL", "https://api.github.com")
-REPO = os.environ.get("GITHUB_REPOSITORY", "ardia-browser/ardia")
+REPO = os.environ.get("GITHUB_REPOSITORY", "SomeMedic/Yukon")
 WORKFLOWS = ["engine-seed.yml", "engine-ci.yml"]
 TRUSTED_EVENTS = {"push", "workflow_dispatch", "schedule"}
-TRUSTED_PATHS = {f".github/workflows/{w}" for w in WORKFLOWS}
+TRUSTED_PATHS = {f".github/workflow-templates/{w}" for w in WORKFLOWS}
 MAX_CANDIDATES = 100
 MAX_INDEX_CANDIDATES = 5
 CHUNK = 64 << 20
@@ -520,7 +520,7 @@ def token():
 def api_request(path, accept="application/vnd.github+json"):
     return urllib.request.Request(f"{API}{path}", headers={
         "Authorization": f"Bearer {token()}", "Accept": accept,
-        "User-Agent": f"ardia-engine-ci ({REPO})", "X-GitHub-Api-Version": "2022-11-28"})
+        "User-Agent": f"yukon-engine-ci ({REPO})", "X-GitHub-Api-Version": "2022-11-28"})
 
 
 def api(path, sleep=None, uniform=None, now=None):

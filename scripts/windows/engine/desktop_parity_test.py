@@ -7,11 +7,11 @@ import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-WIN = HERE / 'src/ardia/win'
-DESKTOP = REPO / 'engine/ardiacore-desktop/src/ardia/desktop'
-LINUX_HOST = REPO / 'engine/ardiacore-linux/src/ardia/linux/ac_linux_app_host.cc'
+WIN = HERE / 'src/yukon/win'
+DESKTOP = REPO / 'engine/yukoncore-desktop/src/yukon/desktop'
+LINUX_HOST = REPO / 'engine/yukoncore-linux/src/yukon/linux/ac_linux_app_host.cc'
 RULE = REPO / 'tools/lint-rules/rules/desktop-host-reimplements-shared-op.yml'
-LAYER = REPO / 'engine/chromium/src/chrome/browser/ardia'
+LAYER = REPO / 'engine/chromium/src/chrome/browser/yukon'
 SERIES = REPO / 'engine/patches/series'
 
 WINDOWS_ONLY_WINDOW_OPS = {
@@ -37,9 +37,9 @@ WINDOWS_ONLY_TAB_HOOKS = {
     'stop_finding_clear_selection': 'Linux keeps the default and clears the selection when finding ends',
 }
 DESKTOP_EXTENSION_HOOK_GAPS = {
-    'g_ardia_extension_installed': "the desktop hosts keep Chromium's own install confirmation, which anchors to their Views",
-    'g_ardia_hidden_from_extensions': "the desktop hosts have no browser window of Ardia's own pages to hide",
-    'g_ardia_open_action_popup': 'an extension that opens its own popup is refused on Linux and Windows (#16206)',
+    'g_yukon_extension_installed': "the desktop hosts keep Chromium's own install confirmation, which anchors to their Views",
+    'g_yukon_hidden_from_extensions': "the desktop hosts have no browser window of Yukon's own pages to hide",
+    'g_yukon_open_action_popup': 'an extension that opens its own popup is refused on Linux and Windows (#16206)',
 }
 BANNED_IN_HOSTS = ('ui::ScopedClipboardWriter', 'ui::Clipboard::GetForCurrentThread',
                    'TemplateURLServiceFactory::GetForProfile')
@@ -102,13 +102,13 @@ class DesktopHostParityTests(unittest.TestCase):
             ('windows', self.win_dispatch('Window'), self.win_dispatch('Engine'), 'Error("unsupported")'),
         ):
             with self.subTest(host=host):
-                self.assertLess(window.index('ardia::desktop::DispatchDesktopWindowOp('), window.index(refusal))
-                self.assertLess(engine.index('ardia::desktop::DispatchDesktopEngineOp('), engine.index(refusal))
-        self.assertIn('ardia::desktop::DispatchDesktopTabOp(', self.linux_dispatch('Tab'))
+                self.assertLess(window.index('yukon::desktop::DispatchDesktopWindowOp('), window.index(refusal))
+                self.assertLess(engine.index('yukon::desktop::DispatchDesktopEngineOp('), engine.index(refusal))
+        self.assertIn('yukon::desktop::DispatchDesktopTabOp(', self.linux_dispatch('Tab'))
         self.assertIn('CallTabOp(', self.win_dispatch('Tab'))
-        self.assertIn('ardia::desktop::DispatchDesktopTabOp(', body(self.win_tabs, r'bool CallTabOp\('))
-        self.assertIn('ardia::desktop::DispatchDesktopProfileOp(', body(self.linux, r'void DispatchProfileOp\('))
-        self.assertIn('ardia::desktop::DispatchDesktopProfileOp(', body(self.win_profile_ops, r'void RunProfileOp\('))
+        self.assertIn('yukon::desktop::DispatchDesktopTabOp(', body(self.win_tabs, r'bool CallTabOp\('))
+        self.assertIn('yukon::desktop::DispatchDesktopProfileOp(', body(self.linux, r'void DispatchProfileOp\('))
+        self.assertIn('yukon::desktop::DispatchDesktopProfileOp(', body(self.win_profile_ops, r'void RunProfileOp\('))
 
     def test_no_host_reimplements_an_op_the_shared_handler_owns(self):
         shared = set().union(*self.shared.values())
@@ -142,20 +142,20 @@ class DesktopHostParityTests(unittest.TestCase):
                         page.index('core_.CreateHostedBrowser('))
         self.assertEqual(self.win_host.count('CreateHostedBrowser('), 1)
 
-    def test_every_windows_method_that_opens_a_page_or_loads_a_profile_refuses_first_while_ardia_is_quitting(self):
+    def test_every_windows_method_that_opens_a_page_or_loads_a_profile_refuses_first_while_yukon_is_quitting(self):
         methods = re.findall(r'^[^\s#}].*?\bHost::(\w+)\([^;{}]*\)[^;{}]*\{\n(.*?)^\}\n', self.win_host, re.S | re.M)
         opening = {name: code for name, code in methods
                    if re.search(r'\bOpenNewTab\(|DesktopExtensionView::Open\(|WebContents::Create\(', code)}
         self.assertEqual(sorted(opening), ['CreateTabInProfile', 'FinishOpenExtensionView'])
         for name, code in opening.items():
             with self.subTest(method=name):
-                self.assertRegex(code, r'^  if \(IsQuitting\(\)\) \{\n[^{}]*Error\("Ardia is quitting"\)[^{}]*return;\n  \}\n')
+                self.assertRegex(code, r'^  if \(IsQuitting\(\)\) \{\n[^{}]*Error\("Yukon is quitting"\)[^{}]*return;\n  \}\n')
         loading = {name: code for name, code in methods if re.search(r'(?<!::)\bWithProfile\(', code)}
         self.assertEqual(sorted(loading), ['CreateTab'])
         for name, code in loading.items():
             with self.subTest(method=name):
                 self.assertRegex(code.split('WithProfile(')[0],
-                                 r'\n  if \(IsQuitting\(\)\) \{\n[^{}]*Error\("Ardia is quitting"\)[^{}]*return;\n  \}\n')
+                                 r'\n  if \(IsQuitting\(\)\) \{\n[^{}]*Error\("Yukon is quitting"\)[^{}]*return;\n  \}\n')
         self.assertIn('hooks.is_shutting_down = base::BindRepeating(&IsQuitting);',
                       body(self.win_host, r'DesktopWindowOpHooks Host::WindowOpHooks\(\)'))
         self.assertNotIn('CreateBrowserWindow(', self.win_host)
@@ -163,7 +163,7 @@ class DesktopHostParityTests(unittest.TestCase):
     def test_windows_wires_every_hook_linux_wires(self):
         self.assertIn('DispatchDesktopEngineOp(op, args, EngineOpHooks())', self.linux_dispatch('Engine'))
         linux_engine = assigned_hooks(body(self.linux, r'DesktopEngineOpHooks EngineOpHooks\(\)'))
-        self.assertIn('ardia::desktop::DesktopEngineOpHooks())', self.win_dispatch('Engine'))
+        self.assertIn('yukon::desktop::DesktopEngineOpHooks())', self.win_dispatch('Engine'))
         self.assertEqual(sorted(linux_engine), sorted(LINUX_ONLY_ENGINE_HOOKS))
         linux_window = assigned_hooks(body(self.linux, r'DesktopWindowOpHooks WindowOpHooks\(\)'))
         win_window = assigned_hooks(body(self.win_host, r'DesktopWindowOpHooks Host::WindowOpHooks\(\)'))
@@ -181,26 +181,26 @@ class DesktopHostParityTests(unittest.TestCase):
             ('windows', body(self.win_host, r'void Host::Start\(\)'), body(self.win_host, r'void Host::Stop\(\)')),
         ):
             with self.subTest(host=host):
-                self.assertIn('ardia::desktop::InstallDesktopExtensionInstallPrompt(', start)
+                self.assertIn('yukon::desktop::InstallDesktopExtensionInstallPrompt(', start)
                 self.assertIn('Emit("bridge", std::move(event));', start)
-                self.assertIn('ardia::desktop::UninstallDesktopExtensionInstallPrompt();', stop)
+                self.assertIn('yukon::desktop::UninstallDesktopExtensionInstallPrompt();', stop)
 
     def test_every_extension_hook_of_the_mac_app_is_owned_by_both_desktop_hosts(self):
-        declared = set(re.findall(r'\(\*(g_ardia_\w+)\)', (REPO / 'engine/ardiacore/src/ardia/core/ac_hooks.h').read_text()))
-        installs = r'\b(g_ardia_\w+)\s*=(?!=)'
+        declared = set(re.findall(r'\(\*(g_yukon_\w+)\)', (REPO / 'engine/yukoncore/src/yukon/core/ac_hooks.h').read_text()))
+        installs = r'\b(g_yukon_\w+)\s*=(?!=)'
         mac = set()
-        for path in (REPO / 'engine/ardiacore/src/ardia/core').glob('*.mm'):
+        for path in (REPO / 'engine/yukoncore/src/yukon/core').glob('*.mm'):
             mac |= set(re.findall(installs, strip_comments(path.read_text())))
         wanted = {name for name in declared & mac if 'extension' in name or 'action_popup' in name}
-        self.assertIn('g_ardia_extension_side_panel', wanted)
+        self.assertIn('g_yukon_extension_side_panel', wanted)
         shared = strip_comments((DESKTOP / 'ac_desktop_engine_ops.cc').read_text())
         for host, start, stop in (
             ('linux', body(self.linux, r'bool StartLibrary\('), body(self.linux, r'void StopLibrary\(')),
             ('windows', body(self.win_host, r'void Host::Start\(\)'), body(self.win_host, r'void Host::Stop\(\)')),
         ):
             owned = set(re.findall(installs, start))
-            for name in re.findall(r'ardia::desktop::Install(DesktopExtension\w+)\(', start):
-                self.assertIn(f'ardia::desktop::Uninstall{name}();', stop, f'{host} never lets go of {name}')
+            for name in re.findall(r'yukon::desktop::Install(DesktopExtension\w+)\(', start):
+                self.assertIn(f'yukon::desktop::Uninstall{name}();', stop, f'{host} never lets go of {name}')
                 owned |= set(re.findall(installs, body(shared, rf'void Install{name}\(')))
             with self.subTest(host=host):
                 self.assertEqual(sorted(wanted - owned), sorted(DESKTOP_EXTENSION_HOOK_GAPS))
@@ -256,7 +256,7 @@ class DesktopHostParityTests(unittest.TestCase):
         hosts = [(str(path.relative_to(WIN)), path.read_text()) for path in WIN.rglob('*.cc')]
         used = set()
         for path in DESKTOP.rglob('*.cc'):
-            used |= set(re.findall(r'\b(g_ardia_\w+)\b', strip_comments(path.read_text())))
+            used |= set(re.findall(r'\b(g_yukon_\w+)\b', strip_comments(path.read_text())))
         self.assertTrue(used)
         for name in sorted(used):
             definition = re.compile(rf'^(?!extern\b)[A-Za-z_][^;\n]*\b{name}\b[^;\n]*(=|;|\()', re.M)
@@ -276,7 +276,7 @@ class DesktopHostParityTests(unittest.TestCase):
     def test_the_lint_rule_finds_nothing_in_either_host(self):
         scan = subprocess.run(
             ['ast-grep', 'scan', '--filter', 'desktop-host-reimplements-shared-op',
-             'engine/ardiacore-linux/src', 'scripts/windows/engine/src'],
+             'engine/yukoncore-linux/src', 'scripts/windows/engine/src'],
             cwd=REPO, capture_output=True, text=True, timeout=120)
         self.assertEqual(scan.returncode, 0, scan.stdout + scan.stderr)
 

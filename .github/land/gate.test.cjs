@@ -518,7 +518,7 @@ const linkedNode = { __typename: "CheckRun", databaseId: 4, name: "linked-issue"
 const failedNode = { __typename: "CheckRun", databaseId: 40, name: "late", status: "COMPLETED", conclusion: "FAILURE", checkSuite: { databaseId: 41, app: { slug: "github-actions" }, workflowRun: { databaseId: 400, event: "pull_request", workflow: { name: "Mac" } } } };
 const gateNode = (status, conclusion, title, id = 9) => ({ __typename: "CheckRun", databaseId: id, name: gate.GATE, status, conclusion, title, checkSuite: { databaseId: 90, app: { slug: "github-actions" }, workflowRun: null } });
 
-function graphNode({ number = 1, state = "OPEN", isDraft = false, head = sha(number), baseOid = sha(9), labels = [], defaultLabels = ["vouch:trusted", "land"], contexts = [conventionsNode, coderabbitNode, greptileNode], hasNextPage = false, oid, updatedAt = new Date().toISOString(), suites = [], autoMerge = false, base = "main", repoName = "o/r", body = "Closes #12", bodyHTML = `<p>${body}</p>`, closing = [12], closingTotal, author = { __typename: "User", login: "someone" }, files = ["crates/ardia-state/src/lib.rs"], fileTotal, moreFiles = false, fileCursor = "f1", codex = null, comments, reviewThreads = { totalCount: 0, nodes: [] } } = {}) {
+function graphNode({ number = 1, state = "OPEN", isDraft = false, head = sha(number), baseOid = sha(9), labels = [], defaultLabels = ["vouch:trusted", "land"], contexts = [conventionsNode, coderabbitNode, greptileNode], hasNextPage = false, oid, updatedAt = new Date().toISOString(), suites = [], autoMerge = false, base = "main", repoName = "o/r", body = "Closes #12", bodyHTML = `<p>${body}</p>`, closing = [12], closingTotal, author = { __typename: "User", login: "someone" }, files = ["crates/yukon-state/src/lib.rs"], fileTotal, moreFiles = false, fileCursor = "f1", codex = null, comments, reviewThreads = { totalCount: 0, nodes: [] } } = {}) {
   const allLabels = [...defaultLabels, ...labels];
   return {
     number,
@@ -1491,7 +1491,7 @@ test("the privilege check catches a head checkout, an unpinned or unknown action
       assert.match(privilegeProblems("land.yml", land).join("\n"), new RegExp(`${name}.*reviewed inputs`));
     }
   }
-  for (const inputs of [{ "permission-contents": "read", "permission-actions": "write" }, { repositories: "ardia" }]) {
+  for (const inputs of [{ "permission-contents": "read", "permission-actions": "write" }, { repositories: "yukon" }]) {
     const store = YAML.parse(fs.readFileSync(path.join(WORKFLOWS, "engine-store.yml"), "utf8"));
     Object.assign(store.jobs.store.steps.find(({ id }) => id === "token").with, inputs);
     assert.match(privilegeProblems("engine-store.yml", store).join("\n"), /App token.*scope/);
@@ -1512,14 +1512,14 @@ test("the privilege check catches a head checkout, an unpinned or unknown action
   assert.match(privilegeProblems("land.yml", { permissions: {}, jobs: { labels: moved.jobs.manage } }).join("\n"), /list writer outside/);
 });
 
-const UI_FILE = "crates/ardia-ui/src/sidebar/row.rs";
-const MEDIA = "https://raw.githubusercontent.com/ardia-browser/ardia/media/6859-sidebar";
+const UI_FILE = "crates/yukon-ui/src/sidebar/row.rs";
+const MEDIA = "https://raw.githubusercontent.com/SomeMedic/Yukon/media/6859-sidebar";
 const ATTACHMENT = "https://github.com/user-attachments/assets/1f0c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f";
 const SHOT = "https://github.com/user-attachments/assets/2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d";
 const PRIVATE_VIDEO = "https://private-user-images.githubusercontent.com/134207149/730668263-c2394990-5d7d-4994-9d8f-5cd93fbe113b.mp4?jwt=tok";
 const PRIVATE_PNG_A = "https://private-user-images.githubusercontent.com/61931072/1-a.png?jwt=tok1";
 const PRIVATE_PNG_B = "https://private-user-images.githubusercontent.com/61931072/2-b.png?jwt=tok2";
-const uiPull = ({ body = "Closes #12", bodyHTML = `<p>${body}</p>`, files = [UI_FILE], labels = [], author, repoName = "ardia-browser/ardia", uiSurface = { state: "clean" } } = {}) => ({ ...gate.toPull(graphNode({ body, bodyHTML, files, labels, author, repoName }), [conventionsNode, coderabbitNode, greptileNode].map(gate.normalizeContext), true), uiSurface });
+const uiPull = ({ body = "Closes #12", bodyHTML = `<p>${body}</p>`, files = [UI_FILE], labels = [], author, repoName = "SomeMedic/Yukon", uiSurface = { state: "clean" } } = {}) => ({ ...gate.toPull(graphNode({ body, bodyHTML, files, labels, author, repoName }), [conventionsNode, coderabbitNode, greptileNode].map(gate.normalizeContext), true), uiSurface });
 const verdictOf = (pull) => gate.evaluate(pull);
 
 test("a UI PR with no screenshot or video in its description fails the gate and says what to add", () => {
@@ -1529,7 +1529,7 @@ test("a UI PR with no screenshot or video in its description fails the gate and 
     const [reason] = verdict.reasons;
     assert.match(reason, /^Missing before\/after visual proof for UI changes \(attach a before\/after video or screenshots in the PR body\)/);
     assert.doesNotMatch(reason, /waive/i);
-    assert.match(reason, /crates\/ardia-ui\/src\/sidebar\/row\.rs/);
+    assert.match(reason, /crates\/yukon-ui\/src\/sidebar\/row\.rs/);
     assert.match(gate.gateTitle(verdict), /^Blocked: Missing before\/after visual proof for UI changes/);
   }
 });
@@ -1544,11 +1544,11 @@ test("a UI PR with a before/after video passes, whether GitHub hosts it or the m
     `<p>Closes #12</p><p><a href="${MEDIA}/sidebar.mov">recording</a></p>`,
     `<p>Closes #12</p><video src="${MEDIA}/sidebar.webm"></video>`,
     `<p>Closes #12</p><img alt="drag" src="https://user-images.githubusercontent.com/1/2/drag.gif">`,
-    `<p>Closes #12</p><p><a href="https://github.com/ardia-browser/ardia/assets/123456/1f0c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f">clip</a></p>`,
+    `<p>Closes #12</p><p><a href="https://github.com/SomeMedic/Yukon/assets/123456/1f0c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f">clip</a></p>`,
     `<!-- proof --><video src="${MEDIA}/sidebar.mp4"></video>`,
   ];
   for (const bodyHTML of htmls) {
-    assert.equal(gate.visualProof(bodyHTML, "ardia-browser/ardia"), "shown", bodyHTML);
+    assert.equal(gate.visualProof(bodyHTML, "SomeMedic/Yukon"), "shown", bodyHTML);
     assert.equal(verdictOf(uiPull({ bodyHTML })).state, "success", bodyHTML);
   }
 });
@@ -1565,9 +1565,9 @@ test("a UI PR with before and after screenshots passes", () => {
     `<p>Closes #12</p><img src="https://camo.githubusercontent.com/abc/hex" data-canonical-src="${MEDIA}/before.png"><img src="https://camo.githubusercontent.com/def/hex" data-canonical-src="${MEDIA}/after.png">`,
   ];
   for (const bodyHTML of htmls) assert.equal(verdictOf(uiPull({ bodyHTML })).state, "success", bodyHTML);
-  assert.equal(gate.visualProof(`<img src="${MEDIA}/shot(1).png"><img src="${MEDIA}/shot%281%29.png">`, "ardia-browser/ardia"), "single");
-  assert.equal(gate.visualProof(`<a href="${MEDIA}/shot.png#before">${MEDIA}/shot.png#before</a> <a href="${MEDIA}/shot.png#after">${MEDIA}/shot.png#after</a>`, "ardia-browser/ardia"), "single");
-  assert.equal(gate.visualProof(`<img src="${MEDIA}/shot.png?a=1"><img src="${MEDIA}/shot.png?a=2">`, "ardia-browser/ardia"), "single");
+  assert.equal(gate.visualProof(`<img src="${MEDIA}/shot(1).png"><img src="${MEDIA}/shot%281%29.png">`, "SomeMedic/Yukon"), "single");
+  assert.equal(gate.visualProof(`<a href="${MEDIA}/shot.png#before">${MEDIA}/shot.png#before</a> <a href="${MEDIA}/shot.png#after">${MEDIA}/shot.png#after</a>`, "SomeMedic/Yukon"), "single");
+  assert.equal(gate.visualProof(`<img src="${MEDIA}/shot.png?a=1"><img src="${MEDIA}/shot.png?a=2">`, "SomeMedic/Yukon"), "single");
 });
 
 test("a UI PR with one screenshot and no before/after fails, asking for the other side", () => {
@@ -1575,7 +1575,7 @@ test("a UI PR with one screenshot and no before/after fails, asking for the othe
   assert.equal(verdict.state, "failure");
   assert.match(verdict.reasons[0], /^Only one screenshot for UI changes: show before and after/);
   assert.doesNotMatch(verdict.reasons[0], /waive/i);
-  assert.equal(gate.visualProof(`<a href="${MEDIA}/menu.png"><img alt="shot" src="${MEDIA}/menu.png"></a>`, "ardia-browser/ardia"), "single");
+  assert.equal(gate.visualProof(`<a href="${MEDIA}/menu.png"><img alt="shot" src="${MEDIA}/menu.png"></a>`, "SomeMedic/Yukon"), "single");
 });
 
 test("no label waives visual proof: a UI PR without before/after media fails whatever labels it carries", () => {
@@ -1599,17 +1599,17 @@ test("media hidden in comments, pre/code blocks, picture sources, badges and pag
     `<p>Closes #12</p><pre><code><a href="${MEDIA}/a.png">a</a><a href="${MEDIA}/b.png">b</a></code></pre>`,
     `<p>Closes #12</p><p>See <code><a href="${MEDIA}/a.mov">a.mov</a></code> and <code>&lt;video&gt;</code></p>`,
     `<p>Closes #12</p><picture><source srcset="${MEDIA}/a.mp4"><img src="https://camo.githubusercontent.com/x/y" data-canonical-src="https://img.shields.io/badge/ci-green.svg"></picture>`,
-    `<p>Closes #12</p><a href="https://github.com/ardia-browser/ardia/pull/12">#12</a>`,
+    `<p>Closes #12</p><a href="https://github.com/SomeMedic/Yukon/pull/12">#12</a>`,
   ];
-  for (const bodyHTML of htmls) assert.equal(gate.visualProof(bodyHTML, "ardia-browser/ardia"), "none", bodyHTML);
+  for (const bodyHTML of htmls) assert.equal(gate.visualProof(bodyHTML, "SomeMedic/Yukon"), "none", bodyHTML);
 });
 
 test("test-only, doc-only, CI-only and engine changes need no visual proof", () => {
   const changes = [
-    ["crates/ardia-ui/src/tests/a11y_labels.rs", "crates/ardia-ui/src/onboarding/tests.rs", "crates/ardia-ui/src/sidebar/row_test.rs"],
-    ["crates/ardia-state/src/tabs.rs", "scripts/agent/land", "engine/chromium/ardia/core.cc", ".github/land/gate.cjs", "README.md"],
+    ["crates/yukon-ui/src/tests/a11y_labels.rs", "crates/yukon-ui/src/onboarding/tests.rs", "crates/yukon-ui/src/sidebar/row_test.rs"],
+    ["crates/yukon-state/src/tabs.rs", "scripts/agent/land", "engine/chromium/yukon/core.cc", ".github/land/gate.cjs", "README.md"],
     ["apps/site/src/content/release-notes/1.2.0.md", "apps/site/src/data/release.json", "apps/site/src/data/bench.json", "apps/site/src/pages/llms.txt.ts", "apps/site/src/data/paint.test.ts"],
-    ["crates/ardia-ui/src/settings/whats_sent.json", "crates/ardia-theme/src/tests/tokens.rs"],
+    ["crates/yukon-ui/src/settings/whats_sent.json", "crates/yukon-theme/src/tests/tokens.rs"],
     ["packages/shaders/scripts/meadow.mjs", "packages/shaders/package.json", "packages/shaders/src/generated/native.ts", "packages/shaders/assets/meadow/posters.json", "packages/shaders/src/meadow.test.tsx"],
   ];
   for (const files of changes) {
@@ -1620,8 +1620,8 @@ test("test-only, doc-only, CI-only and engine changes need no visual proof", () 
 
 test("UI source in every visible surface needs visual proof", () => {
   const files = [
-    "crates/ardia-ui/src/sidebar/row.rs",
-    "crates/ardia-theme/src/tokens.rs",
+    "crates/yukon-ui/src/sidebar/row.rs",
+    "crates/yukon-theme/src/tokens.rs",
     "apps/site/src/components/Hero.astro",
     "apps/site/src/styles/global.css",
     "packages/shaders/src/meadow.tsx",
@@ -1689,10 +1689,10 @@ test("an empty video tag, a single uploaded screenshot and status badges are nev
     "<p>Closes #12</p><video controls width=\"600\"></video>",
     "<p>Closes #12</p><video src=\"\"><source src=\"before.mp4\"></video>",
     "<p>Closes #12</p><img alt=\"tests\" src=\"https://img.shields.io/badge/tests-passing-green.png\"><img alt=\"cov\" src=\"https://codecov.io/gh/o/r/branch/main/graph/badge.png\">",
-    "<p>Closes #12</p><img src=\"https://github.com/ardia-browser/ardia/actions/workflows/checks.yml/badge.svg\"><img src=\"https://badgen.net/badge/a/b.jpg\">",
+    "<p>Closes #12</p><img src=\"https://github.com/SomeMedic/Yukon/actions/workflows/checks.yml/badge.svg\"><img src=\"https://badgen.net/badge/a/b.jpg\">",
     "<p>Closes #12</p><a href=\"https://vercel.com/new/clone\"><img alt=\"Deploy\" src=\"https://vercel.com/button\"></a><img alt=\"g\" src=\"https://greptile-static-assets.s3.amazonaws.com/badge.png\"><img alt=\"r\" src=\"https://storage.googleapis.com/coderabbit_public_assets/review.png\"><img alt=\"c\" src=\"https://coveralls.io/repos/github/o/r/badge.png\">",
   ];
-  for (const bodyHTML of none) assert.equal(gate.visualProof(bodyHTML, "ardia-browser/ardia"), "none", bodyHTML);
+  for (const bodyHTML of none) assert.equal(gate.visualProof(bodyHTML, "SomeMedic/Yukon"), "none", bodyHTML);
   const single = [
     `<p>Closes #12</p><a href="${SHOT}"><img alt="After" src="${SHOT}"></a>`,
     `<p>Closes #12</p><img width="600" alt="After" src="${SHOT}">`,
@@ -1704,22 +1704,22 @@ test("an empty video tag, a single uploaded screenshot and status badges are nev
     `<p>Closes #12</p><img src="https://github-production-user-asset-6210df.s3.amazonaws.com/1597239/720822292-2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d.png?X-Amz-Signature=sig" alt="evidence">`,
     `<p>Closes #12</p><img src="${SHOT}" alt="evidence"><img src="https://img.shields.io/badge/CI-pass-green" alt="before after">`,
     `<p>Closes #12</p><img src="${MEDIA}/frame.png"><img src="${MEDIA.replace(".com/", ".com:444/")}/frame.png">`,
-    `<p>Closes #12</p><img src="https://github.com/ardia-browser/ardia/raw/media/demo/shot.png"><img src="https://github.com/ardia-browser/ardia/raw/refs/heads/media/demo/shot.png"><a href="https://raw.githubusercontent.com/ardia-browser/ardia/media/demo/shot.png">raw</a><a href="https://media.githubusercontent.com/media/ardia-browser/ardia/refs/heads/media/demo/shot.png">lfs</a>`,
+    `<p>Closes #12</p><img src="https://github.com/SomeMedic/Yukon/raw/media/demo/shot.png"><img src="https://github.com/SomeMedic/Yukon/raw/refs/heads/media/demo/shot.png"><a href="https://raw.githubusercontent.com/SomeMedic/Yukon/media/demo/shot.png">raw</a><a href="https://media.githubusercontent.com/media/SomeMedic/Yukon/refs/heads/media/demo/shot.png">lfs</a>`,
   ];
   for (const bodyHTML of single) {
-    assert.equal(gate.visualProof(bodyHTML, "ardia-browser/ardia"), "single", bodyHTML);
+    assert.equal(gate.visualProof(bodyHTML, "SomeMedic/Yukon"), "single", bodyHTML);
     assert.equal(verdictOf(uiPull({ bodyHTML })).state, "failure", bodyHTML);
   }
-  assert.equal(gate.visualProof(`<video><picture><source src="${MEDIA}/clip.mp4"></picture></video>`, "ardia-browser/ardia"), "none");
-  assert.equal(gate.visualProof(`<video src="${MEDIA}/frame.png"><source src="${MEDIA}/clip.mp4"></video>`, "ardia-browser/ardia"), "none");
-  assert.equal(gate.visualProof(`<p>Be<em>fore</em> and After</p><img src="${SHOT}">`, "ardia-browser/ardia"), "shown");
+  assert.equal(gate.visualProof(`<video><picture><source src="${MEDIA}/clip.mp4"></picture></video>`, "SomeMedic/Yukon"), "none");
+  assert.equal(gate.visualProof(`<video src="${MEDIA}/frame.png"><source src="${MEDIA}/clip.mp4"></video>`, "SomeMedic/Yukon"), "none");
+  assert.equal(gate.visualProof(`<p>Be<em>fore</em> and After</p><img src="${SHOT}">`, "SomeMedic/Yukon"), "shown");
   const shown = [
     `<p>Closes #12</p><img alt="one" src="${SHOT}"><img alt="two" src="${ATTACHMENT}">`,
     `<p>Closes #12</p><table><tr><td><img src="${SHOT}"></td><td><img src="${ATTACHMENT}"></td></tr></table>`,
     `<p>Closes #12</p><p>Before it clipped, after it fits:</p><img alt="fixed" src="${SHOT}">`,
     `<p>Closes #12</p><p>Recording: <a href="${ATTACHMENT}">${ATTACHMENT}</a></p>`,
   ];
-  for (const bodyHTML of shown) assert.equal(gate.visualProof(bodyHTML, "ardia-browser/ardia"), "shown", bodyHTML);
+  for (const bodyHTML of shown) assert.equal(gate.visualProof(bodyHTML, "SomeMedic/Yukon"), "shown", bodyHTML);
 });
 
 test("nested code/pre blocks, quoted attributes with > and pathological HTML inputs are scanned linearly", () => {
@@ -1729,12 +1729,12 @@ test("nested code/pre blocks, quoted attributes with > and pathological HTML inp
     `<pre><code><code><img src="${MEDIA}/a.png"></code><img src="${MEDIA}/b.png"></code></pre>`,
     `<!-- <img src="${MEDIA}/a.png"> -->`,
   ];
-  for (const bodyHTML of hidden) assert.equal(gate.visualProof(bodyHTML, "ardia-browser/ardia"), "none", bodyHTML);
-  assert.equal(gate.visualProof(`<img alt="before > after" src="${MEDIA}/compare.png">`, "ardia-browser/ardia"), "shown");
-  assert.equal(gate.visualProof(`<p>a < b</p><video src="${PRIVATE_VIDEO}"></video>`, "ardia-browser/ardia"), "shown");
+  for (const bodyHTML of hidden) assert.equal(gate.visualProof(bodyHTML, "SomeMedic/Yukon"), "none", bodyHTML);
+  assert.equal(gate.visualProof(`<img alt="before > after" src="${MEDIA}/compare.png">`, "SomeMedic/Yukon"), "shown");
+  assert.equal(gate.visualProof(`<p>a < b</p><video src="${PRIVATE_VIDEO}"></video>`, "SomeMedic/Yukon"), "shown");
   const long = `${"<img alt=\"x\" ".repeat(20000)}${"<!-- ".repeat(20000)}${"<code>".repeat(20000)}`;
   const started = process.hrtime.bigint();
-  assert.equal(gate.visualProof(long, "ardia-browser/ardia"), "none");
+  assert.equal(gate.visualProof(long, "SomeMedic/Yukon"), "none");
   assert.ok(Number(process.hrtime.bigint() - started) / 1e6 < 500);
 });
 
@@ -1776,10 +1776,10 @@ test("a Dependabot PR never pages its changed files, while a PR labelled visual-
 });
 
 test("snapshot images and Android config XML aren't UI changes, while Android resources are", () => {
-  for (const file of ["packages/phone/android/res-system/xml/backup_rules.xml", "packages/phone/android/src/main/java/com/ardia/sync/SyncJoin.kt"]) {
+  for (const file of ["packages/phone/android/res-system/xml/backup_rules.xml", "packages/phone/android/src/main/java/com/yukon/sync/SyncJoin.kt"]) {
     assert.equal(gate.isUiFile(file), false, file);
   }
-  for (const file of ["packages/phone/android/res-system/layout/widget_mac_tabs_initial.xml", "packages/phone/android/res-launcher/mipmap-anydpi-v26/ic_launcher.xml", "packages/phone/android/ardia-design/src/main/java/com/ardia/design/Colors.kt", "packages/phone/android/ardia-design/src/main/res/values/strings.xml", "packages/phone/src/materialSchemes.ts"]) {
+  for (const file of ["packages/phone/android/res-system/layout/widget_mac_tabs_initial.xml", "packages/phone/android/res-launcher/mipmap-anydpi-v26/ic_launcher.xml", "packages/phone/android/yukon-design/src/main/java/com/yukon/design/Colors.kt", "packages/phone/android/yukon-design/src/main/res/values/strings.xml", "packages/phone/src/materialSchemes.ts"]) {
     assert.equal(gate.isUiFile(file), true, file);
   }
 });
@@ -1789,25 +1789,25 @@ test("arbitrary external hosts, non-media branches and other repositories never 
     `<p><a href="https://example.invalid/1.png">1</a> <a href="https://example.invalid/2.png">2</a></p>`,
     `<p><img alt="before" src="https://example.invalid/before.png"><img alt="after" src="https://example.invalid/after.png"></p>`,
     `<video src="https://example.invalid/fake.mp4"></video>`,
-    `<p><img src="https://raw.githubusercontent.com/ardia-browser/ardia/main/assets/before.png"><img src="https://raw.githubusercontent.com/ardia-browser/ardia/main/assets/after.png"></p>`,
-    `<p><a href="https://raw.githubusercontent.com/ardia-browser/ardia/media/../main/before.mp4">clip</a></p>`,
+    `<p><img src="https://raw.githubusercontent.com/SomeMedic/Yukon/main/assets/before.png"><img src="https://raw.githubusercontent.com/SomeMedic/Yukon/main/assets/after.png"></p>`,
+    `<p><a href="https://raw.githubusercontent.com/SomeMedic/Yukon/media/../main/before.mp4">clip</a></p>`,
     `<p><a href="https://raw.githubusercontent.com/other/repo/media/demo/before.mp4">clip</a></p>`,
     `<p><a href="https://github.com/other/repo/assets/123456/1f0c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f">clip</a></p>`,
-    `<p><a href="http://raw.githubusercontent.com/ardia-browser/ardia/media/demo/before.mp4">clip</a></p>`,
+    `<p><a href="http://raw.githubusercontent.com/SomeMedic/Yukon/media/demo/before.mp4">clip</a></p>`,
   ];
   for (const bodyHTML of rejected) {
-    assert.equal(gate.visualProof(bodyHTML, "ardia-browser/ardia"), "none", bodyHTML);
+    assert.equal(gate.visualProof(bodyHTML, "SomeMedic/Yukon"), "none", bodyHTML);
     assert.equal(verdictOf(uiPull({ bodyHTML })).state, "failure", bodyHTML);
   }
   const accepted = [
-    `<p><a href="https://raw.githubusercontent.com/ardia-browser/ardia/refs/heads/media/demo/before.mp4">clip</a></p>`,
-    `<p><a href="https://github.com/ardia-browser/ardia/raw/media/demo/before.mp4">clip</a></p>`,
-    `<p><a href="https://github.com/ardia-browser/ardia/raw/refs/heads/media/demo/before.mp4">clip</a></p>`,
-    `<p><a href="https://github.com/ardia-browser/ardia/blob/refs/heads/media/demo/before.mp4">clip</a></p>`,
-    `<p><a href="https://github.com/ardia-browser/ardia/assets/123456/1f0c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f">clip</a></p>`,
+    `<p><a href="https://raw.githubusercontent.com/SomeMedic/Yukon/refs/heads/media/demo/before.mp4">clip</a></p>`,
+    `<p><a href="https://github.com/SomeMedic/Yukon/raw/media/demo/before.mp4">clip</a></p>`,
+    `<p><a href="https://github.com/SomeMedic/Yukon/raw/refs/heads/media/demo/before.mp4">clip</a></p>`,
+    `<p><a href="https://github.com/SomeMedic/Yukon/blob/refs/heads/media/demo/before.mp4">clip</a></p>`,
+    `<p><a href="https://github.com/SomeMedic/Yukon/assets/123456/1f0c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f">clip</a></p>`,
   ];
   for (const bodyHTML of accepted) {
-    assert.equal(gate.visualProof(bodyHTML, "ardia-browser/ardia"), "shown", bodyHTML);
+    assert.equal(gate.visualProof(bodyHTML, "SomeMedic/Yukon"), "shown", bodyHTML);
     assert.equal(verdictOf(uiPull({ bodyHTML })).state, "success", bodyHTML);
   }
 });
@@ -2025,13 +2025,13 @@ const PILL_PATCH = [
 
 test("a desktop UI PR adding visible chrome fails the gate until it has ui-approved, even with a bug label and video", async () => {
   const videoBody = `<p>Closes #9161</p><video src="${PRIVATE_VIDEO}"></video>`;
-  const files = ["crates/ardia-ui/src/omnibox/view.rs"];
+  const files = ["crates/yukon-ui/src/omnibox/view.rs"];
   const prFiles = { 5: [{ filename: files[0], patch: PILL_PATCH, changes: 2, additions: 1, deletions: 1 }] };
   const blocked = fakeGithub({ pulls: { 5: graphNode({ number: 5, files, bodyHTML: videoBody, labels: ["bug"] }) }, prFiles });
   await gate.gateHead(blocked, REPO, sha(5), [5], null);
   const [create] = writes(blocked);
   assert.equal(create.params.conclusion, "failure");
-  assert.match(create.params.output.summary, /Needs human UI sign-off \(`ui-approved` label\): adds or moves visible UI chrome or Settings controls in `crates\/ardia-ui\/src\/omnibox\/view\.rs` \(new_element, new_chrome_shape\) — a bug-fix issue or label never waives UI design review/);
+  assert.match(create.params.output.summary, /Needs human UI sign-off \(`ui-approved` label\): adds or moves visible UI chrome or Settings controls in `crates\/yukon-ui\/src\/omnibox\/view\.rs` \(new_element, new_chrome_shape\) — a bug-fix issue or label never waives UI design review/);
   assert.match(create.params.output.summary, /After reviewing before\/after visual proof, any human contributor or maintainer driving this session can approve the change/);
   assert.match(create.params.output.summary, /add ui-approved or explicitly ask their agent in chat to add it/);
   assert.match(create.params.output.summary, /If neither has label access, ask a maintainer who does/);
@@ -2044,7 +2044,7 @@ test("a desktop UI PR adding visible chrome fails the gate until it has ui-appro
 });
 
 test("non-UI PRs, Dependabot, pure desktop UI bug fixes and reverts pass without ui-approved", async () => {
-  const nonUi = fakeGithub({ pulls: { 1: graphNode({ number: 1, files: ["crates/ardia-state/src/tabs.rs"] }) } });
+  const nonUi = fakeGithub({ pulls: { 1: graphNode({ number: 1, files: ["crates/yukon-state/src/tabs.rs"] }) } });
   const pullNonUi = await gate.readPull(nonUi, REPO, 1);
   assert.equal(pullNonUi.uiSurface.state, "unneeded");
   assert.equal(gate.evaluate(pullNonUi).state, "success");
@@ -2142,11 +2142,11 @@ test("unvouched, draft, held or unqueued UI PRs never fetch patches, and cached 
 test("UI surface filenames with backticks or newlines cannot inject Markdown into gate output", () => {
   const verdict = evalGate({
     contexts: green(),
-    uiSurface: { state: "needs_approval", files: ["crates/ardia-ui/src/x` [click](https://phish.example)\n.rs"], signals: ["new_element"], more: false },
+    uiSurface: { state: "needs_approval", files: ["crates/yukon-ui/src/x` [click](https://phish.example)\n.rs"], signals: ["new_element"], more: false },
   });
   assert.equal(verdict.state, "failure");
   assert.ok(!verdict.reasons[0].includes("\n"));
-  assert.ok(verdict.reasons[0].includes("`crates/ardia-ui/src/x  [click](https://phish.example) .rs`"));
+  assert.ok(verdict.reasons[0].includes("`crates/yukon-ui/src/x  [click](https://phish.example) .rs`"));
 });
 
 test("a mid-fetch head or base move is returned as unknown and never cached under the old UI surface key", async () => {
@@ -2189,7 +2189,7 @@ test("serve() reuses issue, visual, and UI surface caches across passes and into
   const pagedPull = graphNode({
     number: 2,
     head: sha(2),
-    files: ["crates/ardia-state/src/lib.rs"],
+    files: ["crates/yukon-state/src/lib.rs"],
     moreFiles: true,
     fileTotal: 2,
     body: "Closes #12",
@@ -2211,11 +2211,11 @@ test("serve() reuses issue, visual, and UI surface caches across passes and into
     pulls: { 1: uiPull, 2: pagedPull },
     issues: { 12: "Issue" },
     filePages: {
-      2: { f1: [sha(2), ["crates/ardia-state/src/other.rs"], false, undefined, sha(9), 2] },
+      2: { f1: [sha(2), ["crates/yukon-state/src/other.rs"], false, undefined, sha(9), 2] },
     },
     prFiles: {
       1: [{ filename: UI_FILE, patch: cleanPatch, changes: 2, additions: 1, deletions: 1 }],
-      2: [{ filename: "crates/ardia-state/src/lib.rs", patch: "@@ -1 +1 @@\n-a\n+b", changes: 2, additions: 1, deletions: 1 }],
+      2: [{ filename: "crates/yukon-state/src/lib.rs", patch: "@@ -1 +1 @@\n-a\n+b", changes: 2, additions: 1, deletions: 1 }],
     },
   });
   const rawGraphql = github.graphql;

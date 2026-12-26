@@ -5,9 +5,9 @@
  }
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+extern void (*g_ardia_linux_navigation_throttles)(
++extern void (*g_yukon_linux_navigation_throttles)(
 +    content::NavigationThrottleRegistry& registry);
-+void (*g_ardia_linux_navigation_throttles)(
++void (*g_yukon_linux_navigation_throttles)(
 +    content::NavigationThrottleRegistry& registry) = nullptr;
 +#endif
 +
@@ -15,8 +15,8 @@
      content::NavigationThrottleRegistry& registry) {
    CreateAndAddChromeThrottlesForNavigation(registry);
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+  if (g_ardia_linux_navigation_throttles) {
-+    g_ardia_linux_navigation_throttles(registry);
++  if (g_yukon_linux_navigation_throttles) {
++    g_yukon_linux_navigation_throttles(registry);
 +  }
 +#endif
  }

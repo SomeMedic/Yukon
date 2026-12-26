@@ -24,7 +24,7 @@ test("a queued cursor update alone cannot pass the promoted page check", async (
   ]);
 });
 
-test("isGpuiBundle accepts local ardia builds and packaged GPUI release bundles only", onMac, () => {
+test("isGpuiBundle accepts local yukon builds and packaged GPUI release bundles only", onMac, () => {
   const dir = mkdtempSync(join(tmpdir(), "ac-gpui-bundle-"));
   const writePlist = (name, entries) => {
     const file = join(dir, name);
@@ -33,10 +33,10 @@ test("isGpuiBundle accepts local ardia builds and packaged GPUI release bundles 
     return file;
   };
   try {
-    assert.equal(isGpuiBundle(writePlist("local.plist", { CFBundleExecutable: "ardia" })), true);
-    assert.equal(isGpuiBundle(writePlist("release.plist", { CFBundleExecutable: "Ardia", ArdiaMacApp: "gpui" })), true);
-    assert.equal(isGpuiBundle(writePlist("legacy.plist", { CFBundleExecutable: "Ardia" })), false);
-    assert.equal(isGpuiBundle(writePlist("rn.plist", { CFBundleExecutable: "Ardia", ArdiaMacApp: "react-native" })), false);
+    assert.equal(isGpuiBundle(writePlist("local.plist", { CFBundleExecutable: "yukon" })), true);
+    assert.equal(isGpuiBundle(writePlist("release.plist", { CFBundleExecutable: "Yukon", YukonMacApp: "gpui" })), true);
+    assert.equal(isGpuiBundle(writePlist("legacy.plist", { CFBundleExecutable: "Yukon" })), false);
+    assert.equal(isGpuiBundle(writePlist("rn.plist", { CFBundleExecutable: "Yukon", YukonMacApp: "react-native" })), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -79,7 +79,7 @@ test("a white frame fails a transition even if the destination paints", async ()
 test("mainWindow identifies the fixture browser window on narrow displays and ignores Settings or AXApplication stubs", () => {
   const browser800 = { role: "AXWindow", title: "Fixture page", width: 800, height: 600, nodes: [] };
   const settings = { role: "AXWindow", title: "Settings", width: 920, height: 680, nodes: [{ role: "AXWindow", title: "Settings" }] };
-  const stub = { role: "AXApplication", title: "Ardia", width: 0, height: 0, nodes: [] };
+  const stub = { role: "AXApplication", title: "Yukon", width: 0, height: 0, nodes: [] };
   const little = { role: "AXWindow", title: "Fixture float", width: 520, height: 420, nodes: [] };
   assert.equal(mainWindow([stub, settings, browser800], [0, 0, 800, 600]), browser800);
   assert.equal(mainWindow([stub, settings, browser800]), browser800);

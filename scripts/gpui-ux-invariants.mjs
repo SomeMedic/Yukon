@@ -128,17 +128,17 @@ function privateRun(parent) {
   const physical = realpathSync(parent);
   const home = realpathSync(homedir());
   assert.ok(physical === home || physical.startsWith(`${home}/`), "use a private scratch folder under your home");
-  const socketPath = join(physical, "ux-XXXXXX", "ArdiaControl.sock");
+  const socketPath = join(physical, "ux-XXXXXX", "YukonControl.sock");
   assert.ok(Buffer.byteLength(socketPath) <= 100, `the control socket path is too long: ${socketPath}`);
   return mkdtempSync(join(physical, "ux-"));
 }
 
 export function isGpuiBundle(plist) {
   const executable = exec("plutil", ["-extract", "CFBundleExecutable", "raw", plist]);
-  if (executable === "ardia") return true;
-  if (executable !== "Ardia") return false;
+  if (executable === "yukon") return true;
+  if (executable !== "Yukon") return false;
   try {
-    return exec("plutil", ["-extract", "ArdiaMacApp", "raw", plist]) === "gpui";
+    return exec("plutil", ["-extract", "YukonMacApp", "raw", plist]) === "gpui";
   } catch {
     return false;
   }
@@ -146,18 +146,18 @@ export function isGpuiBundle(plist) {
 
 function copyBundle(source, dir) {
   assert.ok(!realpathSync(source).startsWith("/Applications/"), "pass a local build or extracted release candidate");
-  const app = join(dir, "Ardia.app");
+  const app = join(dir, "Yukon.app");
   exec("cp", ["-cR", source, app], 120_000);
   const plist = join(app, "Contents/Info.plist");
   assert.ok(isGpuiBundle(plist), "expected a GPUI app bundle");
-  exec("plutil", ["-replace", "CFBundleIdentifier", "-string", `com.ardia.browser.ux.${randomUUID()}`, plist]);
+  exec("plutil", ["-replace", "CFBundleIdentifier", "-string", `com.yukon.browser.ux.${randomUUID()}`, plist]);
   exec("codesign", ["--force", "--sign", "-", "--timestamp=none", app], 90_000);
   return app;
 }
 
 function call(data, method, params = {}) {
   return new Promise((done, fail) => {
-    const socket = createConnection(join(data, "ArdiaControl.sock"));
+    const socket = createConnection(join(data, "YukonControl.sock"));
     let response = "";
     socket.setEncoding("utf8");
     socket.setTimeout(6_000, () => socket.destroy(new Error(`${method}: control request timed out`)));
@@ -462,11 +462,11 @@ async function checkWidth(instance, probe, width, fixture, data, runFull, failur
     }, 800);
   });
 
-  await recordCheck(failures, "Esc closes Little Ardia with a loaded page", async () => {
-    const little = await rpc("littleArdia.open", { url: fixture.url("float"), profile: "default" });
-    await until("Little Ardia has a loaded page", () => pageReady("float"));
-    assert.ok((await describeWindows()).some((window) => window.id === little.id), "Little Ardia is open before Esc");
-    const { frame } = await until("native Little Ardia geometry", async () => {
+  await recordCheck(failures, "Esc closes Little Yukon with a loaded page", async () => {
+    const little = await rpc("littleYukon.open", { url: fixture.url("float"), profile: "default" });
+    await until("Little Yukon has a loaded page", () => pageReady("float"));
+    assert.ok((await describeWindows()).some((window) => window.id === little.id), "Little Yukon is open before Esc");
+    const { frame } = await until("native Little Yukon geometry", async () => {
       const geometry = await rpc("windows.geometry", { window: little.id });
       return geometry.visible && geometry.frame?.[2] > 0 ? geometry : null;
     });
@@ -491,12 +491,12 @@ async function checkWidth(instance, probe, width, fixture, data, runFull, failur
     } finally {
       page.close();
     }
-    await until("Esc closes loaded Little Ardia", async () => !(await describeWindows()).some((window) => window.id === little.id));
+    await until("Esc closes loaded Little Yukon", async () => !(await describeWindows()).some((window) => window.id === little.id));
   });
 
   await recordCheck(failures, "core internal routes open their views", async () => {
     for (const route of ["history", "bookmarks", "downloads", "newtab"]) {
-      const url = `ardia://${route}`;
+      const url = `yukon://${route}`;
       await rpc("open_url", { url });
       await until(url, async () => {
         const active = tabsOf(await describeWindows(), windowId).find((tab) => tab.active);
@@ -505,7 +505,7 @@ async function checkWidth(instance, probe, width, fixture, data, runFull, failur
       if (route !== "newtab") await until(`${route} view`, () =>
         main()?.nodes.some((node) => node.role === "AXTextField" && node.placeholder === `Search ${route}`));
     }
-    await rpc("open_url", { url: "ardia://settings/tabs" });
+    await rpc("open_url", { url: "yukon://settings/tabs" });
     await until("Settings Tabs destination", () => ax().some((window) =>
       window.nodes.some((node) => node.role === "AXWindow" && named(node, "Settings")) &&
       window.nodes.some((node) => named(node, "Reopen closed pinned tabs at their pinned URL"))));
@@ -524,7 +524,7 @@ export async function main(args) {
     console.log("Requires macOS Accessibility and Screen Recording access. A blank transition frame fails the check.");
     return;
   }
-  const [source, base = process.env.ARDIA_DATA_DIR ?? homedir(), extra] = args.filter((arg) => arg !== "--strict-flashes");
+  const [source, base = process.env.YUKON_DATA_DIR ?? homedir(), extra] = args.filter((arg) => arg !== "--strict-flashes");
   assert.ok(!extra, "unexpected arguments; see --help");
   assert.ok(process.platform === "darwin" && source, "pass a macOS GPUI build; see --help");
   const dir = privateRun(resolve(base));
@@ -554,7 +554,7 @@ export async function main(args) {
         await runScenario(signal, async () => {
           instance = await launch(app, {
             data, session: seed(width, fixture.url), onboarded: true,
-            env: { ARDIA_TEST_INPUT: "1", ...(width === sidebarWidths[0] ? { ARDIA_FRAME_TAP: join(dir, "frames") } : {}) }, startTimeout: 25_000,
+            env: { YUKON_TEST_INPUT: "1", ...(width === sidebarWidths[0] ? { YUKON_FRAME_TAP: join(dir, "frames") } : {}) }, startTimeout: 25_000,
           });
           return instance;
         }, (acquired) => checkWidth(acquired, probe, width, fixture, data, width === sidebarWidths[0], failures, launched));

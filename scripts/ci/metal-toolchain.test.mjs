@@ -21,7 +21,7 @@ test("nothing but scripts/ci/metal-toolchain.sh downloads the Metal toolchain", 
 });
 
 test("the Agent check workflow runs main's own CI scripts, never the checked-out branch's", () => {
-  const workflow = readFileSync(join(repo, ".github/workflows/agent-check.yml"), "utf8");
+  const workflow = readFileSync(join(repo, ".github/workflow-templates/agent-check.yml"), "utf8");
   const steps = workflow.split("\n").filter((line) => !/^\s+description:/.test(line));
   const fromBranch = steps.filter((line) => /scripts\//.test(line) && !/\.agent-check-tools\/scripts\/|^\s+\/scripts\/(ci\/|linux\/apt-install\.sh)$/.test(line));
   assert.deepEqual(fromBranch, [], "it runs on main's workflow against any branch, so its own steps take scripts from .agent-check-tools (github.workflow_sha)");
@@ -202,8 +202,8 @@ test("metal-fallback xcrun waits for background Metal installation and surfaces 
     PATH: `${bin}:${process.env.PATH}`,
     RUNNER_TEMP: dir,
     GITHUB_WORKSPACE: repo,
-    ARDIA_METAL_STATUS_FILE: statusFile,
-    ARDIA_METAL_LOG_FILE: logFile,
+    YUKON_METAL_STATUS_FILE: statusFile,
+    YUKON_METAL_LOG_FILE: logFile,
   };
   const invoke = (...args) =>
     spawnSync("bash", ["-ec", 'exec() { echo "$@"; }; source "$0"', fallback, ...args], { env, encoding: "utf8" });
@@ -220,7 +220,7 @@ test("metal-fallback xcrun waits for background Metal installation and surfaces 
     "bash",
     [
       "-ec",
-      '(sleep 0.3; printf "0\\n" > "$ARDIA_METAL_STATUS_FILE.part" && mv "$ARDIA_METAL_STATUS_FILE.part" "$ARDIA_METAL_STATUS_FILE") & exec() { echo "$@"; }; source "$0" -sdk macosx metal -v',
+      '(sleep 0.3; printf "0\\n" > "$YUKON_METAL_STATUS_FILE.part" && mv "$YUKON_METAL_STATUS_FILE.part" "$YUKON_METAL_STATUS_FILE") & exec() { echo "$@"; }; source "$0" -sdk macosx metal -v',
       fallback,
     ],
     { env, encoding: "utf8" },
@@ -233,7 +233,7 @@ test("metal-fallback xcrun waits for background Metal installation and surfaces 
 
 test("release Metal setup defers on cached shaders and propagates a background install failure", (t) => {
   const { dir, bin, read } = stubs(t, { failedFetches: 4 });
-  const { jobs } = YAML.parse(readFileSync(join(repo, ".github/workflows/release.yml"), "utf8"));
+  const { jobs } = YAML.parse(readFileSync(join(repo, ".github/workflow-templates/release.yml"), "utf8"));
   const target = join(dir, ".gpui-target");
   mkdirSync(join(dir, "prep"));
   const env = {
@@ -263,8 +263,8 @@ test("release Metal setup defers on cached shaders and propagates a background i
       const cold = run({ MATCHED: "" });
       assert.equal(cold.status, 1);
       assert.match(cold.stdout, /metal failed/);
-      assert.match(readFileSync(env.GITHUB_ENV, "utf8"), /ARDIA_METAL_STATUS_FILE=.*\/prep\/metal\.rc/);
-      assert.match(readFileSync(env.GITHUB_ENV, "utf8"), /ARDIA_METAL_LOG_FILE=.*\/prep\/metal\.log/);
+      assert.match(readFileSync(env.GITHUB_ENV, "utf8"), /YUKON_METAL_STATUS_FILE=.*\/prep\/metal\.rc/);
+      assert.match(readFileSync(env.GITHUB_ENV, "utf8"), /YUKON_METAL_LOG_FILE=.*\/prep\/metal\.log/);
     } else {
       const changed = run({ XCODE: "27A2" });
       assert.match(changed.stdout, /Found cached GPUI Metal shaders/);

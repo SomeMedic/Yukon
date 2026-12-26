@@ -6,15 +6,15 @@ index ab7478919c642ea778c76d5ad9b6f206ba159cbc..455353be084cd47efac22d5a9e607f12
  #include <io.h>
  #endif
  
-+#include "ardia/core/ac_content_hooks.h"  // nogncheck
++#include "yukon/core/ac_content_hooks.h"  // nogncheck
 +
-+bool (*g_ardia_devtools_may_attach)(content::DevToolsAgentHostClient* root_client,
++bool (*g_yukon_devtools_may_attach)(content::DevToolsAgentHostClient* root_client,
 +                                    content::DevToolsAgentHost* host) = nullptr;
-+void (*g_ardia_devtools_session_attached)(
++void (*g_yukon_devtools_session_attached)(
 +    content::DevToolsAgentHostClient* root_client,
 +    content::DevToolsAgentHost* host,
 +    const void* session) = nullptr;
-+void (*g_ardia_devtools_session_detached)(const void* session) = nullptr;
++void (*g_yukon_devtools_session_detached)(const void* session) = nullptr;
 +
  namespace content {
  
@@ -23,7 +23,7 @@ index ab7478919c642ea778c76d5ad9b6f206ba159cbc..455353be084cd47efac22d5a9e607f12
    return DevToolsAgentHostImpl::GetForId(id);
  }
  
-+DevToolsAgentHost* ArdiaDevToolsAgentHostForId(const std::string& id) {
++DevToolsAgentHost* YukonDevToolsAgentHostForId(const std::string& id) {
 +  auto it = GetDevtoolsInstances().find(id);
 +  return it == GetDevtoolsInstances().end() ? nullptr : it->second;
 +}
@@ -35,8 +35,8 @@ index ab7478919c642ea778c76d5ad9b6f206ba159cbc..455353be084cd47efac22d5a9e607f12
        !manager->delegate()->AllowInspectingTarget(this)) {
      return false;
    }
-+  if (g_ardia_devtools_may_attach &&
-+      !g_ardia_devtools_may_attach(session->GetRootSession()->GetClient(),
++  if (g_yukon_devtools_may_attach &&
++      !g_yukon_devtools_may_attach(session->GetRootSession()->GetClient(),
 +                                   this)) {
 +    return false;
 +  }
@@ -47,8 +47,8 @@ index ab7478919c642ea778c76d5ad9b6f206ba159cbc..455353be084cd47efac22d5a9e607f12
      NotifyAttached();
    if (manager->delegate())
      manager->delegate()->ClientAttached(session);
-+  if (g_ardia_devtools_session_attached) {
-+    g_ardia_devtools_session_attached(session->GetRootSession()->GetClient(),
++  if (g_yukon_devtools_session_attached) {
++    g_yukon_devtools_session_attached(session->GetRootSession()->GetClient(),
 +                                      this, session);
 +  }
    return true;
@@ -58,8 +58,8 @@ index ab7478919c642ea778c76d5ad9b6f206ba159cbc..455353be084cd47efac22d5a9e607f12
    std::unique_ptr<DevToolsSession> session_owned =
        std::move(session_by_client_[session->GetClient()]);
    DCHECK_EQ(session, session_owned.get());
-+  if (g_ardia_devtools_session_detached) {
-+    g_ardia_devtools_session_detached(session);
++  if (g_yukon_devtools_session_detached) {
++    g_yukon_devtools_session_detached(session);
 +  }
    // Make sure we dispose session prior to reporting it to the host.
    session->Dispose();
@@ -80,23 +80,23 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
  extern const int kCcompressedProtocolJSON;
  #endif
  
-+#include "ardia/core/ac_content_hooks.h"  // nogncheck
++#include "yukon/core/ac_content_hooks.h"  // nogncheck
 +
-+bool (*g_ardia_devtools_token_factory)(
++bool (*g_yukon_devtools_token_factory)(
 +    const content::DevToolsSocketFactory* factory) = nullptr;
-+bool (*g_ardia_devtools_token_accepts)(
++bool (*g_yukon_devtools_token_accepts)(
 +    const content::DevToolsSocketFactory* factory,
 +    std::string_view token) = nullptr;
-+void (*g_ardia_devtools_token_server)(
++void (*g_yukon_devtools_token_server)(
 +    const content::DevToolsSocketFactory* factory,
 +    std::string_view browser_path,
 +    int port,
 +    size_t connections) = nullptr;
-+bool (*g_ardia_devtools_active_target)(
++bool (*g_yukon_devtools_active_target)(
 +    const content::DevToolsSocketFactory* factory,
 +    std::string_view token,
 +    std::string* target_id) = nullptr;
-+std::unique_ptr<ArdiaDevToolsTokenClient> (*g_ardia_devtools_token_client)(
++std::unique_ptr<YukonDevToolsTokenClient> (*g_yukon_devtools_token_client)(
 +    const content::DevToolsSocketFactory* factory,
 +    std::string_view token,
 +    content::DevToolsAgentHostClient* client,
@@ -110,7 +110,7 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
            "Not implemented, only used in Devtools and is behind a switch."
        })");
  
-+void SplitArdiaPath(std::string_view full,
++void SplitYukonPath(std::string_view full,
 +                    std::string_view* path,
 +                    std::string_view* token) {
 +  *path = full;
@@ -130,7 +130,7 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
 +  }
 +}
 +
-+bool ArdiaRequestIsFromProgram(const net::HttpServerRequestInfo& info,
++bool YukonRequestIsFromProgram(const net::HttpServerRequestInfo& info,
 +                               const net::IPEndPoint* server) {
 +  if (info.headers.count("origin") || info.headers.count("sec-fetch-site") ||
 +      info.headers.count("sec-fetch-dest") || !server) {
@@ -150,9 +150,9 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
          std::unique_ptr<DevToolsSocketFactory>(socket_factory),
          std::move(ip_address));
    } else {
-+    if (handler && handler->ardia_token_mode_ &&
-+        g_ardia_devtools_token_server) {
-+      g_ardia_devtools_token_server(socket_factory, "", 0, 0);
++    if (handler && handler->yukon_token_mode_ &&
++        g_yukon_devtools_token_server) {
++      g_yukon_devtools_token_server(socket_factory, "", 0, 0);
 +    }
      TerminateOnUI(std::move(thread),
                    std::unique_ptr<ServerWrapper>(server_wrapper),
@@ -163,18 +163,18 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
        scoped_refptr<DevToolsAgentHost> agent_host,
 -      const net::IPEndPoint& peer_address)
 +      const net::IPEndPoint& peer_address,
-+      const DevToolsSocketFactory* ardia_token_factory = nullptr,
-+      std::string_view ardia_token = std::string_view())
++      const DevToolsSocketFactory* yukon_token_factory = nullptr,
++      std::string_view yukon_token = std::string_view())
        : task_runner_(std::move(task_runner)),
          server_wrapper_(server_wrapper),
          connection_id_(connection_id),
          agent_host_(agent_host),
          peer_address_(peer_address) {
      CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M159);
-+    if (ardia_token_factory) {
-+      if (g_ardia_devtools_token_client) {
-+        ardia_token_client_ = g_ardia_devtools_token_client(
-+            ardia_token_factory, ardia_token, this, agent_host_.get(),
++    if (yukon_token_factory) {
++      if (g_yukon_devtools_token_client) {
++        yukon_token_client_ = g_yukon_devtools_token_client(
++            yukon_token_factory, yukon_token, this, agent_host_.get(),
 +            base::BindRepeating(
 +                [](scoped_refptr<base::SingleThreadTaskRunner> runner,
 +                   ServerWrapper* wrapper, int connection) {
@@ -186,7 +186,7 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
 +                task_runner_, base::Unretained(server_wrapper_),
 +                connection_id_));
 +      }
-+      if (!ardia_token_client_) {
++      if (!yukon_token_client_) {
 +        agent_host_ = nullptr;
 +        return;
 +      }
@@ -199,15 +199,15 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
 +  bool attached() const { return attached_; }
 +
 +  bool MayAttachToURL(const GURL& url, bool is_webui) override {
-+    return ardia_token_client_
-+               ? ardia_token_client_->MayAttachToURL(url, is_webui)
++    return yukon_token_client_
++               ? yukon_token_client_->MayAttachToURL(url, is_webui)
 +               : DevToolsAgentHostClient::MayAttachToURL(url, is_webui);
 +  }
 +
 +  bool MayAttachToRenderFrameHost(
 +      RenderFrameHost* render_frame_host) override {
-+    return ardia_token_client_
-+               ? ardia_token_client_->MayAttachToRenderFrameHost(
++    return yukon_token_client_
++               ? yukon_token_client_->MayAttachToRenderFrameHost(
 +                     render_frame_host)
 +               : DevToolsAgentHostClient::MayAttachToRenderFrameHost(
 +                     render_frame_host);
@@ -224,7 +224,7 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
 -                       base::Unretained(server_wrapper_), connection_id_,
 -                       std::string(message.begin(), message.end())));
 +    std::string text(message.begin(), message.end());
-+    if (ardia_token_client_ && !ardia_token_client_->FilterEvent(text)) {
++    if (yukon_token_client_ && !yukon_token_client_->FilterEvent(text)) {
 +      return;
 +    }
 +    SendToSocket(std::move(text));
@@ -237,14 +237,14 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
 +    if (!agent_host_) {
 +      return;
 +    }
-+    if (ardia_token_client_) {
++    if (yukon_token_client_) {
 +      std::string command(message.begin(), message.end());
 +      std::string reply;
-+      if (!ardia_token_client_->FilterCommand(command, &reply)) {
++      if (!yukon_token_client_->FilterCommand(command, &reply)) {
 +        if (!reply.empty()) {
 +          SendToSocket(std::move(reply));
 +        }
-+        if (ardia_token_client_->ShouldClose()) {
++        if (yukon_token_client_->ShouldClose()) {
 +          task_runner_->PostTask(
 +              FROM_HERE, base::BindOnce(&ServerWrapper::Close,
 +                                        base::Unretained(server_wrapper_),
@@ -263,7 +263,7 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
    const int connection_id_;
    scoped_refptr<DevToolsAgentHost> agent_host_;
    const net::IPEndPoint peer_address_;
-+  std::unique_ptr<ArdiaDevToolsTokenClient> ardia_token_client_;
++  std::unique_ptr<YukonDevToolsTokenClient> yukon_token_client_;
 +  bool attached_ = false;
 +
 +  void SendToSocket(std::string text) {
@@ -280,8 +280,8 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
    // by the targets. It is essential that this happens before we issue delete
    // soon for the server wrapper.
    connection_to_client_.clear();
-+  if (ardia_token_mode_ && socket_factory_ && g_ardia_devtools_token_server) {
-+    g_ardia_devtools_token_server(socket_factory_.get(), "", 0, 0);
++  if (yukon_token_mode_ && socket_factory_ && g_yukon_devtools_token_server) {
++    g_yukon_devtools_token_server(socket_factory_.get(), "", 0, 0);
 +  }
    TerminateOnUI(std::move(thread_), std::move(server_wrapper_),
                  std::move(socket_factory_));
@@ -290,9 +290,9 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
  
    server_->SetSendBufferSize(connection_id, kSendBufferSizeForDevTools);
  
-+  if (base::StartsWith(info.path, "/ardia/", base::CompareCase::SENSITIVE)) {
++  if (base::StartsWith(info.path, "/yukon/", base::CompareCase::SENSITIVE)) {
 +    GetUIThreadTaskRunner({})->PostTask(
-+        FROM_HERE, base::BindOnce(&DevToolsHttpHandler::OnArdiaRequest,
++        FROM_HERE, base::BindOnce(&DevToolsHttpHandler::OnYukonRequest,
 +                                  handler_, connection_id, info));
 +    return;
 +  }
@@ -306,7 +306,7 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
    if (mode_ ==
 -      DevToolsAgentHost::RemoteDebuggingServerMode::kWithApprovalOnly) {
 +          DevToolsAgentHost::RemoteDebuggingServerMode::kWithApprovalOnly ||
-+      ardia_token_mode_) {
++      yukon_token_mode_) {
      Send404(connection_id);
      return;
    }
@@ -314,18 +314,18 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
    SendJson(connection_id, net::HTTP_OK, list_value, "");
  }
  
-+void DevToolsHttpHandler::OnArdiaRequest(
++void DevToolsHttpHandler::OnYukonRequest(
 +    int connection_id,
 +    const net::HttpServerRequestInfo& info) {
 +  std::string_view path;
 +  std::string_view token;
-+  SplitArdiaPath(info.path, &path, &token);
++  SplitYukonPath(info.path, &path, &token);
 +  std::string target_id;
-+  if (!ardia_token_mode_ || info.method != "GET" ||
-+      !ArdiaRequestIsFromProgram(info, server_ip_address_.get()) ||
-+      path != "/ardia/active" ||
-+      !g_ardia_devtools_active_target ||
-+      !g_ardia_devtools_active_target(socket_factory_.get(), token,
++  if (!yukon_token_mode_ || info.method != "GET" ||
++      !YukonRequestIsFromProgram(info, server_ip_address_.get()) ||
++      path != "/yukon/active" ||
++      !g_yukon_devtools_active_target ||
++      !g_yukon_devtools_active_target(socket_factory_.get(), token,
 +                                      &target_id)) {
 +    Send404(connection_id);
 +    return;
@@ -343,7 +343,7 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
    if (mode_ ==
 -      DevToolsAgentHost::RemoteDebuggingServerMode::kWithApprovalOnly) {
 +          DevToolsAgentHost::RemoteDebuggingServerMode::kWithApprovalOnly ||
-+      ardia_token_mode_) {
++      yukon_token_mode_) {
      Send404(connection_id);
      return;
    }
@@ -353,7 +353,7 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
    if (mode_ ==
 -      DevToolsAgentHost::RemoteDebuggingServerMode::kWithApprovalOnly) {
 +          DevToolsAgentHost::RemoteDebuggingServerMode::kWithApprovalOnly ||
-+      ardia_token_mode_) {
++      yukon_token_mode_) {
      Send404(connection_id);
      return;
    }
@@ -361,8 +361,8 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
    if (!thread_)
      return;
  
-+  if (ardia_token_mode_ &&
-+      !ArdiaRequestIsFromProgram(request, server_ip_address_.get())) {
++  if (yukon_token_mode_ &&
++      !YukonRequestIsFromProgram(request, server_ip_address_.get())) {
 +    Send403(connection_id, "Connection rejected");
 +    return;
 +  }
@@ -374,15 +374,15 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
      return;
    }
  
-+  net::HttpServerRequestInfo ardia_routed;
-+  std::string ardia_token;
-+  if (ardia_token_mode_) {
++  net::HttpServerRequestInfo yukon_routed;
++  std::string yukon_token;
++  if (yukon_token_mode_) {
 +    std::string_view path;
 +    std::string_view token;
-+    SplitArdiaPath(request.path, &path, &token);
-+    ardia_token = std::string(token);
-+    if (!g_ardia_devtools_token_accepts ||
-+        !g_ardia_devtools_token_accepts(socket_factory_.get(), token)) {
++    SplitYukonPath(request.path, &path, &token);
++    yukon_token = std::string(token);
++    if (!g_yukon_devtools_token_accepts ||
++        !g_yukon_devtools_token_accepts(socket_factory_.get(), token)) {
 +      Send403(connection_id, "Connection rejected");
 +      return;
 +    }
@@ -393,11 +393,11 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
 +      Send500(connection_id, "Invalid WebSocket handshake");
 +      return;
 +    }
-+    ardia_routed = request;
-+    ardia_routed.path = std::string(path);
++    yukon_routed = request;
++    yukon_routed.path = std::string(path);
 +  }
 +  const net::HttpServerRequestInfo& routed =
-+      ardia_token_mode_ ? ardia_routed : request;
++      yukon_token_mode_ ? yukon_routed : request;
 +
    // If we require user approval, we do not require guid.
    if (mode_ ==
@@ -422,8 +422,8 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
 +    auto browser_client = std::make_unique<DevToolsAgentHostClientImpl>(
 +        thread_->task_runner(), server_wrapper_.get(), connection_id,
 +        browser_agent, request.peer,
-+        ardia_token_mode_ ? socket_factory_.get() : nullptr, ardia_token);
-+    if (ardia_token_mode_ && !browser_client->attached()) {
++        yukon_token_mode_ ? socket_factory_.get() : nullptr, yukon_token);
++    if (yukon_token_mode_ && !browser_client->attached()) {
 +      Send403(connection_id, "Connection rejected");
 +      return;
 +    }
@@ -454,9 +454,9 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
 -          request.peer);
 +  auto client = std::make_unique<DevToolsAgentHostClientImpl>(
 +      thread_->task_runner(), server_wrapper_.get(), connection_id, agent,
-+      request.peer, ardia_token_mode_ ? socket_factory_.get() : nullptr,
-+      ardia_token);
-+  if (ardia_token_mode_ && !client->attached()) {
++      request.peer, yukon_token_mode_ ? socket_factory_.get() : nullptr,
++      yukon_token);
++  if (yukon_token_mode_ && !client->attached()) {
 +    Send403(connection_id, "Connection rejected");
 +    return;
 +  }
@@ -471,8 +471,8 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
  
  void DevToolsHttpHandler::OnClose(int connection_id) {
    auto removed_count = connection_to_client_.erase(connection_id);
-+  if (removed_count > 0 && ardia_token_mode_) {
-+    ReportArdiaTokenServer();
++  if (removed_count > 0 && yukon_token_mode_) {
++    ReportYukonTokenServer();
 +  }
    if (delegate_ && removed_count > 0 &&
        mode_ ==
@@ -481,8 +481,8 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
      const base::FilePath& debug_frontend_dir,
      DevToolsAgentHost::RemoteDebuggingServerMode mode)
      : mode_(mode), delegate_(delegate) {
-+  ardia_token_mode_ = g_ardia_devtools_token_factory &&
-+                      g_ardia_devtools_token_factory(socket_factory.get());
++  yukon_token_mode_ = g_yukon_devtools_token_factory &&
++                      g_yukon_devtools_token_factory(socket_factory.get());
    browser_guid_ =
        delegate_->IsBrowserTargetDiscoverable()
            ? kBrowserUrlPrefix
@@ -490,14 +490,14 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
    server_wrapper_ = std::move(server_wrapper);
    socket_factory_ = std::move(socket_factory);
    server_ip_address_ = std::move(ip_address);
-+  if (ardia_token_mode_) {
-+    ReportArdiaTokenServer();
++  if (yukon_token_mode_) {
++    ReportYukonTokenServer();
 +  }
 +}
 +
-+void DevToolsHttpHandler::ReportArdiaTokenServer() {
-+  if (g_ardia_devtools_token_server && socket_factory_) {
-+    g_ardia_devtools_token_server(
++void DevToolsHttpHandler::ReportYukonTokenServer() {
++  if (g_yukon_devtools_token_server && socket_factory_) {
++    g_yukon_devtools_token_server(
 +        socket_factory_.get(), browser_guid_,
 +        server_ip_address_ ? server_ip_address_->port() : 0,
 +        connection_to_client_.size());
@@ -509,8 +509,8 @@ index 6d8a6dd6dee65961d6f6c1233ceeec347dcf3bd0..7c4c7b57c63ffd0839d99458b89085f6
        DevToolsAgentHost::RemoteDebuggingServerMode::kWithApprovalOnly) {
      delegate_->SetActiveWebSocketConnections(connection_to_client_.size());
    }
-+  if (ardia_token_mode_) {
-+    ReportArdiaTokenServer();
++  if (yukon_token_mode_) {
++    ReportYukonTokenServer();
 +  }
    thread_->task_runner()->PostTask(
        FROM_HERE, base::BindOnce(&ServerWrapper::AcceptWebSocket,
@@ -523,7 +523,7 @@ index 107e08a782efa89707fedf315ac07ed2a22a88b3..ffad369c875e933a944a8a32dcd8cbdf
                           const std::string& host,
                           DevToolsAgentHost::List agent_hosts,
                           bool for_tab);
-+  void OnArdiaRequest(int connection_id,
++  void OnYukonRequest(int connection_id,
 +                      const net::HttpServerRequestInfo& info);
    void OnDiscoveryPageRequest(int connection_id);
    void OnFrontendResourceRequest(int connection_id, std::string_view path);
@@ -532,7 +532,7 @@ index 107e08a782efa89707fedf315ac07ed2a22a88b3..ffad369c875e933a944a8a32dcd8cbdf
        DevToolsManagerDelegate::AcceptConnectionResult result);
  
    void DecompressAndSendJsonProtocol(int connection_id);
-+  void ReportArdiaTokenServer();
++  void ReportYukonTokenServer();
  
    // Returns the front end url without the host at the beginning.
    std::string GetFrontendURLInternal(
@@ -540,7 +540,7 @@ index 107e08a782efa89707fedf315ac07ed2a22a88b3..ffad369c875e933a944a8a32dcd8cbdf
        const std::string& host);
  
    DevToolsAgentHost::RemoteDebuggingServerMode mode_;
-+  bool ardia_token_mode_ = false;
++  bool yukon_token_mode_ = false;
    std::set<std::string> remote_allow_origins_;
    // The thread used by the devtools handler to run server socket.
    std::unique_ptr<base::Thread> thread_;
@@ -598,7 +598,7 @@ index b2e8d01379c654a74d36c193a46114fcb69ef745..0814d5dbbcb9a603f5575360ba25d751
      }
  
 +    if (mouse_event.GetType() == blink::WebInputEvent::Type::kMouseUp) {
-+      owner_->ardia_press_.reset();
++      owner_->yukon_press_.reset();
 +    }
 +
      if (owner_->drag_controller_.HandleMouseEvent(*widget_host_, mouse_event,
@@ -622,7 +622,7 @@ index b2e8d01379c654a74d36c193a46114fcb69ef745..0814d5dbbcb9a603f5575360ba25d751
 +    if (injected_mouse_dispatched_ &&
 +        mouse_event.GetType() == blink::WebInputEvent::Type::kMouseDown &&
 +        mouse_event.button != blink::WebPointerProperties::Button::kNoButton) {
-+      owner_->ardia_press_.emplace(
++      owner_->yukon_press_.emplace(
 +          static_cast<RenderWidgetHost*>(widget_host_.get()),
 +          latency.trace_id());
 +    }
@@ -678,7 +678,7 @@ index b2e8d01379c654a74d36c193a46114fcb69ef745..0814d5dbbcb9a603f5575360ba25d751
  }
  
  void InputHandler::ClearInputState() {
-+  ardia_press_.reset();
++  yukon_press_.reset();
    while (!injectors_.empty())
      (*injectors_.begin())->Cleanup();
    // TODO(dgozman): cleanup touch callbacks as well?
@@ -721,7 +721,7 @@ index 4c25a8c1c26c32fdc91915e0395acb26ec597adb..4e7257766b8556c2af459ca35ea59fc2
    std::optional<content::WebContents::ScopedIgnoreInputEvents>
        scoped_ignore_input_events_;
    bool intercept_drags_ = false;
-+  std::optional<std::pair<const void*, int64_t>> ardia_press_;
++  std::optional<std::pair<const void*, int64_t>> yukon_press_;
    DragController drag_controller_;
    const bool allow_file_access_;
    const bool allow_sending_input_to_browser_ = false;
@@ -733,7 +733,7 @@ index 48c14d1d4ae379280d285c635b5d68f34c4d8193..ec5028e097efce638e72784c3646978e
  #include "third_party/blink/public/mojom/devtools/devtools_agent.mojom.h"
  #include "third_party/blink/public/public_buildflags.h"
  
-+#include "ardia/core/ac_content_hooks.h"  // nogncheck
++#include "yukon/core/ac_content_hooks.h"  // nogncheck
 +
  #if BUILDFLAG(IS_ANDROID)
  #include "content/browser/renderer_host/compositor_impl_android.h"
@@ -767,7 +767,7 @@ index 48c14d1d4ae379280d285c635b5d68f34c4d8193..ec5028e097efce638e72784c3646978e
    });
  }
  
-+void ArdiaUpdateSubresourceLoaderFactories(WebContents* contents) {
++void YukonUpdateSubresourceLoaderFactories(WebContents* contents) {
 +  if (!contents || contents->IsBeingDestroyed()) {
 +    return;
 +  }
@@ -780,7 +780,7 @@ index 48c14d1d4ae379280d285c635b5d68f34c4d8193..ec5028e097efce638e72784c3646978e
 +          });
 +}
 +
-+bool ArdiaIsCurrentDocument(RenderFrameHost* frame,
++bool YukonIsCurrentDocument(RenderFrameHost* frame,
 +                            const base::UnguessableToken& document) {
 +  return frame && frame->IsActive() &&
 +         static_cast<RenderFrameHostImpl*>(frame)

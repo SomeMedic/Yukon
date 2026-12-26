@@ -13,7 +13,7 @@ import { DATA_START_MS } from "@/lib/range";
 import { SourceBadge } from "@/components/source-badge";
 
 export const Route = createFileRoute("/_app/github")({
-  head: () => ({ meta: [{ title: "GitHub · Ardia" }] }),
+  head: () => ({ meta: [{ title: "GitHub · Yukon" }] }),
   component: GitHubPage,
 });
 
@@ -27,7 +27,7 @@ function GitHubPage() {
         title="GitHub"
         description={
           <>
-            Public data: ardia-browser/ardia from GitHub's public API. Refreshed every 10 minutes{query.data ? `; this copy is from ${formatAgo(query.data.fetchedAt)}` : ""}.
+            Public data: SomeMedic/Yukon from GitHub's public API. Refreshed every 10 minutes{query.data ? `; this copy is from ${formatAgo(query.data.fetchedAt)}` : ""}.
             {query.data?.error ? <span className="text-bad"> Last refresh failed: {query.data.error}</span> : null}
           </>
         }

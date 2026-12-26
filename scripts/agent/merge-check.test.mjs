@@ -70,7 +70,7 @@ test("CI tests a branch that left main 40 days ago, with the packages of the mer
   for (const name of ["allowFilter", "allowAnySHA1InWant"]) git("config", `uploadpack.${name}`, "true");
   const checkout = join(scratch, "ci");
   git("clone", "-q", "--depth=1", "--filter=blob:none", "--branch=pull", `file://${git("rev-parse", "--show-toplevel")}`, checkout);
-  const { steps } = YAML.parse(readFileSync(new URL("../../.github/workflows/merge-check.yml", import.meta.url), "utf8")).jobs.merged;
+  const { steps } = YAML.parse(readFileSync(new URL("../../.github/workflow-templates/merge-check.yml", import.meta.url), "utf8")).jobs.merged;
   const merge = steps.findIndex((step) => step.name === "Merge into the current main");
   assert.ok(merge > 0 && merge < steps.findIndex((step) => step.id === "root-deps"));
   execFileSync("bash", ["-c", steps[merge].run], { cwd: checkout, env: { ...process.env, HEAD_SHA: pull }, stdio: "pipe" });
@@ -82,7 +82,7 @@ test("CI tests a branch that left main 40 days ago, with the packages of the mer
 
 test("CI leaves out no file that Checks downloads for the repository tests", () => {
   const leftOut = (workflow, job) => {
-    const { steps } = YAML.parse(readFileSync(new URL(`../../.github/workflows/${workflow}`, import.meta.url), "utf8")).jobs[job];
+    const { steps } = YAML.parse(readFileSync(new URL(`../../.github/workflow-templates/${workflow}`, import.meta.url), "utf8")).jobs[job];
     const { "sparse-checkout": paths } = steps.find((step) => step.uses?.startsWith("actions/checkout@") && step.with["sparse-checkout"]).with;
     return paths.split("\n").filter((path) => path.startsWith("!"));
   };
@@ -133,7 +133,7 @@ for (const signal of ["SIGTERM", "SIGHUP"]) test(`the check fetches main itself 
   child.kill(signal);
   assert.notEqual((await ended)[0], 0);
   await gone;
-  assert.deepEqual(readdirSync(scratch).filter((name) => name.startsWith(".ardia-merge-check")), []);
+  assert.deepEqual(readdirSync(scratch).filter((name) => name.startsWith(".yukon-merge-check")), []);
   assert.equal(git("worktree", "list").split("\n").length, 1);
 });
 

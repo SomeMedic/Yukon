@@ -180,7 +180,7 @@ mod tests {
     use windows::core::{BSTR, PCWSTR, w};
 
     const CLASS: PCWSTR = w!("gpui_taskbar_icon_fixture");
-    const APP_ID: &str = "Ardia.TaskbarIconTest";
+    const APP_ID: &str = "Yukon.TaskbarIconTest";
 
     static GLOBALS: Mutex<()> = Mutex::new(());
 
@@ -257,16 +257,16 @@ mod tests {
     fn the_relaunch_details_name_the_executable_and_the_first_icon_in_the_file() {
         let _globals = globals();
         let relaunch = Relaunch::new(
-            "Ardia.Browser".into(),
-            Path::new(r"C:\Program Files\Ardia\Ardia.exe"),
-            Path::new(r"C:\Users\me\AppData\Local\Ardia\app-icon-plum.ico"),
+            "Yukon.Browser".into(),
+            Path::new(r"C:\Program Files\Yukon\Yukon.exe"),
+            Path::new(r"C:\Users\me\AppData\Local\Yukon\app-icon-plum.ico"),
         );
-        assert_eq!(relaunch.app_id, "Ardia.Browser");
-        assert_eq!(relaunch.command, r#""C:\Program Files\Ardia\Ardia.exe""#);
-        assert_eq!(relaunch.name, "Ardia");
+        assert_eq!(relaunch.app_id, "Yukon.Browser");
+        assert_eq!(relaunch.command, r#""C:\Program Files\Yukon\Yukon.exe""#);
+        assert_eq!(relaunch.name, "Yukon");
         assert_eq!(
             relaunch.icon,
-            r"C:\Users\me\AppData\Local\Ardia\app-icon-plum.ico,0"
+            r"C:\Users\me\AppData\Local\Yukon\app-icon-plum.ico,0"
         );
     }
 
@@ -319,8 +319,8 @@ mod tests {
         let _globals = globals();
         let relaunch = Relaunch::new(
             APP_ID.to_owned(),
-            Path::new(r"C:\Ardia\Ardia.exe"),
-            Path::new(r"C:\Ardia\app-icon-plum.ico"),
+            Path::new(r"C:\Yukon\Yukon.exe"),
+            Path::new(r"C:\Yukon\app-icon-plum.ico"),
         );
         let written: Vec<PROPERTYKEY> = relaunch.values().iter().map(|(key, _)| **key).collect();
         assert_eq!(written.last(), Some(&PKEY_AppUserModel_ID));
@@ -341,12 +341,12 @@ mod tests {
     #[test]
     fn the_identity_the_app_claims_names_the_taskbar_icon() {
         let _globals = globals();
-        use_app_id("Ardia.Claimed");
-        assert_eq!(app_id().as_deref(), Some("Ardia.Claimed"));
+        use_app_id("Yukon.Claimed");
+        assert_eq!(app_id().as_deref(), Some("Yukon.Claimed"));
         let window = AppWindow::new();
         let file = std::env::temp_dir().join("gpui-taskbar-icon-claimed.ico");
         show_file(window.0, Some(&file), app_id());
-        assert_eq!(window.property(&PKEY_AppUserModel_ID), "Ardia.Claimed");
+        assert_eq!(window.property(&PKEY_AppUserModel_ID), "Yukon.Claimed");
         use_app_id(APP_ID);
     }
 

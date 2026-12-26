@@ -33,8 +33,8 @@ function appBinary(uuid = APP_UUID) {
       { name: "_main", address: TEXT, type: 0x0f },
       { name: "-[MenuTarget undo:]", address: TEXT + 0x100, type: 0x0e },
       { name: "ltmp3", address: TEXT + 0x180, type: 0x0e },
-      { name: "_$s5Ardia10MenuTargetC4undoyyypF", address: TEXT + 0x200, type: 0x0e },
-      { name: "_$s5Ardia10MenuTargetC4undoyyypF.alias", address: TEXT + 0x200, type: 0x0f },
+      { name: "_$s5Yukon10MenuTargetC4undoyyypF", address: TEXT + 0x200, type: 0x0e },
+      { name: "_$s5Yukon10MenuTargetC4undoyyypF.alias", address: TEXT + 0x200, type: 0x0f },
       { name: "_debug_map", address: TEXT + 0x10, type: 0x24 },
       { name: "_undefined", address: 0, type: 0x01, sect: 0 },
       { name: "_in_data", address: TEXT + 0x20, type: 0x0e, sect: 2 },
@@ -51,7 +51,7 @@ test("a Mach-O image gives its UUID, its __TEXT base and its __text section", ()
   assert.deepEqual([image.text.addr, image.text.size], [TEXT, 0x300]);
   assert.deepEqual(functionStarts(slice, image), [TEXT, TEXT + 0x100, TEXT + 0x200]);
   const names = functionSymbols(slice, image).map((s) => s.name);
-  assert.deepEqual(names, ["_main", "-[MenuTarget undo:]", "_$s5Ardia10MenuTargetC4undoyyypF", "_$s5Ardia10MenuTargetC4undoyyypF.alias"]);
+  assert.deepEqual(names, ["_main", "-[MenuTarget undo:]", "_$s5Yukon10MenuTargetC4undoyyypF", "_$s5Yukon10MenuTargetC4undoyyypF.alias"]);
 });
 
 test("a fat file is searched slice by slice for the wanted UUID", () => {
@@ -71,7 +71,7 @@ test("a frame's offset is from the image's __TEXT start, and names the function 
   assert.deepEqual(lookup(map, 0x10ff), { name: "main", delta: 0xff });
   assert.deepEqual(lookup(map, 0x1100), { name: "-[MenuTarget undo:]", delta: 0 });
   assert.deepEqual(lookup(map, 0x1190), { name: "-[MenuTarget undo:]", delta: 0x90 });
-  assert.deepEqual(lookup(map, 0x1280), { name: "$s5Ardia10MenuTargetC4undoyyypF.alias (identical code folded)", delta: 0x80 });
+  assert.deepEqual(lookup(map, 0x1280), { name: "$s5Yukon10MenuTargetC4undoyyypF.alias (identical code folded)", delta: 0x80 });
   assert.equal(lookup(map, 0xfff), null);
   assert.equal(lookup(map, 0x1300), null);
   assert.equal(lookup(map, -1), null);
@@ -89,7 +89,7 @@ test("a symbol map survives being written and read back, and a bad one is refuse
   const map = buildMap(appBinary(), APP_UUID, { demanglers: NO_DEMANGLERS });
   const back = parseMap(serializeMap(map));
   assert.deepEqual(back, { ...map });
-  assert.throws(() => parseMap("hello\n"), /not an Ardia symbol map/);
+  assert.throws(() => parseMap("hello\n"), /not an Yukon symbol map/);
   const text = serializeMap(map).split("\n");
   assert.throws(() => parseMap([text[0], text[2], text[1]].join("\n")), /sorted/);
   assert.throws(() => parseMap([text[0], "zz\t10\tx"].join("\n")), /malformed/);
@@ -106,9 +106,9 @@ test("names go to the Swift and C++ demanglers that are there, and stay as they 
     return path;
   };
   const demanglers = { swift: [["/nonexistent/swift-demangle", []], [fake("swift", "swift:"), []]], cxx: [[fake("cxx", "cxx:"), []]] };
-  const names = ["_$s5Ardia1AC", "__ZN4base5ValueD2Ev", "____ZN4base1FEv_block_invoke_2", "-[Foo bar:]", "___49+[Foo baz]_block_invoke", "_main"];
-  assert.deepEqual(demangle(names, demanglers), ["swift:$s5Ardia1AC", "cxx:_ZN4base5ValueD2Ev", "invocation function for block in cxx:_ZN4base1FEv", "-[Foo bar:]", "__49+[Foo baz]_block_invoke", "main"]);
-  assert.deepEqual(demangle(names, NO_DEMANGLERS), ["$s5Ardia1AC", "_ZN4base5ValueD2Ev", "___ZN4base1FEv_block_invoke_2", "-[Foo bar:]", "__49+[Foo baz]_block_invoke", "main"]);
+  const names = ["_$s5Yukon1AC", "__ZN4base5ValueD2Ev", "____ZN4base1FEv_block_invoke_2", "-[Foo bar:]", "___49+[Foo baz]_block_invoke", "_main"];
+  assert.deepEqual(demangle(names, demanglers), ["swift:$s5Yukon1AC", "cxx:_ZN4base5ValueD2Ev", "invocation function for block in cxx:_ZN4base1FEv", "-[Foo bar:]", "__49+[Foo baz]_block_invoke", "main"]);
+  assert.deepEqual(demangle(names, NO_DEMANGLERS), ["$s5Yukon1AC", "_ZN4base5ValueD2Ev", "___ZN4base1FEv_block_invoke_2", "-[Foo bar:]", "__49+[Foo baz]_block_invoke", "main"]);
 });
 
 test("compact freeze frames, and a longer freeze's late ones, are named like the older frame objects", () => {
@@ -119,13 +119,13 @@ test("compact freeze frames, and a longer freeze's late ones, are named like the
 });
 
 test("frames are read from crash and freeze events, keyed by their image's UUID", () => {
-  const images = imageUuids(JSON.stringify([{ name: "Ardia", uuid: APP_UUID.toUpperCase() }, { name: "Chromium Framework", uuid: ENGINE_UUID }, { name: "bad", uuid: "nope" }, { name: 3, uuid: OTHER_UUID }]));
-  assert.deepEqual([...images], [["Ardia", APP_UUID], ["Chromium Framework", ENGINE_UUID]]);
+  const images = imageUuids(JSON.stringify([{ name: "Yukon", uuid: APP_UUID.toUpperCase() }, { name: "Chromium Framework", uuid: ENGINE_UUID }, { name: "bad", uuid: "nope" }, { name: 3, uuid: OTHER_UUID }]));
+  assert.deepEqual([...images], [["Yukon", APP_UUID], ["Chromium Framework", ENGINE_UUID]]);
   assert.equal(imageUuids("not json").size, 0);
   assert.equal(frameOffset({ image_offset: "0x327180" }), 0x327180);
   for (const bad of ["327180", "0x", "0xzz", "0x" + "f".repeat(14), 12, null]) assert.equal(frameOffset({ image_offset: bad }), null);
   const crash = JSON.stringify([
-    { type: "EXC_BAD_ACCESS", stacktrace: { frames: [{ module: "Ardia", image_offset: "0x7d038" }, { module: "Ardia", image_offset: "0x327180" }, { module: "AppKit", function: "-[NSUndoManager undo]" }] } },
+    { type: "EXC_BAD_ACCESS", stacktrace: { frames: [{ module: "Yukon", image_offset: "0x7d038" }, { module: "Yukon", image_offset: "0x327180" }, { module: "AppKit", function: "-[NSUndoManager undo]" }] } },
     { type: "second", stacktrace: { frames: [{ module: "Chromium Framework", image_offset: "0x9ce0c00" }] } },
   ]);
   assert.equal(crashFrames(crash).length, 4);
@@ -133,8 +133,8 @@ test("frames are read from crash and freeze events, keyed by their image's UUID"
   const freeze = JSON.stringify([{ module: "system", image_offset: "0x10" }, { module: "Chromium Framework", image_offset: "0x318e860" }]);
   assert.deepEqual(nativeFrames(freezeFrames(freeze), images), [{ image: "Chromium Framework", uuid: ENGINE_UUID, offset: 0x318e860 }]);
   const wanted = wantedFrames([
-    { kind: "crash", images: JSON.stringify([{ name: "Ardia", uuid: APP_UUID }]), frames: crash },
-    { kind: "crash", images: JSON.stringify([{ name: "Ardia", uuid: APP_UUID }]), frames: crash },
+    { kind: "crash", images: JSON.stringify([{ name: "Yukon", uuid: APP_UUID }]), frames: crash },
+    { kind: "crash", images: JSON.stringify([{ name: "Yukon", uuid: APP_UUID }]), frames: crash },
     { kind: "freeze", images: JSON.stringify([{ name: "Chromium Framework", uuid: ENGINE_UUID }]), frames: freeze },
   ]);
   assert.equal(wanted.length, 3);
@@ -144,18 +144,18 @@ test("a return address is named by the call before it, even when the called func
   const map = { textStart: 0x1000, textEnd: 0x1200, entries: [{ start: 0x1000, end: 0x1100, name: "caller" }, { start: 0x1100, end: 0x1200, name: "neighbour" }] };
   assert.deepEqual(lookupFrame(map, { offset: 0x1100, returns: true }), { name: "caller", delta: 0x100 });
   assert.deepEqual(lookupFrame(map, { offset: 0x1100 }), { name: "neighbour", delta: 0 });
-  const images = JSON.stringify([{ name: "Ardia", uuid: APP_UUID }]);
-  const at = (image_offset) => ({ module: "Ardia", image_offset });
+  const images = JSON.stringify([{ name: "Yukon", uuid: APP_UUID }]);
+  const at = (image_offset) => ({ module: "Yukon", image_offset });
   const crash = JSON.stringify([{ stacktrace: { frames: [at("0x1100"), at("0x1010")] } }]);
   const wanted = wantedFrames([{ kind: "crash", images, frames: crash }, { kind: "freeze", images, frames: "A1010 A1100" }]);
-  assert.deepEqual(wanted, [{ image: "Ardia", uuid: APP_UUID, offset: 0x1100, returns: true }, { image: "Ardia", uuid: APP_UUID, offset: 0x1010 }]);
+  assert.deepEqual(wanted, [{ image: "Yukon", uuid: APP_UUID, offset: 0x1100, returns: true }, { image: "Yukon", uuid: APP_UUID, offset: 0x1010 }]);
   const named = resolve(wanted, new Map([[APP_UUID, { ...map, source: "dsym" }]]), 0);
   assert.deepEqual(named.map((r) => [r.symbol, r.symbol_offset]), [["caller", 0x100], ["caller", 0x10]]);
 });
 
 test("a frame is named once, and one without symbols is tried again after a day", () => {
   const now = 10 * RETRY_MISSING_MS;
-  const wanted = [1, 2, 3, 4].map((offset) => ({ image: "Ardia", uuid: APP_UUID, offset }));
+  const wanted = [1, 2, 3, 4].map((offset) => ({ image: "Yukon", uuid: APP_UUID, offset }));
   const known = [
     { uuid: APP_UUID, offset: "1", source: "dsym", at: 0 },
     { uuid: APP_UUID, offset: 2, source: "none", at: now - 1000 },
@@ -164,15 +164,15 @@ test("a frame is named once, and one without symbols is tried again after a day"
     { uuid: APP_UUID, offset: 5, source: "match", at: now - RETRY_MISSING_MS },
     { uuid: APP_UUID, offset: 6, source: "outside", at: now - RETRY_MISSING_MS },
   ];
-  const all = [...wanted, ...[5, 6, 7].map((offset) => ({ image: "Ardia", uuid: APP_UUID, offset }))];
+  const all = [...wanted, ...[5, 6, 7].map((offset) => ({ image: "Yukon", uuid: APP_UUID, offset }))];
   assert.deepEqual(plan(all, known, now).map((f) => f.offset), [3, 5, 6, 7]);
   assert.match(knownSql("sandbox", [APP_UUID, "x'); DROP TABLE y; --"]), new RegExp(`IN \\('${APP_UUID}'\\)`));
   assert.throws(() => knownSql("sandbox; DROP", []), /identifier/);
   const map = buildMap(appBinary(), APP_UUID, { demanglers: NO_DEMANGLERS });
-  const rows = resolve([{ image: "Ardia", uuid: APP_UUID, offset: 0x1104 }, { image: "Ardia", uuid: APP_UUID, offset: 0x9000 }, { image: "Chromium Framework", uuid: ENGINE_UUID, offset: 5 }], new Map([[APP_UUID, map]]), 0);
+  const rows = resolve([{ image: "Yukon", uuid: APP_UUID, offset: 0x1104 }, { image: "Yukon", uuid: APP_UUID, offset: 0x9000 }, { image: "Chromium Framework", uuid: ENGINE_UUID, offset: 5 }], new Map([[APP_UUID, map]]), 0);
   assert.deepEqual(rows.map((r) => [r.symbol, r.symbol_offset, r.source]), [["-[MenuTarget undo:]", 4, "dsym"], ["", 0, "outside"], ["", 0, "none"]]);
   assert.equal(rows[0].resolved_at, "1970-01-01 00:00:00.000");
-  const kept = resolve([{ image: "Ardia", uuid: ENGINE_UUID, offset: 9 }], new Map(), 5, [{ uuid: ENGINE_UUID, offset: "9", source: "match", symbol: "MenuTarget.undo(_:)", symbol_offset: "400", at: 0 }]);
+  const kept = resolve([{ image: "Yukon", uuid: ENGINE_UUID, offset: 9 }], new Map(), 5, [{ uuid: ENGINE_UUID, offset: "9", source: "match", symbol: "MenuTarget.undo(_:)", symbol_offset: "400", at: 0 }]);
   assert.deepEqual(kept.map((r) => [r.symbol, r.symbol_offset, r.source]), [["MenuTarget.undo(_:)", 400, "match"]], "a recheck that finds nothing keeps the name it had");
 });
 
@@ -194,19 +194,19 @@ test("end to end: frames from events are named from a published release's dSYM a
   mkdirSync(join(release, "Chromium Framework.dSYM/Contents/Resources/DWARF"), { recursive: true });
   const engine = machO({ uuid: ENGINE_UUID, base: 0, textAddr: 0x4000, text: Buffer.alloc(0x200), symbols: [{ name: "_ac_cli_control", address: 0x4000 }, { name: "-[CrApplication sendAction:to:from:]", address: 0x4100, type: 0x0e }] });
   writeFileSync(join(release, dwarf), fat([machO({ uuid: OTHER_UUID, cpu: 0x01000007, text: Buffer.alloc(16) }), engine]));
-  const archive = join(scratch, "ArdiaCore-367b6b04ea64-symbols.tar.xz");
+  const archive = join(scratch, "YukonCore-367b6b04ea64-symbols.tar.xz");
   assert.equal(spawnSync("tar", ["-cJf", archive, "-C", release, "Chromium Framework.dSYM"]).status, 0);
   const appMap = buildMap(appBinary(), APP_UUID, { demanglers: NO_DEMANGLERS });
   const assets = {
-    "engine-dca8c35f7ac2/ArdiaCore-dca8c35f7ac2-uuids.txt": `${ENGINE_UUID}\tarm64\t${dwarf}\n`,
-    "engine-367b6b04ea64/ArdiaCore-367b6b04ea64-uuids.txt": `${ENGINE_UUID}\tarm64\t${dwarf}\n`,
-    "engine-367b6b04ea64/ArdiaCore-367b6b04ea64-symbols.tar.xz": readFileSync(archive),
-    "v0.2.47/Ardia-0.2.47-symbol-map.tsv.gz": gzipSync(serializeMap({ ...appMap, source: "match" })),
+    "engine-dca8c35f7ac2/YukonCore-dca8c35f7ac2-uuids.txt": `${ENGINE_UUID}\tarm64\t${dwarf}\n`,
+    "engine-367b6b04ea64/YukonCore-367b6b04ea64-uuids.txt": `${ENGINE_UUID}\tarm64\t${dwarf}\n`,
+    "engine-367b6b04ea64/YukonCore-367b6b04ea64-symbols.tar.xz": readFileSync(archive),
+    "v0.2.47/Yukon-0.2.47-symbol-map.tsv.gz": gzipSync(serializeMap({ ...appMap, source: "match" })),
   };
   const releases = [
-    { tag_name: "engine-dca8c35f7ac2", assets: [{ name: "ArdiaCore-dca8c35f7ac2-uuids.txt" }, { name: "ArdiaCore-dca8c35f7ac2-symbols.tar.xz" }] },
-    { tag_name: "engine-367b6b04ea64", assets: [{ name: "ArdiaCore-367b6b04ea64-uuids.txt" }, { name: "ArdiaCore-367b6b04ea64-symbols.tar.xz" }] },
-    { tag_name: "v0.2.47", assets: [{ name: "Ardia-0.2.47.zip" }, { name: "Ardia-0.2.47-symbol-map.tsv.gz" }] },
+    { tag_name: "engine-dca8c35f7ac2", assets: [{ name: "YukonCore-dca8c35f7ac2-uuids.txt" }, { name: "YukonCore-dca8c35f7ac2-symbols.tar.xz" }] },
+    { tag_name: "engine-367b6b04ea64", assets: [{ name: "YukonCore-367b6b04ea64-uuids.txt" }, { name: "YukonCore-367b6b04ea64-symbols.tar.xz" }] },
+    { tag_name: "v0.2.47", assets: [{ name: "Yukon-0.2.47.zip" }, { name: "Yukon-0.2.47-symbol-map.tsv.gz" }] },
     { tag_name: "not-a-release", assets: [{ name: "x-uuids.txt" }] },
   ];
   const fetched = [];
@@ -214,14 +214,14 @@ test("end to end: frames from events are named from a published release's dSYM a
     const u = String(url);
     fetched.push(u);
     if (u.startsWith("https://api.github.com/")) return new Response(JSON.stringify(u.endsWith("page=1") ? releases : []), { status: 200 });
-    const key = decodeURIComponent(u.replace("https://github.com/ardia-browser/ardia/releases/download/", ""));
+    const key = decodeURIComponent(u.replace("https://github.com/SomeMedic/Yukon/releases/download/", ""));
     if (key.includes("dca8c35f7ac2-symbols")) return new Response("gone", { status: 404 });
     return key in assets ? new Response(assets[key], { status: 200 }) : new Response("missing", { status: 404 });
   };
-  const store = new SymbolStore({ cache: join(scratch, "cache"), repo: "ardia-browser/ardia", fetch, log: () => {} });
+  const store = new SymbolStore({ cache: join(scratch, "cache"), repo: "SomeMedic/Yukon", fetch, log: () => {} });
   const events = [
-    { kind: "crash", images: JSON.stringify([{ name: "Ardia", uuid: APP_UUID }, { name: "Chromium Framework", uuid: ENGINE_UUID }]), frames: JSON.stringify([{ stacktrace: { frames: [{ module: "Chromium Framework", image_offset: "0x4104" }, { module: "Ardia", image_offset: "0x1210" }] } }]) },
-    { kind: "freeze", images: JSON.stringify([{ name: "Chromium Framework", uuid: ENGINE_UUID }, { name: "Ardia", uuid: OTHER_UUID }]), frames: JSON.stringify([{ module: "Chromium Framework", image_offset: "0x45d4" }, { module: "Ardia", image_offset: "0x10" }]) },
+    { kind: "crash", images: JSON.stringify([{ name: "Yukon", uuid: APP_UUID }, { name: "Chromium Framework", uuid: ENGINE_UUID }]), frames: JSON.stringify([{ stacktrace: { frames: [{ module: "Chromium Framework", image_offset: "0x4104" }, { module: "Yukon", image_offset: "0x1210" }] } }]) },
+    { kind: "freeze", images: JSON.stringify([{ name: "Chromium Framework", uuid: ENGINE_UUID }, { name: "Yukon", uuid: OTHER_UUID }]), frames: JSON.stringify([{ module: "Chromium Framework", image_offset: "0x45d4" }, { module: "Yukon", image_offset: "0x10" }]) },
   ];
   const statements = [];
   const reader = async (sql, { params }) => {
@@ -237,18 +237,18 @@ test("end to end: frames from events are named from a published release's dSYM a
   const named = Object.fromEntries(rows.map((r) => [`${r.image}+0x${r.offset.toString(16)}`, `${r.symbol}|${r.symbol_offset}|${r.source}`]));
   assert.deepEqual(named, {
     "Chromium Framework+0x4104": "-[CrApplication sendAction:to:from:]|4|dsym",
-    "Ardia+0x1210": "$s5Ardia10MenuTargetC4undoyyypF.alias (identical code folded)|16|match",
-    "Ardia+0x10": "|0|none",
+    "Yukon+0x1210": "$s5Yukon10MenuTargetC4undoyyypF.alias (identical code folded)|16|match",
+    "Yukon+0x10": "|0|none",
   });
-  assert.deepEqual(summary.buildsWithoutSymbols, [`Ardia ${OTHER_UUID}`]);
-  assert.match(statements[0].sql, /CREATE TABLE IF NOT EXISTS sandbox\.ardia_frame_symbols/);
+  assert.deepEqual(summary.buildsWithoutSymbols, [`Yukon ${OTHER_UUID}`]);
+  assert.match(statements[0].sql, /CREATE TABLE IF NOT EXISTS sandbox\.yukon_frame_symbols/);
   const insert = statements.find((s) => /^INSERT/.test(s.sql));
   assert.equal(insert.body.split("\n").length, 3);
   assert.ok(fetched.some((u) => u.includes("dca8c35f7ac2-symbols")), "the first release listing the UUID is tried");
   assert.ok(existsSync(join(scratch, "cache/maps", `${ENGINE_UUID}.map.gz`)));
   assert.ok(!existsSync(join(scratch, "cache/work/engine-367b6b04ea64")));
   fetched.length = 0;
-  const again = new SymbolStore({ cache: join(scratch, "cache"), repo: "ardia-browser/ardia", fetch, log: () => {} });
+  const again = new SymbolStore({ cache: join(scratch, "cache"), repo: "SomeMedic/Yukon", fetch, log: () => {} });
   assert.equal((await again.maps([ENGINE_UUID])).get(ENGINE_UUID).entries.length, 2);
   assert.deepEqual(fetched, [], "a cached map needs no download");
   await assert.rejects(run({ reader, sandbox: null, store }), /sandbox/);
@@ -301,13 +301,13 @@ test("hostile telemetry never reaches SQL or the stored rows as anything but a c
   const safeImage = /^[A-Za-z0-9 ._()+-]{1,64}$/;
   for (const { id, value } of HOSTILE_VALUES) {
     assert.equal(frameOffset({ image_offset: value }), null, id);
-    assert.equal(imageUuids([{ name: "Ardia", uuid: value }]).size, 0, id);
+    assert.equal(imageUuids([{ name: "Yukon", uuid: value }]).size, 0, id);
     for (const name of imageUuids([{ name: value, uuid: APP_UUID }]).keys()) assert.match(name, safeImage, id);
     assert.deepEqual(parseUuids(typeof value === "string" ? value : ""), [], id);
     assert.throws(() => parseMap(typeof value === "string" ? value : ""), id);
     const frames = wantedFrames([
       { kind: "crash", images: value, frames: value },
-      { kind: "freeze", images: JSON.stringify([{ name: value, uuid: APP_UUID }]), frames: JSON.stringify([{ module: value, image_offset: "0x10" }, { module: "Ardia", image_offset: value }]) },
+      { kind: "freeze", images: JSON.stringify([{ name: value, uuid: APP_UUID }]), frames: JSON.stringify([{ module: value, image_offset: "0x10" }, { module: "Yukon", image_offset: value }]) },
     ]);
     for (const f of frames) {
       assert.match(f.uuid, /^[0-9a-f-]{36}$/, id);
@@ -334,46 +334,46 @@ test("a function the linker folded with identical ones says so instead of passin
 });
 
 test("a cached match map gives way to a dSYM a release publishes later, and stays when that download fails", { skip: !haveXz && "needs tar and xz" }, async () => {
-  const dwarf = "Ardia.app.dSYM/Contents/Resources/DWARF/Ardia";
+  const dwarf = "Yukon.app.dSYM/Contents/Resources/DWARF/Yukon";
   const release = join(scratch, "later-release");
-  mkdirSync(join(release, "Ardia.app.dSYM/Contents/Resources/DWARF"), { recursive: true });
+  mkdirSync(join(release, "Yukon.app.dSYM/Contents/Resources/DWARF"), { recursive: true });
   writeFileSync(join(release, dwarf), appBinary());
-  const archive = join(scratch, "Ardia-0.2.49-symbols.tar.xz");
-  assert.equal(spawnSync("tar", ["-cJf", archive, "-C", release, "Ardia.app.dSYM"]).status, 0);
+  const archive = join(scratch, "Yukon-0.2.49-symbols.tar.xz");
+  assert.equal(spawnSync("tar", ["-cJf", archive, "-C", release, "Yukon.app.dSYM"]).status, 0);
   const releases = [
-    { tag_name: "v0.2.50", assets: [{ name: "Ardia-0.2.50-uuids.txt" }, { name: "Ardia-0.2.50-symbols.tar.xz" }] },
-    { tag_name: "v0.2.49", assets: [{ name: "Ardia-0.2.49-uuids.txt" }, { name: "Ardia-0.2.49-symbols.tar.xz" }] },
+    { tag_name: "v0.2.50", assets: [{ name: "Yukon-0.2.50-uuids.txt" }, { name: "Yukon-0.2.50-symbols.tar.xz" }] },
+    { tag_name: "v0.2.49", assets: [{ name: "Yukon-0.2.49-uuids.txt" }, { name: "Yukon-0.2.49-symbols.tar.xz" }] },
   ];
   let serveArchive = false;
   const fetch = async (url) => {
     const u = decodeURIComponent(String(url));
     if (u.startsWith("https://api.github.com/")) return new Response(JSON.stringify(u.endsWith("page=1") ? releases : []), { status: 200 });
-    if (u.endsWith("Ardia-0.2.50-uuids.txt")) return new Response("gone", { status: 404 });
-    if (u.endsWith("Ardia-0.2.49-uuids.txt")) return new Response(`${APP_UUID}\tarm64\t${dwarf}\n`, { status: 200 });
-    if (u.endsWith("Ardia-0.2.49-symbols.tar.xz") && serveArchive) return new Response(readFileSync(archive), { status: 200 });
+    if (u.endsWith("Yukon-0.2.50-uuids.txt")) return new Response("gone", { status: 404 });
+    if (u.endsWith("Yukon-0.2.49-uuids.txt")) return new Response(`${APP_UUID}\tarm64\t${dwarf}\n`, { status: 200 });
+    if (u.endsWith("Yukon-0.2.49-symbols.tar.xz") && serveArchive) return new Response(readFileSync(archive), { status: 200 });
     return new Response("missing", { status: 404 });
   };
   const cache = join(scratch, "later-cache");
   const matched = { ...buildMap(appBinary(), APP_UUID, { demanglers: NO_DEMANGLERS }), source: "match", entries: [{ start: 0x1000, end: 0x1100, name: "guess" }] };
-  const store = new SymbolStore({ cache, repo: "ardia-browser/ardia", fetch });
+  const store = new SymbolStore({ cache, repo: "SomeMedic/Yukon", fetch });
   store.saveMap(matched);
   assert.equal((await store.maps([APP_UUID])).get(APP_UUID).source, "match", "a failed dSYM download keeps the match map, and a missing manifest doesn't stop the index");
   const pageTwoRefused = new SymbolStore({
     cache: join(scratch, "page-two-cache"),
-    repo: "ardia-browser/ardia",
+    repo: "SomeMedic/Yukon",
     fetch: async (url) => {
       const u = decodeURIComponent(String(url));
-      if (u.endsWith("page=1")) return new Response(JSON.stringify([{ tag_name: "v0.2.47", assets: [{ name: "Ardia-0.2.47-symbol-map.tsv.gz" }] }]), { status: 200 });
-      if (u.endsWith("Ardia-0.2.47-symbol-map.tsv.gz")) return new Response(gzipSync(serializeMap(matched)), { status: 200 });
+      if (u.endsWith("page=1")) return new Response(JSON.stringify([{ tag_name: "v0.2.47", assets: [{ name: "Yukon-0.2.47-symbol-map.tsv.gz" }] }]), { status: 200 });
+      if (u.endsWith("Yukon-0.2.47-symbol-map.tsv.gz")) return new Response(gzipSync(serializeMap(matched)), { status: 200 });
       return new Response("rate limited", { status: 403 });
     },
     log: () => {},
   });
   assert.equal((await pageTwoRefused.maps([APP_UUID])).get(APP_UUID)?.source, "match", "a map fetched before the listing fails is used in the same run");
-  const offline = new SymbolStore({ cache, repo: "ardia-browser/ardia", fetch: async () => new Response("rate limited", { status: 403 }), log: () => {} });
+  const offline = new SymbolStore({ cache, repo: "SomeMedic/Yukon", fetch: async () => new Response("rate limited", { status: 403 }), log: () => {} });
   assert.equal((await offline.maps([APP_UUID])).get(APP_UUID).source, "match", "a release list GitHub refuses still leaves the cached map");
   serveArchive = true;
-  const later = new SymbolStore({ cache, repo: "ardia-browser/ardia", fetch });
+  const later = new SymbolStore({ cache, repo: "SomeMedic/Yukon", fetch });
   const map = (await later.maps([APP_UUID])).get(APP_UUID);
   assert.equal(map.source, "dsym");
   assert.deepEqual(lookup(map, 0x1104), { name: "-[MenuTarget undo:]", delta: 4 });
@@ -405,21 +405,21 @@ test("a symbol at the end of __text gets no empty row, and maps with an unknown 
   assert.deepEqual(map.entries.map((e) => [e.name, e.end - e.start]), [["a", 0x40]]);
   assert.deepEqual(parseMap(serializeMap(map)), map);
   const header = serializeMap(map).split("\n")[0];
-  assert.throws(() => parseMap(header.replace("ardia-symbol-map 1 ", "ardia-symbol-map 10 ") + "\n"), /not an Ardia symbol map/);
+  assert.throws(() => parseMap(header.replace("yukon-symbol-map 1 ", "yukon-symbol-map 10 ") + "\n"), /not an Yukon symbol map/);
   assert.throws(() => parseMap([header, "1000\t1030\ta", "1020\t1022\tb"].join("\n")), /non-overlapping/);
   assert.equal(parseMap([header, "1000\t1020\ta", "1020\t1022\tb", "1030\t1040\tc"].join("\n")).entries.length, 3);
 });
 
 test("an image name listed with two UUIDs names no frames, and stored rows are read only for the wanted offsets", () => {
-  assert.equal(imageUuids([{ name: "Ardia", uuid: APP_UUID }, { name: "Ardia", uuid: OTHER_UUID }, { name: "Ardia", uuid: APP_UUID }]).size, 0);
-  assert.deepEqual([...imageUuids([{ name: "Ardia", uuid: APP_UUID }, { name: "Ardia", uuid: APP_UUID.toUpperCase() }])], [["Ardia", APP_UUID]]);
+  assert.equal(imageUuids([{ name: "Yukon", uuid: APP_UUID }, { name: "Yukon", uuid: OTHER_UUID }, { name: "Yukon", uuid: APP_UUID }]).size, 0);
+  assert.deepEqual([...imageUuids([{ name: "Yukon", uuid: APP_UUID }, { name: "Yukon", uuid: APP_UUID.toUpperCase() }])], [["Yukon", APP_UUID]]);
   assert.match(knownSql("sandbox", [APP_UUID, APP_UUID], [16, 2, 16, -1, 1.5]), new RegExp(`uuid IN \\('${APP_UUID}'\\) AND offset IN \\(16, 2\\)`));
 });
 
 test("an unreadable cached map is dropped and treated as missing", async () => {
   const cache = join(scratch, "corrupt-cache");
   const logs = [];
-  const store = new SymbolStore({ cache, repo: "ardia-browser/ardia", fetch: async () => new Response("[]", { status: 200 }), log: (line) => logs.push(line) });
+  const store = new SymbolStore({ cache, repo: "SomeMedic/Yukon", fetch: async () => new Response("[]", { status: 200 }), log: (line) => logs.push(line) });
   writeFileSync(store.mapPath(APP_UUID), "not a map");
   store.saveMap({ ...buildMap(appBinary(OTHER_UUID), OTHER_UUID, { demanglers: NO_DEMANGLERS }) });
   const maps = await store.maps([APP_UUID, OTHER_UUID]);
@@ -452,8 +452,8 @@ test("credentials only go to ClickHouse over https, or plain http on this machin
 });
 
 test("stored rows are read in chunks, so a long backfill stays under ClickHouse's query size", async () => {
-  const frames = Array.from({ length: KNOWN_CHUNK + 1 }, (_, i) => ({ module: "Ardia", image_offset: `0x${(i + 1).toString(16)}` }));
-  const event = { kind: "freeze", images: JSON.stringify([{ name: "Ardia", uuid: APP_UUID }]), frames: JSON.stringify(frames) };
+  const frames = Array.from({ length: KNOWN_CHUNK + 1 }, (_, i) => ({ module: "Yukon", image_offset: `0x${(i + 1).toString(16)}` }));
+  const event = { kind: "freeze", images: JSON.stringify([{ name: "Yukon", uuid: APP_UUID }]), frames: JSON.stringify(frames) };
   const selects = [];
   const sandbox = async (sql) => {
     if (sql.startsWith("SELECT")) selects.push(sql);
@@ -503,27 +503,27 @@ test("a release map is imported again when its cached copy went bad, and dSYMs f
   const release = join(scratch, "page-one-release");
   mkdirSync(join(release, "Chromium Framework.dSYM/Contents/Resources/DWARF"), { recursive: true });
   writeFileSync(join(release, dwarf), machO({ uuid: ENGINE_UUID, base: 0, textAddr: 0x4000, text: Buffer.alloc(0x100), symbols: [{ name: "_engine_fn", address: 0x4000 }] }));
-  const archive = join(scratch, "ArdiaCore-111111111111-symbols.tar.xz");
+  const archive = join(scratch, "YukonCore-111111111111-symbols.tar.xz");
   assert.equal(spawnSync("tar", ["-cJf", archive, "-C", release, "Chromium Framework.dSYM"]).status, 0);
   const pageOne = [
-    { tag_name: "v0.2.47", assets: [{ name: "Ardia-0.2.47-symbol-map.tsv.gz" }] },
-    { tag_name: "engine-111111111111", assets: [{ name: "ArdiaCore-111111111111-uuids.txt" }, { name: "ArdiaCore-111111111111-symbols.tar.xz" }] },
+    { tag_name: "v0.2.47", assets: [{ name: "Yukon-0.2.47-symbol-map.tsv.gz" }] },
+    { tag_name: "engine-111111111111", assets: [{ name: "YukonCore-111111111111-uuids.txt" }, { name: "YukonCore-111111111111-symbols.tar.xz" }] },
   ];
   const fetch = async (url) => {
     const u = decodeURIComponent(String(url));
     if (u.endsWith("page=1")) return new Response(JSON.stringify(pageOne), { status: 200 });
     if (u.startsWith("https://api.github.com/")) return new Response("rate limited", { status: 403 });
-    if (u.endsWith("Ardia-0.2.47-symbol-map.tsv.gz")) return new Response(mapAsset, { status: 200 });
-    if (u.endsWith("ArdiaCore-111111111111-uuids.txt")) return new Response(`${ENGINE_UUID}\tarm64\t${dwarf}\n`, { status: 200 });
-    if (u.endsWith("ArdiaCore-111111111111-symbols.tar.xz")) return new Response(readFileSync(archive), { status: 200 });
+    if (u.endsWith("Yukon-0.2.47-symbol-map.tsv.gz")) return new Response(mapAsset, { status: 200 });
+    if (u.endsWith("YukonCore-111111111111-uuids.txt")) return new Response(`${ENGINE_UUID}\tarm64\t${dwarf}\n`, { status: 200 });
+    if (u.endsWith("YukonCore-111111111111-symbols.tar.xz")) return new Response(readFileSync(archive), { status: 200 });
     return new Response("missing", { status: 404 });
   };
-  const first = new SymbolStore({ cache, repo: "ardia-browser/ardia", fetch, log: () => {} });
+  const first = new SymbolStore({ cache, repo: "SomeMedic/Yukon", fetch, log: () => {} });
   const maps = await first.maps([APP_UUID, ENGINE_UUID]);
   assert.equal(maps.get(APP_UUID)?.source, "match");
   assert.equal(maps.get(ENGINE_UUID)?.source, "dsym", "the dSYM listed on page 1 is built though page 2 failed");
   writeFileSync(first.mapPath(APP_UUID), "corrupt");
-  const second = new SymbolStore({ cache, repo: "ardia-browser/ardia", fetch, log: () => {} });
+  const second = new SymbolStore({ cache, repo: "SomeMedic/Yukon", fetch, log: () => {} });
   assert.equal((await second.maps([APP_UUID])).get(APP_UUID)?.source, "match", "the release map comes back after its cached copy went bad");
 });
 
@@ -546,8 +546,8 @@ function linuxLibrary(id = LINUX_APP, options = {}) {
     id,
     textSize: 0x400,
     symbols: [
-      { name: "ardia_start", address: 0x1000, size: 0x40 },
-      { name: "_RNvCs1_5ardia5panic", address: 0x1040, size: 0x20, info: 0x02 },
+      { name: "yukon_start", address: 0x1000, size: 0x40 },
+      { name: "_RNvCs1_5yukon5panic", address: 0x1040, size: 0x20, info: 0x02 },
       { name: "_ZN4base5ValueD2Ev", address: 0x1060, size: 0x40 },
       { name: "folded_a", address: 0x1100, size: 0x10 },
       { name: "folded_b", address: 0x1100, size: 0x10 },
@@ -604,7 +604,7 @@ test("a Linux debug file names offsets from its lowest load address, by its own 
     assert.deepEqual(parseMap(serializeMap(map)), map);
   }
   const map = buildMap(linuxLibrary(), LINUX_APP, { demanglers: NO_DEMANGLERS });
-  assert.deepEqual(map.entries.map((e) => e.name), ["ardia_start", "_RNvCs1_5ardia5panic", "_ZN4base5ValueD2Ev", "folded_a (identical code folded)", "unsized_asm"]);
+  assert.deepEqual(map.entries.map((e) => e.name), ["yukon_start", "_RNvCs1_5yukon5panic", "_ZN4base5ValueD2Ev", "folded_a (identical code folded)", "unsized_asm"]);
   assert.deepEqual(lookup(map, 0x13ff), { name: "unsized_asm", delta: 0x1ff });
   assert.throws(() => buildMap(linuxLibrary(), LINUX_OTHER), /no slice of this file has the UUID/);
 });
@@ -614,16 +614,16 @@ test("Rust and C++ names from Linux and the Mac both reach the demangler whole",
   writeFileSync(echo, '#!/bin/sh\nwhile IFS= read -r line; do echo "cxx:$line"; done\n');
   chmodSync(echo, 0o755);
   const demanglers = { swift: [], cxx: [[echo, []]] };
-  assert.deepEqual(buildMap(linuxLibrary(), LINUX_APP, { demanglers }).entries.slice(0, 3).map((e) => e.name), ["ardia_start", "cxx:_RNvCs1_5ardia5panic", "cxx:_ZN4base5ValueD2Ev"]);
-  assert.deepEqual(demangle(["__RNvCs1_5ardia5panic", "__ZN4base5ValueD2Ev"], demanglers), ["cxx:_RNvCs1_5ardia5panic", "cxx:_ZN4base5ValueD2Ev"]);
+  assert.deepEqual(buildMap(linuxLibrary(), LINUX_APP, { demanglers }).entries.slice(0, 3).map((e) => e.name), ["yukon_start", "cxx:_RNvCs1_5yukon5panic", "cxx:_ZN4base5ValueD2Ev"]);
+  assert.deepEqual(demangle(["__RNvCs1_5yukon5panic", "__ZN4base5ValueD2Ev"], demanglers), ["cxx:_RNvCs1_5yukon5panic", "cxx:_ZN4base5ValueD2Ev"]);
 });
 
 test("a Linux return address names the call before it", () => {
-  const frames = [["ardia", "0x1060"], ["ardia", "0x1060"], ["ardia", "0x1100"]];
-  const linux = wantedFrames([linuxCrash({ ardia: LINUX_APP }, frames.slice(1))]);
-  assert.deepEqual(linux, [{ image: "ardia", uuid: LINUX_APP, offset: 0x1060, returns: true }, { image: "ardia", uuid: LINUX_APP, offset: 0x1100 }]);
+  const frames = [["yukon", "0x1060"], ["yukon", "0x1060"], ["yukon", "0x1100"]];
+  const linux = wantedFrames([linuxCrash({ yukon: LINUX_APP }, frames.slice(1))]);
+  assert.deepEqual(linux, [{ image: "yukon", uuid: LINUX_APP, offset: 0x1060, returns: true }, { image: "yukon", uuid: LINUX_APP, offset: 0x1100 }]);
   const maps = new Map([[LINUX_APP, buildMap(linuxLibrary(), LINUX_APP, { demanglers: NO_DEMANGLERS })]]);
-  assert.deepEqual(resolve(linux, maps, 0).map((r) => [r.symbol, r.symbol_offset]), [["_RNvCs1_5ardia5panic", 0x20], ["folded_a (identical code folded)", 0]]);
+  assert.deepEqual(resolve(linux, maps, 0).map((r) => [r.symbol, r.symbol_offset]), [["_RNvCs1_5yukon5panic", 0x20], ["folded_a (identical code folded)", 0]]);
 });
 
 test("a damaged or truncated ELF file is refused", () => {
@@ -643,33 +643,33 @@ test("a damaged or truncated ELF file is refused", () => {
 });
 
 test("end to end: Linux frames are named from the app's archive and the engine its release shipped, each downloaded once", { skip: !haveXz && "needs tar and xz" }, async () => {
-  const app = "Ardia-0.2.53-nightly.4-linux-x64-symbols.tar.xz";
-  const engine = "ArdiaCore-87710368d9fc-linux-x64-symbols.tar.xz";
+  const app = "Yukon-0.2.53-nightly.4-linux-x64-symbols.tar.xz";
+  const engine = "YukonCore-87710368d9fc-linux-x64-symbols.tar.xz";
   const row = (key) => `${key}${"0".repeat(28)}\tengine-${key}\t${"1".repeat(64)}\n`;
-  const { fetch, fetched } = github([{ tag_name: "v0.2.53-nightly.4", assets: [{ name: app }] }, { tag_name: "v0.2.52", assets: [{ name: "Ardia-0.2.52-linux-x64.deb" }] }], {
+  const { fetch, fetched } = github([{ tag_name: "v0.2.53-nightly.4", assets: [{ name: app }] }, { tag_name: "v0.2.52", assets: [{ name: "Yukon-0.2.52-linux-x64.deb" }] }], {
     [`v0.2.53-nightly.4/${app}`]: pack(app, { [debugPath(LINUX_APP)]: linuxLibrary() }),
-    [`engine-87710368d9fc/${engine}`]: pack(engine, { [`ardiacore-linux-x64-symbols/${debugPath(LINUX_ENGINE)}`]: linuxLibrary(LINUX_ENGINE) }),
-    "v0.2.53-nightly.4/packages/ardiacore/prebuilt-engines-linux.tsv": row("493bad209b8c") + row("f3ba3f965d51") + row("87710368d9fc"),
+    [`engine-87710368d9fc/${engine}`]: pack(engine, { [`yukoncore-linux-x64-symbols/${debugPath(LINUX_ENGINE)}`]: linuxLibrary(LINUX_ENGINE) }),
+    "v0.2.53-nightly.4/packages/yukoncore/prebuilt-engines-linux.tsv": row("493bad209b8c") + row("f3ba3f965d51") + row("87710368d9fc"),
   });
-  const event = linuxCrash({ "libardia app.so": LINUX_APP, ardia: LINUX_ENGINE }, [["libc.so.6", "0x10"], ["libardia app.so", "0x1010"], ["ardia", "0x1204"]]);
+  const event = linuxCrash({ "libyukon app.so": LINUX_APP, yukon: LINUX_ENGINE }, [["libc.so.6", "0x10"], ["libyukon app.so", "0x1010"], ["yukon", "0x1204"]]);
   const cache = join(scratch, "linux-cache");
-  const go = (images = event) => run({ reader: async () => JSON.stringify(images), sandbox: null, dryRun: true, store: new SymbolStore({ cache, repo: "ardia-browser/ardia", fetch }) });
+  const go = (images = event) => run({ reader: async () => JSON.stringify(images), sandbox: null, dryRun: true, store: new SymbolStore({ cache, repo: "SomeMedic/Yukon", fetch }) });
   const { rows } = await go();
-  assert.deepEqual(rows.map((r) => [r.image, r.symbol, r.symbol_offset, r.source]), [["libardia app.so", "ardia_start", 0x10, "dsym"], ["ardia", "unsized_asm", 4, "dsym"]]);
+  assert.deepEqual(rows.map((r) => [r.image, r.symbol, r.symbol_offset, r.source]), [["libyukon app.so", "yukon_start", 0x10, "dsym"], ["yukon", "unsized_asm", 4, "dsym"]]);
   assert.deepEqual(fetched, [app, "prebuilt-engines-linux.tsv", engine]);
   fetched.length = 0;
-  assert.deepEqual((await go()).rows.map((r) => r.symbol), ["ardia_start", "unsized_asm"]);
+  assert.deepEqual((await go()).rows.map((r) => r.symbol), ["yukon_start", "unsized_asm"]);
   assert.deepEqual(fetched, [], "cached maps need no download");
-  const unknown = await go(linuxCrash({ ardia: LINUX_OTHER }, [["ardia", "0x1010"]]));
-  assert.deepEqual(unknown.summary.buildsWithoutSymbols, [`ardia ${LINUX_OTHER}`]);
+  const unknown = await go(linuxCrash({ yukon: LINUX_OTHER }, [["yukon", "0x1010"]]));
+  assert.deepEqual(unknown.summary.buildsWithoutSymbols, [`yukon ${LINUX_OTHER}`]);
   assert.ok(!fetched.includes(app) && !fetched.includes(engine), "an archive known to lack a build ID isn't downloaded again");
 });
 
 test("Linux archives listed before a failed page are still used", { skip: !haveXz && "needs tar and xz" }, async () => {
-  const name = "Ardia-0.2.53-nightly.4-linux-x64-symbols.tar.xz";
+  const name = "Yukon-0.2.53-nightly.4-linux-x64-symbols.tar.xz";
   const { fetch } = github([{ tag_name: "v0.2.53-nightly.4", assets: [{ name }] }], { [name]: pack("linux-page-one", { [debugPath(LINUX_APP)]: linuxLibrary() }) });
   const failing = async (url) => (/[?&]page=2$/.test(String(url)) ? new Response("rate limited", { status: 403 }) : fetch(url));
-  const store = new SymbolStore({ cache: join(scratch, "linux-page-cache"), repo: "ardia-browser/ardia", fetch: failing });
+  const store = new SymbolStore({ cache: join(scratch, "linux-page-cache"), repo: "SomeMedic/Yukon", fetch: failing });
   assert.equal((await store.maps([LINUX_APP])).get(LINUX_APP)?.source, "dsym");
 });
 
@@ -686,12 +686,12 @@ test("a Linux archive entry that escapes, links out, is oversized, mislabelled o
     mislabelled: [pack("mislabelled.tar.xz", { [debugPath(LINUX_APP)]: linuxLibrary(LINUX_OTHER) }), {}, /no slice of this file/],
     truncated: [good.subarray(0, good.length - 40), {}, /tar failed/],
   };
-  const name = "Ardia-0.2.53-linux-x64-symbols.tar.xz";
+  const name = "Yukon-0.2.53-linux-x64-symbols.tar.xz";
   for (const [label, [archive, options, reason]] of Object.entries(cases)) {
     const logs = [];
     const { fetch } = github([{ tag_name: "v0.2.53", assets: [{ name }] }], { [`v0.2.53/${name}`]: archive });
     const cache = join(scratch, `linux-${label}`, "cache");
-    const store = new SymbolStore({ cache, repo: "ardia-browser/ardia", fetch, log: (line) => logs.push(line), ...options });
+    const store = new SymbolStore({ cache, repo: "SomeMedic/Yukon", fetch, log: (line) => logs.push(line), ...options });
     const maps = await store.maps([LINUX_APP]);
     assert.equal(maps.size, label === "good" ? 1 : 0, label);
     assert.match(logs.find((line) => line.startsWith("no symbols from")) ?? "", reason, label);
@@ -701,7 +701,7 @@ test("a Linux archive entry that escapes, links out, is oversized, mislabelled o
 });
 
 test("a naming run without its secrets says in its summary that nothing was named, and which secrets are missing", () => {
-  const workflow = readFileSync(new URL("../../.github/workflows/symbolicate.yml", import.meta.url), "utf8");
+  const workflow = readFileSync(new URL("../../.github/workflow-templates/symbolicate.yml", import.meta.url), "utf8");
   const script = workflow.match(/id: secrets\n +run: \|\n((?: {10}.*\n)+)/)[1].replace(/^ {10}/gm, "");
   const step = (secrets) => {
     const [output, summary] = ["output", "summary"].map((name) => join(scratch, `step-${name}`));
@@ -719,7 +719,7 @@ test("a naming run without its secrets says in its summary that nothing was name
 });
 
 test("a run that only learned which archives lack a build still saves what it learned", () => {
-  const workflow = readFileSync(new URL("../../.github/workflows/symbolicate.yml", import.meta.url), "utf8");
+  const workflow = readFileSync(new URL("../../.github/workflow-templates/symbolicate.yml", import.meta.url), "utf8");
   const [, save] = workflow.split(/uses: actions\/cache\/save@/);
   const condition = workflow.match(/if: (always\(\).*hashFiles.*)/)?.[1] ?? "";
   for (const text of [condition, save]) assert.deepEqual(text.match(/hashFiles\('[^']*'\)/g), ["hashFiles('dist/frame-symbols/maps/*')"]);

@@ -6,7 +6,7 @@ export type { McpAuthResult, McpTokenPayload };
 function configuredSecret(): string {
   const secret = serverEnv("MCP_SIGNING_SECRET") ?? serverEnv("HEXCLAVE_SECRET_SERVER_KEY");
   if (secret) return secret;
-  if (devAuthBypass()) return "ardia-local-dev-mcp-secret";
+  if (devAuthBypass()) return "yukon-local-dev-mcp-secret";
   return "";
 }
 

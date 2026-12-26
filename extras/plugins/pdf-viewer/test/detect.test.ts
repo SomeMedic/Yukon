@@ -57,7 +57,7 @@ test("only web addresses that could be a PDF are probed", () => {
   assert.equal(canProbe("https://example.com/index.html"), false);
   assert.equal(canProbe("https://example.com/logo.png"), false);
   assert.equal(canProbe("file:///tmp/a"), false);
-  assert.equal(canProbe("ardia://settings"), false);
+  assert.equal(canProbe("yukon://settings"), false);
 });
 
 test("addresses split into host, path, name and local path", () => {
@@ -89,9 +89,9 @@ test("classification sends PDFs to the viewer, probes the unknown and skips the 
   assert.equal(classify({ id: "1", url: "https://a.test/a.pdf" }, optOuts), "pdf");
   assert.equal(classify({ id: "1", url: "https://a.test/download?id=1" }, optOuts), "maybe");
   assert.equal(classify({ id: "1", url: "https://a.test/index.html" }, optOuts), "no");
-  assert.equal(classify({ id: "1", url: "ardia://plugin/pdf-viewer/open" }, optOuts), "no");
+  assert.equal(classify({ id: "1", url: "yukon://plugin/pdf-viewer/open" }, optOuts), "no");
   assert.equal(classify({ id: "1", url: "" }, optOuts), "no");
-  assert.equal(isPluginPage("ardia://plugin/pdf-viewer/open/"), true);
+  assert.equal(isPluginPage("yukon://plugin/pdf-viewer/open/"), true);
 });
 
 test("switching a tab to the original viewer holds only for that document", () => {

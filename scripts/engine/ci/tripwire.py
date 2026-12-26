@@ -7,7 +7,7 @@ successful main job left, every byte of it.
                                                                        after its build and package succeeded
 
 The seal is a manifest of every entry under R (path, type, mode, size, mtime_ns, and the sha256 of each file or the
-target of each symlink), gzip'd at R/.ardia-ci-seal/manifest.gz, plus an HMAC (TRIPWIRE_KEY, which only the
+target of each symlink), gzip'd at R/.yukon-ci-seal/manifest.gz, plus an HMAC (TRIPWIRE_KEY, which only the
 engine-publish environment holds) over the manifest's sha256, the platform, the generation, the commit and the run.
 A mount point under R (the Windows toolchain's ciopfs view) fails both commands: tree.sh release unmounts it first, so
 only the backing files are sealed.
@@ -31,7 +31,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tree_scan
 
-SEAL_DIR = ".ardia-ci-seal"
+SEAL_DIR = ".yukon-ci-seal"
 SKIP = {SEAL_DIR, "lost+found"}
 V2 = b"tripwire-v2\n"
 LARGE_FILE_BYTES = 4 << 20

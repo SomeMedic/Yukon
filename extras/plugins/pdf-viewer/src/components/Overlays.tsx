@@ -1,4 +1,4 @@
-import { Canvas, Icon, Modal, TextInput } from "ardia/widgets";
+import { Canvas, Icon, Modal, TextInput } from "yukon/widgets";
 import { maskEdit, masked } from "../keys.ts";
 import { PRIMARY } from "../look.ts";
 import { buildSignature } from "../store.ts";
@@ -232,7 +232,7 @@ export function EmptyState(props: { onOpen: () => void }) {
           Open PDF…
         </div>
       </div>
-      <div class="text-xs text-muted pt-1">PDF links you open in Ardia show up here too.</div>
+      <div class="text-xs text-muted pt-1">PDF links you open in Yukon show up here too.</div>
     </div>
   );
 }

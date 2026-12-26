@@ -19,17 +19,17 @@ compared or called new.
 A Mac crash report can name a newer version than the one that crashed, when an update replaced the app while it ran. So
 a crash counts under the version its build ID was published with, and a line says when the report named another.
 
-Reads ClickHouse with ~/.config/ardia/telemetry.env and writes nothing. --names downloads that build's published symbols
+Reads ClickHouse with ~/.config/yukon/telemetry.env and writes nothing. --names downloads that build's published symbols
 once (kept in dist/frame-symbols) and shows function names instead of offsets. Exits 3 when a query fails.`;
 
 const NIGHTLY = /^\d+\.\d+\.\d+-nightly\.\d+$/;
 const BUILD = /^\d+\.\d+\.\d+(-nightly\.\d+)?$/;
 const MIN_PEOPLE = 25;
 const COMPACT = /^[ACso][0-9a-f]{1,13}( [ACso][0-9a-f]{1,13})*$/;
-const IMAGES = { A: "Ardia", C: "Chromium Framework", s: "system", o: "other" };
+const IMAGES = { A: "Yukon", C: "Chromium Framework", s: "system", o: "other" };
 const THROW = "objc_exception_throw";
 const MACHINERY = /^(__exceptionPreprocess|objc_exception_(throw|rethrow)|[-+]\[NSException |-\[NSAssertionHandler |[-+]\[NSApplication (_crashOnException:|reportException:)|_*pthread_kill|raise$|gsignal$|_*abort|__assert_rtn|_objc_terminate|__cxa_|std::|demangling_)/;
-const EVENT_LOOP = /nextEventMatchingMask|MessagePump|RunLoop|NSApplication run\]|sendEvent:\]|route_send_event|routed_send_event|runWithArgc:|ardia_bridge_run|TaskAnnotator|ThreadController|CallWithEHFrame|MainMessageLoop|BrowserMain|ContentMain|ChromeMain|ArdiaCoreMain|\bCallVoid\b|^(main|_start)$/;
+const EVENT_LOOP = /nextEventMatchingMask|MessagePump|RunLoop|NSApplication run\]|sendEvent:\]|route_send_event|routed_send_event|runWithArgc:|yukon_bridge_run|TaskAnnotator|ThreadController|CallWithEHFrame|MainMessageLoop|BrowserMain|ContentMain|ChromeMain|YukonCoreMain|\bCallVoid\b|^(main|_start)$/;
 const HELPER = /^(partition_alloc|gwp_asan|ipcz|__alloc_token\w*|allocator_shim|logging|base::(WaitableEvent|ConditionVariable|Lock|internal|Bind|OnceCallback|RepeatingCallback)|std|core|alloc|mojo|smallvec|hashbrown|parking_lot|memchr|miniz_oxide|flate2|sha2|serde|serde_json|objc2\w*|block2|ZombieDealloc|operator (new|delete))\b/;
 const RAW_OFFSET = / \+ 0x[0-9a-f]+$/;
 const PLACEHOLDER = /^(<.*>|_*OUTLINED_FUNCTION_\d+|\?+|unknown)$/;
@@ -69,7 +69,7 @@ export function freezeStack(text) {
   return Array.isArray(list) ? list.slice().reverse().map((f, i) => ({ image: String(f?.module ?? ""), offset: String(f?.image_offset ?? ""), returns: i > 0 })) : [];
 }
 
-const own = (image) => image === "Ardia" || image === "Chromium Framework";
+const own = (image) => image === "Yukon" || image === "Chromium Framework";
 
 export function freezeCause(row, name = () => null) {
   const stack = freezeStack(row.late_frames || row.frames);

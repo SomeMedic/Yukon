@@ -89,11 +89,11 @@ test("only scripts that turn pipefail on are judged", () => {
   assert.deepEqual(findEarlyReaders("scripts/plain.sh", "#!/bin/sh\nls | grep -q a\n"), []);
   assert.deepEqual(findEarlyReaders("scripts/no-extension", "#!/usr/bin/env bash\nset -eo pipefail\nls | head -1\n").length, 1);
   assert.deepEqual(findEarlyReaders("scripts/notes.md", "set -o pipefail\nls | head -1\n"), []);
-  assert.equal(findEarlyReaders(".github/workflows/x.yml", "defaults:\n  run:\n    shell: bash\nsteps:\n  - run: ls | grep -q a\n").length, 1);
-  assert.deepEqual(findEarlyReaders(".github/workflows/x.yml", "steps:\n  - run: ls | grep -q a\n"), []);
-  assert.equal(findEarlyReaders(".github/workflows/x.yml", "jobs:\n  a:\n    steps:\n      - run: 'ls | head -1'\n        shell: bash\n").length, 1);
+  assert.equal(findEarlyReaders(".github/workflow-templates/x.yml", "defaults:\n  run:\n    shell: bash\nsteps:\n  - run: ls | grep -q a\n").length, 1);
+  assert.deepEqual(findEarlyReaders(".github/workflow-templates/x.yml", "steps:\n  - run: ls | grep -q a\n"), []);
+  assert.equal(findEarlyReaders(".github/workflow-templates/x.yml", "jobs:\n  a:\n    steps:\n      - run: 'ls | head -1'\n        shell: bash\n").length, 1);
   const blockStep = "defaults:\n  run:\n    shell: bash\nsteps:\n  - name: wait\n    run: |\n      grep -q ready status.txt\n      ls | head -1\n    env:\n      A: \"don't | head -1\"\n";
-  assert.deepEqual(findEarlyReaders(".github/workflows/x.yml", blockStep).map((finding) => finding.line), [8]);
+  assert.deepEqual(findEarlyReaders(".github/workflow-templates/x.yml", blockStep).map((finding) => finding.line), [8]);
 });
 
 test("an early reader turns a match into a failure under pipefail, and reading everything does not", () => {
@@ -120,7 +120,7 @@ test("a program on the left of && is found when set -e would carry on past its f
     "if true; then\n  python3 a.py && echo ok\nfi\n",
   ])
     assert.equal(masked(body).length, 1, body);
-  assert.equal(findMaskedChecks(".github/workflows/a.yml", step("      - run: |\n          node a.mjs && node b.mjs\n          echo done\n")).length, 1);
+  assert.equal(findMaskedChecks(".github/workflow-templates/a.yml", step("      - run: |\n          node a.mjs && node b.mjs\n          echo done\n")).length, 1);
 });
 
 test("a && whose failure is seen, handled or only recorded is left alone", () => {
@@ -139,8 +139,8 @@ test("a && whose failure is seen, handled or only recorded is left alone", () =>
   ])
     assert.deepEqual(masked(body), [], body);
   assert.deepEqual(findMaskedChecks("scripts/example.sh", "#!/bin/bash\nnode a.mjs && node b.mjs\necho done\n"), []);
-  assert.deepEqual(findMaskedChecks(".github/workflows/a.yml", step("      - run: node a.mjs && node b.mjs\n")), []);
-  assert.deepEqual(findMaskedChecks(".github/workflows/a.yml", step("      - run: |\n          node a.mjs && node b.mjs\n")), []);
+  assert.deepEqual(findMaskedChecks(".github/workflow-templates/a.yml", step("      - run: node a.mjs && node b.mjs\n")), []);
+  assert.deepEqual(findMaskedChecks(".github/workflow-templates/a.yml", step("      - run: |\n          node a.mjs && node b.mjs\n")), []);
 });
 
 test("a background artifact download is found unless its folder names the artifact", () => {

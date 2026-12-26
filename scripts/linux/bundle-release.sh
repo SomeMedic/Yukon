@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo=$1
 out=$2
-name="Ardia-$VERSION-linux-$CPU.flatpak"
+name="Yukon-$VERSION-linux-$CPU.flatpak"
 mkdir -p "$out"
 drop() {
   rm -f "$out/$name" "$out/$name.sha256"

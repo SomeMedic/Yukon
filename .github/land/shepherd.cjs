@@ -8,9 +8,9 @@ const mergeMainModule = require("./merge-main.cjs");
 
 const STALLED = "stalled";
 const STALLED_SPEC = { name: STALLED, color: "fbca04", description: "Quiet for a while and not landing; the PR shepherd's note says why" };
-const STALLED_MARKER = "<!-- ardia-land:stalled";
-const MERGED_MARKER = "<!-- ardia-land:json-merged -->";
-const RETARGET_MARKER = "<!-- ardia-land:retargeted -->";
+const STALLED_MARKER = "<!-- yukon-land:stalled";
+const MERGED_MARKER = "<!-- yukon-land:json-merged -->";
+const RETARGET_MARKER = "<!-- yukon-land:retargeted -->";
 const BOT = "github-actions[bot]";
 const QUIET_MS = 30 * 60 * 1000;
 const RECENT_MS = 3 * 24 * 60 * 60 * 1000;
@@ -894,7 +894,7 @@ async function run({ github, context, core, now: startedAt, clock = startedAt ==
       fs.rmSync(root, { recursive: true, force: true });
     }
   } else if (candidates.length) {
-    core.info(`JSON merge candidates waiting for the ardia-agents App: ${candidates.map((candidate) => `#${candidate.number}`).join(", ")}`);
+    core.info(`JSON merge candidates waiting for the yukon-agents App: ${candidates.map((candidate) => `#${candidate.number}`).join(", ")}`);
   }
 
   const entries = [];

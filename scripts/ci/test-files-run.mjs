@@ -7,10 +7,10 @@ import { globToRegExp } from "./select-root-tests.mjs";
 export const REPO = fileURLToPath(new URL("../../", import.meta.url));
 const FIXTURES = "scripts/engine/linux-fixtures.sh";
 const FIXTURE_DIRS = {
-  chromium: "engine/chromium/src/chrome/browser/ardia/tests",
+  chromium: "engine/chromium/src/chrome/browser/yukon/tests",
   patches: "engine/patches/build/tests",
-  desktop: "engine/ardiacore-desktop/tests",
-  module: "engine/ardiacore-linux/tests",
+  desktop: "engine/yukoncore-desktop/tests",
+  module: "engine/yukoncore-linux/tests",
 };
 const NATIVE = /\.(?:cc|cpp|cxx|c|mm|m)$/;
 const NATIVE_NAMES = /[\w./+-]+\.(?:cc|cpp|cxx|c|mm|m)\b/g;

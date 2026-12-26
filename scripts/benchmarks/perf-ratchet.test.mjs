@@ -128,10 +128,10 @@ test("the benchmark and replay CLIs fail closed", (t) => {
   const file = join(dir, "vitals.json");
   writeFileSync(join(dir, "index.html"), "");
   const cli = (...args) => spawnSync(process.execPath, args, { cwd: import.meta.dirname, encoding: "utf8" });
-  const invalid = cli("desktop/vitals.mjs", "--ratchet", "--dry-run", "--browser", "ardia=/missing");
+  const invalid = cli("desktop/vitals.mjs", "--ratchet", "--dry-run", "--browser", "yukon=/missing");
   assert.match(invalid.stderr, /two browsers/);
   const dry = cli("desktop/vitals.mjs", "--ratchet", "--dry-run", "--suite", dir,
-    "--browser", "ardia-control=/missing", "--browser", "ardia-next=/missing-next");
+    "--browser", "yukon-control=/missing", "--browser", "yukon-next=/missing-next");
   assert.equal(dry.status, 0, dry.stderr);
   assert.equal(JSON.parse(dry.stdout).options.web, true);
   assert.match(cli("perf-ratchet.mjs", "--help").stdout, /Usage: .*perf-ratchet\.mjs/);

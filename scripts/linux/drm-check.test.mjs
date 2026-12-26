@@ -18,7 +18,7 @@ import http from "node:http";
 import net from "node:net";
 import { join } from "node:path";
 
-const dataDir = process.env.ARDIA_DATA_DIR;
+const dataDir = process.env.YUKON_DATA_DIR;
 const marker = join(dataDir, ${JSON.stringify(CDM_MARKER)});
 const cdmAtStart = existsSync(marker);
 appendFileSync(process.argv[1] + ".trace", JSON.stringify({ args: process.argv.slice(2), cdmAtStart }) + "\\n");
@@ -41,7 +41,7 @@ const server = net.createServer((socket) => {
       const req = JSON.parse(buf.slice(0, nl));
       buf = buf.slice(nl + 1);
       const reply = (result) => socket.write(JSON.stringify({ id: req.id, result }) + "\\n");
-      if (req.method === "hello") reply({ app: "Ardia", version: "0.2.51-nightly.2", protocol: 4 });
+      if (req.method === "hello") reply({ app: "Yukon", version: "0.2.51-nightly.2", protocol: 4 });
       else if (req.method === "status") reply({ started: true, windows: 1 });
       else if (req.method === "new_tab") {
         const tab = { id: "tab-1", url: req.params.url, title: "", loading: true };
@@ -68,14 +68,14 @@ const server = net.createServer((socket) => {
     }
   });
 });
-server.listen(join(dataDir, "ArdiaControl.sock"));
+server.listen(join(dataDir, "YukonControl.sock"));
 `;
 }
 
 function fakeInstall(dir, options) {
-  const runtime = join(dir, "app/lib/ardia");
+  const runtime = join(dir, "app/lib/yukon");
   mkdirSync(runtime, { recursive: true });
-  writeFileSync(join(runtime, "libardia_app.so"), "so");
+  writeFileSync(join(runtime, "libyukon_app.so"), "so");
   writeFileSync(join(runtime, "chrome"), fakeApp(options), "utf8");
   chmodSync(join(runtime, "chrome"), 0o755);
   return { app: join(dir, "app"), trace: join(runtime, "chrome.trace") };
@@ -152,18 +152,18 @@ test("the check waits for the CDM with component updates on, restarts, and passe
 
 test("the Debian package check extracts the launcher and runs both Widevine launches", async (t) => {
   const dir = makeTempDir(t);
-  const pkg = join(dir, "ardia.deb");
-  writeFileSync(pkg, fakeApp() + '\n"Ardia hand-off: ";\n', { mode: 0o755 });
+  const pkg = join(dir, "yukon.deb");
+  writeFileSync(pkg, fakeApp() + '\n"Yukon hand-off: ";\n', { mode: 0o755 });
   writeFileSync(join(dir, "dpkg-deb"), `#!/bin/sh
 set -eu
 test "$1" = -x
-runtime="$3/usr/lib/ardia"
+runtime="$3/usr/lib/yukon"
 mkdir -p "$runtime"
-cp "$2" "$runtime/ardia"
-touch "$runtime/libardia_app.so"
-printf '#!/bin/sh\\nexec ./ardia "$@"\\n' >"$runtime/chrome"
+cp "$2" "$runtime/yukon"
+touch "$runtime/libyukon_app.so"
+printf '#!/bin/sh\\nexec ./yukon "$@"\\n' >"$runtime/chrome"
 chmod +x "$runtime/chrome"
-cp "$runtime/chrome" "$runtime/ardia-launch"
+cp "$runtime/chrome" "$runtime/yukon-launch"
 `, { mode: 0o755 });
   const path = process.env.PATH;
   t.after(() => { process.env.PATH = path; });
@@ -197,7 +197,7 @@ test("a page that never settles fails the check at its deadline with its last st
   writeFileSync(page, "<title>drm: loading manifest</title>");
   const out = join(dir, "out");
   const stuck = fakeApp();
-  writeFileSync(join(app, "lib/ardia/chrome"), stuck.replace("setTimeout(() => {\n              tab.title", "false && setTimeout(() => {\n              tab.title"));
+  writeFileSync(join(app, "lib/yukon/chrome"), stuck.replace("setTimeout(() => {\n              tab.title", "false && setTimeout(() => {\n              tab.title"));
   await assert.rejects(runCheck(checkOptions(app, out, { playTimeoutSeconds: 2 }), { page }), /neither passed nor failed within 2 s \(last status: loading manifest\)/);
 });
 

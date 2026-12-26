@@ -7,14 +7,14 @@ import Footer from "../components/Footer.astro";
 import hills from "../assets/paint/hills.png";
 ---
 
-<Base title="Not found · Ardia" description="There’s no page at this address." noindex>
+<Base title="Not found · Yukon" description="There’s no page at this address." noindex>
   <link slot="head" rel="expect" blocking="render" href="#missing-end" />
   <Header home={`${base}/`} />
   <main id="main" class="missing">
     <div class="wrap missing-grid">
       <div>
         <h1 class="poster">Page not found.</h1>
-        <p class="body">Check the address or head back to Ardia.</p>
+        <p class="body">Check the address or head back to Yukon.</p>
         <p class="back"><a class="link" href={`${base}/`}>Go to the homepage</a></p>
       </div>
       <Picture
@@ -44,7 +44,7 @@ import hills from "../assets/paint/hills.png";
     align-items: end;
   }
   h1 {
-    margin-bottom: var(--ardia-space-large);
+    margin-bottom: var(--yukon-space-large);
     font-size: var(--t-h2);
   }
   .body {
@@ -52,7 +52,7 @@ import hills from "../assets/paint/hills.png";
     color: var(--ink-2);
   }
   .back {
-    margin-top: var(--ardia-space-medium);
+    margin-top: var(--yukon-space-medium);
   }
   .back a {
     min-height: var(--control-height);
@@ -70,7 +70,7 @@ import hills from "../assets/paint/hills.png";
     }
     .missing :global(.field) {
       width: 80%;
-      margin: var(--ardia-space-section) auto 0;
+      margin: var(--yukon-space-section) auto 0;
     }
   }
 </style>

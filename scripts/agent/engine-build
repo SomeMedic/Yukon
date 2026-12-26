@@ -15,11 +15,11 @@
 #      <build_root>/sync-backup/<timestamp>/, so a tree built from an earlier series (a hook moved between apply.sh and
 #      a patch, a patch remade) moves to this one without losing hand edits and siso rebuilds only what changed; it ends
 #      with engine/patches/series.py check (the series reproduces the tree). With --no-series-check, while you're
-#      remaking a patch in the tree, only engine/chromium/apply.sh and engine/ardiacore/apply.sh run, so the tree's
+#      remaking a patch in the tree, only engine/chromium/apply.sh and engine/yukoncore/apply.sh run, so the tree's
 #      patched files stay as you left them;
 #   3. the offline page (apps/browser/assets/offline-game-pipeline/inline.py into
 #      components/neterror/resources/game/game.html);
-#   4. engine/chromium/apply.sh --check and engine/ardiacore/apply.sh --check (the tree matches the repo);
+#   4. engine/chromium/apply.sh --check and engine/yukoncore/apply.sh --check (the tree matches the repo);
 #   5. gn gen out/Release_GN_arm64 under the build's own environment (below), every time: gn sizes lld's
 #      --read-workers by cpu_count(), so a gn run without the worker cap writes different link flags, every tool
 #      relinks and everything the tools generate rebuilds (69,881 steps for an 89-step change, 2026-11-28);
@@ -32,7 +32,7 @@
 #      starts one worker per CPU in every step) gets 2 workers: 12 steps x 12 workers panicked it a third time.
 # --dry-run stops after step 5 and prints siso's planned step count instead of building. It undercounts: siso -n
 # leaves out steps whose command line changed, so it can't see a change of build flags.
-# Targets default to chrome_framework (ArdiaCore's framework; the app's next build stages it, so say so).
+# Targets default to chrome_framework (YukonCore's framework; the app's next build stages it, so say so).
 # --wait is how long to wait for the lock (locked's default: 500 s). A real build can take far longer than the
 # Bash tool's 10 minutes: run this with run_in_background and act on the notification.
 # Incremental only: never gn clean, gclient sync or touch out/ by hand (AGENTS.md).
@@ -43,7 +43,7 @@
 #                      "..". Before step 5 it writes out/NAME/args.gn from engine/patches/build/gn_defines.sh (only
 #                      when the args changed, so an unchanged rerun stays incremental), creating out/NAME when it is
 #                      missing and at least AC_ENGINE_BUILD_MIN_FREE_GB (default 60) GB are free. It marks the dirs
-#                      it creates (out/NAME/.ardia-engine-build) and never writes into an existing out dir without
+#                      it creates (out/NAME/.yukon-engine-build) and never writes into an existing out dir without
 #                      that mark, nor into any Release_GN_* dir: naming this target's release out dir is the same as
 #                      leaving --out-dir out, and another target's (Release_GN_x64 on arm64, say) is refused.
 #   --pgo-phase 1      an instrumented build (chrome_pgo_phase=1, symbol_level=0,
@@ -156,7 +156,7 @@ gn_args() {
 
 target="$src/out/$name"
 release="$src/out/$release_name"
-marker=.ardia-engine-build
+marker=.yukon-engine-build
 check_target() {
   [[ ! -L "$src/out" && ! -L "$target" ]] || fail "$src/out or $target is a symlink: refusing to write through it"
   [[ ! -e "$target" || -d "$target" ]] || fail "$target isn't a directory"
@@ -240,14 +240,14 @@ if [[ -z "$synced" ]]; then
       --platform mac --cpu "$cpu" --backup-dir "$build_root/sync-backup"
   else
     step "engine/chromium/apply.sh" "$repo/engine/chromium/apply.sh"
-    step "engine/ardiacore/apply.sh" "$repo/engine/ardiacore/apply.sh"
+    step "engine/yukoncore/apply.sh" "$repo/engine/yukoncore/apply.sh"
   fi
 fi
 step "offline-game-pipeline/inline.py" python3 "$repo/apps/browser/assets/offline-game-pipeline/inline.py" \
   "$src/components/neterror/resources/game/game.html"
 if [[ -z "$synced" ]]; then
   step "engine/chromium/apply.sh --check" "$repo/engine/chromium/apply.sh" --check
-  step "engine/ardiacore/apply.sh --check" "$repo/engine/ardiacore/apply.sh" --check
+  step "engine/yukoncore/apply.sh --check" "$repo/engine/yukoncore/apply.sh" --check
 fi
 step "source engine/patches/build/env.sh" source "$repo/engine/patches/build/env.sh"
 step "cd $src" cd "$src"

@@ -144,12 +144,12 @@
     "service.ac_tab_diagnostics": {
       "status": "tracked",
       "issue": 13519,
-      "reason": "The service lives in the Mac's own layer (engine/ardiacore), so tabs.diagnostics falls back to DevTools"
+      "reason": "The service lives in the Mac's own layer (engine/yukoncore), so tabs.diagnostics falls back to DevTools"
     },
     "service.ac_tab_input": {
       "status": "tracked",
       "issue": 13519,
-      "reason": "The service lives in the Mac's own layer (engine/ardiacore), so tabs.input falls back to DevTools"
+      "reason": "The service lives in the Mac's own layer (engine/yukoncore), so tabs.input falls back to DevTools"
     },
     "tab.askBeforeLeaving": {
       "status": "tracked",
@@ -197,7 +197,7 @@
     },
     "tab.noteInShownSlot": {
       "status": "macOS-only",
-      "reason": "macOS ArdiaCoreTab hosted NSView slot visibility hint"
+      "reason": "macOS YukonCoreTab hosted NSView slot visibility hint"
     },
     "tab.openPopupWindow": {
       "status": "macOS-only",
@@ -229,7 +229,7 @@
     },
     "tab.setPageColor": {
       "status": "macOS-only",
-      "reason": "macOS AppKit backdrop tint on ArdiaCoreTab page container"
+      "reason": "macOS AppKit backdrop tint on YukonCoreTab page container"
     },
     "tab.setTemporary": {
       "status": "tracked",
@@ -271,7 +271,7 @@
     },
     "window.setActedFullScreen": {
       "status": "macOS-only",
-      "reason": "macOS AppKit full-screen presentation state for ArdiaCoreWindow"
+      "reason": "macOS AppKit full-screen presentation state for YukonCoreWindow"
     },
     "window.showInactive": {
       "status": "macOS-only",
@@ -370,7 +370,7 @@
     "engine.setPictureInPictureClosePausesVideo": {
       "status": "tracked",
       "issue": 8567,
-      "reason": "Windows does not build chrome/browser/ardia/pip/ac_pip_window.cc, which owns the close-pauses-video switch, so its host passes no set_pip_close_pauses_video hook"
+      "reason": "Windows does not build chrome/browser/yukon/pip/ac_pip_window.cc, which owns the close-pauses-video switch, so its host passes no set_pip_close_pauses_video hook"
     },
     "engine.setPictureInPictureGlass": {
       "status": "macOS-only",
@@ -486,12 +486,12 @@
     "service.ac_tab_diagnostics": {
       "status": "tracked",
       "issue": 13519,
-      "reason": "The service lives in the Mac's own layer (engine/ardiacore), so tabs.diagnostics falls back to DevTools"
+      "reason": "The service lives in the Mac's own layer (engine/yukoncore), so tabs.diagnostics falls back to DevTools"
     },
     "service.ac_tab_input": {
       "status": "tracked",
       "issue": 13519,
-      "reason": "The service lives in the Mac's own layer (engine/ardiacore), so tabs.input falls back to DevTools"
+      "reason": "The service lives in the Mac's own layer (engine/yukoncore), so tabs.input falls back to DevTools"
     },
     "service.ac_web_apps_launch": {
       "status": "tracked",
@@ -549,7 +549,7 @@
     },
     "tab.noteInShownSlot": {
       "status": "macOS-only",
-      "reason": "macOS ArdiaCoreTab hosted NSView slot visibility hint"
+      "reason": "macOS YukonCoreTab hosted NSView slot visibility hint"
     },
     "tab.openPopupWindow": {
       "status": "macOS-only",
@@ -576,7 +576,7 @@
     },
     "tab.setPageColor": {
       "status": "macOS-only",
-      "reason": "macOS AppKit backdrop tint on ArdiaCoreTab page container"
+      "reason": "macOS AppKit backdrop tint on YukonCoreTab page container"
     },
     "tab.setTemporary": {
       "status": "tracked",
@@ -614,19 +614,19 @@
     },
     "window.extensionRequestFailed": {
       "status": "linux-only",
-      "reason": "Linux extension windows registry (chrome.windows per Ardia window); the app sends it only to a host listing ArdiaShell.extensionWindows, which the Mac and Windows hosts don't"
+      "reason": "Linux extension windows registry (chrome.windows per Yukon window); the app sends it only to a host listing YukonShell.extensionWindows, which the Mac and Windows hosts don't"
     },
     "window.extensionWindow": {
       "status": "linux-only",
-      "reason": "Linux extension windows registry (chrome.windows per Ardia window); the app sends it only to a host listing ArdiaShell.extensionWindows, which the Mac and Windows hosts don't"
+      "reason": "Linux extension windows registry (chrome.windows per Yukon window); the app sends it only to a host listing YukonShell.extensionWindows, which the Mac and Windows hosts don't"
     },
     "window.extensionWindowClosing": {
       "status": "linux-only",
-      "reason": "Linux extension windows registry (chrome.windows per Ardia window); the app sends it only to a host listing ArdiaShell.extensionWindows, which the Mac and Windows hosts don't"
+      "reason": "Linux extension windows registry (chrome.windows per Yukon window); the app sends it only to a host listing YukonShell.extensionWindows, which the Mac and Windows hosts don't"
     },
     "window.setActedFullScreen": {
       "status": "macOS-only",
-      "reason": "macOS AppKit full-screen presentation state for ArdiaCoreWindow"
+      "reason": "macOS AppKit full-screen presentation state for YukonCoreWindow"
     },
     "window.showInactive": {
       "status": "macOS-only",

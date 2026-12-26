@@ -12,16 +12,16 @@ CORE = HERE.parents[1]
 REPO = HERE.parents[3]
 HOSTILE = REPO / 'scripts/security/hostile-inputs.mjs'
 VECTORS = json.loads((HERE.parent / 'update-vectors.json').read_text(encoding='utf-8'))
-REQUIRED = os.environ.get('ARDIA_REQUIRE_WINDOWS_CROSSCHECK') == '1'
+REQUIRED = os.environ.get('YUKON_REQUIRE_WINDOWS_CROSSCHECK') == '1'
 SPKI_PREFIX = bytes.fromhex('302a300506032b6570032100')
 WINDOWS = VECTORS['windows']
-PUBLISHED_UNDER = 'https://github.com/ardia-browser/ardia/releases/download/'
+PUBLISHED_UNDER = 'https://github.com/SomeMedic/Yukon/releases/download/'
 MAX_ARGUMENT = 65536
 
 
 def unavailable(why):
     if REQUIRED:
-        raise AssertionError(f'{why}, and ARDIA_REQUIRE_WINDOWS_CROSSCHECK=1 asks for the cross-check')
+        raise AssertionError(f'{why}, and YUKON_REQUIRE_WINDOWS_CROSSCHECK=1 asks for the cross-check')
     raise unittest.SkipTest(why)
 
 
@@ -49,12 +49,12 @@ def cargo_target_dir():
 def verifier_binary():
     cargo = rust_tool('cargo')
     if cargo is None:
-        unavailable('cargo is unavailable to build ardia-update-verify')
-    built = subprocess.run([cargo, 'build', '--locked', '--release', '--quiet', '-p', 'ardia-update-verify'], cwd=CORE,
+        unavailable('cargo is unavailable to build yukon-update-verify')
+    built = subprocess.run([cargo, 'build', '--locked', '--release', '--quiet', '-p', 'yukon-update-verify'], cwd=CORE,
                            capture_output=True, text=True, timeout=900)
     if built.returncode != 0:
         raise AssertionError(built.stderr)
-    return CORE / cargo_target_dir() / 'release' / ('ardia-update-verify.exe' if os.name == 'nt' else 'ardia-update-verify')
+    return CORE / cargo_target_dir() / 'release' / ('yukon-update-verify.exe' if os.name == 'nt' else 'yukon-update-verify')
 
 
 def verdict(binary, manifest, signature, key, published_under, cpu, current_build):
@@ -90,7 +90,7 @@ console.log(JSON.stringify({
 class WindowsUpdateParityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.scratch = tempfile.TemporaryDirectory(prefix='ardia-windows-update-')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='yukon-windows-update-')
         cls.dir = pathlib.Path(cls.scratch.name)
         cls.files = []
         for index, case in enumerate(WINDOWS):

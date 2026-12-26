@@ -47,7 +47,7 @@ git show "${3:-HEAD}:engine/key"
         self.table = self.root / 'table'
         self.table.write_text(f'{OLD}\tengine-{OLD[:12]}\t{SHA}\n')
         self.env = dict(os.environ, PATH=f'{self.root}:{os.environ["PATH"]}', LOG=str(self.log),
-                        ARDIACORE_PREBUILT_LINUX_TABLE=str(self.table), ARDIACORE_PREBUILT_TABLE_URL='https://test/table')
+                        YUKONCORE_PREBUILT_LINUX_TABLE=str(self.table), YUKONCORE_PREBUILT_TABLE_URL='https://test/table')
 
         def git(*args):
             subprocess.run(['git', *args], cwd=source, check=True, capture_output=True)
@@ -60,7 +60,7 @@ git show "${3:-HEAD}:engine/key"
             git('add', '.')
             git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', key)
         git('clone', '--depth=1', source.as_uri(), str(self.repo))
-        cached = self.repo / 'apps/browser/build-ardiacore/prebuilt-linux-x86_64' / OLD[:12]
+        cached = self.repo / 'apps/browser/build-yukoncore/prebuilt-linux-x86_64' / OLD[:12]
         cached.mkdir(parents=True)
         (cached / '.complete').write_text(SHA + '\n')
         self.cached = cached
@@ -91,12 +91,12 @@ exec "$@"
                               env={**self.env, **env}, capture_output=True, text=True, timeout=15)
 
     def test_only_non_release_consumers_deepen(self):
-        workflow = (HERE.parents[1] / '.github/workflows/linux.yml').read_text()
+        workflow = (HERE.parents[1] / '.github/workflow-templates/linux.yml').read_text()
         self.assertEqual(workflow.count('scripts/linux/fetch-engine.sh --print-history'), 1)
         self.assertEqual(workflow.count('--nearest --deepen'), 2)
         for job in ('gpui-verify', 'gpui-install'):
             body = workflow.split(f'\n  {job}:\n', 1)[1].split('\n\n  ', 1)[0]
-            self.assertIn('ARDIA_ENGINE_HISTORY: ${{ needs.identity.outputs.engine_history }}', body)
+            self.assertIn('YUKON_ENGINE_HISTORY: ${{ needs.identity.outputs.engine_history }}', body)
             self.assertIn('fetch-engine.sh --arch "$ENGINE_ARCH" --nearest --deepen', body)
             self.assertNotIn('git fetch --', body)
 
@@ -105,21 +105,21 @@ exec "$@"
         self.assertEqual(history.stdout.strip(), f'{HEAD} {HEAD} {MIDDLE} {OLD}', history.stderr)
         self.assertEqual(self.log.read_text(), '')
         args = ('--nearest', '--deepen')
-        env = dict(ARDIA_ENGINE_HISTORY=history.stdout.strip())
+        env = dict(YUKON_ENGINE_HISTORY=history.stdout.strip())
         hit = self.fetch(*args, **env)
         self.assertEqual(hit.stdout.strip(), str(self.cached), hit.stderr)
         self.assertIn(f'serves --engine {self.cached} --key {OLD}', self.log.read_text())
         for overrides, key in ((dict(REJECT='1'), OLD), (dict(REMOTE=f'{MIDDLE}\tengine-{MIDDLE[:12]}\t{SHA}'), MIDDLE)):
             result = self.fetch(*args, **env, **overrides)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn(f'ArdiaCore-{key[:12]}-linux-x64.tar.xz has SHA-256', result.stderr)
+            self.assertIn(f'YukonCore-{key[:12]}-linux-x64.tar.xz has SHA-256', result.stderr)
         calls = self.log.read_text()
         self.assertNotIn(' fetch ', calls)
         self.assertIn('--retry 2 --connect-timeout 5 --max-time 10', calls)
         self.assertIn('--retry 3 --connect-timeout 10 --max-time 900 --speed-limit 16384 --speed-time 30', calls)
 
     def check_depths(self, depths, **env):
-        result = self.fetch('--nearest', '--deepen', ARDIA_ENGINE_HISTORY=f'{MIDDLE} {OLD}', **env)
+        result = self.fetch('--nearest', '--deepen', YUKON_ENGINE_HISTORY=f'{MIDDLE} {OLD}', **env)
         self.assertEqual(result.returncode, int('FAIL' in env), result.stderr)
         calls = self.log.read_text().splitlines()
         self.assertEqual(sum(line.startswith('curl ') for line in calls), 1)
@@ -139,7 +139,7 @@ exec "$@"
         self.check_depths(['--deepen=32'] * 2, FAIL='always')
 
     def test_exact_fetch_never_accepts_shared_history_or_deepens(self):
-        result = self.fetch(ARDIA_ENGINE_HISTORY=f'{HEAD} {OLD}')
+        result = self.fetch(YUKON_ENGINE_HISTORY=f'{HEAD} {OLD}')
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn(' fetch ', self.log.read_text())
         self.assertNotEqual(self.fetch('--deepen').returncode, 0)

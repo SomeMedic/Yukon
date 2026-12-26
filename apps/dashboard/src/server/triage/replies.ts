@@ -8,7 +8,7 @@ export const UNSNOOZE_ACTION = "unsnooze";
 export const SNOOZE_HOURS = 24;
 const STATUS_ACTIONS = REPLY_STATUSES.map((s) => `'${s}'`).join(", ");
 
-const ACTIONS_TABLE = "ardia_reply_actions";
+const ACTIONS_TABLE = "yukon_reply_actions";
 
 let actionsReady: Promise<void> | null = null;
 
@@ -20,7 +20,7 @@ export function ensureReplyActions(signal?: AbortSignal): Promise<void> {
     signal,
   )
     // ch_sync.py adds this too; adding it here keeps the dashboard working if it deploys before the next sync
-    .then(() => triageExec(`ALTER TABLE ${triageDatabase()}.ardia_replies ADD COLUMN IF NOT EXISTS snoozed_until Nullable(DateTime64(3, 'UTC'))`, signal))
+    .then(() => triageExec(`ALTER TABLE ${triageDatabase()}.yukon_replies ADD COLUMN IF NOT EXISTS snoozed_until Nullable(DateTime64(3, 'UTC'))`, signal))
     .catch((error) => {
     actionsReady = null;
     throw error;
@@ -31,7 +31,7 @@ export function ensureReplyActions(signal?: AbortSignal): Promise<void> {
 export function effectiveRepliesSql() {
   const db = triageDatabase();
   const fromSource = "a.last_status IS NULL OR (rp.status != 'drafted' AND rp.status_at > a.last_at)";
-  // the newest snooze/unsnooze press wins; without one, use what the pipeline mirrored (ardia_replies.snoozed_until)
+  // the newest snooze/unsnooze press wins; without one, use what the pipeline mirrored (yukon_replies.snoozed_until)
   const snoozedUntil = `if(sz.last_kind IS NULL, rp.snoozed_until, if(sz.last_kind = '${SNOOZE_ACTION}', sz.last_at + INTERVAL ${SNOOZE_HOURS} HOUR, NULL))`;
   const status = `if(${fromSource}, rp.status, a.last_status)`;
   return `SELECT rp.*,
@@ -41,7 +41,7 @@ export function effectiveRepliesSql() {
        ${snoozedUntil} AS effective_snoozed_until,
        sz.last_actor AS snoozed_by,
        (${status}) = 'drafted' AND ifNull((${snoozedUntil}) > now64(3, 'UTC'), 0) AS is_snoozed
-     FROM ${db}.ardia_replies AS rp FINAL
+     FROM ${db}.yukon_replies AS rp FINAL
      LEFT JOIN (SELECT reply_id, argMax(status, at) AS last_status, max(at) AS last_at, argMax(actor, at) AS last_actor
                 FROM ${db}.${ACTIONS_TABLE} WHERE status IN (${STATUS_ACTIONS}) GROUP BY reply_id) AS a ON a.reply_id = rp.id
      LEFT JOIN (SELECT reply_id, argMax(status, at) AS last_kind, max(at) AS last_at, argMax(actor, at) AS last_actor
@@ -63,8 +63,8 @@ export async function loadReplies(signal?: AbortSignal) {
      FROM (${effectiveRepliesSql()}) AS e
      LEFT JOIN (SELECT reply_id, max(at) AS pressed_at, argMax(actor, at) AS pressed_by
                 FROM ${db}.${ACTIONS_TABLE} WHERE status = '${RECHECK_ACTION}' GROUP BY reply_id) AS rc ON rc.reply_id = e.id
-     LEFT JOIN (SELECT id, title, status FROM ${db}.ardia_requests FINAL) AS r ON r.id = e.request_id
-     LEFT JOIN (SELECT id, display_name, x_handle FROM ${db}.ardia_people FINAL) AS p ON p.id = e.person_id
+     LEFT JOIN (SELECT id, title, status FROM ${db}.yukon_requests FINAL) AS r ON r.id = e.request_id
+     LEFT JOIN (SELECT id, display_name, x_handle FROM ${db}.yukon_people FINAL) AS p ON p.id = e.person_id
      ORDER BY e.id`,
     signal,
   );
@@ -107,7 +107,7 @@ export async function loadReplies(signal?: AbortSignal) {
 export async function setReplyStatus(id: number, status: ReplyStatus, actor: string, signal?: AbortSignal) {
   await ensureReplyActions(signal);
   const db = triageDatabase();
-  const exists = await triageRows(`SELECT count() AS n FROM ${db}.ardia_replies FINAL WHERE id = ${id}`, signal);
+  const exists = await triageRows(`SELECT count() AS n FROM ${db}.yukon_replies FINAL WHERE id = ${id}`, signal);
   if (!count(exists[0]?.n)) throw new Error(`Reply ${id} doesn't exist`);
   const stamp = await triageRows(`SELECT toString(now64(3, 'UTC')) AS at`, signal);
   const at = sqlString(String(stamp[0]?.at));
@@ -116,9 +116,9 @@ export async function setReplyStatus(id: number, status: ReplyStatus, actor: str
     signal,
   );
   await triageExec(
-    `INSERT INTO ${db}.ardia_replies
+    `INSERT INTO ${db}.yukon_replies
      SELECT * REPLACE (${sqlString(status)} AS status, toDateTime64(${at}, 3, 'UTC') AS status_at, toDateTime64(${at}, 3, 'UTC') AS synced_at)
-     FROM ${db}.ardia_replies FINAL WHERE id = ${id}`,
+     FROM ${db}.yukon_replies FINAL WHERE id = ${id}`,
     signal,
   );
   return { id, status, at: time(stamp[0]?.at) };
@@ -129,7 +129,7 @@ export async function requestRecheck(ids: number[], actor: string, signal?: Abor
   const db = triageDatabase();
   const unique = [...new Set(ids)];
   if (!unique.length) return { ids: [] as number[], at: null };
-  const known = await triageRows(`SELECT id FROM ${db}.ardia_replies FINAL WHERE id IN (${unique.join(", ")})`, signal);
+  const known = await triageRows(`SELECT id FROM ${db}.yukon_replies FINAL WHERE id IN (${unique.join(", ")})`, signal);
   const found = new Set(known.map((r) => count(r.id)));
   const missing = unique.filter((id) => !found.has(id));
   if (missing.length) throw new Error(`Repl${missing.length === 1 ? "y" : "ies"} ${missing.join(", ")} don't exist`);
@@ -143,7 +143,7 @@ export async function requestRecheck(ids: number[], actor: string, signal?: Abor
 export async function setReplySnooze(id: number, snooze: boolean, actor: string, signal?: AbortSignal) {
   await ensureReplyActions(signal);
   const db = triageDatabase();
-  const exists = await triageRows(`SELECT count() AS n FROM ${db}.ardia_replies FINAL WHERE id = ${id}`, signal);
+  const exists = await triageRows(`SELECT count() AS n FROM ${db}.yukon_replies FINAL WHERE id = ${id}`, signal);
   if (!count(exists[0]?.n)) throw new Error(`Reply ${id} doesn't exist`);
   const stamp = await triageRows(
     `SELECT toString(now64(3, 'UTC')) AS at, toString(now64(3, 'UTC') + INTERVAL ${SNOOZE_HOURS} HOUR) AS until`,

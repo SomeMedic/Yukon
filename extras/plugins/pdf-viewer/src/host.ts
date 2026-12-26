@@ -1,10 +1,10 @@
-import { exit, kill, output, spawn, write } from "ardia/process";
-import { exists, mkdir, paths, pickFile, printFile, remove, saveFile } from "ardia/fs";
-import { fetchToFile } from "ardia/net";
-import { contentType, list, navigate, open, saveDocument } from "ardia/tabs";
-import { registerSlot, unregister } from "ardia/chrome";
-import { writeText } from "ardia/clipboard";
-import { get, set } from "ardia/storage";
+import { exit, kill, output, spawn, write } from "yukon/process";
+import { exists, mkdir, paths, pickFile, printFile, remove, saveFile } from "yukon/fs";
+import { fetchToFile } from "yukon/net";
+import { contentType, list, navigate, open, saveDocument } from "yukon/tabs";
+import { registerSlot, unregister } from "yukon/chrome";
+import { writeText } from "yukon/clipboard";
+import { get, set } from "yukon/storage";
 import { DarklineClient, isWindowsPath, joinPath, resolveLaunch } from "./client.ts";
 import { fileUrlOf } from "./detect.ts";
 import type { Exited, Output, ProcessPort } from "./client.ts";

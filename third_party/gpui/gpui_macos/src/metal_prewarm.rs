@@ -5,7 +5,7 @@ use objc2::rc::autoreleasepool;
 
 use crate::renderer;
 
-const KILL_SWITCH: &str = "ARDIA_GPUI_PREWARM";
+const KILL_SWITCH: &str = "YUKON_GPUI_PREWARM";
 
 static STARTED: AtomicBool = AtomicBool::new(false);
 

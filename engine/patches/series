@@ -1,4 +1,4 @@
-# The order Ardia's changes go into the Chromium tree (spec/engine/build.md › "The patch series").
+# The order Yukon's changes go into the Chromium tree (spec/engine/build.md › "The patch series").
 #
 #   chromium <patch>  a patch to chromium/src, after Helium's series and substitutions (step 4)
 #   layer <dir>       our own files, copied in by <dir>/apply.sh (engine/<layer>/src mirrors chromium/src)
@@ -78,8 +78,8 @@ chromium chromium-helium-canvas-noise-keeps-channel-limits.patch
 chromium chromium-helium-canvas-noise-in-blocks.patch
 chromium chromium-neterror-game.patch
 chromium chromium-branding.patch
-# Load-bearing for every user's data: the Safe Storage item ("Ardia Safe Storage" / "Ardia") holds the key to
-# their saved passwords and cookies. It must survive any re-sync (plain Chromium for ArdiaCore, a version bump), unchanged.
+# Load-bearing for every user's data: the Safe Storage item ("Yukon Safe Storage" / "Yukon") holds the key to
+# their saved passwords and cookies. It must survive any re-sync (plain Chromium for YukonCore, a version bump), unchanged.
 chromium chromium-safe-storage-name.patch mac
 chromium chromium-safe-storage-no-silent-reset.patch mac
 chromium chromium-safe-storage-one-key-for-every-data-dir.patch mac
@@ -149,9 +149,9 @@ chromium chromium-mac-known-screens-off-main.patch mac
 chromium chromium-mac-frame-adjustment-skips-space-query.patch mac
 chromium chromium-mac-window-order-only-when-used.patch mac
 chromium chromium-zombie-dealloc-tagged-pointers.patch mac
-chromium chromium-ardia-layer.patch mac
+chromium chromium-yukon-layer.patch mac
 chromium chromium-session-ending-hook.patch mac
-chromium chromium-ardia-linux-layer.patch linux
+chromium chromium-yukon-linux-layer.patch linux
 chromium chromium-linux-background-windows.patch linux,win
 chromium chromium-linux-background-clipboard.patch linux
 chromium chromium-linux-launch-config.patch linux
@@ -189,7 +189,7 @@ chromium chromium-blink-page-snapshot.patch
 chromium chromium-agent-tab-interceptors.patch
 chromium chromium-lean-mode-loader-hook.patch
 chromium chromium-page-window-drag-listeners.patch mac
-chromium chromium-ardia-container-partitions.patch
+chromium chromium-yukon-container-partitions.patch
 chromium chromium-web-app-clean-up-keeps-containers.patch
 chromium chromium-adaptive-dark-web-content.patch
 chromium chromium-hidden-document-pip-focus.patch
@@ -224,6 +224,6 @@ chromium chromium-native-hosts-end-after-quit.patch mac,linux
 chromium chromium-mac-page-menu-without-spelling-wait.patch mac
 
 layer engine/chromium
-layer engine/ardiacore mac
-layer engine/ardiacore-desktop linux,win
-layer engine/ardiacore-linux linux
+layer engine/yukoncore mac
+layer engine/yukoncore-desktop linux,win
+layer engine/yukoncore-linux linux

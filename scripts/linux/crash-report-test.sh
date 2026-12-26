@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-HELP='Crashes a published Linux Ardia for real and checks that each crash becomes exactly one right report.
+HELP='Crashes a published Linux Yukon for real and checks that each crash becomes exactly one right report.
 
   sudo bash crash-report-test.sh --version 0.2.53-nightly.5
   ssh <machine> "sudo bash -s -- --version 0.2.53-nightly.5" < scripts/linux/crash-report-test.sh
@@ -49,9 +49,9 @@ install_packages() {
 
 download() {
   local arch name base
-  case "$(uname -m)" in x86_64) arch=x64 ;; aarch64) arch=arm64 ;; *) die "no Ardia for $(uname -m)" ;; esac
-  name="Ardia-$version-linux-$arch.tar.xz"
-  base="https://github.com/ardia-browser/ardia/releases/download/v$version"
+  case "$(uname -m)" in x86_64) arch=x64 ;; aarch64) arch=arm64 ;; *) die "no Yukon for $(uname -m)" ;; esac
+  name="Yukon-$version-linux-$arch.tar.xz"
+  base="https://github.com/SomeMedic/Yukon/releases/download/v$version"
   curl -fsSL --retry 3 -o "$work/$name" "$base/$name"
   curl -fsSL --retry 3 -o "$work/$name.sha256" "$base/$name.sha256"
   [ "$(cut -d' ' -f1 "$work/$name.sha256")" = "$(sha256sum "$work/$name" | cut -d' ' -f1)" ] || die "$name doesn't match its published sha256"
@@ -66,7 +66,7 @@ cleanup() {
   if [ -n "$driver" ]; then kill -KILL "$driver" 2>/dev/null || true; fi
   if [ -n "$account" ]; then
     pkill -KILL -u "$account" 2>/dev/null || true
-    flock /run/lock/ardia-crash-test userdel "$account" 2>/dev/null || true
+    flock /run/lock/yukon-crash-test userdel "$account" 2>/dev/null || true
   fi
   if [ -n "$profile" ]; then
     apparmor_parser -R "$profile" 2>/dev/null || true
@@ -77,12 +77,12 @@ cleanup() {
 }
 
 allow_user_namespaces() {
-  [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ] && [ -f "$(dirname "$launcher")/../../share/apparmor.d/ardia" ] || return 0
-  exec 9>/run/lock/ardia-crash-test-profile
+  [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ] && [ -f "$(dirname "$launcher")/../../share/apparmor.d/yukon" ] || return 0
+  exec 9>/run/lock/yukon-crash-test-profile
   flock -n 9 || die "another crash test is running here"
-  if grep -q '^ardia ' /sys/kernel/security/apparmor/profiles; then die "Ardia is installed here, and its AppArmor profile would be replaced: use a machine without it"; fi
-  profile=/etc/apparmor.d/ardia-crash-test
-  printf 'abi <abi/4.0>,\ninclude <tunables/global>\n\nprofile ardia %s flags=(unconfined) {\n  userns,\n}\n' "$(dirname "$launcher")/ardia" >"$profile"
+  if grep -q '^yukon ' /sys/kernel/security/apparmor/profiles; then die "Yukon is installed here, and its AppArmor profile would be replaced: use a machine without it"; fi
+  profile=/etc/apparmor.d/yukon-crash-test
+  printf 'abi <abi/4.0>,\ninclude <tunables/global>\n\nprofile yukon %s flags=(unconfined) {\n  userns,\n}\n' "$(dirname "$launcher")/yukon" >"$profile"
   apparmor_parser -r "$profile" || die "AppArmor didn't take the profile"
 }
 
@@ -110,18 +110,18 @@ main() {
   [ "$EUID" = 0 ] || die "run it with sudo: it needs a network namespace and a throwaway user"
   [ "$(df -Pk /var/tmp | awk 'NR==2 {print $4}')" -gt 4000000 ] || die "needs 4 GB free in /var/tmp"
   trap cleanup EXIT
-  work=$(mktemp -d /var/tmp/ardia-crash-test.XXXXXX)
+  work=$(mktemp -d /var/tmp/yukon-crash-test.XXXXXX)
   touch "$work/.made-by-crash-report-test"
   chmod 755 "$work"
   if [ "$install" = 1 ]; then echo "Installing packages…"; install_packages; fi
   echo "Downloading $version…"
   download
-  launcher=$(find "$work/app" -type f -name ardia-launch | awk 'NR == 1')
-  [ -n "$launcher" ] || die "no ardia-launch in the package"
+  launcher=$(find "$work/app" -type f -name yukon-launch | awk 'NR == 1')
+  [ -n "$launcher" ] || die "no yukon-launch in the package"
   chown -R root:root "$work/app"
   if [ "$older_sandbox" = 0 ]; then allow_user_namespaces; else chmod 4755 "$(dirname "$launcher")/chrome-sandbox"; fi
-  local candidate="ardiacrash$RANDOM$RANDOM"
-  flock /run/lock/ardia-crash-test useradd --no-create-home --home-dir "$work/home" --shell /usr/sbin/nologin "$candidate" || die "couldn't make the throwaway user"
+  local candidate="yukoncrash$RANDOM$RANDOM"
+  flock /run/lock/yukon-crash-test useradd --no-create-home --home-dir "$work/home" --shell /usr/sbin/nologin "$candidate" || die "couldn't make the throwaway user"
   account=$candidate
   install -d -o "$account" -g "$account" -m 700 "$work/home"
   mkdir -p "$out"
@@ -360,8 +360,8 @@ class App:
         env = {
             "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "HOME": lab.home, "USER": options.account, "LOGNAME": options.account,
             "XDG_RUNTIME_DIR": f"{lab.home}/run", "XDG_CONFIG_HOME": f"{lab.home}/config", "XDG_DATA_HOME": f"{lab.home}/data",
-            "XDG_CACHE_HOME": f"{lab.home}/cache", "XDG_SESSION_TYPE": "x11", "DISPLAY": lab.display, "ARDIA_BACKGROUND": "1",
-            "ARDIA_DATA_DIR": folder, "ARDIA_TEST_TELEMETRY_ENDPOINT": f"http://127.0.0.1:{lab.receiver.port}/otel/v1/logs",
+            "XDG_CACHE_HOME": f"{lab.home}/cache", "XDG_SESSION_TYPE": "x11", "DISPLAY": lab.display, "YUKON_BACKGROUND": "1",
+            "YUKON_DATA_DIR": folder, "YUKON_TEST_TELEMETRY_ENDPOINT": f"http://127.0.0.1:{lab.receiver.port}/otel/v1/logs",
         }
         command = ["dbus-run-session", "--", "bash", "-c", UNLOCKED, "unlocked", options.launcher, "--no-onboarding", "--ozone-platform=x11", *switches]
         self.child = lab.spawn(command, env)
@@ -377,7 +377,7 @@ class App:
     def browser(self):
         for pid, line in self.tree().items():
             words = line.split()
-            if words and any(w.endswith("/ardia") for w in words[:2]) and "dbus-run-session" not in words[0] and "--type=" not in line:
+            if words and any(w.endswith("/yukon") for w in words[:2]) and "dbus-run-session" not in words[0] and "--type=" not in line:
                 return pid
         return None
 
@@ -471,7 +471,7 @@ class Lab:
         app.devtools = port
         wait_for(lambda: len(self.receiver.named("app_launched")) > seen, options.patience, "the receiver didn't hear the app start")
         if page:
-            control = f"{path}/ArdiaControl.sock"
+            control = f"{path}/YukonControl.sock"
             wait_for(lambda: os.path.exists(control), options.patience, "the control socket didn't appear")
             address = f"http://127.0.0.1:{self.receiver.port}/{self.receiver.token}"
             opened = subprocess.run(["python3", "-c", OPEN_PAGE, control, address], env={"PATH": "/usr/bin:/bin"}, cwd=self.home, timeout=60, check=False,
@@ -593,7 +593,7 @@ def case_off(lab):
     daily = lab.receiver.named("daily_active")
     more = sorted((lab.receiver.described.union(*daily)) - DAILY_COUNT)
     lab.check(not more, f"the daily count carried more than it may: {', '.join(more)}")
-    lab.check(all(scope == {"name": "ardia.analytics"} and set(record) <= RECORD and record.get("body") == {"stringValue": "daily_active"} for scope, record in lab.receiver.records),
+    lab.check(all(scope == {"name": "yukon.analytics"} and set(record) <= RECORD and record.get("body") == {"stringValue": "daily_active"} for scope, record in lab.receiver.records),
               "the daily count carried something beside its fields")
     lab.check(all(event.get("uuid") and event.get("distinct_id") == event.get("uuid") for event in daily), "the daily count carried no ID, or one that isn't its own")
     lab.check(not any(install.encode() in body for install in lab.installs for body in lab.receiver.bodies), "the install ID was sent with sharing off")

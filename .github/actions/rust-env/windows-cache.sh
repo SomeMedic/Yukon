@@ -26,7 +26,7 @@ if [[ $1 == fetch ]]; then
     [[ -n $run ]] || continue
     supplier=$(timeout 20 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '"\(.path | split("@")[0]) \(.event)"' | tr -d '\r') || supplier="unknown"
     case "$supplier" in
-      ".github/workflows/windows.yml push"|".github/workflows/windows.yml workflow_dispatch")
+      ".github/workflow-templates/windows.yml push"|".github/workflow-templates/windows.yml workflow_dispatch")
         copy=$id
         size=$bytes
         break ;;

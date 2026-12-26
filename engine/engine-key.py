@@ -27,7 +27,7 @@ OTHERS = {'mac': ('linux', 'win'), 'linux': ('mac', 'win')}
 GN_PLATFORMS = {'is_mac': 'mac', 'is_linux': 'linux', 'is_win': 'win'}
 GN_TOKEN = r'\s*(\|\||&&|==|!=|<=|>=|[!()<>,\[\]]|"(?:[^"\\]|\\.)*"|[A-Za-z_][A-Za-z0-9_.]*|-?[0-9]+)'
 GN_COMPARISONS = ('==', '!=', '<', '>', '<=', '>=')
-WINDOWS_OWN_LAYERS = ('engine/chromium', 'engine/ardiacore-desktop')
+WINDOWS_OWN_LAYERS = ('engine/chromium', 'engine/yukoncore-desktop')
 GN_INTERPOLATION = r'\$(\{[^}]*\}|0x[0-9A-Fa-f]{2}|[A-Za-z_][A-Za-z0-9_]*)'
 CHECKOUT = pathlib.Path(__file__).resolve().parents[1]
 WIN_ROOT = 'scripts/windows/engine'
@@ -137,7 +137,7 @@ def series_module():
     path = CHECKOUT / 'engine/patches/series.py'
     if not path.is_file():
         raise Problem('engine/patches/series exists but engine/patches/series.py, its parser, does not')
-    spec = importlib.util.spec_from_file_location('ardia_series', path)
+    spec = importlib.util.spec_from_file_location('yukon_series', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

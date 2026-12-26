@@ -11,7 +11,7 @@ import { avatars } from "./avatars";
       document.currentScript.parentElement.setAttribute("data-geist", "");
     }
   </script>
-  <h2 class="poster" id="voices-posts-title">What people say about Ardia</h2>
+  <h2 class="poster" id="voices-posts-title">What people say about Yukon</h2>
   <ul role="list" data-posts>
     <script is:inline>
       {
@@ -93,7 +93,7 @@ import { avatars } from "./avatars";
   .posts {
     position: relative;
     display: flow-root;
-    --gap: var(--ardia-space-small);
+    --gap: var(--yukon-space-small);
     --secondary: #62676d;
   }
 
@@ -130,7 +130,7 @@ import { avatars } from "./avatars";
     border: 1px solid #e4e4e3;
     border-radius: var(--radius-tray);
     background: white;
-    padding: 14px var(--ardia-space-page);
+    padding: 14px var(--yukon-space-page);
     color: #17191b;
     text-decoration: none;
     overflow-wrap: anywhere;
@@ -140,7 +140,7 @@ import { avatars } from "./avatars";
   .author {
     display: flex;
     align-items: center;
-    gap: var(--ardia-space-small);
+    gap: var(--yukon-space-small);
     color: var(--secondary);
     font-size: 0.875rem;
     line-height: 1.3;
@@ -244,7 +244,7 @@ import { avatars } from "./avatars";
   @media (max-width: 670px) {
     .posts {
       max-width: 480px;
-      --gap: var(--ardia-space-small);
+      --gap: var(--yukon-space-small);
     }
     ul { grid-template-columns: minmax(0, 1fr); }
     a { padding: 14px; }

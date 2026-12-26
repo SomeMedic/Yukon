@@ -10,7 +10,7 @@ import { requirePackage } from "../lib/packages.cjs";
 const YAML = requirePackage("yaml");
 
 const REPO = fileURLToPath(new URL("../../", import.meta.url));
-const workflow = () => YAML.parse(readFileSync(join(REPO, ".github/workflows/windows.yml"), "utf8"));
+const workflow = () => YAML.parse(readFileSync(join(REPO, ".github/workflow-templates/windows.yml"), "utf8"));
 
 test("Windows build jobs start zstd compression in background and join before upload", (t) => {
   const { jobs } = workflow();
@@ -19,7 +19,7 @@ test("Windows build jobs start zstd compression in background and join before up
     const build = steps.find((step) => step.id === "build");
     const compress = steps.find((step) => step.name === "Compress Windows binaries");
     assert.match(build.run, /zstd\.started/);
-    assert.match(build.run, /zstd -T0 -1 ardia_app_host\.dll ardia_app_host\.pdb ardia-update-verify\.exe ardia_update_verify\.pdb/);
+    assert.match(build.run, /zstd -T0 -1 yukon_app_host\.dll yukon_app_host\.pdb yukon-update-verify\.exe yukon_update_verify\.pdb/);
     assert.match(compress.run, /zstd\.status/);
     const dir = mkdtempSync(join(tmpdir(), "win-zstd-join-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -111,9 +111,9 @@ test("every Windows installer check runs once per CPU, and a release runs them o
     const check = shipped.steps.at(-1);
     assert.match(check.run, /-windows-\$env:SLUG-setup\.exe"[\s\S]*\$recorded -cne "\$hash {2}\$name"[\s\S]*throw[\s\S]*Move-Item -LiteralPath \$shipped -Destination \$setup[\s\S]*installer-check\.ps1 -Setup \$setup -Shard \(\$env:CHECK_SHARD -split ","\)$/m);
   }
-  const release = YAML.parse(readFileSync(join(REPO, ".github/workflows/release.yml"), "utf8")).jobs;
+  const release = YAML.parse(readFileSync(join(REPO, ".github/workflow-templates/release.yml"), "utf8")).jobs;
   assert.equal(release["windows-sign"].if, "${{ !cancelled() && needs.windows.result == 'success' }}");
-  assert.equal(release.windows.uses, "./.github/workflows/windows.yml");
+  assert.equal(release.windows.uses, "./.github/workflow-templates/windows.yml");
 });
 
 test("test runners finish their setup before they wait, and the build hands over its binaries before it saves caches", () => {
@@ -210,11 +210,11 @@ test("only the Arm64 checks shorten the installer's wait, so pull requests on x6
   assert.match(check, /\[ValidateRange\(1000, 30000\)\]\[int\]\$WaitLimitMs = 30000/);
   assert.match(check, /if \(\$WaitLimitMs -ne 30000\) \{ \$arguments \+= "\/waitlimit=\$WaitLimitMs" \}/);
   assert.match(check, /if \(-not \$case\.Installs -and \$update\.Waited -lt \$WaitLimitMs\) \{ throw /);
-  const setup = readFileSync(join(REPO, "scripts/windows/installer/Ardia.iss"), "utf8");
+  const setup = readFileSync(join(REPO, "scripts/windows/installer/Yukon.iss"), "utf8");
   assert.match(setup, /StrToIntDef\(ExpandConstant\('\{param:waitlimit\|30000\}'\), 30000\);\s+if \(Result < 0\) or \(Result > 30000\) then Result := 30000;/);
   assert.match(setup, /while RelaunchAsked and AppBlocksUpdate and \(Waited < WaitLimit\) do/);
   assert.match(setup, /for ' \+ IntToStr\(Waited\) \+ ' ms, so the update stops/, "the log says how long setup really waited");
-  assert.doesNotMatch(readFileSync(join(REPO, "crates/ardia-app/src/windows_updates/at_quit.rs"), "utf8"), /waitlimit/i);
+  assert.doesNotMatch(readFileSync(join(REPO, "crates/yukon-app/src/windows_updates/at_quit.rs"), "utf8"), /waitlimit/i);
 });
 
 test("main shares its Arm64 Cargo cache after everyone else's files, and only a full cache miss restores it", () => {
@@ -266,7 +266,7 @@ if [ -n "\${url:-}" ]; then echo "$1" >> "$LOG"; printf https://blob.test/copy; 
 if [ "\${range%%-*}" != 0 ] && [ -n "\${LOSES:-}" ]; then exit 22; fi
 tail -c "+$((\${range%%-*} + 1))" "$BODY" | head -c "$((\${range#*-} - \${range%%-*} + 1))" > "$out"`);
   const copy = (id, hour, from = {}, more = {}) => ({ id, size_in_bytes: statSync(join(dir, "copy.tar.zst")).size, expired: false, created_at: `2026-12-26T${hour}:00:00Z`, workflow_run: { id: id * 100, head_branch: "main", repository_id: 1, head_repository_id: 1, ...from }, ...more });
-  const windows = { path: ".github/workflows/windows.yml", event: "push" };
+  const windows = { path: ".github/workflow-templates/windows.yml", event: "push" };
   const fetch = (artifacts, body = "copy.tar.zst", more = {}, runs = {}) => {
     const log = join(dir, "log");
     const ws = join(dir, "ws");
@@ -289,9 +289,9 @@ tail -c "+$((\${range%%-*} + 1))" "$BODY" | head -c "$((\${range#*-} - \${range%
   assert.deepEqual([none.status, none.asked.length, none.left], [0, 1, []], none.out);
   const lookups = ({ asked }) => asked.slice(1).map((url) => url.replace(/^.*\/actions\//, ""));
   const strangers = {
-    900: { path: ".github/workflows/gpui.yml", event: "push" },
+    900: { path: ".github/workflow-templates/gpui.yml", event: "push" },
     800: { ...windows, event: "pull_request" },
-    700: { path: ".github/workflows/windows.yml.yml", event: "push" },
+    700: { path: ".github/workflow-templates/windows.yml.yml", event: "push" },
     600: undefined,
   };
   const theirs = [copy(6, "12"), copy(7, "13"), copy(8, "14"), copy(9, "15")];

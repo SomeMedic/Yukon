@@ -25,7 +25,7 @@ async function writeFixture(root) {
   );
   await writeFile(
     join(root, "config.json"),
-    JSON.stringify({ icon: "/favicon.ico", image: "/og.png", url: "https://ardia.dev/docs" }),
+    JSON.stringify({ icon: "/favicon.ico", image: "/og.png", url: "https://yukon.invalid/docs" }),
   );
   await writeFile(
     join(root, "app/manifest.ts"),
@@ -52,7 +52,7 @@ async function writeFixture(root) {
   await mkdir(join(root, "services/mcp"), { recursive: true });
   await writeFile(join(root, "public/config.md"), "See [Sync](/sync) and [CLI](/cli#events).\n");
   await writeFile(join(root, "public/cli/call.md"), "Back to [CLI](/cli).\n");
-  await writeFile(join(root, "public/llms-full.txt"), "Read [Install](/install) or [the index](https://ardia.dev/docs/index.md).\n");
+  await writeFile(join(root, "public/llms-full.txt"), "Read [Install](/install) or [the index](https://yukon.invalid/docs/index.md).\n");
   await writeFile(join(root, "public/og.png"), "](/not-markdown)");
   await writeFile(
     join(root, "services/mcp/docs-content.json"),
@@ -71,7 +71,7 @@ test("normalizeBasePath validates and trims trailing slashes", () => {
 });
 
 test("the generated app installs LangSmith's ws transport for Turbopack", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "ardia-docs-ws-"));
+  const dir = await mkdtemp(join(tmpdir(), "yukon-docs-ws-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFixture(dir);
   await prepareSubpath(dir, "/docs");
@@ -81,7 +81,7 @@ test("the generated app installs LangSmith's ws transport for Turbopack", async 
 });
 
 test("prepareSubpath rewrites next config, assets, and client fetches for /docs", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "ardia-docs-subpath-"));
+  const dir = await mkdtemp(join(tmpdir(), "yukon-docs-subpath-"));
   try {
     await writeFixture(dir);
     await prepareSubpath(dir, "/docs");
@@ -127,7 +127,7 @@ test("prepareSubpath rewrites next config, assets, and client fetches for /docs"
     assert.equal(await readFile(join(dir, "public/cli/call.md"), "utf8"), "Back to [CLI](/docs/cli).\n");
     assert.equal(
       await readFile(join(dir, "public/llms-full.txt"), "utf8"),
-      "Read [Install](/docs/install) or [the index](https://ardia.dev/docs/index.md).\n",
+      "Read [Install](/docs/install) or [the index](https://yukon.invalid/docs/index.md).\n",
     );
     assert.equal(await readFile(join(dir, "public/og.png"), "utf8"), "](/not-markdown)");
     const corpus = JSON.parse(await readFile(join(dir, "services/mcp/docs-content.json"), "utf8"));

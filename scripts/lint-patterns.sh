@@ -6,7 +6,7 @@
 # ("<rule> <path>::<NAME> <reason>") are accepted; NAME is the static or const a finding sits on, else its enclosing fn.
 # tools/lint-rules/ratchet.txt ("<rule> <path> <count> <reason>") holds a file at most <count> findings of a rule; more is an
 # error, and on a full scan fewer is an error until --update-ratchet lowers the count. On a full scan an entry in any list
-# that no finding matches is an error. Findings on lines changed since ARDIA_DESIGN_BASE for the rules in
+# that no finding matches is an error. Findings on lines changed since YUKON_DESIGN_BASE for the rules in
 # tools/lint-rules/design-system.cjs are errors whatever the lists say.
 # A full scan also runs tools/lint-rules/adapter-traits.cjs: a trait written once per OS may not have default methods.
 # Each rule's valid/invalid snippets run first, in under a second; a failing one ends it (--test is the same). --update-ratchet lowers ratchet.txt to the current counts.
@@ -32,7 +32,7 @@ for arg in "$@"; do
   esac
 done
 scope=partial
-[ ${#paths[@]} -eq 0 ] && { paths=(crates packages/core-rs/crates/ardia-crypto/src packages/core-rs/crates/ardia-import-core/src); scope=full; }
+[ ${#paths[@]} -eq 0 ] && { paths=(crates packages/core-rs/crates/yukon-crypto/src packages/core-rs/crates/yukon-import-core/src); scope=full; }
 gpui_rules='^(active-window-from-main-window-alone|clipboard-outside-private-sink|gesture-present-anchored-to-delivery|glass-view-outside-constructor|low-qos-gpui-timer|metal-layer-presentation-outside-renderer|no-per-frame-channel-alloc|no-placeholder-macro|no-sync-gpu-wait-on-high-refresh|phase-match-drops-cancel|unsafe-value-before-its-check)$'
 
 if ! rule_tests="$(ast-grep test --skip-snapshot-tests 2>&1)"; then
@@ -41,12 +41,12 @@ if ! rule_tests="$(ast-grep test --skip-snapshot-tests 2>&1)"; then
   exit 1
 fi
 
-[ "$scope" = full ] && paths+=(engine/ardiacore-linux/src/ardia/linux/ac_linux_app_host.cc scripts/windows/engine/src/ardia/win)
+[ "$scope" = full ] && paths+=(engine/yukoncore-linux/src/yukon/linux/ac_linux_app_host.cc scripts/windows/engine/src/yukon/win)
 
 scan_out="$(mktemp "${TMPDIR:-/tmp}/lint-patterns-scan.XXXXXX")"
 trap 'rm -f "$scan_out"' EXIT
 if [ "$scope" = full ]; then
-  paths+=(engine/chromium/src engine/ardiacore/src engine/ardiacore-desktop/src engine/ardiacore-linux/src scripts/windows/engine/src)
+  paths+=(engine/chromium/src engine/yukoncore/src engine/yukoncore-desktop/src engine/yukoncore-linux/src scripts/windows/engine/src)
 fi
 scan_status=0
 ast-grep scan --json=stream "${paths[@]}" >"$scan_out" 2>/dev/null || scan_status=$?

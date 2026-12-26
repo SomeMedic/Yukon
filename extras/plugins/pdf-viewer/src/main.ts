@@ -1,5 +1,5 @@
-import { active, activeChanged, closed, list, opened, updated } from "ardia/tabs";
-import { command, notify } from "ardia/chrome";
+import { active, activeChanged, closed, list, opened, updated } from "yukon/tabs";
+import { command, notify } from "yukon/chrome";
 import { openPicked, registry, watcher } from "./host.ts";
 
 type TabEvent = { id: string; url?: string | null; loading?: boolean } | null;

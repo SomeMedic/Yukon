@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 import { isDev, serverEnv } from "./env.ts";
 import { APP_VERSION } from "./fix-status.ts";
 
-export const REPO = "ardia-browser/ardia";
+export const REPO = "SomeMedic/Yukon";
 const TTL_MS = 10 * 60_000;
 const DAY_MS = 86_400_000;
 const PAGE_SIZE = 100;
@@ -54,7 +54,7 @@ export async function gh(path: string, accept = "application/vnd.github+json", t
   const res = await fetch(`https://api.github.com/${path}`, {
     headers: {
       Accept: accept,
-      "User-Agent": "ardia-dashboard",
+      "User-Agent": "yukon-dashboard",
       "X-GitHub-Api-Version": "2022-11-28",
       ...(auth ? { Authorization: `Bearer ${auth}` } : {}),
     },

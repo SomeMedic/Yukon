@@ -1,5 +1,5 @@
-ArdiaMobileFFI.xcframework/
-Sources/ArdiaMobile/ArdiaMobile.swift
+YukonMobileFFI.xcframework/
+Sources/YukonMobile/YukonMobile.swift
 .build/
 .inputs-hash
 .swiftpm/

@@ -4,8 +4,8 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-pub const FRAME_TAP_ENV: &str = "ARDIA_FRAME_TAP";
-pub const BACKGROUND_ENV: &str = "ARDIA_BACKGROUND";
+pub const FRAME_TAP_ENV: &str = "YUKON_FRAME_TAP";
+pub const BACKGROUND_ENV: &str = "YUKON_BACKGROUND";
 
 static FRAME_TAP_DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
 

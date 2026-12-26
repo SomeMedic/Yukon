@@ -13,7 +13,7 @@ run_info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FROM_RUN" \
   --jq '[.path, .event, .status, .conclusion, .head_sha, .head_repository.full_name, .display_title] | map(. // "" | tostring) | join("\u001f")' 2>&1) \
   || fail "couldn't read source run $FROM_RUN: $run_info"
 IFS=$'\x1f' read -r run_path run_event run_status run_conclusion run_sha run_repo run_title <<<"$run_info"
-[ "$run_path" = ".github/workflows/release.yml" ] || fail "source run $FROM_RUN is $run_path, not .github/workflows/release.yml"
+[ "$run_path" = ".github/workflow-templates/release.yml" ] || fail "source run $FROM_RUN is $run_path, not .github/workflow-templates/release.yml"
 [ "$run_event" = workflow_dispatch ] || fail "source run $FROM_RUN started from $run_event, not workflow_dispatch"
 [ "$run_status" = completed ] && [ "$run_conclusion" = success ] || fail "source run $FROM_RUN ended $run_status/$run_conclusion, not completed/success"
 [ "$run_repo" = "$GITHUB_REPOSITORY" ] || fail "source run $FROM_RUN ran in $run_repo, not $GITHUB_REPOSITORY"
@@ -27,8 +27,8 @@ if [ "$run_sha" != "$GITHUB_SHA" ]; then
 fi
 version_env=$(gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/version.env?ref=$run_sha" 2>&1) \
   || fail "couldn't read version.env at source run $FROM_RUN's commit $run_sha: $version_env"
-built_version=$(sed -n 's/^ARDIA_VERSION="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' <<<"$version_env")
-[ "$built_version" = "$VERSION" ] || fail "source run $FROM_RUN's commit $run_sha has ARDIA_VERSION '$built_version' in version.env, not $VERSION"
+built_version=$(sed -n 's/^YUKON_VERSION="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' <<<"$version_env")
+[ "$built_version" = "$VERSION" ] || fail "source run $FROM_RUN's commit $run_sha has YUKON_VERSION '$built_version' in version.env, not $VERSION"
 
 artifacts=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$FROM_RUN/artifacts?per_page=100" \
   --jq '.artifacts[] | select(.expired == false) | .name' 2>&1) \

@@ -31,7 +31,7 @@ func texture(_ file: String) throws -> MTLTexture {
 let alpine = try texture(args[2])
 let mark = try texture("public/brand/mark.png")
 let titles = try texture("public/nocturne/titles.png")
-let comparison = ProcessInfo.processInfo.environment["ARDIA_COMPARE"] == "1"
+let comparison = ProcessInfo.processInfo.environment["YUKON_COMPARE"] == "1"
 let beforeStill = try texture("public/nocturne/before.png")
 let afterStill = try texture(args[3])
 let arrow = try texture("public/brand/cursor-arrow.png")

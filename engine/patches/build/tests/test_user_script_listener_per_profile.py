@@ -11,7 +11,7 @@ NAME = 'chromium-user-script-listener-per-profile.patch'
 PATCH = REPO / 'engine/patches' / NAME
 SERIES = REPO / 'engine/patches/series'
 WINDOWS_ACCEPTED = REPO / 'scripts/windows/engine/accepted-patches.txt'
-APPLY = REPO / 'engine/ardiacore/apply.sh'
+APPLY = REPO / 'engine/yukoncore/apply.sh'
 ENV = REPO / 'engine/patches/build/env.sh'
 FIXTURE = Path(__file__).resolve().parent / 'fixtures/user-script-listener'
 LISTENER = 'chrome/browser/extensions/user_script_listener.cc'
@@ -53,7 +53,7 @@ struct LogLine {
 };
 #define LOG(severity) LogLine()
 
-bool g_ardia_scripts_wait_at_response = false;
+bool g_yukon_scripts_wait_at_response = false;
 
 namespace base {
 enum class NotFatalUntil { M161 };
@@ -670,7 +670,7 @@ void Run(UserScriptListener& listener, const std::string& name) {
     std::printf("before=%d logs_before=%d at=%d logs_at=%d next_throttled=%d logs_end=%d", before, logs_before, at,
                 logs_at, next->throttled(), g_error_logs);
   } else if (name == "waits_at_the_response") {
-    g_ardia_scripts_wait_at_response = true;
+    g_yukon_scripts_wait_at_response = true;
     Rig a(listener);
     auto* loader = a.Load(listener, "ublock", LoadMode::kAsync, "https://");
     auto nav = Go(listener, &a.profile, "https://example.com/");

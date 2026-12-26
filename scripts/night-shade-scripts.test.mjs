@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const NATIVE_SOURCE = "apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/NightShade.swift";
-const ANDROID_SOURCE = "packages/phone/android/src/main/assets/ardia-browser/night-shade.js";
-const STYLE_ID = "ardia-night-shade";
+const NATIVE_SOURCE = "apps/iphone/YukonRuntime/Sources/YukonRuntime/NightShade.swift";
+const ANDROID_SOURCE = "packages/phone/android/src/main/assets/yukon-browser/night-shade.js";
+const STYLE_ID = "yukon-night-shade";
 const WHITE = "rgb(255, 255, 255)";
 const DARK = "rgb(17, 17, 17)";
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
@@ -205,8 +205,8 @@ function createPage({ host, prefersDark = true, handlerName, inlineBackground = 
 }
 
 function nativePage({ start, host = "light.example", ...options }) {
-  const page = createPage({ host, handlerName: "ardiaNightShade", ...options });
-  page.run(bake(pageScript(NATIVE_SOURCE), "__ARDIA_NIGHT_SHADE_START__", start));
+  const page = createPage({ host, handlerName: "yukonNightShade", ...options });
+  page.run(bake(pageScript(NATIVE_SOURCE), "__YUKON_NIGHT_SHADE_START__", start));
   return page;
 }
 
@@ -344,9 +344,9 @@ describe("the native iPhone app's Night Shade script", () => {
     page.startBody();
     page.domContentLoaded();
     await page.flush();
-    page.run(`window.__ardiaNightShade("disabled")`);
+    page.run(`window.__yukonNightShade("disabled")`);
     assert.equal(page.isShaded(), false);
-    page.run(`window.__ardiaNightShade("always")`);
+    page.run(`window.__yukonNightShade("always")`);
     assert.equal(page.isShaded(), true);
   });
 });

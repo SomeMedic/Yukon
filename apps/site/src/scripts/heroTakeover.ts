@@ -136,7 +136,7 @@ function mount() {
     navigate(hash);
   }, { capture: true, signal });
 
-  demo.addEventListener("ardia-demo:page", event => {
+  demo.addEventListener("yukon-demo:page", event => {
     ({ left, openings } = (event as CustomEvent<{ left: number; openings: Opening[] }>).detail);
     demo.style.setProperty("--page-left", String(left));
     demo.toggleAttribute("data-openings", openings.length > 0);

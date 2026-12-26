@@ -78,7 +78,7 @@ export function KindPill({ kind }: { kind: string }) {
 
 export const watchDaysLeft = (watchUntil: number | null | undefined, now = Date.now()) => (watchUntil && watchUntil > now ? Math.ceil((watchUntil - now) / 86_400_000) : 0);
 
-const SAFE_ISSUE_URL = /^https:\/\/github\.com\/ardia-browser\/ardia\/issues\/\d+\/?$/;
+const SAFE_ISSUE_URL = /^https:\/\/github\.com\/yukon-browser\/yukon\/issues\/\d+\/?$/;
 
 export function IssueChip({ number, url, state, watchUntil }: { number: number | null; url: string; state?: "open" | "closed" | null; watchUntil?: number | null }) {
   if (!number) return <span className="text-muted-foreground">–</span>;

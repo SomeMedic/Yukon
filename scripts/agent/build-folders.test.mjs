@@ -50,7 +50,7 @@ test("pruning keeps the objects the artifact names, whatever their age, and ever
 });
 
 function incrementalTarget() {
-  const target = folder(fresh(), "ardia/target/agent-run-cargo-build-1");
+  const target = folder(fresh(), "yukon/target/agent-run-cargo-build-1");
   const unitIn = (...parts) => {
     const dir = path.join(target, ...parts);
     write(path.join(dir, "s-1", "dep-graph.bin"));
@@ -158,20 +158,20 @@ test("a full temporary volume costs the prune its size report, not the prune", {
 
 test("the listing names each folder and deletes nothing", () => {
   const home = fresh();
-  const dir = folder(home, "ardia-remote/target/wt");
+  const dir = folder(home, "yukon-remote/target/wt");
   const shown = spawnSync(process.execPath, [cli], { env: { ...process.env, HOME: home }, encoding: "utf8" });
   assert.equal(shown.status, 0, shown.stderr);
-  assert.match(shown.stdout, /ardia-remote\/target\/wt \(used in the last 6 h\)\n0 idle folder/);
+  assert.match(shown.stdout, /yukon-remote\/target\/wt \(used in the last 6 h\)\n0 idle folder/);
   assert.equal(listFolders({ home }).length, 1);
   assert.equal(fs.existsSync(dir), true);
 });
 
 test("the listing knows agent build folders by name and content, and says which are in use", () => {
   const home = fresh();
-  const dir = folder(home, "ardia-remote/target/wt");
-  for (const other of ["ardia/target/warm-main", "ardia/target/debug", "elsewhere"]) folder(home, other);
-  write(path.join(home, "ardia-remote", "target", "notes", "plan.md"));
-  fs.symlinkSync(path.join(home, "elsewhere"), path.join(home, "ardia-remote", "target", "link"));
+  const dir = folder(home, "yukon-remote/target/wt");
+  for (const other of ["yukon/target/warm-main", "yukon/target/debug", "elsewhere"]) folder(home, other);
+  write(path.join(home, "yukon-remote", "target", "notes", "plan.md"));
+  fs.symlinkSync(path.join(home, "elsewhere"), path.join(home, "yukon-remote", "target", "link"));
   const list = (hours, open) => listFolders({ home, now: Date.now() + hours * HOUR, open }).map((entry) => [entry.path, entry.busy]);
   assert.deepEqual(list(7, []), [[dir, null]]);
   assert.match(list(5, [])[0][1], /used in the last 6 h/);
@@ -180,7 +180,7 @@ test("the listing knows agent build folders by name and content, and says which 
 });
 
 test("a write to a crate's incremental folder counts as use", () => {
-  const dir = folder(fresh(), "ardia-remote/target/wt");
+  const dir = folder(fresh(), "yukon-remote/target/wt");
   const session = path.join(dir, "debug", "incremental", "ui-1");
   write(path.join(session, "s-1", "dep"));
   const usedAt = (field) => lastUsedMs(dir, { statOf: (file) => ({ mtimeMs: 1, ctimeMs: 1, birthtimeMs: 1, isDirectory: () => fs.statSync(file).isDirectory(), ...(file === session && { [field]: 9 }) }) });
@@ -198,7 +198,7 @@ function stale(dir) {
 const prune = (dir, how = "--prune") => spawnSync(process.execPath, [cli, how, dir], { encoding: "utf8" });
 
 test("--prune deletes nothing while cargo holds the folder's lock, and holds that lock itself while it deletes", { skip: !onMac && "needs lsof and flock" }, () => {
-  const dir = folder(fresh(), "ardia-remote/target/wt");
+  const dir = folder(fresh(), "yukon-remote/target/wt");
   const old = stale(dir);
   const lock = path.join(dir, "debug", ".cargo-lock");
   write(lock, "");
@@ -212,7 +212,7 @@ test("--prune deletes nothing while cargo holds the folder's lock, and holds tha
 });
 
 test("a cargo lock that can't be opened counts as in use; an error from the action itself comes through", { skip: (!onMac || process.getuid() === 0) && "needs lsof and a user who can be refused" }, () => {
-  const dir = folder(fresh(), "ardia-remote/target/wt");
+  const dir = folder(fresh(), "yukon-remote/target/wt");
   const old = stale(dir);
   assert.throws(() => withIdleTarget(dir, () => { throw new TypeError("mine"); }), TypeError);
   const lock = path.join(dir, "debug", ".cargo-lock");
@@ -237,19 +237,19 @@ test("locked cargo's tidy runs once a day, an hour after a busy folder, and neve
   const home = fresh();
   const seedHelper = path.join(path.dirname(cli), "..", "lib", "warm-seed.sh");
   const tidy = (dir, extra = {}) => {
-    const env = { ...process.env, HOME: home, CARGO_TARGET_DIR: dir, ARDIA_WARM_ROOT: path.join(home, "warm"), ...extra };
-    for (const name of ["CI", "ARDIA_TIDY_TARGET"]) if (!(name in extra)) delete env[name];
-    const result = spawnSync("bash", ["-c", '. "$1" && ardia_tidy_target', "bash", seedHelper], { env, encoding: "utf8" });
+    const env = { ...process.env, HOME: home, CARGO_TARGET_DIR: dir, YUKON_WARM_ROOT: path.join(home, "warm"), ...extra };
+    for (const name of ["CI", "YUKON_TIDY_TARGET"]) if (!(name in extra)) delete env[name];
+    const result = spawnSync("bash", ["-c", '. "$1" && yukon_tidy_target', "bash", seedHelper], { env, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     return result.stderr;
   };
-  const stampOf = (dir) => path.join(dir, ".ardia-tidied");
+  const stampOf = (dir) => path.join(dir, ".yukon-tidied");
   const ageMinutes = (dir) => (Date.now() - fs.lstatSync(stampOf(dir)).mtimeMs) / 60_000;
   const dir = folder(home, "worktree/target");
   const lock = path.join(dir, "debug", ".cargo-lock");
   write(lock, "");
   const old = stale(dir);
-  for (const off of [{ ARDIA_TIDY_TARGET: "0" }, { CI: "1" }]) assert.equal(tidy(dir, off), "");
+  for (const off of [{ YUKON_TIDY_TARGET: "0" }, { CI: "1" }]) assert.equal(tidy(dir, off), "");
   assert.equal(fs.existsSync(stampOf(dir)), false);
   withKernelLock(lock, () => assert.equal(tidy(dir), ""));
   assert.equal(fs.existsSync(old), true);
@@ -267,7 +267,7 @@ test("locked cargo's tidy runs once a day, an hour after a busy folder, and neve
   fs.lutimesSync(stampOf(dir), 1, 1);
   assert.match(tidy(dir), /removed 1 debug objects/);
   assert.equal(fs.readFileSync(kept, "utf8"), "mine", "a linked stamp is replaced, never written through");
-  for (const name of ["ardia/target/agent-run-cargo-build-1", "warm/test"]) {
+  for (const name of ["yukon/target/agent-run-cargo-build-1", "warm/test"]) {
     const skipped = folder(home, name);
     const object = stale(skipped);
     write(path.join(skipped, "debug", ".cargo-lock"), "");

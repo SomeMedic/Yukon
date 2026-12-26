@@ -18,7 +18,7 @@ use objc2_metal::{
 };
 use parking_lot::Mutex;
 
-const SWITCH: &str = "ARDIA_GPUI_METAL_ARCHIVE";
+const SWITCH: &str = "YUKON_GPUI_METAL_ARCHIVE";
 const EXTENSION: &str = "metalarchive";
 const FLUSH_DELAY: Duration = Duration::from_secs(3);
 const FIRST_OS_WITH_OWNED_SERIALIZE_ERROR: (isize, isize, isize) = (26, 6, 0);
@@ -74,7 +74,7 @@ impl Archive {
         }
         let directory = archive_directory(
             std::env::var_os(SWITCH).as_deref(),
-            std::env::var_os("ARDIA_DATA_DIR").as_deref(),
+            std::env::var_os("YUKON_DATA_DIR").as_deref(),
             bundle_identifier().as_deref(),
             std::env::var_os("HOME").as_deref(),
         )?;
@@ -320,11 +320,11 @@ mod tests {
     #[test]
     fn unit_tests_never_resolve_a_cache_directory() {
         assert_eq!(
-            archive_directory(None, os("/Users/someone/ardia-data"), None, None),
+            archive_directory(None, os("/Users/someone/yukon-data"), None, None),
             None
         );
         assert_eq!(
-            archive_directory(None, None, Some("dev.ardia.browser"), os("/Users/someone")),
+            archive_directory(None, None, Some("dev.yukon.browser"), os("/Users/someone")),
             None
         );
     }
@@ -335,7 +335,7 @@ mod tests {
             resolve_directory(
                 None,
                 os("/Users/someone/scratch-profile"),
-                Some("dev.ardia.browser"),
+                Some("dev.yukon.browser"),
                 os("/Users/someone"),
             ),
             Some(PathBuf::from(
@@ -344,7 +344,7 @@ mod tests {
         );
         for scratch in ["/tmp/a", "/private/tmp/a", "/var/folders/x/a", "relative"] {
             assert_eq!(
-                resolve_directory(None, os(scratch), Some("dev.ardia.browser"), os("/Users/x")),
+                resolve_directory(None, os(scratch), Some("dev.yukon.browser"), os("/Users/x")),
                 None,
                 "{scratch}"
             );
@@ -354,9 +354,9 @@ mod tests {
     #[test]
     fn only_a_bundled_app_uses_the_user_cache_and_the_switch_turns_it_off() {
         assert_eq!(
-            resolve_directory(None, None, Some("dev.ardia.browser"), os("/Users/someone")),
+            resolve_directory(None, None, Some("dev.yukon.browser"), os("/Users/someone")),
             Some(PathBuf::from(
-                "/Users/someone/Library/Caches/dev.ardia.browser/metal-archives"
+                "/Users/someone/Library/Caches/dev.yukon.browser/metal-archives"
             ))
         );
         assert_eq!(
@@ -372,7 +372,7 @@ mod tests {
                 resolve_directory(
                     os(off),
                     None,
-                    Some("dev.ardia.browser"),
+                    Some("dev.yukon.browser"),
                     os("/Users/someone")
                 ),
                 None

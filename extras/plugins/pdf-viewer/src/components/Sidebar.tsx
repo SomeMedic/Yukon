@@ -1,4 +1,4 @@
-import { Icon, ScrollView } from "ardia/widgets";
+import { Icon, ScrollView } from "yukon/widgets";
 import { PAPER, PRIMARY, ROW, bytes, imageSrc, kindLabel, middleTruncate, pointsToSize, px } from "../look.ts";
 import type { DocumentStore } from "../store.ts";
 import type { Annot, OutlineItem, SidebarTab } from "../types.ts";

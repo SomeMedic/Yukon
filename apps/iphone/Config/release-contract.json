@@ -3,37 +3,37 @@
   "deploymentTarget": "26.0",
   "deviceFamily": "1",
   "identity": "replacement",
-  "appGroup": "group.com.ardia.browser.ios",
-  "urlScheme": "ardia",
+  "appGroup": "group.com.yukon.browser.ios",
+  "urlScheme": "yukon",
   "app": {
-    "target": "Ardia",
-    "product": "Ardia.app",
-    "bundleId": "com.ardia.browser.ios",
-    "displayName": "Ardia"
+    "target": "Yukon",
+    "product": "Yukon.app",
+    "bundleId": "com.yukon.browser.ios",
+    "displayName": "Yukon"
   },
   "extensions": [
     {
-      "target": "ArdiaShare",
-      "product": "ArdiaShare.appex",
-      "bundleId": "com.ardia.browser.ios.share",
+      "target": "YukonShare",
+      "product": "YukonShare.appex",
+      "bundleId": "com.yukon.browser.ios.share",
       "point": "com.apple.share-services",
-      "displayName": "Ardia"
+      "displayName": "Yukon"
     },
     {
-      "target": "ArdiaOpen",
-      "product": "ArdiaOpen.appex",
-      "bundleId": "com.ardia.browser.ios.open",
+      "target": "YukonOpen",
+      "product": "YukonOpen.appex",
+      "bundleId": "com.yukon.browser.ios.open",
       "point": "com.apple.ui-services",
-      "displayName": "Open in Ardia"
+      "displayName": "Open in Yukon"
     },
     {
-      "target": "ArdiaWidgets",
-      "product": "ArdiaWidgets.appex",
-      "bundleId": "com.ardia.browser.ios.widgets",
+      "target": "YukonWidgets",
+      "product": "YukonWidgets.appex",
+      "bundleId": "com.yukon.browser.ios.widgets",
       "point": "com.apple.widgetkit-extension"
     }
   ],
-  "backgroundTasks": ["com.ardia.browser.ios.sync"],
+  "backgroundTasks": ["com.yukon.browser.ios.sync"],
   "backgroundModes": ["audio", "fetch"],
   "alternateIcons": [
     "AppIcon-midnight",
@@ -67,7 +67,7 @@
     "AppIcon-tinted-green-dark"
   ],
   "widgetKinds": ["Search", "MacTabs", "SearchLockScreen", "SearchLockScreenRectangular", "VoiceSearchLockScreen"],
-  "controlKinds": ["com.ardia.browser.ios.control.search", "com.ardia.browser.ios.control.voice", "com.ardia.browser.ios.control.incognito"],
+  "controlKinds": ["com.yukon.browser.ios.control.search", "com.yukon.browser.ios.control.voice", "com.yukon.browser.ios.control.incognito"],
   "usageDescriptions": [
     "NSCameraUsageDescription",
     "NSFaceIDUsageDescription",
@@ -87,7 +87,7 @@
     "NSHealthUpdateUsageDescription"
   ],
   "retiredFromExpo": {
-    "backgroundTasks": ["com.ardia.browser.ios.share-outbox"],
+    "backgroundTasks": ["com.yukon.browser.ios.share-outbox"],
     "backgroundModes": ["processing"]
   }
 }

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-WIN = ROOT / 'src/ardia/win'
+WIN = ROOT / 'src/yukon/win'
 
 FIXTURE = r"""
 #include <cassert>
@@ -52,7 +52,7 @@ class FilePath {
 };
 }
 
-namespace ardia_win {
+namespace yukon_win {
 
 struct ProfileName {
   std::string directory;
@@ -88,8 +88,8 @@ SCENARIOS = r"""
 }
 
 int main() {
-  using ardia_win::CanonicalProfileNameFromPath;
-  using ardia_win::ResolveEngineCallProfile;
+  using yukon_win::CanonicalProfileNameFromPath;
+  using yukon_win::ResolveEngineCallProfile;
   using base::FilePath;
 
   const auto check = [](const char* path) {
@@ -97,31 +97,31 @@ int main() {
   };
 
   assert(check("C:\\Data\\Default") == std::optional<std::string>(""));
-  assert(check("C:\\Data\\Ardia a") == std::optional<std::string>("a"));
-  assert(check("C:\\Data\\Ardia _57ork") == std::optional<std::string>("Work"));
-  assert(check("C:\\Data\\Ardia my-profile-1") == std::optional<std::string>("my-profile-1"));
-  assert(check("C:/Data/Ardia _57ork") == std::optional<std::string>("Work"));
+  assert(check("C:\\Data\\Yukon a") == std::optional<std::string>("a"));
+  assert(check("C:\\Data\\Yukon _57ork") == std::optional<std::string>("Work"));
+  assert(check("C:\\Data\\Yukon my-profile-1") == std::optional<std::string>("my-profile-1"));
+  assert(check("C:/Data/Yukon _57ork") == std::optional<std::string>("Work"));
 
-  assert(!check("C:\\Data\\Ardia _61").has_value());
-  assert(!check("C:\\Data\\Ardia _30").has_value());
-  assert(!check("C:\\Data\\Ardia _2d").has_value());
-  assert(!check("C:\\Data\\Ardia Work").has_value());
-  assert(!check("C:\\Data\\Ardia _5A").has_value());
-  assert(!check("C:\\Data\\Ardia ").has_value());
-  assert(!check("C:\\Data\\Ardia _40work").has_value());
-  assert(!check("C:\\Data\\Ardia _zz").has_value());
+  assert(!check("C:\\Data\\Yukon _61").has_value());
+  assert(!check("C:\\Data\\Yukon _30").has_value());
+  assert(!check("C:\\Data\\Yukon _2d").has_value());
+  assert(!check("C:\\Data\\Yukon Work").has_value());
+  assert(!check("C:\\Data\\Yukon _5A").has_value());
+  assert(!check("C:\\Data\\Yukon ").has_value());
+  assert(!check("C:\\Data\\Yukon _40work").has_value());
+  assert(!check("C:\\Data\\Yukon _zz").has_value());
   assert(!check("C:\\Data\\Profile Work").has_value());
-  assert(!check("relative\\Ardia a").has_value());
+  assert(!check("relative\\Yukon a").has_value());
 
   assert(ResolveEngineCallProfile("") == std::optional<std::string>(""));
   assert(ResolveEngineCallProfile("Work") == std::optional<std::string>("Work"));
   assert(ResolveEngineCallProfile("Work/Home") == std::optional<std::string>("Work/Home"));
   assert(ResolveEngineCallProfile("C:\\Data\\Default") == std::optional<std::string>(""));
-  assert(ResolveEngineCallProfile("C:\\Data\\Ardia _57ork") == std::optional<std::string>("Work"));
-  assert(!ResolveEngineCallProfile("C:\\Data\\Ardia _61").has_value());
-  assert(!ResolveEngineCallProfile("C:\\Data\\Ardia Work").has_value());
+  assert(ResolveEngineCallProfile("C:\\Data\\Yukon _57ork") == std::optional<std::string>("Work"));
+  assert(!ResolveEngineCallProfile("C:\\Data\\Yukon _61").has_value());
+  assert(!ResolveEngineCallProfile("C:\\Data\\Yukon Work").has_value());
   assert(!ResolveEngineCallProfile("C:\\Data\\Profile Work").has_value());
-  assert(!ResolveEngineCallProfile("\\\\server\\share\\Ardia _61").has_value());
+  assert(!ResolveEngineCallProfile("\\\\server\\share\\Yukon _61").has_value());
   return 0;
 }
 """
@@ -154,11 +154,11 @@ class WindowsProfilePathNormalization(unittest.TestCase):
             function(api, 'std::optional<std::string> CanonicalProfileNameFromPath('),
             function(api, 'std::optional<std::string> ResolveEngineCallProfile('),
         ])
-        engine_call = function(api, 'void ARDIA_CALL EngineCall(')
+        engine_call = function(api, 'void YUKON_CALL EngineCall(')
         self.assertIn('ResolveEngineCallProfile(', engine_call)
         self.assertIn('app_reply->SendDict(Error("unknown profile"))', engine_call)
 
-        with tempfile.TemporaryDirectory(prefix='ardia-windows-profile-path-') as directory:
+        with tempfile.TemporaryDirectory(prefix='yukon-windows-profile-path-') as directory:
             cpp = Path(directory) / 'fixture.cc'
             binary = Path(directory) / 'fixture'
             cpp.write_text(FIXTURE + extracted + SCENARIOS)

@@ -1,9 +1,9 @@
 import { openingPage } from "../data/demoOpening";
 
 type Outbound =
-  | { type: "ardia-demo:ready"; sidebarAddress: boolean }
-  | { type: "ardia-demo:engaged" }
-  | { type: "ardia-demo:error"; message?: string };
+  | { type: "yukon-demo:ready"; sidebarAddress: boolean }
+  | { type: "yukon-demo:engaged" }
+  | { type: "yukon-demo:error"; message?: string };
 
 const DESKTOP_LOGICAL_WIDTH = 1360;
 const PHONE_LOGICAL_WIDTH = 640;
@@ -67,7 +67,7 @@ const canRest = () => takeover.matches && mouse.matches;
 function showStill(rootEl: HTMLElement, frameEl: HTMLIFrameElement) {
   const size: [number, number] = [Math.round(parseFloat(frameEl.style.width)), Math.round(parseFloat(frameEl.style.height))];
   rootEl.dataset.still = "";
-  rootEl.dispatchEvent(new CustomEvent("ardia-demo:page", { detail: openingPage(size) }));
+  rootEl.dispatchEvent(new CustomEvent("yukon-demo:page", { detail: openingPage(size) }));
 }
 
 function spareData() {
@@ -130,7 +130,7 @@ function deferFrame(rootEl: HTMLElement, frameEl: HTMLIFrameElement, deferredSrc
       removeEventListener(type, stir);
       removeEventListener(type, reach);
     }
-    rootEl.removeEventListener("ardia-demo:wake", loadNow);
+    rootEl.removeEventListener("yukon-demo:wake", loadNow);
     removeEventListener("scroll", onScroll);
     document.removeEventListener("click", onNavClick, true);
     poster?.removeEventListener("pointerdown", loadNow);
@@ -305,7 +305,7 @@ function deferFrame(rootEl: HTMLElement, frameEl: HTMLIFrameElement, deferredSrc
   document.addEventListener("click", onNavClick, { capture: true, passive: true });
   poster?.addEventListener("pointerdown", loadNow, { passive: true });
   poster?.addEventListener("pointerenter", onPointerEnter, { passive: true });
-  rootEl.addEventListener("ardia-demo:wake", loadNow);
+  rootEl.addEventListener("yukon-demo:wake", loadNow);
   for (const type of SIGNS_OF_LIFE) addEventListener(type, reach, { passive: true });
   if (location.hash === "#demo") loadNow();
   if (started || spareData()) return;
@@ -342,15 +342,15 @@ function start(rootEl: HTMLElement, box: HTMLElement, frameEl: HTMLIFrameElement
 
   addEventListener("message", (event: MessageEvent<Outbound>) => {
     if (event.source !== frameEl.contentWindow || event.origin !== location.origin || !event.data || typeof event.data !== "object") return;
-    if (event.data.type === "ardia-demo:ready") goLive(event.data.sidebarAddress);
-    if (event.data.type === "ardia-demo:error") delete rootEl.dataset.still;
-    if (event.data.type === "ardia-demo:engaged") {
+    if (event.data.type === "yukon-demo:ready") goLive(event.data.sidebarAddress);
+    if (event.data.type === "yukon-demo:error") delete rootEl.dataset.still;
+    if (event.data.type === "yukon-demo:engaged") {
       rootEl.setAttribute("data-engaged", "");
       rootEl.dataset.hint = "Try Split View.";
     }
   });
 
-  const sayHello = () => frameEl.contentWindow?.postMessage({ type: "ardia-demo:hello" }, location.origin);
+  const sayHello = () => frameEl.contentWindow?.postMessage({ type: "yukon-demo:hello" }, location.origin);
   const deferredSrc = frameEl.dataset.src;
   if (deferredSrc && !frameEl.getAttribute("src")) {
     deferFrame(rootEl, frameEl, deferredSrc, sayHello);

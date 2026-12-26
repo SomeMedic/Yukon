@@ -13,12 +13,12 @@ import { waitForStart } from "../lib/control-start.mjs";
 
 const USAGE = `usage: node scripts/linux/drm-check.mjs (--app DIR | --package FILE) --out DIR [options]
 
-Proves a packaged Linux GPUI Ardia plays Widevine video the way a new user gets it:
-  1. Launches Ardia with ARDIA_BACKGROUND=1 and a scratch ARDIA_DATA_DIR under xvfb-run, with component
+Proves a packaged Linux GPUI Yukon plays Widevine video the way a new user gets it:
+  1. Launches Yukon with YUKON_BACKGROUND=1 and a scratch YUKON_DATA_DIR under xvfb-run, with component
      updates on (--component-updater=fast-update), and waits for the component updater to install the
      Widevine CDM: <data_dir>/Chromium/WidevineCdm/latest-component-updated-widevine-cdm names a folder
      with _platform_specific/linux_x64/libwidevinecdm.so.
-  2. Quits over ArdiaControl.sock and launches Ardia again on the same data folder, since Chromium loads
+  2. Quits over YukonControl.sock and launches Yukon again on the same data folder, since Chromium loads
      a CDM that arrived while it ran only after a restart.
   3. Serves widevine-check.html (beside this script) on loopback and opens it with new_tab. The page plays
      Shaka's Widevine stream "Angel One" (cwip-shaka-proxy licence) muted, and titles itself "drm: pass ..."
@@ -34,7 +34,7 @@ Options:
   --cdm-timeout-seconds N     how long the component updater may take to install the CDM (default 600)
   --play-timeout-seconds N    how long the page may take to pass or fail (default 150)
   --no-xvfb                   run on the current DISPLAY instead of wrapping in xvfb-run
-  --no-sandbox                pass --no-sandbox to Ardia
+  --no-sandbox                pass --no-sandbox to Yukon
   -h, --help                  show this help`;
 
 export const PAGE = fileURLToPath(new URL("./widevine-check.html", import.meta.url));
@@ -123,8 +123,8 @@ function startPageServer(page) {
   });
 }
 
-export async function launchArdia({ layout, dataDir, args, xvfb, out, name, env: extra = {} }) {
-  const env = { ...process.env, ...extra, ARDIA_BACKGROUND: "1", ARDIA_DATA_DIR: dataDir, RUST_LOG: "info", XDG_SESSION_TYPE: "x11", [RUN_MARKER]: randomUUID() };
+export async function launchYukon({ layout, dataDir, args, xvfb, out, name, env: extra = {} }) {
+  const env = { ...process.env, ...extra, YUKON_BACKGROUND: "1", YUKON_DATA_DIR: dataDir, RUST_LOG: "info", XDG_SESSION_TYPE: "x11", [RUN_MARKER]: randomUUID() };
   delete env.WAYLAND_DISPLAY;
   const [command, commandArgs] = launchCommand({ launcher: layout.launcher, args, xvfb, compositor: false });
   const proc = spawn(command, commandArgs, { cwd: layout.runtime, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -159,8 +159,8 @@ export async function launchArdia({ layout, dataDir, args, xvfb, out, name, env:
     return run.client.request(id, method, params, timeoutMs);
   };
   run.alive = (what) => {
-    if (run.exitInfo?.error) throw new Error(`Ardia (${name}) could not be started with ${command}: ${run.exitInfo.error.message}`);
-    if (run.exitInfo) throw new Error(`Ardia (${name}) exited (code=${run.exitInfo.code}, signal=${run.exitInfo.signal}) while waiting for ${what}`);
+    if (run.exitInfo?.error) throw new Error(`Yukon (${name}) could not be started with ${command}: ${run.exitInfo.error.message}`);
+    if (run.exitInfo) throw new Error(`Yukon (${name}) exited (code=${run.exitInfo.code}, signal=${run.exitInfo.signal}) while waiting for ${what}`);
   };
   run.writeLogs = () => {
     writeFileSync(join(out, `${name}.stdout.log`), run.stdout, "utf8");
@@ -196,21 +196,21 @@ async function connectReady(run, socketPath) {
   run.version = hello.version;
 }
 
-export async function quitArdia(run) {
+export async function quitYukon(run) {
   const quit = await run.request("quit");
   if (quit?.quitting !== true) throw new Error(`quit returned ${JSON.stringify(quit)}`);
   run.client.close();
   run.client = null;
   await Promise.race([run.exited, sleep(30_000, undefined, { ref: false })]);
-  if (!run.exitInfo) throw new Error(`Ardia (${run.name}) did not exit within 30 s after quit`);
-  if (run.exitInfo.code !== 0) throw new Error(`Ardia (${run.name}) exited with code ${run.exitInfo.code} (signal=${run.exitInfo.signal}) after quit`);
+  if (!run.exitInfo) throw new Error(`Yukon (${run.name}) did not exit within 30 s after quit`);
+  if (run.exitInfo.code !== 0) throw new Error(`Yukon (${run.name}) exited with code ${run.exitInfo.code} (signal=${run.exitInfo.signal}) after quit`);
   await run.stop();
 }
 
 export async function runCheck(options, { page = PAGE } = {}) {
   const out = resolve(options.out);
   mkdirSync(out, { recursive: true });
-  const dataDir = mkdtempSync(join(tmpdir(), "ardia-drm-"));
+  const dataDir = mkdtempSync(join(tmpdir(), "yukon-drm-"));
   const results = [];
   const started = Date.now();
   const seconds = (since) => ((Date.now() - since) / 1000).toFixed(0);
@@ -220,7 +220,7 @@ export async function runCheck(options, { page = PAGE } = {}) {
   try {
     let layout;
     if (options.pkg) {
-      scratch = mkdtempSync(join(tmpdir(), "ardia-drm-package-"));
+      scratch = mkdtempSync(join(tmpdir(), "yukon-drm-package-"));
       layout = unpackPackage(options.pkg, scratch);
     } else {
       layout = resolveAppLayout(options.app);
@@ -228,10 +228,10 @@ export async function runCheck(options, { page = PAGE } = {}) {
     checkLayout(layout);
     seedSession(dataDir);
     const args = options.noSandbox ? [...BASE_ARGS, "--no-sandbox"] : BASE_ARGS;
-    const launch = (name, extra) => launchArdia({ layout, dataDir, args: [...args, ...extra], xvfb: options.xvfb, out, name });
+    const launch = (name, extra) => launchYukon({ layout, dataDir, args: [...args, ...extra], xvfb: options.xvfb, out, name });
 
     run = await launch("fetch", [FETCH_SWITCH]);
-    results.push(`PASS  Ardia ${run.version} started with component updates on`);
+    results.push(`PASS  Yukon ${run.version} started with component updates on`);
     const cdmDeadline = Date.now() + options.cdmTimeoutSeconds * 1000;
     let cdm = installedCdm(dataDir);
     while (!cdm) {
@@ -243,7 +243,7 @@ export async function runCheck(options, { page = PAGE } = {}) {
       cdm = installedCdm(dataDir);
     }
     results.push(`PASS  the component updater installed Widevine CDM ${cdm.version} in ${seconds(started)} s`);
-    await quitArdia(run);
+    await quitYukon(run);
     run = null;
 
     const relaunched = Date.now();
@@ -263,7 +263,7 @@ export async function runCheck(options, { page = PAGE } = {}) {
     }
     if (verdict.state === "fail") throw new Error(`Widevine playback failed after a restart: ${verdict.detail}`);
     results.push(`PASS  after a restart, Shaka's Angel One stream played: ${verdict.detail} (${seconds(relaunched)} s)`);
-    await quitArdia(run);
+    await quitYukon(run);
     run = null;
     results.push("PASS  quit -> exited cleanly with code 0");
     return { ok: true, results };

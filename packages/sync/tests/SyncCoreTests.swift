@@ -1,7 +1,7 @@
 import Foundation
 import os
 import XCTest
-@testable import ArdiaSyncCore
+@testable import YukonSyncCore
 
 final class RecoveryPhraseTests: XCTestCase {
   func testReferenceVectors() throws {
@@ -290,7 +290,7 @@ final class SyncVaultTests: XCTestCase {
   }
 
   func testChainInNewFolderMakesTheFolderAndItsChain() throws {
-    let fresh = SyncVault(folder: folder.appendingPathComponent("drive/Ardia Sync", isDirectory: true), keys: SyncKeys(entropy: entropy))
+    let fresh = SyncVault(folder: folder.appendingPathComponent("drive/Yukon Sync", isDirectory: true), keys: SyncKeys(entropy: entropy))
     try fresh.createChainInNewFolder()
     XCTAssertTrue(fresh.chainExists())
     try fresh.write(scope: "app", payload: Data("mine".utf8))
@@ -305,7 +305,7 @@ final class SyncVaultTests: XCTestCase {
   }
 
   func testChainInNewFolderLeavesNoFolderWhenTheChainCantBeMade() throws {
-    let target = folder.appendingPathComponent("Ardia Sync", isDirectory: true)
+    let target = folder.appendingPathComponent("Yukon Sync", isDirectory: true)
     let keys = SyncKeys(entropy: entropy)
     let refusing = ChainHookFileManager(chainTag: keys.chainTag) { _ in throw CocoaError(.fileWriteOutOfSpace) }
     XCTAssertThrowsError(try SyncVault(folder: target, keys: keys, fileManager: refusing).createChainInNewFolder()) { XCTAssertFalse($0 is SyncVault.FolderExists) }
@@ -316,7 +316,7 @@ final class SyncVaultTests: XCTestCase {
   }
 
   func testChainInNewFolderRefusesAFolderSwappedInWhileTheChainIsMade() throws {
-    let target = folder.appendingPathComponent("Ardia Sync", isDirectory: true)
+    let target = folder.appendingPathComponent("Yukon Sync", isDirectory: true)
     let keys = SyncKeys(entropy: entropy)
     let other = SyncVault(folder: target, keys: SyncKeys(entropy: RecoveryPhrase.generateEntropy()))
     let swapping = ChainHookFileManager(chainTag: keys.chainTag) { _ in
@@ -335,7 +335,7 @@ final class SyncVaultTests: XCTestCase {
     XCTAssertThrowsError(try empty.createChainInNewFolder()) { XCTAssertTrue($0 is SyncVault.FolderExists) }
     XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: empty.folder.path), [])
 
-    let target = folder.appendingPathComponent("Ardia Sync", isDirectory: true)
+    let target = folder.appendingPathComponent("Yukon Sync", isDirectory: true)
     for directory in [".localized", "._notes", ".DS_Store"] {
       try FileManager.default.createDirectory(at: target.appendingPathComponent(directory, isDirectory: true), withIntermediateDirectories: true)
       try Data("kept".utf8).write(to: target.appendingPathComponent(directory).appendingPathComponent("notes.txt"))
@@ -380,7 +380,7 @@ final class SyncVaultTests: XCTestCase {
 
   func testFallbackNeverPutsItsChainInAFolderSwappedInAfterItsMkdir() throws {
     let keys = SyncKeys(entropy: entropy)
-    let target = folder.appendingPathComponent("Ardia Sync", isDirectory: true)
+    let target = folder.appendingPathComponent("Yukon Sync", isDirectory: true)
     let ours = folder.appendingPathComponent("Moved", isDirectory: true)
     for step in ["made", "opened"] {
       try? FileManager.default.removeItem(at: target)
@@ -400,7 +400,7 @@ final class SyncVaultTests: XCTestCase {
 
   func testFallbackNeverRemovesAChainItDidNotMake() throws {
     let keys = SyncKeys(entropy: entropy)
-    let target = folder.appendingPathComponent("Ardia Sync", isDirectory: true)
+    let target = folder.appendingPathComponent("Yukon Sync", isDirectory: true)
     let chain = target.appendingPathComponent(keys.chainTag, isDirectory: true)
     let restoredInPlace = SyncVault(folder: target, keys: keys)
     restoredInPlace.renameExclusive = { _, _ in ENOTSUP }

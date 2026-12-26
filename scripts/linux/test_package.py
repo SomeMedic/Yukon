@@ -31,11 +31,11 @@ def make_fake_engine(directory):
 
 
 class LinuxGpuiPackageTests(unittest.TestCase):
-    def test_packages_libardia_app_and_ublock_without_legacy_ui(self):
+    def test_packages_libyukon_app_and_ublock_without_legacy_ui(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
             ubo = root / 'ubo'
             (ubo / 'js').mkdir(parents=True)
@@ -46,18 +46,18 @@ class LinuxGpuiPackageTests(unittest.TestCase):
             archive = package.package(
                 engine,
                 app_lib,
-                root / 'Ardia-0.2.50-linux-x64.tar.xz',
+                root / 'Yukon-0.2.50-linux-x64.tar.xz',
                 content_blocker=ubo,
                 version='0.2.50',
             )
             with tarfile.open(archive) as packed:
                 names = set(packed.getnames())
-                self.assertIn('ardia/lib/ardia/libardia_app.so', names)
-                self.assertFalse(any('ardia-plugin' in name for name in names))
-                self.assertIn('ardia/lib/ardia/Resources/Extensions/ublock/manifest.json', names)
-                self.assertIn('ardia/lib/ardia/Resources/Extensions/ublock.fingerprint', names)
-                self.assertIn('ardia/lib/ardia/VERSION', names)
-                self.assertFalse(any('ardia-ui' in name for name in names))
+                self.assertIn('yukon/lib/yukon/libyukon_app.so', names)
+                self.assertFalse(any('yukon-plugin' in name for name in names))
+                self.assertIn('yukon/lib/yukon/Resources/Extensions/ublock/manifest.json', names)
+                self.assertIn('yukon/lib/yukon/Resources/Extensions/ublock.fingerprint', names)
+                self.assertIn('yukon/lib/yukon/VERSION', names)
+                self.assertFalse(any('yukon-ui' in name for name in names))
                 self.assertFalse(any('_metadata' in name for name in names))
                 self.assertFalse(any('extensions/ublock' in name for name in names))
 
@@ -65,7 +65,7 @@ class LinuxGpuiPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
             ubo = root / 'ubo'
             (ubo / 'js').mkdir(parents=True)
@@ -74,25 +74,25 @@ class LinuxGpuiPackageTests(unittest.TestCase):
 
             def fake_seed(runtime, blocker, cpu):
                 calls.append((runtime, blocker, cpu))
-                (blocker / 'ardia-seed').mkdir()
-                (blocker / 'ardia-seed/storage.json').write_text('{"env": [], "storage": {}}')
+                (blocker / 'yukon-seed').mkdir()
+                (blocker / 'yukon-seed/storage.json').write_text('{"env": [], "storage": {}}')
 
             staged = package.stage_runtime(engine, app_lib, root / 'staged', content_blocker=ubo, ubo_seed=True, seed=fake_seed)
-            runtime = staged / 'lib/ardia'
+            runtime = staged / 'lib/yukon'
             blocker = runtime / 'Resources/Extensions/ublock'
             self.assertEqual(calls, [(runtime, blocker, package.runtime_files.TARGET_CPU)])
-            self.assertFalse((ubo / 'ardia-seed').exists())
+            self.assertFalse((ubo / 'yukon-seed').exists())
             fingerprint = (runtime / 'Resources/Extensions/ublock.fingerprint').read_text().strip()
             self.assertEqual(fingerprint, package.write_ublock_fingerprint(blocker, root / 'again.fingerprint'))
-            (blocker / 'ardia-seed/storage.json').unlink()
+            (blocker / 'yukon-seed/storage.json').unlink()
             self.assertNotEqual(fingerprint, package.write_ublock_fingerprint(blocker, root / 'unseeded.fingerprint'))
 
             unseeded = package.stage_runtime(engine, app_lib, root / 'unseeded', content_blocker=ubo, seed=fake_seed)
             self.assertEqual(len(calls), 1)
-            self.assertFalse((unseeded / 'lib/ardia/Resources/Extensions/ublock/ardia-seed').exists())
+            self.assertFalse((unseeded / 'lib/yukon/Resources/Extensions/ublock/yukon-seed').exists())
 
     def test_seeding_runs_the_staged_engine_through_seed_mjs_and_fails_loudly(self):
-        runtime = pathlib.Path('/stage/lib/ardia')
+        runtime = pathlib.Path('/stage/lib/yukon')
         blocker = runtime / 'Resources/Extensions/ublock'
         seen = []
 
@@ -107,8 +107,8 @@ class LinuxGpuiPackageTests(unittest.TestCase):
             seen.clear()
             package.seed_content_blocker(runtime, blocker, 'arm64', run=ok, machine=lambda: 'x86_64')
             self.assertEqual(seen, [['/usr/bin/node', str(package.UBO_SEED), '--check', '--blocker', str(blocker)]])
-            unseeded = lambda command, **kwargs: subprocess.CompletedProcess(command, 1, '', 'ubo-seed: no readable ardia-seed/storage.json')
-            with self.assertRaisesRegex(ValueError, "can't run the arm64 engine on this x86_64 host.*no readable ardia-seed.*--no-ubo-seed"):
+            unseeded = lambda command, **kwargs: subprocess.CompletedProcess(command, 1, '', 'ubo-seed: no readable yukon-seed/storage.json')
+            with self.assertRaisesRegex(ValueError, "can't run the arm64 engine on this x86_64 host.*no readable yukon-seed.*--no-ubo-seed"):
                 package.seed_content_blocker(runtime, blocker, 'arm64', run=unseeded, machine=lambda: 'x86_64')
             failing = lambda command, **kwargs: subprocess.CompletedProcess(command, 1, '', 'ubo-seed: the environment lacks chromium')
             with self.assertRaisesRegex(ValueError, 'precompiling uBlock Origin failed \\(1\\): ubo-seed: the environment lacks chromium'):
@@ -118,30 +118,30 @@ class LinuxGpuiPackageTests(unittest.TestCase):
                 package.seed_content_blocker(runtime, blocker, 'x64', run=ok, machine=lambda: 'x86_64')
         self.assertTrue(package.UBO_SEED.is_file())
 
-    def test_ships_the_browser_as_ardia_and_a_pre_rename_chrome_path_still_starts_it(self):
+    def test_ships_the_browser_as_yukon_and_a_pre_rename_chrome_path_still_starts_it(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            (engine / 'chrome').write_text('#!/bin/sh\nprintf "%s\\n" "$0" "$@"\n: "Ardia hand-off: "\n')
-            app_lib = root / 'libardia_app_host.so'
+            (engine / 'chrome').write_text('#!/bin/sh\nprintf "%s\\n" "$0" "$@"\n: "Yukon hand-off: "\n')
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
-            archive = package.package(engine, app_lib, root / 'Ardia-0.2.50-linux-x64.tar.xz')
+            archive = package.package(engine, app_lib, root / 'Yukon-0.2.50-linux-x64.tar.xz')
             with tarfile.open(archive) as packed:
                 packed.extractall(root / 'unpacked', filter='data')
-            runtime = root / 'unpacked/ardia/lib/ardia'
-            self.assertEqual((runtime / 'ardia').read_text(), (engine / 'chrome').read_text())
+            runtime = root / 'unpacked/yukon/lib/yukon'
+            self.assertEqual((runtime / 'yukon').read_text(), (engine / 'chrome').read_text())
             relaunch = subprocess.run([str(runtime / 'chrome'), '--restore-last-session', 'two words'],
                                       capture_output=True, text=True, timeout=30, cwd=root)
             self.assertEqual(relaunch.returncode, 0, relaunch.stderr)
-            self.assertEqual(relaunch.stdout.splitlines(), [str((runtime / 'ardia').resolve()), '--restore-last-session', 'two words'])
+            self.assertEqual(relaunch.stdout.splitlines(), [str((runtime / 'yukon').resolve()), '--restore-last-session', 'two words'])
 
     def test_refuses_an_engine_without_the_second_launch_hand_off(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
-            (engine / 'chrome').write_bytes(b'x' * ((1 << 20) - 5) + b'Ardia hand-off')
+            (engine / 'chrome').write_bytes(b'x' * ((1 << 20) - 5) + b'Yukon hand-off')
             with self.assertRaisesRegex(ValueError, 'no second-launch hand-off'):
                 package.package(engine, app_lib, root / 'old-engine.tar.xz')
             self.assertFalse((root / 'old-engine.tar.xz').exists())
@@ -156,24 +156,24 @@ class LinuxGpuiPackageTests(unittest.TestCase):
             empty_lib.write_bytes(b'')
             with self.assertRaisesRegex(ValueError, 'no GPUI app library'):
                 package.package(engine, empty_lib, root / 'empty.tar.xz')
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
-            (engine / 'ardia-ui').mkdir()
-            with self.assertRaisesRegex(ValueError, 'retired ardia-ui'):
+            (engine / 'yukon-ui').mkdir()
+            with self.assertRaisesRegex(ValueError, 'retired yukon-ui'):
                 package.package(engine, app_lib, root / 'legacy.tar.xz')
 
     def test_refuses_an_app_library_that_needs_a_newer_glibc(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            new_glibc = root / 'libardia_app_host.so'
+            new_glibc = root / 'libyukon_app_host.so'
             new_glibc.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.39'))
             with self.assertRaisesRegex(ValueError, 'needs glibc 2.39, newer than the 2.28'):
                 package.package(engine, new_glibc, root / 'new.tar.xz')
             with self.assertRaisesRegex(ValueError, 'needs glibc 2.39, newer than the 2.28'):
                 package.package(engine, new_glibc, root / 'strict.tar.xz', allow_host_glibc=False)
             with self.assertRaisesRegex(ValueError, 'needs glibc 2.39, newer than the 2.28'):
-                package.stage_runtime(engine, new_glibc, root / 'strict/ardia')
+                package.stage_runtime(engine, new_glibc, root / 'strict/yukon')
             self.assertFalse((root / 'new.tar.xz').exists())
             self.assertFalse((root / 'strict.tar.xz').exists())
 
@@ -181,17 +181,17 @@ class LinuxGpuiPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            host_glibc = root / 'libardia_app_host.so'
+            host_glibc = root / 'libyukon_app_host.so'
             host_glibc.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.39'))
-            staged = package.stage_runtime(engine, host_glibc, root / 'staged/ardia', allow_host_glibc=True)
-            self.assertEqual((staged / 'lib/ardia/libardia_app.so').read_bytes(), host_glibc.read_bytes())
+            staged = package.stage_runtime(engine, host_glibc, root / 'staged/yukon', allow_host_glibc=True)
+            self.assertEqual((staged / 'lib/yukon/libyukon_app.so').read_bytes(), host_glibc.read_bytes())
             self.assertTrue(package.package(engine, host_glibc, root / 'host.tar.xz', allow_host_glibc=True).is_file())
 
     def test_cli_allows_the_host_glibc_only_with_allow_host_glibc(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            host_glibc = root / 'libardia_app_host.so'
+            host_glibc = root / 'libyukon_app_host.so'
             host_glibc.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.39'))
             command = [sys.executable, '-IB', str(HERE / 'package.py'), '--out', str(engine), '--app-lib', str(host_glibc)]
             strict = subprocess.run(command + ['--stage-only', str(root / 'strict')], capture_output=True, text=True)
@@ -200,7 +200,7 @@ class LinuxGpuiPackageTests(unittest.TestCase):
             self.assertFalse((root / 'strict').exists())
             allowed = subprocess.run(command + ['--stage-only', str(root / 'allowed'), '--allow-host-glibc'], capture_output=True, text=True)
             self.assertEqual(allowed.returncode, 0, allowed.stderr)
-            self.assertTrue((root / 'allowed/lib/ardia/libardia_app.so').is_file())
+            self.assertTrue((root / 'allowed/lib/yukon/libyukon_app.so').is_file())
             from_stage = subprocess.run([sys.executable, '-IB', str(HERE / 'package.py'), '--from-stage', str(root / 'allowed'),
                                          '--destination', str(root / 'packed.tar.xz'), '--allow-host-glibc'], capture_output=True, text=True)
             self.assertEqual(from_stage.returncode, 2)
@@ -210,7 +210,7 @@ class LinuxGpuiPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            relr = root / 'libardia_app_host.so'
+            relr = root / 'libyukon_app_host.so'
             relr.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_ABI_DT_RELR'))
             with self.assertRaisesRegex(ValueError, 'needs GLIBC_ABI_DT_RELR, which glibc 2.28 does not provide'):
                 package.package(engine, relr, root / 'relr.tar.xz')
@@ -289,7 +289,7 @@ class LinuxGpuiPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             pkgbuild = root / 'PKGBUILD'
-            pkgbuild.write_text("pkgname=ardia-bin\ndepends=(\n  'curl' 'gtk3' 'libxkbcommon'\n  'openssl' 'ttf-liberation' 'xdg-utils'\n)\n")
+            pkgbuild.write_text("pkgname=yukon-bin\ndepends=(\n  'curl' 'gtk3' 'libxkbcommon'\n  'openssl' 'ttf-liberation' 'xdg-utils'\n)\n")
             original = linux_formats.system_libraries
             linux_formats.system_libraries = lambda runtime: (['libxkbcommon.so.0', 'libxkbcommon-x11.so.0'], {'2.17'})
             try:
@@ -326,7 +326,7 @@ class LinuxGpuiPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
             for name, fast, level in (('release', False, 6), ('fast', True, 0)):
                 with self.subTest(name), mock.patch.object(package, 'write_archive') as write_archive:
@@ -337,24 +337,24 @@ class LinuxGpuiPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             x64 = elf_fixture.elf_needing('GLIBC_2.17')
             app_lib.write_bytes(x64)
-            with self.assertRaisesRegex(ValueError, 'libardia_app_host.so is not an ELF for arm64'):
-                package.package(engine, app_lib, root / 'ardia.tar.xz', cpu='arm64')
+            with self.assertRaisesRegex(ValueError, 'libyukon_app_host.so is not an ELF for arm64'):
+                package.package(engine, app_lib, root / 'yukon.tar.xz', cpu='arm64')
             app_lib.write_bytes(x64[:18] + bytes([183, 0]) + x64[20:])
             (engine / 'chrome').write_bytes(x64 + package.HAND_OFF_MARKER)
             with self.assertRaisesRegex(ValueError, 'chrome is not an ELF for arm64'):
-                package.package(engine, app_lib, root / 'ardia.tar.xz', cpu='arm64')
+                package.package(engine, app_lib, root / 'yukon.tar.xz', cpu='arm64')
 
     def test_appimage_packages_only_the_reauthentication_action(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.28'))
             staged = package.stage_runtime(engine, app_lib, root / 'staged')
-            policy = pathlib.Path('share/polkit-1/actions/dev.ardia.linux.policy')
+            policy = pathlib.Path('share/polkit-1/actions/dev.yukon.linux.policy')
             (staged / policy.parent / 'other.policy').write_bytes((staged / policy).read_bytes())
             runtime = root / 'runtime'
             header = bytearray(elf_fixture.elf_loading(machine=elf_fixture.EM_X86_64))
@@ -366,14 +366,14 @@ class LinuxGpuiPackageTests(unittest.TestCase):
                 self.assertEqual(list(app.rglob('*.policy')), [app / policy])
                 self.assertEqual((app / policy).stat().st_mode & 0o777, 0o644)
                 packed = ET.parse(app / policy)
-                self.assertEqual([action.get('id') for action in packed.findall('action')], ['dev.ardia.linux.reauthenticate'])
+                self.assertEqual([action.get('id') for action in packed.findall('action')], ['dev.yukon.linux.reauthenticate'])
                 self.assertEqual({entry.tag: entry.text for entry in packed.find('action/defaults')},
                                  {'allow_any': 'no', 'allow_inactive': 'no', 'allow_active': 'auth_self'})
                 self.assertIsNone(packed.find('.//annotate[@key="org.freedesktop.policykit.exec.path"]'))
                 pathlib.Path(command[2]).touch()
 
             with mock.patch.object(linux_formats.subprocess, 'run', side_effect=check_appdir):
-                linux_formats.build_appimage(staged, root / 'Ardia.AppImage', {'runtime': runtime, 'mksquashfs': 'mksquashfs'})
+                linux_formats.build_appimage(staged, root / 'Yukon.AppImage', {'runtime': runtime, 'mksquashfs': 'mksquashfs'})
             self.assertEqual((staged / policy).read_bytes(), (HERE / policy.name).read_bytes())
 
     def test_appimage_uses_the_host_compressor_and_target_runtime(self):
@@ -395,12 +395,12 @@ class LinuxGpuiPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
             with mock.patch.object(package, 'write_archive'), \
                     mock.patch.object(package.linux_formats, 'export_flatpak_repo_from_dir') as export, \
                     mock.patch.object(package.linux_formats, 'build_flatpak_from_dir') as bundle:
-                package.package(engine, app_lib, root / 'ardia.tar.xz', version='0.3.0', fast=True, flatpak_repo=root / 'flatpak-repo')
+                package.package(engine, app_lib, root / 'yukon.tar.xz', version='0.3.0', fast=True, flatpak_repo=root / 'flatpak-repo')
             self.assertEqual(export.call_args.args[1:], (root / 'flatpak-repo', '0.3.0'))
             self.assertEqual(export.call_args.kwargs['cpu'], 'x64')
             self.assertTrue(export.call_args.kwargs['fast'])
@@ -412,12 +412,12 @@ class LinuxGpuiPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             engine = make_fake_engine(root / 'engine')
-            app_lib = root / 'libardia_app_host.so'
+            app_lib = root / 'libyukon_app_host.so'
             app_lib.write_bytes(elf_fixture.elf_needing('GLIBC_2.2.5', 'GLIBC_2.28'))
-            staged = package.stage_runtime(engine, app_lib, root / 'staged/ardia', version='0.3.0')
-            self.assertTrue((staged / 'lib/ardia/ardia').is_file())
-            self.assertEqual((staged / 'lib/ardia/VERSION').read_text(), '0.3.0\n')
-            destination = root / 'Ardia-0.3.0-linux-x64.tar.xz'
+            staged = package.stage_runtime(engine, app_lib, root / 'staged/yukon', version='0.3.0')
+            self.assertTrue((staged / 'lib/yukon/yukon').is_file())
+            self.assertEqual((staged / 'lib/yukon/VERSION').read_text(), '0.3.0\n')
+            destination = root / 'Yukon-0.3.0-linux-x64.tar.xz'
             package.pack_staged(staged, destination, version='0.3.0', fast=True, ready_dir=root)
             self.assertTrue((root / '.ready-tar.xz').exists())
             with mock.patch.object(linux_formats, 'build_rpm', side_effect=ValueError('failed rpm')):
@@ -427,9 +427,9 @@ class LinuxGpuiPackageTests(unittest.TestCase):
             self.assertTrue(destination.is_file())
             with tarfile.open(destination, 'r:xz') as archive:
                 names = set(archive.getnames())
-            self.assertIn('ardia/lib/ardia/ardia', names)
-            self.assertIn('ardia/lib/ardia/libardia_app.so', names)
-            self.assertIn('ardia/lib/ardia/VERSION', names)
+            self.assertIn('yukon/lib/yukon/yukon', names)
+            self.assertIn('yukon/lib/yukon/libyukon_app.so', names)
+            self.assertIn('yukon/lib/yukon/VERSION', names)
             with self.assertRaisesRegex(ValueError, 'is not an ELF for arm64'):
                 package.pack_staged(staged, root / 'wrong-cpu.tar.xz', version='0.3.0', fast=True, cpu='arm64')
             with self.assertRaisesRegex(ValueError, 'staged tree holds VERSION 0.3.0, not 0.4.0'):

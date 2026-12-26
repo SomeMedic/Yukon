@@ -86,7 +86,7 @@ x11rb::atom_manager! {
         _GTK_FRAME_EXTENTS,
         _GTK_EDGE_CONSTRAINTS,
         _NET_CLIENT_LIST_STACKING,
-        _ARDIA_FOCUS_MOVED,
+        _YUKON_FOCUS_MOVED,
     }
 }
 
@@ -1100,7 +1100,7 @@ impl X11Window {
             native_views: super::X11NativeViews::new(
                 xcb.clone(),
                 x_window,
-                atoms._ARDIA_FOCUS_MOVED,
+                atoms._YUKON_FOCUS_MOVED,
             ),
             frame_demand: Rc::default(),
             popup_keyboard,

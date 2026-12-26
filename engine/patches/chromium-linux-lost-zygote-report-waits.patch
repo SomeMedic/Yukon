@@ -1,7 +1,7 @@
 A lost zygote is reported only if the browser is still running 10 seconds later (#16163).
 
 ZygoteCommunication::GetTerminationStatus() wrote a crash report as soon as a zygote couldn't be reached. When the
-session ends, all of Ardia's processes are ended at once, and the zygotes are often gone before the browser process has
+session ends, all of Yukon's processes are ended at once, and the zygotes are often gone before the browser process has
 handled its own signal. An ordinary end then started a crash report, so asking whether the browser is shutting down isn't
 enough. The report now waits 10 seconds and is written at most once in a run. By then an ending browser is gone; one that
 keeps running still reports the lost zygote. The stack is the one of the delayed task, so the crash key

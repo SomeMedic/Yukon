@@ -1,4 +1,4 @@
-#include "ardia/win/native_hosts.h"
+#include "yukon/win/native_hosts.h"
 
 #include <cstdio>
 #include <string>
@@ -6,7 +6,7 @@
 
 namespace {
 
-using namespace ardia_win::native_hosts;
+using namespace yukon_win::native_hosts;
 
 constexpr int kNoHelper = 100000;
 
@@ -27,7 +27,7 @@ std::wstring Self() {
 
 std::wstring QuitEvent() {
   const std::wstring self = Self();
-  return L"Local\\ArdiaHostsTestQuit." +
+  return L"Local\\YukonHostsTestQuit." +
          self.substr(self.find_last_of(L'\\') + 1);
 }
 

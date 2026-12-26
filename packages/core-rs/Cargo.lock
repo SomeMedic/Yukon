@@ -40,15 +40,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-apple-ffi"
+name = "yukon-apple-ffi"
 version = "0.1.0"
 dependencies = [
- "ardia-ffi",
- "ardia-import-ffi",
+ "yukon-ffi",
+ "yukon-import-ffi",
 ]
 
 [[package]]
-name = "ardia-crypto"
+name = "yukon-crypto"
 version = "0.1.0"
 dependencies = [
  "aes",
@@ -62,10 +62,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-ffi"
+name = "yukon-ffi"
 version = "0.1.0"
 dependencies = [
- "ardia-sync-core",
+ "yukon-sync-core",
  "cbindgen",
  "serde",
  "serde_json",
@@ -73,7 +73,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-import-core"
+name = "yukon-import-core"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -81,10 +81,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-import-ffi"
+name = "yukon-import-ffi"
 version = "0.1.0"
 dependencies = [
- "ardia-import-core",
+ "yukon-import-core",
  "cbindgen",
  "serde",
  "serde_json",
@@ -92,7 +92,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-shell-migration"
+name = "yukon-shell-migration"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.2.17",
@@ -103,50 +103,50 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-sync-core"
+name = "yukon-sync-core"
 version = "0.1.0"
 dependencies = [
- "ardia-crypto",
+ "yukon-crypto",
  "base64",
  "zeroize",
 ]
 
 [[package]]
-name = "ardia-sync-vectors"
+name = "yukon-sync-vectors"
 version = "0.1.0"
 dependencies = [
- "ardia-crypto",
- "ardia-sync-core",
+ "yukon-crypto",
+ "yukon-sync-core",
  "base64",
  "serde_json",
  "zeroize",
 ]
 
 [[package]]
-name = "ardia-update-core"
+name = "yukon-update-core"
 version = "0.1.0"
 dependencies = [
- "ardia-crypto",
+ "yukon-crypto",
  "ed25519-dalek",
  "serde_json",
 ]
 
 [[package]]
-name = "ardia-update-ffi"
+name = "yukon-update-ffi"
 version = "0.1.0"
 dependencies = [
- "ardia-crypto",
- "ardia-update-core",
+ "yukon-crypto",
+ "yukon-update-core",
  "cbindgen",
  "serde_json",
 ]
 
 [[package]]
-name = "ardia-update-verify"
+name = "yukon-update-verify"
 version = "0.1.0"
 dependencies = [
- "ardia-crypto",
- "ardia-update-core",
+ "yukon-crypto",
+ "yukon-update-core",
  "base64",
  "ed25519-dalek",
  "libc",

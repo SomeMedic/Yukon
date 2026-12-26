@@ -5,7 +5,7 @@ import path from "node:path";
 
 export const GIB = 2 ** 30;
 export const LIMITS = { maxBytes: 30 * GIB, maxAgeMs: 3 * 86_400_000, restMs: 3_600_000, floorBytes: 35 * GIB };
-const RECORD = ".ardia-ci-artifact.json";
+const RECORD = ".yukon-ci-artifact.json";
 const PARTIAL = ".partial-";
 const gib = (bytes) => `${(bytes / GIB).toFixed(1)} GiB`;
 

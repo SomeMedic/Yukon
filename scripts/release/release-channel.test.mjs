@@ -39,7 +39,7 @@ test("a stable version builds the GPUI app: release.sh takes it on to the prefli
 test("a stable candidate and an Intel stable reach the preflight with their own mode and feed", () => {
   const candidate = run(["0.2.51", "--rc"]);
   assert.equal(flag(candidate.preflight, "--mode"), "candidate", candidate.stdout + candidate.stderr);
-  const intel = run(["0.2.51"], { ARDIA_ARCH: "x86_64" });
+  const intel = run(["0.2.51"], { YUKON_ARCH: "x86_64" });
   assert.equal(intel.preflight[1], "0.2.51", intel.stdout + intel.stderr);
   assert.match(flag(intel.preflight, "--feed"), /\/releases\/latest\/download\/appcast-x86_64\.xml$/);
   assert.ok(intel.preflight.includes("--allow-no-feed"));
@@ -77,7 +77,7 @@ test("codesign prepares the exact notary submission and packaging waits for both
   const stub = (path, body) => writeFileSync(join(dir, path), "#!/usr/bin/env bash\nset -eu\n" + body + "\n", { mode: 0o755 });
   const sha = "a".repeat(40);
   const dist = join(dir, "dist/0.2.52-rc");
-  mkdirSync(join(dist, "Ardia.xcarchive/Products/Applications/Ardia.app/Contents/Frameworks/Chromium Framework.framework"), { recursive: true });
+  mkdirSync(join(dist, "Yukon.xcarchive/Products/Applications/Yukon.app/Contents/Frameworks/Chromium Framework.framework"), { recursive: true });
   writeFileSync(join(dist, "provenance.txt"), "gpui port " + sha + "\n");
   writeFileSync(join(dir, "key"), "fixture");
   stub("bin/node", 'while [ $# -gt 0 ]; do if [ "$1" = --values-out ]; then printf "release_build=150\\nmin_macos=14\\n" > "$2"; fi; shift; done');
@@ -102,13 +102,13 @@ test("codesign prepares the exact notary submission and packaging waits for both
   stub("scripts/lib/pack-symbols.sh", 'echo packed > "$4"; echo uuid > "$5"');
   stub("scripts/release/notes.sh", 'echo "$*"');
   stub("scripts/release/package.sh", [
-    'test -f "$1/export/Ardia.app.ticket"',
+    'test -f "$1/export/Yukon.app.ticket"',
     'case "$4" in',
-    '  --zip-only) echo signed > "$1/Ardia-$2.zip" ;;',
-    '  --dmg-only) echo signed > "$1/Ardia-$2.dmg"; if [ "$FAIL_DMG" = 1 ]; then exit 1; fi ;;',
+    '  --zip-only) echo signed > "$1/Yukon-$2.zip" ;;',
+    '  --dmg-only) echo signed > "$1/Yukon-$2.dmg"; if [ "$FAIL_DMG" = 1 ]; then exit 1; fi ;;',
     'esac',
   ].join("\n"));
-  stub("scripts/release/appcast.sh", 'test -s "$1/Ardia-$2.zip"; echo feed > "$1/appcast.xml"');
+  stub("scripts/release/appcast.sh", 'test -s "$1/Yukon-$2.zip"; echo feed > "$1/appcast.xml"');
   const phase = (name, extra = {}) => spawnSync("bash", [join(dir, "scripts/release.sh"), "0.2.52", "--rc", "--phase", name], {
     encoding: "utf8", timeout: 30_000,
     env: { PATH: join(dir, "bin") + ":" + process.env.PATH, HOME: dir, GPUI_PORT_SHA: sha, RELEASE_ENGINE_FLOOR: "150.0.0.0", RELEASE_PROVISIONING_PROFILE: "fixture", SPARKLE_BIN: dir, FAIL_DMG: "0", ...extra },
@@ -118,19 +118,19 @@ test("codesign prepares the exact notary submission and packaging waits for both
   assert.equal(readFileSync(join(dist, "notarize.zip"), "utf8"), "signed\n");
   rmSync(join(dir, "bin/ditto"));
   stub("bin/ditto", "exit 1");
-  rmSync(join(dist, "Ardia.xcarchive"), { recursive: true });
+  rmSync(join(dist, "Yukon.xcarchive"), { recursive: true });
   const keys = { SPARKLE_KEY_FILE: join(dir, "key") };
   const updates = phase("package", { ...keys, RELEASE_BUILD_INPUT: join(dir, "old-build"), RELEASE_SKIP_DMG: "1" });
   assert.equal(updates.status, 0, updates.stdout + updates.stderr);
   assert.ok(existsSync(join(dist, "appcast.xml")));
-  assert.ok(!existsSync(join(dist, "Ardia-0.2.52.dmg")));
+  assert.ok(!existsSync(join(dist, "Yukon-0.2.52.dmg")));
   assert.equal(readFileSync(join(dist, "notarize.zip"), "utf8"), "signed\n");
   const packaged = phase("package", keys);
   assert.equal(packaged.status, 0, packaged.stdout + packaged.stderr);
-  assert.ok(existsSync(join(dist, "Ardia-0.2.52.dmg.ticket")));
+  assert.ok(existsSync(join(dist, "Yukon-0.2.52.dmg.ticket")));
   assert.match(readFileSync(join(dist, "release-notes.md"), "utf8"), /--notarized/);
   assert.equal(readFileSync(join(dist, "notarize.zip"), "utf8"), "signed\n");
   const failed = phase("package", { ...keys, FAIL_DMG: "1" });
   assert.notEqual(failed.status, 0);
-  assert.match(failed.stderr, /building or notarizing Ardia-0.2.52.dmg failed/);
+  assert.match(failed.stderr, /building or notarizing Yukon-0.2.52.dmg failed/);
 });

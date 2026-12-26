@@ -1,4 +1,4 @@
-import { ScrollView } from "ardia/widgets";
+import { ScrollView } from "yukon/widgets";
 import { READ_PAPER, px } from "../look.ts";
 import type { DocumentStore } from "../store.ts";
 import type { FlowBlock } from "../types.ts";

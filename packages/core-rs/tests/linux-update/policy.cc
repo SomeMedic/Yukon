@@ -3,9 +3,9 @@
 #include <sstream>
 #include <string>
 
-#include "ardia/linux/ac_linux_self_update_policy.h"
+#include "yukon/linux/ac_linux_self_update_policy.h"
 
-namespace policy = ardia::linux_self_update_policy;
+namespace policy = yukon::linux_self_update_policy;
 
 namespace {
 

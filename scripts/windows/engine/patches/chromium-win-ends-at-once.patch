@@ -1,9 +1,9 @@
-Windows only. Ardia's main process ends at once on a busy computer (#16236). Windows only finishes a process when each of
+Windows only. Yukon's main process ends at once on a busy computer (#16236). Windows only finishes a process when each of
 its threads has run once more, and threads below normal priority, or in Windows' background mode, wait many seconds for
-their turn while other programs keep every processor busy. g_ardia_win_raise_low_threads raises the process's own low
-threads to normal (ardia/win/shutdown_threads.cc): once when a shutdown starts, so that what is still being saved isn't
+their turn while other programs keep every processor busy. g_yukon_win_raise_low_threads raises the process's own low
+threads to normal (yukon/win/shutdown_threads.cc): once when a shutdown starts, so that what is still being saved isn't
 held up, and once more right before a sign-out ends the process, because threads lower themselves again. A normal quit
-ends in AfterChromeMain (ardia/win/main.cc), which raises them too. Unset, Chrome runs as stock. Removable when Chromium
+ends in AfterChromeMain (yukon/win/main.cc), which raises them too. Unset, Chrome runs as stock. Removable when Chromium
 raises its own threads both when a shutdown starts, before cookies and storage are flushed, and right before
 SessionEnding() ends the process.
 
@@ -14,7 +14,7 @@ SessionEnding() ends the process.
  #if BUILDFLAG(IS_WIN)
  #include "base/win/win_util.h"
 +
-+extern void (*g_ardia_win_raise_low_threads)();
++extern void (*g_yukon_win_raise_low_threads)();
  #endif  // BUILDFLAG(IS_WIN)
  
  #if BUILDFLAG(IS_MAC)
@@ -22,8 +22,8 @@ SessionEnding() ends the process.
  
  #if BUILDFLAG(IS_WIN)
    base::win::SetShouldCrashOnProcessDetach(false);
-+  if (g_ardia_win_raise_low_threads) {
-+    g_ardia_win_raise_low_threads();
++  if (g_yukon_win_raise_low_threads) {
++    g_yukon_win_raise_low_threads();
 +  }
  #endif  // BUILDFLAG(IS_WIN)
  
@@ -35,7 +35,7 @@ SessionEnding() ends the process.
  #endif
  
 +#if BUILDFLAG(IS_WIN)
-+void (*g_ardia_win_raise_low_threads)() = nullptr;
++void (*g_yukon_win_raise_low_threads)() = nullptr;
 +#endif  // BUILDFLAG(IS_WIN)
 +
  namespace browser_shutdown {
@@ -47,8 +47,8 @@ SessionEnding() ends the process.
    g_shutdown_started = new base::Time(base::Time::Now());
 +
 +#if BUILDFLAG(IS_WIN)
-+  if (g_ardia_win_raise_low_threads) {
-+    g_ardia_win_raise_low_threads();
++  if (g_yukon_win_raise_low_threads) {
++    g_yukon_win_raise_low_threads();
 +  }
 +#endif  // BUILDFLAG(IS_WIN)
  

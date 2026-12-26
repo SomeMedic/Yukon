@@ -5,10 +5,10 @@
  using content::WebContents;
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+void (*g_ardia_linux_devtools_opened_tab)(WebContents* inspected,
++void (*g_yukon_linux_devtools_opened_tab)(WebContents* inspected,
 +                                          WebContents* opened,
 +                                          const GURL& url) = nullptr;
-+void (*g_ardia_linux_devtools_open_url)(Profile* profile, const GURL& url) = nullptr;
++void (*g_yukon_linux_devtools_open_url)(Profile* profile, const GURL& url) = nullptr;
 +#endif
 +
  namespace {
@@ -23,12 +23,12 @@
 +      inspected_web_contents ? inspected_web_contents->OpenURL(params, {})
 +                             : nullptr;
 +  if (linux_opened && linux_opened != inspected_web_contents &&
-+      g_ardia_linux_devtools_opened_tab) {
-+    g_ardia_linux_devtools_opened_tab(inspected_web_contents, linux_opened,
++      g_yukon_linux_devtools_opened_tab) {
++    g_yukon_linux_devtools_opened_tab(inspected_web_contents, linux_opened,
 +                                      fixed_url);
 +  }
-+  if (!linux_opened && g_ardia_linux_devtools_open_url) {
-+    g_ardia_linux_devtools_open_url(profile_, fixed_url);
++  if (!linux_opened && g_yukon_linux_devtools_open_url) {
++    g_yukon_linux_devtools_open_url(profile_, fixed_url);
 +    return;
 +  }
 +  if (!linux_opened) {

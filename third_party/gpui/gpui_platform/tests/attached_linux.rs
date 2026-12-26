@@ -595,8 +595,8 @@ mod linux_host {
         );
         a_window_builds_no_pipelines_until_it_draws(&host, &platform, &engine);
         a_page_waits_for_its_window_while_another_app_has_the_keys(&host, &platform, &engine);
-        a_window_manager_can_give_a_dialog_the_keys_after_ardia_moved_them(&host, &platform);
-        keys_nobody_holds_follow_the_pointer_out_of_ardia_and_back(&host, &platform, &engine);
+        a_window_manager_can_give_a_dialog_the_keys_after_yukon_moved_them(&host, &platform);
+        keys_nobody_holds_follow_the_pointer_out_of_yukon_and_back(&host, &platform, &engine);
         a_key_grab_never_activates_the_window_under_the_pointer(&host, &platform, &engine);
         a_popup_borrows_the_keyboard_from_another_app(&host, &platform, &engine);
         input_waiting_after_a_late_frame_goes_before_the_hosts_work(&host, &platform, &engine);
@@ -2799,7 +2799,7 @@ mod linux_host {
         host.pump_for(Duration::from_millis(50));
     }
 
-    fn keys_nobody_holds_follow_the_pointer_out_of_ardia_and_back(
+    fn keys_nobody_holds_follow_the_pointer_out_of_yukon_and_back(
         host: &PollLoop,
         platform: &Rc<dyn Platform>,
         engine: &RustConnection,
@@ -2866,7 +2866,7 @@ mod linux_host {
                     .stack_mode(xproto::StackMode::ABOVE),
             )
             .unwrap();
-        let point_at_ardia = || {
+        let point_at_yukon = || {
             point_at(on_page.dst_x, on_page.dst_y);
             settle();
         };
@@ -2889,7 +2889,7 @@ mod linux_host {
             };
             (gpui_keys.get(), hears(page), hears(other_app))
         };
-        const ARDIA: (usize, usize, usize) = (1, 0, 0);
+        const YUKON: (usize, usize, usize) = (1, 0, 0);
         const PAGE_HEARS: (usize, usize, usize) = (0, 1, 0);
         const OTHER_APP: (usize, usize, usize) = (0, 0, 1);
         let click_page = || {
@@ -2902,7 +2902,7 @@ mod linux_host {
             }
         };
 
-        point_at_ardia();
+        point_at_yukon();
         focus_window(host, engine, nobody);
         click_page();
         assert_eq!(type_key(), PAGE_HEARS, "a clicked page takes the keys");
@@ -2912,20 +2912,20 @@ mod linux_host {
             OTHER_APP,
             "after a click, keys follow the pointer to another app"
         );
-        point_at_ardia();
+        point_at_yukon();
         assert_eq!(type_key(), PAGE_HEARS, "and come back with it");
 
         window.draw(&Scene::default());
         host.pump_until(|| !is_viewable(engine, page), "the clicked page to hide");
         settle();
-        assert_ne!(focus(), nobody, "Ardia keeps the keys of a page that hides");
+        assert_ne!(focus(), nobody, "Yukon keeps the keys of a page that hides");
         point_at_other_app();
         assert_eq!(
             type_key(),
             OTHER_APP,
             "a page that hid doesn't keep keys from another app"
         );
-        point_at_ardia();
+        point_at_yukon();
         assert_eq!(focus(), nobody, "a hidden page doesn't take them again");
         window.draw(&scene_with_page(id, scale));
         host.pump_until(|| is_viewable(engine, page), "the page to show again");
@@ -2941,7 +2941,7 @@ mod linux_host {
             OTHER_APP,
             "a page that opens doesn't take keys from another app"
         );
-        point_at_ardia();
+        point_at_yukon();
         assert_eq!(
             type_key(),
             PAGE_HEARS,
@@ -2950,22 +2950,22 @@ mod linux_host {
 
         focus_window(host, engine, nobody);
         field_takes_focus();
-        assert_eq!(type_key(), ARDIA, "Ardia's field takes the keys");
+        assert_eq!(type_key(), YUKON, "Yukon's field takes the keys");
         point_at_other_app();
         assert_eq!(
             type_key(),
             OTHER_APP,
             "with a field open, keys follow the pointer to another app"
         );
-        point_at_ardia();
-        assert_eq!(type_key(), ARDIA, "the open field takes them again");
+        point_at_yukon();
+        assert_eq!(type_key(), YUKON, "the open field takes them again");
         window.leave_keys_to_pointer(true);
         window.set_focused_native_view(None);
         settle();
         assert_eq!(focus(), nobody, "a closed field gives the keys back");
 
         field_takes_focus();
-        assert_eq!(type_key(), ARDIA, "a field takes the keys once more");
+        assert_eq!(type_key(), YUKON, "a field takes the keys once more");
         focus_window(host, engine, other_app);
         point_at_other_app();
         assert_eq!(
@@ -2973,13 +2973,13 @@ mod linux_host {
             other_app,
             "another app that took the keys itself keeps them"
         );
-        point_at_ardia();
+        point_at_yukon();
         field_takes_focus();
         click_page();
         assert_eq!(
             focus(),
             other_app,
-            "also when the pointer and a click come back to Ardia"
+            "also when the pointer and a click come back to Yukon"
         );
 
         point_at_other_app();
@@ -2991,7 +2991,7 @@ mod linux_host {
             "keys going to an app under the pointer stay there"
         );
 
-        point_at_ardia();
+        point_at_yukon();
         focus_window(host, engine, nobody);
         let redirect_root = |mask: xproto::EventMask| {
             engine
@@ -3216,7 +3216,7 @@ mod linux_host {
         assert_eq!(focus(), nobody, "with that app gone nobody holds the keys");
     }
 
-    fn a_window_manager_can_give_a_dialog_the_keys_after_ardia_moved_them(
+    fn a_window_manager_can_give_a_dialog_the_keys_after_yukon_moved_them(
         host: &PollLoop,
         platform: &Rc<dyn Platform>,
     ) {
@@ -3244,7 +3244,7 @@ mod linux_host {
             let cookie = manager.intern_atom(false, name).unwrap();
             cookie.reply().unwrap().atom
         };
-        let (focus_moved, clock) = (atom(b"_ARDIA_FOCUS_MOVED"), atom(b"_TEST_CLOCK"));
+        let (focus_moved, clock) = (atom(b"_YUKON_FOCUS_MOVED"), atom(b"_TEST_CLOCK"));
         let ask_time = || {
             manager
                 .change_property8(
@@ -3316,7 +3316,7 @@ mod linux_host {
             let asked_for_the_dialog = time_now();
             std::thread::sleep(Duration::from_millis(20));
             host.pump_for(Duration::from_millis(100));
-            assert_ne!(focus(), xid, "Ardia moved the keys to {keys_go_to}");
+            assert_ne!(focus(), xid, "Yukon moved the keys to {keys_go_to}");
             assert_eq!(focus() == page, page_has_them);
             manager
                 .set_input_focus(xproto::InputFocus::PARENT, dialog, asked_for_the_dialog)
@@ -3325,7 +3325,7 @@ mod linux_host {
             assert_eq!(
                 focus(),
                 dialog,
-                "a request already on its way beats Ardia's move to {keys_go_to}"
+                "a request already on its way beats Yukon's move to {keys_go_to}"
             );
         }
 

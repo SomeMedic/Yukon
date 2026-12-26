@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import "./lib/scratch-git.mjs";
 
 const setForAnotherRepository = execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" }).trim().split("\n");
-for (const name of [...setForAnotherRepository, "ARDIA_DESIGN_BASE"]) delete process.env[name];
+for (const name of [...setForAnotherRepository, "YUKON_DESIGN_BASE"]) delete process.env[name];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const notWindows = { skip: process.platform === "win32" && "drives a bash script" };

@@ -18,17 +18,17 @@ tasks.withType<Test>().configureEach {
     testLogging.exceptionFormat = TestExceptionFormat.FULL
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
     systemProperty("robolectric.offline", "true")
-    systemProperty("ardia.phonePackage", phonePackage.path)
-    systemProperty("ardia.syncFixtures", syncFixtures.path)
+    systemProperty("yukon.phonePackage", phonePackage.path)
+    systemProperty("yukon.syncFixtures", syncFixtures.path)
     inputs.dir(syncFixtures).withPropertyName("syncFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(
         phonePackage.resolve("research-addresses.json"),
-        phonePackage.resolve("ios/ArdiaKit/Sources/ArdiaBrowser/Blocking/Scriptlets"),
-        phonePackage.resolve("ios/ArdiaKit/Sources/ArdiaShared/Scripts/PageMedia"),
-        repository.resolve("apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/NightShade.swift"),
-        repository.resolve("apps/iphone/ArdiaUI/Sources/ArdiaSearch/Model/SearchOutcome.swift"),
-        repository.resolve("apps/iphone/ArdiaUI/Sources/ArdiaWeb/Policy/NavigationPolicy.swift"),
-        repository.resolve("apps/iphone/ArdiaUI/Sources/ArdiaWeb/Summary/ReadableContent.swift"),
+        phonePackage.resolve("ios/YukonKit/Sources/YukonBrowser/Blocking/Scriptlets"),
+        phonePackage.resolve("ios/YukonKit/Sources/YukonShared/Scripts/PageMedia"),
+        repository.resolve("apps/iphone/YukonRuntime/Sources/YukonRuntime/NightShade.swift"),
+        repository.resolve("apps/iphone/YukonUI/Sources/YukonSearch/Model/SearchOutcome.swift"),
+        repository.resolve("apps/iphone/YukonUI/Sources/YukonWeb/Policy/NavigationPolicy.swift"),
+        repository.resolve("apps/iphone/YukonUI/Sources/YukonWeb/Summary/ReadableContent.swift"),
         phonePackage.resolve("android/src/main"),
         repository.resolve("packages/sync/src/companion"),
         repository.resolve("scripts/security/hostile-inputs.mjs"),

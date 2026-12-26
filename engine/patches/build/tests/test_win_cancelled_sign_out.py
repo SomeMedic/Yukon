@@ -73,7 +73,7 @@ class CancelledSignOutTests(unittest.TestCase):
 
     @unittest.skipUnless(COMPILER, 'needs a C++ compiler')
     def test_only_a_session_that_really_ends_closes_the_browser(self):
-        with tempfile.TemporaryDirectory(prefix='ardia-cancelled-sign-out-') as root:
+        with tempfile.TemporaryDirectory(prefix='yukon-cancelled-sign-out-') as root:
             for name, sign in (('upstream', '-'), ('patched', '+')):
                 with self.subTest(name):
                     source, binary = Path(root, f'{name}.cc'), Path(root, name)

@@ -72,12 +72,12 @@ class PageSizeTests(unittest.TestCase):
         engine = make_fake_engine(self.root / f'engine-{app_align:x}-{extra_align}')
         if extra_align is not None:
             (engine / 'libEGL.so').write_bytes(elf_fixture.elf_loading(align=extra_align))
-        app_lib = self.elf(f'libardia_app_host-{app_align:x}.so', elf_fixture.elf_loading(align=app_align))
-        return package.package(engine, app_lib, self.root / f'Ardia-{app_align:x}-{extra_align}.tar.xz', cpu='arm64', fast=True, allow_host_glibc=True)
+        app_lib = self.elf(f'libyukon_app_host-{app_align:x}.so', elf_fixture.elf_loading(align=app_align))
+        return package.package(engine, app_lib, self.root / f'Yukon-{app_align:x}-{extra_align}.tar.xz', cpu='arm64', fast=True, allow_host_glibc=True)
 
     def test_arm64_packages_refuse_any_shipped_elf_built_for_4k_pages(self):
         self.assertTrue(self.arm64_package(0x10000, 0x10000).is_file())
-        with self.assertRaisesRegex(ValueError, r'libardia_app\.so aligns a loadable segment to 0x1000 bytes'):
+        with self.assertRaisesRegex(ValueError, r'libyukon_app\.so aligns a loadable segment to 0x1000 bytes'):
             self.arm64_package(0x1000)
         with self.assertRaisesRegex(ValueError, r'libEGL\.so aligns a loadable segment to 0x1000 bytes'):
             self.arm64_package(0x10000, 0x1000)
@@ -85,8 +85,8 @@ class PageSizeTests(unittest.TestCase):
     def cli_tarball(self, files):
         tarball = self.root / package.cli_tarball_name('0.3.0', cpu='arm64')
         with tarfile.open(tarball, 'w:gz') as packed:
-            for name, data in {'bin/ardia': elf_fixture.elf_loading(), 'bin/ardia-launcher.sh': b'#!/bin/sh\n', **files}.items():
-                member = tarfile.TarInfo(f'ardia-cli-0.3.0/{name}')
+            for name, data in {'bin/yukon': elf_fixture.elf_loading(), 'bin/yukon-launcher.sh': b'#!/bin/sh\n', **files}.items():
+                member = tarfile.TarInfo(f'yukon-cli-0.3.0/{name}')
                 member.size = len(data)
                 member.mode = 0o755
                 packed.addfile(member, io.BytesIO(data))
@@ -94,13 +94,13 @@ class PageSizeTests(unittest.TestCase):
 
     def test_arm64_cli_refuses_native_tools_built_for_4k_pages(self):
         self.assertTrue(package.check_cli(self.cli_tarball({'libexec/esbuild': elf_fixture.elf_loading()}), '0.3.0', cpu='arm64'))
-        tarball = self.cli_tarball({'libexec/esbuild': elf_fixture.elf_loading(align=0x1000), 'bin/ardia-libc.so': elf_fixture.elf_loading(align=0x4000)})
+        tarball = self.cli_tarball({'libexec/esbuild': elf_fixture.elf_loading(align=0x1000), 'bin/yukon-libc.so': elf_fixture.elf_loading(align=0x4000)})
         with self.assertRaises(ValueError) as caught:
             package.check_cli(tarball, '0.3.0', cpu='arm64')
         message = str(caught.exception)
-        self.assertIn('ardia-cli-0.3.0/libexec/esbuild aligns a loadable segment to 0x1000 bytes', message)
-        self.assertIn('ardia-cli-0.3.0/bin/ardia-libc.so aligns a loadable segment to 0x4000 bytes', message)
-        self.assertNotIn('bin/ardia ', message)
+        self.assertIn('yukon-cli-0.3.0/libexec/esbuild aligns a loadable segment to 0x1000 bytes', message)
+        self.assertIn('yukon-cli-0.3.0/bin/yukon-libc.so aligns a loadable segment to 0x4000 bytes', message)
+        self.assertNotIn('bin/yukon ', message)
         self.assertNotIn('launcher', message)
 
     def test_arm64_appimage_refuses_a_runtime_built_for_4k_pages(self):
@@ -109,8 +109,8 @@ class PageSizeTests(unittest.TestCase):
         staged.mkdir()
         tools = {'runtime': runtime, 'mksquashfs': self.root / 'never-run'}
         with self.assertRaisesRegex(ValueError, r'runtime-arm64 aligns a loadable segment to 0x1000 bytes'):
-            linux_formats.build_appimage(staged, self.root / 'Ardia.AppImage', tools, cpu='arm64')
-        self.assertFalse((self.root / 'Ardia.AppImage').exists())
+            linux_formats.build_appimage(staged, self.root / 'Yukon.AppImage', tools, cpu='arm64')
+        self.assertFalse((self.root / 'Yukon.AppImage').exists())
 
     def test_publishing_an_arm64_engine_refuses_elves_built_for_4k_pages(self):
         engine = self.root / 'engine'

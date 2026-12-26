@@ -1,5 +1,5 @@
-#ifndef ARDIA_TRIPWIRE_POSIX_H
-#define ARDIA_TRIPWIRE_POSIX_H
+#ifndef YUKON_TRIPWIRE_POSIX_H
+#define YUKON_TRIPWIRE_POSIX_H
 
 #include "recorder.h"
 

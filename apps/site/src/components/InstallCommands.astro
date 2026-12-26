@@ -9,10 +9,10 @@ interface Props {
 const { platform, inset } = Astro.props;
 const commands = {
   mac: [
-    { label: "Homebrew", command: "brew install ardia-browser/tap/ardia" },
-    { label: "Nightly", command: "brew install ardia-browser/tap/ardia@nightly" },
+    { label: "Homebrew", command: "brew install yukon-browser/tap/yukon" },
+    { label: "Nightly", command: "brew install yukon-browser/tap/yukon@nightly" },
   ],
-  linux: [{ label: "Unpack & run", command: "sudo ardia/install.sh" }],
+  linux: [{ label: "Unpack & run", command: "sudo yukon/install.sh" }],
 };
 ---
 
@@ -43,9 +43,9 @@ const commands = {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--ardia-space-small);
-    padding: var(--ardia-space-small);
-    padding-left: var(--ardia-space-page);
+    gap: var(--yukon-space-small);
+    padding: var(--yukon-space-small);
+    padding-left: var(--yukon-space-page);
   }
   .command + .command {
     border-top: 1px solid var(--night-rule);
@@ -54,7 +54,7 @@ const commands = {
     display: flex;
     flex-direction: column;
     align-items: baseline;
-    gap: var(--ardia-space-micro);
+    gap: var(--yukon-space-micro);
     min-width: 0;
   }
   .label {
@@ -70,7 +70,7 @@ const commands = {
   @container (min-width: 600px) {
     .line {
       flex-direction: row;
-      gap: var(--ardia-space-small);
+      gap: var(--yukon-space-small);
     }
     .label {
       min-width: 74px;

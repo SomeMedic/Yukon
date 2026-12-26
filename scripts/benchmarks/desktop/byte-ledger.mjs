@@ -393,7 +393,7 @@ async function main() {
     await withCleanup(async () => {
       sample();
       instance = await launch(app, { data, cast: true, onboarded: true,
-        env: { ARDIACORE_FRAMEWORK: chromiumBinary },
+        env: { YUKONCORE_FRAMEWORK: chromiumBinary },
         args, session: gpuiSeedSession(page.href), startTimeout: seconds * 1000,
         beforeOpen(start) {
           signal.signal.throwIfAborted();

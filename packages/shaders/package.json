@@ -1,5 +1,5 @@
 {
-  "name": "@ardia/shaders",
+  "name": "@yukon/shaders",
   "version": "0.0.0",
   "private": true,
   "description": "The Meadow and window backdrop shaders' web halves and the Meadow page the desktop shells and Windows show",
@@ -11,7 +11,7 @@
     "meadow": "node scripts/meadow.mjs"
   },
   "dependencies": {
-    "@ardia/core": "workspace:*"
+    "@yukon/core": "workspace:*"
   },
   "peerDependencies": {
     "expo": "*",

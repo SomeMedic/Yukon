@@ -30,13 +30,13 @@ done
 if [[ "$builds_chrome" -eq 0 ]]; then
   exec autoninja -j "${JOBS:-8}" -k "${KEEP_GOING:-0}" -C "$out_dir" "$@"
 fi
-for path in "$out_dir" "$out_dir/.ardia-chrome-built.json"; do
+for path in "$out_dir" "$out_dir/.yukon-chrome-built.json"; do
   if [[ -L "$path" ]] || { [[ -f "$path" ]] && [[ "$(stat -c %h "$path" 2>/dev/null || stat -f %l "$path")" -gt 1 ]]; }; then
     echo "05-build.sh: $path is a link: refusing to write through it" >&2
     exit 64
   fi
 done
-rm -f "$out_dir/.ardia-chrome-built.json"
+rm -f "$out_dir/.yukon-chrome-built.json"
 active_pid=""
 interrupted=0
 interrupted_sig=""
@@ -49,7 +49,7 @@ on_signal() {
 }
 run_step() {
   if [[ "$interrupted" -ne 0 ]]; then
-    rm -f "$out_dir/.ardia-chrome-built.json"
+    rm -f "$out_dir/.yukon-chrome-built.json"
     exit "$interrupted"
   fi
   "$@" &
@@ -66,7 +66,7 @@ run_step() {
   done
   active_pid=""
   if [[ "$interrupted" -ne 0 ]]; then
-    rm -f "$out_dir/.ardia-chrome-built.json"
+    rm -f "$out_dir/.yukon-chrome-built.json"
     exit "$interrupted"
   fi
   [[ "$rc" -eq 0 ]] || exit "$rc"

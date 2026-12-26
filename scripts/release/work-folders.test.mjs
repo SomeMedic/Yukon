@@ -43,7 +43,7 @@ function runFolderLines(t, script, { mktemp, after = ":" }) {
   program("mktemp", mktemp);
   for (const name of NOTHING) program(name, "exit 0");
   const made = join(temp, `${PREFIXES[script]}.abc123`);
-  const text = `set -euo pipefail\nardia_ls_forget() { :; }\ntest_id=made-up new_test_id=made-up app=made-up earlier=""\n${folderLines(script)}\necho "went on in $work"\n${after}\n`;
+  const text = `set -euo pipefail\nyukon_ls_forget() { :; }\ntest_id=made-up new_test_id=made-up app=made-up earlier=""\n${folderLines(script)}\necho "went on in $work"\n${after}\n`;
   const result = spawnSync("/bin/bash", ["--norc", "-c", text], {
     cwd: checkout,
     encoding: "utf8",

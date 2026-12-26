@@ -1,0 +1,8 @@
+abi <abi/4.0>,
+include <tunables/global>
+
+profile yukon /usr/lib/yukon/yukon flags=(unconfined) {
+  userns,
+
+  include if exists <local/yukon>
+}

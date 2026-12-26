@@ -1,5 +1,5 @@
 A Linux window can show tabs of several engine profiles. Chromium needs a tab's Browser to have the tab's profile, so
-the Ardia host keeps one hidden companion Browser per other profile beside the window's own (ac_linux_host.cc). A
+the Yukon host keeps one hidden companion Browser per other profile beside the window's own (ac_linux_host.cc). A
 companion's widget is never shown: BrowserView::Show, ShowInactive and Activate hand the request to the host, which
 focuses the visible window instead, and Restore, Maximize, Minimize, SetBounds, Deactivate, FlashFrame and both the
 synchronous and the asynchronous fullscreen paths (RequestFullscreen) are dropped, since
@@ -18,7 +18,7 @@ companion or a host.
  
  }  // namespace
  
-+extern bool (*g_ardia_linux_is_companion)(const BrowserWindowInterface*);
++extern bool (*g_yukon_linux_is_companion)(const BrowserWindowInterface*);
 +
  namespace chrome {
  
@@ -27,7 +27,7 @@ companion or a host.
    if (!BrowserSupportsHistoricalEntries()) {
      return std::nullopt;
    }
-+  if (g_ardia_linux_is_companion && g_ardia_linux_is_companion(browser_) &&
++  if (g_yukon_linux_is_companion && g_yukon_linux_is_companion(browser_) &&
 +      UnloadController::From(browser_)->is_attempting_to_close_browser()) {
 +    return std::nullopt;
 +  }
@@ -40,8 +40,8 @@ companion or a host.
  
  DEFINE_USER_DATA(UnloadController);
  
-+extern bool (*g_ardia_linux_is_companion)(const BrowserWindowInterface*);
-+extern int (*g_ardia_linux_window_tab_count)(const BrowserWindowInterface*);
++extern bool (*g_yukon_linux_is_companion)(const BrowserWindowInterface*);
++extern int (*g_yukon_linux_window_tab_count)(const BrowserWindowInterface*);
 +
  namespace {
  
@@ -52,7 +52,7 @@ companion or a host.
          if (other_browser == browser ||
 -            other_browser->capabilities()->IsAttemptingToCloseBrowser()) {
 +            other_browser->capabilities()->IsAttemptingToCloseBrowser() ||
-+            (g_ardia_linux_is_companion && g_ardia_linux_is_companion(other_browser))) {
++            (g_yukon_linux_is_companion && g_yukon_linux_is_companion(other_browser))) {
            return true;
          }
  
@@ -62,7 +62,7 @@ companion or a host.
  
 -  if (tab_restore_service && notify_restore_service) {
 +  if (tab_restore_service && notify_restore_service &&
-+      !(g_ardia_linux_is_companion && g_ardia_linux_is_companion(browser_.get()))) {
++      !(g_yukon_linux_is_companion && g_yukon_linux_is_companion(browser_.get()))) {
      tab_restore_service->BrowserClosing(BrowserLiveTabContext::From(browser_));
    }
  
@@ -71,7 +71,7 @@ companion or a host.
    // true or there are no pending downloads we need to prompt about) then
    // there's no need to warn.
 -  if (force_skip_warning_user_on_close()) {
-+  if (force_skip_warning_user_on_close() || (g_ardia_linux_is_companion && g_ardia_linux_is_companion(browser_.get()))) {
++  if (force_skip_warning_user_on_close() || (g_yukon_linux_is_companion && g_yukon_linux_is_companion(browser_.get()))) {
      return WarnBeforeClosingResult::kOkToClose;
    }
  
@@ -81,8 +81,8 @@ companion or a host.
  
 -  if (browser_->GetTabStripModel()->count() == 0)
 +  const int window_tab_count =
-+      g_ardia_linux_window_tab_count
-+          ? g_ardia_linux_window_tab_count(browser_.get())
++      g_yukon_linux_window_tab_count
++          ? g_yukon_linux_window_tab_count(browser_.get())
 +          : -1;
 +  const int tab_count = window_tab_count >= 0
 +                            ? window_tab_count
@@ -97,7 +97,7 @@ companion or a host.
      // closing don't count against our totals.
 -    if (browser != browser_ && !browser->capabilities()->IsAttemptingToCloseBrowser()) {
 +    if (browser != browser_ && !browser->capabilities()->IsAttemptingToCloseBrowser() &&
-+        !(g_ardia_linux_is_companion && g_ardia_linux_is_companion(browser))) {
++        !(g_yukon_linux_is_companion && g_yukon_linux_is_companion(browser))) {
        total_window_count++;
      }
      return true;
@@ -116,22 +116,22 @@ companion or a host.
  using input::NativeWebKeyboardEvent;
  using web_modal::WebContentsModalDialogHost;
  
-+BrowserWindowInterface* (*g_ardia_linux_companion_owner)(
++BrowserWindowInterface* (*g_yukon_linux_companion_owner)(
 +    const BrowserWindowInterface*) = nullptr;
-+bool (*g_ardia_linux_present_companion)(BrowserWindowInterface*,
++bool (*g_yukon_linux_present_companion)(BrowserWindowInterface*,
 +                                        bool activate) = nullptr;
-+bool (*g_ardia_linux_is_companion)(const BrowserWindowInterface*) = nullptr;
-+int (*g_ardia_linux_window_tab_count)(const BrowserWindowInterface*) = nullptr;
++bool (*g_yukon_linux_is_companion)(const BrowserWindowInterface*) = nullptr;
++int (*g_yukon_linux_window_tab_count)(const BrowserWindowInterface*) = nullptr;
 +
  namespace {
  
- bool ArdiaLinuxBackgroundInstance() {
+ bool YukonLinuxBackgroundInstance() {
 @@ -1833,6 +1840,11 @@ void BrowserView::Show() {
      return;
    }
  
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), true)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), true)) {
 +    return;
 +  }
 +
@@ -142,8 +142,8 @@ companion or a host.
  }
  
  void BrowserView::ShowInactive() {
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), false)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), false)) {
 +    return;
 +  }
    if (!browser_widget_->IsVisible()) {
@@ -153,8 +153,8 @@ companion or a host.
  }
  
  void BrowserView::SetBounds(const gfx::Rect& bounds) {
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), false)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), false)) {
 +    return;
 +  }
    if (BrowserWindowFullscreenController::From(browser())->IsForceFullscreen()) {
@@ -164,8 +164,8 @@ companion or a host.
      return;
    }
  
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), true)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), true)) {
 +    return;
 +  }
 +
@@ -176,8 +176,8 @@ companion or a host.
  }
  
  void BrowserView::Deactivate() {
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), false)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), false)) {
 +    return;
 +  }
    browser_widget_->Deactivate();
@@ -187,8 +187,8 @@ companion or a host.
  }
  
  void BrowserView::FlashFrame(bool flash) {
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), false)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), false)) {
 +    return;
 +  }
    browser_widget_->FlashFrame(flash);
@@ -198,24 +198,24 @@ companion or a host.
  }
  
  void BrowserView::Maximize() {
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), false)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), false)) {
 +    return;
 +  }
    browser_widget_->Maximize();
  }
  
  void BrowserView::Minimize() {
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), false)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), false)) {
 +    return;
 +  }
    browser_widget_->Minimize();
  }
  
  void BrowserView::Restore() {
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), false)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), false)) {
 +    return;
 +  }
    browser_widget_->Restore();
@@ -226,8 +226,8 @@ companion or a host.
  
  WebContentsModalDialogHost* BrowserView::GetWebContentsModalDialogHost() {
 +  if (BrowserWindowInterface* owner =
-+          g_ardia_linux_companion_owner
-+              ? g_ardia_linux_companion_owner(browser_.get())
++          g_yukon_linux_companion_owner
++              ? g_yukon_linux_companion_owner(browser_.get())
 +              : nullptr) {
 +    if (BrowserView* view = GetBrowserViewForBrowser(owner);
 +        view && view != this) {
@@ -240,8 +240,8 @@ companion or a host.
  WebContentsModalDialogHost* BrowserView::GetWebContentsModalDialogHostFor(
      content::WebContents* web_contents) {
 +  if (BrowserWindowInterface* owner =
-+          g_ardia_linux_companion_owner
-+              ? g_ardia_linux_companion_owner(browser_.get())
++          g_yukon_linux_companion_owner
++              ? g_yukon_linux_companion_owner(browser_.get())
 +              : nullptr) {
 +    if (BrowserView* view = GetBrowserViewForBrowser(owner);
 +        view && view != this) {
@@ -256,8 +256,8 @@ companion or a host.
  
  void BrowserView::ProcessFullscreen(bool fullscreen, const int64_t display_id) {
    CHECK(!base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState));
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), false)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), false)) {
 +    return;
 +  }
  
@@ -268,8 +268,8 @@ companion or a host.
  }
  
  void BrowserView::RequestFullscreen(bool fullscreen, int64_t display_id) {
-+  if (g_ardia_linux_present_companion &&
-+      g_ardia_linux_present_companion(browser_.get(), false)) {
++  if (g_yukon_linux_present_companion &&
++      g_yukon_linux_present_companion(browser_.get(), false)) {
 +    return;
 +  }
  #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
@@ -281,7 +281,7 @@ companion or a host.
  #include "ui/views/widget/widget.h"
  #include "ui/views/window/dialog_client_view.h"
  
-+extern BrowserWindowInterface* (*g_ardia_linux_companion_owner)(
++extern BrowserWindowInterface* (*g_yukon_linux_companion_owner)(
 +    const BrowserWindowInterface*);
 +
  namespace {
@@ -292,8 +292,8 @@ companion or a host.
  gfx::NativeWindow PermissionPromptBaseView::GetNativeWindow() {
    BrowserWindowInterface* browser = GetBrowser();
 +  if (BrowserWindowInterface* owner =
-+          browser && g_ardia_linux_companion_owner
-+              ? g_ardia_linux_companion_owner(browser)
++          browser && g_yukon_linux_companion_owner
++              ? g_yukon_linux_companion_owner(browser)
 +              : nullptr) {
 +    browser = owner;
 +  }

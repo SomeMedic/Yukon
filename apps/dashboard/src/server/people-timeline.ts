@@ -90,7 +90,7 @@ export function describeEvent(event: string, p: Record<string, string>, builds: 
     case "cli_command": {
       const failed = p.exit_code !== undefined && p.exit_code !== "" && p.exit_code !== "0";
       return {
-        title: `ardia ${[p.command, p.subcommand].filter(Boolean).join(" ")}`,
+        title: `yukon ${[p.command, p.subcommand].filter(Boolean).join(" ")}`,
         detail: [failed ? `exit ${p.exit_code}` : "", ms(p.total_ms), p.cli_version].filter(Boolean).join(" · "),
         tone: failed ? "bad" : "neutral",
       };

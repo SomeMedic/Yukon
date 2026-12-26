@@ -61,8 +61,8 @@ export function startTelemetry(config: BotConfig): void {
   const resource = resourceFromAttributes({
     [ATTR_SERVICE_NAME]: config.otelServiceName,
     "deployment.environment.name": config.nodeEnv,
-    "ardia.inference_mode": config.inferenceMode,
-    "ardia.model": config.modelId,
+    "yukon.inference_mode": config.inferenceMode,
+    "yukon.model": config.modelId,
   });
 
   const headers = Object.keys(config.otelHeaders).length > 0 ? config.otelHeaders : undefined;
@@ -101,23 +101,23 @@ export function startTelemetry(config: BotConfig): void {
 
   const meter = metrics.getMeter(config.otelServiceName);
   botMetrics = {
-    requests: meter.createCounter("ardia.bot.requests.total", {
+    requests: meter.createCounter("yukon.bot.requests.total", {
       description: "Total Discord support requests handled by the bot",
     }),
-    durationMs: meter.createHistogram("ardia.bot.request.duration_ms", {
+    durationMs: meter.createHistogram("yukon.bot.request.duration_ms", {
       description: "End-to-end duration of Discord support replies in milliseconds",
       unit: "ms",
     }),
-    tokens: meter.createCounter("ardia.bot.tokens.total", {
+    tokens: meter.createCounter("yukon.bot.tokens.total", {
       description: "Total LLM tokens consumed by the bot",
     }),
-    toolCalls: meter.createCounter("ardia.bot.tool_calls.total", {
+    toolCalls: meter.createCounter("yukon.bot.tool_calls.total", {
       description: "Total bot lookup tool invocations",
     }),
-    releaseStatusRefreshes: meter.createCounter("ardia.bot.release_status.refreshes.total", {
+    releaseStatusRefreshes: meter.createCounter("yukon.bot.release_status.refreshes.total", {
       description: "Total release status tracker refreshes by status",
     }),
-    releaseStatusUpdates: meter.createCounter("ardia.bot.release_status.updates.total", {
+    releaseStatusUpdates: meter.createCounter("yukon.bot.release_status.updates.total", {
       description: "Total Discord release status embed updates by action and status",
     }),
   };
@@ -130,7 +130,7 @@ export async function shutdownTelemetry(): Promise<void> {
   await active.shutdown();
 }
 
-export function getBotTracer(serviceName = "ardia-discord-bot"): Tracer {
+export function getBotTracer(serviceName = "yukon-discord-bot"): Tracer {
   return trace.getTracer(serviceName);
 }
 
@@ -176,7 +176,7 @@ export function recordAnswerAnalytics(event: AnswerAnalyticsEvent): void {
     botMetrics?.tokens.add(event.outputTokens, { type: "output", model: event.modelId });
   }
 
-  const logger = logs.getLogger("ardia-discord-bot");
+  const logger = logs.getLogger("yukon-discord-bot");
   logger.emit({
     severityNumber: event.status === "ok" ? SeverityNumber.INFO : SeverityNumber.ERROR,
     severityText: event.status === "ok" ? "INFO" : "ERROR",

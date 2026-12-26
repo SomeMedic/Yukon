@@ -2,7 +2,7 @@
 set -euo pipefail
 
 [[ ${GITHUB_ACTIONS:-} == true ]] || exit 1
-state="$HOME/.cache/ardia-flatpak-state"
+state="$HOME/.cache/yukon-flatpak-state"
 flatpak="$HOME/.local/share/flatpak"
 cache=(ostree --repo="$state/cache")
 refs=$("${cache[@]}" refs)

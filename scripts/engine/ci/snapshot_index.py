@@ -373,7 +373,7 @@ def main():
     elif a.command in ("verify", "split"):
         if a.command == "split":
             verified = split_base(sys.stdin.buffer, a.parts)
-            metadata = pathlib.Path(a.root) / ".ardia-ci-base.tsv"
+            metadata = pathlib.Path(a.root) / ".yukon-ci-base.tsv"
             metadata.write_text(f"{verified['sha256']}\t{len(verified['pieces'])}\n")
             verified["prefix"] = a.prefix
         else:

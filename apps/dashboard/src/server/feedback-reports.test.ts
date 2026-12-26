@@ -35,18 +35,18 @@ test("a report whose releases or issue GitHub didn't give is unknown, and the pa
   assert.equal((await withStatus([report(1)])).githubProblem, "");
 });
 
-test("safeIssueLink keeps canonical ardia issue URLs and rejects phishing or foreign URLs", () => {
+test("safeIssueLink keeps canonical yukon issue URLs and rejects phishing or foreign URLs", () => {
   assert.deepEqual(safeIssueLink("42", ""), {
     issueNumber: 42,
-    issueUrl: "https://github.com/ardia-browser/ardia/issues/42",
+    issueUrl: "https://github.com/SomeMedic/Yukon/issues/42",
   });
-  assert.deepEqual(safeIssueLink("", "https://github.com/ardia-browser/ardia/issues/99"), {
+  assert.deepEqual(safeIssueLink("", "https://github.com/SomeMedic/Yukon/issues/99"), {
     issueNumber: 99,
-    issueUrl: "https://github.com/ardia-browser/ardia/issues/99",
+    issueUrl: "https://github.com/SomeMedic/Yukon/issues/99",
   });
   assert.deepEqual(safeIssueLink("123", "https://evil.example/login"), {
     issueNumber: 123,
-    issueUrl: "https://github.com/ardia-browser/ardia/issues/123",
+    issueUrl: "https://github.com/SomeMedic/Yukon/issues/123",
   });
   assert.deepEqual(safeIssueLink("", "https://evil.example/issues/123"), {
     issueNumber: null,

@@ -1,6 +1,6 @@
-# Ardia Discord Support Bot (`apps/bot`)
+# Yukon Discord Support Bot (`apps/bot`)
 
-Customer-facing Discord support bot for Ardia powered by Vercel AI SDK, `gpt-6-luna`, current Ardia source and GitHub, and OpenTelemetry analytics.
+Customer-facing Discord support bot for Yukon powered by Vercel AI SDK, `gpt-6-luna`, current Yukon source and GitHub, and OpenTelemetry analytics.
 
 ## Inference modes
 
@@ -25,7 +25,7 @@ pnpm -C apps/bot ask "is there any way to use the spell checking?"
 
 ## Search and citations
 
-The bot can cite Discord messages, GitHub issues and pull requests, and line links pinned to a commit on Ardia’s public `main` branch. The two Docker images include Git. For local use, have `git` on your PATH.
+The bot can cite Discord messages, GitHub issues and pull requests, and line links pinned to a commit on Yukon’s public `main` branch. The two Docker images include Git. For local use, have `git` on your PATH.
 
 Discord search uses Discord’s server index. It covers up to 100 readable channels and public threads per query, plus the current public thread when eligible. General searches include active threads and up to five recent archived threads per eligible parent, checking up to eight parents. The bot can also target a public channel or thread by ID. Search excludes DMs, private threads, age-restricted channels, and any source whose history is restricted for any server members. The bot and requester both need View Channel and Read Message History. Voice and stage channels also require Connect for the bot, requester and server members. Results may be incomplete while Discord indexes older messages. Selected excerpts are processed by the configured model provider.
 
@@ -37,7 +37,7 @@ The bot edits one status embed per release run in Discord's `#release` channel. 
 
 - `RELEASE_CHANNEL_ID` defaults to `1577688638186065930`. Give the bot **View Channel**, **Read Message History**, **Send Messages**, and **Embed Links** in that channel.
 - Set `RELEASE_CHANNEL_ID` to an empty string or `RELEASE_STATUS_ENABLED=false` to disable tracking.
-- Set `GITHUB_TOKEN` to an optional token with read access to Actions for `ardia-browser/ardia`. Authenticated polling runs every minute when idle and every 20 seconds during a release. Anonymous idle polls wait at least five minutes and can wait longer because of rate-limit pacing or backoff; active polls dynamically budget across all workflow and job requests to stay within GitHub's 60 requests/hour unauthenticated quota.
+- Set `GITHUB_TOKEN` to an optional token with read access to Actions for `SomeMedic/Yukon`. Authenticated polling runs every minute when idle and every 20 seconds during a release. Anonymous idle polls wait at least five minutes and can wait longer because of rate-limit pacing or backoff; active polls dynamically budget across all workflow and job requests to stay within GitHub's 60 requests/hour unauthenticated quota.
 
 Stages name jobs and steps in the release workflows. `src/releaseWorkflows.test.ts` works out from those workflows which jobs each kind of release starts, and fails when a stage waits for one that is gone or never runs. A promoted nightly skips building, signing and smoke tests because its dry run already did them, so a stage whose jobs were all skipped counts as done once the stage before it is. `fixtures/` holds the job lists of finished runs, with names, statuses and times only.
 
@@ -45,7 +45,7 @@ The tracker uses the release workflows' run names (marker plus optional validate
 
 ## OpenTelemetry analytics
 
-Set `OTEL_EXPORTER_OTLP_ENDPOINT` (and optional `OTEL_EXPORTER_OTLP_HEADERS` or `ARDIA_INGEST_KEY`) to export:
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` (and optional `OTEL_EXPORTER_OTLP_HEADERS` or `YUKON_INGEST_KEY`) to export:
 - **Traces** (`/v1/traces`): `discord.mention.handle` request spans. Model inputs and outputs are excluded from telemetry.
-- **Metrics** (`/v1/metrics`): `ardia.bot.requests.total`, `ardia.bot.request.duration_ms`, `ardia.bot.tokens.total`, `ardia.bot.tool_calls.total`, `ardia.bot.release_status.refreshes.total`, `ardia.bot.release_status.updates.total`.
+- **Metrics** (`/v1/metrics`): `yukon.bot.requests.total`, `yukon.bot.request.duration_ms`, `yukon.bot.tokens.total`, `yukon.bot.tool_calls.total`, `yukon.bot.release_status.refreshes.total`, `yukon.bot.release_status.updates.total`.
 - **Logs** (`/v1/logs`): structured `bot_question_answered` / `bot_question_failed` records compatible with `infra/telemetry/collector`.

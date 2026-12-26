@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: [ARDIA_ARCH=arm64|x86_64] scripts/release.sh <version> [--rc] [--phased <seconds>] [--phase build|codesign|package|sign|dmg|check]  (<major>.<minor>.<patch> is a stable, a -nightly.<n> version a nightly; either builds the GPUI app in GPUI_TREE, this checkout by default; ARDIA_ARCH=x86_64 builds the Intel app into dist/<version>-x86_64 with arch-named assets and appcast-x86_64.xml)"
+usage="usage: [YUKON_ARCH=arm64|x86_64] scripts/release.sh <version> [--rc] [--phased <seconds>] [--phase build|codesign|package|sign|dmg|check]  (<major>.<minor>.<patch> is a stable, a -nightly.<n> version a nightly; either builds the GPUI app in GPUI_TREE, this checkout by default; YUKON_ARCH=x86_64 builds the Intel app into dist/<version>-x86_64 with arch-named assets and appcast-x86_64.xml)"
 version="${1:?$usage}"
 shift
 rc=0
@@ -31,25 +31,25 @@ stages="$(cd "$(dirname "$0")/release" && pwd -P)"
 . "$root/scripts/lib/paths.sh"
 channel="$(channel_of "$version")"
 arch="$(mac_arch)" || exit 1
-export ARDIA_ARCH="$arch"
+export YUKON_ARCH="$arch"
 arch_suffix="$(mac_arch_suffix "$arch")"
 stem="$(mac_asset_stem "$version" "$arch")"
 feed_name="$(mac_feed_name "$arch")"
 
 if [ "$rc" = 1 ]; then dist="$root/dist/$version-rc$arch_suffix"; else dist="$root/dist/$version$arch_suffix"; fi
 [ "$rc" = 1 ] && [ -n "${RC_DIST:-}" ] && dist="$(cd "$root" && mkdir -p "$RC_DIST" && cd "$RC_DIST" && pwd)"
-app="$dist/export/Ardia.app"
+app="$dist/export/Yukon.app"
 sign_stage="$phase"
 case "$phase" in codesign | package) phase=sign ;; esac
 build_input=""
 case "$sign_stage" in sign | codesign) build_input="${RELEASE_BUILD_INPUT:-}" ;; esac
-archive="$dist/Ardia.xcarchive"
-[ "$phase" = sign ] && [ -n "$build_input" ] && archive="$build_input/Ardia.xcarchive"
+archive="$dist/Yukon.xcarchive"
+[ "$phase" = sign ] && [ -n "$build_input" ] && archive="$build_input/Yukon.xcarchive"
 if [ "$phase" = sign ] || [ "$phase" = check ]; then
-  built_app="$archive/Products/Applications/Ardia.app"
+  built_app="$archive/Products/Applications/Yukon.app"
   if [ "$phase" = check ] || [ "$sign_stage" = package ]; then built_app="$app"; fi
-  archived_kind="$(plutil -extract ArdiaMacApp raw "$built_app/Contents/Info.plist" 2>/dev/null || echo "no GPUI")"
-  [ "$archived_kind" = gpui ] || die "the build at $built_app isn't the GPUI app (ArdiaMacApp is $archived_kind)"
+  archived_kind="$(plutil -extract YukonMacApp raw "$built_app/Contents/Info.plist" 2>/dev/null || echo "no GPUI")"
+  [ "$archived_kind" = gpui ] || die "the build at $built_app isn't the GPUI app (YukonMacApp is $archived_kind)"
 fi
 
 if [ "$phase" = check ]; then
@@ -60,7 +60,7 @@ if [ "$phase" = check ]; then
 fi
 
 if [ "$phase" = dmg ]; then
-  [ -d "$app" ] || die "no $app: unpack Ardia-$version.zip into $dist/export first"
+  [ -d "$app" ] || die "no $app: unpack Yukon-$version.zip into $dist/export first"
   identity_name="Developer ID Application"
   identity="$(security find-identity -v -p codesigning | awk -v n="$identity_name" 'index($0, n) && !found { print $2; found = 1 }')"
   [ -n "$identity" ] || die "no $identity_name identity"
@@ -71,7 +71,7 @@ if [ "$phase" = dmg ]; then
   elif [ "${ALLOW_UNNOTARIZED:-0}" = 1 ]; then
     echo "warning: no notarytool credentials; the DMG won't be notarized" >&2
   else
-    echo "error: notarytool credentials are missing or invalid (scripts/.notary.env or the '${NOTARY_PROFILE:-ardia}' profile):" >&2
+    echo "error: notarytool credentials are missing or invalid (scripts/.notary.env or the '${NOTARY_PROFILE:-yukon}' profile):" >&2
     xcrun notarytool history "${notary_auth[@]}" 2>&1 | awk 'NR <= 2' >&2
     exit 1
   fi
@@ -144,14 +144,14 @@ else
     || die "$gpui_tree holds no GPUI port: set GPUI_TREE to its checkout"
 fi
 if [ "$phase" != sign ]; then
-  if [ -z "${ARDIACORE_FRAMEWORK:-}" ]; then
-    framework_src="$(ARDIA_STRICT_ENGINE=1 "$gpui_tree/scripts/build-gpui-macos.sh" --release --print-framework)" \
+  if [ -z "${YUKONCORE_FRAMEWORK:-}" ]; then
+    framework_src="$(YUKON_STRICT_ENGINE=1 "$gpui_tree/scripts/build-gpui-macos.sh" --release --print-framework)" \
       || die "couldn't fetch the prebuilt engine for the GPUI port's engine key (above)"
-    export ARDIACORE_FRAMEWORK="$framework_src"
-    ARDIACORE_FRAMEWORK_ENGINE="$("$gpui_tree/engine/engine-key.sh" --platform macos)"
-    export ARDIACORE_FRAMEWORK_ENGINE
+    export YUKONCORE_FRAMEWORK="$framework_src"
+    YUKONCORE_FRAMEWORK_ENGINE="$("$gpui_tree/engine/engine-key.sh" --platform macos)"
+    export YUKONCORE_FRAMEWORK_ENGINE
   fi
-  [ -n "${ARDIACORE_FRAMEWORK_ENGINE:-}" ] || die "the GPUI app is built against a prebuilt engine: set ARDIACORE_FRAMEWORK_ENGINE with ARDIACORE_FRAMEWORK, or neither"
+  [ -n "${YUKONCORE_FRAMEWORK_ENGINE:-}" ] || die "the GPUI app is built against a prebuilt engine: set YUKONCORE_FRAMEWORK_ENGINE with YUKONCORE_FRAMEWORK, or neither"
   bundler_help="$("$gpui_tree/scripts/build-gpui-macos.sh" --help 2>&1 || true)"
   for flag in --release --brand --framework --out --skip-build --print-framework ${arch_suffix:+--arch}; do
     grep -q -- "$flag" <<<"$bundler_help" || die "the port's scripts/build-gpui-macos.sh has no $flag: $gpui_tree isn't a port this release path can build"
@@ -170,10 +170,10 @@ if [ "$phase" = sign ]; then
   recorded="${build_input:+$build_input/provenance.txt}"
   port_build_matches "$root" "$port_sha" "${recorded:-$dist/provenance.txt}" "$rc" || die "the GPUI build isn't the one its port commit makes (above)"
 fi
-[ "$phase" = sign ] && framework_src="$archive/Products/Applications/Ardia.app/Contents/Frameworks/Chromium Framework.framework"
+[ "$phase" = sign ] && framework_src="$archive/Products/Applications/Yukon.app/Contents/Frameworks/Chromium Framework.framework"
 [ "$sign_stage" = package ] && framework_src="$app/Contents/Frameworks/Chromium Framework.framework"
 [ "$phase" = sign ] && [ "$sign_stage" != package ] && { [ -d "$archive" ] || die "no $archive: run --phase build first"; }
-framework_engine="${ARDIACORE_FRAMEWORK_ENGINE:-}"
+framework_engine="${YUKONCORE_FRAMEWORK_ENGINE:-}"
 if [ "$phase" = build ] || [ "$phase" = all ] || [ "$phase" = sign ]; then
   engine_version="$(chromium_version_of "$framework_src")" || die "the engine's version (above)"
   if [ -n "$gpui_tree" ]; then
@@ -212,7 +212,7 @@ if [ -f "$notes" ]; then
   fi
 elif [ "$rc" = 1 ]; then
   headline="Release candidate $version"
-  echo "A release candidate of Ardia $version. Not published." > "$notes_body"
+  echo "A release candidate of Yukon $version. Not published." > "$notes_body"
 else
   die "no release notes: write apps/site/src/content/release-notes/$version.md first"
 fi
@@ -224,16 +224,16 @@ if [ -n "$dirty" ]; then
   echo "$dirty" >&2
 fi
 
-[ -d "$framework_src" ] || die "no ArdiaCore framework at $framework_src (engine/ardiacore/apply.sh, then build chrome_framework)"
+[ -d "$framework_src" ] || die "no YukonCore framework at $framework_src (engine/yukoncore/apply.sh, then build chrome_framework)"
 [ "$phase" = sign ] || [[ " $(lipo -archs "$framework_src/Versions/Current/Chromium Framework" 2>/dev/null) " == *" $arch "* ]] \
-  || die "the ArdiaCore framework at $framework_src has no $arch slice"
+  || die "the YukonCore framework at $framework_src has no $arch slice"
 if [ "$phase" = sign ]; then
   [ "$sign_stage" = package ] || [ -n "$provisioning_profile" ] || die "--phase sign exports the ad hoc archive --phase build made: set RELEASE_PROVISIONING_PROFILE"
 elif [ -n "$framework_engine" ]; then
-  [ -n "${ARDIACORE_FRAMEWORK:-}" ] || die "ARDIACORE_FRAMEWORK_ENGINE names the engine key (engine/engine-key.sh --platform macos) a prebuilt ARDIACORE_FRAMEWORK was built from; set both or neither"
+  [ -n "${YUKONCORE_FRAMEWORK:-}" ] || die "YUKONCORE_FRAMEWORK_ENGINE names the engine key (engine/engine-key.sh --platform macos) a prebuilt YUKONCORE_FRAMEWORK was built from; set both or neither"
   head_engine="$(macos_engine_key)"
   [ "$framework_engine" = "$head_engine" ] \
-    || die "ARDIACORE_FRAMEWORK_ENGINE is $framework_engine but the GPUI app's macOS engine key is $head_engine: that framework wasn't built from its engine"
+    || die "YUKONCORE_FRAMEWORK_ENGINE is $framework_engine but the GPUI app's macOS engine key is $head_engine: that framework wasn't built from its engine"
 fi
 
 engine_source=""
@@ -241,17 +241,17 @@ if [ "$phase" != build ]; then
   engine_tree="$(macos_engine_key)"
   engine_table_name="$(mac_engine_table "$arch")"
   if [ -n "$gpui_tree" ]; then
-    engine_table="$gpui_tree/packages/ardiacore/$engine_table_name"
+    engine_table="$gpui_tree/packages/yukoncore/$engine_table_name"
   else
     engine_table="$work/port-engines.tsv"
-    git -C "$root" show "$port_sha:packages/ardiacore/$engine_table_name" > "$engine_table" \
-      || die "the port commit $port_sha has no packages/ardiacore/$engine_table_name"
+    git -C "$root" show "$port_sha:packages/yukoncore/$engine_table_name" > "$engine_table" \
+      || die "the port commit $port_sha has no packages/yukoncore/$engine_table_name"
   fi
   [ -f "$engine_table" ] || die "no engine table at $engine_table"
   if ! awk -v t="$engine_tree" '$1 == t { found = 1 } END { exit !found }' "$engine_table" \
-    && awk -v t="$engine_tree" '$1 == t { found = 1 } END { exit !found }' "$ardiacore/$engine_table_name"; then
+    && awk -v t="$engine_tree" '$1 == t { found = 1 } END { exit !found }' "$yukoncore/$engine_table_name"; then
     echo "engine: the port commit's table predates ${engine_tree:0:12}'s row; using the release commit's"
-    engine_table="$ardiacore/$engine_table_name"
+    engine_table="$yukoncore/$engine_table_name"
   fi
   read -r engine_release engine_built <<<"$(awk -v t="$engine_tree" '$1 == t { print $2, ($4 == "" ? $1 : $4); exit }' "$engine_table")"
   [ -n "$engine_release" ] \
@@ -279,7 +279,7 @@ if [ "$phase" != build ]; then
     elif [ "${ALLOW_UNNOTARIZED:-0}" = 1 ]; then
       echo "warning: no notarytool credentials; the build won't be notarized" >&2
     else
-      echo "error: notarytool credentials are missing or invalid (scripts/.notary.env or the '${NOTARY_PROFILE:-ardia}' profile):" >&2
+      echo "error: notarytool credentials are missing or invalid (scripts/.notary.env or the '${NOTARY_PROFILE:-yukon}' profile):" >&2
       xcrun notarytool history "${notary_auth[@]}" 2>&1 | awk 'NR <= 2' >&2
       exit 1
     fi
@@ -410,10 +410,10 @@ fi
 echo
 [ "$notarize" = 1 ] && echo "Notarized and stapled." || echo "NOT notarized."
 [ "$rc" = 1 ] && echo "Release candidate: never publish dist/$version-rc$arch_suffix."
-[ "$channel" = nightly ] && [ "$rc" = 0 ] && [ "$arch" = arm64 ] && echo "Nightly: publish it with .claude/skills/release/scripts/publish.sh $version (a prerelease; the feed and ardia.dev/nightly follow)."
-[ "$channel" = nightly ] && [ "$rc" = 0 ] && [ "$arch" != arm64 ] && echo "Intel nightly: after the Apple Silicon one is published, add it with ARDIA_ARCH=$arch .claude/skills/release/scripts/publish.sh $version ($feed_name and ardia.dev/nightly-intel follow)."
-[ "$channel" = stable ] && [ "$rc" = 0 ] && [ "$arch" = arm64 ] && echo "Stable: gate it with scripts/benchmarks/desktop/stable-gate.sh against the previous stable, then publish it with .claude/skills/release/scripts/publish.sh $version (latest; the feed, the ardia cask and ardia.dev follow)."
-[ "$channel" = stable ] && [ "$rc" = 0 ] && [ "$arch" != arm64 ] && echo "Intel stable: after the Apple Silicon one is published and latest, add it with ARDIA_ARCH=$arch .claude/skills/release/scripts/publish.sh $version ($feed_name and the Intel download follow)."
+[ "$channel" = nightly ] && [ "$rc" = 0 ] && [ "$arch" = arm64 ] && echo "Nightly: publish it with .claude/skills/release/scripts/publish.sh $version (a prerelease; the feed and yukon.invalid/nightly follow)."
+[ "$channel" = nightly ] && [ "$rc" = 0 ] && [ "$arch" != arm64 ] && echo "Intel nightly: after the Apple Silicon one is published, add it with YUKON_ARCH=$arch .claude/skills/release/scripts/publish.sh $version ($feed_name and yukon.invalid/nightly-intel follow)."
+[ "$channel" = stable ] && [ "$rc" = 0 ] && [ "$arch" = arm64 ] && echo "Stable: gate it with scripts/benchmarks/desktop/stable-gate.sh against the previous stable, then publish it with .claude/skills/release/scripts/publish.sh $version (latest; the feed, the yukon cask and yukon.invalid follow)."
+[ "$channel" = stable ] && [ "$rc" = 0 ] && [ "$arch" != arm64 ] && echo "Intel stable: after the Apple Silicon one is published and latest, add it with YUKON_ARCH=$arch .claude/skills/release/scripts/publish.sh $version ($feed_name and the Intel download follow)."
 [ "$phase" = sign ] && echo "Not launched yet: remove the signing keys, then run the launch check (--phase check)."
 [ -n "$phased" ] && echo "Phased rollout: $phased s between steps (the appcast item has phasedRolloutInterval; the whole release takes $((phased * 7)) s)."
 du_targets=("$app" "$dist/$stem.zip" "$dist/$feed_name" "$dist/release-notes.md")

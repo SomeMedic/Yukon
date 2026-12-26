@@ -328,7 +328,7 @@ pub struct DeferredGesture {
     committed: Arc<AtomicU64>,
 }
 
-const GESTURE_PRESENT_ENV: &str = "ARDIA_GPUI_GESTURE_PRESENT";
+const GESTURE_PRESENT_ENV: &str = "YUKON_GPUI_GESTURE_PRESENT";
 const FALLBACK_REFRESH_INTERVAL: f64 = 1.0 / 60.0;
 const GESTURE_RETRY_DELAY: f64 = 0.001;
 

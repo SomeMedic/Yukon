@@ -4,9 +4,9 @@
 #include <string>
 #include <vector>
 
-#include "ardia/linux/ac_linux_sync_keys.h"
+#include "yukon/linux/ac_linux_sync_keys.h"
 
-using namespace ardia::linux_sync;
+using namespace yukon::linux_sync;
 
 namespace {
 

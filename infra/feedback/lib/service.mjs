@@ -12,7 +12,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const SURFACE_BY_KEY = new Map([[APP_INGEST_KEY, "app"], [CLI_INGEST_KEY, "cli"]]);
 const FILE_ROUTE = /^\/api\/feedback\/([^/]+)\/files\/([^/]+)$/;
 const COMPLETE_ROUTE = /^\/api\/feedback\/([^/]+)\/complete$/;
-const SERVICE_NAME = "ardia-feedback";
+const SERVICE_NAME = "yukon-feedback";
 const SERVICE_VERSION = "1.0.0";
 const RETRY_AFTER_SECONDS = 60;
 export const SPONSORS_TIMING = {
@@ -62,7 +62,7 @@ const tableCell = (value) => String(value).replace(/\|/g, "\\|").replace(/[\r\n]
 export function issueFor(report, dashboardUrl) {
   const version = report.source === "cli"
     ? `CLI ${report.cli_version}${report.app_version ? ` (app ${report.app_version})` : ""}`
-    : `Ardia ${report.app_version}${report.app_build ? ` (${report.app_build})` : ""}${report.channel ? ` ${report.channel}` : ""}`;
+    : `Yukon ${report.app_version}${report.app_build ? ` (${report.app_build})` : ""}${report.channel ? ` ${report.channel}` : ""}`;
   const rows = [["Kind", report.kind], ["Version", version], ["macOS", report.os_version ?? "unknown"], ["Reference", report.id]];
   const body = [
     scrubForIssue(report.description),
@@ -125,7 +125,7 @@ export function feedbackEvent(report, { attachments, issue, completedAtMs }) {
     resourceLogs: [{
       resource: { attributes: [{ key: "service.name", value: { stringValue: SERVICE_NAME } }, { key: "service.version", value: { stringValue: SERVICE_VERSION } }] },
       scopeLogs: [{
-        scope: { name: "ardia.analytics" },
+        scope: { name: "yukon.analytics" },
         logRecords: [{ timeUnixNano: `${completedAtMs}000000`, severityNumber: 9, severityText: "INFO", body: { stringValue: "feedback_submitted" }, attributes }],
       }],
     }],
@@ -134,7 +134,7 @@ export function feedbackEvent(report, { attachments, issue, completedAtMs }) {
 
 const laterTimer = (fn, ms) => setTimeout(fn, ms).unref();
 
-export function createService({ store: rawStore, events: rawEvents, issues: rawIssues, donations: rawDonations = null, sponsors: rawSponsors = null, donateReturnUrl = "https://ardia.dev", secret, publicUrl, dashboardUrl, rateLimits = true, now = Date.now, log = console.log, later = laterTimer }) {
+export function createService({ store: rawStore, events: rawEvents, issues: rawIssues, donations: rawDonations = null, sponsors: rawSponsors = null, donateReturnUrl = "https://yukon.invalid", secret, publicUrl, dashboardUrl, rateLimits = true, now = Date.now, log = console.log, later = laterTimer }) {
   const store = blame("storage", rawStore);
   const events = blame("collector", rawEvents);
   const issues = blame("issues", rawIssues);
@@ -162,8 +162,8 @@ export function createService({ store: rawStore, events: rawEvents, issues: rawI
   };
 
   const surfaceOf = (req) => {
-    const surface = SURFACE_BY_KEY.get(req.headers["x-ardia-key"]);
-    if (!surface) throw new HttpError(403, "bad_key", "X-Ardia-Key is missing or unknown");
+    const surface = SURFACE_BY_KEY.get(req.headers["x-yukon-key"]);
+    if (!surface) throw new HttpError(403, "bad_key", "X-Yukon-Key is missing or unknown");
     return surface;
   };
 

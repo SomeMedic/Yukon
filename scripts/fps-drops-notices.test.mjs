@@ -25,7 +25,7 @@ function followNotice(dir) {
 }
 
 test("the local help and follow notice say that older versions have neither the thresholds nor the limit", async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "ardia-fps-notice-"));
+  const dir = mkdtempSync(join(tmpdir(), "yukon-fps-notice-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const help = spawnSync(process.execPath, [script, "--help"], { encoding: "utf8", timeout: 5000 }).stdout;
   const local = help.slice(0, help.indexOf("node scripts/fps-drops.mjs --prod"));

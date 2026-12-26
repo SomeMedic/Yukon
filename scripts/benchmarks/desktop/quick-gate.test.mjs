@@ -64,7 +64,7 @@ if [ -n "$QG_BENCH_PID" ] && [ "$stage" = "$QG_HANG_IN" ]; then
     setTimeout(() => process.exit(1), 60000);
     const children = require("node:child_process");
     if (process.env.QG_APP_DATA) {
-      const app = children.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { detached: true, stdio: "ignore", env: { ...process.env, ARDIA_DATA_DIR: process.env.QG_APP_DATA } });
+      const app = children.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { detached: true, stdio: "ignore", env: { ...process.env, YUKON_DATA_DIR: process.env.QG_APP_DATA } });
       app.unref();
       publish(process.env.QG_APP_PID, String(app.pid));
     }
@@ -96,12 +96,12 @@ process.send("ready");
 `;
 
 function fakeApp(dir, version) {
-  const contents = join(dir, "Ardia.app", "Contents");
+  const contents = join(dir, "Yukon.app", "Contents");
   mkdirSync(contents, { recursive: true });
   writeFileSync(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>ArdiaMacApp</key><string>gpui</string><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>`);
-  return join(dir, "Ardia.app");
+<plist version="1.0"><dict><key>YukonMacApp</key><string>gpui</string><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>`);
+  return join(dir, "Yukon.app");
 }
 
 function executable(file, text) {
@@ -151,7 +151,7 @@ function withGate({ version = "0.2.51-nightly.2", archive = null, args = () => [
     });
     const prepArgs = existsSync(benchArgs) ? readFileSync(benchArgs, "utf8").split("\0") : null;
     const prep = prepArgs && prepArgs[prepArgs.indexOf("--out") + 1];
-    const scratchOuts = existsSync(join(home, "ardia-scratch")) ? readdirSync(join(home, "ardia-scratch")) : [];
+    const scratchOuts = existsSync(join(home, "yukon-scratch")) ? readdirSync(join(home, "yukon-scratch")) : [];
     return inspect({ ...ctx, run, prep, scratchOuts, log: `${run.stdout}${run.stderr}` });
   } finally {
     rmSync(scratch, { recursive: true, force: true });
@@ -170,14 +170,14 @@ test("the default --out keeps every control socket the quick gate binds inside t
     withGate({ version }, ({ run, prep, log }) => {
       assert.equal(run.status, 12, `${version}: ${log}`);
       assert.ok(prep, `${version}: the prepare never started: ${log}`);
-      assert.match(prep, /\/ardia-scratch\/[^/]+\/prep$/, version);
+      assert.match(prep, /\/yukon-scratch\/[^/]+\/prep$/, version);
       assertSocketsFit(dirname(prep), version);
     });
   }
 });
 
-test("a release .zip or .dmg names the default --out from its file name, without the Ardia- prefix, and still fits the socket limit", macOnly, () => {
-  for (const [archive, name] of [["Ardia-0.2.51-nightly.2.zip", "qg-0.2.51n2"], ["ardia-0.2.51-nightly.12.zip", "qg-0.2.51n12"]]) {
+test("a release .zip or .dmg names the default --out from its file name, without the Yukon- prefix, and still fits the socket limit", macOnly, () => {
+  for (const [archive, name] of [["Yukon-0.2.51-nightly.2.zip", "qg-0.2.51n2"], ["yukon-0.2.51-nightly.12.zip", "qg-0.2.51n12"]]) {
     withGate({ archive }, ({ run, prep, log }) => {
       assert.equal(run.status, 12, `${archive}: ${log}`);
       assert.ok(prep, `${archive}: the prepare never started: ${log}`);
@@ -185,7 +185,7 @@ test("a release .zip or .dmg names the default --out from its file name, without
       assertSocketsFit(dirname(prep), archive);
     });
   }
-  withGate({ archive: "Ardia-0.2.51-nightly.2.dmg" }, ({ run, scratchOuts, log }) => {
+  withGate({ archive: "Yukon-0.2.51-nightly.2.dmg" }, ({ run, scratchOuts, log }) => {
     assert.equal(run.status, 10, log);
     assert.match(run.stderr, /couldn't mount/);
     assert.deepEqual(scratchOuts, ["qg-0.2.51n2"]);
@@ -215,7 +215,7 @@ test("an --out bench-sweep.mjs refuses to sweep (home, a shared temporary folder
 test("an --out too deep for the control socket is refused before anything is prepared", macOnly, () => {
   withGate({ args: ({ scratch }) => ["--out", join(scratch, "x".repeat(MAC_SOCKET_LIMIT - 40))] }, ({ run, prep, log }) => {
     assert.equal(run.status, 64, log);
-    assert.match(run.stderr, /too deep: .*ArdiaControl\.sock would pass macOS's 103-byte Unix socket path limit/);
+    assert.match(run.stderr, /too deep: .*YukonControl\.sock would pass macOS's 103-byte Unix socket path limit/);
     assert.equal(prep, null);
   });
 });
@@ -509,13 +509,13 @@ test("a cancel gives every process in the bench's group its grace period, not on
 
 test("the previous nightly is the newest published Mac nightly with its DMG, found past whole pages of engine, Windows and Android releases", async () => {
   const filler = (page) => Array.from({ length: PAGE_SIZE }, (_, i) => ({ tag_name: `windows-engine-${page}-${i}`, draft: false, prerelease: true, assets: [] }));
-  const nightly = (n, extra = {}) => ({ tag_name: `v0.2.51-nightly.${n}`, draft: false, prerelease: true, assets: [{ name: `Ardia-0.2.51-nightly.${n}.dmg` }], ...extra });
+  const nightly = (n, extra = {}) => ({ tag_name: `v0.2.51-nightly.${n}`, draft: false, prerelease: true, assets: [{ name: `Yukon-0.2.51-nightly.${n}.dmg` }], ...extra });
   const pages = [
     filler(1),
     [
-      { tag_name: "android-v1.0.3-nightly.9", draft: false, prerelease: true, assets: [{ name: "Ardia-android-v1.0.3-nightly.9.dmg" }] },
+      { tag_name: "android-v1.0.3-nightly.9", draft: false, prerelease: true, assets: [{ name: "Yukon-android-v1.0.3-nightly.9.dmg" }] },
       nightly(5, { draft: true }),
-      nightly(4, { assets: [{ name: "Ardia-0.2.51-nightly.4-x86_64.dmg" }] }),
+      nightly(4, { assets: [{ name: "Yukon-0.2.51-nightly.4-x86_64.dmg" }] }),
       nightly(3),
       nightly(2),
       nightly(10, { assets: [] }),

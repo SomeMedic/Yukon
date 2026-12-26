@@ -4,7 +4,7 @@ const { spawnSync } = require("node:child_process");
 const { MERGED_FILES } = require("./json-merge.cjs");
 
 const DRIVER = path.join(__dirname, "json-merge.cjs");
-const AUTHOR = { name: "Ardia PR shepherd", email: "41898282+github-actions[bot]@users.noreply.github.com" };
+const AUTHOR = { name: "Yukon PR shepherd", email: "41898282+github-actions[bot]@users.noreply.github.com" };
 const BRANCH_PATTERN = /^[A-Za-z0-9._\/-]+$/;
 const NETWORK_COMMANDS = new Set(["fetch", "push"]);
 const FINAL_SKIPS = ["conflicts outside the JSON registries"];
@@ -100,12 +100,12 @@ async function mergeFetched({ git, repoDir, workdir, bare, remote, token, branch
   }
   try {
     fs.mkdirSync(infoDir, { recursive: true });
-    fs.writeFileSync(attributesPath, files.map((file) => `/${file} merge=ardia-json`).join("\n") + "\n");
+    fs.writeFileSync(attributesPath, files.map((file) => `/${file} merge=yukon-json`).join("\n") + "\n");
     const merged = workGit(
       "-c",
-      "merge.ardia-json.name=JSON three-way merge",
+      "merge.yukon-json.name=JSON three-way merge",
       "-c",
-      `merge.ardia-json.driver=node ${JSON.stringify(driver)} %O %A %B %P`,
+      `merge.yukon-json.driver=node ${JSON.stringify(driver)} %O %A %B %P`,
       "merge",
       "--no-ff",
       "-m",

@@ -1,3 +1,3 @@
 document.documentElement.dataset.kitchenSinkInjected = "true";
 
-globalThis.ardiaPluginBridge?.send("script-loaded", { host: location.host, at: Date.now() });
+globalThis.yukonPluginBridge?.send("script-loaded", { host: location.host, at: Date.now() });

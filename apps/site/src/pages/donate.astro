@@ -5,14 +5,14 @@ import Header from "../components/Header.astro";
 import Sponsors from "../components/Sponsors.astro";
 import Footer from "../components/Footer.astro";
 import { DISCORD, REPO } from "../data/release";
-import { aboutArdiaPage, breadcrumbs } from "../data/jsonLd";
+import { aboutYukonPage, breadcrumbs } from "../data/jsonLd";
 
 const home = homeUrl(Astro.site);
 const url = new URL("donate/", home).href;
-const title = "Donate to Ardia · support a free, open-source browser";
+const title = "Donate to Yukon · support a free, open-source browser";
 const description =
-  "Support the people who build Ardia with a one-time or monthly gift. See who sponsors the project and how contributions work.";
-const jsonLd = [aboutArdiaPage({ home, url, title, description }), breadcrumbs(home, ["Donate", url])];
+  "Support the people who build Yukon with a one-time or monthly gift. See who sponsors the project and how contributions work.";
+const jsonLd = [aboutYukonPage({ home, url, title, description }), breadcrumbs(home, ["Donate", url])];
 ---
 
 <Base title={title} description={description} jsonLd={jsonLd}>
@@ -30,7 +30,7 @@ const jsonLd = [aboutArdiaPage({ home, url, title, description }), breadcrumbs(h
           <div class="fact">
             <dt>Where it goes</dt>
             <dd>
-              Your gift helps pay for the tools and subscriptions the maintainers use to build Ardia.
+              Your gift helps pay for the tools and subscriptions the maintainers use to build Yukon.
             </dd>
           </div>
           <div class="fact">

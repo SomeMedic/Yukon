@@ -35,9 +35,9 @@ case " $* " in
     exit "${OFFLINE_RC:-0}" ;;
   *" install "*)
     if [[ "$*" == *Dir::Cache::archives=* ]]; then
-      printf package > "$ARDIA_APT_CACHE/debs/tool.deb"
-      if [[ "$*" == *libasound2t64* ]]; then printf alsa > "$ARDIA_APT_CACHE/debs/libasound2t64_1_arm64.deb"; fi
-      printf dependency > "$ARDIA_APT_CACHE/debs/lib.deb"
+      printf package > "$YUKON_APT_CACHE/debs/tool.deb"
+      if [[ "$*" == *libasound2t64* ]]; then printf alsa > "$YUKON_APT_CACHE/debs/libasound2t64_1_arm64.deb"; fi
+      printf dependency > "$YUKON_APT_CACHE/debs/lib.deb"
     fi
     exit "${INSTALL_RC:-0}" ;;
 esac
@@ -56,7 +56,7 @@ esac
     def install(self, *packages, status=0, **options):
         self.log.write_text("")
         env = dict(os.environ, PATH=f"{self.root}:{os.environ['PATH']}", CALLS=str(self.log),
-                   ARDIA_APT_CACHE=str(self.cache), ARDIA_APT_OFFLINE="1", ARDIA_APT_EATMYDATA="0",
+                   YUKON_APT_CACHE=str(self.cache), YUKON_APT_OFFLINE="1", YUKON_APT_EATMYDATA="0",
                    RUNNER_TEMP=str(self.root))
         env.update(options)
         result = subprocess.run(["bash", str(self.script), *packages], env=env, capture_output=True, text=True)
@@ -64,8 +64,8 @@ esac
         return self.log.read_text()
 
     def test_ci_install_options_survive_missing_eatmydata_and_mirror_fallback(self):
-        cold = self.install("tool", ARDIA_APT_EATMYDATA="1")
-        retry = self.install("tool", ARDIA_APT_EATMYDATA="1", OFFLINE_RC="100")
+        cold = self.install("tool", YUKON_APT_EATMYDATA="1")
+        retry = self.install("tool", YUKON_APT_EATMYDATA="1", OFFLINE_RC="100")
         self.assertLess(retry.index("--with-source"), retry.index(" update "))
         self.assertLess(retry.index(" update "), retry.index("--fix-broken --no-remove tool"))
         installs = [line for line in (cold + retry).splitlines() if " install " in line]
@@ -79,8 +79,8 @@ esac
                             line.index("-o DPkg::Options::=--path-include=/usr/share/doc/*/copyright"))
 
     def test_documentation_filter_can_be_set_independently_of_eatmydata(self):
-        self.assertIn("--path-exclude", self.install("tool", ARDIA_APT_NO_DOCS="1"))
-        self.assertNotIn("--path-exclude", self.install("tool", ARDIA_APT_EATMYDATA="1", ARDIA_APT_NO_DOCS="0"))
+        self.assertIn("--path-exclude", self.install("tool", YUKON_APT_NO_DOCS="1"))
+        self.assertNotIn("--path-exclude", self.install("tool", YUKON_APT_EATMYDATA="1", YUKON_APT_NO_DOCS="0"))
 
     def test_sudo_wraps_apt_and_interrupted_dpkg_only_when_opted_in(self):
         self.eatmydata.write_text("#!/bin/sh\nexit 99\n")
@@ -88,7 +88,7 @@ esac
         default = self.install("tool")
         self.assertNotIn("eatmydata", default)
         self.assertNotIn("--path-exclude", default)
-        calls = self.install("tool", ARDIA_APT_EATMYDATA="1", INTERRUPTED="yes")
+        calls = self.install("tool", YUKON_APT_EATMYDATA="1", INTERRUPTED="yes")
         self.assertEqual(calls.count(f"{self.eatmydata} apt-get "), 3)
         self.assertIn(f"{self.eatmydata} dpkg --configure -a", calls)
         self.assertNotIn("LD_PRELOAD", calls)
@@ -108,7 +108,7 @@ esac
         cold = self.install("tool")
         self.assertIn(" install ", cold)
         self.assertNotIn("--refuse-downgrade", cold)
-        calls = self.install("tool", DPKG_RC="0", ARDIA_APT_NO_DOCS="1")
+        calls = self.install("tool", DPKG_RC="0", YUKON_APT_NO_DOCS="1")
         self.assertIn("dpkg --force-unsafe-io --path-exclude=/usr/share/doc/*", calls)
         self.assertIn(f"--auto-deconfigure --refuse-downgrade --skip-same-version -i {self.cache}/debs/lib.deb {self.cache}/debs/tool.deb", calls)
         self.assertNotIn("apt-get", calls)
@@ -116,7 +116,7 @@ esac
         self.assertLess(missing.index(" dpkg "), missing.index("--with-source"))
 
     def test_only_verified_alsa_archives_replace_the_build_runner_oss_provider(self):
-        opts = dict(ARDIA_APT_REPLACE_OSS="1", DPKG_RC="0")
+        opts = dict(YUKON_APT_REPLACE_OSS="1", DPKG_RC="0")
         purge = "dpkg --purge --force-depends liboss4-salsa-asound2"
         self.assertNotIn(purge, self.install("libasound2t64", **opts))
         self.assertNotIn(purge, self.install("libasound2t64", DPKG_RC="0"))
@@ -156,14 +156,14 @@ esac
         self.install("tool", "xvfb", "xauth", "mesa-vulkan-drivers")
         calls = self.install(
             "tool",
-            ARDIA_APT_CACHE_EXTRA="xvfb xauth mesa-vulkan-drivers",
-            ARDIA_APT_CACHE_READ_ONLY="true",
+            YUKON_APT_CACHE_EXTRA="xvfb xauth mesa-vulkan-drivers",
+            YUKON_APT_CACHE_READ_ONLY="true",
         )
         self.assertIn("--with-source", calls)
         self.assertNotIn(" dpkg ", calls)
         for skipped in ("xvfb", "xauth", "mesa-vulkan-drivers"):
             self.assertNotIn(skipped, calls)
-        self.assertIn(" update ", self.install("tool", ARDIA_APT_CACHE_READ_ONLY="true"))
+        self.assertIn(" update ", self.install("tool", YUKON_APT_CACHE_READ_ONLY="true"))
         self.assertIn("--with-source", self.install("tool", "xvfb", "xauth", "mesa-vulkan-drivers"))
 
     def test_timeout_wrapper_sets_https_timeout_and_retries_stalled_mirror_once(self):
@@ -189,7 +189,7 @@ exec "$@"
         counter.write_text("0")
         calls = self.install(
             "tool",
-            ARDIA_APT_TIMEOUT_SECONDS="75",
+            YUKON_APT_TIMEOUT_SECONDS="75",
             TIMEOUT_LOG=str(timeout_log),
             TIMEOUT_COUNTER=str(counter),
             FAIL_TIMEOUTS="1",
@@ -203,8 +203,8 @@ exec "$@"
         self.install(
             "tool",
             status=124,
-            ARDIA_APT_OFFLINE="0",
-            ARDIA_APT_TIMEOUT_SECONDS="75",
+            YUKON_APT_OFFLINE="0",
+            YUKON_APT_TIMEOUT_SECONDS="75",
             TIMEOUT_LOG=str(timeout_log),
             TIMEOUT_COUNTER=str(counter),
             FAIL_TIMEOUTS="2",
@@ -212,7 +212,7 @@ exec "$@"
         self.assertEqual(len(timeout_log.read_text().splitlines()), 2)
         for bad in ("0", "-5", "abc"):
             with self.subTest(bad=bad):
-                calls = self.install("tool", status=2, ARDIA_APT_TIMEOUT_SECONDS=bad)
+                calls = self.install("tool", status=2, YUKON_APT_TIMEOUT_SECONDS=bad)
                 self.assertEqual(calls, "")
         timeout_bin.write_text('''#!/usr/bin/env bash
 set -eu
@@ -230,8 +230,8 @@ exec "$@"
         self.install(
             "tool",
             status=124,
-            ARDIA_APT_OFFLINE="0",
-            ARDIA_APT_TIMEOUT_SECONDS="75",
+            YUKON_APT_OFFLINE="0",
+            YUKON_APT_TIMEOUT_SECONDS="75",
             TIMEOUT_LOG=str(timeout_log),
         )
         recovery_lines = timeout_log.read_text().splitlines()
@@ -273,8 +273,8 @@ fi
         sudo.write_text(sudo.read_text().replace(
             'if [[ "$*" == *Dir::Cache::archives=* ]]; then',
             'if [[ "$*" == *Dir::Cache::archives=* ]]; then\n'
-            '      ls "$ARDIA_APT_CACHE/debs" | LC_ALL=C sort > "$SEEDED_LIST"\n'
-            '      cat "$ARDIA_APT_CACHE/debs/tool.deb" > "$SEEDED_LIST.tool" 2>/dev/null || true',
+            '      ls "$YUKON_APT_CACHE/debs" | LC_ALL=C sort > "$SEEDED_LIST"\n'
+            '      cat "$YUKON_APT_CACHE/debs/tool.deb" > "$SEEDED_LIST.tool" 2>/dev/null || true',
         ))
         calls = self.install("tool", SEEDED_LIST=str(seen))
         self.assertIn(" update ", calls)
@@ -290,12 +290,12 @@ fi
         self.install("tool")
         stale_but_valid = str(int(time.time()) - 3600)
         (self.cache / "lists-fetched").write_text(stale_but_valid + "\n")
-        calls = self.install("tool", ARDIA_APT_REFRESH_CACHE="true")
+        calls = self.install("tool", YUKON_APT_REFRESH_CACHE="true")
         self.assertIn(" update ", calls)
         self.assertGreater(int((self.cache / "lists-fetched").read_text().strip()), int(stale_but_valid))
 
 
-@unittest.skipUnless(DPKG or os.environ.get("ARDIA_REQUIRE_HOST_TOOLS") == "1", "no dpkg on this host")
+@unittest.skipUnless(DPKG or os.environ.get("YUKON_REQUIRE_HOST_TOOLS") == "1", "no dpkg on this host")
 class InstalledTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

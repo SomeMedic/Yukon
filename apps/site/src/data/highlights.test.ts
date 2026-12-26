@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { highlight, including, result } from "./highlights.ts";
 
-const row = { deltaText: "5.7× faster", ardiaText: "310 ms", rivalText: "1,795 ms" };
+const row = { deltaText: "5.7× faster", yukonText: "310 ms", rivalText: "1,795 ms" };
 
 test("a measured row becomes a highlight and a result", () => {
   assert.deepEqual(highlight(row, "Cold launch to window"), [{ figure: "5.7× faster", label: "Cold launch to window (310 ms vs 1,795 ms)" }]);

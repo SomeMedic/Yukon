@@ -13,7 +13,7 @@ import type { BotConfig } from "./config.js";
 import { REPOSITORY } from "./repository.js";
 import { recordReleaseStatusRefresh, recordReleaseStatusUpdate } from "./telemetry.js";
 
-const RELEASE_NOTES = "https://ardia.dev/release-notes";
+const RELEASE_NOTES = "https://github.com/SomeMedic/Yukon/releases";
 const WORKFLOWS = ["release.yml", "ios-release.yml", "android-release.yml"] as const;
 const PUBLIC_VERSION = /^v?(\d{1,3}\.\d{1,3}\.\d{1,4}(?:-nightly\.\d{1,4})?)$/;
 const QUEUED_STATUSES = new Set(["queued", "requested", "pending", "waiting"]);
@@ -149,7 +149,7 @@ function legacyKeyOf(matched: MatchedRelease, run: Run): string {
 }
 
 function runMarker(runId: number): string {
-  return createHash("sha256").update(`ardia-release/${runId}`).digest("base64url").slice(0, 12);
+  return createHash("sha256").update(`yukon-release/${runId}`).digest("base64url").slice(0, 12);
 }
 
 function extractRunMarker(embed: ReleaseMessage["embeds"][number]): string | undefined {
@@ -416,7 +416,7 @@ class GitHubReleases {
   private requestHeaders(etag?: string | null): Headers {
     const headers = new Headers({
       Accept: "application/vnd.github+json",
-      "User-Agent": "Ardia-Discord-Bot",
+      "User-Agent": "Yukon-Discord-Bot",
     });
     if (this.token) headers.set("Authorization", `Bearer ${this.token}`);
     if (etag) headers.set("If-None-Match", etag);
@@ -884,7 +884,7 @@ export class ReleaseStatusTracker {
         recordReleaseStatusUpdate("edited", "ok");
       } else if (this.channel) {
         const generation = stored?.generation ?? 0;
-        const seed = generation ? `ardia-release/${run.id}/${generation}` : `ardia-release/${run.id}`;
+        const seed = generation ? `yukon-release/${run.id}/${generation}` : `yukon-release/${run.id}`;
         const nonce = createHash("sha256").update(seed).digest("base64url").slice(0, 24);
         const message = await this.channel.send({ embeds: [embed], nonce, enforceNonce: true, allowedMentions: { parse: [] } });
         const returnedStatus = message.embeds[0] ? messageStatus(message.embeds[0]) : status;

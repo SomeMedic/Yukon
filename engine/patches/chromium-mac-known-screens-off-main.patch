@@ -12,7 +12,7 @@ refresh rate, rotation, built-in flag and name are the last known ones, and one 
 An answer that a newer change has overtaken is dropped, and the worker asks again.
 When all screens are known, the list of online displays isn't asked for either. The last 16 unplugged screens stay known,
 so one that leaves and returns, as a monitor can when the Mac wakes, isn't asked directly. A connected one is never dropped.
-A new or changed screen is asked directly, as before, and so is one whose answer makes no sense or takes over 10 seconds. `--ardia-ask-screens-directly` turns the worker off for one launch.
+A new or changed screen is asked directly, as before, and so is one whose answer makes no sense or takes over 10 seconds. `--yukon-ask-screens-directly` turns the worker off for one launch.
 
 --- a/ui/display/mac/screen_mac.mm
 +++ b/ui/display/mac/screen_mac.mm
@@ -202,7 +202,7 @@ A new or changed screen is asked directly, as before, and so is one whose answer
 +                           base::mac::MacOSMajorVersion()) !=
 +             std::end(kMacOSVersionsWithScreensOffMainTested) &&
 +         !base::CommandLine::ForCurrentProcess()->HasSwitch(
-+             "ardia-ask-screens-directly");
++             "yukon-ask-screens-directly");
 +}
 +
 +ScreenKey KeyForScreen(NSScreen* screen) {

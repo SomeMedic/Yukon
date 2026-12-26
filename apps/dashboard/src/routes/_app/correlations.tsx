@@ -53,7 +53,7 @@ type CorrelationSearch = {
 };
 
 export const Route = createFileRoute("/_app/correlations")({
-  head: () => ({ meta: [{ title: "Correlations · Ardia" }] }),
+  head: () => ({ meta: [{ title: "Correlations · Yukon" }] }),
   validateSearch: (search: Record<string, unknown>): CorrelationSearch => ({
     mode: search.mode === "cohorts" || search.mode === "timeseries" ? search.mode : "scatter",
     x: CORRELATION_METRICS.some((m) => m.id === search.x) ? (search.x as CorrelationMetricId) : undefined,

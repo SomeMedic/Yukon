@@ -126,7 +126,7 @@ if (
     process.exit(2);
   }
   const refs = trackedIssueRefs();
-  const repository = process.env.GITHUB_REPOSITORY ?? "ardia-browser/ardia";
+  const repository = process.env.GITHUB_REPOSITORY ?? "SomeMedic/Yukon";
   const pullRequest = Number(process.env.PR_NUMBER) || null;
   const tablesChanged = process.env.TABLES_CHANGED !== "false";
   const errors = await checkOpenIssues({ refs, repository, token, pullRequest, tablesChanged });

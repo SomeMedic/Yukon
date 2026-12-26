@@ -2,7 +2,7 @@
 # Downloads the engine Engine CI built for a pull request (--pr) or for a branch dispatch of Engine CI (--run), checks
 # every file's SHA-256, unpacks the engine and prints where it is. It runs gh with your own login (gh auth login), and no
 # token goes anywhere but GitHub. With --install (macOS) it also adopts the engine into
-# packages/ardiacore/scripts/fetch-engine.sh's store when this checkout's macOS engine key is the one the build claims,
+# packages/yukoncore/scripts/fetch-engine.sh's store when this checkout's macOS engine key is the one the build claims,
 # so the next app build uses it.
 #
 # --pr <n>    The engines live in a private repository whose read access is synced from .github/TEAM.td and
@@ -21,11 +21,11 @@
 # Files of 16 MB or more come in parallel byte ranges (scripts/engine/fetch_ranges.py), and as one gh download when that
 # doesn't work. Every checksum above is checked either way.
 #
-# ARDIA_ENGINES_REPO names another engines repository (default ardia-browser/engines); ARDIA_CI_REPO the repository
-# whose Engine CI runs --run reads (default ardia-browser/ardia).
+# YUKON_ENGINES_REPO names another engines repository (default SomeMedic/Yukon-engines); YUKON_CI_REPO the repository
+# whose Engine CI runs --run reads (default SomeMedic/Yukon).
 set -euo pipefail
-engines=${ARDIA_ENGINES_REPO:-ardia-browser/engines}
-ci_repo=${ARDIA_CI_REPO:-ardia-browser/ardia}
+engines=${YUKON_ENGINES_REPO:-SomeMedic/Yukon-engines}
+ci_repo=${YUKON_CI_REPO:-SomeMedic/Yukon}
 parallel_from=$((16 * 1048576))
 root=$(cd "$(dirname "$0")/../.." && pwd)
 die() { echo "fetch-ci-engine: $*" >&2; exit 1; }
@@ -52,8 +52,8 @@ else
   [[ "$pr" =~ ^[1-9][0-9]*$ ]] || die "--pr <number> or --run <id> is required"
 fi
 case "$platform" in mac-arm64 | linux-x64 | win-x64) ;; *) die "--platform must be mac-arm64, linux-x64 or win-x64" ;; esac
-[[ "$engines" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || die "ARDIA_ENGINES_REPO must be owner/name"
-[[ "$ci_repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || die "ARDIA_CI_REPO must be owner/name"
+[[ "$engines" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || die "YUKON_ENGINES_REPO must be owner/name"
+[[ "$ci_repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || die "YUKON_CI_REPO must be owner/name"
 [ "$install" = 0 ] || [ "$platform" = mac-arm64 ] || die "--install is for mac-arm64 only"
 for tool in gh python3 shasum tar; do command -v "$tool" >/dev/null || die "$tool is required"; done
 gh auth token >/dev/null 2>&1 || die "sign in to GitHub first: gh auth login"
@@ -217,7 +217,7 @@ local_head=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo "")
 [ "$local_head" = "$head" ] || echo "note: this engine is built from $head (run $attempt); your checkout is at ${local_head:-no commit}" >&2
 [ -n "$archive" ] || die "the store listed no engine archive"
 
-dest=${dest:-${XDG_CACHE_HOME:-$HOME/.cache}/ardia/ci-engines/$build/$platform-${head:0:12}}
+dest=${dest:-${XDG_CACHE_HOME:-$HOME/.cache}/yukon/ci-engines/$build/$platform-${head:0:12}}
 rm -rf "$dest.tmp" && mkdir -p "$dest.tmp"
 case "$archive" in
   *.tar.xz) tar -xJf "$archive" -C "$dest.tmp" ;;
@@ -230,7 +230,7 @@ if [ "$install" = 1 ]; then
   [ "$key" != - ] || die "the build claimed no engine key, so --install can't place it"
   local_key=$("$root/engine/engine-key.sh" --platform macos)
   [ "$local_key" = "$key" ] || die "this checkout's macOS engine key is ${local_key:0:12}, the engine's is ${key:0:12}: check out $head first"
-  "$root/packages/ardiacore/scripts/fetch-engine.sh" --adopt "$dest/Chromium Framework.framework" \
+  "$root/packages/yukoncore/scripts/fetch-engine.sh" --adopt "$dest/Chromium Framework.framework" \
     --adopt-version "$adopt_version" --adopt-source "$head" >/dev/null
   echo "adopted for this checkout's engine key; the next app build uses it" >&2
 fi

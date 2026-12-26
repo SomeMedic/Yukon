@@ -8,19 +8,19 @@ import vm from "node:vm";
 
 const repository = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const windowTransport = `(() => {
-  if (Object.prototype.hasOwnProperty.call(window, "__ardiaMediaCommand")) return null;
-  const channel = window.webkit?.messageHandlers?.ardiaMedia;
+  if (Object.prototype.hasOwnProperty.call(window, "__yukonMediaCommand")) return null;
+  const channel = window.webkit?.messageHandlers?.yukonMedia;
   if (!channel) return null;
   const post = channel.postMessage.bind(channel);
-  const listen = (command) => Object.defineProperty(window, "__ardiaMediaCommand", { value: command, configurable: false, enumerable: false, writable: false });
+  const listen = (command) => Object.defineProperty(window, "__yukonMediaCommand", { value: command, configurable: false, enumerable: false, writable: false });
   return { post, listen };
 })()`;
 const windowPausedHoldMs = "600000";
-const rawCore = readFileSync(join(repository, "packages/phone/ios/ArdiaKit/Sources/ArdiaShared/Scripts/PageMedia/ardia-page-media.js"), "utf8");
-const core = rawCore.replace("__ARDIA_MEDIA_CONTROLS__", readFileSync(join(repository, "packages/phone/ios/ArdiaKit/Sources/ArdiaShared/Scripts/PageMedia/ardia-page-media-controls.js"), "utf8"));
-const body = core.replace("__ARDIA_MEDIA_TRANSPORT__", windowTransport).replaceAll("__ARDIA_MEDIA_PAUSED_HOLD_MS__", windowPausedHoldMs);
-const scriptFor = (keepsPlaying) => body.replaceAll("__ARDIA_MEDIA_KEEPS_PLAYING__", String(keepsPlaying));
-const androidSource = (name) => readFileSync(join(repository, `packages/phone/android/src/main/java/com/ardia/browser/${name}.kt`), "utf8");
+const rawCore = readFileSync(join(repository, "packages/phone/ios/YukonKit/Sources/YukonShared/Scripts/PageMedia/yukon-page-media.js"), "utf8");
+const core = rawCore.replace("__YUKON_MEDIA_CONTROLS__", readFileSync(join(repository, "packages/phone/ios/YukonKit/Sources/YukonShared/Scripts/PageMedia/yukon-page-media-controls.js"), "utf8"));
+const body = core.replace("__YUKON_MEDIA_TRANSPORT__", windowTransport).replaceAll("__YUKON_MEDIA_PAUSED_HOLD_MS__", windowPausedHoldMs);
+const scriptFor = (keepsPlaying) => body.replaceAll("__YUKON_MEDIA_KEEPS_PLAYING__", String(keepsPlaying));
+const androidSource = (name) => readFileSync(join(repository, `packages/phone/android/src/main/java/com/yukon/browser/${name}.kt`), "utf8");
 const androidScript = androidSource("PageMediaScript");
 const androidPrefix = androidScript.match(/const val PREFIX = "([^"]+)"/)[1];
 const soundSource = androidSource("PageSound");
@@ -31,7 +31,7 @@ const androidPausedHoldMs = String(kotlinNumber(androidSource("SoundHold"), "GRA
 const androidDocumentPrefix = androidSource("PageMediaDocument").match(/const val PREFIX = "([^"]+)"/)[1];
 const androidTransport = androidScript.split('val transport: String = """\n')[1].split('\n""".trim()')[0].replaceAll("$PREFIX", androidPrefix).replaceAll("${PageSound.PAUSE_MESSAGE}", soundPauseMessage).replaceAll("${PageMediaDocument.REFRESH}", androidDocumentPrefix + "refresh");
 assert.doesNotMatch(androidTransport, /\$/);
-const androidBody = core.replace("__ARDIA_MEDIA_TRANSPORT__", androidTransport).replaceAll("__ARDIA_MEDIA_PAUSED_HOLD_MS__", androidPausedHoldMs).replaceAll("__ARDIA_MEDIA_KEEPS_PLAYING__", "false");
+const androidBody = core.replace("__YUKON_MEDIA_TRANSPORT__", androidTransport).replaceAll("__YUKON_MEDIA_PAUSED_HOLD_MS__", androidPausedHoldMs).replaceAll("__YUKON_MEDIA_KEEPS_PLAYING__", "false");
 const firstReportHead = androidPrefix + JSON.parse(`"${androidSource("PageMediaMessage").match(/FIRST_REPORT_HEAD = PageMediaScript\.PREFIX \+ "((?:[^"\\]|\\.)*)"/)[1]}"`);
 
 v8.setFlagsFromString("--expose-gc");
@@ -194,17 +194,17 @@ function page({ keepsPlaying = true, android = false, sound = false } = {}) {
   }
   const mediaSession = new MediaSession();
   window.MediaSession = MediaSession;
-  window.webkit = { messageHandlers: { ardiaMedia: { postMessage: (body) => sent.push({ ...body }) } } };
+  window.webkit = { messageHandlers: { yukonMedia: { postMessage: (body) => sent.push({ ...body }) } } };
   window.HTMLMediaElement = Media;
   const bridgeListeners = [];
-  const ardiaPage = { postMessage: (text) => {
+  const yukonPage = { postMessage: (text) => {
     posted.push(text);
     if (text.startsWith(androidPrefix)) sent.push(JSON.parse(text.slice(androidPrefix.length)));
   }, addEventListener: (name, listener) => { if (name === "message") bridgeListeners.push(listener); } };
   const deliver = (order) => bridgeListeners.forEach((listener) => listener({ data: androidPrefix + JSON.stringify(order) }));
   const deliverRaw = (data) => bridgeListeners.forEach((listener) => listener({ data }));
   const intervals = new Set();
-  const context = vm.createContext({ EventTarget: Target, addEventListener: window.addEventListener.bind(window), ...(android ? { ardiaPage } : {}), window, document, Document, HTMLMediaElement: Media, HTMLVideoElement: Video, MediaSession, navigator: { mediaSession }, MutationObserver, performance: { now: () => clock }, console, Event, URL, queueMicrotask, Math, JSON, Map, Set, WeakMap, WeakSet, Object, Array, Number, String, isFinite, setTimeout: (run, delay = 0) => { timerIds += 1; timers.push({ id: timerIds, run, at: clock + delay }); return timerIds; }, requestAnimationFrame: (run) => { timerIds += 1; timers.push({ id: timerIds, run: () => run(clock), at: clock + 16 }); return timerIds; }, setInterval: (run, delay) => { timerIds += 1; const id = timerIds; intervals.add(id); const repeat = () => { if (!intervals.has(id)) return; run(); if (intervals.has(id)) timers.push({ id, run: repeat, at: clock + delay }); }; timers.push({ id, run: repeat, at: clock + delay }); return id; }, clearInterval: (id) => { intervals.delete(id); }, clearTimeout: (id) => { const at = timers.findIndex((one) => one.id === id); if (at >= 0) timers.splice(at, 1); }, Date: class extends Date {
+  const context = vm.createContext({ EventTarget: Target, addEventListener: window.addEventListener.bind(window), ...(android ? { yukonPage } : {}), window, document, Document, HTMLMediaElement: Media, HTMLVideoElement: Video, MediaSession, navigator: { mediaSession }, MutationObserver, performance: { now: () => clock }, console, Event, URL, queueMicrotask, Math, JSON, Map, Set, WeakMap, WeakSet, Object, Array, Number, String, isFinite, setTimeout: (run, delay = 0) => { timerIds += 1; timers.push({ id: timerIds, run, at: clock + delay }); return timerIds; }, requestAnimationFrame: (run) => { timerIds += 1; timers.push({ id: timerIds, run: () => run(clock), at: clock + 16 }); return timerIds; }, setInterval: (run, delay) => { timerIds += 1; const id = timerIds; intervals.add(id); const repeat = () => { if (!intervals.has(id)) return; run(); if (intervals.has(id)) timers.push({ id, run: repeat, at: clock + delay }); }; timers.push({ id, run: repeat, at: clock + delay }); return id; }, clearInterval: (id) => { intervals.delete(id); }, clearTimeout: (id) => { const at = timers.findIndex((one) => one.id === id); if (at >= 0) timers.splice(at, 1); }, Date: class extends Date {
     static now() {
       return clock;
     }
@@ -230,7 +230,7 @@ function page({ keepsPlaying = true, android = false, sound = false } = {}) {
     clock = end;
   };
   const token = sent.find((one) => one.type === "hello")?.token;
-  const command = (name, ...args) => window.__ardiaMediaCommand(token, name, ...args);
+  const command = (name, ...args) => window.__yukonMediaCommand(token, name, ...args);
   const wait = (ms) => {
     clock += ms;
   };
@@ -342,7 +342,7 @@ function androidDeparting() {
   return { ...one, token, music, stream, act };
 }
 
-test("a departure that runs after Ardia came back is undone by the return that names it", async () => {
+test("a departure that runs after Yukon came back is undone by the return that names it", async () => {
   const one = departing();
   const { ranAt, paused } = departLate(one, 7, 4000);
   assert.equal(paused, 2);
@@ -367,7 +367,7 @@ test("a departure that ran before the return stays paused, even though its answe
   assert.deepEqual(undone(one.sent), []);
 });
 
-test("without a clock reading from Ardia before the departure, nothing can be proven and the pause stays", async () => {
+test("without a clock reading from Yukon before the departure, nothing can be proven and the pause stays", async () => {
   const one = page({ keepsPlaying: false });
   const music = new one.Media();
   music.play();
@@ -380,7 +380,7 @@ test("without a clock reading from Ardia before the departure, nothing can be pr
   assert.equal(music.paused, true);
 });
 
-test("a departure that runs long after it was sent still pauses while Ardia is away", () => {
+test("a departure that runs long after it was sent still pauses while Yukon is away", () => {
   const one = departing();
   const { paused } = departLate(one, 7, 60_000);
   assert.equal(paused, 2);
@@ -660,7 +660,7 @@ function keptPlaying() {
   return { ...one, video, pausedByWebKit };
 }
 
-test("a pause WebKit makes when Ardia enters the background long after it went inactive, as locking the screen does, is undone", async () => {
+test("a pause WebKit makes when Yukon enters the background long after it went inactive, as locking the screen does, is undone", async () => {
   const one = keptPlaying();
   one.command("leave", 0);
   one.flush(6000);
@@ -701,7 +701,7 @@ test("on iPhone leave recovery keeps its start count and an independent restart 
   }
 });
 
-test("a pause the page or the Lock Screen's Media Session asked for is not undone when Ardia enters the background", async () => {
+test("a pause the page or the Lock Screen's Media Session asked for is not undone when Yukon enters the background", async () => {
   for (const how of ["page", "session"]) {
     const one = keptPlaying();
     let handled = 0;
@@ -723,7 +723,7 @@ test("a pause the page or the Lock Screen's Media Session asked for is not undon
   }
 });
 
-test("a pause more than two seconds before Ardia enters the background is left alone, and nothing is resumed with Keep playing off", async () => {
+test("a pause more than two seconds before Yukon enters the background is left alone, and nothing is resumed with Keep playing off", async () => {
   const one = keptPlaying();
   one.pausedByWebKit();
   one.wait(2500);
@@ -875,7 +875,7 @@ test("a leave that names its departure is echoed in every left that resolves it,
 
 test("on Android every media report starts with the head the Kotlin first-report peek reads, and nothing else does", () => {
   const { Media, flush, posted, leave } = page({ android: true });
-  assert.equal(firstReportHead, 'ardiaMedia:{"type":"media","token":"');
+  assert.equal(firstReportHead, 'yukonMedia:{"type":"media","token":"');
   const one = new Media();
   one.play();
   flush();
@@ -1034,7 +1034,7 @@ const leaveAndReturn = (one, generation) => { one.act("depart", 0, generation); 
 
 const orders = { "its pause event delivered before the departure": "event", "its pause event held while hidden": "silent" };
 for (const [order, browserFirst] of Object.entries(orders)) {
-  test(`on Android with Keep playing off, what was playing when Ardia left stays paused when the engine resumes its own hidden pause (${order})`, () => {
+  test(`on Android with Keep playing off, what was playing when Yukon left stays paused when the engine resumes its own hidden pause (${order})`, () => {
     const one = androidDeparting();
     if (browserFirst === "event") { browserPauses(one, one.music); one.wait(300); }
     if (browserFirst === "silent") { one.music.stopped = true; one.wait(300); }
@@ -1141,7 +1141,7 @@ test("on Android only trusted input releases the claims: a tap before leaving or
   }
 });
 
-test("on Android the page's play(), Ardia's play command, a new source, Keep playing on and navigating release a claim", () => {
+test("on Android the page's play(), Yukon's play command, a new source, Keep playing on and navigating release a claim", () => {
   const release = {
     "the page's play()": (one) => one.music.play(),
     "a new source or load()": (one) => one.music.dispatchEvent(new one.Event("emptied")),
@@ -1223,7 +1223,7 @@ test("on Android claims and marks start no MutationObserver, so no DOM change on
   assert.equal(one.observers(), 0, "after a mark");
 });
 
-test("on Android Ardia's play command releases the claim of what it plays", () => {
+test("on Android Yukon's play command releases the claim of what it plays", () => {
   const one = androidDeparting();
   browserPauses(one, one.music);
   browserPauses(one, one.stream);
@@ -2315,7 +2315,7 @@ test("fullscreen selects muted, silent, short and never-played videos without au
     video.videoWidth = 640;
     video.isMuted = kind === "muted";
     if (kind !== "silent") video.audioTracks = { length: 1 };
-    video[Symbol.for("ardia.videoPlayer")] = true;
+    video[Symbol.for("yukon.videoPlayer")] = true;
     if (kind !== "paused") video.play();
     one.fullscreen(video, webkit);
     one.flush();

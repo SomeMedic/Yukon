@@ -5,7 +5,7 @@
  #include "ui/gfx/geometry/size.h"
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+#include "ardia/linux/ac_linux_content_hooks.h"  // nogncheck
++#include "yukon/linux/ac_linux_content_hooks.h"  // nogncheck
 +#include "content/public/browser/page.h"
 +#endif
 +
@@ -27,28 +27,28 @@
  DOCUMENT_USER_DATA_KEY_IMPL(AudibilityBypassTracker);
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+bool MediaWebContentsObserver::ArdiaLinuxInPrimaryPage(
++bool MediaWebContentsObserver::YukonLinuxInPrimaryPage(
 +    const MediaPlayerId& id) {
 +  RenderFrameHost* frame = RenderFrameHost::FromID(id.frame_routing_id);
 +  return frame && frame->GetPage().IsPrimary() &&
 +         WebContents::FromRenderFrameHost(frame) == web_contents_impl();
 +}
 +
-+bool MediaWebContentsObserver::ArdiaLinuxPictureInPictureEligible(
++bool MediaWebContentsObserver::YukonLinuxPictureInPictureEligible(
 +    const MediaPlayerId& id) {
 +  const auto info = player_info_map_.find(id);
 +  return info != player_info_map_.end() && info->second->has_video() &&
 +         media_player_remotes_.contains(id) &&
-+         session_controllers_manager()->ArdiaLinuxPictureInPictureAvailable(
++         session_controllers_manager()->YukonLinuxPictureInPictureAvailable(
 +             id) &&
-+         ArdiaLinuxInPrimaryPage(id);
++         YukonLinuxInPrimaryPage(id);
 +}
 +
-+std::vector<ArdiaLinuxPictureInPictureCandidate>
-+MediaWebContentsObserver::ArdiaLinuxPictureInPictureCandidates() {
-+  std::vector<ArdiaLinuxPictureInPictureCandidate> candidates;
++std::vector<YukonLinuxPictureInPictureCandidate>
++MediaWebContentsObserver::YukonLinuxPictureInPictureCandidates() {
++  std::vector<YukonLinuxPictureInPictureCandidate> candidates;
 +  for (const auto& [id, info] : player_info_map_) {
-+    if (!ArdiaLinuxPictureInPictureEligible(id)) {
++    if (!YukonLinuxPictureInPictureEligible(id)) {
 +      continue;
 +    }
 +    candidates.push_back({id, info->is_playing(), info->muted()});
@@ -56,34 +56,34 @@
 +  return candidates;
 +}
 +
-+bool MediaWebContentsObserver::ArdiaLinuxRequestPictureInPicture(
++bool MediaWebContentsObserver::YukonLinuxRequestPictureInPicture(
 +    const MediaPlayerId& id) {
 +  const auto it = media_player_remotes_.find(id);
 +  if (it == media_player_remotes_.end() || !it->second.is_bound() ||
-+      !ArdiaLinuxPictureInPictureEligible(id)) {
++      !YukonLinuxPictureInPictureEligible(id)) {
 +    return false;
 +  }
 +  it->second->RequestEnterPictureInPicture(std::nullopt);
 +  return true;
 +}
 +
-+std::vector<ArdiaLinuxPictureInPictureCandidate>
-+ArdiaLinuxPictureInPictureCandidates(WebContents* contents) {
++std::vector<YukonLinuxPictureInPictureCandidate>
++YukonLinuxPictureInPictureCandidates(WebContents* contents) {
 +  auto* impl = static_cast<WebContentsImpl*>(contents);
 +  MediaWebContentsObserver* observer =
 +      impl ? impl->media_web_contents_observer() : nullptr;
 +  if (!observer) {
 +    return {};
 +  }
-+  return observer->ArdiaLinuxPictureInPictureCandidates();
++  return observer->YukonLinuxPictureInPictureCandidates();
 +}
 +
-+bool ArdiaLinuxRequestPictureInPicture(WebContents* contents,
++bool YukonLinuxRequestPictureInPicture(WebContents* contents,
 +                                       const MediaPlayerId& id) {
 +  auto* impl = static_cast<WebContentsImpl*>(contents);
 +  MediaWebContentsObserver* observer =
 +      impl ? impl->media_web_contents_observer() : nullptr;
-+  return observer && observer->ArdiaLinuxRequestPictureInPicture(id);
++  return observer && observer->YukonLinuxRequestPictureInPicture(id);
 +}
 +#endif
 +
@@ -104,7 +104,7 @@
  }  // namespace gfx
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+#include "ardia/linux/ac_linux_content_hooks.h"  // nogncheck
++#include "yukon/linux/ac_linux_content_hooks.h"  // nogncheck
 +#endif
 +
  namespace content {
@@ -115,11 +115,11 @@
    bool IsPlayerActive(const MediaPlayerId& player_id) const;
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+  bool ArdiaLinuxInPrimaryPage(const MediaPlayerId& id);
-+  bool ArdiaLinuxPictureInPictureEligible(const MediaPlayerId& id);
-+  std::vector<ArdiaLinuxPictureInPictureCandidate>
-+  ArdiaLinuxPictureInPictureCandidates();
-+  bool ArdiaLinuxRequestPictureInPicture(const MediaPlayerId& id);
++  bool YukonLinuxInPrimaryPage(const MediaPlayerId& id);
++  bool YukonLinuxPictureInPictureEligible(const MediaPlayerId& id);
++  std::vector<YukonLinuxPictureInPictureCandidate>
++  YukonLinuxPictureInPictureCandidates();
++  bool YukonLinuxRequestPictureInPicture(const MediaPlayerId& id);
 +#endif
 +
    bool has_audio_wake_lock_for_testing() const {
@@ -140,7 +140,7 @@
        int player_id) const override;
    bool IsPictureInPictureAvailable(int player_id) const override;
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+  bool ArdiaLinuxPictureInPictureAvailable() const {
++  bool YukonLinuxPictureInPictureAvailable() const {
 +    return is_picture_in_picture_available_;
 +  }
 +#endif
@@ -154,11 +154,11 @@
  }
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+bool MediaSessionControllersManager::ArdiaLinuxPictureInPictureAvailable(
++bool MediaSessionControllersManager::YukonLinuxPictureInPictureAvailable(
 +    const MediaPlayerId& id) const {
 +  const auto it = controllers_map_.find(id);
 +  return it != controllers_map_.end() &&
-+         it->second->ArdiaLinuxPictureInPictureAvailable();
++         it->second->YukonLinuxPictureInPictureAvailable();
 +}
 +#endif
 +
@@ -178,7 +178,7 @@
    void OnVideoFrameAvailabilityChanged(const MediaPlayerId& id, bool available);
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+  bool ArdiaLinuxPictureInPictureAvailable(const MediaPlayerId& id) const;
++  bool YukonLinuxPictureInPictureAvailable(const MediaPlayerId& id) const;
 +#endif
 +
   private:

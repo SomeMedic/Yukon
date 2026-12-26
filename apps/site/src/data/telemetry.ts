@@ -1,15 +1,15 @@
-export const PRODUCTION_HOSTS = ["ardia.dev", "www.ardia.dev", "netnyahoo.com", "www.netnyahoo.com"];
+export const PRODUCTION_HOSTS = ["yukon.invalid", "www.yukon.invalid", "netnyahoo.com", "www.netnyahoo.com"];
 
 export const DEV_OPT_IN_KEY = "ac:telemetry";
 
 export const LOGS_PATH = "/otel/v1/logs";
 export const REPLAY_PATH = "/otel/replay";
 
-export const SITE_SOURCES = ["ardia-site", "netnyahoo-site"];
-export const SITE_LIBS = ["ardia-web", "web", "netnyahoo-web"];
-export const APP_SOURCES = ["ardia-app", "netnyahoo-app"];
-export const APP_LIBS = ["ardia-telemetry", "netnyahoo-telemetry"];
-export const DAILY_LIB = "ardia-daily";
+export const SITE_SOURCES = ["yukon-site", "netnyahoo-site"];
+export const SITE_LIBS = ["yukon-web", "web", "netnyahoo-web"];
+export const APP_SOURCES = ["yukon-app", "netnyahoo-app"];
+export const APP_LIBS = ["yukon-telemetry", "netnyahoo-telemetry"];
+export const DAILY_LIB = "yukon-daily";
 export const HISTORY_SOURCE = "posthog-cloud";
 export const SERVICE_NAME = SITE_SOURCES[0];
 export const WEB_LIB = SITE_LIBS[0];
@@ -50,12 +50,12 @@ export const AUTO_EVENTS = [
 export type TelemetryEvent = SiteEvent | (typeof AUTO_EVENTS)[number];
 
 export type ChosenDevice = "mac" | "phone";
-const DEVICE_BEFORE_ARDIA_DEVICE: Record<ChosenDevice, (prop: (key: string) => string) => string> = {
+const DEVICE_BEFORE_YUKON_DEVICE: Record<ChosenDevice, (prop: (key: string) => string) => string> = {
   mac: (prop) => `${prop("$os")} = 'Mac OS X' AND ${prop("$device_type")} = 'Desktop'`,
   phone: (prop) => `${prop("$device_type")} IN ('Mobile', 'Tablet')`,
 };
 export const visitorOnSql = (device: ChosenDevice, prop: (key: string) => string) =>
-  `if(${prop("ardia_device")} = '', ${DEVICE_BEFORE_ARDIA_DEVICE[device](prop)}, ${prop("ardia_device")} = '${device}')`;
+  `if(${prop("yukon_device")} = '', ${DEVICE_BEFORE_YUKON_DEVICE[device](prop)}, ${prop("yukon_device")} = '${device}')`;
 
 export const EXTENSION_FRAME = /^(chrome|moz|safari(-web)?)-extension:/;
 

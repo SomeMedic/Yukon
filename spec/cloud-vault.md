@@ -8,7 +8,7 @@ the sync protocol, the session flow, how the plugin uses Plugins v3, and the dep
 
 ## 1. What came before
 
-### Luke's password-manager work (`ardia-browser/ardia` #1111, #2971–#2982)
+### Luke's password-manager work (`SomeMedic/Yukon` #1111, #2971–#2982)
 
 None of it is on `main`. #1111 and every part of the 16-part stack (#2971–#2982, and the later #4045–#4048)
 closed unmerged; `docs/password-managers.md` (1,310 lines, at #2982's head) is the fullest record.
@@ -21,7 +21,7 @@ closed unmerged; `docs/password-managers.md` (1,310 lines, at #2982's head) is t
   TOTP parsing, a WebAuthn codec, an EFF-wordlist generator, the iCloud file format and a hardened command runner.
 - **#2972 (2/16) engine**: `VaultBroker` with fill, items, edit, lock, sign-in, store, TOTP and prefetch, the
   sealed cache and auto-lock policy. **#2973 (3/16)** put the three CLIs in-tree (later moved to plugins).
-- **#2974–#2977 (4–7/16)**: UI kit, JS state (`ardia | none | plugin:<name>` per profile), a five-event page
+- **#2974–#2977 (4–7/16)**: UI kit, JS state (`yukon | none | plugin:<name>` per profile), a five-event page
   channel whose key badge is drawn natively above the web view (rects from the page clamped as untrusted), the
   ⌘\ fill menu and the save popover. Nothing fills on page load.
 - **#2978 (8/16) TOTP**: QR or setup key to `otpauth://`, kept native under a random token; SHA-1/256/512,
@@ -34,19 +34,19 @@ loopback); match tiers exact › same host › `www` › registrable domain, nev
 lock wipes captured logins; clipboard copies expire; a reply that doesn't parse is an error, never an empty
 vault; the server's copy can be stale or hostile, so merges are by stamp, never blind replaces.
 
-### The Apple Passwords plugin (`ardia-browser/plugins@apple-passwords`, `apple-passwords-restore`)
+### The Apple Passwords plugin (`SomeMedic/Yukon-plugins@apple-passwords`, `apple-passwords-restore`)
 
 A manifest 1 plugin made only of `plugin.json` and a README: `"passwordManager": {"fill": "system", "fields":
-["login","oneTimeCode"], "verificationCodeSetup": "system", "passkeys": "system"}`. Ardia drew the key in the
+["login","oneTimeCode"], "verificationCodeSetup": "system", "passkeys": "system"}`. Yukon drew the key in the
 field and opened macOS's Passwords panel, which authenticated and typed the login itself; no secret ever
-crossed the plugin. It was retired when Ardia was approved for Apple Passwords directly. The `passwordManager`
-contribution survives in the manifest 1/2 path (`crates/ardia-app/src/plugins/manifest.rs`,
+crossed the plugin. It was retired when Yukon was approved for Apple Passwords directly. The `passwordManager`
+contribution survives in the manifest 1/2 path (`crates/yukon-app/src/plugins/manifest.rs`,
 `PasswordManagerSpec`, `tests/fixtures/plugins/password-manager/plugin.json`); Cloud Vault does **not** use it,
 because it is legacy wiring with only `fill: "system"`.
 
-### Ardia's current vault code on `main`
+### Yukon's current vault code on `main`
 
-- **Ardia Sync** (`crates/ardia-sync/src/vault/mod.rs`, `crates/ardia-sync/src/keys.rs`, `crates/ardia-app/src/sync_engine/keys/mod.rs`, `packages/core-rs/crates/ardia-sync-core`)
+- **Yukon Sync** (`crates/yukon-sync/src/vault/mod.rs`, `crates/yukon-sync/src/keys.rs`, `crates/yukon-app/src/sync_engine/keys/mod.rs`, `packages/core-rs/crates/yukon-sync-core`)
   derives keys from 32 bytes of recovery-phrase entropy with HKDF-SHA256 and labelled infos (`file-key`,
   `password-key`, …), seals files with AES-256-GCM and associated data `MAGIC/chain/scope/file`, pads to 1 KiB,
   and keeps sealed files in an iCloud folder. The passwords adapter (`adapters/passwords.rs`) syncs Chromium's
@@ -56,7 +56,7 @@ because it is legacy wiring with only `fill: "system"`.
 - The TypeScript paths the issue named (`apps/browser/src/lib/pluginPasswordManager.ts`,
   `state/site/passwordManager*.ts`, the settings panes) are gone with the move to GPUI.
 
-Cloud Vault borrows Ardia Sync's shape (HKDF-labelled keys, AES-256-GCM with structured associated data, size
+Cloud Vault borrows Yukon Sync's shape (HKDF-labelled keys, AES-256-GCM with structured associated data, size
 padding) but uses a password-derived key, because the vault must open on a new device from the master password
 alone and the server is a third party.
 
@@ -94,7 +94,7 @@ fewer than 600,000 rounds).
 - Every envelope has a fresh random 96-bit IV. The associated data binds user, item id, per-item version, kind
   and schema, so swapping envelopes between items or users, replaying an old version under a new one, or
   relabelling a login as a note fails authentication (tests: `extras/plugins/cloud-vault/test/crypto.test.ts`).
-- Plaintext is padded to 256-byte blocks (Ardia Sync pads to 1 KiB) to hide small size differences.
+- Plaintext is padded to 256-byte blocks (Yukon Sync pads to 1 KiB) to hide small size differences.
 - Lock wipes the vault key buffer and every decrypted item; derived keys are wiped right after use.
 - KDF settings are created at sign-up and stored on the user row, so a new device fetches them
   (`GET /api/v1/prelogin`) before it can derive anything. Unknown emails get a stable decoy derived with
@@ -162,8 +162,8 @@ Every item row on the server is `(user_id, item_id, kind, version, revision, del
   move never shows up and then vanishes on restart. A lock mid-way through a page aborts the whole page, so a
   rebased edit and the acknowledged envelope it rests on always move together, and an equal-version conflict
   seen again on retry is rebased instead of skipped. Writes run one at a time.
-- **Storage budget**: Ardia caps each plugin's storage at 4 MiB (`MAX_STORE_BYTES` in
-  `crates/ardia-app/src/plugins/v3/host/storage.rs`), settings included. Cloud Vault keeps the serialized vault
+- **Storage budget**: Yukon caps each plugin's storage at 4 MiB (`MAX_STORE_BYTES` in
+  `crates/yukon-app/src/plugins/v3/host/storage.rs`), settings included. Cloud Vault keeps the serialized vault
   at most 4 MiB minus 64 KiB and refuses (before writing) a change that would grow it past that, asking the user
   to delete items. A delete drops the item's ciphertext from the local copy, so it always shrinks the vault and
   goes through even when the vault is full. A change that leaves the state as it was (such as recording a fill
@@ -187,7 +187,7 @@ Every item row on the server is `(user_id, item_id, kind, version, revision, del
   10,000,000 iterations, 16 to 64 byte salt). Passwords must be exactly 43 characters, the length of a
   base64url auth key, so a raw master password is refused.
 - `POST /api/auth/sign-in/email` returns a session token in `set-auth-token` (bearer plugin). The plugin keeps
-  `{server, token, userId, email}` only in `ardia/secrets` (the keychain), never in plugin storage.
+  `{server, token, userId, email}` only in `yukon/secrets` (the keychain), never in plugin storage.
 - `GET /api/v1/vault/session` revalidates on start; a `401` forgets the token. `POST /api/auth/sign-out` ends it.
 - **Only five Better Auth routes are public**: `POST /api/auth/sign-up/email`, `POST /api/auth/sign-in/email`,
   `POST /api/auth/sign-out`, `GET /api/auth/verify-email` and `POST /api/auth/send-verification-email`. Every other
@@ -231,7 +231,7 @@ Every item row on the server is `(user_id, item_id, kind, version, revision, del
 
 | Capability | Why |
 | --- | --- |
-| `net` | Talk to the Cloud Vault server (vault.ardia.dev or a self-hosted one) |
+| `net` | Talk to the Cloud Vault server (vault.yukon.invalid or a self-hosted one) |
 | `secrets` | Keep the session token in the keychain |
 | `clipboard` | Copy passwords and codes, and clear them after 30 s if still there |
 | `tabs` | Know the active tab's URL to rank and gate fills |
@@ -245,9 +245,9 @@ Every item row on the server is `(user_id, item_id, kind, version, revision, del
 key button in a closed shadow root when a login field is focused, reacting only to trusted events. It asks the
 companion background with `chrome.runtime.sendMessage`. The background (`ext/relay.js`) stamps the request
 with Chrome's `MessageSender` facts (URL checked against `sender.origin`, frame id, whether the tab is active in
-the focused window) and forwards it with `ardiaPluginBridge.request`. The plugin (`src/bridge.ts`,
+the focused window) and forwards it with `yukonPluginBridge.request`. The plugin (`src/bridge.ts`,
 `src/autofill.ts`) refuses anything not sourced from the background, any frame but 0, any unfocused or
-inactive tab, any origin that differs from the `ardia/tabs` active URL, and any non-https page except
+inactive tab, any origin that differs from the `yukon/tabs` active URL, and any non-https page except
 loopback. Queries return titles and usernames only; a fill returns a login only when it matches the page.
 Each fill is bound to the form it was asked for: the page script captures the focused field, its form and the
 username, password and code fields with a generation that any new picker or hide bumps, and types only if those
@@ -290,8 +290,8 @@ allowlist at `/api/auth/*`, served by `srvx` on Node 26 from a pinned, multi-sta
 
 | Service | Type | Notes |
 | --- | --- | --- |
-| `ardia-vault` | serverless, public, port 3000, 2–4 instances | Built from `apps/vault/Dockerfile`; `PG*` env to the database, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://vault.ardia.dev`, `VAULT_CLIENT_IP_HEADER=fly-client-ip`, `VAULT_REQUIRE_EMAIL_VERIFICATION=1`, `VAULT_VERIFICATION_WEBHOOK` and `VAULT_VERIFICATION_WEBHOOK_TOKEN` |
-| `ardia-vault-db` | server, private, port 5432, 10 GB volume | `postgres:17.7-alpine` pinned by digest |
+| `yukon-vault` | serverless, public, port 3000, 2–4 instances | Built from `apps/vault/Dockerfile`; `PG*` env to the database, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://vault.yukon.invalid`, `VAULT_CLIENT_IP_HEADER=fly-client-ip`, `VAULT_REQUIRE_EMAIL_VERIFICATION=1`, `VAULT_VERIFICATION_WEBHOOK` and `VAULT_VERIFICATION_WEBHOOK_TOKEN` |
+| `yukon-vault-db` | server, private, port 5432, 10 GB volume | `postgres:17.7-alpine` pinned by digest |
 
 Hexclave has no managed Postgres or health-check field, so the database is a `server` service with a volume and
 the image carries a `HEALTHCHECK` on `/healthz`. Two instances give rolling deploys without downtime. Secrets
@@ -299,7 +299,7 @@ the image carries a `HEALTHCHECK` on `/healthz`. Two instances give rolling depl
 `VAULT_VERIFICATION_WEBHOOK_TOKEN` must exist in the Hexclave project before the first `infra/vault/deploy.sh`;
 the deploy workflow does not deploy this service, so going live stays a deliberate step.
 
-Production always requires email verification: `ardia-vault` sets `VAULT_REQUIRE_EMAIL_VERIFICATION=1` and reads
+Production always requires email verification: `yukon-vault` sets `VAULT_REQUIRE_EMAIL_VERIFICATION=1` and reads
 the mail relay from the `VAULT_VERIFICATION_WEBHOOK` (an HTTPS endpoint) and `VAULT_VERIFICATION_WEBHOOK_TOKEN`
 (32+ characters) secrets. Run the SMTP relay as a private Hexclave service (or use the mail provider's HTTPS send
 API) that accepts `POST {to, subject, text}` with that bearer token and holds the SMTP credentials itself. The

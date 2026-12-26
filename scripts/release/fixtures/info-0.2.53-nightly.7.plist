@@ -5,18 +5,18 @@
 	<key>ACFeedbackEmail</key>
 	<string></string>
 	<key>ACFeedbackURL</key>
-	<string>https://github.com/ardia-browser/ardia/issues/new?body=%s</string>
+	<string>https://github.com/SomeMedic/Yukon/issues/new?body=%s</string>
 	<key>ACReleaseNotesURL</key>
-	<string>https://ardia.dev/release-notes</string>
+	<string>https://github.com/SomeMedic/Yukon/releases</string>
 	<key>ACUpdateChannel</key>
 	<string>nightly</string>
-	<key>ArdiaEngineMatch</key>
+	<key>YukonEngineMatch</key>
 	<string>local</string>
-	<key>ArdiaGpuiCommit</key>
+	<key>YukonGpuiCommit</key>
 	<string>624c64692a1293e6d8452d19cde8bf4d92bfaf1f</string>
-	<key>ArdiaMacApp</key>
+	<key>YukonMacApp</key>
 	<string>gpui</string>
-	<key>ArdiaOfficialPlugins</key>
+	<key>YukonOfficialPlugins</key>
 	<dict>
 		<key>comingSoon</key>
 		<array>
@@ -59,7 +59,7 @@
 					<key>linux-arm64-standalone</key>
 					<dict>
 						<key>file</key>
-						<string>ardia-cli-0.11.0-linux-arm64.tar.gz</string>
+						<string>yukon-cli-0.11.0-linux-arm64.tar.gz</string>
 						<key>sha256</key>
 						<string>bd41d4f3f56a2050e3d48415212fd269410498e916a44b6df96e97b00d98c3e7</string>
 					</dict>
@@ -73,7 +73,7 @@
 					<key>linux-x64-standalone</key>
 					<dict>
 						<key>file</key>
-						<string>ardia-cli-0.11.0-linux-x64.tar.gz</string>
+						<string>yukon-cli-0.11.0-linux-x64.tar.gz</string>
 						<key>sha256</key>
 						<string>2b1d92816ee2f6fe50765cc98eaa9713c27f70975ca14d627efc3d62905a54bb</string>
 					</dict>
@@ -87,15 +87,15 @@
 					<key>macos-arm64-standalone</key>
 					<dict>
 						<key>file</key>
-						<string>ardia-cli-0.11.0-macos-arm64.tar.gz</string>
+						<string>yukon-cli-0.11.0-macos-arm64.tar.gz</string>
 						<key>sha256</key>
 						<string>3a055ca1bcb70a1a7972e1d5d96e7a68b8209fb1a4ceef51d8fb7aef0286d3cf</string>
 					</dict>
 				</dict>
 				<key>blurb</key>
-				<string>Drive Ardia from your terminal or an agent.</string>
+				<string>Drive Yukon from your terminal or an agent.</string>
 				<key>example</key>
-				<string>ardia tabs</string>
+				<string>yukon tabs</string>
 				<key>icon</key>
 				<string>terminal.fill</string>
 				<key>legacyInstall</key>
@@ -103,9 +103,9 @@
 					<key>current</key>
 					<string>current</string>
 					<key>program</key>
-					<string>ardia</string>
+					<string>yukon</string>
 					<key>root</key>
-					<string>Library/Application Support/Ardia/CLI</string>
+					<string>Library/Application Support/Yukon/CLI</string>
 				</dict>
 				<key>manifest</key>
 				<integer>3</integer>
@@ -114,24 +114,24 @@
 				<key>preselected</key>
 				<true/>
 				<key>release</key>
-				<string>https://github.com/ardia-browser/plugins/releases/download/cli-v0.11.0</string>
+				<string>https://github.com/SomeMedic/Yukon-plugins/releases/download/cli-v0.11.0</string>
 				<key>reservedPrograms</key>
 				<array>
-					<string>ardia</string>
+					<string>yukon</string>
 				</array>
 				<key>telemetry</key>
 				<dict>
 					<key>items</key>
 					<array>
-						<string>Each command's name (like history or browse snapshot), its exit and error codes, the names of the options it was given (never their values) and, for a batch, which step failed: its number and command name. For ardia computer, the error code says which setup step failed (driver not installed, a permission CuaDriver.app is missing, its background service not starting, bad arguments, a failed tool, an agent display that's missing or busy, sway or systemd missing, a background service it couldn't reach, identify or stop, a program the agent display couldn't run, or that it was interrupted or its output was closed) and, on Linux, how it reaches a desktop (X11, a wlroots compositor, GNOME with cua's helper, other Wayland, or the agent display), never the app, window, text or arguments involved</string>
-						<string>How long it took, step by step (starting up, starting its helper, connecting to Ardia, finding the tab, the command itself, waiting for the page to settle), plus counts and sizes: browser calls, steps in a batch, how many coding agents the install gave the agent skill to or skipped, the length of a page snapshot and of the output, how many requests an action sent, how many reading tabs it had to open again, how many site menus a read printed as one line and how many characters they held, and whether the output was cut short, the input humanized, it gave up waiting for its helper, it set a viewport size, it reloaded a crashed page, Ardia refused it a tab, or Ardia listed a tab without an address for a moment. Times, counts and yes or no only</string>
+						<string>Each command's name (like history or browse snapshot), its exit and error codes, the names of the options it was given (never their values) and, for a batch, which step failed: its number and command name. For yukon computer, the error code says which setup step failed (driver not installed, a permission CuaDriver.app is missing, its background service not starting, bad arguments, a failed tool, an agent display that's missing or busy, sway or systemd missing, a background service it couldn't reach, identify or stop, a program the agent display couldn't run, or that it was interrupted or its output was closed) and, on Linux, how it reaches a desktop (X11, a wlroots compositor, GNOME with cua's helper, other Wayland, or the agent display), never the app, window, text or arguments involved</string>
+						<string>How long it took, step by step (starting up, starting its helper, connecting to Yukon, finding the tab, the command itself, waiting for the page to settle), plus counts and sizes: browser calls, steps in a batch, how many coding agents the install gave the agent skill to or skipped, the length of a page snapshot and of the output, how many requests an action sent, how many reading tabs it had to open again, how many site menus a read printed as one line and how many characters they held, and whether the output was cut short, the input humanized, it gave up waiting for its helper, it set a viewport size, it reloaded a crashed page, Yukon refused it a tab, or Yukon listed a tab without an address for a moment. Times, counts and yes or no only</string>
 						<string>For scripts, REPL and MCP sessions: run and call counts, auto-closed or detached tabs, inline images shown, child frames and masked fields in a snapshot, and whether positioned or mouse clicks, native tab diagnostics or native tab input were used. Counts and yes or no only</string>
 						<string>Its version, whether it's a release or test build, and this Mac's install ID</string>
 						<string>After a crash: the error's type, and its message only when it's one of a fixed list (like “division by zero”); never the stack trace</string>
-						<string>Nothing from commands pointed at a test browser (--port, --ws), and nothing at all with DO_NOT_TRACK=1 or ARDIA_TELEMETRY=0 set</string>
+						<string>Nothing from commands pointed at a test browser (--port, --ws), and nothing at all with DO_NOT_TRACK=1 or YUKON_TELEMETRY=0 set</string>
 					</array>
 					<key>title</key>
-					<string>The ardia command</string>
+					<string>The yukon command</string>
 				</dict>
 				<key>title</key>
 				<string>Command Line</string>
@@ -162,11 +162,11 @@
 		<key>version</key>
 		<integer>1</integer>
 	</dict>
-	<key>ArdiaProgramRegistry</key>
+	<key>YukonProgramRegistry</key>
 	<dict>
 		<key>claims</key>
 		<dict>
-			<key>ardia</key>
+			<key>yukon</key>
 			<string>cli</string>
 		</dict>
 		<key>legacyInstalls</key>
@@ -177,9 +177,9 @@
 				<key>owner</key>
 				<string>cli</string>
 				<key>program</key>
-				<string>ardia</string>
+				<string>yukon</string>
 				<key>root</key>
-				<string>Library/Application Support/Ardia/CLI</string>
+				<string>Library/Application Support/Yukon/CLI</string>
 			</dict>
 		</array>
 		<key>version</key>
@@ -188,7 +188,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Ardia</string>
+	<string>Yukon</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -213,13 +213,13 @@
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
-	<string>Ardia</string>
+	<string>Yukon</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.ardia.browser</string>
+	<string>com.yukon.browser</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleLocalizations</key>
@@ -281,7 +281,7 @@
 		<string>zh_TW</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>Ardia</string>
+	<string>Yukon</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -322,7 +322,7 @@
 		<true/>
 	</dict>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Ardia asks Dia for its profiles, open tabs and pinned tabs when you import them. It only reads them and changes nothing in Dia.</string>
+	<string>Yukon asks Dia for its profiles, open tabs and pinned tabs when you import them. It only reads them and changes nothing in Dia.</string>
 	<key>NSAppleScriptEnabled</key>
 	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
@@ -330,13 +330,13 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Signing in with a passkey from your phone uses Bluetooth, and websites may ask to use Bluetooth devices.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Ardia shows your upcoming meetings on pinned calendar tabs, alerts you before they start, and groups the tabs you open during a call.</string>
+	<string>Yukon shows your upcoming meetings on pinned calendar tabs, alerts you before they start, and groups the tabs you open during a call.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Websites may ask to use your camera.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Ardia finds Cast devices on your network so you can cast tabs to them.</string>
+	<string>Yukon finds Cast devices on your network so you can cast tabs to them.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>Websites may ask to use your location.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
@@ -352,13 +352,13 @@
 		<string>NSUserActivityTypeBrowsingWeb</string>
 	</array>
 	<key>OSAScriptingDefinition</key>
-	<string>Ardia.sdef</string>
+	<string>Yukon.sdef</string>
 	<key>SUAutomaticallyUpdate</key>
 	<true/>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://ardia.dev/appcast.xml</string>
+	<string>https://yukon.invalid/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>gi1pBCemmSVpHM36dT5BJPPTcKC98QwS19mztCTyd4s=</string>
 	<key>SUScheduledCheckInterval</key>

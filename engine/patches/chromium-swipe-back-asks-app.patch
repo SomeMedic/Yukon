@@ -7,7 +7,7 @@ the arrow shows, and again with `go` when the swipe is complete. The hook is nul
  #include "ui/gfx/shadow_value.h"
  #include "ui/gfx/skia_paint_util.h"
  
-+bool (*g_ardia_swipe_back)(content::WebContents* contents, bool go) = nullptr;
++bool (*g_yukon_swipe_back)(content::WebContents* contents, bool go) = nullptr;
 +
  namespace content {
  
@@ -18,9 +18,9 @@ the arrow shows, and again with `go` when the swipe is complete. The hook is nul
           controller->CanGoBack();
 +}
 +
-+bool ArdiaGoesBack(WebContents* contents, OverscrollMode mode, bool go) {
++bool YukonGoesBack(WebContents* contents, OverscrollMode mode, bool go) {
 +  return mode == (base::i18n::IsRTL() ? OVERSCROLL_WEST : OVERSCROLL_EAST) &&
-+         g_ardia_swipe_back && g_ardia_swipe_back(contents, go);
++         g_yukon_swipe_back && g_yukon_swipe_back(contents, go);
  }
  
  // Records user action for the cancelled overscroll.
@@ -29,7 +29,7 @@ the arrow shows, and again with `go` when the swipe is complete. The hook is nul
    } else if (ShouldNavigateBack(&controller, overscroll_mode)) {
      controller.GoBack();
 +    RecordAction(base::UserMetricsAction("Overscroll_Navigated.Back"));
-+  } else if (ArdiaGoesBack(web_contents_, overscroll_mode, true)) {
++  } else if (YukonGoesBack(web_contents_, overscroll_mode, true)) {
      RecordAction(base::UserMetricsAction("Overscroll_Navigated.Back"));
    } else {
      RecordGestureOverscrollCancelled(overscroll_mode);
@@ -39,7 +39,7 @@ the arrow shows, and again with `go` when the swipe is complete. The hook is nul
    if (!ShouldNavigateForward(&controller, mode_) &&
 -      !ShouldNavigateBack(&controller, mode_)) {
 +      !ShouldNavigateBack(&controller, mode_) &&
-+      !ArdiaGoesBack(web_contents_, mode_, false)) {
++      !YukonGoesBack(web_contents_, mode_, false)) {
      // If there is an overscroll in progress - record its cancellation.
      if (affordance_ && !affordance_->IsFinishing()) {
        RecordGestureOverscrollCancelled(old_mode);

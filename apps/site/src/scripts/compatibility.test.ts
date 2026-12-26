@@ -33,7 +33,7 @@ test("rrweb only handles denied nodeType reads from protected selection endpoint
 
 test("only the anonymous addEL_hook tagName error is attributed to injected code", () => {
   const message = "Cannot read properties of null (reading 'tagName')";
-  const site = { filename: "https://ardia.dev/_assets/web-vitals.attribution.js", function: "h" };
+  const site = { filename: "https://yukon.invalid/_assets/web-vitals.attribution.js", function: "h" };
   const hook = { filename: "<anonymous>", function: "addEL_hook" };
   const frames = [site, { filename: "<anonymous>", function: "top.addEventListener" }, hook];
   assert.equal(classifyNoise({ message, frames, userAgent: "" }), "injected event listener");

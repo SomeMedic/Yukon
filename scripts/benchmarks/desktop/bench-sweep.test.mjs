@@ -128,11 +128,11 @@ const procargs2 = ({ execPath, padding = 1, argv, env, apple = [] }) => {
   return Buffer.concat([argc, cstr(execPath), Buffer.alloc(padding), ...argv.map(cstr), ...env.map(cstr), Buffer.alloc(1), ...apple.map(cstr)]);
 };
 
-test("a process is the gate's only when ARDIA_DATA_DIR or HOME names a path inside a marker folder", () => {
+test("a process is the gate's only when YUKON_DATA_DIR or HOME names a path inside a marker folder", () => {
   assert.equal(insideAny("/tmp/ac-gate.1/d", ["/tmp/ac-gate.1"]), true);
   assert.equal(insideAny("/tmp/ac-gate.1", ["/tmp/ac-gate.1"]), true);
   assert.equal(insideAny("/tmp/ac-gate.10/d", ["/tmp/ac-gate.1"]), false);
-  assert.equal(markedBy({ ARDIA_DATA_DIR: "/o/prep/0.2.48/data/launch-1" }, ["/o/prep"]), true);
+  assert.equal(markedBy({ YUKON_DATA_DIR: "/o/prep/0.2.48/data/launch-1" }, ["/o/prep"]), true);
   assert.equal(markedBy({ HOME: "/tmp/ac-gate.1/carryover/home" }, ["/tmp/ac-gate.1"]), true);
   assert.equal(markedBy({ HOME: homedir() }, ["/tmp/ac-gate.1"]), false);
   assert.equal(markedBy({ TMPDIR: "/tmp/ac-gate.1" }, ["/tmp/ac-gate.1"]), false);
@@ -141,17 +141,17 @@ test("a process is the gate's only when ARDIA_DATA_DIR or HOME names a path insi
 
 test("a marker folder that could hold someone else's instances is refused", () => {
   for (const dir of ["/", "/tmp", "/private/tmp", "/Users", homedir(), tmpdir()]) assert.ok(markerProblem(dir), dir);
-  assert.equal(markerProblem(join(homedir(), "ardia-scratch", "gate-0.2.49", "prep")), null);
+  assert.equal(markerProblem(join(homedir(), "yukon-scratch", "gate-0.2.49", "prep")), null);
   assert.equal(markerProblem("/tmp/ac-gate.ABCDEF"), null);
 });
 
-test("stop signals only marked processes: the owner's Ardia (same executable, its own data dir) never gets a signal", withDir(async (dir, started) => {
+test("stop signals only marked processes: the owner's Yukon (same executable, its own data dir) never gets a signal", withDir(async (dir, started) => {
   const marked = join(dir, "gate");
   mkdirSync(marked);
-  const owner = launchLikeOpen(dir, "owner", { ARDIA_DATA_DIR: join(dir, "owner-data"), HOME: homedir() }, "plain", started);
-  const plain = launchLikeOpen(dir, "plain", { ARDIA_DATA_DIR: join(marked, "launch-1") }, "plain", started);
+  const owner = launchLikeOpen(dir, "owner", { YUKON_DATA_DIR: join(dir, "owner-data"), HOME: homedir() }, "plain", started);
+  const plain = launchLikeOpen(dir, "plain", { YUKON_DATA_DIR: join(marked, "launch-1") }, "plain", started);
   const stubborn = launchLikeOpen(dir, "stubborn", { HOME: join(marked, "carryover", "home") }, "parent", started);
-  assert.equal(environmentOf(plain.pid)?.ARDIA_DATA_DIR, join(marked, "launch-1"));
+  assert.equal(environmentOf(plain.pid)?.YUKON_DATA_DIR, join(marked, "launch-1"));
   const found = findMarked([marked]);
   assert.ok(found.includes(plain.pid) && found.includes(stubborn.pid));
   assert.ok(!found.includes(owner.pid));
@@ -196,18 +196,18 @@ test("a data dir spelled through a symlink still matches its marker, and a sibli
   symlinkSync(join(dir, "real"), join(dir, "alias"));
   const marker = join(dir, "real", "gate", "prep");
   assert.equal(canonical(join(dir, "alias", "gate", "prep", "rc", "data", "not-yet")), join(canonical(join(dir, "real")), "gate", "prep", "rc", "data", "not-yet"));
-  assert.equal(markedBy({ ARDIA_DATA_DIR: join(dir, "alias", "gate", "prep", "rc", "data") }, [canonical(marker)]), true);
-  assert.equal(markedBy({ ARDIA_DATA_DIR: join(dir, "alias", "gate", "other-agent", "data") }, [canonical(marker)]), false);
-  assert.equal(markedBy({ ARDIA_DATA_DIR: join(dir, "alias", "gate") }, [canonical(marker)]), false);
-  assert.equal(markedBy({ ARDIA_DATA_DIR: "relative/path" }, [canonical(marker)]), false);
+  assert.equal(markedBy({ YUKON_DATA_DIR: join(dir, "alias", "gate", "prep", "rc", "data") }, [canonical(marker)]), true);
+  assert.equal(markedBy({ YUKON_DATA_DIR: join(dir, "alias", "gate", "other-agent", "data") }, [canonical(marker)]), false);
+  assert.equal(markedBy({ YUKON_DATA_DIR: join(dir, "alias", "gate") }, [canonical(marker)]), false);
+  assert.equal(markedBy({ YUKON_DATA_DIR: "relative/path" }, [canonical(marker)]), false);
 }));
 
 test("an instance whose data dir holds a space is found by its folder, and never by the part before the space", withDir(async (dir, started) => {
   const spaced = join(dir, "qg test");
   const data = join(spaced, "round1", "data");
   mkdirSync(spaced);
-  const app = launchLikeOpen(dir, "spaced", { ARDIA_DATA_DIR: data }, "plain", started);
-  assert.equal(environmentOf(app.pid)?.ARDIA_DATA_DIR, data);
+  const app = launchLikeOpen(dir, "spaced", { YUKON_DATA_DIR: data }, "plain", started);
+  assert.equal(environmentOf(app.pid)?.YUKON_DATA_DIR, data);
   assert.ok(findMarked([spaced]).includes(app.pid));
   assert.ok(!findMarked([join(dir, "qg")]).includes(app.pid));
   const r = await stopMarked([spaced], { quitSecs: 1, killSecs: 3 });
@@ -220,13 +220,13 @@ test("on a Mac, where ps joins the environment into one line, an instance under 
   const spaced = join(dir, "qg test");
   const data = join(spaced, "round1", "data");
   mkdirSync(spaced);
-  const app = launchLikeOpen(dir, "spaced", { ARDIA_DATA_DIR: data }, "plain", started);
+  const app = launchLikeOpen(dir, "spaced", { YUKON_DATA_DIR: data }, "plain", started);
   const seen = await asMac(dir, async () => ({
-    data: environmentOf(app.pid)?.ARDIA_DATA_DIR,
+    data: environmentOf(app.pid)?.YUKON_DATA_DIR,
     found: findMarked([spaced]),
     sibling: findMarked([join(dir, "qg")]),
   }));
-  assert.ok(seen.found.includes(app.pid), `found ${JSON.stringify(seen.found)}, not ${app.pid}: --under '${spaced}' matched nothing, read ARDIA_DATA_DIR=${seen.data}`);
+  assert.ok(seen.found.includes(app.pid), `found ${JSON.stringify(seen.found)}, not ${app.pid}: --under '${spaced}' matched nothing, read YUKON_DATA_DIR=${seen.data}`);
   assert.ok(!seen.sibling.includes(app.pid), "the folder before the space must not match");
   assert.equal(seen.data, data);
   const r = await asMac(dir, () => stopMarked([spaced], { quitSecs: 1, killSecs: 3 }));
@@ -238,14 +238,14 @@ test("on a Mac, where ps joins the environment into one line, an instance under 
 test("a process's procargs2 decodes to its environment: spaces stay in values, argv and apple strings are never environment", () => {
   const spaced = "/Users/perf/qg test/round1/data";
   const bytes = procargs2({
-    execPath: "/Applications/Ardia Test/Ardia.app/Contents/MacOS/Ardia",
+    execPath: "/Applications/Yukon Test/Yukon.app/Contents/MacOS/Yukon",
     padding: 5,
-    argv: ["Ardia", "ARDIA_DATA_DIR=/decoy/argv", "HOME=/decoy/argv", "--flag=a b"],
-    env: ["PATH=/usr/bin:/bin", `ARDIA_DATA_DIR=${spaced}`, "EMPTY=", "SUM=a=b c", "TRAILING=x "],
-    apple: ["executable_path=/Applications/Ardia.app", "HOME=/decoy/apple"],
+    argv: ["Yukon", "YUKON_DATA_DIR=/decoy/argv", "HOME=/decoy/argv", "--flag=a b"],
+    env: ["PATH=/usr/bin:/bin", `YUKON_DATA_DIR=${spaced}`, "EMPTY=", "SUM=a=b c", "TRAILING=x "],
+    apple: ["executable_path=/Applications/Yukon.app", "HOME=/decoy/apple"],
   });
   const env = sweep.decodeProcArgs2(bytes);
-  assert.deepEqual(env, { PATH: "/usr/bin:/bin", ARDIA_DATA_DIR: spaced, EMPTY: "", SUM: "a=b c", TRAILING: "x " });
+  assert.deepEqual(env, { PATH: "/usr/bin:/bin", YUKON_DATA_DIR: spaced, EMPTY: "", SUM: "a=b c", TRAILING: "x " });
   assert.equal(markedBy(env, ["/Users/perf/qg test"]), true);
   assert.equal(markedBy(env, ["/Users/perf/qg"]), false);
 });
@@ -267,14 +267,14 @@ test("a procargs2 that is empty, cut short or malformed decodes to nothing, and 
 });
 
 test("environments come back from python3 with the pids the kernel wouldn't tell left out, and a python3 that can't run fails loudly instead of finding nothing", withDir(async (dir) => {
-  const encoded = procargs2({ execPath: "/bin/app", argv: ["app"], env: ["ARDIA_DATA_DIR=/o/qg test/data"] }).toString("base64");
+  const encoded = procargs2({ execPath: "/bin/app", argv: ["app"], env: ["YUKON_DATA_DIR=/o/qg test/data"] }).toString("base64");
   const stub = (name, body) => {
     const file = join(dir, name);
     writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
     return file;
   };
   const read = sweep.readProcArgs2([4242, 4243], stub("python-ok", `echo "4242 ${encoded}"`));
-  assert.equal(read.get(4242)?.ARDIA_DATA_DIR, "/o/qg test/data");
+  assert.equal(read.get(4242)?.YUKON_DATA_DIR, "/o/qg test/data");
   assert.equal(read.has(4243), false);
   assert.throws(() => sweep.readProcArgs2([4242], stub("python-fails", `echo "no sysctl here" >&2\nexit 3`)), /bench-sweep: couldn't read process environments with .*python-fails: no sysctl here/);
   assert.throws(() => sweep.readProcArgs2([4242], join(dir, "no-such-python")), /bench-sweep: couldn't read process environments with .*no-such-python/);

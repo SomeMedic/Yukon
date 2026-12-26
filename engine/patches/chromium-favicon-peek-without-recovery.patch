@@ -1,11 +1,11 @@
 A private window's favicon lookup (favicons.peek) reads the regular profile's Favicons database through the history
 backend's own read-write connection. A query that hit a corrupt page ran that connection's error callback, which
 recovers the database or razes it, so a read that must write nothing could rewrite the file (#3890). The callback now
-returns at once while ArdiaRunWithoutRecovery(base::FunctionRef<void()>) runs, and the function answers whether it
+returns at once while YukonRunWithoutRecovery(base::FunctionRef<void()>) runs, and the function answers whether it
 held an error back, so the caller can drop rows read before the error and answer a miss. The next ordinary request
 still recovers the database as before. Both flags are thread-local and set only for the length of the call, on the
 history backend sequence that owns the connection. No header changes: ac_favicons.cc declares the function itself.
-New unit test: ArdiaReadWithoutRecoveryLeavesCorruptFileAlone.
+New unit test: YukonReadWithoutRecoveryLeavesCorruptFileAlone.
 
 --- a/components/favicon/core/favicon_database.cc
 +++ b/components/favicon/core/favicon_database.cc
@@ -24,8 +24,8 @@ New unit test: ArdiaReadWithoutRecoveryLeavesCorruptFileAlone.
  
  namespace {
  
-+constinit thread_local bool g_ardia_reads_without_recovery = false;
-+constinit thread_local bool g_ardia_read_failed = false;
++constinit thread_local bool g_yukon_reads_without_recovery = false;
++constinit thread_local bool g_yukon_read_failed = false;
 +
  // For this database, schema migrations are deprecated after two
  // years.  This means that the oldest non-deprecated version should be
@@ -34,8 +34,8 @@ New unit test: ArdiaReadWithoutRecoveryLeavesCorruptFileAlone.
    // AFAICT, should be the history thread, but at this level I can't
    // see how to reach that.
  
-+  if (g_ardia_reads_without_recovery) {
-+    g_ardia_read_failed = true;
++  if (g_yukon_reads_without_recovery) {
++    g_yukon_read_failed = true;
 +    std::ignore = sql::Database::IsExpectedSqliteError(extended_error);
 +    return;
 +  }
@@ -47,12 +47,12 @@ New unit test: ArdiaReadWithoutRecoveryLeavesCorruptFileAlone.
  
  }  // namespace
  
-+bool ArdiaRunWithoutRecovery(base::FunctionRef<void()> run) {
-+  const base::AutoReset<bool> without_recovery(&g_ardia_reads_without_recovery,
++bool YukonRunWithoutRecovery(base::FunctionRef<void()> run) {
++  const base::AutoReset<bool> without_recovery(&g_yukon_reads_without_recovery,
 +                                               true);
-+  const base::AutoReset<bool> failed(&g_ardia_read_failed, false);
++  const base::AutoReset<bool> failed(&g_yukon_read_failed, false);
 +  run();
-+  return g_ardia_read_failed;
++  return g_yukon_read_failed;
 +}
 +
  FaviconDatabase::IconMappingEnumerator::IconMappingEnumerator() = default;
@@ -74,7 +74,7 @@ New unit test: ArdiaReadWithoutRecoveryLeavesCorruptFileAlone.
  
  namespace favicon {
  
-+bool ArdiaRunWithoutRecovery(base::FunctionRef<void()> run);
++bool YukonRunWithoutRecovery(base::FunctionRef<void()> run);
 +
  namespace {
  
@@ -83,7 +83,7 @@ New unit test: ArdiaReadWithoutRecoveryLeavesCorruptFileAlone.
    }
  }
  
-+TEST_F(FaviconDatabaseTest, ArdiaReadWithoutRecoveryLeavesCorruptFileAlone) {
++TEST_F(FaviconDatabaseTest, YukonReadWithoutRecoveryLeavesCorruptFileAlone) {
 +  EXPECT_TRUE(history::CreateDatabaseFromSQL(file_name_, "Favicons.v9.sql"));
 +  ASSERT_TRUE(sql::test::CorruptIndexRootPage(file_name_,
 +                                              "icon_mapping_page_url_idx"));
@@ -98,13 +98,13 @@ New unit test: ArdiaReadWithoutRecoveryLeavesCorruptFileAlone.
 +    {
 +      sql::test::ScopedErrorExpecter expecter;
 +      expecter.ExpectError(sql::SqliteResultCode::kCorrupt);
-+      failed = ArdiaRunWithoutRecovery(
++      failed = YukonRunWithoutRecovery(
 +          [&] { found = db.GetIconMappingsForPageURL(kPageUrl2, nullptr); });
 +      ASSERT_TRUE(expecter.SawExpectedErrors());
 +    }
 +    EXPECT_FALSE(found);
 +    EXPECT_TRUE(failed);
-+    EXPECT_FALSE(ArdiaRunWithoutRecovery([] {}));
++    EXPECT_FALSE(YukonRunWithoutRecovery([] {}));
 +    std::string after;
 +    ASSERT_TRUE(base::ReadFileToString(file_name_, &after));
 +    EXPECT_EQ(corrupt, after);

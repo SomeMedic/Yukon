@@ -142,7 +142,7 @@ test("a page that never sees the seat's pointer fails the Wayland smoke before a
 });
 
 test("a missing keyboard suffix still fails and releases the virtual keyboard", async (t) => {
-  await failingWaylandSmoke(t, (dir) => ({ wtype: fakeWtype(dir, { dropTail: 2 }) }), /keyboard: timed out .*it holds 'ardiawayland'\)/);
+  await failingWaylandSmoke(t, (dir) => ({ wtype: fakeWtype(dir, { dropTail: 2 }) }), /keyboard: timed out .*it holds 'yukonwayland'\)/);
 });
 
 test("a page wtype that never types fails the keyboard stage once its tool budget runs out, so a hung tool can't stall the smoke", async (t) => {
@@ -195,7 +195,7 @@ test("a compositor without a virtual pointer fails the Wayland smoke before clic
 });
 
 test("focusedSwayView finds only a focused window with a pid in a sway tree", () => {
-  assert.deepEqual(focusedSwayView(swayTree({ mapped: true, pid: 77 })), { pid: 77, appId: "ardia", name: "Ardia" });
+  assert.deepEqual(focusedSwayView(swayTree({ mapped: true, pid: 77 })), { pid: 77, appId: "yukon", name: "Yukon" });
   assert.equal(focusedSwayView(swayTree({ mapped: false })), null, "a focused empty workspace is not a window");
   const split = swayTree({ mapped: true });
   const workspace = split.nodes[1].nodes[0];
@@ -203,12 +203,12 @@ test("focusedSwayView finds only a focused window with a pid in a sway tree", ()
   assert.equal(focusedSwayView(split), null, "a focused split container has no pid of its own");
   const floating = swayTree({ mapped: false });
   floating.nodes[1].nodes[0].focused = false;
-  floating.nodes[1].nodes[0].floating_nodes = [{ type: "floating_con", name: "Ardia", focused: true, pid: 9, window_properties: { class: "Ardia" }, nodes: [], floating_nodes: [] }];
-  assert.deepEqual(focusedSwayView(floating), { pid: 9, appId: "Ardia", name: "Ardia" });
+  floating.nodes[1].nodes[0].floating_nodes = [{ type: "floating_con", name: "Yukon", focused: true, pid: 9, window_properties: { class: "Yukon" }, nodes: [], floating_nodes: [] }];
+  assert.deepEqual(focusedSwayView(floating), { pid: 9, appId: "Yukon", name: "Yukon" });
   assert.equal(focusedSwayView(null), null);
 });
 
-test("Ctrl+T with no web page open waits for sway to focus Ardia's window before typing", async (t) => {
+test("Ctrl+T with no web page open waits for sway to focus Yukon's window before typing", async (t) => {
   const dir = makeTempDir(t);
   const out = join(dir, "out");
   const procRoot = join(dir, "proc");
@@ -219,8 +219,8 @@ test("Ctrl+T with no web page open waits for sway to focus Ardia's window before
   assert.equal(existsSync(join(dir, "idle-keyboard")), false);
   assert.equal(polls.length, 3);
   assert.ok(polls.every((poll) => poll.args.join(" ") === `-s ${poll.swaysock} -t get_tree -r` && poll.wayland === "wayland-1"));
-  assert.ok(res.results.includes("PASS  chrome input: sway focused Ardia's window (pid 4242, app_id ardia) before any key was typed"), res.results.join("\n"));
-  assert.ok(res.results.includes("PASS  chrome input: with no web page open, wtype typed Ctrl+T into Ardia and it opened a tab (0 -> 1)"), res.results.join("\n"));
+  assert.ok(res.results.includes("PASS  chrome input: sway focused Yukon's window (pid 4242, app_id yukon) before any key was typed"), res.results.join("\n"));
+  assert.ok(res.results.includes("PASS  chrome input: with no web page open, wtype typed Ctrl+T into Yukon and it opened a tab (0 -> 1)"), res.results.join("\n"));
 });
 
 test("wtypeKeycodes numbers keys the way wtype builds its keymap, in first-use order from 1", () => {
@@ -229,7 +229,7 @@ test("wtypeKeycodes numbers keys the way wtype builds its keymap, in first-use o
   assert.deepEqual(wtypeKeycodes(["-k", "t", "t"]), [{ name: "t", code: 1 }, { name: "t", code: 2 }]);
 });
 
-test("a key Ardia claims from the Ctrl+T wtype can only alias a modifier the page's wtype presses first, since wtype sends every key at time 0", () => {
+test("a key Yukon claims from the Ctrl+T wtype can only alias a modifier the page's wtype presses first, since wtype sends every key at time 0", () => {
   assert.deepEqual(NEW_TAB_KEYS, ["-M", "ctrl", "-k", "t", "-m", "ctrl"]);
   const modifiers = new Set(WTYPE_MODIFIER_KEYS);
   const claimed = wtypeKeycodes(NEW_TAB_KEYS).filter((key) => !modifiers.has(key.name));
@@ -242,7 +242,7 @@ test("a key Ardia claims from the Ctrl+T wtype can only alias a modifier the pag
   assert.deepEqual(page.map((key) => key.name).join(""), `Shift_L${TYPED_TEXT}`);
 });
 
-test("a key Ardia claims from the Ctrl+T or Ctrl+W wtype can only alias a modifier the leave-page check's wtype presses before its letter", () => {
+test("a key Yukon claims from the Ctrl+T or Ctrl+W wtype can only alias a modifier the leave-page check's wtype presses before its letter", () => {
   const modifiers = new Set(WTYPE_MODIFIER_KEYS);
   const letters = (args) => wtypeKeycodes(args).filter((key) => !modifiers.has(key.name));
   assert.deepEqual(letters(CLOSE_TAB_KEYS), [{ name: "w", code: 2 }]);
@@ -252,14 +252,14 @@ test("a key Ardia claims from the Ctrl+T or Ctrl+W wtype can only alias a modifi
   assert.ok(!claimed.includes(typed[0].code), `the check's 'a' has keycode ${typed[0].code}, which a claim on Ctrl+T or Ctrl+W (keycodes ${claimed.join(", ")}) would swallow`);
 });
 
-test("a key Ardia still holds a claim on swallows the first page letter wtype types at that keycode, as on CI", async (t) => {
+test("a key Yukon still holds a claim on swallows the first page letter wtype types at that keycode, as on CI", async (t) => {
   await failingWaylandSmoke(t, (dir) => {
     writeFileSync(join(dir, "claimed-keycodes"), JSON.stringify([wtypeKeycodes(PAGE_TYPING_KEYS)[1].code]));
     return { stageTimeoutMs: 400 };
   }, new RegExp(`keyboard: timed out after 400 ms waiting for the page to see '${TYPED_TEXT}' typed \\(it holds '${TYPED_TEXT.slice(1)}'\\)`));
 });
 
-test("the Ctrl+T check leaves Ardia a claim only on the keycode the page's wtype spends on Shift", async (t) => {
+test("the Ctrl+T check leaves Yukon a claim only on the keycode the page's wtype spends on Shift", async (t) => {
   const dir = makeTempDir(t);
   const out = join(dir, "out");
   const procRoot = join(dir, "proc");
@@ -271,7 +271,7 @@ test("the Ctrl+T check leaves Ardia a claim only on the keycode the page's wtype
 });
 
 test("a window sway never focuses fails the Wayland smoke before wtype types Ctrl+T", async (t) => {
-  const { dir } = await failingWaylandSmoke(t, (dir) => ({ swaymsg: fakeSwaymsg(dir, { mapAfter: Infinity }), stageTimeoutMs: 400 }), /chrome input: sway focused no Ardia window within 400 ms \(focus is on the workspace '1', not on a window\), so wtype has no window to type Ctrl\+T into/);
+  const { dir } = await failingWaylandSmoke(t, (dir) => ({ swaymsg: fakeSwaymsg(dir, { mapAfter: Infinity }), stageTimeoutMs: 400 }), /chrome input: sway focused no Yukon window within 400 ms \(focus is on the workspace '1', not on a window\), so wtype has no window to type Ctrl\+T into/);
   assert.equal(existsSync(join(dir, "wtype.log")), false);
   assert.equal(existsSync(join(dir, "page-origin")), false);
 });
@@ -282,17 +282,17 @@ test("a window sway never focuses is a warning under --allow-chrome-input-gap, a
   const results = [];
   let listed = 0;
   await verifyWaylandChromeInput({ sway, listTabs: async () => { listed += 1; return []; }, exited: () => null, results, allowGap: true, tools: { swaymsg: fakeSwaymsg(dir, { mapAfter: Infinity }), wtype: fakeWtype(dir), stageTimeoutMs: 400 } });
-  assert.deepEqual(results, ["WARN  chrome input: sway focused no Ardia window within 400 ms (focus is on the workspace '1', not on a window), so wtype has no window to type Ctrl+T into (allowed by --allow-chrome-input-gap)"]);
+  assert.deepEqual(results, ["WARN  chrome input: sway focused no Yukon window within 400 ms (focus is on the workspace '1', not on a window), so wtype has no window to type Ctrl+T into (allowed by --allow-chrome-input-gap)"]);
   assert.equal(listed, 0);
   assert.equal(existsSync(join(dir, "wtype.log")), false);
 });
 
-test("Ardia exiting while sway has not focused its window fails the chrome input stage at once", async (t) => {
+test("Yukon exiting while sway has not focused its window fails the chrome input stage at once", async (t) => {
   const dir = makeTempDir(t);
   const sway = { name: "wayland-1", runtimeDir: dir, ipc: join(dir, "sway-ipc.sock") };
   let polls = 0;
   const exited = () => (polls++ >= 1 ? { code: 3, signal: null } : null);
-  await assert.rejects(verifyWaylandChromeInput({ sway, listTabs: async () => [], exited, results: [], allowGap: true, tools: { swaymsg: fakeSwaymsg(dir, { mapAfter: Infinity }), wtype: fakeWtype(dir), stageTimeoutMs: 30_000 } }), /Ardia exited early \(code=3, signal=null\) while waiting for sway to focus its window/);
+  await assert.rejects(verifyWaylandChromeInput({ sway, listTabs: async () => [], exited, results: [], allowGap: true, tools: { swaymsg: fakeSwaymsg(dir, { mapAfter: Infinity }), wtype: fakeWtype(dir), stageTimeoutMs: 30_000 } }), /Yukon exited early \(code=3, signal=null\) while waiting for sway to focus its window/);
   assert.equal(existsSync(join(dir, "wtype.log")), false);
 });
 
@@ -329,7 +329,7 @@ test("a virtual keyboard hold that starts slower than the readiness deadline sti
   const listTabs = async () => (existsSync(join(dir, "chrome-keys")) ? [{}, {}] : [{}]);
   await verifyWaylandChromeInput({ sway, keyboardReady: () => existsSync(join(dir, "idle-keyboard")), listTabs, exited: () => null, results, tools });
   assert.ok(results.includes("PASS  chrome input: GPUI received modifiers on the focused Wayland keyboard"), results.join("\n"));
-  assert.ok(results.includes("PASS  chrome input: with no web page open, wtype typed Ctrl+T into Ardia and it opened a tab (1 -> 2)"), results.join("\n"));
+  assert.ok(results.includes("PASS  chrome input: with no web page open, wtype typed Ctrl+T into Yukon and it opened a tab (1 -> 2)"), results.join("\n"));
 });
 
 test("Ctrl+T waits for GPUI and shares one deadline across tab polls without retyping", async (t) => {
@@ -402,7 +402,7 @@ test("keystrokes a slow software-rendered page folds into fewer input events sti
 });
 
 test("one keystroke that fires two input events fails the Wayland smoke", async (t) => {
-  await failingWaylandSmoke(t, (dir) => ({ wtype: fakeWtype(dir, { echoAt: 4 }) }), new RegExp(`keyboard: wtype typed '${TYPED_TEXT}', but input event 6 of 15 held 'ardia' after 'ardia', with no new character`));
+  await failingWaylandSmoke(t, (dir) => ({ wtype: fakeWtype(dir, { echoAt: 4 }) }), new RegExp(`keyboard: wtype typed '${TYPED_TEXT}', but input event 6 of 15 held 'yukon' after 'yukon', with no new character`));
 });
 
 test("typingProblem accepts any strictly growing run of prefixes that ends on the typed text and names the first event that breaks it", () => {

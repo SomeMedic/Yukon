@@ -258,8 +258,8 @@ runs:
       if: inputs.restore_cargo_cache == 'true' && github.event_name == 'pull_request'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       env:
-        ARDIA_WINDOWS_CACHE_RESTORE: ${{ runner.os == 'Windows' && runner.debug != '1' }}
-        ARDIA_PACKED_CACHE: "true"
+        YUKON_WINDOWS_CACHE_RESTORE: ${{ runner.os == 'Windows' && runner.debug != '1' }}
+        YUKON_PACKED_CACHE: "true"
       with:
         path: ${{ inputs.cache_path }}
         key: ${{ steps.key.outputs.base }}-main-${{ inputs.lock_hash }}-${{ steps.key.outputs.xcode_prefix }}latest
@@ -270,8 +270,8 @@ runs:
       if: inputs.restore_cargo_cache == 'true' && steps.main-cache.outputs.cache-matched-key == ''
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       env:
-        ARDIA_WINDOWS_CACHE_RESTORE: ${{ runner.os == 'Windows' && runner.debug != '1' }}
-        ARDIA_PACKED_CACHE: ${{ contains(steps.key.outputs.base, '-tar-') }}
+        YUKON_WINDOWS_CACHE_RESTORE: ${{ runner.os == 'Windows' && runner.debug != '1' }}
+        YUKON_PACKED_CACHE: ${{ contains(steps.key.outputs.base, '-tar-') }}
       with:
         path: ${{ inputs.cache_path }}
         key: ${{ steps.key.outputs.base }}-${{ github.event_name == 'pull_request' && format('pr-{0}-{1}', github.event.pull_request.number, inputs.lock_hash) || steps.key.outputs.main_scope }}

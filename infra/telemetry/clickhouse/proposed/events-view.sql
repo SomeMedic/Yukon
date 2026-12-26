@@ -35,7 +35,7 @@ SELECT
     ReplayBytes AS replay_bytes
 FROM telemetry.otel_logs FINAL
 WHERE Event != ''
-  AND ServiceName NOT IN ('ardia-selftest', 'netnyahoo-selftest')
+  AND ServiceName NOT IN ('yukon-selftest', 'netnyahoo-selftest')
   AND ServiceVersion != '0.0.0-selftest'
 UNION ALL
 SELECT

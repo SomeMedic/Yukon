@@ -24,11 +24,11 @@ function appIn(home, ...beside) {
 async function run(fault, ...more) {
   const home = mkdtempSync("/tmp/kd-");
   try {
-    const child = spawn(process.execPath, [here("kill-while-deleting.mjs"), "--app", appIn(home, "libardia_app.so"), "--jobs", "4", "--report", join(home, "report.json"), ...more], { env: { ...process.env, HOME: home, FAKE_ARDIA: fault, KILL_WHILE_DELETING_PACE: "0.25" } });
+    const child = spawn(process.execPath, [here("kill-while-deleting.mjs"), "--app", appIn(home, "libyukon_app.so"), "--jobs", "4", "--report", join(home, "report.json"), ...more], { env: { ...process.env, HOME: home, FAKE_YUKON: fault, KILL_WHILE_DELETING_PACE: "0.25" } });
     let said = "";
     for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { said += chunk; });
     const status = await new Promise((done) => { child.once("close", done); });
-    return { status, said, report: JSON.parse(readFileSync(join(home, "report.json"), "utf8")), kept: readdirSync(home).filter((name) => name.startsWith(".ardia-kill-")), cases: readdirSync(home).filter((name) => name.startsWith(".ardia-kill-")).flatMap((name) => readdirSync(join(home, name))).filter((name) => /^c\d+$/.test(name)) };
+    return { status, said, report: JSON.parse(readFileSync(join(home, "report.json"), "utf8")), kept: readdirSync(home).filter((name) => name.startsWith(".yukon-kill-")), cases: readdirSync(home).filter((name) => name.startsWith(".yukon-kill-")).flatMap((name) => readdirSync(join(home, name))).filter((name) => /^c\d+$/.test(name)) };
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -78,15 +78,15 @@ test("a build that could open the real profile is refused before anything starts
   const home = mkdtempSync("/tmp/kd-");
   try {
     const app = appIn(home);
-    assert.match(whyNotSafe(app, "linux"), /no libardia_app\.so beside it/);
-    writeFileSync(join(home, "app", "ardia-ui"), "");
-    assert.match(whyNotSafe(app, "linux"), /no libardia_app\.so beside it/);
-    writeFileSync(join(home, "app", "libardia_app.so"), "");
-    assert.match(whyNotSafe(app, "linux"), /comes with ardia-ui/);
-    rmSync(join(home, "app", "ardia-ui"));
+    assert.match(whyNotSafe(app, "linux"), /no libyukon_app\.so beside it/);
+    writeFileSync(join(home, "app", "yukon-ui"), "");
+    assert.match(whyNotSafe(app, "linux"), /no libyukon_app\.so beside it/);
+    writeFileSync(join(home, "app", "libyukon_app.so"), "");
+    assert.match(whyNotSafe(app, "linux"), /comes with yukon-ui/);
+    rmSync(join(home, "app", "yukon-ui"));
     assert.equal(whyNotSafe(app, "linux"), null);
     if (process.platform !== "linux") return;
-    rmSync(join(home, "app", "libardia_app.so"));
+    rmSync(join(home, "app", "libyukon_app.so"));
     const child = spawn(process.execPath, [here("kill-while-deleting.mjs"), "--app", app], { env: { ...process.env, HOME: home } });
     let said = "";
     child.stderr.on("data", (chunk) => { said += chunk; });
@@ -98,11 +98,11 @@ test("a build that could open the real profile is refused before anything starts
   }
 });
 
-test("the app gets none of the person's own Ardia settings or folders", () => {
-  const theirs = { PATH: "/bin", HOME: "/home/me", ARDIA_CONFIG_HOME: "/home/me/.config", ARDIA_DATA_DIR: "/home/me/data", CHROME_CONFIG_HOME: "/home/me/chrome", XDG_CONFIG_HOME: "/home/me/.config" };
-  const env = launchEnv({ root: "/scratch", data: "/scratch/config/ardia" }, theirs, "linux");
+test("the app gets none of the person's own Yukon settings or folders", () => {
+  const theirs = { PATH: "/bin", HOME: "/home/me", YUKON_CONFIG_HOME: "/home/me/.config", YUKON_DATA_DIR: "/home/me/data", CHROME_CONFIG_HOME: "/home/me/chrome", XDG_CONFIG_HOME: "/home/me/.config" };
+  const env = launchEnv({ root: "/scratch", data: "/scratch/config/yukon" }, theirs, "linux");
   assert.equal(env.PATH, "/bin");
-  assert.equal(env.ARDIA_DATA_DIR, "/scratch/config/ardia");
+  assert.equal(env.YUKON_DATA_DIR, "/scratch/config/yukon");
   assert.deepEqual(Object.entries(env).filter(([, value]) => value.includes("/home/me")), []);
 });
 
@@ -111,11 +111,11 @@ test("a home folder too long for the control socket is refused before the app st
   try {
     const long = join(home, "a-home-folder-with-a-name-that-is-far-too-long");
     mkdirSync(long);
-    const child = spawn(process.execPath, [here("kill-while-deleting.mjs"), "--app", appIn(home, "libardia_app.so")], { env: { ...process.env, HOME: long } });
+    const child = spawn(process.execPath, [here("kill-while-deleting.mjs"), "--app", appIn(home, "libyukon_app.so")], { env: { ...process.env, HOME: long } });
     let said = "";
     child.stderr.on("data", (chunk) => { said += chunk; });
     assert.notEqual(await new Promise((done) => { child.once("close", done); }), 0);
-    assert.match(said, /too long for Ardia's control socket/);
+    assert.match(said, /too long for Yukon's control socket/);
     assert.deepEqual(readdirSync(long), []);
   } finally {
     rmSync(home, { recursive: true, force: true });
@@ -131,7 +131,7 @@ test("--keep keeps the folder of a case that passed", unix, async () => {
 test("a stopped run leaves no app behind", { skip: unix.skip }, async () => {
   const home = mkdtempSync("/tmp/kd-");
   try {
-    const child = spawn(process.execPath, [here("kill-while-deleting.mjs"), "--app", appIn(home, "libardia_app.so"), "--only", "own confirmed"], { env: { ...process.env, HOME: home, KILL_WHILE_DELETING_PACE: "1" }, stdio: ["ignore", "pipe", "inherit"] });
+    const child = spawn(process.execPath, [here("kill-while-deleting.mjs"), "--app", appIn(home, "libyukon_app.so"), "--only", "own confirmed"], { env: { ...process.env, HOME: home, KILL_WHILE_DELETING_PACE: "1" }, stdio: ["ignore", "pipe", "inherit"] });
     const apps = () => execFileSync("ps", ["-axww", "-o", "pid=,ppid=,args="], { encoding: "utf8" }).split("\n").map((line) => line.trim().split(/\s+/))
       .filter(([, parent, ...args]) => Number(parent) === child.pid && args.some((one) => one.endsWith(FAKE))).map(([pid]) => Number(pid));
     await new Promise((done) => { child.stdout.once("data", done); });

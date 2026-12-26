@@ -1,39 +1,39 @@
-#include "ardia/win/profile_op_policy.h"
+#include "yukon/win/profile_op_policy.h"
 
 #include <cassert>
 #include <iostream>
 
 namespace {
 
-using namespace ardia_win::profile_op;
+using namespace yukon_win::profile_op;
 
 void TestLongPrefixes() {
-  assert(WithoutLongPrefix(L"\\\\?\\C:\\Ardia") == L"C:\\Ardia");
-  assert(WithoutLongPrefix(L"\\\\?\\UNC\\server\\share\\Ardia") ==
-         L"\\\\server\\share\\Ardia");
-  assert(WithoutLongPrefix(L"C:\\Ardia") == L"C:\\Ardia");
+  assert(WithoutLongPrefix(L"\\\\?\\C:\\Yukon") == L"C:\\Yukon");
+  assert(WithoutLongPrefix(L"\\\\?\\UNC\\server\\share\\Yukon") ==
+         L"\\\\server\\share\\Yukon");
+  assert(WithoutLongPrefix(L"C:\\Yukon") == L"C:\\Yukon");
 }
 
 void TestContainment() {
-  const std::wstring folder = L"C:\\Program Files\\Ardia\\Resources\\Extensions";
+  const std::wstring folder = L"C:\\Program Files\\Yukon\\Resources\\Extensions";
   assert(InsideFolder(folder,
-                      L"C:\\Program Files\\Ardia\\Resources\\Extensions\\ublock"));
+                      L"C:\\Program Files\\Yukon\\Resources\\Extensions\\ublock"));
   assert(InsideFolder(folder,
-                      L"\\\\?\\c:\\PROGRAM FILES\\ardia\\resources\\EXTENSIONS\\ublock"));
+                      L"\\\\?\\c:\\PROGRAM FILES\\yukon\\resources\\EXTENSIONS\\ublock"));
   assert(InsideFolder(folder + L"\\",
-                      L"C:/Program Files/Ardia/Resources/Extensions/ublock/"));
+                      L"C:/Program Files/Yukon/Resources/Extensions/ublock/"));
   assert(!InsideFolder(folder, folder));
   assert(!InsideFolder(folder, folder + L"\\"));
-  assert(!InsideFolder(folder, L"C:\\Program Files\\Ardia\\Resources\\ExtensionsEvil\\ublock"));
+  assert(!InsideFolder(folder, L"C:\\Program Files\\Yukon\\Resources\\ExtensionsEvil\\ublock"));
   assert(!InsideFolder(folder, L"C:\\Users\\someone\\AppData\\Local\\Temp\\ublock"));
-  assert(!InsideFolder(folder, L"D:\\Program Files\\Ardia\\Resources\\Extensions\\ublock"));
+  assert(!InsideFolder(folder, L"D:\\Program Files\\Yukon\\Resources\\Extensions\\ublock"));
   assert(!InsideFolder(L"", L"C:\\ublock"));
 }
 
 void TestManifestPlacement() {
-  const std::wstring root = L"C:\\Ardia\\Resources\\Extensions\\ublock";
+  const std::wstring root = L"C:\\Yukon\\Resources\\Extensions\\ublock";
   assert(IsManifestOf(root, root + L"\\manifest.json"));
-  assert(IsManifestOf(root, L"\\\\?\\c:\\ardia\\resources\\extensions\\UBLOCK\\Manifest.JSON"));
+  assert(IsManifestOf(root, L"\\\\?\\c:\\yukon\\resources\\extensions\\UBLOCK\\Manifest.JSON"));
   assert(!IsManifestOf(root, L"C:\\Users\\someone\\manifest.json"));
   assert(!IsManifestOf(root, root + L"\\nested\\manifest.json"));
   assert(!IsManifestOf(L"", L"\\manifest.json"));

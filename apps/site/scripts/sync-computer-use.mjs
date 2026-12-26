@@ -6,12 +6,12 @@ import { fileURLToPath } from "node:url";
 
 const usage = `Usage: node apps/site/scripts/sync-computer-use.mjs [RESULTS_DIR ...] [--aside-version V] [--opencode-version V]
 
-Copies the browser-agent bench summaries (plugins/cli/bench in ardia-browser/plugins) into apps/site/src/data/computerUse.json,
+Copies the browser-agent bench summaries (plugins/cli/bench in SomeMedic/Yukon-plugins) into apps/site/src/data/computerUse.json,
 keeping only what the Computer use section needs. Rerun it whenever the bench writes a new summary.
 
 RESULTS_DIR         one or more plans' results folders with summary.json and runs/. A contender comes from the
-                    first folder that ran it, so list the newest Ardia run first. Default:
-                    ~/ardia-scratch/bench-proper/results/{full-3,full-1,opencode-1}
+                    first folder that ran it, so list the newest Yukon run first. Default:
+                    ~/yukon-scratch/bench-proper/results/{full-3,full-1,opencode-1}
 --aside-version     the Aside version the bench ran against (default 1.26.1107)
 --opencode-version  the OpenCode Browse extension version (default 0.0.10)`;
 
@@ -26,12 +26,12 @@ const flag = (name, fallback) => {
 };
 const asideVersion = flag("--aside-version", "1.26.1107");
 const opencodeVersion = flag("--opencode-version", "0.0.10");
-const defaults = ["full-3", "full-1", "opencode-1"].map((d) => `~/ardia-scratch/bench-proper/results/${d}`);
+const defaults = ["full-3", "full-1", "opencode-1"].map((d) => `~/yukon-scratch/bench-proper/results/${d}`);
 const resultsDirs = (args.length ? args : defaults).map((d) => resolve(d.replace(/^~(?=\/|$)/, homedir())));
 const out = fileURLToPath(new URL("../src/data/computerUse.json", import.meta.url));
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
-const shownSides = new Set(["ardia", "aside", "opencode"]);
+const shownSides = new Set(["yukon", "aside", "opencode"]);
 const agentName = (c) => (c.side === "aside" ? "Aside" : c.agent === "claude" ? "Claude Code" : c.agent === "codex" ? "Codex" : c.agent);
 const modelName = (c) => c.label?.match(/\(([^)]+)\)\s*$/)?.[1] ?? c.model;
 const round = (v, places) => (typeof v === "number" ? Number(v.toFixed(places)) : null);

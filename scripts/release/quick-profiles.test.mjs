@@ -60,7 +60,7 @@ test("only folders the check made are deleted", () => {
   }
 });
 
-test("the copy and the ardia command both keep usage data off", () => {
+test("the copy and the yukon command both keep usage data off", () => {
   const data = mkdtempSync(join(tmpdir(), "quick-profiles-test-"));
   try {
     seed(data);
@@ -72,7 +72,7 @@ test("the copy and the ardia command both keep usage data off", () => {
   }
   const env = commandEnv("/scratch");
   assert.equal(env.DO_NOT_TRACK, "1");
-  assert.equal(env.ARDIA_TELEMETRY, "0");
+  assert.equal(env.YUKON_TELEMETRY, "0");
   assert.equal(env.HOME, "/scratch");
 });
 
@@ -93,6 +93,6 @@ test("the help and a wrong call end as the guide says", () => {
 test("the release guide names the check, and no workflow runs it", () => {
   const guide = readFileSync(new URL("../../.agents/guides/releasing.md", import.meta.url), "utf8");
   assert.match(guide, /scripts\/release\/quick-profiles\.mjs/);
-  const release = readFileSync(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8");
+  const release = readFileSync(new URL("../../.github/workflow-templates/release.yml", import.meta.url), "utf8");
   assert.doesNotMatch(release, /quick-profiles\.mjs/);
 });

@@ -2,30 +2,30 @@
 import PackageDescription
 
 let package = Package(
-    name: "ArdiaMobileCore",
+    name: "YukonMobileCore",
     platforms: [.iOS(.v18), .macOS(.v15)],
     products: [
-        .library(name: "ArdiaCoreKit", targets: ["ArdiaCoreKit"]),
+        .library(name: "YukonCoreKit", targets: ["YukonCoreKit"]),
     ],
     targets: [
-        .binaryTarget(name: "ArdiaMobileFFI", path: "ArdiaMobileFFI.xcframework"),
+        .binaryTarget(name: "YukonMobileFFI", path: "YukonMobileFFI.xcframework"),
         .target(
-            name: "ArdiaMobile",
-            dependencies: ["ArdiaMobileFFI"],
-            path: "Sources/ArdiaMobile",
+            name: "YukonMobile",
+            dependencies: ["YukonMobileFFI"],
+            path: "Sources/YukonMobile",
             swiftSettings: [.swiftLanguageMode(.v6)],
             linkerSettings: [.linkedFramework("Security")]
         ),
         .target(
-            name: "ArdiaCoreKit",
-            dependencies: ["ArdiaMobile"],
-            path: "Sources/ArdiaCoreKit",
+            name: "YukonCoreKit",
+            dependencies: ["YukonMobile"],
+            path: "Sources/YukonCoreKit",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
-            name: "ArdiaCoreKitTests",
-            dependencies: ["ArdiaCoreKit"],
-            path: "Tests/ArdiaCoreKitTests",
+            name: "YukonCoreKitTests",
+            dependencies: ["YukonCoreKit"],
+            path: "Tests/YukonCoreKitTests",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
     ]

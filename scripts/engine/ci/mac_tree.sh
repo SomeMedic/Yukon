@@ -131,12 +131,12 @@ case "$cmd" in
     mkdir -p "$work"
     if [ "$new_base" = 1 ]; then
       python3 -I "$here/snapshot_index.py" list --root "$root" --exclude "$out_rel" >"$work/base.tsv"
-      mv "$work/base.tsv" "$root/.ardia-ci-base-listing.tsv"
-      cut -f1 "$root/.ardia-ci-base-listing.tsv" >"$work/base.list"
+      mv "$work/base.tsv" "$root/.yukon-ci-base-listing.tsv"
+      cut -f1 "$root/.yukon-ci-base-listing.tsv" >"$work/base.list"
       verified=$(pack_list "$work/base.list" 1 |
         python3 -I "$here/snapshot_index.py" split --root "$root" --parts "$parts" --prefix "$prefix")
     fi
-    IFS=$'\t' read -r base_sha count <"$root/.ardia-ci-base.tsv"
+    IFS=$'\t' read -r base_sha count <"$root/.yukon-ci-base.tsv"
     mkdir -p "$parts/overlay" "$parts/out" "$parts/listing" "$work/digests"
     (
       if [ -f "$root/$out_rel/.siso_fs_state" ]; then
@@ -150,7 +150,7 @@ case "$cmd" in
     pid_out=$!
     zstd -q -3 -T0 -c "$work/listing.tsv" | python3 -I "$here/snapshot_index.py" hash-write --out "$parts/listing/listing.zst" --digest-out "$work/digests/listing.json" &
     pid_listing=$!
-    python3 -I "$here/snapshot_index.py" overlay --base "$root/.ardia-ci-base-listing.tsv" --now "$work/listing.tsv" \
+    python3 -I "$here/snapshot_index.py" overlay --base "$root/.yukon-ci-base-listing.tsv" --now "$work/listing.tsv" \
       --exclude "$out_rel" >"$work/overlay.list"
     pack_list "$work/overlay.list" 1 | python3 -I "$here/snapshot_index.py" hash-write --out "$parts/overlay/part.tar.zst" --digest-out "$work/digests/overlay.json" &
     pid_overlay=$!

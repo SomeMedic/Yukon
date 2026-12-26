@@ -122,7 +122,7 @@ struct UniformListBenchView {
 impl UniformListBenchView {
     fn new(count: usize) -> Self {
         let rows = (0..count)
-            .map(|i| SharedString::from(format!("Tab Row #{i:04} — ardia.dev/docs/performance")))
+            .map(|i| SharedString::from(format!("Tab Row #{i:04} — yukon.invalid/docs/performance")))
             .collect();
         let subtitles = (0..count)
             .map(|i| SharedString::from(format!("workspace-{} · 120fps", i % 8)))

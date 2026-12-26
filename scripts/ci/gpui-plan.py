@@ -13,8 +13,8 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKSPACE = (
-    "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/ardia-test-features/*",
-    ".github/workflows/gpui.yml", ".github/actions/rust-*", "scripts/ci/rustup.sh",
+    "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/yukon-test-features/*",
+    ".github/workflow-templates/gpui.yml", ".github/actions/rust-*", "scripts/ci/rustup.sh",
     "scripts/ci/gpui-tests.py", "scripts/ci/gpui-cache-times.py",
 )
 LINT_ONLY = (
@@ -29,14 +29,14 @@ CHECKS_SCRIPTS = (
 MAC_BUNDLE_ONLY = ("scripts/release/gpui-premain-dylibs.mjs",)
 GPUI_INPUTS = (
     "crates/*", "third_party/*",
-    "packages/core-rs/crates/ardia-crypto/*", "packages/core-rs/crates/ardia-sync-core/*",
-    "packages/core-rs/crates/ardia-import-core/*", "packages/core-rs/crates/ardia-update-core/*",
-    "packages/core-rs/crates/ardia-shell-migration/*",
+    "packages/core-rs/crates/yukon-crypto/*", "packages/core-rs/crates/yukon-sync-core/*",
+    "packages/core-rs/crates/yukon-import-core/*", "packages/core-rs/crates/yukon-update-core/*",
+    "packages/core-rs/crates/yukon-shell-migration/*",
     "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml", "clippy.toml",
     "scripts/build-gpui-macos.sh", "scripts/release/gpui-premain-dylibs.mjs",
     "scripts/ci/gpui-cache-times.py", "scripts/ci/gpui-linux-*", "scripts/ci/linux-node24.sh",
     "scripts/linux/apt-install.sh", "scripts/linux/install.sh", "scripts/linux/package.py",
-    "scripts/linux/ardia-launch", "scripts/linux/linux_formats.py", "scripts/linux/rpm/*.repo",
+    "scripts/linux/yukon-launch", "scripts/linux/linux_formats.py", "scripts/linux/rpm/*.repo",
     "scripts/windows/sign-update.mjs", "scripts/release/windows-feeds.sh",
     "scripts/ci/gpui-plan.py", "scripts/ci/gpui-plan.test.py",
     "engine/chromium/*.icns", "engine/chromium/resources/*", "engine/chromium/*/resources/*",
@@ -50,66 +50,66 @@ GPUI_INPUTS = (
     "scripts/ci/metal-toolchain.sh", "scripts/ci/rustup.sh",
     "scripts/ci/gpui-rustdoc.rs",
     "scripts/ci/gpui-tests.py", "scripts/ci/gpui-tests.test.py", "scripts/ci/known-issues.json",
-    "scripts/ci/xcode-cache-build.sh", "engine/chromium/src/chrome/browser/ardia/*", "engine/ardiacore/src/ardia/core/*",
-    "engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js",
-    "engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_crash.h",
-    "engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_tab_observer.cc",
-    "engine/ardiacore-linux/src/ardia/linux/ac_linux_page_status.cc",
+    "scripts/ci/xcode-cache-build.sh", "engine/chromium/src/chrome/browser/yukon/*", "engine/yukoncore/src/yukon/core/*",
+    "engine/yukoncore-desktop/src/yukon/desktop/renderer/favicon_links.js",
+    "engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_crash.h",
+    "engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_tab_observer.cc",
+    "engine/yukoncore-linux/src/yukon/linux/ac_linux_page_status.cc",
     "engine/patches/build/env.sh", "apps/browser/official-plugins.json",
     "packages/core/src/tlds.ts", "packages/core/src/bangList.json",
     "extras/plugins/opencode-sidechat/plugin.json", "extras/plugins/zen-tiling-shell/plugin.json",
-    ".github/workflows/gpui.yml",
+    ".github/workflow-templates/gpui.yml",
 )
 MAC_SOURCES = ("crates/*.mm", "third_party/*.mm", "engine/*.mm", "crates/*.swift", "third_party/*.swift", "engine/*.swift")
-MAC_TESTED_PROOFS = ("crates/ardia-engine/proofs/occlusion.rs",)
+MAC_TESTED_PROOFS = ("crates/yukon-engine/proofs/occlusion.rs",)
 MAC_ONLY = (
     "third_party/gpui/gpui_macos/*", "third_party/gpui/gpui_apple/*",
-    "crates/ardia-app/swift/*", "crates/ardia-app/tests/macos_integration/*", "crates/ardia-app/tests/integration/macos_integration/*",
-    "crates/ardia-app/tests/macos_harnesses/*",
-    "crates/ardia-engine/tests/appkit_main_thread/*", "crates/ardia-engine/tests/framework_load/*",
+    "crates/yukon-app/swift/*", "crates/yukon-app/tests/macos_integration/*", "crates/yukon-app/tests/integration/macos_integration/*",
+    "crates/yukon-app/tests/macos_harnesses/*",
+    "crates/yukon-engine/tests/appkit_main_thread/*", "crates/yukon-engine/tests/framework_load/*",
     *MAC_TESTED_PROOFS, "*/macos/*", "*_macos.rs", "*_mac.rs",
     *MAC_SOURCES,
     "scripts/build-gpui-macos.sh",
     "scripts/ci/metal-inputs.py", "scripts/ci/metal-fallback/xcrun", "scripts/ci/metal-toolchain.sh", "scripts/ci/xcode-cache-build.sh",
 )
 LINUX_ONLY = (
-    "third_party/gpui/gpui_linux/*", "*/linux/*", "*_linux.rs", "crates/ardia-engine/src/linux.rs",
-    "crates/ardia-app/src/linux_update*.rs", "engine/ardiacore-linux/*",
+    "third_party/gpui/gpui_linux/*", "*/linux/*", "*_linux.rs", "crates/yukon-engine/src/linux.rs",
+    "crates/yukon-app/src/linux_update*.rs", "engine/yukoncore-linux/*",
     "scripts/linux/*", "scripts/ci/gpui-linux-*", "scripts/ci/linux-node24.sh",
-    ".github/actions/tune-runner/*", "scripts/ci/tune-runner.sh", ".github/workflows/linux.yml",
+    ".github/actions/tune-runner/*", "scripts/ci/tune-runner.sh", ".github/workflow-templates/linux.yml",
 )
 WINDOWS_ONLY = (
-    "third_party/gpui/gpui_windows/*", "*/windows/*", "*_windows.rs", "crates/ardia-engine/src/windows.rs",
-    "crates/ardia-app/src/shared_folders/windows.rs", "scripts/release/windows-*",
+    "third_party/gpui/gpui_windows/*", "*/windows/*", "*_windows.rs", "crates/yukon-engine/src/windows.rs",
+    "crates/yukon-app/src/shared_folders/windows.rs", "scripts/release/windows-*",
     ".github/actions/rust-env/windows*", ".github/actions/rust-cache-save/windows*",
-    ".github/workflows/windows.yml",
+    ".github/workflow-templates/windows.yml",
 )
-SHARED_WITH_WINDOWS_CHECKS = ("crates/ardia-app/src/control_ops/windows/*",)
+SHARED_WITH_WINDOWS_CHECKS = ("crates/yukon-app/src/control_ops/windows/*",)
 BROWSER_WINDOW_SOURCES = (
     "*/hidden_windows.rs", "*/held_windows.rs", "*/extension_windows.rs",
     "*/engine_made_windows.rs", "*/attached_windows.rs", *SHARED_WITH_WINDOWS_CHECKS,
 )
-LINTED_ON_EVERY_BUILD = ("crates/ardia-app/src/updater/*", "crates/ardia-app/src/updater_progress*")
+LINTED_ON_EVERY_BUILD = ("crates/yukon-app/src/updater/*", "crates/yukon-app/src/updater_progress*")
 WINDOWS_ENGINE_PACKAGE_INPUTS = (
     "scripts/windows/engine/prebuilt.json",
-    "scripts/windows/engine/inputs/Ardia.ico",
+    "scripts/windows/engine/inputs/Yukon.ico",
 )
 WINDOWS_NON_PACKAGE_SCRIPTS = (
     "scripts/windows/film-gpui.ps1",
     "scripts/windows/keep-in-front.ps1",
 )
 ENGINE_SERVICE_MM = (
-    "engine/chromium/src/chrome/browser/ardia/*.mm",
-    "engine/ardiacore/src/ardia/core/*.mm",
+    "engine/chromium/src/chrome/browser/yukon/*.mm",
+    "engine/yukoncore/src/yukon/core/*.mm",
 )
 ENGINE_SERVICE_SOURCES = (
     *ENGINE_SERVICE_MM,
-    "engine/chromium/src/chrome/browser/ardia/*.cc",
-    "engine/ardiacore/src/ardia/core/*.cc",
+    "engine/chromium/src/chrome/browser/yukon/*.cc",
+    "engine/yukoncore/src/yukon/core/*.cc",
 )
 READ_ON_EVERY_PLATFORM = (
-    "crates/ardia-engine/src/macos/bridge.mm",
-    "crates/ardia-ui/tests/fixtures/WindowTreatmentView.swift",
+    "crates/yukon-engine/src/macos/bridge.mm",
+    "crates/yukon-ui/tests/fixtures/WindowTreatmentView.swift",
     *ENGINE_SERVICE_MM,
 )
 MAC_BUNDLE = (
@@ -123,8 +123,8 @@ MAC_BUNDLE = (
     "engine/*/resources/*", *MAC_SOURCES,
 )
 BACKENDS = {"linux": {"gpui_linux"}, "windows": {"gpui_windows"}, "macos": {"gpui_macos", "gpui_apple"}}
-MOBILE_ONLY = frozenset({"ardia-mobile", "ardia-mobile-store", "ardia-uniffi-bindgen"})
-MOBILE_ONLY_PATHS = ("crates/ardia-mobile/*", "crates/ardia-mobile-store/*", "crates/ardia-uniffi-bindgen/*")
+MOBILE_ONLY = frozenset({"yukon-mobile", "yukon-mobile-store", "yukon-uniffi-bindgen"})
+MOBILE_ONLY_PATHS = ("crates/yukon-mobile/*", "crates/yukon-mobile-store/*", "crates/yukon-uniffi-bindgen/*")
 MACOS_IGNORED = ("*/proofs/*", "*.md")
 PLANNER_ONLY = (
     "scripts/ci/gpui-plan.py", "scripts/ci/gpui-*.test.py", "scripts/ci/metal-inputs.test.py", "scripts/ci/known-issues.json",
@@ -132,14 +132,14 @@ PLANNER_ONLY = (
 PACKAGE_IGNORED = MOBILE_ONLY_PATHS + (
     "*/tests/*", "*_tests.rs", "*/tests.rs", "tests.rs", "*.swift", "*.mm",
     "*.md", "*/proofs/*", "*.test.mjs", "*.test.ps1", "*/test_*.py", "test_*.py",
-    ".github/actions/rust-env/install-nextest/*", "engine/ardiacore-linux/*",
+    ".github/actions/rust-env/install-nextest/*", "engine/yukoncore-linux/*",
 )
 ALL_OS = frozenset(BACKENDS)
 ALL_BUILDS = frozenset((os_name, test) for os_name in ALL_OS for test in (False, True))
 MACOS_FILESYSTEM_CRATES = frozenset({
-    "ardia-app", "ardia-fs", "ardia-import-readers", "ardia-profile", "ardia-sync", "ardia-ui",
+    "yukon-app", "yukon-fs", "yukon-import-readers", "yukon-profile", "yukon-sync", "yukon-ui",
 })
-MACOS_CLIPPY_CRATES = frozenset({"ardia-webkit", "ardia-engine", "ardia-app", "ardia-hotpatch"})
+MACOS_CLIPPY_CRATES = frozenset({"yukon-webkit", "yukon-engine", "yukon-app", "yukon-hotpatch"})
 LINUX_SHARDS = 8
 APP_ONLY_SHARDS = 6
 BRACE_TOKEN = re.compile(r'''[{}"']|/[*/]|b?r#*"|b"''')
@@ -931,16 +931,16 @@ def input_roots(packages, path, platform):
     owners = {pkg for pkg in packages if path.startswith(pkg + "/")}
     if owners:
         return owners
-    if platform and not path.startswith("engine/ardiacore-linux/"):
-        return {pkg for pkg in packages if packages[pkg]["name"] in BACKENDS[platform] | {"ardia-app"}}
+    if platform and not path.startswith("engine/yukoncore-linux/"):
+        return {pkg for pkg in packages if packages[pkg]["name"] in BACKENDS[platform] | {"yukon-app"}}
     if path.startswith("packages/core-rs/crates/"):
         return {"/".join(path.split("/")[:4])}
     if path.startswith("packages/core/src/"):
-        return {"crates/ardia-omnibox"}
+        return {"crates/yukon-omnibox"}
     if path.startswith("engine/"):
-        return {"crates/ardia-engine"}
+        return {"crates/yukon-engine"}
     if path.startswith(("apps/browser/", "extras/plugins/")):
-        return {"crates/ardia-app"}
+        return {"crates/yukon-app"}
     if path.startswith("third_party/"):
         return set(packages)
     return set()
@@ -955,9 +955,9 @@ def impacts_platform(path, only, changes, test_builds, platform):
 
 
 def shard_list(names, max_shards, *, full=False):
-    if full or "ardia-ui" in names:
+    if full or "yukon-ui" in names:
         count = max_shards
-    elif "ardia-app" in names:
+    elif "yukon-app" in names:
         count = min(max_shards, APP_ONLY_SHARDS)
     elif len(names) > 2:
         count = min(max_shards, len(names))
@@ -978,9 +978,9 @@ def warm_lint_crates_csv(names, main, *, unify_with_test_features=True):
     scoped = lint_crates_csv(names)
     if scoped == "none" or scoped == main:
         return scoped
-    if not unify_with_test_features or "ardia-app" not in names:
+    if not unify_with_test_features or "yukon-app" not in names:
         return main
-    return scoped + ",ardia-test-features"
+    return scoped + ",yukon-test-features"
 
 
 def is_gpui_input(packages, path):
@@ -988,7 +988,7 @@ def is_gpui_input(packages, path):
 
 
 def plan(packages, paths, full=False, changes=None, land=False, file_only=None, refresh_windows=False, test_builds=None):
-    packages = {path: pkg for path, pkg in packages.items() if pkg["name"] not in MOBILE_ONLY | {"ardia-test-features"}}
+    packages = {path: pkg for path, pkg in packages.items() if pkg["name"] not in MOBILE_ONLY | {"yukon-test-features"}}
     workspace_names = {pkg["name"] for pkg in packages.values()}
     ignored_paths = MOBILE_ONLY_PATHS + PLANNER_ONLY
     paths = [path for path in paths if not matches(path, ignored_paths) and is_gpui_input(packages, path)]
@@ -1017,21 +1017,21 @@ def plan(packages, paths, full=False, changes=None, land=False, file_only=None, 
     )
     linux = full or bool(shared) or "linux" in native
     desktop_harness = any(
-        path in ("crates/ardia-app/tests/refusal_dialog_attached.rs", "crates/ardia-app-host/tests/fake_engine.rs")
-        or path.startswith("crates/ardia-app-host/tests/fake_engine/")
-        or path.startswith("crates/ardia-app/tests/refusal_dialog/")
+        path in ("crates/yukon-app/tests/refusal_dialog_attached.rs", "crates/yukon-app-host/tests/fake_engine.rs")
+        or path.startswith("crates/yukon-app-host/tests/fake_engine/")
+        or path.startswith("crates/yukon-app/tests/refusal_dialog/")
         for path in shared
     )
     linux_os = workspace or gpui or desktop_harness or "linux" in native
-    host_stub = "crates/ardia-app-host/src/unsupported.rs" in build_paths
+    host_stub = "crates/yukon-app-host/src/unsupported.rs" in build_paths
     macos_native_inputs = [
         path for path in build_paths
         if not macos_ignored(path) and (
             only[path] == "macos" or "macos" in changes.get(path, ())
-            or path == "crates/ardia-app-host/src/unsupported.rs"
+            or path == "crates/yukon-app-host/src/unsupported.rs"
             or ((full or land) and impacts_platform(path, only, changes, test_builds, "macos") and path.startswith((
                 "third_party/gpui/gpui/", "third_party/gpui/gpui_platform/",
-                "crates/ardia-engine/", "crates/ardia-webkit/", "crates/ardia-ui/",
+                "crates/yukon-engine/", "crates/yukon-webkit/", "crates/yukon-ui/",
             )))
         )
     ]
@@ -1054,14 +1054,14 @@ def plan(packages, paths, full=False, changes=None, land=False, file_only=None, 
     )
     windows_ui_inputs = [
         path for path in build_paths
-        if (full or land) and path.startswith("crates/ardia-ui/") and only[path] in (None, "windows")
+        if (full or land) and path.startswith("crates/yukon-ui/") and only[path] in (None, "windows")
     ]
     def names_for(platform, scope):
         excluded = set().union(*BACKENDS.values()) - BACKENDS[platform]
         if platform != "macos":
-            excluded.add("ardia-dev-dylib")
+            excluded.add("yukon-dev-dylib")
         elif not host_stub:
-            excluded.add("ardia-app-host")
+            excluded.add("yukon-app-host")
         return {packages[p]["name"] for p in scope} - excluded
 
     def names_testing(platform):
@@ -1152,7 +1152,7 @@ def plan(packages, paths, full=False, changes=None, land=False, file_only=None, 
         "run_linux_clippy": run_linux_clippy,
         "run_linux_portable": linux,
         "run_linux_os": linux_os,
-        "linux_visual": "ardia-ui" in linux_names,
+        "linux_visual": "yukon-ui" in linux_names,
         "run_macos": macos,
         "run_macos_lint": bool(macos_lint),
         "run_macos_bundle": bundle,
@@ -1160,7 +1160,7 @@ def plan(packages, paths, full=False, changes=None, land=False, file_only=None, 
         "run_windows_tests": windows_tests_run,
         "macos_all_tests": False,
         "macos_visual": full or any(
-            path.startswith("crates/ardia-ui/") and only[path] in (None, "macos") and not macos_ignored(path)
+            path.startswith("crates/yukon-ui/") and only[path] in (None, "macos") and not macos_ignored(path)
             for path in build_paths
         ),
         "macos_attached": workspace or gpui or any(path.startswith("third_party/gpui/") and only[path] == "macos" for path in build_paths),
@@ -1171,35 +1171,35 @@ def package_rules(platform, *, push=True):
     if platform == "linux":
         release = (
             "scripts/linux/*",
-            ".github/workflows/linux.yml",
+            ".github/workflow-templates/linux.yml",
             "engine/chromium/src/chrome/app/theme/chromium/product_logo_256.png",
         )
     else:
         release = (
-            ".github/workflows/windows.yml",
+            ".github/workflow-templates/windows.yml",
             "scripts/verify-packaged-features.mjs",
             "scripts/release/windows-*",
         )
     build = (
-        ".github/actions/ubo/*", ".github/actions/ubo-seed/*", "crates/ardia-app/resources/ubo.sh", "scripts/ubo/*",
-        "crates/ardia-engine/*", "crates/ardia-app-host/*",
-        "engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js",
+        ".github/actions/ubo/*", ".github/actions/ubo-seed/*", "crates/yukon-app/resources/ubo.sh", "scripts/ubo/*",
+        "crates/yukon-engine/*", "crates/yukon-app-host/*",
+        "engine/yukoncore-desktop/src/yukon/desktop/renderer/favicon_links.js",
         "packages/core-rs/Cargo.toml", "packages/core-rs/Cargo.lock", "packages/core-rs/rust-toolchain.toml",
-        "packages/core-rs/crates/ardia-update-verify/*", "packages/core-rs/crates/ardia-update-core/*",
-        "packages/core-rs/crates/ardia-crypto/*", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
+        "packages/core-rs/crates/yukon-update-verify/*", "packages/core-rs/crates/yukon-update-core/*",
+        "packages/core-rs/crates/yukon-crypto/*", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
         "apps/browser/official-plugins.json", "scripts/lib/instance.mjs", "scripts/lib/control-start.mjs", "scripts/ci/rustup.sh",
         f"crates/*/{platform}_*",
     )
     if platform == "linux":
         build += (
-            "packages/ardiacore/prebuilt-engines-linux*.tsv", "packages/ardiacore/scripts/fetch-engine.sh",
+            "packages/yukoncore/prebuilt-engines-linux*.tsv", "packages/yukoncore/scripts/fetch-engine.sh",
             "apps/cli/install.sh", "scripts/release/official-plugins.py", "scripts/lib/cargo-path.sh",
             "scripts/verify-packaged-features*", "scripts/ci/free-disk.sh",
         )
         if push:
             build += ("scripts/ci/gpui-tests.py",)
     else:
-        build += (".github/actions/rust-*", "crates/ardia-app/src/control_ops/windows.rs", *SHARED_WITH_WINDOWS_CHECKS)
+        build += (".github/actions/rust-*", "crates/yukon-app/src/control_ops/windows.rs", *SHARED_WITH_WINDOWS_CHECKS)
     return release, build
 
 
@@ -1229,7 +1229,7 @@ def package_depth(platform, paths, changes=None, *, push=True):
     )
     result = {"full": full, "build": full or any(platform_path(path) == platform or matches(path, build) for path in relevant)}
     if platform == "linux":
-        result["arm64"] = any(path == "packages/ardiacore/prebuilt-engines-linux-arm64.tsv" for path in relevant)
+        result["arm64"] = any(path == "packages/yukoncore/prebuilt-engines-linux-arm64.tsv" for path in relevant)
     return result
 
 

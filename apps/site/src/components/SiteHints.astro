@@ -16,7 +16,7 @@ import Tooltip from "./Tooltip.astro";
 
   let anchor: HTMLElement | undefined;
   const tokens = getComputedStyle(document.documentElement);
-  const margin = parseFloat(tokens.getPropertyValue("--ardia-space-small"));
+  const margin = parseFloat(tokens.getPropertyValue("--yukon-space-small"));
   const navbar = parseFloat(tokens.getPropertyValue("--navbar-height"));
   const observer = new ResizeObserver(place);
   const changes = new MutationObserver(place);

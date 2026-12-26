@@ -281,9 +281,9 @@ export const FEATURES: readonly FeatureSpec[] = [
   { key: "sync", label: "Enabled Sync", group: "Ecosystem", sql: (c) => `maxIf(Event = 'sync_toggled' AND LogAttributes['on'] = 'true', ${c})` },
   { key: "translate", label: "Used Translate", group: "Features", sql: (c) => `maxIf(Event = 'translate_used', ${c})` },
   { key: "power_launches", label: "Frequent launches (5+)", group: "Engagement", sql: (c) => `toUInt8(countIf(Event = 'app_launched' AND (${c})) >= 5)` },
-  { key: "updated", label: "Updated Ardia", group: "Release", sql: (c) => `maxIf(Event = 'app_updated', ${c})` },
+  { key: "updated", label: "Updated Yukon", group: "Release", sql: (c) => `maxIf(Event = 'app_updated', ${c})` },
   { key: "nightly", label: "On Nightly channel", group: "Release", sql: (c) => `maxIf(position(toString(AppVersion), '-nightly') > 0, ${c})` },
-  { key: "cli", label: "Used Ardia CLI", group: "Developer", sql: (c) => `maxIf(ServiceName = 'ardia-cli', ${c})` },
+  { key: "cli", label: "Used Yukon CLI", group: "Developer", sql: (c) => `maxIf(ServiceName = 'yukon-cli', ${c})` },
 ];
 
 export const OUTCOME_SQL: Record<CohortOutcomeId, string> = {
@@ -366,7 +366,7 @@ export async function correlateCohorts(input: CohortCorrelationRequest, signal?:
         FROM ${logs}
         INNER JOIN base ON base.base_id = DistinctId
         WHERE Event IN (${eventList})
-          AND (${OTEL_APP_SOURCE} OR (ServiceName = 'ardia-cli' AND ServiceVersion != '0.0.0-selftest'))
+          AND (${OTEL_APP_SOURCE} OR (ServiceName = 'yukon-cli' AND ServiceVersion != '0.0.0-selftest'))
           AND ${span}
           AND DistinctId != ''
         GROUP BY DistinctId
@@ -382,7 +382,7 @@ export async function correlateCohorts(input: CohortCorrelationRequest, signal?:
           ${featureSelects}
         FROM ${logs}
         WHERE Event IN (${eventList})
-          AND (${OTEL_APP_SOURCE} OR (ServiceName = 'ardia-cli' AND ServiceVersion != '0.0.0-selftest'))
+          AND (${OTEL_APP_SOURCE} OR (ServiceName = 'yukon-cli' AND ServiceVersion != '0.0.0-selftest'))
           AND ${span}
           AND DistinctId != ''
         GROUP BY DistinctId

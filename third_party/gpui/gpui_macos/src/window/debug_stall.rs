@@ -1,5 +1,5 @@
 #[cfg(debug_assertions)]
-const DEBUG_STALL_ENV: &str = "ARDIA_GPUI_DEBUG_STALL";
+const DEBUG_STALL_ENV: &str = "YUKON_GPUI_DEBUG_STALL";
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct DebugStall {

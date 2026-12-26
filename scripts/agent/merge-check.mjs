@@ -62,7 +62,7 @@ export async function mergeCheck({ repo, commit, main = "origin/main", scratchRo
   if (merged.status !== 0) throw new Error(`git merge-tree failed: ${merged.stderr}`);
   const fork = must("merge-base", base, head);
   const since = (tip) => must("diff", "--name-only", "--no-renames", fork, tip).split("\n").filter(Boolean);
-  const scratch = mkdtempSync(join(scratchRoot, ".ardia-merge-check-"));
+  const scratch = mkdtempSync(join(scratchRoot, ".yukon-merge-check-"));
   const checkout = join(scratch, "repo");
   try {
     const joined = must("-c", "user.name=merge-check", "-c", "user.email=merge-check@localhost", "commit-tree", merged.stdout, "-p", base, "-p", head, "-m", "merge check");

@@ -1,9 +1,9 @@
-import type { ViewContext } from "ardia/ui";
-import { LiquidGlass, Markdown, TextInput, VirtualList } from "ardia/widgets";
-import { spawn, kill, closeStdin, output, exit } from "ardia/process";
-import { active, activeChanged, updated } from "ardia/tabs";
-import { get } from "ardia/storage";
-import { fired } from "ardia/shortcuts";
+import type { ViewContext } from "yukon/ui";
+import { LiquidGlass, Markdown, TextInput, VirtualList } from "yukon/widgets";
+import { spawn, kill, closeStdin, output, exit } from "yukon/process";
+import { active, activeChanged, updated } from "yukon/tabs";
+import { get } from "yukon/storage";
+import { fired } from "yukon/shortcuts";
 import {
   COMMAND_KEY,
   LineSplitter,

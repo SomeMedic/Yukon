@@ -1586,7 +1586,7 @@ impl X11NativeViews {
         let held = self.input_focus_ancestors();
         match held.first() {
             Some(&KEYS_FOLLOW_POINTER) => Holder::Nobody,
-            Some(_) if held.contains(&self.window) => Holder::Ardia,
+            Some(_) if held.contains(&self.window) => Holder::Yukon,
             _ => Holder::Other,
         }
     }

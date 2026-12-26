@@ -29,7 +29,7 @@ function keyPair(dir, name = "key") {
 function packages(dir, version = VERSION, formats = ["deb", "tar.xz", "AppImage"]) {
   const files = {};
   for (const extension of formats) {
-    const name = `Ardia-${version}-linux-x64.${extension}`;
+    const name = `Yukon-${version}-linux-x64.${extension}`;
     const bytes = Buffer.from(`package ${extension} ${"x".repeat(extension.length * 100)}`);
     writeFileSync(join(dir, name), bytes);
     files[extension] = { name, bytes, digest: createHash("sha256").update(bytes).digest("hex") };
@@ -54,13 +54,13 @@ test("the CLI writes the exact manifest and a signature openssl pkeyutl -rawin v
   const keys = keyPair(dir);
   const files = packages(dir);
   const output = execFileSync("node", [SCRIPT, "--key", keys.privatePath, "--public-key", keys.publicPath, "--dir", dir, "--version", VERSION], { encoding: "utf8" });
-  const manifestPath = join(dir, `Ardia-${VERSION}-linux-update.txt`);
+  const manifestPath = join(dir, `Yukon-${VERSION}-linux-update.txt`);
   const signaturePath = `${manifestPath}.sig`;
   assert.deepEqual(output.trim().split("\n"), [manifestPath, signaturePath]);
   assert.equal(
     readFileSync(manifestPath, "ascii"),
     [
-      "ardia-linux-update 1",
+      "yukon-linux-update 1",
       `version ${VERSION}`,
       `deb ${files.deb.name} ${files.deb.digest} ${files.deb.bytes.length}`,
       `tarball ${files["tar.xz"].name} ${files["tar.xz"].digest} ${files["tar.xz"].bytes.length}`,
@@ -87,10 +87,10 @@ test("arm64 signs only its own packages and leaves the x64 manifest untouched", 
   packages(dir);
   const x64 = await writeUpdate({ dir, version: VERSION, unsigned: true });
   const original = readFileSync(x64.manifestPath);
-  const name = `Ardia-${VERSION}-linux-arm64.deb`;
+  const name = `Yukon-${VERSION}-linux-arm64.deb`;
   writeFileSync(join(dir, name), "arm64");
   execFileSync("node", [SCRIPT, "--cpu", "arm64", "--key", keys.privatePath, "--public-key", keys.publicPath, "--dir", dir, "--version", VERSION]);
-  const manifest = join(dir, `Ardia-${VERSION}-linux-arm64-update.txt`);
+  const manifest = join(dir, `Yukon-${VERSION}-linux-arm64-update.txt`);
   assert.deepEqual(readFileSync(x64.manifestPath), original);
   assert.deepEqual(readFileSync(manifest, "ascii").trim().split("\n").slice(2), [`deb ${name} ${createHash("sha256").update("arm64").digest("hex")} 5`]);
   assert.ok(opensslVerifies(keys.publicPath, manifest, `${manifest}.sig`).ok);
@@ -103,7 +103,7 @@ test("a format missing from the folder has no line, and an empty folder is refus
   const manifest = (await buildManifest(dir, "1.2.3")).toString("ascii");
   assert.equal(manifest.split("\n")[2], `tarball ${files["tar.xz"].name} ${files["tar.xz"].digest} ${files["tar.xz"].bytes.length}`);
   assert.doesNotMatch(manifest, /^deb /m);
-  await assert.rejects(buildManifest(dir, "1.2.4"), /no Ardia-1\.2\.4-linux-x64/);
+  await assert.rejects(buildManifest(dir, "1.2.4"), /no Yukon-1\.2\.4-linux-x64/);
 });
 
 test("bad versions, symlinked packages and stale .sha256 files are refused", async (t) => {
@@ -112,11 +112,11 @@ test("bad versions, symlinked packages and stale .sha256 files are refused", asy
   for (const bad of ["0.2.48-beta.1", "0.2", "../0.2.48", "0.2.48 ", "0.2.48\nversion 9.9.9"]) {
     await assert.rejects(buildManifest(dir, bad), /bad version/, bad);
   }
-  writeFileSync(join(dir, `Ardia-${VERSION}-linux-x64.deb.sha256`), `${"0".repeat(64)}  Ardia-${VERSION}-linux-x64.deb\n`);
+  writeFileSync(join(dir, `Yukon-${VERSION}-linux-x64.deb.sha256`), `${"0".repeat(64)}  Yukon-${VERSION}-linux-x64.deb\n`);
   await assert.rejects(buildManifest(dir, VERSION), /says otherwise/);
-  rmSync(join(dir, `Ardia-${VERSION}-linux-x64.deb.sha256`));
-  rmSync(join(dir, `Ardia-${VERSION}-linux-x64.deb`));
-  symlinkSync(join(dir, `Ardia-${VERSION}-linux-x64.AppImage`), join(dir, `Ardia-${VERSION}-linux-x64.deb`));
+  rmSync(join(dir, `Yukon-${VERSION}-linux-x64.deb.sha256`));
+  rmSync(join(dir, `Yukon-${VERSION}-linux-x64.deb`));
+  symlinkSync(join(dir, `Yukon-${VERSION}-linux-x64.AppImage`), join(dir, `Yukon-${VERSION}-linux-x64.deb`));
   await assert.rejects(buildManifest(dir, VERSION), /not a regular file/);
 });
 
@@ -127,18 +127,18 @@ test("a key that isn't the installs' key is refused and writes nothing", async (
   const other = keyPair(dir, "other");
   await assert.rejects(writeUpdate({ dir, version: VERSION, keyPath: keys.privatePath, publicKeyPath: other.publicPath }), /doesn't match/);
   await assert.rejects(writeUpdate({ dir, version: VERSION, keyPath: keys.privatePath }), /doesn't match/);
-  assert.equal(existsSync(join(dir, `Ardia-${VERSION}-linux-update.txt`)), false);
-  assert.equal(existsSync(join(dir, `Ardia-${VERSION}-linux-update.txt.sig`)), false);
+  assert.equal(existsSync(join(dir, `Yukon-${VERSION}-linux-update.txt`)), false);
+  assert.equal(existsSync(join(dir, `Yukon-${VERSION}-linux-update.txt.sig`)), false);
 });
 
 test("--unsigned writes only the manifest and clears an old signature", async (t) => {
   const dir = scratch(t);
   packages(dir);
-  writeFileSync(join(dir, `Ardia-${VERSION}-linux-update.txt.sig`), "stale");
+  writeFileSync(join(dir, `Yukon-${VERSION}-linux-update.txt.sig`), "stale");
   const written = await writeUpdate({ dir, version: VERSION, unsigned: true });
   assert.equal(written.signaturePath, null);
   assert.ok(existsSync(written.manifestPath));
-  assert.equal(existsSync(join(dir, `Ardia-${VERSION}-linux-update.txt.sig`)), false);
+  assert.equal(existsSync(join(dir, `Yukon-${VERSION}-linux-update.txt.sig`)), false);
 });
 
 test("arguments need a folder, a version and exactly one of --key and --unsigned", () => {

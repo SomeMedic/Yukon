@@ -29,22 +29,22 @@ function makeTree(name, crates) {
   return tree;
 }
 
-const gpuiTree = makeTree("gpui", ["ardia-theme", "ardia-state", "ardia-ui", "ardia-app"]);
-const plainTree = makeTree("plain", ["ardia-theme", "ardia-state"]);
+const gpuiTree = makeTree("gpui", ["yukon-theme", "yukon-state", "yukon-ui", "yukon-app"]);
+const plainTree = makeTree("plain", ["yukon-theme", "yukon-state"]);
 
 const dependency = (name, extra = {}) => ({ name, rename: null, kind: null, target: null, optional: false, ...extra });
 const member = (name, features, dependencies) => ({ name, features: Object.fromEntries(features.map((feature) => [feature, []])), dependencies });
 const metadataFile = join(root, "metadata.json");
 writeFileSync(metadataFile, JSON.stringify({
   packages: [
-    member("ardia-state", ["test-hooks"], []),
-    member("ardia-theme", ["test-hooks"], []),
-    member("ardia-ui", [], [
+    member("yukon-state", ["test-hooks"], []),
+    member("yukon-theme", ["test-hooks"], []),
+    member("yukon-ui", [], [
       dependency("gpui"),
       dependency("gpui_macos", { target: 'cfg(target_os = "macos")' }),
       dependency("gpui_platform", { kind: "dev", target: 'cfg(target_os = "macos")' }),
     ]),
-    member("ardia-app", [], [dependency("ardia-ui"), dependency("gpui_platform"), dependency("gpui_macos", { target: 'cfg(target_os = "macos")' })]),
+    member("yukon-app", [], [dependency("yukon-ui"), dependency("gpui_platform"), dependency("gpui_macos", { target: 'cfg(target_os = "macos")' })]),
     member("gpui", ["default"], []),
     member("gpui_apple", ["default", "runtime_shaders"], [dependency("gpui")]),
     member("gpui_macos", ["default", "runtime_shaders"], [dependency("gpui"), dependency("gpui_apple")]),
@@ -55,7 +55,7 @@ writeFileSync(metadataFile, JSON.stringify({
 tool(bin, "cargo", [
   'echo "cargo $*" >> "$FAKE_LOG"',
   'if [ "$1" = metadata ]; then [ -z "$FAKE_METADATA_FAILS" ] || exit 101; cat "$FAKE_METADATA"; exit 0; fi',
-  'case " $* " in *" -p ardia-ui "*|*" -p ardia-app "*) ;; *) exit 0 ;; esac',
+  'case " $* " in *" -p yukon-ui "*|*" -p yukon-app "*) ;; *) exit 0 ;; esac',
   'case "$*" in *runtime_shaders*) exit 0 ;; esac',
   '[ "$FAKE_UNAME" = Darwin ] || exit 0',
   'if ! xcrun -sdk "${SDKROOT:-macosx}" metal -c shaders.metal; then echo "error: failed to run custom build command for \\`gpui_apple v0.2.2\\`"; exit 101; fi',
@@ -93,9 +93,9 @@ function run(args, { shell = bash, tree = gpuiTree, os = "Darwin", metal = false
   return { ...result, calls, clippy: calls.filter((line) => line.startsWith("cargo clippy")), probes: calls.filter((line) => line.startsWith("xcrun") && line.endsWith(" metal --version")), builds: calls.filter((line) => line.startsWith("xcrun") && line.endsWith(" -c shaders.metal")), metadata: calls.filter((line) => line.startsWith("cargo metadata")) };
 }
 
-const plainClippy = "cargo clippy -p ardia-theme -p ardia-state -p ardia-ui -p ardia-app --no-deps --all-targets --message-format=short -- -D warnings";
-const gpuiClippy = plainClippy.replace(" --no-deps", " -p ardia-test-features --no-deps");
-const runtimeClippy = "cargo clippy -p ardia-theme -p ardia-state -p ardia-ui -p ardia-app -p ardia-test-features --features gpui_macos/runtime_shaders,gpui_platform/runtime_shaders --no-deps --all-targets --message-format=short -- -D warnings";
+const plainClippy = "cargo clippy -p yukon-theme -p yukon-state -p yukon-ui -p yukon-app --no-deps --all-targets --message-format=short -- -D warnings";
+const gpuiClippy = plainClippy.replace(" --no-deps", " -p yukon-test-features --no-deps");
+const runtimeClippy = "cargo clippy -p yukon-theme -p yukon-state -p yukon-ui -p yukon-app -p yukon-test-features --features gpui_macos/runtime_shaders,gpui_platform/runtime_shaders --no-deps --all-targets --message-format=short -- -D warnings";
 const passed = (result) => {
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.match(result.stdout, /^ok {3}clippy /m);
@@ -136,7 +136,7 @@ test("a Mac with a Metal compiler passes no shader feature", () => {
 test("crates that never build Metal get no feature even when the Mac has no Metal compiler", () => {
   const result = run([], { tree: plainTree });
   passed(result);
-  assert.deepEqual(result.clippy, ["cargo clippy -p ardia-theme -p ardia-state -p ardia-test-features --no-deps --all-targets --message-format=short -- -D warnings"]);
+  assert.deepEqual(result.clippy, ["cargo clippy -p yukon-theme -p yukon-state -p yukon-test-features --no-deps --all-targets --message-format=short -- -D warnings"]);
 });
 
 test("CI never falls back unless GPUI_CHECKS_RUNTIME_SHADERS=1 asks for it", () => {
@@ -147,7 +147,7 @@ test("CI never falls back unless GPUI_CHECKS_RUNTIME_SHADERS=1 asks for it", () 
     assert.deepEqual([...ci.probes, ...ci.metadata], [], `bash ${major}`);
     const forced = run([], { shell: path, env: { CI: "1", GPUI_CHECKS_RUNTIME_SHADERS: "1" } });
     passed(forced);
-    assert.deepEqual(forced.clippy, [runtimeClippy.replace(" -p ardia-test-features", "")], `bash ${major}`);
+    assert.deepEqual(forced.clippy, [runtimeClippy.replace(" -p yukon-test-features", "")], `bash ${major}`);
     assert.deepEqual([...forced.probes, ...forced.builds], [], `bash ${major}`);
   }
   const unforced = run([], { env: { CI: "true" } });
@@ -179,7 +179,7 @@ test("a failed cargo metadata fails clippy instead of building without the featu
   assert.equal(result.status, 1);
   assert.deepEqual(result.clippy, []);
   assert.match(result.stdout, /^FAIL clippy \(cargo metadata failed\)$/m);
-  assert.match(result.stderr, /^check-fast: cargo metadata failed, so the runtime_shaders features for ardia-theme ardia-state ardia-ui ardia-app are unknown$/m);
+  assert.match(result.stderr, /^check-fast: cargo metadata failed, so the runtime_shaders features for yukon-theme yukon-state yukon-ui yukon-app are unknown$/m);
   assert.doesNotMatch(result.stderr, /No such file/);
 });
 

@@ -183,13 +183,13 @@ test("a proof slow enough to hold up its suite alone is named", () => {
 test("a change runs the suites that compile it and no others", () => {
   const affected = (...paths) => affectedSuites(paths).map((suite) => suite.name);
   assert.deepEqual(affected(["docs", "nothing-reads-this.txt"].join("/")), []);
-  assert.deepEqual(affected("crates/ardia-ui/src/content/toolbar.rs"), []);
-  assert.deepEqual(affected("crates/ardia-app/src/reconcile/placement.rs"), ["app"]);
-  assert.ok(affected("packages/core-rs/crates/ardia-sync-core/src/keys.rs").includes("state"), "ardia-state builds against ardia-sync-core");
+  assert.deepEqual(affected("crates/yukon-ui/src/content/toolbar.rs"), []);
+  assert.deepEqual(affected("crates/yukon-app/src/reconcile/placement.rs"), ["app"]);
+  assert.ok(affected("packages/core-rs/crates/yukon-sync-core/src/keys.rs").includes("state"), "yukon-state builds against yukon-sync-core");
   assert.ok(affected("third_party/gpui/gpui_apple/src/metal_renderer/transaction_wait.rs").includes("desktop-transitions"));
-  assert.deepEqual(affected("crates/ardia-webkit/assets/webkit/logins.js"), ["webkit"], "include_str! makes an asset a build input");
-  assert.deepEqual(affected("crates/ardia-state/tests/store_scale.rs"), []);
-  assert.ok(affected("crates/ardia-units/README.md").includes("foundations"), "ardia-units compiles its README");
+  assert.deepEqual(affected("crates/yukon-webkit/assets/webkit/logins.js"), ["webkit"], "include_str! makes an asset a build input");
+  assert.deepEqual(affected("crates/yukon-state/tests/store_scale.rs"), []);
+  assert.ok(affected("crates/yukon-units/README.md").includes("foundations"), "yukon-units compiles its README");
   const core = affected("packages/core-rs/Cargo.toml");
   assert.ok(core.includes("crypto") && core.includes("state") && !core.includes("app"), core.join());
   assert.ok(affected("Cargo.toml").includes("state"), "crates inherit their dependencies from the workspace manifest");
@@ -198,12 +198,12 @@ test("a change runs the suites that compile it and no others", () => {
 
 test("a divided package runs every proof once, and a new one joins the part that names none", (t) => {
   const suites = [
-    { name: "slow", packages: ["ardia-a"], proofs: ["proofs::slow"] },
-    { name: "rest", packages: ["ardia-a"] },
+    { name: "slow", packages: ["yukon-a"], proofs: ["proofs::slow"] },
+    { name: "rest", packages: ["yukon-a"] },
   ];
   const root = tree(t, {
     [REGISTRY]: JSON.stringify({ suites }),
-    "crates/a/Cargo.toml": '[package]\nname = "ardia-a"\n',
+    "crates/a/Cargo.toml": '[package]\nname = "yukon-a"\n',
     "crates/a/src/lib.rs": "mod proofs;\n",
     "crates/a/src/proofs.rs": proof("slow") + proof("quick") + proof("brand_new"),
     "packages/core-rs/crates/.keep": "",
@@ -216,7 +216,7 @@ test("a divided package runs every proof once, and a new one joins the part that
 });
 
 test("a part asks Kani for exactly its own proofs", () => {
-  const { args } = kaniCommand({ name: "slow", packages: ["ardia-a"] }, { exact: ["proofs::slow", "proofs::other"] });
+  const { args } = kaniCommand({ name: "slow", packages: ["yukon-a"] }, { exact: ["proofs::slow", "proofs::other"] });
   assert.deepEqual(args.slice(args.indexOf("--exact")), ["--exact", "--harness", "proofs::slow", "--harness", "proofs::other"]);
 });
 
@@ -230,7 +230,7 @@ test("suites that share a batch share a job, and every suite is in one", () => {
 });
 
 test("the workflow installs the registry's Kani and starts on every folder a proof can live in", () => {
-  const text = readFileSync(join(REPO, ".github/workflows/kani.yml"), "utf8");
+  const text = readFileSync(join(REPO, ".github/workflow-templates/kani.yml"), "utf8");
   const workflow = YAML.parse(text);
   assert.equal(workflow.env.KANI_VERSION, readRegistry().kani);
   assert.ok(workflow.on.schedule.length, "every suite runs on a schedule");
@@ -256,7 +256,7 @@ test("the workflow installs the registry's Kani and starts on every folder a pro
     "/scripts/ci/gpui-reuse.mjs",
     "/scripts/ci/matrix-reuse.mjs",
     "/scripts/lib/cargo-path.sh",
-    "/.github/workflows/kani.yml",
+    "/.github/workflow-templates/kani.yml",
   ]);
   const inPlanSparse = (path) =>
     planSparse.some((entry) => {
@@ -280,9 +280,9 @@ test("the workflow installs the registry's Kani and starts on every folder a pro
   const sparseLines = proveCheckout.with["sparse-checkout"].trim().split("\n").map((line) => line.trim());
   for (const required of [
     "/crates/",
-    "/engine/ardiacore/src/ardia/core/",
-    "/engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js",
-    "/engine/chromium/src/chrome/browser/ardia/",
+    "/engine/yukoncore/src/yukon/core/",
+    "/engine/yukoncore-desktop/src/yukon/desktop/renderer/favicon_links.js",
+    "/engine/chromium/src/chrome/browser/yukon/",
     "/packages/core-rs/",
     "/scripts/lib/cargo-path.sh",
     "/third_party/gpui/",
@@ -326,7 +326,7 @@ test("the workflow installs the registry's Kani and starts on every folder a pro
   assert.equal(jobsByName.get("webkit").target_cache, "webkit");
   assert.equal(jobsByName.get("webkit").save_target_cache, true);
   assert.throws(() => ciJobs([{ name: "a", batch: "x", targetCache: "one" }, { name: "b", batch: "x", targetCache: "two" }]), /mixes targetCache/);
-  const cachesWorkflow = readFileSync(join(REPO, ".github/workflows/caches.yml"), "utf8");
+  const cachesWorkflow = readFileSync(join(REPO, ".github/workflow-templates/caches.yml"), "utf8");
   for (const suite of suites.filter((entry) => entry.targetCache)) {
     assert.equal(targetArg(suite), `target/kani/${suite.targetCache}`, `${suite.name} targetDir matches targetCache`);
   }
@@ -449,7 +449,7 @@ test("runSuites writes summaries and collects all failures in suite order", asyn
 
 test("kani.yml gates non-blocking suites on unlabelled PRs and runs all suites on land, full-ci and schedule", () => {
   assert.deepEqual([...PR_BLOCKING_SUITES].sort(), ["desktop-transitions", "state"]);
-  const text = readFileSync(join(REPO, ".github/workflows/kani.yml"), "utf8");
+  const text = readFileSync(join(REPO, ".github/workflow-templates/kani.yml"), "utf8");
   assert.match(text, /types: \[opened, synchronize, reopened, labeled\]/);
   assert.match(text, /scope\+=\(--pr-blocking\)/);
   assert.match(text, /\*'"land"'\* \| \*'"full-ci"'\*\)/);

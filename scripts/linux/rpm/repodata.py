@@ -10,11 +10,11 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ElementTree
 
-PREFIXES = {'x64': 'ardia-rpm-repodata-', 'arm64': 'ardia-rpm-arm64-repodata-'}
+PREFIXES = {'x64': 'yukon-rpm-repodata-', 'arm64': 'yukon-rpm-arm64-repodata-'}
 ARCHES = {'x64': 'x86_64', 'arm64': 'aarch64'}
 NAME = re.compile(r'[0-9A-Za-z][0-9A-Za-z._-]{0,127}')
 VERSION = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?')
-RELEASES = 'https://github.com/ardia-browser/ardia/releases/download/'
+RELEASES = 'https://github.com/SomeMedic/Yukon/releases/download/'
 REPO = '{http://linux.duke.edu/metadata/repo}'
 COMMON = '{http://linux.duke.edu/metadata/common}'
 XML_BASE = '{http://www.w3.org/XML/1998/namespace}base'
@@ -77,7 +77,7 @@ def check(folder, version=None, digest=None, cpu='x64'):
         href = location.get('href', '') if location is not None else ''
         match = re.fullmatch(r'repodata/(.+)', href)
         if not match or not NAME.fullmatch(match[1]) or match[1] in ('repomd.xml', 'repomd.xml.asc'):
-            raise Refused(f'repomd.xml lists {href!r}, outside the names https://ardia.dev/rpm/stable/repodata/ redirects')
+            raise Refused(f'repomd.xml lists {href!r}, outside the names https://yukon.invalid/rpm/stable/repodata/ redirects')
         if kind in metadata:
             raise Refused(f'repomd.xml lists {kind} twice')
         name = f'{PREFIXES[cpu]}{match[1]}'
@@ -104,10 +104,10 @@ def check(folder, version=None, digest=None, cpu='x64'):
     arch = package.findtext(f'{COMMON}arch')
     entry = package.find(f'{COMMON}version')
     packaged = (entry.get('ver') or '').replace('~', '-') if entry is not None else ''
-    if (name, arch) != ('ardia', ARCHES[cpu]) or not VERSION.fullmatch(packaged):
-        raise Refused(f'the primary metadata lists {name} {packaged} {arch}, not ardia <version> {ARCHES[cpu]}')
+    if (name, arch) != ('yukon', ARCHES[cpu]) or not VERSION.fullmatch(packaged):
+        raise Refused(f'the primary metadata lists {name} {packaged} {arch}, not yukon <version> {ARCHES[cpu]}')
     if version is not None and packaged != version:
-        raise Refused(f'the primary metadata offers Ardia {packaged}, not {version}')
+        raise Refused(f'the primary metadata offers Yukon {packaged}, not {version}')
     checksum = package.find(f'{COMMON}checksum')
     if checksum is None or checksum.get('type') != 'sha256' or not re.fullmatch(r'[0-9a-f]{64}', (checksum.text or '').strip()):
         raise Refused('the primary metadata gives the package no sha256')
@@ -117,7 +117,7 @@ def check(folder, version=None, digest=None, cpu='x64'):
     location = package.find(f'{COMMON}location')
     base = location.get(XML_BASE) if location is not None else None
     href = location.get('href') if location is not None else None
-    if base != f'{RELEASES}v{packaged}/' or href != f'Ardia-{packaged}-linux-{cpu}.rpm':
+    if base != f'{RELEASES}v{packaged}/' or href != f'Yukon-{packaged}-linux-{cpu}.rpm':
         raise Refused(f'the primary metadata locates the package at {base}{href}, not on the v{packaged} release')
     return files, f'{base}{href}', package_digest
 
@@ -145,9 +145,9 @@ def signature(folder, key, cpu='x64'):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Checks the ardia-rpm-repodata-* files in a folder, as sign-release.sh writes them and '
+    parser = argparse.ArgumentParser(description='Checks the yukon-rpm-repodata-* files in a folder, as sign-release.sh writes them and '
                                      'publish.sh attaches them: every file repomd.xml lists is there with the sha256, size and '
-                                     'unpacked sha256 it gives, and the primary metadata offers one ardia package, located on its '
+                                     'unpacked sha256 it gives, and the primary metadata offers one yukon package, located on its '
                                      'own GitHub release. With --key, repomd.xml.asc must verify with that public key where gpg is '
                                      'installed. Prints "file <name>" for each file, "package <url> <sha256>" and, with --key, '
                                      '"signature verified" or "signature unchecked" (no gpg).')

@@ -1,4 +1,4 @@
-import { post, message } from "ardia/worker/self";
+import { post, message } from "yukon/worker/self";
 import { chunks } from "./sink";
 
 message.on((data: unknown) => {

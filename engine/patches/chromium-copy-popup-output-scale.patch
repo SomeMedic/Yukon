@@ -8,7 +8,7 @@
 +
 +namespace {
 +
-+gfx::Vector2dF ArdiaSecondaryCopyScale(const gfx::Rect& source_dips,
++gfx::Vector2dF YukonSecondaryCopyScale(const gfx::Rect& source_dips,
 +                                       const gfx::Size& dst_size,
 +                                       float scale_factor) {
 +  if (dst_size.IsEmpty() || source_dips.IsEmpty()) {
@@ -19,12 +19,12 @@
 +      static_cast<float>(dst_size.height()) / source_dips.height());
 +}
 +
-+gfx::Vector2d ArdiaSecondaryCopyOffset(const gfx::Rect& source_dips,
++gfx::Vector2d YukonSecondaryCopyOffset(const gfx::Rect& source_dips,
 +                                       const gfx::Point& offset_dips,
 +                                       const gfx::Size& dst_size,
 +                                       float scale_factor) {
 +  const gfx::Vector2dF scale =
-+      ArdiaSecondaryCopyScale(source_dips, dst_size, scale_factor);
++      YukonSecondaryCopyScale(source_dips, dst_size, scale_factor);
 +  const gfx::Point visible_dips(
 +      offset_dips.x() > source_dips.x() ? offset_dips.x() - source_dips.x() : 0,
 +      offset_dips.y() > source_dips.y() ? offset_dips.y() - source_dips.y()
@@ -33,12 +33,12 @@
 +      .OffsetFromOrigin();
  }
  
-+gfx::RectF ArdiaSecondaryDestRect(const gfx::Rect& source_dips,
++gfx::RectF YukonSecondaryDestRect(const gfx::Rect& source_dips,
 +                                  const gfx::Rect& secondary_dips,
 +                                  const gfx::Size& dst_size,
 +                                  float scale_factor) {
 +  const gfx::Vector2dF scale =
-+      ArdiaSecondaryCopyScale(source_dips, dst_size, scale_factor);
++      YukonSecondaryCopyScale(source_dips, dst_size, scale_factor);
 +  return gfx::RectF((secondary_dips.x() - source_dips.x()) * scale.x(),
 +                    (secondary_dips.y() - source_dips.y()) * scale.y(),
 +                    secondary_dips.width() * scale.x(),
@@ -62,11 +62,11 @@
 +          : src_subrect;
 +  const gfx::Rect secondary_subrect =
 +      source_dips - offset_dips.OffsetFromOrigin();
-+  const gfx::Vector2d offset_physical = ArdiaSecondaryCopyOffset(
++  const gfx::Vector2d offset_physical = YukonSecondaryCopyOffset(
 +      source_dips, offset_dips, dst_size, scale_factor);
 +  const std::optional<gfx::RectF> unbounded_dest =
 +      unbounded_window
-+          ? std::optional<gfx::RectF>(ArdiaSecondaryDestRect(
++          ? std::optional<gfx::RectF>(YukonSecondaryDestRect(
 +                source_dips,
 +                gfx::Rect(offset_dips, unbounded_window->GetBounds().size()),
 +                dst_size, scale_factor))

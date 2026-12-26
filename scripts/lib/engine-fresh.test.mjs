@@ -14,13 +14,13 @@ const EDITED_AT = SOURCES_AT + 200;
 const GAME = "<html>offline game</html>\n";
 
 const chromiumLayer = {
-  "chrome/browser/ardia/ardia.cc": "int ardia;\n",
-  "chrome/browser/ardia/tests/test_cli_track_c.py": "def test_track_c():\n    pass\n",
+  "chrome/browser/yukon/yukon.cc": "int yukon;\n",
+  "chrome/browser/yukon/tests/test_cli_track_c.py": "def test_track_c():\n    pass\n",
   "chrome/browser/ui/views/frame/browser_view.cc": "int browser_view;\n",
 };
-const ardiacoreLayer = {
-  "ardia/core/engine.cc": "int engine;\n",
-  "ardia/core/tests/engine_unittest.cc": "int engine_unittest;\n",
+const yukoncoreLayer = {
+  "yukon/core/engine.cc": "int engine;\n",
+  "yukon/core/tests/engine_unittest.cc": "int engine_unittest;\n",
 };
 
 function write(file, text, at = SOURCES_AT) {
@@ -44,8 +44,8 @@ function fixture(t, { testPaths, resourcesAt = FRAMEWORK_AT } = {}) {
     const result = spawnSync("git", ["-C", root, ...identity, ...args], { encoding: "utf8" });
     assert.equal(result.status, 0, `git ${args.join(" ")} failed:\n${result.stderr}`);
   }
-  write(path.join(root, "engine/ardiacore/apply.sh"), "#!/usr/bin/env bash\nexit 0\n");
-  fs.chmodSync(path.join(root, "engine/ardiacore/apply.sh"), 0o755);
+  write(path.join(root, "engine/yukoncore/apply.sh"), "#!/usr/bin/env bash\nexit 0\n");
+  fs.chmodSync(path.join(root, "engine/yukoncore/apply.sh"), 0o755);
   write(
     path.join(root, "apps/browser/assets/offline-game-pipeline/inline.py"),
     `import sys\nopen(sys.argv[1], "w").write(${JSON.stringify(GAME)})\n`,
@@ -54,8 +54,8 @@ function fixture(t, { testPaths, resourcesAt = FRAMEWORK_AT } = {}) {
     write(path.join(root, "engine/chromium/src", relative), text);
     write(path.join(src, relative), text);
   }
-  for (const [relative, text] of Object.entries(ardiacoreLayer)) {
-    write(path.join(root, "engine/ardiacore/src", relative), text);
+  for (const [relative, text] of Object.entries(yukoncoreLayer)) {
+    write(path.join(root, "engine/yukoncore/src", relative), text);
     write(path.join(src, relative), text);
   }
   write(path.join(src, "components/neterror/resources/game/game.html"), GAME);
@@ -97,19 +97,19 @@ test("a framework built after every engine source is fresh", (t) => {
 
 test("a test file engine-key.test-paths keys out of every engine is never newer than the framework", (t) => {
   const tree = fixture(t);
-  tree.edit("chrome/browser/ardia/tests/test_cli_track_c.py");
+  tree.edit("chrome/browser/yukon/tests/test_cli_track_c.py");
   assertFresh(tree.run());
 });
 
-test("a chrome/browser/ardia source newer than the framework still fails", (t) => {
+test("a chrome/browser/yukon source newer than the framework still fails", (t) => {
   const tree = fixture(t);
-  tree.edit("chrome/browser/ardia/tests/test_cli_track_c.py");
-  tree.edit("chrome/browser/ardia/ardia.cc");
-  assertStale(tree.run(), "chrome/browser/ardia/ardia.cc");
+  tree.edit("chrome/browser/yukon/tests/test_cli_track_c.py");
+  tree.edit("chrome/browser/yukon/yukon.cc");
+  assertStale(tree.run(), "chrome/browser/yukon/yukon.cc");
 });
 
-test("an ArdiaCore source newer than the framework still fails, tests directory or not", (t) => {
-  for (const relative of ["ardia/core/engine.cc", "ardia/core/tests/engine_unittest.cc"]) {
+test("an YukonCore source newer than the framework still fails, tests directory or not", (t) => {
+  for (const relative of ["yukon/core/engine.cc", "yukon/core/tests/engine_unittest.cc"]) {
     const tree = fixture(t);
     tree.edit(relative);
     assertStale(tree.run(), relative);
@@ -137,8 +137,8 @@ test("a replaced Chromium file engine-key.test-paths keys out is skipped", (t) =
 test("an uncommitted engine-key.test-paths edit can't hide a stale source", (t) => {
   const tree = fixture(t);
   tree.rewriteTestPaths("engine/chromium/src/**\n");
-  tree.edit("chrome/browser/ardia/ardia.cc");
-  assertStale(tree.run(), "chrome/browser/ardia/ardia.cc");
+  tree.edit("chrome/browser/yukon/yukon.cc");
+  assertStale(tree.run(), "chrome/browser/yukon/yukon.cc");
 });
 
 test("a malformed engine-key.test-paths fails instead of skipping sources", (t) => {

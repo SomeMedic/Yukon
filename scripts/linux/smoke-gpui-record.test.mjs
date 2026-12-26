@@ -8,9 +8,9 @@ import { RECORDER_LOG, XVFB_ARGS, XVFB_SCREEN, clientEnv, finishRecording, mp4Ve
 import { alive, blankScreen, fakeApp, makeTempDir, paintedScreen, script, waylandApp, waylandOptions, withEnv } from "./smoke-gpui-fixtures.mjs";
 
 function smokeApp(dir) {
-  const runtime = join(dir, "app/lib/ardia");
+  const runtime = join(dir, "app/lib/yukon");
   mkdirSync(runtime, { recursive: true });
-  writeFileSync(join(runtime, "libardia_app.so"), "so");
+  writeFileSync(join(runtime, "libyukon_app.so"), "so");
   writeFileSync(join(runtime, "chrome"), fakeApp(), "utf8");
   chmodSync(join(runtime, "chrome"), 0o755);
   return join(dir, "app");
@@ -113,12 +113,12 @@ function recordedX11Options(dir, out, ffmpeg) {
   return { app: smokeApp(dir), pkg: null, out, expectedVersion: null, timeoutSeconds: 15, requireUbo: false, layoutOnly: false, xvfb: false, noSandbox: false, debugger: join(dir, "no-gdb"), sampleScreen: paintedScreen, record: true, ffmpeg };
 }
 
-test("--record films the X11 smoke with ffmpeg on Ardia's display and finalizes the MP4 before quit", async (t) => {
+test("--record films the X11 smoke with ffmpeg on Yukon's display and finalizes the MP4 before quit", async (t) => {
   const dir = makeTempDir(t);
   const out = join(dir, "out");
   withEnv(t, { DISPLAY: ":42", XAUTHORITY: join(dir, "xauth") });
-  const trace = join(dir, "app/lib/ardia/chrome.trace");
-  mkdirSync(join(dir, "app/lib/ardia"), { recursive: true });
+  const trace = join(dir, "app/lib/yukon/chrome.trace");
+  mkdirSync(join(dir, "app/lib/yukon"), { recursive: true });
   const ffmpeg = fakeRecorder(dir, { name: "ffmpeg", trace });
   const res = await runSmoke(recordedX11Options(dir, out, ffmpeg));
   assert.equal(res.ok, true, res.results.join("\n"));
@@ -170,11 +170,11 @@ test("--record on Wayland films sway's output with wf-recorder over sway's own d
   assert.ok(res.results.includes("PASS  recording: wf-recorder saved wayland-smoke.mp4 (1 KB: ftyp, mdat, moov)"), res.results.join("\n"));
 });
 
-test("--record without the recorder installed fails before Ardia starts", async (t) => {
+test("--record without the recorder installed fails before Yukon starts", async (t) => {
   const dir = makeTempDir(t);
   const out = join(dir, "out");
   await assert.rejects(runSmoke(recordedX11Options(dir, out, join(dir, "no-ffmpeg"))), /--record needs .*no-ffmpeg, which is not on PATH \(install the no-ffmpeg package\)/);
-  assert.equal(existsSync(join(dir, "app/lib/ardia/chrome.trace")), false);
+  assert.equal(existsSync(join(dir, "app/lib/yukon/chrome.trace")), false);
   const res = await runSmoke({ ...recordedX11Options(dir, out, join(dir, "no-ffmpeg")), layoutOnly: true });
   assert.ok(res.results.includes("SKIP  recording -> --layout-only launches nothing to film"), res.results.join("\n"));
 });
@@ -214,7 +214,7 @@ test("a recorder that can't start fails the smoke with what it said", async (t) 
   await assert.rejects(runSmoke(recordedX11Options(dir, out, ffmpeg)), /recording: ffmpeg stopped before it started recording \(code=1, signal=null\): cannot open the display/);
 });
 
-test("a recorder that never opens its MP4 is stopped and fails the smoke before Ardia is driven", async (t) => {
+test("a recorder that never opens its MP4 is stopped and fails the smoke before Yukon is driven", async (t) => {
   const dir = makeTempDir(t);
   const out = join(dir, "out");
   withEnv(t, { DISPLAY: ":42" });
@@ -398,19 +398,19 @@ test("a recorder that failed to start leaves the slot empty, and one the slot no
   assert.equal(results.length, 1);
 });
 
-test("Ardia exiting while the smoke looks for its X display to record reports the exit, not a recording fault", async (t) => {
+test("Yukon exiting while the smoke looks for its X display to record reports the exit, not a recording fault", async (t) => {
   const dir = makeTempDir(t);
   const out = join(dir, "out");
   withEnv(t, { DISPLAY: "" });
   const options = recordedX11Options(dir, out, fakeRecorder(dir, { name: "ffmpeg" }));
-  const runtime = join(dir, "app/lib/ardia");
+  const runtime = join(dir, "app/lib/yukon");
   writeFileSync(join(runtime, "chrome"), `#!/usr/bin/env node
 const net = require("node:net");
 const path = require("node:path");
-net.createServer(() => process.exit(3)).listen(path.join(process.env.ARDIA_DATA_DIR, "ArdiaControl.sock"));
+net.createServer(() => process.exit(3)).listen(path.join(process.env.YUKON_DATA_DIR, "YukonControl.sock"));
 `, "utf8");
   const error = await runSmoke(options).then(() => null, (failure) => failure);
-  assert.match(error?.message ?? "", /^Ardia exited early \(code=3, signal=null\) while waiting for the X display Ardia runs on, to record it$/);
+  assert.match(error?.message ?? "", /^Yukon exited early \(code=3, signal=null\) while waiting for the X display Yukon runs on, to record it$/);
   assert.equal(existsSync(join(dir, "ffmpeg.json")), false);
 });
 

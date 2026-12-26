@@ -73,14 +73,14 @@ for (const store of STORES) {
   test(`${store}: devices list every session without tokens, and revoking one ends it`, async () => {
     const h = await harness(store);
     const first = await signUp(h, "f@example.com");
-    const second = await call(h, "POST", "/api/auth/sign-in/email", { email: "f@example.com", password: password("f@example.com") }, undefined, { "user-agent": "Ardia Cloud Vault" });
+    const second = await call(h, "POST", "/api/auth/sign-in/email", { email: "f@example.com", password: password("f@example.com") }, undefined, { "user-agent": "Yukon Cloud Vault" });
     const secondToken = second.headers.get("set-auth-token") as string;
     const listed = await call(h, "GET", "/api/v1/vault/devices", undefined, first.token);
     assert.equal(listed.body.devices.length, 2);
     assert.equal(listed.body.devices.filter((device: { current: boolean }) => device.current).length, 1);
     assert.doesNotMatch(JSON.stringify(listed.body), new RegExp(secondToken.split(".")[0]));
     const other = listed.body.devices.find((device: { current: boolean }) => !device.current);
-    assert.equal(other.userAgent, "Ardia Cloud Vault");
+    assert.equal(other.userAgent, "Yukon Cloud Vault");
     const revoked = await call(h, "DELETE", `/api/v1/vault/devices/${other.id}`, undefined, first.token);
     assert.deepEqual(revoked.body, { revoked: true, current: false });
     assert.equal((await call(h, "GET", "/api/v1/vault/items", undefined, secondToken)).status, 401);

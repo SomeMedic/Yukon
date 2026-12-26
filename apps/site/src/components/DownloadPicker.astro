@@ -98,7 +98,7 @@ const downloads = pagePath("downloads");
       root.toggleAttribute("data-nightly", preview);
       main.href = optionalNightly || build.href;
       const action = downloading ? "Downloading" : "Download";
-      const label = build.arch ? action + " Ardia for " + target : "Choose a Mac download";
+      const label = build.arch ? action + " Yukon for " + target : "Choose a Mac download";
       main.setAttribute("aria-label", label);
       main.setAttribute("aria-busy", String(downloading));
       if (build.arch) main.dataset.track = "download_clicked";
@@ -177,7 +177,7 @@ const downloads = pagePath("downloads");
   .tray {
     --inset: 7px;
     width: fit-content;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
     position: relative;
     padding: var(--inset);
     border-radius: var(--radius-tray);
@@ -191,7 +191,7 @@ const downloads = pagePath("downloads");
     }
   }
   .options, .action {
-    --choice-radius: calc(var(--radius-tray) - var(--inset) + var(--ardia-space-micro));
+    --choice-radius: calc(var(--radius-tray) - var(--inset) + var(--yukon-space-micro));
     --segment-radius: calc(var(--choice-radius) - var(--control-inset));
     --segment-height: var(--download-height, 38px);
     flex: none;
@@ -203,7 +203,7 @@ const downloads = pagePath("downloads");
   .download {
     --download-inset: var(--control-inset);
     --button-radius: var(--segment-radius);
-    --download-padding: var(--ardia-space-tight);
+    --download-padding: var(--yukon-space-tight);
     align-self: stretch;
     min-width: calc(var(--download-width, 116px) + 2 * var(--control-inset));
     letter-spacing: normal;
@@ -254,7 +254,7 @@ const downloads = pagePath("downloads");
   }
   .arch {
     --switch-width: 14px;
-    --switch-gap: var(--ardia-space-tight);
+    --switch-gap: var(--yukon-space-tight);
     height: var(--segment-height);
     width: 81px;
     background: none;
@@ -280,7 +280,7 @@ const downloads = pagePath("downloads");
     height: 25px;
     border-radius: var(--radius-small);
     background: color-mix(in srgb, currentColor 23%, transparent);
-    padding: var(--ardia-space-micro);
+    padding: var(--yukon-space-micro);
     transition: opacity var(--control-motion), transform var(--duration) var(--ease-out);
   }
   .switch::before {

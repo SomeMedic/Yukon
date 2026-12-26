@@ -11,19 +11,19 @@ import { GpuiControl, gpuiSeedSession, writeGpuiAccess } from "./benchmarks/desk
 import { devtools, freePort, launch } from "./lib/instance.mjs";
 import { openPage } from "./verify-packaged-features.mjs";
 
-const USAGE = `usage: node scripts/password-edit-check.mjs <Ardia.app | Linux package folder> [--steps edit,offer] [--out DIR] [--record]
+const USAGE = `usage: node scripts/password-edit-check.mjs <Yukon.app | Linux package folder> [--steps edit,offer] [--out DIR] [--record]
 
 Edits a saved password in Settings the way a person does and proves the edit took, on a scratch copy with made-up
 logins and a local page (#10696):
   edit    the entry shows the old password and a fresh login form gets it; after Edit, a new password and Save, the
           reopened entry shows the new one and a fresh login form gets that
-  offer   signing in with a changed password over the filled-in one makes Ardia offer to update the saved login.
-          Linux and Windows never show Ardia's password prompts (#13139), so it runs by default only on a Mac
+  offer   signing in with a changed password over the filled-in one makes Yukon offer to update the saved login.
+          Linux and Windows never show Yukon's password prompts (#13139), so it runs by default only on a Mac
 Controls are found by their accessibility names and used through the control socket's input. On a Mac it runs only in a
 GitHub-hosted job, never on someone's computer, on a hidden copy with the mock keychain, whose engine grants the unlock.
 Sign that copy ad hoc: a release build ignores the test unlock. Without the Accessibility permission it changes nothing,
 checks what it can without Settings and reports the edit as NOT TESTED. On Linux an unlock is refused in a hidden copy, so
-it runs under Xvfb and types ARDIA_LOGIN_PASSWORD, the login password of a throwaway user, into "Confirm It's You"; it
+it runs under Xvfb and types YUKON_LOGIN_PASSWORD, the login password of a throwaway user, into "Confirm It's You"; it
 needs xvfb, x11-utils, gnome-keyring, at-spi2-core, python3-gi and gir1.2-atspi-2.0. Never set
 it for a real account. No password or username is printed. --out keeps a picture of the screen where a step failed on
 Linux, unless a password is showing. --record adds edit.mp4 there on Linux: the edit and the sign-in after it, with the
@@ -59,7 +59,7 @@ export function parseArgs(argv, platform = process.platform) {
 
 export function macRefusal(env, signature) {
   if (env.GITHUB_ACTIONS !== "true" || env.RUNNER_ENVIRONMENT !== "github-hosted") return "on a Mac this runs only in a GitHub-hosted job, never on someone's computer";
-  if (!/^Signature=adhoc$/m.test(signature)) return "sign the copy ad hoc first (codesign --force --deep -s - <Ardia.app>): a release build ignores the test unlock";
+  if (!/^Signature=adhoc$/m.test(signature)) return "sign the copy ad hoc first (codesign --force --deep -s - <Yukon.app>): a release build ignores the test unlock";
   return null;
 }
 
@@ -93,7 +93,7 @@ async function until(what, read, { timeoutMs = WAIT_MS, everyMs = 250, between =
 
 function sessionFor(url) {
   const session = gpuiSeedSession(url, { appearance: "light", warnBeforeQuitting: false });
-  session.profiles.default.passwordManager = "ardia";
+  session.profiles.default.passwordManager = "yukon";
   return session;
 }
 
@@ -115,7 +115,7 @@ async function openOnMac(app, url) {
     const allowed = spawnSync(probe, ["ax", String(process.pid)], { encoding: "utf8", timeout: 20_000 });
     if (allowed.status !== 0) unreadable = allowed.stderr.trim().split("\n").at(-1);
     writeGpuiAccess(data);
-    instance = await launch(app, { data, onboarded: true, session: sessionFor(url), test: { reauth: "granted" }, env: { ARDIA_BACKGROUND: "1", ARDIA_TEST_INPUT: "1" }, args: ["--use-mock-keychain"] });
+    instance = await launch(app, { data, onboarded: true, session: sessionFor(url), test: { reauth: "granted" }, env: { YUKON_BACKGROUND: "1", YUKON_TEST_INPUT: "1" }, args: ["--use-mock-keychain"] });
     control = await GpuiControl.open(data);
   } catch (error) {
     await close();
@@ -134,7 +134,7 @@ async function openOnLinux(app, url) {
   const { CHKPWD_PATHS, CONFIRM_TITLE, LOGIN_PASSWORD_ENV, launchPlan, viewableWindow } = await import("./linux/reauth-check.mjs");
   const login = process.env[LOGIN_PASSWORD_ENV] ?? "";
   if (!/^[a-z0-9]{8,64}$/.test(login)) throw new Error(`set ${LOGIN_PASSWORD_ENV} to the login password of a throwaway user, 8 to 64 lowercase letters and digits`);
-  if (!CHKPWD_PATHS.some((path) => existsSync(path))) throw new Error("no unix_chkpwd here, so Ardia can't check a login password");
+  if (!CHKPWD_PATHS.some((path) => existsSync(path))) throw new Error("no unix_chkpwd here, so Yukon can't check a login password");
   const scratch = mkdtempSync(join(tmpdir(), "pe-"));
   const data = join(scratch, "data");
   const marker = randomUUID();
@@ -160,14 +160,14 @@ async function openOnLinux(app, url) {
     family = watchProcessFamily(child.pid, { marker });
     child.on("exit", (code, signal) => (exited = `code ${code}, signal ${signal}`));
     child.on("error", (error) => (exited = error.message));
-    await until(`Ardia opened no ${SOCKET_NAME}`, () => existsSync(join(data, SOCKET_NAME)), {
-      timeoutMs: 90_000, between: () => { if (exited) throw new Error(`Ardia exited (${exited})`); },
+    await until(`Yukon opened no ${SOCKET_NAME}`, () => existsSync(join(data, SOCKET_NAME)), {
+      timeoutMs: 90_000, between: () => { if (exited) throw new Error(`Yukon exited (${exited})`); },
     });
     control = await GpuiControl.open(data, { alive: () => !exited });
     const environs = markedEnvirons(marker);
     const display = xDisplayOf(environs, {});
     const bus = environs.map((environ) => /(?:^|\0)DBUS_SESSION_BUS_ADDRESS=([^\0]+)/.exec(environ)?.[1]).find(Boolean);
-    if (!display || !bus) throw new Error("found no display or session bus for Ardia");
+    if (!display || !bus) throw new Error("found no display or session bus for Yukon");
     const env = { ...process.env, DISPLAY: display.DISPLAY, ...(display.XAUTHORITY ? { XAUTHORITY: display.XAUTHORITY } : {}), DBUS_SESSION_BUS_ADDRESS: bus };
     const reader = fileURLToPath(new URL("./linux/a11y_tree.py", import.meta.url));
     const tree = (...args) => {
@@ -255,7 +255,7 @@ function settingsOf(app) {
 }
 
 async function openEntry(app, settings, host) {
-  await app.control.must("open_url", { url: "ardia://settings/passwords" });
+  await app.control.must("open_url", { url: "yukon://settings/passwords" });
   const isRow = (node) => node.name.startsWith(host) && !isField(node);
   const first = await settings.find("saved login or Unlock button", (node) => node.name === "Unlock" || isRow(node));
   if (first.name === "Unlock") await settings.click(first);
@@ -362,13 +362,13 @@ async function offerStep(app, site, known, { note }) {
   if (got.password !== "the changed password") throw new Error(`the site got ${got.password}, not the changed password, so this proves nothing`);
   const offers = async () => (await app.control.must("passwords.prompts")).filter((prompt) => prompt.origin === origin);
   const offer = await until("no offer", async () => (await offers())[0], { timeoutMs: 10_000 }).catch(() => null);
-  note(offer?.state === "update", `offer: after signing in with a changed password Ardia offers ${offer ? `to ${offer.state === "update" ? "update" : "save"} it` : "nothing"}`);
+  note(offer?.state === "update", `offer: after signing in with a changed password Yukon offers ${offer ? `to ${offer.state === "update" ? "update" : "save"} it` : "nothing"}`);
 }
 
 export async function run(options) {
   const secret = () => randomBytes(8).toString("hex");
   const known = { username: `user${secret()}`, passwords: { old: `old${secret()}`, new: `new${secret()}`, changed: `changed${secret()}` } };
-  const scrub = scrubber([known.username, ...Object.values(known.passwords), process.env.ARDIA_LOGIN_PASSWORD]);
+  const scrub = scrubber([known.username, ...Object.values(known.passwords), process.env.YUKON_LOGIN_PASSWORD]);
   let failed = 0;
   let skipped = 0;
   let showsPassword = false;

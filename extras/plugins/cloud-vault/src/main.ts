@@ -1,6 +1,6 @@
-import { command, notify } from "ardia/chrome";
-import { active } from "ardia/tabs";
-import { writeText } from "ardia/clipboard";
+import { command, notify } from "yukon/chrome";
+import { active } from "yukon/tabs";
+import { writeText } from "yukon/clipboard";
 import { controller, offerFill, startRuntime } from "./runtime.ts";
 import { hostLabel } from "./mask.ts";
 

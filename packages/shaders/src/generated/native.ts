@@ -14,7 +14,7 @@ export type MeadowNative = {
 };
 
 export type ShadersModules = {
-  ArdiaAreaLight: AreaLightNative;
-  ArdiaWindowBackdrop: WindowBackdropNative;
-  ArdiaMeadow: MeadowNative;
+  YukonAreaLight: AreaLightNative;
+  YukonWindowBackdrop: WindowBackdropNative;
+  YukonMeadow: MeadowNative;
 };

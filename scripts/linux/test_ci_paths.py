@@ -15,11 +15,11 @@ sys.path.insert(0, str(REPO / 'scripts/lib'))
 import scratch_git  # noqa: E402, F401
 
 MANIFESTS = ('Cargo.toml', 'packages/core-rs/Cargo.toml')
-BINARIES = ('ardia-app-host',)
+BINARIES = ('yukon-app-host',)
 
 
 def linux_pull_request_paths():
-    lines = (REPO / '.github/workflows/linux.yml').read_text().splitlines()
+    lines = (REPO / '.github/workflow-templates/linux.yml').read_text().splitlines()
     start = lines.index('    paths: &linux') + 1
     paths = []
     for line in lines[start:]:
@@ -53,7 +53,7 @@ class LinuxWorkflowPathTests(unittest.TestCase):
     def test_flatpak_cache_keeps_the_zypak_checkout_and_drops_browser_objects(self):
         with tempfile.TemporaryDirectory() as scratch:
             home = pathlib.Path(scratch)
-            state = home / '.cache/ardia-flatpak-state'
+            state = home / '.cache/yukon-flatpak-state'
             flatpak = home / '.local/share/flatpak'
             tree = home / 'tree'
             disposable = [state / name for name in ('rofiles', 'downloads', 'ccache', 'manifest')] + [flatpak / 'repo/tmp/staging']
@@ -66,12 +66,12 @@ class LinuxWorkflowPathTests(unittest.TestCase):
                 return subprocess.check_output(['ostree', f'--repo={state / "cache"}', *args], stderr=subprocess.PIPE, text=True).strip()
 
             ostree('init', '--mode=bare-user-only')
-            branch = 'aarch64-dev.ardia.Ardia.json'
+            branch = 'aarch64-dev.yukon.Yukon.json'
             commits = {}
-            for stage in ('init', 'build-zypak', 'build-ardia', 'cleanup', 'finish', 'screenshots'):
+            for stage in ('init', 'build-zypak', 'build-yukon', 'cleanup', 'finish', 'screenshots'):
                 (tree / stage).write_text(stage)
                 commits[stage] = ostree('commit', f'--branch={branch}/{stage}', f'--subject={stage}', f'--tree=dir={tree}')
-            browser = ostree('ls', '-C', f'{branch}/build-ardia', '/build-ardia').split()[-2]
+            browser = ostree('ls', '-C', f'{branch}/build-yukon', '/build-yukon').split()[-2]
             ostree('show', browser)
             env = dict(os.environ, HOME=scratch, GITHUB_ACTIONS='true')
             subprocess.run([REPO / 'scripts/linux/prune-flatpak-cache.sh'], env=env, check=True)
@@ -79,7 +79,7 @@ class LinuxWorkflowPathTests(unittest.TestCase):
             for stage in ('init', 'build-zypak'):
                 self.assertEqual(ostree('rev-parse', f'{branch}/{stage}'), commits[stage])
             self.assertEqual(ostree('cat', f'{branch}/build-zypak', '/build-zypak'), 'build-zypak')
-            for obj in (browser, commits['build-ardia']):
+            for obj in (browser, commits['build-yukon']):
                 with self.assertRaises(subprocess.CalledProcessError):
                     ostree('show', obj)
             ostree('fsck')
@@ -89,7 +89,7 @@ class LinuxWorkflowPathTests(unittest.TestCase):
                 self.assertFalse(directory.exists())
 
     def test_linux_source_pack_contains_only_materialized_blobs_and_cannot_replace_the_pr_index(self):
-        job = (REPO / '.github/workflows/gpui.yml').read_text().split('\n  linux:\n', 1)[1].split('\n  linux-test:', 1)[0]
+        job = (REPO / '.github/workflow-templates/gpui.yml').read_text().split('\n  linux:\n', 1)[1].split('\n  linux-test:', 1)[0]
         writer = job.split('name: Cache checked-out source blobs', 1)[1].split('\n      - ', 1)[0]
         self.assertIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", writer)
         self.assertIn('git index-pack --stdin <"$pack"', job)
@@ -117,7 +117,7 @@ class LinuxWorkflowPathTests(unittest.TestCase):
             self.assertFalse((root / 'other/lib.rs').exists())
 
     def test_early_packaging_propagates_failures_even_after_a_format_is_ready(self):
-        workflow = (REPO / '.github/workflows/linux.yml').read_text()
+        workflow = (REPO / '.github/workflow-templates/linux.yml').read_text()
         self.assertIn("needs.gpui-scripts.result == 'success'", workflow)
         self.assertIn('extra+=(flatpak)', workflow)
         start = workflow.split('name: Start tar, deb and AppImage compression', 1)[1].split('run: |\n', 1)[1]
@@ -132,14 +132,14 @@ class LinuxWorkflowPathTests(unittest.TestCase):
                 release.write_text("""#!/bin/sh
 echo "$DPKG_DEB_THREADS_MAX $*" >> calls
 mkdir linux
-touch linux/provenance.txt linux/.ready-deb linux/Ardia-1.0.0-linux-arm64.deb
+touch linux/provenance.txt linux/.ready-deb linux/Yukon-1.0.0-linux-arm64.deb
 exit "$RESULT"
 """)
                 release.chmod(0o755)
                 for tool in ('xz', 'dpkg-deb', 'readelf', 'nproc'):
                     (root / tool).write_text('#!/bin/sh\necho 4\n')
                     (root / tool).chmod(0o755)
-                (root / 'chrome').write_text('ArdiaAppStart ardia-shared-wayland-display')
+                (root / 'chrome').write_text('YukonAppStart yukon-shared-wayland-display')
                 (root / 'libwayland-client.so.0').touch()
                 env = dict(os.environ, RUNNER_TEMP=scratch, PATH=f'{scratch}:{os.environ["PATH"]}', CPU='arm64',
                            LANE='deb', VERSION='1.0.0', ENGINE_DIR=scratch, UBO_DIR='ubo', RESULT=str(rc),
@@ -154,7 +154,7 @@ exit "$RESULT"
                 self.assertEqual((root / 'linux/deb-provenance.txt').exists(), rc == 0)
 
     def test_release_apt_installs_only_each_formats_tools(self):
-        workflow = (REPO / '.github/workflows/linux.yml').read_text()
+        workflow = (REPO / '.github/workflow-templates/linux.yml').read_text()
 
         def step(name):
             body = workflow.split(f'name: {name}\n', 1)[1].split('|\n', 1)[1]
@@ -212,7 +212,7 @@ exit "$RESULT"
                 apt = root / 'scripts/linux/apt-install.sh'
                 apt.parent.mkdir(parents=True)
                 apt.write_text('''#!/bin/sh
-[ "$ARDIA_APT_EATMYDATA" = 1 ] || exit 99
+[ "$YUKON_APT_EATMYDATA" = 1 ] || exit 99
 echo "$*" >> calls
 case " $* " in *" $MISSING "*) exit 42 ;; esac
 ''')
@@ -248,12 +248,12 @@ case " $* " in *" $MISSING "*) exit 42 ;; esac
     def test_every_in_tree_crate_the_linux_binaries_build_from_triggers_the_linux_workflow(self):
         paths = linux_pull_request_paths()
         crates = in_tree_crates(BINARIES)
-        self.assertIn('crates/ardia-app-host', crates)
+        self.assertIn('crates/yukon-app-host', crates)
         missed = [crate for crate in crates if not any(fnmatch.fnmatchcase(f'{crate}/Cargo.toml', glob) for glob in paths)]
-        self.assertEqual(missed, [], 'add these crates to the Linux workflow paths in .github/workflows/linux.yml')
+        self.assertEqual(missed, [], 'add these crates to the Linux workflow paths in .github/workflow-templates/linux.yml')
 
     def test_only_versioned_builds_use_the_release_profile(self):
-        workflow = (REPO / '.github/workflows/linux.yml').read_text()
+        workflow = (REPO / '.github/workflow-templates/linux.yml').read_text()
         build = workflow.split('      - name: Build binaries\n', 1)[1].split('          ) >"$work/app.log"', 1)[0]
         command = build.split('          (\n', 1)[1]
         for release, fast in (('false', '0'), ('false', '1'), ('true', '0')):
@@ -301,7 +301,7 @@ case " $* " in *" $MISSING "*) exit 42 ;; esac
                 self.assertEqual([line.split()[0] for line in lines[6:]], rows + ['cli'])
 
     def test_only_fast_ci_packages_skip_the_glibc_baseline(self):
-        workflow = (REPO / '.github/workflows/linux.yml').read_text()
+        workflow = (REPO / '.github/workflow-templates/linux.yml').read_text()
         self.assertEqual(workflow.count("FAST_CI: ${{ (env.FULL != 'true' && env.RELEASE_MODE != 'true') && '1' || '0' }}"), 1)
         self.assertEqual(workflow.count('--allow-host-glibc'), 1)
         self.assertIn('          if [ "$FULL" != true ] && [ "$RELEASE_MODE" != true ]; then\n'

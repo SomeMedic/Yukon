@@ -11,8 +11,8 @@ import "../lib/scratch-git.mjs";
 const YAML = requirePackage("yaml");
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const script = join(root, "scripts/agent/film-macos-app");
-const job = YAML.parse(readFileSync(join(root, ".github/workflows/agent-check.yml"), "utf8")).jobs.run;
-const cacheEnv = YAML.parse(readFileSync(join(root, ".github/workflows/gpui.yml"), "utf8"), { merge: true }).jobs.macos.env;
+const job = YAML.parse(readFileSync(join(root, ".github/workflow-templates/agent-check.yml"), "utf8")).jobs.run;
+const cacheEnv = YAML.parse(readFileSync(join(root, ".github/workflow-templates/gpui.yml"), "utf8"), { merge: true }).jobs.macos.env;
 const step = (name) => job.steps.find((candidate) => candidate.name === name);
 const SHA = "a".repeat(40);
 const OTHER = "b".repeat(40);
@@ -53,7 +53,7 @@ test("a kept app is named after its full commit and both scripts that hold the b
 });
 
 test("only an unexpired app from main's Agent check in this repository is found for the same base commit", () => {
-  const found = (change = {}, run = {}, path = ".github/workflows/agent-check.yml") => {
+  const found = (change = {}, run = {}, path = ".github/workflow-templates/agent-check.yml") => {
     const artifact = { name: "NAME", expired: false, expires_at: "2099-01-01T00:00:00Z", ...change, workflow_run: { id: 7, head_branch: "main", head_repository_id: 1, repository_id: 1, ...run } };
     return answer(`artifact = json.loads(${JSON.stringify(JSON.stringify(artifact))})
 artifact["name"] = artifact["name"].replace("NAME", film.name_of("${SHA}"))
@@ -66,7 +66,7 @@ print(json.dumps(film.find("${SHA}")))`);
   assert.equal(found({ expires_at: "2020-01-01T00:00:00Z" }), null, "about to expire");
   assert.equal(found({}, { head_repository_id: 2 }), null, "a fork");
   assert.equal(found({}, { head_branch: "topic" }), null, "another branch");
-  assert.equal(found({}, {}, ".github/workflows/gpui.yml"), null, "another workflow");
+  assert.equal(found({}, {}, ".github/workflow-templates/gpui.yml"), null, "another workflow");
 });
 
 test("a GitHub lookup that hangs is stopped, and the film builds its own before app", (t) => {
@@ -89,27 +89,27 @@ function lab(t) {
   const builder = `#!/bin/bash
 set -e
 echo "$(cat source) $*" >> "${dir}/builds"
-cat "$ARDIACORE_ENGINE_TABLE" > "${dir}/engine"
-[ -e "$ARDIA_ENGINE_CACHE/downloaded" ] || cp "$ARDIACORE_ENGINE_TABLE" "$ARDIA_ENGINE_CACHE/downloaded"
-cat "$ARDIA_ENGINE_CACHE/downloaded" > "${dir}/bundled"
-env | grep -vE "ENGINE_(TABLE|CACHE)" | grep -E 'RUSTFLAGS|CARGO_(PROFILE|INCREMENTAL|TARGET_DIR)|^ARDIA' | sort > "${dir}/env" || true
+cat "$YUKONCORE_ENGINE_TABLE" > "${dir}/engine"
+[ -e "$YUKON_ENGINE_CACHE/downloaded" ] || cp "$YUKONCORE_ENGINE_TABLE" "$YUKON_ENGINE_CACHE/downloaded"
+cat "$YUKON_ENGINE_CACHE/downloaded" > "${dir}/bundled"
+env | grep -vE "ENGINE_(TABLE|CACHE)" | grep -E 'RUSTFLAGS|CARGO_(PROFILE|INCREMENTAL|TARGET_DIR)|^YUKON' | sort > "${dir}/env" || true
 [ ! -e "${dir}/broken" ]
 while [ "$1" != --out ]; do shift; done
-rm -rf "$2/Ardia.app"
-mkdir -p "$2/Ardia.app/Contents/MacOS"
-cat source > "$2/Ardia.app/Contents/MacOS/ardia"
-chmod +x "$2/Ardia.app/Contents/MacOS/ardia"
-ln -s MacOS "$2/Ardia.app/Contents/Current"
-echo "==> ready: $2/Ardia.app"
+rm -rf "$2/Yukon.app"
+mkdir -p "$2/Yukon.app/Contents/MacOS"
+cat source > "$2/Yukon.app/Contents/MacOS/yukon"
+chmod +x "$2/Yukon.app/Contents/MacOS/yukon"
+ln -s MacOS "$2/Yukon.app/Contents/Current"
+echo "==> ready: $2/Yukon.app"
 `;
   writeFileSync(join(repo, "scripts/build-gpui-macos.sh"), builder, { mode: 0o755 });
   writeFileSync(join(repo, "steady"), "steady");
   mkdirSync(join(repo, "engine"));
-  mkdirSync(join(repo, "packages/ardiacore"), { recursive: true });
+  mkdirSync(join(repo, "packages/yukoncore"), { recursive: true });
   writeFileSync(join(repo, "engine/engine-key.sh"), `#!/bin/bash\ncat "${dir}/key"\n`, { mode: 0o755 });
   writeFileSync(join(dir, "key"), OWN);
   const engines = [["# the engines"], [OWN, "engine-own", "sum-own"], [OLDER, "engine-older", "sum-older", SHARED], [NEWEST, "engine-newest", "sum-newest"]];
-  writeFileSync(join(repo, "packages/ardiacore/prebuilt-engines.tsv"), engines.map((row) => `${row.join("\t")}\n`).join(""));
+  writeFileSync(join(repo, "packages/yukoncore/prebuilt-engines.tsv"), engines.map((row) => `${row.join("\t")}\n`).join(""));
   execFileSync("git", ["init", "-q", "-b", "main", repo]);
   writeFileSync(join(repo, ".git/info/exclude"), "/target/\n/.agent-check-tools/\n");
   const commit = (source) => {
@@ -134,7 +134,7 @@ echo "==> ready: $2/Ardia.app"
   const built = () => (existsSync(join(dir, "builds")) ? readFileSync(join(dir, "builds"), "utf8").trim().split("\n") : []);
   const out = join(dir, "out");
   const before = (options) => run(["before", "--before", base, "--out", out], options);
-  const app = () => readFileSync(join(out, "Ardia.app/Contents/MacOS/ardia"), "utf8");
+  const app = () => readFileSync(join(out, "Yukon.app/Contents/MacOS/yukon"), "utf8");
   return { dir, repo, git, base, head, run, before, built, out, app, name: nameOf(base, file) };
 }
 
@@ -155,10 +155,10 @@ test("a miss builds the base commit once, and a later run unpacks the same app w
   rmSync(films.out, { recursive: true });
   const hit = films.before({ runner: "second" });
   assert.equal(hit.status, 0, hit.stderr);
-  assert.match(hit.stdout, /before: reused .*Ardia\.app/);
+  assert.match(hit.stdout, /before: reused .*Yukon\.app/);
   assert.equal(films.app(), "base");
-  assert.ok(statSync(join(films.out, "Ardia.app/Contents/MacOS/ardia")).mode & 0o100, "the app can still start");
-  assert.equal(readlinkSync(join(films.out, "Ardia.app/Contents/Current")), "MacOS", "the framework's links survive");
+  assert.ok(statSync(join(films.out, "Yukon.app/Contents/MacOS/yukon")).mode & 0o100, "the app can still start");
+  assert.equal(readlinkSync(join(films.out, "Yukon.app/Contents/Current")), "MacOS", "the framework's links survive");
   assert.equal(films.built().length, 1);
   assert.equal(existsSync(join(films.dir, "second/film-macos-app")), false, "a reused app isn't kept again");
 });
@@ -190,14 +190,14 @@ test("an app that is cut short, altered or filed under another name is built aga
   const films = lab(t);
   const downloaded = keepFirst(films);
   const manifest = readFileSync(join(downloaded, "manifest.json"), "utf8");
-  const archive = readFileSync(join(downloaded, "Ardia.app.tar"));
+  const archive = readFileSync(join(downloaded, "Yukon.app.tar"));
   const damage = [
-    () => writeFileSync(join(downloaded, "Ardia.app.tar"), archive.subarray(1)),
-    () => rmSync(join(downloaded, "Ardia.app.tar")),
+    () => writeFileSync(join(downloaded, "Yukon.app.tar"), archive.subarray(1)),
+    () => rmSync(join(downloaded, "Yukon.app.tar")),
     () => writeFileSync(join(downloaded, "manifest.json"), manifest.replace(films.base, films.head)),
   ];
   damage.forEach((harm, index) => {
-    writeFileSync(join(downloaded, "Ardia.app.tar"), archive);
+    writeFileSync(join(downloaded, "Yukon.app.tar"), archive);
     writeFileSync(join(downloaded, "manifest.json"), manifest);
     harm();
     const again = films.before({ runner: `damaged-${index}` });
@@ -220,7 +220,7 @@ test("both sides build with the GPUI cache's flags, and only files that match th
   const cached = Object.entries({ ...cacheEnv, CARGO_TARGET_DIR: join(films.repo, "target") }).filter(([key]) => /^CARGO_(INCREMENTAL|PROFILE_DEV_|TARGET_)/.test(key));
   assert.equal(cached.length, 6);
   assert.deepEqual(sides.trim().split("\n").toSorted(), cached.map(([key, value]) => `${key}=${value}`).toSorted(), "the flags of the GPUI job that saves the cache");
-  const after = films.run(["after", "--out", films.out], { env: { RUSTFLAGS: "-C x", CARGO_INCREMENTAL: "0", CARGO_PROFILE_DEV_DEBUG: "0", ARDIACORE_ENGINE_COMMIT: "x" } });
+  const after = films.run(["after", "--out", films.out], { env: { RUSTFLAGS: "-C x", CARGO_INCREMENTAL: "0", CARGO_PROFILE_DEV_DEBUG: "0", YUKONCORE_ENGINE_COMMIT: "x" } });
   assert.equal(after.status, 0, after.stderr);
   assert.equal(films.app(), "head", "after replaces the app that was there");
   assert.equal(readFileSync(join(films.dir, "env"), "utf8"), sides);
@@ -239,7 +239,7 @@ test("an app gets its commit's own engine, or the newest one its commit lists, n
   assert.deepEqual(engineFor(OWN), [`${OWN}\tengine-own\tsum-own\t${OWN}\n`, false]);
   assert.deepEqual(engineFor(OLDER), [`${OLDER}\tengine-older\tsum-older\t${SHARED}\n`, false]);
   assert.deepEqual(engineFor(SHA), [`${SHA}\tengine-newest\tsum-newest\t${NEWEST}\n`, true]);
-  const table = join(films.repo, "packages/ardiacore/prebuilt-engines.tsv");
+  const table = join(films.repo, "packages/yukoncore/prebuilt-engines.tsv");
   writeFileSync(table, `${readFileSync(table, "utf8")}${SHA}\tengine-listed\tsum-listed\n`);
   assert.deepEqual(engineFor(SHA), [`${SHA}\tengine-listed\tsum-listed\t${SHA}\n`, false]);
   assert.match(readFileSync(join(films.dir, "bundled"), "utf8"), /engine-listed/, "an engine listed since isn't taken from the older one's download");

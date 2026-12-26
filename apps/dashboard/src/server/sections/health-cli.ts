@@ -3,7 +3,7 @@ import { compareVersions } from "../../lib/versions";
 import { num, query, str } from "../clickhouse";
 import { otelDateSpan, otelLogs } from "../sql";
 
-const CLI = `(ServiceName = 'ardia-cli' AND ServiceVersion != '0.0.0-selftest')`;
+const CLI = `(ServiceName = 'yukon-cli' AND ServiceVersion != '0.0.0-selftest')`;
 const FAILED = `LogAttributes['exit_code'] NOT IN ('', '0')`;
 const TYPE = `coalesce(nullIf(JSONExtractString(LogAttributes['$exception_types'], 1), ''), nullIf(JSONExtractString(LogAttributes['$exception_list'], 1, 'type'), ''), 'Error')`;
 

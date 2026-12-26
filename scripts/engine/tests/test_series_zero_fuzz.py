@@ -325,9 +325,9 @@ class Archive(unittest.TestCase):
         subprocess.run(["rm", "-rf", self.dir])
 
     def test_round_trip_keeps_content_and_modes_and_lists_absent_paths(self):
-        manifest, _ = series_base.write_tarball(self.base, {"chrome/f.cc", "chrome/run.sh", "ardia/new.cc"}, self.ident,
+        manifest, _ = series_base.write_tarball(self.base, {"chrome/f.cc", "chrome/run.sh", "yukon/new.cc"}, self.ident,
                                                 self.out)
-        self.assertEqual(manifest["absent"], ["ardia/new.cc"])
+        self.assertEqual(manifest["absent"], ["yukon/new.cc"])
         dest = os.path.join(self.dir, "out")
         os.makedirs(dest)
         got = series_base.extract(self.out, dest)
@@ -336,7 +336,7 @@ class Archive(unittest.TestCase):
         self.assertTrue(os.access(os.path.join(dest, "chrome/run.sh"), os.X_OK))
         first = series_base.sha256_file(self.out)
         os.unlink(self.out)
-        series_base.write_tarball(self.base, {"chrome/f.cc", "chrome/run.sh", "ardia/new.cc"}, self.ident, self.out)
+        series_base.write_tarball(self.base, {"chrome/f.cc", "chrome/run.sh", "yukon/new.cc"}, self.ident, self.out)
         self.assertEqual(series_base.sha256_file(self.out), first)
 
     def test_a_directory_destination_names_the_archive_by_pins_and_content(self):
@@ -419,7 +419,7 @@ class Pins(unittest.TestCase):
             build.mkdir(parents=True)
             for name in series_base.STEP3_FILES:
                 (build / name).write_text(name)
-            (build / "ardia_resources.txt").write_text("# listing\nart/logo.png chrome/logo.png\n")
+            (build / "yukon_resources.txt").write_text("# listing\nart/logo.png chrome/logo.png\n")
             pathlib.Path(root, "art").mkdir()
             pathlib.Path(root, "art/logo.png").write_bytes(b"one")
             first = series_base.step3_digest(build, root)
@@ -753,7 +753,7 @@ for name in os.environ["FAKE_CAPTURE"].split(","):
     target = os.path.join(base, "chrome", name)
     if not os.path.exists(target):
         shutil.copyfile(os.path.join(os.environ["CHROMIUM_SRC"], "chrome", name), target)
-open(os.path.join(base, ".ardia-series-target"), "w").write("{}")
+open(os.path.join(base, ".yukon-series-target"), "w").write("{}")
 sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
 """
 
@@ -946,7 +946,7 @@ class Step3Stamp(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.capture(steps=[step])
         self.assertFalse(os.path.exists(self.base))
-        os.makedirs(os.path.join(self.src, "chrome/browser/ardia"))
+        os.makedirs(os.path.join(self.src, "chrome/browser/yukon"))
         self.assertIn("engine/chromium", capturer.series_started(self.src, []))
 
     def test_an_untouched_tree_counts_as_not_started(self):
@@ -980,7 +980,7 @@ class Step3Stamp(unittest.TestCase):
 
 class Workflow(unittest.TestCase):
     def test_every_input_of_the_layers_starts_the_workflow(self):
-        text = (series_base.REPO / ".github/workflows/engine-series.yml").read_text()
+        text = (series_base.REPO / ".github/workflow-templates/engine-series.yml").read_text()
         block = text.split("paths: &series\n", 1)[1]
         globs = []
         for line in block.splitlines():
@@ -997,9 +997,9 @@ class Workflow(unittest.TestCase):
             return False
 
         inputs = ["engine/patches/series", "engine/patches/series.py", "engine/patches/build/env.sh",
-                  "engine/patches/build/helium-pins.ini", "engine/chromium/apply.sh", "engine/ardiacore/apply.sh",
-                  "engine/ardiacore-linux/apply.sh", "engine/ardiacore-linux/copies.tsv"]
-        copies = (series_base.REPO / "engine/ardiacore-linux/copies.tsv").read_text().splitlines()
+                  "engine/patches/build/helium-pins.ini", "engine/chromium/apply.sh", "engine/yukoncore/apply.sh",
+                  "engine/yukoncore-linux/apply.sh", "engine/yukoncore-linux/copies.tsv"]
+        copies = (series_base.REPO / "engine/yukoncore-linux/copies.tsv").read_text().splitlines()
         inputs += [line.split("\t")[0] for line in copies if line.strip()]
         inputs += [source for source, _ in series_base.resource_pairs()]
         missing = [path for path in inputs if not covered(path)]
@@ -1065,13 +1065,13 @@ class Extend(unittest.TestCase):
                  "chrome/app/resources/x_fr.xtb": "a step-3 stage rewrites it",
                  "chrome/VERSION": "a step-3 stage rewrites it",
                  "chrome/browser/prefs/fixed.cc": "a step-3 stage rewrites it",
-                 "ardia/layer.cc": "records it as absent",
+                 "yukon/layer.cc": "records it as absent",
                  "../outside.cc": "isn't a safe relative path"}
         for path, reason in cases.items():
             with self.subTest(path=path):
                 with self.assertRaises(series_base.Problem) as caught:
                     packer.pristine_extensions(self.src, self.checkouts, ["components/store/new.cc", path], "HEAD",
-                                               absent=["ardia/layer.cc"],
+                                               absent=["yukon/layer.cc"],
                                                named={"chrome/VERSION", "chrome/browser/prefs/fixed.cc"})
                 self.assertIn(reason, str(caught.exception))
                 self.assertIn("fresh step-3 run", str(caught.exception))
@@ -1089,7 +1089,7 @@ class Extend(unittest.TestCase):
                       provenance={"step3_run": "r", "step3_stamp_sha256": "s", "capture_sha256": "c"})
         dest = os.path.join(self.dir, "packed")
         os.makedirs(dest)
-        return series_base.write_tarball(base, {"chrome/f.cc", "ardia/layer.cc"}, fields, dest)
+        return series_base.write_tarball(base, {"chrome/f.cc", "yukon/layer.cc"}, fields, dest)
 
     def test_the_extended_archive_keeps_the_base_and_its_provenance_and_names_what_it_added(self):
         manifest, archive = self.base_archive()
@@ -1100,7 +1100,7 @@ class Extend(unittest.TestCase):
         series_base.require_provenance(extended, out)
         self.assertEqual(extended["provenance"], manifest["provenance"])
         self.assertEqual(sorted(extended["files"]), ["chrome/f.cc", "components/store/new.cc"])
-        self.assertEqual(extended["absent"], ["ardia/layer.cc"])
+        self.assertEqual(extended["absent"], ["yukon/layer.cc"])
         self.assertEqual([entry["path"] for entry in extended["extensions"]], ["components/store/new.cc"])
         self.assertEqual(extended["extensions"][0]["origin"], "chromium abc")
         self.assertEqual(extended["extended_from"]["asset"], os.path.basename(archive))
@@ -1154,7 +1154,7 @@ class Extend(unittest.TestCase):
         pins = pathlib.Path(self.dir, "pins.tsv")
         commit = packer.git_head(self.src)
         with self.extension_sources(b"wrong") as download:
-            for path in ("../escape", "chrome/f.cc", "ardia/layer.cc", "components/store/new.cc"):
+            for path in ("../escape", "chrome/f.cc", "yukon/layer.cc", "components/store/new.cc"):
                 pins.write_text(f"{digest}\t{commit}\t644\t{'0' * 64}\t{path}\n")
                 with self.subTest(path=path), self.assertRaises(series_base.Problem):
                     checker.stage_extensions({"sha256": digest}, manifest, self.dir, self.dir, pins)
@@ -1195,7 +1195,7 @@ class Extend(unittest.TestCase):
         dest = os.path.join(self.dir, "extended")
         os.makedirs(dest)
         with self.assertRaises(series_base.Problem):
-            packer.extend_archive(archive, {"ardia/layer.cc": (b"x", 0o644)}, dest, "chromium abc", "def")
+            packer.extend_archive(archive, {"yukon/layer.cc": (b"x", 0o644)}, dest, "chromium abc", "def")
 
     def test_blobs_come_from_the_given_commit_not_from_a_later_head(self):
         first = subprocess.run(["git", "-C", self.src, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -1260,7 +1260,7 @@ class Extend(unittest.TestCase):
 
     def test_the_default_cache_is_the_one_the_checker_downloads_into(self):
         with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": "/tmp/xdg"}):
-            self.assertEqual(series_base.default_cache(), "/tmp/xdg/ardia/series-base")
+            self.assertEqual(series_base.default_cache(), "/tmp/xdg/yukon/series-base")
 
     def test_a_git_replacement_ref_cant_change_the_blob_read_for_the_commit(self):
         git = ["git", "-C", self.src, "-c", "user.email=t@t", "-c", "user.name=t"]
@@ -1344,8 +1344,8 @@ class Extend(unittest.TestCase):
 
     def test_step3_blockers_read_only_the_name_the_archive_and_helium(self):
         blocked = packer.step3_blockers(["components/store/new.cc", "components/store/helium.cc", "chrome/app/x.grdp",
-                                         "ardia/layer.cc"], self.checkouts, absent=["ardia/layer.cc"], named=set())
-        self.assertEqual(sorted(blocked), ["ardia/layer.cc", "chrome/app/x.grdp", "components/store/helium.cc"])
+                                         "yukon/layer.cc"], self.checkouts, absent=["yukon/layer.cc"], named=set())
+        self.assertEqual(sorted(blocked), ["yukon/layer.cc", "chrome/app/x.grdp", "components/store/helium.cc"])
 
     def test_a_helium_checkout_without_the_pinned_commit_is_fetched_at_depth_one_into_the_cache(self):
         cache = os.path.join(self.dir, "cache", "series-base")

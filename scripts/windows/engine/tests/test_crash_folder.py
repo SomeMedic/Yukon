@@ -84,12 +84,12 @@ int main() {
     assert(fields.size() == 7);
     const bool set_by_policy = !fields[2].empty();
     const std::wstring policy = fields[2] == L"empty" ? std::wstring() : fields[2];
-    g_environment[L"ARDIA_DATA_DIR"] = fields[3];
+    g_environment[L"YUKON_DATA_DIR"] = fields[3];
     g_environment[L"BREAKPAD_DUMP_LOCATION"] = fields[4];
     g_app_beside_exe = fields[5] == L"app";
     const ProfileChoice choice =
         ChooseProfile(set_by_policy ? policy : fields[1], set_by_policy,
-                      GetEnvironmentString(L"ARDIA_DATA_DIR"), HostsReactNativeApp(fields[0]));
+                      GetEnvironmentString(L"YUKON_DATA_DIR"), HostsReactNativeApp(fields[0]));
     if (choice.end_launch) {
       std::cout << "ended\n";
       continue;
@@ -103,7 +103,7 @@ int main() {
 }
 """
 
-EVERYDAY = 'C:\\Users\\me\\Ardia\\User Data'
+EVERYDAY = 'C:\\Users\\me\\Yukon\\User Data'
 SCRATCH = 'C:\\Scratch'
 OTHER = 'C:\\Other'
 OWN = SCRATCH + '\\Chromium'
@@ -158,7 +158,7 @@ class WindowsCrashFolder(unittest.TestCase):
             function(cls.client, 'bool ChromeCrashReporterClient::GetCrashDumpLocation('),
             MAIN,
         ])
-        folder = tempfile.TemporaryDirectory(prefix='ardia-windows-crash-folder-')
+        folder = tempfile.TemporaryDirectory(prefix='yukon-windows-crash-folder-')
         cls.addClassCleanup(folder.cleanup)
         source, binary = Path(folder.name) / 'fixture.cc', Path(folder.name) / 'fixture'
         source.write_text(extracted)
@@ -170,7 +170,7 @@ class WindowsCrashFolder(unittest.TestCase):
         cls.addClassCleanup(cls.fixture.communicate)
 
     def crash_folder(self, switches='', switched='', policy='', data_dir='', breakpad='', app=True):
-        line = ' '.join(filter(None, ['Ardia.exe', switches]))
+        line = ' '.join(filter(None, ['Yukon.exe', switches]))
         fields = [line, switched, policy, data_dir, breakpad, 'app' if app else 'none', EVERYDAY]
         self.fixture.stdin.write('\t'.join(fields) + '\n')
         landed = self.fixture.stdout.readline().removesuffix('\n')
@@ -200,7 +200,7 @@ class WindowsCrashFolder(unittest.TestCase):
         self.assertEqual(self.crash_folder(switched=EVERYDAY, data_dir='\\'), '\\Chromium\\Crashpad')
 
     def test_launches_without_the_app_keep_chromiums_own_order(self):
-        for switches in ('--headless', '--type=renderer', '--ardia-shell=webui'):
+        for switches in ('--headless', '--type=renderer', '--yukon-shell=webui'):
             with self.subTest(switches):
                 self.assertEqual(self.crash_folder(switches, switched=OTHER, data_dir=SCRATCH, breakpad=EVERYDAY), OTHER + '\\Crashpad')
                 self.assertEqual(self.crash_folder(switches, policy='empty', data_dir=SCRATCH), OWN + '\\Crashpad')

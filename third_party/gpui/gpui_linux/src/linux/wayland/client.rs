@@ -4968,11 +4968,11 @@ mod tests {
             write_clipboard_through_host(None, &text("kept by GPUI")),
             None
         );
-        let through_host = write_clipboard_through_host(Some(host.clone()), &text("https://ardia.dev/"));
+        let through_host = write_clipboard_through_host(Some(host.clone()), &text("https://yukon.invalid/"));
         assert_eq!(through_host, Some(true));
         assert_eq!(
             *host.written.borrow(),
-            vec!["https://ardia.dev/".to_owned()]
+            vec!["https://yukon.invalid/".to_owned()]
         );
     }
 
@@ -5398,29 +5398,29 @@ mod tests {
     #[test]
     fn one_libwayland_client_mapped_in_many_segments_counts_once() {
         let maps = "\
-7f00-7f10 r--p 00000000 08:01 4242 /opt/ardia/lib/ardia/libwayland-client.so.0
-7f10-7f20 r-xp 00010000 08:01 4242 /opt/ardia/lib/ardia/libwayland-client.so.0
+7f00-7f10 r--p 00000000 08:01 4242 /opt/yukon/lib/yukon/libwayland-client.so.0
+7f10-7f20 r-xp 00010000 08:01 4242 /opt/yukon/lib/yukon/libwayland-client.so.0
 7f20-7f30 rw-p 00000000 00:00 0
 7f30-7f40 r-xp 00000000 08:01 77 /usr/lib/x86_64-linux-gnu/libwayland-cursor.so.0.22.0
 7f40-7f50 r-xp 00000000 08:01 78 /usr/lib/x86_64-linux-gnu/libwayland-egl.so.1
 ";
         assert_eq!(
             mapped_wayland_clients(maps),
-            vec!["/opt/ardia/lib/ardia/libwayland-client.so.0".to_owned()]
+            vec!["/opt/yukon/lib/yukon/libwayland-client.so.0".to_owned()]
         );
     }
 
     #[test]
     fn a_second_libwayland_client_is_reported() {
         let maps = "\
-7f00-7f10 r-xp 00000000 08:01 4242 /opt/ardia/lib/ardia/libwayland-client.so.0
+7f00-7f10 r-xp 00000000 08:01 4242 /opt/yukon/lib/yukon/libwayland-client.so.0
 7f10-7f20 r-xp 00000000 08:01 99 /usr/lib/x86_64-linux-gnu/libwayland-client.so.0.22.0
 7f20-7f30 r-xp 00000000 08:01 100 /tmp/with space/libwayland-client.so.0
 ";
         assert_eq!(
             mapped_wayland_clients(maps),
             vec![
-                "/opt/ardia/lib/ardia/libwayland-client.so.0".to_owned(),
+                "/opt/yukon/lib/yukon/libwayland-client.so.0".to_owned(),
                 "/usr/lib/x86_64-linux-gnu/libwayland-client.so.0.22.0".to_owned(),
                 "/tmp/with space/libwayland-client.so.0".to_owned(),
             ]

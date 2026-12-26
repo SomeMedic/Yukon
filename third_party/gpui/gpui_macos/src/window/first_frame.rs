@@ -1,6 +1,6 @@
 use gpui::{DevicePixels, Size};
 
-const SYNC_FIRST_FRAME_ENV: &str = "ARDIA_GPUI_SYNC_FIRST_FRAME";
+const SYNC_FIRST_FRAME_ENV: &str = "YUKON_GPUI_SYNC_FIRST_FRAME";
 
 /// Whether a window may still present its first frame synchronously.
 #[derive(Debug)]
@@ -19,7 +19,7 @@ impl Default for FirstFrame {
 }
 
 impl FirstFrame {
-    /// On unless `ARDIA_GPUI_SYNC_FIRST_FRAME=0`.
+    /// On unless `YUKON_GPUI_SYNC_FIRST_FRAME=0`.
     pub(super) fn from_env() -> Self {
         Self::from_setting(std::env::var(SYNC_FIRST_FRAME_ENV).ok().as_deref())
     }

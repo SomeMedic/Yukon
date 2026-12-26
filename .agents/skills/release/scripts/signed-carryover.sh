@@ -3,15 +3,15 @@ set -Eeuo pipefail
 
 usage="usage: signed-carryover.sh <React Native app or previous GPUI build> <GPUI app>
   The carry-over on the real keychain: both apps signed with one Apple Development identity of the team under one
-  test bundle id, started as installed copies (no ARDIA_DATA_DIR, so no mock keychain and no DevTools) in the user's
+  test bundle id, started as installed copies (no YUKON_DATA_DIR, so no mock keychain and no DevTools) in the user's
   own home, their data under the test bundle id's folders, with a throwaway keychain as the only and default one.
   The server gives out the cookie, a new random one each time, only until the old app has ended: a tab the new app
   restores can't fetch it again.
   A fake home would hide it: the Security framework reads the keychain list from the home. The old app
-  creates the Ardia Safe Storage item and stores a cookie encrypted with it; the GPUI app must decrypt that cookie,
+  creates the Yukon Safe Storage item and stores a cookie encrypted with it; the GPUI app must decrypt that cookie,
   which the local server sees in its next request. Both get an empty local feed, so neither updates itself, and the
   new app must have asked it before it quits.
-  CI only (SMOKE_REAL_IDENTITY=1 on a runner GitHub hosts, with no real Ardia on it): it changes the user's keychains
+  CI only (SMOKE_REAL_IDENTITY=1 on a runner GitHub hosts, with no real Yukon on it): it changes the user's keychains
   and writes in their home for the run. Anywhere else on GitHub Actions a refusal fails; on a person's Mac it skips.
   A GitHub runner is one whose user is runner and that has at least one of the files in github_signs below. There is no
   exception: its tests bring a runner user, such a file and stand-ins for every tool that changes something. They run on
@@ -43,11 +43,11 @@ refusal() {
     for tool in security codesign ditto swiftc sqlite3 open defaults python3 openssl pgrep pkill timeout; do
       if ! command -v "$tool" >/dev/null; then echo "no $tool on the search path"; return; fi
     done
-    for place in /Applications/Ardia.app "$HOME/Applications/Ardia.app" "$HOME/Library/Application Support/com.ardia.browser"; do
-      if [ -e "$place" ]; then echo "this Mac has a real Ardia: $place"; return; fi
+    for place in /Applications/Yukon.app "$HOME/Applications/Yukon.app" "$HOME/Library/Application Support/com.yukon.browser"; do
+      if [ -e "$place" ]; then echo "this Mac has a real Yukon: $place"; return; fi
     done
-    if security find-generic-password -s "Ardia Safe Storage" >/dev/null 2>&1; then
-      echo "this Mac has a real Ardia: its Ardia Safe Storage keychain item"
+    if security find-generic-password -s "Yukon Safe Storage" >/dev/null 2>&1; then
+      echo "this Mac has a real Yukon: its Yukon Safe Storage keychain item"
     fi
   fi
 }
@@ -67,8 +67,8 @@ path, action, *rest = sys.argv[1:]
 with open(path, "rb") as file:
     info = plistlib.load(file)
 if action == "kind":
-    mark, commit = info.get("ArdiaMacApp"), info.get("ArdiaGpuiCommit")
-    kind = "gpui" if mark == "gpui" else "react-native" if mark is None and commit is None else sys.exit(f"it isn't clear which app this is: ArdiaMacApp {mark!r}, ArdiaGpuiCommit {commit!r}")
+    mark, commit = info.get("YukonMacApp"), info.get("YukonGpuiCommit")
+    kind = "gpui" if mark == "gpui" else "react-native" if mark is None and commit is None else sys.exit(f"it isn't clear which app this is: YukonMacApp {mark!r}, YukonGpuiCommit {commit!r}")
     print(kind, info["CFBundleShortVersionString"])
 else:
     info.update(zip(rest[::2], rest[1::2]))
@@ -80,13 +80,13 @@ kinds="$(plist "$old" kind && plist "$gpui" kind)" || { echo "FAIL  the carry-ov
 { read -r between old_version; read -r new_kind new_version; } <<<"$kinds"
 [ "$new_kind" = gpui ] || { echo "FAIL  the carry-over on the real keychain wasn't tested (the new app $new_version is the React Native app)"; exit 1; }
 if [ "$between" = gpui ]; then
-  old_app="the previous GPUI build" new_app="the new GPUI build" old_feed=ARDIA_UPDATE_FEED=
+  old_app="the previous GPUI build" new_app="the new GPUI build" old_feed=YUKON_UPDATE_FEED=
 else
-  old_app="the React Native app" new_app="the GPUI app" old_feed=ARDIA_INSTANCE=updateFeed=
+  old_app="the React Native app" new_app="the GPUI app" old_feed=YUKON_INSTANCE=updateFeed=
 fi
 cookie="$(openssl rand -hex 8)"
 echo "INFO  from $old_app $old_version to $new_app $new_version"
-test_id="com.ardia.browser.signedcarry"
+test_id="com.yukon.browser.signedcarry"
 made="$(mktemp -d "${TMPDIR:-/tmp}/ac-signed-carry.XXXXXX")" || exit 1
 work="$(cd "${made:?}" && pwd -P)" || exit 1
 [[ "$work" == /*/ac-signed-carry.?????? ]] || { echo "error: the work folder isn't one this script made: $work" >&2; exit 1; }
@@ -176,7 +176,7 @@ cleanup() {
     limited 5 pkill -KILL -P "$waiting"
     kill -KILL "$waiting" 2>/dev/null
   fi
-  chmod a-x "$work"/old/Ardia.app/Contents/MacOS/* "$work"/gpui/Ardia.app/Contents/MacOS/* 2>/dev/null
+  chmod a-x "$work"/old/Yukon.app/Contents/MacOS/* "$work"/gpui/Yukon.app/Contents/MacOS/* 2>/dev/null
   if ! stop_apps; then
     leave_the_rest keychains
     [ -z "$server" ] || stop_server 2>/dev/null
@@ -240,12 +240,12 @@ copy_as_test() {
   local from="$1" to="$2"
   ditto "$from" "$to"
   rm -f "$to/Contents/embedded.provisionprofile"
-  plist "$to" set CFBundleIdentifier "$test_id" CFBundleName "Ardia Signed Carry"
+  plist "$to" set CFBundleIdentifier "$test_id" CFBundleName "Yukon Signed Carry"
   codesign --force --timestamp=none --options runtime --entitlements "$plain_entitlements" --sign "$identity" "$to"
   codesign --verify --deep --strict "$to"
 }
-copy_as_test "$old" "$work/old/Ardia.app"
-copy_as_test "$gpui" "$work/gpui/Ardia.app"
+copy_as_test "$old" "$work/old/Yukon.app"
+copy_as_test "$gpui" "$work/gpui/Yukon.app"
 swiftc -O "$here/quit.swift" -o "$work/quit" 2>"$work/swiftc.log" || { sed 's/^/      /' "$work/swiftc.log"; exit 1; }
 codesign --force --timestamp=none --sign "$identity" "$work/quit"
 isolate_keychain "$keychain"
@@ -268,7 +268,7 @@ class Page(http.server.BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/rss+xml")
             self.end_headers()
-            self.wfile.write(b'<?xml version="1.0"?><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0"><channel><title>Ardia</title></channel></rss>')
+            self.wfile.write(b'<?xml version="1.0"?><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0"><channel><title>Yukon</title></channel></rss>')
             return
         sets, ended = self.path.startswith("/set"), os.path.exists(sys.argv[3])
         log.write(f"{self.path} cookie={self.headers.get('Cookie', '')}{' (no cookie given: the old app has ended)' if sets and ended else ''}\n")
@@ -300,20 +300,20 @@ ask() {
   answer="$(cat "$work/answer")"
 }
 started=$(date +%s)
-OPEN_UNTIL_ALSO_ASKED=/old/appcast.xml ask "$work/old/Ardia.app" "" "http://127.0.0.1:$port/set" /set "$work/www/requests.log" "$work/old.log" "$work/quit" "$old_feed$feeds/old/appcast.xml"
+OPEN_UNTIL_ALSO_ASKED=/old/appcast.xml ask "$work/old/Yukon.app" "" "http://127.0.0.1:$port/set" /set "$work/www/requests.log" "$work/old.log" "$work/quit" "$old_feed$feeds/old/appcast.xml"
 first="$answer"
 check "$old_app, signed, loaded the page that sets the cookie" "$([ -n "$first" ] && echo 1 || echo 0)" "$first"
-[ -n "$first" ] || explain_launch "$work/old.log" "$started" Ardia
+[ -n "$first" ] || explain_launch "$work/old.log" "$started" Yukon
 grep -q "^/old/appcast.xml " "$work/www/requests.log" && ok=1 || ok=0
 check "$old_app asked the local feed for updates, not the real one" $ok
-security find-generic-password -s "Ardia Safe Storage" -a "Ardia" "$keychain" >/dev/null 2>&1 && ok=1 || ok=0
+security find-generic-password -s "Yukon Safe Storage" -a "Yukon" "$keychain" >/dev/null 2>&1 && ok=1 || ok=0
 [ "$ok" = 1 ] && same_item=" with the same keychain item" || same_item=""
-check "it created the Ardia Safe Storage item in the default keychain" $ok
+check "it created the Yukon Safe Storage item in the default keychain" $ok
 cookies="$(sqlite3 -readonly "file:$data/Chromium/Default/Cookies?immutable=1" "select hex(substr(encrypted_value,1,3)) from cookies where name = 'signed_carry'" 2>/dev/null || true)"
 check "the cookie is stored encrypted with the Safe Storage key (v10)" "$([ "$cookies" = 763130 ] && echo 1 || echo 0)" "${cookies:-no row}"
 left="" unread=0
 for _ in $(seq 1 50); do
-  if left="$(running_from "$work/old/Ardia.app/Contents/MacOS/")"; then
+  if left="$(running_from "$work/old/Yukon.app/Contents/MacOS/")"; then
     [ -n "$left" ] || break
   else
     unread=$((unread + 1))
@@ -326,14 +326,14 @@ done
 old_lines="$(awk 'END { print NR }' "$work/www/requests.log")"
 asked_by_new() { tail -n "+$((old_lines + 1))" "$work/www/requests.log" | grep "^$1 " || true; }
 started=$(date +%s)
-OPEN_UNTIL_ALSO_ASKED=/gpui/appcast.xml ask "$work/gpui/Ardia.app" "" "http://127.0.0.1:$port/check" /check "$work/www/requests.log" "$work/gpui.log" "$work/quit" ARDIA_UPDATE_FEED="$feeds/gpui/appcast.xml"
+OPEN_UNTIL_ALSO_ASKED=/gpui/appcast.xml ask "$work/gpui/Yukon.app" "" "http://127.0.0.1:$port/check" /check "$work/www/requests.log" "$work/gpui.log" "$work/quit" YUKON_UPDATE_FEED="$feeds/gpui/appcast.xml"
 ok=0 second=""
 while IFS= read -r request; do
   second="$request"
   [[ "; ${second#*cookie=};" == *"; signed_carry=$cookie;"* ]] && ok=1 || { ok=0; break; }
 done < <(asked_by_new /check)
 check "$new_app, signed like it, decrypted the cookie$same_item and sent it" $ok "${second:-no request}"
-[ "$ok" = 1 ] || explain_launch "$work/gpui.log" "$started" Ardia
+[ "$ok" = 1 ] || explain_launch "$work/gpui.log" "$started" Yukon
 again="$(asked_by_new /set | tail -1)"
 if [ -n "$again" ]; then echo "INFO  $new_app asked for /set again and got no cookie there: $again"; else echo "INFO  $new_app didn't ask for /set again"; fi
 if [ "$between" = react-native ]; then
@@ -343,6 +343,6 @@ fi
 [ -n "$(asked_by_new /gpui/appcast.xml)" ] && ok=1 || ok=0
 check "$new_app asked the local feed for updates, not the real one" $ok
 if [ "$between" = gpui ] && [ "$status" = 0 ]; then
-  echo "INFO  this proves that the new GPUI build still gets its key from the keychain item the previous one made, under a test bundle id and a test signature; it doesn't prove it for the item of someone who already uses Ardia"
+  echo "INFO  this proves that the new GPUI build still gets its key from the keychain item the previous one made, under a test bundle id and a test signature; it doesn't prove it for the item of someone who already uses Yukon"
 fi
 exit $status

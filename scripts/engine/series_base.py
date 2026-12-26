@@ -19,7 +19,7 @@ IDENTITY = ("platform", "cpu", "chromium", "helium_chromium", "helium_platform",
 TABLE_FIELDS = IDENTITY + ("tag", "asset", "sha256")
 DEFAULT_CPU = {"mac": "arm64", "linux": "x64"}
 PLATFORM_HELIUM = {"mac": "helium-macos", "linux": "helium-linux"}
-STEP3_FILES = ("03-helium.py", "ardia_namesub.py", "ardia_resources.txt", "domsub-keep-store.txt", "helium-pins.ini",
+STEP3_FILES = ("03-helium.py", "yukon_namesub.py", "yukon_resources.txt", "domsub-keep-store.txt", "helium-pins.ini",
                "env.sh", "target_config.py")
 STEP3_STAGES = ("patches", "fixups", "domsub", "namesub", "brand-namesub", "version", "resources")
 MANIFEST = "manifest.json"
@@ -40,7 +40,7 @@ class Problem(Exception):
 
 
 def load_series():
-    spec = importlib.util.spec_from_file_location("ardia_series", REPO / "engine/patches/series.py")
+    spec = importlib.util.spec_from_file_location("yukon_series", REPO / "engine/patches/series.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -66,7 +66,7 @@ def pins(build=BUILD):
 
 def resource_pairs(build=BUILD):
     pairs = []
-    listing = pathlib.Path(build, "ardia_resources.txt")
+    listing = pathlib.Path(build, "yukon_resources.txt")
     for number, line in enumerate(listing.read_text().splitlines(), 1):
         line = line.strip()
         if not line or line.startswith("#"):
@@ -89,8 +89,8 @@ def step3_digest(build=BUILD, repo=REPO):
     return digest.hexdigest()
 
 
-CAPTURE_RECORD = ".ardia-capture.json"
-BASE_MARKERS = (".ardia-series-target", CAPTURE_RECORD)
+CAPTURE_RECORD = ".yukon-capture.json"
+BASE_MARKERS = (".yukon-series-target", CAPTURE_RECORD)
 
 
 def chromium_build():
@@ -105,7 +105,7 @@ def default_base(platform, cpu):
 
 
 def default_cache():
-    return os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "ardia", "series-base")
+    return os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "yukon", "series-base")
 
 
 def default_src():
@@ -149,7 +149,7 @@ def stage_marker(tree):
 
 def step3_stamp(tree):
     tree = pathlib.Path(tree)
-    return tree.parent / f".ardia-step3-{tree.name}.json"
+    return tree.parent / f".yukon-step3-{tree.name}.json"
 
 
 def identity(platform, cpu=None, build=BUILD, repo=REPO):

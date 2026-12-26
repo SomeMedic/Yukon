@@ -1,4 +1,4 @@
-const bridge = globalThis.ardiaPluginBridge;
+const bridge = globalThis.yukonPluginBridge;
 
 bridge
   .request("page-seen", { title: document.title, host: location.host })

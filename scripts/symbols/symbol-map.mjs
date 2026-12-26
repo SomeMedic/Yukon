@@ -3,7 +3,7 @@ import { elfFunctions, isElf, readElf } from "./elf.mjs";
 import { IMAGE_ID } from "./frames.mjs";
 import { functionSymbols, imageFor } from "./macho.mjs";
 
-const MAP_HEADER = "# ardia-symbol-map 1";
+const MAP_HEADER = "# yukon-symbol-map 1";
 const MAP_SOURCES = new Set(["dsym", "match"]);
 
 const SWIFT = /^(\$[sSe]|_T0)/;
@@ -96,7 +96,7 @@ const HEX = /^[0-9a-f]{1,16}$/;
 export function parseMap(text) {
   const lines = text.split("\n");
   const head = lines[0]?.split(" ") ?? [];
-  if (head.length !== 8 || head.slice(0, 3).join(" ") !== MAP_HEADER) throw new Error("not an Ardia symbol map");
+  if (head.length !== 8 || head.slice(0, 3).join(" ") !== MAP_HEADER) throw new Error("not an Yukon symbol map");
   const [, , , uuid, arch, source, textStart, textEnd] = head;
   if (!IMAGE_ID.test(uuid) || !HEX.test(textStart) || !HEX.test(textEnd) || !MAP_SOURCES.has(source) || parseInt(textEnd, 16) <= parseInt(textStart, 16)) throw new Error("the symbol map's header is malformed");
   const entries = [];

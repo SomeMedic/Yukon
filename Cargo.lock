@@ -263,27 +263,27 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-app"
+name = "yukon-app"
 version = "0.3.0"
 dependencies = [
  "anstream",
  "anyhow",
- "ardia-crypto",
- "ardia-dev-dylib",
- "ardia-engine",
- "ardia-fs",
- "ardia-import-core",
- "ardia-import-readers",
- "ardia-platform",
- "ardia-profile",
- "ardia-shell",
- "ardia-state",
- "ardia-sync",
- "ardia-telemetry",
- "ardia-theme",
- "ardia-ui",
- "ardia-update-core",
- "ardia-webkit",
+ "yukon-crypto",
+ "yukon-dev-dylib",
+ "yukon-engine",
+ "yukon-fs",
+ "yukon-import-core",
+ "yukon-import-readers",
+ "yukon-platform",
+ "yukon-profile",
+ "yukon-shell",
+ "yukon-state",
+ "yukon-sync",
+ "yukon-telemetry",
+ "yukon-theme",
+ "yukon-ui",
+ "yukon-update-core",
+ "yukon-webkit",
  "ashpd",
  "async-io",
  "base64 0.22.1",
@@ -347,12 +347,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-app-host"
+name = "yukon-app-host"
 version = "0.3.0"
 dependencies = [
  "anyhow",
- "ardia-app",
- "ardia-engine",
+ "yukon-app",
+ "yukon-engine",
  "embed-resource",
  "gpui",
  "gpui_platform",
@@ -366,18 +366,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-browsing-core"
+name = "yukon-browsing-core"
 version = "0.3.0"
 dependencies = [
- "ardia-omnibox",
- "ardia-theme",
+ "yukon-omnibox",
+ "yukon-theme",
  "icu_properties",
  "serde_json",
  "url",
 ]
 
 [[package]]
-name = "ardia-content-rules"
+name = "yukon-content-rules"
 version = "0.3.0"
 dependencies = [
  "flate2",
@@ -389,7 +389,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-crypto"
+name = "yukon-crypto"
 version = "0.1.0"
 dependencies = [
  "aes",
@@ -403,16 +403,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-dev-dylib"
+name = "yukon-dev-dylib"
 version = "0.3.0"
 dependencies = [
- "ardia-fs",
- "ardia-import-readers",
- "ardia-profile",
- "ardia-shell",
- "ardia-state",
- "ardia-telemetry",
- "ardia-theme",
+ "yukon-fs",
+ "yukon-import-readers",
+ "yukon-profile",
+ "yukon-shell",
+ "yukon-state",
+ "yukon-telemetry",
+ "yukon-theme",
  "gpui",
  "gpui_macos",
  "gpui_platform",
@@ -430,19 +430,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-doctor"
+name = "yukon-doctor"
 version = "0.3.0"
 dependencies = [
- "ardia-units",
+ "yukon-units",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "ardia-engine"
+name = "yukon-engine"
 version = "0.3.0"
 dependencies = [
- "ardia-profile",
+ "yukon-profile",
  "base64 0.22.1",
  "cc",
  "futures",
@@ -463,31 +463,31 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-engine-ipc"
+name = "yukon-engine-ipc"
 version = "0.3.0"
 dependencies = [
- "ardia-platform",
+ "yukon-platform",
  "libc",
  "log",
  "windows-sys 0.61.2",
 ]
 
 [[package]]
-name = "ardia-ffi"
+name = "yukon-ffi"
 version = "0.1.0"
 dependencies = [
- "ardia-sync-core",
+ "yukon-sync-core",
  "serde",
  "serde_json",
  "zeroize",
 ]
 
 [[package]]
-name = "ardia-flight-recorder"
+name = "yukon-flight-recorder"
 version = "0.3.0"
 
 [[package]]
-name = "ardia-fs"
+name = "yukon-fs"
 version = "0.3.0"
 dependencies = [
  "block2 0.6.2",
@@ -501,7 +501,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-hotpatch"
+name = "yukon-hotpatch"
 version = "0.3.0"
 dependencies = [
  "anyhow",
@@ -518,7 +518,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-import-core"
+name = "yukon-import-core"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -526,24 +526,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-import-ffi"
+name = "yukon-import-ffi"
 version = "0.1.0"
 dependencies = [
- "ardia-import-core",
+ "yukon-import-core",
  "serde_json",
  "zeroize",
 ]
 
 [[package]]
-name = "ardia-import-readers"
+name = "yukon-import-readers"
 version = "0.3.0"
 dependencies = [
  "aes",
  "aes-gcm",
- "ardia-fs",
- "ardia-import-core",
- "ardia-state",
- "ardia-theme",
+ "yukon-fs",
+ "yukon-import-core",
+ "yukon-state",
+ "yukon-theme",
  "base64 0.22.1",
  "cbc",
  "des",
@@ -566,20 +566,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-mobile"
+name = "yukon-mobile"
 version = "0.3.0"
 dependencies = [
- "ardia-browsing-core",
- "ardia-content-rules",
- "ardia-ffi",
- "ardia-flight-recorder",
- "ardia-import-ffi",
- "ardia-mobile-store",
- "ardia-mobile-sync",
- "ardia-mobile-ux",
- "ardia-omnibox",
- "ardia-sync-core",
- "ardia-theme",
+ "yukon-browsing-core",
+ "yukon-content-rules",
+ "yukon-ffi",
+ "yukon-flight-recorder",
+ "yukon-import-ffi",
+ "yukon-mobile-store",
+ "yukon-mobile-sync",
+ "yukon-mobile-ux",
+ "yukon-omnibox",
+ "yukon-sync-core",
+ "yukon-theme",
  "parking_lot",
  "rusqlite",
  "serde_json",
@@ -591,11 +591,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-mobile-store"
+name = "yukon-mobile-store"
 version = "0.3.0"
 dependencies = [
- "ardia-browsing-core",
- "ardia-omnibox",
+ "yukon-browsing-core",
+ "yukon-omnibox",
  "base64 0.22.1",
  "libc",
  "parking_lot",
@@ -610,12 +610,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-mobile-sync"
+name = "yukon-mobile-sync"
 version = "0.3.0"
 dependencies = [
- "ardia-sync-core",
- "ardia-sync-merge",
- "ardia-sync-protocol",
+ "yukon-sync-core",
+ "yukon-sync-merge",
+ "yukon-sync-protocol",
  "indexmap",
  "parking_lot",
  "proptest",
@@ -627,15 +627,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-mobile-ux"
+name = "yukon-mobile-ux"
 version = "0.3.0"
 
 [[package]]
-name = "ardia-motion"
+name = "yukon-motion"
 version = "0.3.0"
 
 [[package]]
-name = "ardia-omnibox"
+name = "yukon-omnibox"
 version = "0.3.0"
 dependencies = [
  "icu_normalizer",
@@ -653,7 +653,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-platform"
+name = "yukon-platform"
 version = "0.3.0"
 dependencies = [
  "libc",
@@ -662,12 +662,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-profile"
+name = "yukon-profile"
 version = "0.3.0"
 dependencies = [
- "ardia-flight-recorder",
- "ardia-fs",
- "ardia-platform",
+ "yukon-flight-recorder",
+ "yukon-fs",
+ "yukon-platform",
  "libc",
  "log",
  "mach2",
@@ -679,10 +679,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-shell"
+name = "yukon-shell"
 version = "0.3.0"
 dependencies = [
- "ardia-theme",
+ "yukon-theme",
  "futures",
  "gpui",
  "libc",
@@ -698,7 +698,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-shell-migration"
+name = "yukon-shell-migration"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.2.17",
@@ -709,22 +709,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-state"
+name = "yukon-state"
 version = "0.3.0"
 dependencies = [
  "arc-swap",
- "ardia-browsing-core",
- "ardia-fs",
- "ardia-import-core",
- "ardia-mobile-store",
- "ardia-omnibox",
- "ardia-platform",
- "ardia-profile",
- "ardia-shell-migration",
- "ardia-sync-core",
- "ardia-sync-merge",
- "ardia-theme",
- "ardia-update-core",
+ "yukon-browsing-core",
+ "yukon-fs",
+ "yukon-import-core",
+ "yukon-mobile-store",
+ "yukon-omnibox",
+ "yukon-platform",
+ "yukon-profile",
+ "yukon-shell-migration",
+ "yukon-sync-core",
+ "yukon-sync-merge",
+ "yukon-theme",
+ "yukon-update-core",
  "foldhash",
  "hashbrown 0.17.2",
  "indexmap",
@@ -747,7 +747,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-storage"
+name = "yukon-storage"
 version = "0.3.0"
 dependencies = [
  "libc",
@@ -760,18 +760,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-sync"
+name = "yukon-sync"
 version = "0.3.0"
 dependencies = [
- "ardia-engine",
- "ardia-fs",
- "ardia-mobile-sync",
- "ardia-platform",
- "ardia-profile",
- "ardia-state",
- "ardia-sync-protocol",
- "ardia-telemetry",
- "ardia-theme",
+ "yukon-engine",
+ "yukon-fs",
+ "yukon-mobile-sync",
+ "yukon-platform",
+ "yukon-profile",
+ "yukon-state",
+ "yukon-sync-protocol",
+ "yukon-telemetry",
+ "yukon-theme",
  "base64 0.22.1",
  "block2 0.6.2",
  "jiff",
@@ -802,19 +802,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-sync-core"
+name = "yukon-sync-core"
 version = "0.1.0"
 dependencies = [
- "ardia-crypto",
+ "yukon-crypto",
  "base64 0.22.1",
  "zeroize",
 ]
 
 [[package]]
-name = "ardia-sync-merge"
+name = "yukon-sync-merge"
 version = "0.3.0"
 dependencies = [
- "ardia-sync-core",
+ "yukon-sync-core",
  "indexmap",
  "libc",
  "parking_lot",
@@ -825,18 +825,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-sync-protocol"
+name = "yukon-sync-protocol"
 version = "0.3.0"
 dependencies = [
  "url",
 ]
 
 [[package]]
-name = "ardia-telemetry"
+name = "yukon-telemetry"
 version = "0.3.0"
 dependencies = [
- "ardia-fs",
- "ardia-platform",
+ "yukon-fs",
+ "yukon-platform",
  "futures",
  "libc",
  "log",
@@ -851,19 +851,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-test-features"
+name = "yukon-test-features"
 version = "0.3.0"
 dependencies = [
- "ardia-app",
- "ardia-fs",
- "ardia-import-readers",
- "ardia-mobile-store",
- "ardia-platform",
- "ardia-state",
- "ardia-sync",
- "ardia-telemetry",
- "ardia-theme",
- "ardia-webkit",
+ "yukon-app",
+ "yukon-fs",
+ "yukon-import-readers",
+ "yukon-mobile-store",
+ "yukon-platform",
+ "yukon-state",
+ "yukon-sync",
+ "yukon-telemetry",
+ "yukon-theme",
+ "yukon-webkit",
  "gpui",
  "gpui_platform",
  "gpui_windows",
@@ -887,7 +887,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-theme"
+name = "yukon-theme"
 version = "0.3.0"
 dependencies = [
  "image",
@@ -899,18 +899,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-ui"
+name = "yukon-ui"
 version = "0.3.0"
 dependencies = [
  "anyhow",
- "ardia-browsing-core",
- "ardia-dev-dylib",
- "ardia-engine",
- "ardia-profile",
- "ardia-shell",
- "ardia-state",
- "ardia-telemetry",
- "ardia-theme",
+ "yukon-browsing-core",
+ "yukon-dev-dylib",
+ "yukon-engine",
+ "yukon-profile",
+ "yukon-shell",
+ "yukon-state",
+ "yukon-telemetry",
+ "yukon-theme",
  "base64 0.22.1",
  "chrono",
  "futures",
@@ -935,33 +935,33 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-uniffi-bindgen"
+name = "yukon-uniffi-bindgen"
 version = "0.3.0"
 dependencies = [
  "uniffi",
 ]
 
 [[package]]
-name = "ardia-units"
+name = "yukon-units"
 version = "0.3.0"
 
 [[package]]
-name = "ardia-update-core"
+name = "yukon-update-core"
 version = "0.1.0"
 dependencies = [
- "ardia-crypto",
+ "yukon-crypto",
 ]
 
 [[package]]
-name = "ardia-webkit"
+name = "yukon-webkit"
 version = "0.3.0"
 dependencies = [
- "ardia-content-rules",
- "ardia-engine",
- "ardia-fs",
- "ardia-profile",
- "ardia-state",
- "ardia-telemetry",
+ "yukon-content-rules",
+ "yukon-engine",
+ "yukon-fs",
+ "yukon-profile",
+ "yukon-state",
+ "yukon-telemetry",
  "base64 0.22.1",
  "block2 0.6.2",
  "flate2",

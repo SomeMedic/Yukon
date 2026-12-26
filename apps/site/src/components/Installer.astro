@@ -1,13 +1,13 @@
 ---
 import { getImage } from "astro:assets";
-import icon from "../assets/features/ardia-winter.webp";
+import icon from "../assets/features/yukon-winter.webp";
 import dawn from "../assets/winter/ink-dawn.webp";
 
 const app = await getImage({ src: icon, width: 320 });
 ---
 
 <div class="installer not-phone not-pc" data-installer aria-hidden="true">
-  <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><b>Ardia</b></div>
+  <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><b>Yukon</b></div>
   <div class="floor">
     <img class="wall" src={dawn.src} alt="" width={dawn.width} height={dawn.height} loading="lazy" draggable="false" />
     <svg class="arrow" viewBox="516 440 284 72">
@@ -37,7 +37,7 @@ const app = await getImage({ src: icon, width: 320 });
         </g>
       </svg>
     </div>
-    <span class="caption" style="--x: 176">Ardia</span>
+    <span class="caption" style="--x: 176">Yukon</span>
   </div>
 </div>
 

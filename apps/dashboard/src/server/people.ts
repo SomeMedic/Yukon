@@ -9,7 +9,7 @@ import { mergePersonRows } from "./people-list";
 import { OTEL_APP_SOURCE, OTEL_VALID, otelDateSpan, otelLogs } from "./sql";
 
 export const PEOPLE_PAGE_SIZE = 50;
-export const CLI_SOURCE = `(ServiceName = 'ardia-cli' AND ServiceVersion != '0.0.0-selftest')`;
+export const CLI_SOURCE = `(ServiceName = 'yukon-cli' AND ServiceVersion != '0.0.0-selftest')`;
 export const FEEDBACK_EVENTS = `Event IN ('feedback_submitted', 'cli_feedback')`;
 export const PERSON_EVENTS = `(${OTEL_APP_SOURCE} OR ${CLI_SOURCE} OR Event = 'feedback_submitted') AND ${OTEL_VALID} AND Event != 'daily_active' AND DistinctId != ''`;
 export const CRASH = `(Event = '$exception' AND LogAttributes['source'] IN ('native_crash', 'helper_crash'))`;

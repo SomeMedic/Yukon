@@ -27,7 +27,7 @@
  #include "content/browser/loader/subresource_proxying_url_loader_service.h"
  #include "content/browser/storage_partition_impl.h"
  #include "content/browser/webui/url_data_manager_backend.h"
-+#include "content/public/browser/ardia_container_note.h"
++#include "content/public/browser/yukon_container_note.h"
  #include "content/public/browser/browser_context.h"
  #include "content/public/browser/browser_task_traits.h"
  #include "content/public/browser/browser_thread.h"
@@ -37,38 +37,38 @@
    active_paths->swap(normalized_active_paths);
 +}
 +
-+bool IsArdiaContainerFolder(const std::string& name) {
-+  static constexpr std::string_view kPrefix = "ardia-container-";
++bool IsYukonContainerFolder(const std::string& name) {
++  static constexpr std::string_view kPrefix = "yukon-container-";
 +  return name.starts_with(kPrefix) && name.size() == kPrefix.size() + 32 &&
 +         name.find_first_not_of("0123456789ABCDEFabcdef", kPrefix.size()) ==
 +             std::string::npos;
 +}
 +
-+struct ArdiaContainerState {
++struct YukonContainerState {
 +  bool has_no_valid_note = false;
 +  uint64_t deletion = 0;
 +};
 +
-+base::Lock& ArdiaContainerLock() {
++base::Lock& YukonContainerLock() {
 +  static base::NoDestructor<base::Lock> lock;
 +  return *lock;
 +}
 +
-+ArdiaContainerState& ArdiaContainerStateOf(const base::FilePath& folder) {
-+  static base::NoDestructor<std::map<base::FilePath, ArdiaContainerState>>
++YukonContainerState& YukonContainerStateOf(const base::FilePath& folder) {
++  static base::NoDestructor<std::map<base::FilePath, YukonContainerState>>
 +      states;
 +  return (*states)[folder];
 +}
 +
-+base::FilePath ArdiaDeletedNote(const base::FilePath& folder) {
-+  return folder.AppendASCII("ardia-deleted");
++base::FilePath YukonDeletedNote(const base::FilePath& folder) {
++  return folder.AppendASCII("yukon-deleted");
 +}
 +
-+base::FilePath ArdiaUsedAgainMark(const base::FilePath& folder) {
-+  return folder.AppendASCII("ardia-used-again");
++base::FilePath YukonUsedAgainMark(const base::FilePath& folder) {
++  return folder.AppendASCII("yukon-used-again");
 +}
 +
-+std::string ArdiaDeletedNoteText(const base::FilePath& folder) {
++std::string YukonDeletedNoteText(const base::FilePath& folder) {
 +  return folder.BaseName().MaybeAsASCII() + " was deleted\n";
  }
  
@@ -76,40 +76,40 @@
 +  return base::IsLink(path) || base::PathExists(path);
 +}
 +
-+bool HasValidArdiaNote(const base::FilePath& folder) {
-+  const base::FilePath note = ArdiaDeletedNote(folder);
++bool HasValidYukonNote(const base::FilePath& folder) {
++  const base::FilePath note = YukonDeletedNote(folder);
 +  std::string text;
 +  return !base::IsLink(folder) && !base::IsLink(note) &&
-+         !IsAnythingAt(ArdiaUsedAgainMark(folder)) &&
++         !IsAnythingAt(YukonUsedAgainMark(folder)) &&
 +         base::ReadFileToStringWithMaxSize(note, &text, 128) &&
-+         text == ArdiaDeletedNoteText(folder);
++         text == YukonDeletedNoteText(folder);
 +}
 +
-+bool InvalidateArdiaNote(const base::FilePath& folder) {
-+  if (base::IsLink(folder) || base::DeleteFile(ArdiaDeletedNote(folder))) {
++bool InvalidateYukonNote(const base::FilePath& folder) {
++  if (base::IsLink(folder) || base::DeleteFile(YukonDeletedNote(folder))) {
 +    return true;
 +  }
-+  const base::FilePath mark = ArdiaUsedAgainMark(folder);
++  const base::FilePath mark = YukonUsedAgainMark(folder);
 +  if (!IsAnythingAt(mark)) {
 +    base::WriteFile(mark, std::string_view());
 +  }
 +  return IsAnythingAt(mark);
 +}
 +
-+void WriteArdiaNote(const base::FilePath& folder, uint64_t deletion) {
-+  base::AutoLock lock(ArdiaContainerLock());
-+  ArdiaContainerState& state = ArdiaContainerStateOf(folder);
++void WriteYukonNote(const base::FilePath& folder, uint64_t deletion) {
++  base::AutoLock lock(YukonContainerLock());
++  YukonContainerState& state = YukonContainerStateOf(folder);
 +  if (state.deletion != deletion) {
 +    return;
 +  }
 +  state.deletion = 0;
-+  const base::FilePath note = ArdiaDeletedNote(folder);
++  const base::FilePath note = YukonDeletedNote(folder);
 +  if (base::IsLink(folder) || !base::DirectoryExists(folder) ||
-+      IsAnythingAt(note) || !base::DeleteFile(ArdiaUsedAgainMark(folder))) {
++      IsAnythingAt(note) || !base::DeleteFile(YukonUsedAgainMark(folder))) {
 +    return;
 +  }
 +  state.has_no_valid_note = false;
-+  if (!base::WriteFile(note, ArdiaDeletedNoteText(folder))) {
++  if (!base::WriteFile(note, YukonDeletedNoteText(folder))) {
 +    base::DeleteFile(note);
 +  }
 +}
@@ -122,9 +122,9 @@
         path = enumerator.Next()) {
      if (!active_paths.contains(path) && path != trash_directory) {
 +      std::optional<base::AutoLock> lock;
-+      if (IsArdiaContainerFolder(path.BaseName().MaybeAsASCII())) {
-+        lock.emplace(ArdiaContainerLock());
-+        if (!HasValidArdiaNote(path)) {
++      if (IsYukonContainerFolder(path.BaseName().MaybeAsASCII())) {
++        lock.emplace(YukonContainerLock());
++        if (!HasValidYukonNote(path)) {
 +          continue;
 +        }
 +      }
@@ -136,55 +136,55 @@
  
  }  // namespace
 +
-+bool ArdiaUseContainer(BrowserContext* context, const std::string& domain) {
-+  if (!IsArdiaContainerFolder(domain)) {
++bool YukonUseContainer(BrowserContext* context, const std::string& domain) {
++  if (!IsYukonContainerFolder(domain)) {
 +    return true;
 +  }
 +  const base::FilePath folder =
 +      context->GetPath().Append(GetStoragePartitionDomainPath(domain));
-+  base::AutoLock lock(ArdiaContainerLock());
-+  ArdiaContainerState& state = ArdiaContainerStateOf(folder);
++  base::AutoLock lock(YukonContainerLock());
++  YukonContainerState& state = YukonContainerStateOf(folder);
 +  state.deletion = 0;
 +  if (!state.has_no_valid_note) {
-+    state.has_no_valid_note = InvalidateArdiaNote(folder);
++    state.has_no_valid_note = InvalidateYukonNote(folder);
 +  }
 +  return state.has_no_valid_note;
 +}
 +
-+ArdiaContainerDeletion ArdiaStartContainerDeletion(BrowserContext* context,
++YukonContainerDeletion YukonStartContainerDeletion(BrowserContext* context,
 +                                                   const std::string& domain) {
 +  static uint64_t last_deletion = 0;
 +  const base::FilePath folder =
 +      context->GetPath().Append(GetStoragePartitionDomainPath(domain));
-+  base::AutoLock lock(ArdiaContainerLock());
-+  ArdiaContainerState& state = ArdiaContainerStateOf(folder);
++  base::AutoLock lock(YukonContainerLock());
++  YukonContainerState& state = YukonContainerStateOf(folder);
 +  state.deletion = 0;
-+  if (!IsArdiaContainerFolder(domain) || base::IsLink(folder)) {
-+    return {ArdiaContainerDeletion::Scope::kLoadedData};
++  if (!IsYukonContainerFolder(domain) || base::IsLink(folder)) {
++    return {YukonContainerDeletion::Scope::kLoadedData};
 +  }
-+  if (!base::DeleteFile(ArdiaDeletedNote(folder))) {
-+    return {ArdiaContainerDeletion::Scope::kData};
++  if (!base::DeleteFile(YukonDeletedNote(folder))) {
++    return {YukonContainerDeletion::Scope::kData};
 +  }
 +  state.deletion = ++last_deletion;
-+  return {ArdiaContainerDeletion::Scope::kFolder, state.deletion};
++  return {YukonContainerDeletion::Scope::kFolder, state.deletion};
 +}
  
-+void ArdiaNoteContainerDeletion(BrowserContext* context,
++void YukonNoteContainerDeletion(BrowserContext* context,
 +                                const std::string& domain,
 +                                uint64_t deletion,
 +                                base::OnceClosure done) {
 +  base::ThreadPool::PostTaskAndReply(
 +      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
 +      base::BindOnce(
-+          &WriteArdiaNote,
++          &WriteYukonNote,
 +          context->GetPath().Append(GetStoragePartitionDomainPath(domain)),
 +          deletion),
 +      std::move(done));
 +}
 +
-+bool ArdiaIsContainerNoted(const base::FilePath& folder) {
-+  base::AutoLock lock(ArdiaContainerLock());
-+  return HasValidArdiaNote(folder);
++bool YukonIsContainerNoted(const base::FilePath& folder) {
++  base::AutoLock lock(YukonContainerLock());
++  return HasValidYukonNote(folder);
 +}
 +
  // static
@@ -195,7 +195,7 @@
    base::FilePath relative_partition_path = GetStoragePartitionPath(
        partition_config.partition_domain(), partition_config.partition_name());
 +  if (!partition_config.in_memory() &&
-+      !ArdiaUseContainer(browser_context_,
++      !YukonUseContainer(browser_context_,
 +                         partition_config.partition_domain())) {
 +    static bool logged = false;
 +    if (!std::exchange(logged, true)) {
@@ -214,19 +214,19 @@
      "startup_helper.h",
      "storage_notification_service.h",
      "storage_partition.h",
-+    "ardia_container_note.h",
++    "yukon_container_note.h",
      "storage_partition_config.cc",
      "storage_partition_config.h",
      "storage_usage_info.h",
 --- /dev/null
-+++ b/content/public/browser/ardia_container_note.h
++++ b/content/public/browser/yukon_container_note.h
 @@ -0,0 +1,43 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
 +
-+#ifndef CONTENT_PUBLIC_BROWSER_ARDIA_CONTAINER_NOTE_H_
-+#define CONTENT_PUBLIC_BROWSER_ARDIA_CONTAINER_NOTE_H_
++#ifndef CONTENT_PUBLIC_BROWSER_YUKON_CONTAINER_NOTE_H_
++#define CONTENT_PUBLIC_BROWSER_YUKON_CONTAINER_NOTE_H_
 +
 +#include <cstdint>
 +#include <string>
@@ -242,25 +242,25 @@
 +
 +class BrowserContext;
 +
-+struct ArdiaContainerDeletion {
++struct YukonContainerDeletion {
 +  enum class Scope { kFolder, kData, kLoadedData };
 +  Scope scope = Scope::kLoadedData;
 +  uint64_t id = 0;
 +};
 +
-+CONTENT_EXPORT bool ArdiaUseContainer(BrowserContext* context,
++CONTENT_EXPORT bool YukonUseContainer(BrowserContext* context,
 +                                      const std::string& domain);
 +
-+CONTENT_EXPORT ArdiaContainerDeletion
-+ArdiaStartContainerDeletion(BrowserContext* context, const std::string& domain);
++CONTENT_EXPORT YukonContainerDeletion
++YukonStartContainerDeletion(BrowserContext* context, const std::string& domain);
 +
-+CONTENT_EXPORT void ArdiaNoteContainerDeletion(BrowserContext* context,
++CONTENT_EXPORT void YukonNoteContainerDeletion(BrowserContext* context,
 +                                               const std::string& domain,
 +                                               uint64_t deletion,
 +                                               base::OnceClosure done);
 +
-+CONTENT_EXPORT bool ArdiaIsContainerNoted(const base::FilePath& folder);
++CONTENT_EXPORT bool YukonIsContainerNoted(const base::FilePath& folder);
 +
 +}  // namespace content
 +
-+#endif  // CONTENT_PUBLIC_BROWSER_ARDIA_CONTAINER_NOTE_H_
++#endif  // CONTENT_PUBLIC_BROWSER_YUKON_CONTAINER_NOTE_H_

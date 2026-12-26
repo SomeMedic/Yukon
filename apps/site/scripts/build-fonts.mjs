@@ -53,7 +53,7 @@ const css = [];
 const alloDir = join(site, "node_modules/allo-font/fonts/webfonts");
 const alloFullPath = join(alloDir, "AlloVariableFriendly.woff2");
 const alloFull = readFileSync(alloFullPath);
-const brand = await subsetFont(alloFull, `Ardia ${TAGLINE}`, {
+const brand = await subsetFont(alloFull, `Yukon ${TAGLINE}`, {
   targetFormat: "woff2",
   variationAxes: { wght: 740 },
 });

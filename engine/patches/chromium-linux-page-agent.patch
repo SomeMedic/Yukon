@@ -5,7 +5,7 @@
  #endif
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+void (*g_ardia_linux_page_host_binder)(
++void (*g_yukon_linux_page_host_binder)(
 +    content::RenderFrameHost& render_frame_host,
 +    blink::AssociatedInterfaceRegistry& associated_registry) = nullptr;
 +#endif
@@ -18,8 +18,8 @@
                                                       associated_registry);
    }
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+  if (g_ardia_linux_page_host_binder) {
-+    g_ardia_linux_page_host_binder(render_frame_host, associated_registry);
++  if (g_yukon_linux_page_host_binder) {
++    g_yukon_linux_page_host_binder(render_frame_host, associated_registry);
 +  }
 +#endif
  
@@ -32,7 +32,7 @@
    ISOLATED_WORLD_ID_ACTOR,
  
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-+  ISOLATED_WORLD_ID_ARDIA_PAGE,
++  ISOLATED_WORLD_ID_YUKON_PAGE,
 +#endif
 +
  #if BUILDFLAG(IS_MAC)
@@ -45,10 +45,10 @@
    }
  
 +  if (is_linux) {
-+    deps += [ "//ardia/linux:page_agent" ]
++    deps += [ "//yukon/linux:page_agent" ]
 +  }
 +  if (is_win) {
-+    deps += [ "//ardia/win:page_agent" ]
++    deps += [ "//yukon/win:page_agent" ]
 +  }
 +
    data_deps = [ "//tools/v8_context_snapshot" ]
@@ -62,9 +62,9 @@
  #include "build/build_config.h"
 +
 +#if BUILDFLAG(IS_LINUX)
-+#include "ardia/linux/renderer/ac_linux_page_agent.h"  // nogncheck
++#include "yukon/linux/renderer/ac_linux_page_agent.h"  // nogncheck
 +#elif BUILDFLAG(IS_WIN)
-+#include "ardia/win/renderer/win_page_agent.h"  // nogncheck
++#include "yukon/win/renderer/win_page_agent.h"  // nogncheck
 +#endif
  #include "chrome/common/buildflags.h"
  #include "chrome/common/channel_info.h"
@@ -74,9 +74,9 @@
  
    new prerender::NoStatePrefetchRenderFrameObserver(render_frame);
 +#if BUILDFLAG(IS_LINUX)
-+  ardia::CreateLinuxPageAgent(render_frame);
++  yukon::CreateLinuxPageAgent(render_frame);
 +#elif BUILDFLAG(IS_WIN)
-+  ardia_win::CreateWinPageAgent(render_frame);
++  yukon_win::CreateWinPageAgent(render_frame);
 +#endif
  
    auto content_settings_delegate =
@@ -86,9 +86,9 @@
  void ChromeContentRendererClient::RunScriptsAtDocumentStart(
      content::RenderFrame* render_frame) {
 +#if BUILDFLAG(IS_LINUX)
-+  ardia::RunLinuxPageAgentAtDocumentStart(render_frame);
++  yukon::RunLinuxPageAgentAtDocumentStart(render_frame);
 +#elif BUILDFLAG(IS_WIN)
-+  ardia_win::RunWinPageAgentAtDocumentStart(render_frame);
++  yukon_win::RunWinPageAgentAtDocumentStart(render_frame);
 +#endif
  #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
    extensions::ExtensionsRendererClient::Get()->RunScriptsAtDocumentStart(

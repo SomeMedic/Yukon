@@ -2,7 +2,7 @@ import { POSTGRES_17_7, SECRETS, SERVICES } from "../shared";
 
 export const deploymentGroupId = "vault";
 
-export const VAULT_URL = "https://vault.ardia.dev";
+export const VAULT_URL = "https://vault.yukon.invalid";
 
 export const deploy = ({ secret, service }: any) => ({
   services: {

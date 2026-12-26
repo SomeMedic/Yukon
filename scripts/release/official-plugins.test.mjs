@@ -67,7 +67,7 @@ function tarball(dir, name, top, files, extra = () => {}) {
     mkdirSync(join(work, top, path, ".."), { recursive: true });
     writeFileSync(join(work, top, path), body);
   }
-  for (const program of ["bin/ardia", "bin/ardia.exe"]) if (existsSync(join(work, top, program))) chmodSync(join(work, top, program), 0o755);
+  for (const program of ["bin/yukon", "bin/yukon.exe"]) if (existsSync(join(work, top, program))) chmodSync(join(work, top, program), 0o755);
   extra(join(work, top));
   execFileSync("tar", ["-czf", join(dir, name), "-C", work, top], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
 }
@@ -76,20 +76,20 @@ function scratch({ pluginVersion = "0.3.0", link = false } = {}) {
   const dir = testFolder("ac-pin-");
   const artifacts = join(dir, "artifacts");
   mkdirSync(artifacts);
-  tarball(artifacts, "cli-plugin-0.3.0-macos-arm64.tar.gz", "cli", { "plugin.json": JSON.stringify({ manifest: 3, id: "cli", version: pluginVersion, contributes: { programs: [{ name: "ardia", path: "bin/ardia", claim: true }] } }), "bin/ardia": "#!/bin/sh\necho ardia 0.3.0\n" }, link ? (top) => symlinkSync("/etc/passwd", join(top, "bin/evil")) : undefined);
-  tarball(artifacts, "cli-plugin-0.3.0-linux-x64.tar.gz", "cli", { "plugin.json": JSON.stringify({ manifest: 3, id: "cli", version: "0.3.0", contributes: { programs: [{ name: "ardia", path: "bin/ardia", claim: true }] } }), "bin/ardia": "#!/bin/sh\necho ardia 0.3.0\n" });
-  tarball(artifacts, "ardia-cli-0.3.0-linux-x64.tar.gz", "ardia-cli-0.3.0", { "bin/ardia": "#!/bin/sh\necho ardia 0.3.0\n", "python/README": "python" });
+  tarball(artifacts, "cli-plugin-0.3.0-macos-arm64.tar.gz", "cli", { "plugin.json": JSON.stringify({ manifest: 3, id: "cli", version: pluginVersion, contributes: { programs: [{ name: "yukon", path: "bin/yukon", claim: true }] } }), "bin/yukon": "#!/bin/sh\necho yukon 0.3.0\n" }, link ? (top) => symlinkSync("/etc/passwd", join(top, "bin/evil")) : undefined);
+  tarball(artifacts, "cli-plugin-0.3.0-linux-x64.tar.gz", "cli", { "plugin.json": JSON.stringify({ manifest: 3, id: "cli", version: "0.3.0", contributes: { programs: [{ name: "yukon", path: "bin/yukon", claim: true }] } }), "bin/yukon": "#!/bin/sh\necho yukon 0.3.0\n" });
+  tarball(artifacts, "yukon-cli-0.3.0-linux-x64.tar.gz", "yukon-cli-0.3.0", { "bin/yukon": "#!/bin/sh\necho yukon 0.3.0\n", "python/README": "python" });
   writeFileSync(join(artifacts, "install.sh"), readFileSync(join(root, "apps/cli/install.sh")));
   const pin = join(dir, "pin.json");
   const unpublished = structuredClone(realPin);
   unpublished.plugins = unpublished.plugins.filter((plugin) => plugin.name === "cli");
   Object.assign(unpublished.plugins[0], {
     version: "0.3.0",
-    release: "https://github.com/ardia-browser/plugins/releases/download/cli-v0.3.0",
+    release: "https://github.com/SomeMedic/Yukon-plugins/releases/download/cli-v0.3.0",
     artifacts: {
       "macos-arm64": { file: "cli-plugin-0.3.0-macos-arm64.tar.gz", sha256: null },
       "linux-x64": { file: "cli-plugin-0.3.0-linux-x64.tar.gz", sha256: null },
-      "linux-x64-standalone": { file: "ardia-cli-0.3.0-linux-x64.tar.gz", sha256: null },
+      "linux-x64-standalone": { file: "yukon-cli-0.3.0-linux-x64.tar.gz", sha256: null },
       installer: { file: "install.sh", sha256: null },
     },
   });
@@ -112,7 +112,7 @@ test("pinned and verified: the local copy the release smoke installs from, and t
   run(["--pin", pin, "--from", artifacts, "pin", "cli", "0.3.0"]);
   const pinned = JSON.parse(readFileSync(pin, "utf8")).plugins[0];
   assert.match(pinned.artifacts["macos-arm64"].sha256, /^[0-9a-f]{64}$/);
-  assert.equal(pinned.release, "https://github.com/ardia-browser/plugins/releases/download/cli-v0.3.0");
+  assert.equal(pinned.release, "https://github.com/SomeMedic/Yukon-plugins/releases/download/cli-v0.3.0");
   run(["--pin", pin, "--from", artifacts, "fixtures", join(dir, "fixtures")]);
   assert.deepEqual(readdirSync(join(dir, "fixtures")), ["cli-plugin-0.3.0-macos-arm64.tar.gz"]);
   const signed = JSON.parse(run(["--pin", pin, "signed-pin"]));
@@ -134,21 +134,21 @@ test("a changed artifact is refused", () => {
 test("Linux gets the pinned command under the app's version, the name its engine's installer expects", () => {
   const { dir, artifacts, pin } = scratch();
   run(["--pin", pin, "--from", artifacts, "pin", "cli", "0.3.0"]);
-  const out = join(dir, "ardia-cli-0.2.48-linux-x64.tar.gz");
+  const out = join(dir, "yukon-cli-0.2.48-linux-x64.tar.gz");
   run(["--pin", pin, "--from", artifacts, "linux-cli", "0.2.48", out]);
   const names = execFileSync("tar", ["-tzf", out], { encoding: "utf8" }).trim().split("\n").sort();
-  assert.ok(names.includes("ardia-cli-0.2.48/bin/ardia"), names.join(" "));
-  assert.ok(names.every((n) => n.startsWith("ardia-cli-0.2.48")), names.join(" "));
-  assert.match(readFileSync(`${out}.sha256`, "utf8"), /^[0-9a-f]{64} {2}ardia-cli-0\.2\.48-linux-x64\.tar\.gz\n$/);
+  assert.ok(names.includes("yukon-cli-0.2.48/bin/yukon"), names.join(" "));
+  assert.ok(names.every((n) => n.startsWith("yukon-cli-0.2.48")), names.join(" "));
+  assert.match(readFileSync(`${out}.sha256`, "utf8"), /^[0-9a-f]{64} {2}yukon-cli-0\.2\.48-linux-x64\.tar\.gz\n$/);
 });
 
 test("each CLI platform pins separate plugin and standalone archives for the same release", () => {
   const cli = realPin.plugins.find((plugin) => plugin.name === "cli");
-  assert.equal(cli.release, `https://github.com/ardia-browser/plugins/releases/download/cli-v${cli.version}`);
+  assert.equal(cli.release, `https://github.com/SomeMedic/Yukon-plugins/releases/download/cli-v${cli.version}`);
   for (const platform of ["macos-arm64", "linux-arm64", "linux-x64", "windows-x64", "windows-arm64"]) {
     if (platform.startsWith("windows-") && !cli.artifacts[platform] && !cli.artifacts[`${platform}-standalone`]) continue;
     assert.equal(cli.artifacts[platform].file, `cli-plugin-${cli.version}-${platform}.tar.gz`);
-    assert.equal(cli.artifacts[`${platform}-standalone`].file, `ardia-cli-${cli.version}-${platform}.tar.gz`);
+    assert.equal(cli.artifacts[`${platform}-standalone`].file, `yukon-cli-${cli.version}-${platform}.tar.gz`);
   }
   for (const artifact of Object.values(cli.artifacts)) assert.match(artifact.sha256, /^[0-9a-f]{64}$/);
 });
@@ -164,21 +164,21 @@ test("plugin and standalone downloads are checked for their own layout", () => {
   swapped.plugins[0].artifacts["linux-x64"] = standalone;
   swapped.plugins[0].artifacts["linux-x64-standalone"] = plugin;
   writeFileSync(pin, JSON.stringify(swapped));
-  assert.match(run(["--pin", pin, "--from", artifacts, "fetch", "cli", "linux-x64", join(dir, "swapped.tar.gz")], { ok: false }), /ardia-cli-0\.3\.0-linux-x64\.tar\.gz, pinned as cli's linux-x64 .* has 'ardia-cli-0\.3\.0' outside cli\//);
-  assert.match(run(["--pin", pin, "--from", artifacts, "linux-cli", "0.2.48", join(dir, "ardia-cli-0.2.48-linux-x64.tar.gz")], { ok: false }), /cli-plugin-0\.3\.0-linux-x64\.tar\.gz, pinned as cli's linux-x64-standalone .* has 'cli' outside ardia-cli-0\.3\.0\//);
+  assert.match(run(["--pin", pin, "--from", artifacts, "fetch", "cli", "linux-x64", join(dir, "swapped.tar.gz")], { ok: false }), /yukon-cli-0\.3\.0-linux-x64\.tar\.gz, pinned as cli's linux-x64 .* has 'yukon-cli-0\.3\.0' outside cli\//);
+  assert.match(run(["--pin", pin, "--from", artifacts, "linux-cli", "0.2.48", join(dir, "yukon-cli-0.2.48-linux-x64.tar.gz")], { ok: false }), /cli-plugin-0\.3\.0-linux-x64\.tar\.gz, pinned as cli's linux-x64-standalone .* has 'cli' outside yukon-cli-0\.3\.0\//);
   assert.equal(existsSync(join(dir, "swapped.tar.gz")), false);
-  assert.equal(existsSync(join(dir, "ardia-cli-0.2.48-linux-x64.tar.gz")), false);
+  assert.equal(existsSync(join(dir, "yukon-cli-0.2.48-linux-x64.tar.gz")), false);
 });
 
 test("a plugin folder with a .. member, or a plugin.json that's missing, older than the pin or another plugin's, is refused", () => {
   const { dir, artifacts, pin } = scratch();
-  tarball(artifacts, "cli-plugin-0.3.0-linux-x64.tar.gz", "cli", { "README": "no manifest", "bin/ardia": "#!/bin/sh\n" });
+  tarball(artifacts, "cli-plugin-0.3.0-linux-x64.tar.gz", "cli", { "README": "no manifest", "bin/yukon": "#!/bin/sh\n" });
   run(["--pin", pin, "--from", artifacts, "pin", "cli", "0.3.0"]);
   assert.match(run(["--pin", pin, "--from", artifacts, "fetch", "cli", "linux-x64", join(dir, "a.tar.gz")], { ok: false }), /has no cli\/plugin\.json/);
-  tarball(artifacts, "cli-plugin-0.3.0-linux-x64.tar.gz", "cli", { "plugin.json": JSON.stringify({ manifest: 3, id: "cli", version: "9.9.9" }), "bin/ardia": "#!/bin/sh\n" });
+  tarball(artifacts, "cli-plugin-0.3.0-linux-x64.tar.gz", "cli", { "plugin.json": JSON.stringify({ manifest: 3, id: "cli", version: "9.9.9" }), "bin/yukon": "#!/bin/sh\n" });
   run(["--pin", pin, "--from", artifacts, "pin", "cli", "0.3.0"]);
   assert.match(run(["--pin", pin, "--from", artifacts, "fetch", "cli", "linux-x64", join(dir, "b.tar.gz")], { ok: false }), /plugin\.json that isn't cli 0\.3\.0/);
-  tarball(artifacts, "cli-plugin-0.3.0-linux-x64.tar.gz", "cli", { "plugin.json": JSON.stringify({ manifest: 1, name: "cli", version: "0.3.0" }), "bin/ardia": "#!/bin/sh\n" });
+  tarball(artifacts, "cli-plugin-0.3.0-linux-x64.tar.gz", "cli", { "plugin.json": JSON.stringify({ manifest: 1, name: "cli", version: "0.3.0" }), "bin/yukon": "#!/bin/sh\n" });
   run(["--pin", pin, "--from", artifacts, "pin", "cli", "0.3.0"]);
   assert.match(run(["--pin", pin, "--from", artifacts, "fetch", "cli", "linux-x64", join(dir, "c.tar.gz")], { ok: false }), /isn't manifest 3 with an id, as the pin says/);
   const packer = "import io, json, sys, tarfile\nwith tarfile.open(sys.argv[1], 'w:gz') as t:\n  for name, body in (('cli/plugin.json', json.dumps({'manifest': 3, 'id': 'cli', 'version': '0.3.0'}).encode()), ('cli/../outside', b'x')):\n    info = tarfile.TarInfo(name); info.size = len(body); t.addfile(info, io.BytesIO(body))\n";
@@ -188,11 +188,11 @@ test("a plugin folder with a .. member, or a plugin.json that's missing, older t
 });
 
 test("the program registry is the pin's reservations and legacy installs, with or without anything installed", () => {
-  const LEGACY = [{ owner: "cli", program: "ardia", root: "Library/Application Support/Ardia/CLI", current: "current" }];
+  const LEGACY = [{ owner: "cli", program: "yukon", root: "Library/Application Support/Yukon/CLI", current: "current" }];
   const registry = JSON.parse(run(["registry"]));
-  assert.deepEqual(registry, { version: 1, claims: { ardia: "cli" }, legacyInstalls: LEGACY });
+  assert.deepEqual(registry, { version: 1, claims: { yukon: "cli" }, legacyInstalls: LEGACY });
   run(["verify-registry", JSON.stringify(registry)]);
-  assert.match(run(["verify-registry", JSON.stringify({ ...registry, claims: {} })], { ok: false }), /lost the pin's reservation of ardia/);
+  assert.match(run(["verify-registry", JSON.stringify({ ...registry, claims: {} })], { ok: false }), /lost the pin's reservation of yukon/);
   assert.match(run(["verify-registry", JSON.stringify({ ...registry, legacyInstalls: [] })], { ok: false }), /doesn't match/);
   const dir = testFolder("ac-registry-");
   const unpublished = structuredClone(realPin);
@@ -211,12 +211,12 @@ test("the pin's own fields are checked: preselected, anchor aliases and a legacy
   };
   assert.match(bad((p) => (p.preselected = "yes")), /preselected must be true/);
   assert.match(bad((p) => (p.anchorAliases = ["no spaces"])), /anchorAliases/);
-  assert.match(bad((p) => (p.legacyInstall = { program: "ardia", root: "/etc", current: "current" })), /legacyInstall.root must be one of/);
-  assert.match(bad((p) => (p.legacyInstall = { program: "ardia", root: "Library/Application Support/Ardia/CLI", current: "../x" })), /legacyInstall.current must be one file name/);
-  assert.match(bad((p) => (p.legacyInstall = { program: "ardia" })), /legacyInstall must have program, root and current/);
-  assert.match(bad((p) => (p.reservedPrograms = ["ardia", "ardia"])), /reservedPrograms must be a list of distinct program names/);
+  assert.match(bad((p) => (p.legacyInstall = { program: "yukon", root: "/etc", current: "current" })), /legacyInstall.root must be one of/);
+  assert.match(bad((p) => (p.legacyInstall = { program: "yukon", root: "Library/Application Support/Yukon/CLI", current: "../x" })), /legacyInstall.current must be one file name/);
+  assert.match(bad((p) => (p.legacyInstall = { program: "yukon" })), /legacyInstall must have program, root and current/);
+  assert.match(bad((p) => (p.reservedPrograms = ["yukon", "yukon"])), /reservedPrograms must be a list of distinct program names/);
   assert.match(bad((p) => (p.example = "")), /example must be a command/);
-  assert.match(bad((p) => (p.reservedPrograms = [])), /legacyInstall.program ardia must be one of its reservedPrograms/);
+  assert.match(bad((p) => (p.reservedPrograms = [])), /legacyInstall.program yukon must be one of its reservedPrograms/);
 });
 
 const historyFile = join(root, "apps/browser/official-plugins-history.json");
@@ -250,24 +250,24 @@ test("a history missing a pinned release fails the check, and a malformed one is
 
 test("arm64 Linux requires its own standalone command pin", () => {
   const { dir, artifacts, pin } = scratch();
-  const out = join(dir, "ardia-cli-0.2.48-linux-arm64.tar.gz");
+  const out = join(dir, "yukon-cli-0.2.48-linux-arm64.tar.gz");
   const args = ["--pin", pin, "--from", artifacts];
   run([...args, "pin", "cli", "0.3.0"]);
   run([...args, "linux-cli", "--cpu", "arm64", "0.2.48", out], { ok: false });
   assert.equal(existsSync(out), false);
-  tarball(artifacts, "ardia-cli-0.3.0-linux-arm64.tar.gz", "ardia-cli-0.3.0", { "bin/ardia": "arm64" });
-  tarball(artifacts, "cli-plugin-0.3.0-linux-arm64.tar.gz", "cli", { "bin/ardia": "arm64" });
+  tarball(artifacts, "yukon-cli-0.3.0-linux-arm64.tar.gz", "yukon-cli-0.3.0", { "bin/yukon": "arm64" });
+  tarball(artifacts, "cli-plugin-0.3.0-linux-arm64.tar.gz", "cli", { "bin/yukon": "arm64" });
   run([...args, "pin", "cli", "0.3.0"]);
   assert.match(JSON.parse(readFileSync(pin)).plugins[0].artifacts["linux-arm64"].sha256, /^[0-9a-f]{64}$/);
   run([...args, "linux-cli", "--cpu", "arm64", "0.2.48", out]);
   assert.equal(readFileSync(out).readUInt32LE(4), 0, "the two release lanes need identical CLI archives regardless of build time");
-  assert.equal(execFileSync("tar", ["-xOzf", out, "ardia-cli-0.2.48/bin/ardia"], { encoding: "utf8" }), "arm64");
+  assert.equal(execFileSync("tar", ["-xOzf", out, "yukon-cli-0.2.48/bin/yukon"], { encoding: "utf8" }), "arm64");
 });
 
-function windowsRelease(artifacts, platform, { path = "bin/ardia.exe", files = { "bin/ardia.exe": "MZ" } } = {}) {
-  const manifest = { manifest: 3, id: "cli", version: "0.3.0", contributes: { programs: [{ name: "ardia", path, claim: true }] } };
+function windowsRelease(artifacts, platform, { path = "bin/yukon.exe", files = { "bin/yukon.exe": "MZ" } } = {}) {
+  const manifest = { manifest: 3, id: "cli", version: "0.3.0", contributes: { programs: [{ name: "yukon", path, claim: true }] } };
   tarball(artifacts, `cli-plugin-0.3.0-${platform}.tar.gz`, "cli", { "plugin.json": JSON.stringify(manifest), ...files });
-  tarball(artifacts, `ardia-cli-0.3.0-${platform}.tar.gz`, "ardia-cli-0.3.0", { "bin/ardia.exe": "MZ" });
+  tarball(artifacts, `yukon-cli-0.3.0-${platform}.tar.gz`, "yukon-cli-0.3.0", { "bin/yukon.exe": "MZ" });
 }
 
 test("pin picks up the Windows x64 and arm64 plugin folders and commands once a release has them, then requires them", () => {
@@ -282,13 +282,13 @@ test("pin picks up the Windows x64 and arm64 plugin folders and commands once a 
   const pinned = JSON.parse(readFileSync(pin, "utf8")).plugins[0].artifacts;
   for (const platform of ["windows-x64", "windows-arm64"]) {
     assert.equal(pinned[platform].file, `cli-plugin-0.3.0-${platform}.tar.gz`);
-    assert.equal(pinned[`${platform}-standalone`].file, `ardia-cli-0.3.0-${platform}.tar.gz`);
+    assert.equal(pinned[`${platform}-standalone`].file, `yukon-cli-0.3.0-${platform}.tar.gz`);
     for (const key of [platform, `${platform}-standalone`]) {
       assert.equal(pinned[key].sha256, createHash("sha256").update(readFileSync(join(artifacts, pinned[key].file))).digest("hex"));
     }
     run([...args, "fetch", "cli", platform, join(dir, `${platform}.tar.gz`)]);
     run([...args, "fetch", "cli", `${platform}-standalone`, join(dir, `${platform}-standalone.tar.gz`)]);
-    assert.equal(execFileSync("tar", ["-xOzf", join(dir, `${platform}.tar.gz`), "cli/bin/ardia.exe"], { encoding: "utf8" }), "MZ");
+    assert.equal(execFileSync("tar", ["-xOzf", join(dir, `${platform}.tar.gz`), "cli/bin/yukon.exe"], { encoding: "utf8" }), "MZ");
   }
   run([...args, "published", "cli", "windows-x64"]);
   assert.deepEqual(JSON.parse(run([...args, "signed-pin"])).plugins[0].artifacts["windows-arm64"], pinned["windows-arm64"]);
@@ -301,12 +301,12 @@ test("pin picks up the Windows x64 and arm64 plugin folders and commands once a 
 test("a Windows plugin folder whose program Windows can't run, or that lacks it, is refused", () => {
   const { dir, artifacts, pin } = scratch();
   const args = ["--pin", pin, "--from", artifacts];
-  windowsRelease(artifacts, "windows-x64", { path: "bin/ardia", files: { "bin/ardia": "#!/bin/sh\n" } });
+  windowsRelease(artifacts, "windows-x64", { path: "bin/yukon", files: { "bin/yukon": "#!/bin/sh\n" } });
   run([...args, "pin", "cli", "0.3.0"]);
-  assert.match(run([...args, "fetch", "cli", "windows-x64", join(dir, "a.tar.gz")], { ok: false }), /declares the program 'bin\/ardia' in cli\/plugin\.json, which Windows can't run: it must end in \.exe/);
-  windowsRelease(artifacts, "windows-x64", { files: { "bin/ardia": "#!/bin/sh\n" } });
+  assert.match(run([...args, "fetch", "cli", "windows-x64", join(dir, "a.tar.gz")], { ok: false }), /declares the program 'bin\/yukon' in cli\/plugin\.json, which Windows can't run: it must end in \.exe/);
+  windowsRelease(artifacts, "windows-x64", { files: { "bin/yukon": "#!/bin/sh\n" } });
   run([...args, "pin", "cli", "0.3.0"]);
-  assert.match(run([...args, "fetch", "cli", "windows-x64", join(dir, "b.tar.gz")], { ok: false }), /declares the program 'bin\/ardia\.exe' in cli\/plugin\.json, and cli\/bin\/ardia\.exe isn't in it/);
+  assert.match(run([...args, "fetch", "cli", "windows-x64", join(dir, "b.tar.gz")], { ok: false }), /declares the program 'bin\/yukon\.exe' in cli\/plugin\.json, and cli\/bin\/yukon\.exe isn't in it/);
   assert.equal(existsSync(join(dir, "a.tar.gz")) || existsSync(join(dir, "b.tar.gz")), false);
   windowsRelease(artifacts, "windows-x64");
   run([...args, "pin", "cli", "0.3.0"]);
@@ -320,9 +320,9 @@ function loadingElf({ align = 0x10000, machine = "EM_AARCH64" } = {}) {
 }
 
 function linuxRelease(artifacts, platform, files) {
-  const manifest = { manifest: 3, id: "cli", version: "0.3.0", contributes: { programs: [{ name: "ardia", path: "bin/ardia", claim: true }] } };
-  tarball(artifacts, `cli-plugin-0.3.0-${platform}.tar.gz`, "cli", { "plugin.json": JSON.stringify(manifest), "bin/ardia-launcher.sh": "#!/bin/sh\n", ...files });
-  tarball(artifacts, `ardia-cli-0.3.0-${platform}.tar.gz`, "ardia-cli-0.3.0", { "bin/ardia-launcher.sh": "#!/bin/sh\n", ...files });
+  const manifest = { manifest: 3, id: "cli", version: "0.3.0", contributes: { programs: [{ name: "yukon", path: "bin/yukon", claim: true }] } };
+  tarball(artifacts, `cli-plugin-0.3.0-${platform}.tar.gz`, "cli", { "plugin.json": JSON.stringify(manifest), "bin/yukon-launcher.sh": "#!/bin/sh\n", ...files });
+  tarball(artifacts, `yukon-cli-0.3.0-${platform}.tar.gz`, "yukon-cli-0.3.0", { "bin/yukon-launcher.sh": "#!/bin/sh\n", ...files });
 }
 
 function sha256Of(path) {
@@ -332,21 +332,21 @@ function sha256Of(path) {
 test("a linux-arm64 plugin folder or command with an ELF built for 4K or 16K pages is refused by pin, fetch and linux-cli, naming the linker fix", () => {
   const { dir, artifacts, pin } = scratch();
   const args = ["--pin", pin, "--from", artifacts];
-  const aligned = { "bin/ardia": loadingElf(), "bin/ardia-core": loadingElf(), "bin/ardia-libc.so": loadingElf(), "libexec/esbuild": loadingElf() };
+  const aligned = { "bin/yukon": loadingElf(), "bin/yukon-core": loadingElf(), "bin/yukon-libc.so": loadingElf(), "libexec/esbuild": loadingElf() };
   linuxRelease(artifacts, "linux-arm64", aligned);
-  linuxRelease(artifacts, "linux-x64", { "bin/ardia": loadingElf({ align: 0x1000, machine: "EM_X86_64" }) });
+  linuxRelease(artifacts, "linux-x64", { "bin/yukon": loadingElf({ align: 0x1000, machine: "EM_X86_64" }) });
   run([...args, "pin", "cli", "0.3.0"]);
   for (const key of ["linux-arm64", "linux-arm64-standalone", "linux-x64", "linux-x64-standalone"]) run([...args, "fetch", "cli", key, join(dir, `${key}.tar.gz`)]);
-  run([...args, "linux-cli", "--cpu", "arm64", "0.2.48", join(dir, "ardia-cli-0.2.48-linux-arm64.tar.gz")]);
+  run([...args, "linux-cli", "--cpu", "arm64", "0.2.48", join(dir, "yukon-cli-0.2.48-linux-arm64.tar.gz")]);
   const good = readFileSync(pin, "utf8");
 
-  linuxRelease(artifacts, "linux-arm64", { ...aligned, "libexec/esbuild": loadingElf({ align: 0x1000 }), "bin/ardia-libc.so": loadingElf({ align: 0x4000 }) });
+  linuxRelease(artifacts, "linux-arm64", { ...aligned, "libexec/esbuild": loadingElf({ align: 0x1000 }), "bin/yukon-libc.so": loadingElf({ align: 0x4000 }) });
   const refused = run([...args, "pin", "cli", "0.3.0"], { ok: false });
   assert.match(refused, /cli-plugin-0\.3\.0-linux-arm64\.tar\.gz, cli 0\.3\.0's linux-arm64 \(the Linux arm64 plugin folder\), has ELFs built for smaller pages/);
   assert.match(refused, /would not load on arm64 kernels with 64K pages; link them with -z max-page-size=0x10000/);
   assert.match(refused, /cli\/libexec\/esbuild aligns a loadable segment to 0x1000 bytes/);
-  assert.match(refused, /cli\/bin\/ardia-libc\.so aligns a loadable segment to 0x4000 bytes/);
-  assert.doesNotMatch(refused, /cli\/bin\/ardia |ardia-core|launcher|plugin\.json/);
+  assert.match(refused, /cli\/bin\/yukon-libc\.so aligns a loadable segment to 0x4000 bytes/);
+  assert.doesNotMatch(refused, /cli\/bin\/yukon |yukon-core|launcher|plugin\.json/);
   assert.equal(readFileSync(pin, "utf8"), good, "a release with an ELF built for 4K pages leaves the pin as it was");
 
   const forced = JSON.parse(good);
@@ -355,10 +355,10 @@ test("a linux-arm64 plugin folder or command with an ELF built for 4K or 16K pag
   const plugin = join(dir, "refused-plugin.tar.gz");
   const fetched = run([...args, "fetch", "cli", "linux-arm64", plugin], { ok: false });
   assert.match(fetched, /pinned as cli's linux-arm64 \(the Linux arm64 plugin folder\), has ELFs built for smaller pages: .*-z max-page-size=0x10000: /);
-  assert.match(fetched, /cli\/bin\/ardia-libc\.so aligns a loadable segment to 0x4000 bytes/);
+  assert.match(fetched, /cli\/bin\/yukon-libc\.so aligns a loadable segment to 0x4000 bytes/);
   assert.match(fetched, /cli\/libexec\/esbuild aligns a loadable segment to 0x1000 bytes/);
-  assert.match(run([...args, "fetch", "cli", "linux-arm64-standalone", join(dir, "refused-standalone.tar.gz")], { ok: false }), /ardia-cli-0\.3\.0\/libexec\/esbuild aligns a loadable segment to 0x1000 bytes/);
-  const cli = join(dir, "ardia-cli-0.2.49-linux-arm64.tar.gz");
+  assert.match(run([...args, "fetch", "cli", "linux-arm64-standalone", join(dir, "refused-standalone.tar.gz")], { ok: false }), /yukon-cli-0\.3\.0\/libexec\/esbuild aligns a loadable segment to 0x1000 bytes/);
+  const cli = join(dir, "yukon-cli-0.2.49-linux-arm64.tar.gz");
   assert.match(run([...args, "linux-cli", "--cpu", "arm64", "0.2.49", cli], { ok: false }), /-z max-page-size=0x10000/);
   for (const path of [plugin, `${plugin}.partial`, join(dir, "refused-standalone.tar.gz"), cli]) assert.equal(existsSync(path), false, `${path} is left behind`);
   run([...args, "fetch", "cli", "linux-x64", join(dir, "x64-again.tar.gz")]);
@@ -400,8 +400,8 @@ test("a macOS release checkout without scripts/linux still signs, verifies and f
 
 test("pin fetches artifacts concurrently, preserves deterministic key order and SHA-256s, and retries transient HTTP errors", async () => {
   const { dir, artifacts, pin } = scratch();
-  tarball(artifacts, "ardia-cli-0.3.0-linux-arm64.tar.gz", "ardia-cli-0.3.0", { "bin/ardia": "#!/bin/sh\necho arm64\n" });
-  tarball(artifacts, "cli-plugin-0.3.0-linux-arm64.tar.gz", "cli", { "plugin.json": JSON.stringify({ manifest: 3, id: "cli", version: "0.3.0" }), "bin/ardia": "#!/bin/sh\necho arm64\n" });
+  tarball(artifacts, "yukon-cli-0.3.0-linux-arm64.tar.gz", "yukon-cli-0.3.0", { "bin/yukon": "#!/bin/sh\necho arm64\n" });
+  tarball(artifacts, "cli-plugin-0.3.0-linux-arm64.tar.gz", "cli", { "plugin.json": JSON.stringify({ manifest: 3, id: "cli", version: "0.3.0" }), "bin/yukon": "#!/bin/sh\necho arm64\n" });
   const originalPin = readFileSync(pin, "utf8");
   const sequentialPin = join(dir, "pin-seq.json");
   writeFileSync(sequentialPin, originalPin);

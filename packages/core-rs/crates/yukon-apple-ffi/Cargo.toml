@@ -1,0 +1,18 @@
+[package]
+name = "yukon-apple-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "yukon_apple"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+default = ["rustcrypto"]
+rustcrypto = ["yukon-ffi/rustcrypto"]
+
+[dependencies]
+yukon-ffi = { path = "../yukon-ffi", default-features = false }
+yukon-import-ffi = { path = "../yukon-import-ffi" }

@@ -2,12 +2,12 @@ import raw from "./bench.json";
 import { loadColor } from "./loadColor";
 import { isOutdatedByTabProcesses, isStillAhead } from "./tabProcesses";
 
-export type Browser = "ardia" | "helium" | "dia";
+export type Browser = "yukon" | "helium" | "dia";
 export type Reading = { browser: Browser; name: string; value: number; ratio: number };
 export type Part = { id: "memory" | "cpu" | "screen" | "power"; readings: Record<Browser, Reading>; holds: boolean };
 
 export const browsers: { id: Browser; name: string }[] = [
-  { id: "ardia", name: "Ardia" },
+  { id: "yukon", name: "Yukon" },
   { id: "helium", name: "Helium" },
   { id: "dia", name: "Dia" },
 ];
@@ -21,12 +21,12 @@ function part(id: Part["id"], row: string): Part {
     if (typeof median !== "number") throw new Error(`bench.json has no ${browser} figure for ${row}`);
     return median;
   };
-  const ours = value("ardia");
+  const ours = value("yukon");
   const readings = Object.fromEntries(
     browsers.map(({ id: browser, name }) => [browser, { browser, name, value: value(browser), ratio: value(browser) / ours }]),
   ) as Part["readings"];
-  const rivals = browsers.filter(({ id: browser }) => browser !== "ardia").map(({ id: browser }) => readings[browser].ratio);
-  return { id, readings, holds: !isOutdatedByTabProcesses(row, found?.browsers.ardia?.version ?? raw.browsers.ardia.version) && isStillAhead(rivals) };
+  const rivals = browsers.filter(({ id: browser }) => browser !== "yukon").map(({ id: browser }) => readings[browser].ratio);
+  return { id, readings, holds: !isOutdatedByTabProcesses(row, found?.browsers.yukon?.version ?? raw.browsers.yukon.version) && isStillAhead(rivals) };
 }
 
 export const memory = part("memory", "memory-20");
@@ -57,9 +57,9 @@ export const mac = machineName(raw.machine);
 type PowerRow = { machine: Machine; browsers: Record<Browser, { version: string; min: number; max: number; measured: string }> };
 const powerRow = (raw.rows as { id: string }[]).find(({ id }) => id === "power-video") as unknown as PowerRow;
 export const spark = 20;
-export const leastDrain = Math.floor(powerRow.browsers.dia.min / powerRow.browsers.ardia.max);
+export const leastDrain = Math.floor(powerRow.browsers.dia.min / powerRow.browsers.yukon.max);
 export const powerNote = {
   mac: machineName(powerRow.machine),
-  month: new Date(`${powerRow.browsers.ardia.measured}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }),
+  month: new Date(`${powerRow.browsers.yukon.measured}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }),
   versions: browsers.map(({ id, name }) => `${name} ${powerRow.browsers[id].version}`).join(", "),
 };

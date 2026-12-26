@@ -24,7 +24,7 @@ async function request(fetchImpl, method, url, token, body) {
       accept: "application/vnd.github+json",
       authorization: `Bearer ${token}`,
       "x-github-api-version": "2022-11-28",
-      "user-agent": "ardia-land",
+      "user-agent": "yukon-land",
       ...(body ? { "content-type": "application/json" } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,

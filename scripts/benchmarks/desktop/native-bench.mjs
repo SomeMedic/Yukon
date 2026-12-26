@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Native performance benchmark: launch, idle cost, memory, tab/window latency and background throttling of a
-// Release build, driven in hidden instances (ARDIA_BACKGROUND=1, a throwaway ARDIA_DATA_DIR each run).
+// Release build, driven in hidden instances (YUKON_BACKGROUND=1, a throwaway YUKON_DATA_DIR each run).
 //
 // Gate recipe, what each row means and which rows don't compare across engines: scripts/benchmarks/perf/README.md.
 //
-//   node scripts/benchmarks/desktop/native-bench.mjs --app <Ardia.app> --out <dir> [options]
+//   node scripts/benchmarks/desktop/native-bench.mjs --app <Yukon.app> --out <dir> [options]
 //     --label <name>          name of this set of results (default: the folder two levels above the app, so
-//                             dist/0.2.22/export/Ardia.app is "0.2.22")
+//                             dist/0.2.22/export/Yukon.app is "0.2.22")
 //     --bundle <file>         Hermes benchmark bundle from release/legacy-desktop (required when
 //                             omitted). Pass the same file to a before and an after run so only native code differs.
 //                             It must match the app's NATIVE_API_VERSION, or every command fails with the skew.
@@ -15,7 +15,7 @@
 //                             candidate; each side's results land in <out>/<its label>/results.json.
 //     --control-bundle <file> the control's bundle (default: --app's bundle); --control-label <name> (default as --label)
 //     --prepared              --app (and --control) are copies this script already prepared (<out>/<label>/app/
-//                             Ardia.app: bundle swapped in, signed for the marker): run them in place, without
+//                             Yukon.app: bundle swapped in, signed for the marker): run them in place, without
 //                             building a bundle, copying or signing. `--only prepare` makes those copies and both templates, and exits.
 //     --runs <n>              session and windows runs (default 3); --launch-runs <n> cold launches (default 5)
 //     --idle <secs>           each idle window (default 60)
@@ -73,9 +73,9 @@
 //                               prepare    prepare the app copies and both templates, and exit (see --prepared); none
 //                                          of it is a timing, so it can run beside the smoke test and the ratchet
 //     --env K=V               repeatable: extra environment for every instance (DYLD_INSERT_LIBRARIES is appended to
-//                             the marker library). Instances stay muted; don't pass ARDIA_INSTANCE allowAudio.
+//                             the marker library). Instances stay muted; don't pass YUKON_INSTANCE allowAudio.
 //     --control-env K=V       repeatable: extra environment for the control's instances only, so one app can be measured
-//                             against itself with, say, ARDIA_SWITCHES=freezeWatchOff=on
+//                             against itself with, say, YUKON_SWITCHES=freezeWatchOff=on
 //     --profile-count <n>     profiles and coldprofiles phases: profiles in the session (default 4, coldprofiles 5; at
 //                             least 2)
 //     --profile-tabs <n>      coldprofiles phase: tabs in each profile (default 5)
@@ -132,7 +132,7 @@
 // Rows: the function that measures each, and what it waits on. Launch rows count from just before `open`; command rows
 // from Date.now() in the app's JS as the command starts (ac.now()).
 //   launch → window shown                   launchRun   acperf waitwindow: the pid's first on-screen window ≥ 300×200
-//                                                        with alpha > 0 (CEF builds show it empty, ArdiaCore with content)
+//                                                        with alpha > 0 (CEF builds show it empty, YukonCore with content)
 //   launch → window shown with its content  launchRun   the later of that and acmark's commit of the Core Animation
 //                                                        transaction carrying the first React root's content
 //   launch → JS running                     launchRun   bench-boot.json, written as bench-channel.js loads (after the
@@ -182,7 +182,7 @@
 //                                                            once the swipe lands where a hidden instance sends no
 //                                                            visibilitychange); pooled over every run's laps
 //   ⌘T → …, keystroke → suggestions         journeyRun  newtabkey: acperf postkeys (CGEventPostToPid into this pid) → the app's field timing
-//                                                        (journeys.ts + ArdiaFieldTiming.mm; sharing on in the bench's data folder,
+//                                                        (journeys.ts + YukonFieldTiming.mm; sharing on in the bench's data folder,
 //                                                        every non-local fetch answered by bench-offline.js so nothing is uploaded)
 //   Enter → engine asked / started / committed / first contentful paint
 //                                           journeyRun  navigate: the same, from a real Enter; also the page's own FCP over CDP
@@ -561,9 +561,9 @@ class Instance {
     const dyld = [markerLibrary(), ...(this.frames ? [framesLibrary(toolDir, here)] : []), ...libraries].join(":");
     this.t0 = Date.now();
     const env = appEnv(this.app, mergeLaunchEnv({
-      ...(this.visible ? {} : { ARDIA_BACKGROUND: "1" }), ARDIA_DATA_DIR: this.dataDir, ARDIA_REMOTE_DEBUGGING_PORT: String(this.port),
+      ...(this.visible ? {} : { YUKON_BACKGROUND: "1" }), YUKON_DATA_DIR: this.dataDir, YUKON_REMOTE_DEBUGGING_PORT: String(this.port),
       ...launchVariables({ instance: { updateFeed: this.feed } }), DYLD_INSERT_LIBRARIES: dyld,
-      ...(this.gpui ? { AC_MARK_METAL: "1", ARDIA_TEST_INPUT: "1" } : {}),
+      ...(this.gpui ? { AC_MARK_METAL: "1", YUKON_TEST_INPUT: "1" } : {}),
       ...(this.turns ? { AC_BENCH_TURNS: "1" } : {}),
     }, ...extra.map((e) => ({ [e.slice(0, e.indexOf("="))]: e.slice(e.indexOf("=") + 1) }))));
     execFileSync("open", ["-g", "-n", "--stdout", this.appLog, "--stderr", this.appLog, ...Object.entries(env).flatMap(([k, v]) => ["--env", `${k}=${v}`]), this.app,
@@ -873,9 +873,9 @@ async function launchRun(side, i) {
   if (copy) {
     rmSync(copy, { recursive: true, force: true });
     mkdirSync(copy, { recursive: true });
-    execFileSync("cp", ["-Rc", side.app, join(copy, "Ardia.app")]);
+    execFileSync("cp", ["-Rc", side.app, join(copy, "Yukon.app")]);
   }
-  const app = new Instance(copy ? { ...side, app: join(copy, "Ardia.app") } : side, freshDir(side, `launch-${i}`));
+  const app = new Instance(copy ? { ...side, app: join(copy, "Yukon.app") } : side, freshDir(side, `launch-${i}`));
   const traceFile = join(app.dataDir, "startup-trace.json");
   if (opt["trace-startup"]) {
     const trace = startupTrace(app.gpui, opt["trace-startup"], traceFile);
@@ -1172,7 +1172,7 @@ async function journeyRun(side, i, parts) {
     await app.launch();
     await app.pageState("id=seed", 30_000, (s) => s.fcp);
     await sleep(6000);
-    r.guard = await app.run(`return fetch("https://ardia.dev/otel/v1/logs", { method: "POST", body: "{}" }).then((res) => {
+    r.guard = await app.run(`return fetch("https://yukon.invalid/otel/v1/logs", { method: "POST", body: "{}" }).then((res) => {
       const j = ac.journeys();
       return { blocked: res.headers.get("x-bench-blocked"), on: j.on, native: j.native, sharing: ac.telemetry().saved.sharing };
     });`);
@@ -1728,7 +1728,7 @@ const fail = (message) => {
   console.error(message);
   process.exit(64);
 };
-if (!opt.app) fail("usage: native-bench.mjs --app <Ardia.app> [--control <app>] [--out dir] [--only phases] … (--help)");
+if (!opt.app) fail("usage: native-bench.mjs --app <Yukon.app> [--control <app>] [--out dir] [--only phases] … (--help)");
 const JOURNEY_PHASES = ["newtabkey", "navigate"];
 const FRAME_PHASES = ["frames", "framecounts"];
 const PHASES = ["energy", "quick", "launch", "session", ...SESSION_PARTS, ...JOURNEY_PHASES, ...FRAME_PHASES, "profiles", COLD_PROFILES_PHASE, "windows", "throttle", "churn", "loading", "sample", "prepare"];

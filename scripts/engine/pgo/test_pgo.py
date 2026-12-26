@@ -44,7 +44,7 @@ class Profiles(unittest.TestCase):
     def test_download_and_cache_require_identical_sha256(self):
         def download(command, check):
             self.assertTrue(check)
-            self.assertEqual(command[-1], f"https://github.com/ardia-browser/ardia/releases/download/pgo-{'1' * 40}/{pgo.asset(self.pin)}")
+            self.assertEqual(command[-1], f"https://github.com/SomeMedic/Yukon/releases/download/pgo-{'1' * 40}/{pgo.asset(self.pin)}")
             Path(command[-2]).write_bytes(data)
 
         with patch.object(pgo.subprocess, "run", side_effect=download) as fetch:

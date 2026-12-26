@@ -21,7 +21,7 @@ SERIES = pathlib.Path(__file__).resolve().parents[3] / "engine" / "patches" / "s
 
 def load(platform, cpu):
     sys.path.insert(0, str(SERIES.parent / "build"))
-    spec = importlib.util.spec_from_file_location("ardia_series", SERIES)
+    spec = importlib.util.spec_from_file_location("yukon_series", SERIES)
     series = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(series)
     target = series.configuration(platform, cpu)

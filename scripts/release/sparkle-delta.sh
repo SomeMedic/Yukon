@@ -6,7 +6,7 @@ usage="usage: SPARKLE_BIN=<dir> scripts/release/sparkle-delta.sh <work dir> <new
   the earlier app's Sparkle reads, default compression), applies it to a scratch copy to prove it rebuilds the new app,
   and writes <work dir>/<earlier build>.result: built <delta name> <bytes> or failed <reason>. Prints a line as it
   starts and one as it ends, naming both apps when the earlier build is the other Mac app (React Native or GPUI, read
-  from the bundle's ArdiaMacApp key)."
+  from the bundle's YukonMacApp key)."
 work="${1:?$usage}"
 new_app="${2:?$usage}"
 zip_bytes="${3:?$usage}"
@@ -21,7 +21,7 @@ started=$SECONDS
 finish() {
   printf '%s\n' "$*" > "$result.part"
   mv "$result.part" "$result"
-  ardia_ls_forget "$tree"
+  yukon_ls_forget "$tree"
   rm -rf "$tree"
   exit 0
 }
@@ -30,7 +30,7 @@ took() {
   printf '%dm%02ds' $((seconds / 60)) $((seconds % 60))
 }
 app_kind() {
-  [ "$(plutil -extract ArdiaMacApp raw "$1/Contents/Info.plist" 2>/dev/null || true)" = gpui ] && echo gpui || echo react-native
+  [ "$(plutil -extract YukonMacApp raw "$1/Contents/Info.plist" 2>/dev/null || true)" = gpui ] && echo gpui || echo react-native
 }
 delta_format() {
   local framework
@@ -53,7 +53,7 @@ rm -f "$result"
 if [ -f "$tree/.preunpacked" ] && [ -d "$tree" ]; then
   rm -f "$tree/.preunpacked"
 else
-  ardia_ls_forget "$tree"
+  yukon_ls_forget "$tree"
   rm -rf "$tree"
   mkdir -p "$tree"
   ditto -x -k "$base_zip" "$tree" 2>/dev/null || finish "failed build $from's zip doesn't unpack"

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import ArdiaSyncCore
+@testable import YukonSyncCore
 
 final class SharedFolderRaceTests: XCTestCase {
   private var scratch: URL!

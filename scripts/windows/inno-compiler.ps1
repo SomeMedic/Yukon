@@ -1,8 +1,8 @@
 $InnoProbeScript = @"
 [Setup]
-AppName=Ardia compiler probe
+AppName=Yukon compiler probe
 AppVersion=1
-DefaultDirName={tmp}\ArdiaCompilerProbe
+DefaultDirName={tmp}\YukonCompilerProbe
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Output=no
@@ -10,7 +10,7 @@ Output=no
 
 function Get-InnoCandidates([string]$installed) {
   $candidates = @()
-  if ($env:ARDIA_INNO_DIR) { $candidates += (Join-Path $env:ARDIA_INNO_DIR "ISCC.exe") }
+  if ($env:YUKON_INNO_DIR) { $candidates += (Join-Path $env:YUKON_INNO_DIR "ISCC.exe") }
   $onPath = Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($onPath) { $candidates += $onPath.Source }
   $folders = @($installed)

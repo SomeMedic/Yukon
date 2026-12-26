@@ -1,6 +1,6 @@
 # Zen Tiling Shell
 
-A manifest 3 Ardia plugin that replaces the whole window (`window.root`) with a tiling browser shell.
+A manifest 3 Yukon plugin that replaces the whole window (`window.root`) with a tiling browser shell.
 
 - Two to four live tabs side by side, each in its own `<TabViewport />` pane with a focus ring.
 - The stock sidebar (tabs, address bar and Spaces) stays on the left through `<NativeSlot name="sidebar.root" />`.
@@ -23,7 +23,7 @@ A manifest 3 Ardia plugin that replaces the whole window (`window.root`) with a 
 
 ## Install
 
-Copy this folder to `~/.config/ardia/plugins/zen-tiling-shell`, then turn it on in
+Copy this folder to `~/.config/yukon/plugins/zen-tiling-shell`, then turn it on in
 Settings › Plugins › Plugin Access after reviewing what it asks for. Turn on Replace the Whole Window and
 Show Tabs in Its Panels so the shell can take over the window and show live tabs.
 

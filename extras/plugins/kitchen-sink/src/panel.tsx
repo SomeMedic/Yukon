@@ -1,10 +1,10 @@
-import type { ViewContext } from "ardia/ui";
-import { LiquidGlass, NativeSlot, TextInput, VirtualList } from "ardia/widgets";
-import { message, connected, disconnected, list } from "ardia/extensions";
-import { list as listScripts, updateStyle } from "ardia/scripts";
-import { overrides } from "ardia/theme";
-import { active, activeChanged } from "ardia/tabs";
-import { start, post, message as workerMessage } from "ardia/worker";
+import type { ViewContext } from "yukon/ui";
+import { LiquidGlass, NativeSlot, TextInput, VirtualList } from "yukon/widgets";
+import { message, connected, disconnected, list } from "yukon/extensions";
+import { list as listScripts, updateStyle } from "yukon/scripts";
+import { overrides } from "yukon/theme";
+import { active, activeChanged } from "yukon/tabs";
+import { start, post, message as workerMessage } from "yukon/worker";
 import { appendFeed, badgeCss, describe, hostOf } from "./sink";
 import type { BridgeMessage, Feed } from "./sink";
 

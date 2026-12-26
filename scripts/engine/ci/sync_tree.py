@@ -7,7 +7,7 @@ symlink target and bytes already match, so siso rebuilds only what the change to
 
 1. Refuses a series with a patch series.py can't inventory (one that deletes, renames, copies or only changes a mode:
    series.py reads only +++ lines, so capture-base and check can't cover it either), an overlapping or symlink-escaping
-   tree/base (pathguard.py), or a base whose .ardia-series-target is missing or for another target; --preflight stops
+   tree/base (pathguard.py), or a base whose .yukon-series-target is missing or for another target; --preflight stops
    there (allowing an uncreated base before Step 4's capture-base runs).
 2. Drops untracked layer outputs from the base, then adds to the base each file the series now changes that the base
    lacks and the series never touched on this tree (not in the ledger; a seed captures every file its series touched),
@@ -15,7 +15,7 @@ symlink target and bytes already match, so siso rebuilds only what the change to
 3. Materializes the whole series from the base into a scratch dir (series.py materialize --until <last step>): every
    touched file, and every file under the layers' own directories, as the series leaves them.
 4. Reconciles the tree over the union of what the series touches now, what it touched last time (the ledger,
-   .ardia-ci-touched.json beside src) and what sits under the layers' directories: writes a path only when it differs
+   .yukon-ci-touched.json beside src) and what sits under the layers' directories: writes a path only when it differs
    (copying any overwritten file under --backup-dir/<timestamp>/<relpath> first when given), removes what the series no
    longer makes there along with emptied parent directories, and puts a path the series stopped touching back to the
    base (or chromium's git HEAD), or removes it when neither has it or the ledger marks it as a layer output.
@@ -193,11 +193,11 @@ def reconcile(tree, want, inventory, previous, original_of, backup_dir=None):
 
 
 def check_base_target(base, platform, cpu, allow_missing=False):
-    marker = pathlib.Path(base, ".ardia-series-target")
+    marker = pathlib.Path(base, ".yukon-series-target")
     if not marker.exists():
         if allow_missing:
             return
-        sys.exit(f"sync: {base} has no .ardia-series-target (run `series.py capture-base --platform {platform} --cpu {cpu}` first)")
+        sys.exit(f"sync: {base} has no .yukon-series-target (run `series.py capture-base --platform {platform} --cpu {cpu}` first)")
     try:
         recorded = json.loads(marker.read_text())
     except (ValueError, OSError) as error:
@@ -295,7 +295,7 @@ def main():
     target_os, target_cpu = target["AC_TARGET_OS"], target["AC_TARGET_CPU"]
     src, base = pathlib.Path(a.src).resolve(), pathlib.Path(a.base).resolve()
     backup_dir = pathlib.Path(a.backup_dir).resolve() if a.backup_dir else None
-    ledger = src.parent / ".ardia-ci-touched.json"
+    ledger = src.parent / ".yukon-ci-touched.json"
     env = dict(os.environ, CHROMIUM_SRC=str(src), AC_SERIES_BASE=str(base), AC_TARGET_OS=target_os,
                AC_TARGET_CPU=target_cpu, AC_CHROMIUM_BUILD=str(src.parents[2]))
     platform_args = ["--platform", target_os, "--cpu", target_cpu]

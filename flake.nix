@@ -1,5 +1,5 @@
 {
-  description = "Ardia browser and CLI for Linux";
+  description = "Yukon browser and CLI for Linux";
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
@@ -19,9 +19,9 @@
           release = if system == "aarch64-linux" then pin.arm64 else pin;
         };
       packages = eachSystem (system: rec {
-        ardia = package system ./nix/stable.json;
+        yukon = package system ./nix/stable.json;
         nightly = package system ./nix/nightly.json;
-        default = ardia;
+        default = yukon;
       });
       app = pkg: {
         type = "app";
@@ -33,12 +33,12 @@
       inherit packages;
 
       apps = eachSystem (system: {
-        default = app packages.${system}.ardia;
+        default = app packages.${system}.yukon;
         nightly = app packages.${system}.nightly;
       });
 
       checks = eachSystem (system: {
-        inherit (packages.${system}) ardia nightly;
+        inherit (packages.${system}) yukon nightly;
       });
       formatter = eachSystem (system: nixpkgs.legacyPackages.${system}.nixfmt);
     };

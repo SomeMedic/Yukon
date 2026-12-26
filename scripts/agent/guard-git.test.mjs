@@ -14,14 +14,14 @@ const root = realpathSync(mkdtempSync(join(tmpdir(), "guard-git-")));
 test.after(() => rmSync(root, { recursive: true, force: true }));
 
 const author = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgSign=false", "-c", "tag.gpgSign=false"];
-const guardsOff = { ARDIA_AGENT_GUARDS: undefined };
+const guardsOff = { YUKON_AGENT_GUARDS: undefined };
 const zeroSha = "0".repeat(40);
 const mainHint = /git branch --unset-upstream && git push -u origin HEAD:feat\/test/;
 let fixtures = 0;
 
 function quietEnv(extra = {}) {
-  const env = { ...process.env, ARDIA_AGENT_GUARDS: "1", ...extra };
-  if (!("ARDIA_ALLOW_PUSH_TO_MAIN" in extra)) delete env.ARDIA_ALLOW_PUSH_TO_MAIN;
+  const env = { ...process.env, YUKON_AGENT_GUARDS: "1", ...extra };
+  if (!("YUKON_ALLOW_PUSH_TO_MAIN" in extra)) delete env.YUKON_ALLOW_PUSH_TO_MAIN;
   for (const [name, value] of Object.entries(extra)) if (value === undefined) delete env[name];
   return env;
 }
@@ -105,15 +105,15 @@ test("the pre-push hook refuses any local ref but main going to main", () => {
   assert.equal(mainPrePush(tree, [`HEAD ${mainHead} refs/heads/main ${remoteMain}`]).status, 0);
 });
 
-test("only the owner's ARDIA_ALLOW_PUSH_TO_MAIN=1 lets another branch push to main, and each use is logged", () => {
+test("only the owner's YUKON_ALLOW_PUSH_TO_MAIN=1 lets another branch push to main, and each use is logged", () => {
   const { side } = trackingMainFixture();
   const line = `refs/heads/feat/test ${rustGit(side, "rev-parse", "HEAD")} refs/heads/main ${rustGit(side, "rev-parse", "origin/main")}`;
-  const log = join(commonOf(side), "ardia-main-push-overrides.log");
-  assert.equal(mainPrePush(side, [line], { ARDIA_ALLOW_PUSH_TO_MAIN: "yes" }).status, 1);
+  const log = join(commonOf(side), "yukon-main-push-overrides.log");
+  assert.equal(mainPrePush(side, [line], { YUKON_ALLOW_PUSH_TO_MAIN: "yes" }).status, 1);
   assert.equal(existsSync(log), false);
-  assert.equal(mainPrePush(side, [line], { ARDIA_ALLOW_PUSH_TO_MAIN: "1" }).status, 0);
+  assert.equal(mainPrePush(side, [line], { YUKON_ALLOW_PUSH_TO_MAIN: "1" }).status, 0);
   assert.match(readFileSync(log, "utf8"), /\tgit push origin\n$/);
-  assert.equal(mainPrePush(side, [line.replace(/main (\S+)$/, "feat/test $1")], { ARDIA_ALLOW_PUSH_TO_MAIN: "1" }).status, 0);
+  assert.equal(mainPrePush(side, [line.replace(/main (\S+)$/, "feat/test $1")], { YUKON_ALLOW_PUSH_TO_MAIN: "1" }).status, 0);
   assert.equal(readFileSync(log, "utf8").trim().split("\n").length, 1);
 });
 
@@ -133,7 +133,7 @@ test("with the hook installed, a real bare git push from a branch tracking main 
   assert.equal(execFileSync("git", ["--git-dir", origin, "rev-parse", "main"], { encoding: "utf8", env: quietEnv() }).trim(), before);
 });
 
-test("an installed pre-push hook still blocks pushing another branch to main when ardia.agentGuards is off", () => {
+test("an installed pre-push hook still blocks pushing another branch to main when yukon.agentGuards is off", () => {
   const { tree, side, origin } = trackingMainFixture();
   const head = rustGit(side, "rev-parse", "HEAD");
   const remoteMain = rustGit(side, "rev-parse", "origin/main");
@@ -143,12 +143,12 @@ test("an installed pre-push hook still blocks pushing another branch to main whe
   assert.match(direct.stderr, /Blocked: this push would update origin's main from branch feat\/test/);
   assert.match(direct.stderr, mainHint);
   assert.equal(mainPrePush(side, [`refs/heads/feat/test ${head} refs/heads/feat/test ${zeroSha}`], guardsOff).status, 0);
-  assert.equal(mainPrePush(side, [`refs/heads/feat/test ${head} refs/heads/main ${remoteMain}`], { ...guardsOff, ARDIA_ALLOW_PUSH_TO_MAIN: "1" }).status, 0);
+  assert.equal(mainPrePush(side, [`refs/heads/feat/test ${head} refs/heads/main ${remoteMain}`], { ...guardsOff, YUKON_ALLOW_PUSH_TO_MAIN: "1" }).status, 0);
 
   const enabled = launch(tree, ["--enable"], { extra: guardsOff });
   assert.equal(enabled.status, 0, enabled.stderr);
-  rustGit(tree, "config", "--unset-all", "ardia.agentGuards");
-  assert.equal(gitResult(tree, ["config", "--get", "ardia.agentGuards"]).status, 1);
+  rustGit(tree, "config", "--unset-all", "yukon.agentGuards");
+  assert.equal(gitResult(tree, ["config", "--get", "yukon.agentGuards"]).status, 1);
 
   const before = execFileSync("git", ["--git-dir", origin, "rev-parse", "main"], { encoding: "utf8", env: quietEnv() }).trim();
   for (const args of [["push"], ["push", "-u", "origin", "feat/test"]]) {
@@ -197,7 +197,7 @@ test("commands that wipe uncommitted work are blocked in the main checkout and i
   const { tree, verdict } = sharedFixture();
   const wiping = ["git stash", "git stash pop", "git checkout -- a.rs", "git checkout main", "git checkout -f -b forced", "git checkout --force -B forced", "git switch main", "git restore a.rs", "git restore --staged --worktree a.rs", "git reset --hard HEAD", "git clean -fd", "git -c a=b stash", "GIT_PAGER=cat git stash", "echo hi && git stash", "if true; then git stash; fi", "git status\ngit reset --hard", "git reset \\\n  --hard", "x=$(git stash)", "git log | head -3; git stash", "cat > a.sh <<'EOF'\necho it's\nEOF\ngit stash"];
   for (const command of wiping) for (const cwd of [tree, join(tree, "apps")]) assert.equal(verdict(command, cwd), "blocked", command);
-  for (const command of ["git status", "git checkout -b topic2", "git checkout -q -B topic2 origin/main", "cat > a.sh <<'EOF'\ncd ~/ardia\ngit reset --hard\nEOF", "ssh mini bash <<-EOF\n\tgit stash\n\tEOF\necho done", "git restore --staged a.rs", "git reset HEAD a.rs", "git stash list", "git show HEAD:a.rs", 'echo "git stash"', "git log --grep='git reset --hard'", 'git commit -m "undo; git checkout -- a"', "echo it's git stash"]) {
+  for (const command of ["git status", "git checkout -b topic2", "git checkout -q -B topic2 origin/main", "cat > a.sh <<'EOF'\ncd ~/yukon\ngit reset --hard\nEOF", "ssh mini bash <<-EOF\n\tgit stash\n\tEOF\necho done", "git restore --staged a.rs", "git reset HEAD a.rs", "git stash list", "git show HEAD:a.rs", 'echo "git stash"', "git log --grep='git reset --hard'", 'git commit -m "undo; git checkout -- a"', "echo it's git stash"]) {
     assert.equal(verdict(command), "allowed", command);
   }
 });
@@ -250,10 +250,10 @@ test("the main checkout rule needs the opt-in, and runs through the launcher and
   const command = JSON.stringify({ tool_input: { command: "git stash" }, cwd: tree });
   assert.equal(launch(side, ["guard-git"], { input: command, extra: guardsOff }).status, 0);
   rustGit(tree, "config", "extensions.worktreeConfig", "true");
-  rustGit(side, "config", "--worktree", "--bool", "ardia.agentGuards", "true");
+  rustGit(side, "config", "--worktree", "--bool", "yukon.agentGuards", "true");
   assert.equal(launch(tree, ["guard-git"], { input: command, extra: guardsOff }).status, 0);
   assert.equal(launch(side, ["guard-git"], { input: command, extra: guardsOff }).status, 2, "an opt-in set only in a worktree counts there");
-  rustGit(tree, "config", "--bool", "ardia.agentGuards", "true");
+  rustGit(tree, "config", "--bool", "yukon.agentGuards", "true");
   const blocked = launch(tree, ["guard-git"], { input: command, extra: guardsOff });
   assert.equal(blocked.status, 2, blocked.stderr);
   for (const input of ["", "{}", "[]", '{"tool_input":{}}']) assert.equal(launch(tree, ["guard-git"], { input }).status, 0, input);
@@ -264,10 +264,10 @@ test("--install writes the hook only in a clone that opted in, here, for the wor
   const hook = join(commonOf(tree), "hooks", "pre-push");
   assert.equal(launch(tree, ["--install"], { extra: guardsOff }).status, 0);
   assert.equal(existsSync(hook), false);
-  assert.equal(existsSync(join(commonOf(tree), "ardia-guard")), false);
+  assert.equal(existsSync(join(commonOf(tree), "yukon-guard")), false);
 
   const globalConfig = join(base, "global.gitconfig");
-  writeFileSync(globalConfig, "[ardia]\n\tagentGuards = true\n");
+  writeFileSync(globalConfig, "[yukon]\n\tagentGuards = true\n");
   assert.equal(launch(tree, ["--install"], { extra: { ...guardsOff, GIT_CONFIG_GLOBAL: globalConfig } }).status, 0);
   assert.ok(existsSync(hook));
   rmSync(hook);
@@ -275,7 +275,7 @@ test("--install writes the hook only in a clone that opted in, here, for the wor
   const side = join(base, "side");
   rustGit(tree, "worktree", "add", "-q", "-b", "side", side, "origin/main");
   rustGit(tree, "config", "extensions.worktreeConfig", "true");
-  rustGit(side, "config", "--worktree", "--bool", "ardia.agentGuards", "true");
+  rustGit(side, "config", "--worktree", "--bool", "yukon.agentGuards", "true");
   assert.equal(launch(tree, ["--install"], { extra: guardsOff }).status, 0);
   assert.equal(existsSync(hook), false);
   assert.equal(launch(side, ["--install"], { extra: guardsOff }).status, 0);
@@ -286,18 +286,18 @@ test("--disable opts a clone out and removes only a pre-push hook it wrote", () 
   const { base, tree } = rustFixture();
   const hook = join(commonOf(tree), "hooks", "pre-push");
   assert.equal(launch(tree, ["--enable"], { extra: guardsOff }).status, 0);
-  assert.equal(rustGit(tree, "config", "--bool", "--get", "ardia.agentGuards"), "true");
+  assert.equal(rustGit(tree, "config", "--bool", "--get", "yukon.agentGuards"), "true");
   assert.ok(existsSync(hook));
 
   const globalConfig = join(base, "global.gitconfig");
-  writeFileSync(globalConfig, "[ardia]\n\tagentGuards = true\n");
+  writeFileSync(globalConfig, "[yukon]\n\tagentGuards = true\n");
   const kept = launch(tree, ["--disable"], { extra: { ...guardsOff, GIT_CONFIG_GLOBAL: globalConfig } });
   assert.equal(kept.status, 0);
-  assert.match(kept.stderr, /global ardia\.agentGuards still opts in, so the pre-push hook stays/);
+  assert.match(kept.stderr, /global yukon\.agentGuards still opts in, so the pre-push hook stays/);
   assert.ok(existsSync(hook));
 
   assert.equal(launch(tree, ["--disable"], { extra: guardsOff }).status, 0);
-  assert.equal(gitResult(tree, ["config", "--local", "--get", "ardia.agentGuards"]).status, 1);
+  assert.equal(gitResult(tree, ["config", "--local", "--get", "yukon.agentGuards"]).status, 1);
   assert.equal(existsSync(hook), false);
 
   assert.equal(launch(tree, ["--enable"], { extra: guardsOff }).status, 0);
@@ -330,12 +330,12 @@ test("--disable that cannot write the config fails and keeps the guards and the 
   try {
     const refused = launch(tree, ["--disable"], { extra: guardsOff });
     assert.notEqual(refused.status, 0);
-    assert.match(refused.stderr, /could not clear ardia\.agentGuards/);
+    assert.match(refused.stderr, /could not clear yukon\.agentGuards/);
     assert.ok(existsSync(hook));
   } finally {
     rmSync(join(common, "config.lock"), { force: true });
   }
-  assert.equal(rustGit(tree, "config", "--bool", "--get", "ardia.agentGuards"), "true");
+  assert.equal(rustGit(tree, "config", "--bool", "--get", "yukon.agentGuards"), "true");
 });
 
 test("control options take no extra arguments", () => {
@@ -345,6 +345,6 @@ test("control options take no extra arguments", () => {
     assert.equal(refused.status, 64, args.join(" "));
     assert.match(refused.stderr, /takes no arguments/);
   }
-  assert.equal(gitResult(tree, ["config", "--get", "ardia.agentGuards"]).status, 1);
+  assert.equal(gitResult(tree, ["config", "--get", "yukon.agentGuards"]).status, 1);
   assert.equal(existsSync(join(commonOf(tree), "hooks", "pre-push")), false);
 });

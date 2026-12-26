@@ -13,7 +13,7 @@ const YAML = requirePackage("yaml");
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const script = join(root, "scripts/release/promote-source.sh");
-const workflowText = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
+const workflowText = readFileSync(join(root, ".github/workflow-templates/release.yml"), "utf8");
 const workflow = YAML.parse(workflowText);
 const { jobs } = workflow;
 
@@ -60,12 +60,12 @@ const promote = ({
   jobsFailed = [],
 } = {}) => {
   const fields = {
-    path: ".github/workflows/release.yml",
+    path: ".github/workflow-templates/release.yml",
     event: "workflow_dispatch",
     status: "completed",
     conclusion: "success",
     sha: SOURCE,
-    repo: "ardia-browser/ardia",
+    repo: "SomeMedic/Yukon",
     title: "macOS release dry run",
     ...run,
   };
@@ -82,13 +82,13 @@ const promote = ({
       FROM_RUN: fromRun,
       DRY_RUN: dryRun,
       VERSION: version,
-      GITHUB_REPOSITORY: "ardia-browser/ardia",
+      GITHUB_REPOSITORY: "SomeMedic/Yukon",
       GITHUB_SHA: head,
       LINUX_REQUESTED: linux,
       WINDOWS_REQUESTED: windows,
       STUB_RUN: [fields.path, fields.event, fields.status, fields.conclusion, fields.sha, fields.repo, fields.title].join("\u001f"),
       STUB_COMPARE: compare,
-      STUB_VERSION_ENV: versionEnv ?? `ARDIA_VERSION=${version}\nARDIA_BUILD=159\nARDIA_MIN_MACOS=14.0`,
+      STUB_VERSION_ENV: versionEnv ?? `YUKON_VERSION=${version}\nYUKON_BUILD=159\nYUKON_MIN_MACOS=14.0`,
       STUB_ARTIFACTS: artifacts.map((name) => `${name}\n`).join(""),
       STUB_JOBS: [...jobsPassed.map((name) => `${name}\tsuccess\n`), ...jobsFailed.map((name) => `${name}\tfailure\n`)].join(""),
     },
@@ -132,7 +132,7 @@ test("a passing dry run on an earlier commit of the same version is promoted and
   });
   assert.match(result.calls, new RegExp(`compare/${SOURCE}\\.\\.\\.${HEAD}`));
   assert.match(result.calls, new RegExp(`contents/version\\.env\\?ref=${SOURCE}`));
-  assert.match(result.calls, /--paginate repos\/ardia-browser\/ardia\/actions\/runs\/4242\/artifacts\?per_page=100/);
+  assert.match(result.calls, /--paginate repos\/yukon-browser\/yukon\/actions\/runs\/4242\/artifacts\?per_page=100/);
 });
 
 test("a dry run on the dispatched commit itself needs no ancestry lookup", () => {
@@ -149,11 +149,11 @@ test("from_run is refused with dry_run=true or a non-numeric ID before GitHub is
 });
 
 test("the source run must be a completed, successful release.yml dry run dispatched in this repository", () => {
-  refused({ run: { path: ".github/workflows/gpui.yml" } }, /not \.github\/workflows\/release\.yml/);
+  refused({ run: { path: ".github/workflow-templates/gpui.yml" } }, /not \.github\/workflows\/release\.yml/);
   refused({ run: { event: "push" } }, /not workflow_dispatch/);
   refused({ run: { status: "in_progress", conclusion: "" } }, /ended in_progress\/, not completed\/success/);
   refused({ run: { conclusion: "failure" } }, /not completed\/success/);
-  refused({ run: { repo: "someone/fork" } }, /not ardia-browser\/ardia/);
+  refused({ run: { repo: "someone/fork" } }, /not yukon-browser\/yukon/);
   refused({ run: { title: "Publish macOS release 0.2.52-nightly.4" } }, /not a dry run/);
   refused({ run: { sha: "" } }, /no commit SHA/);
 });
@@ -161,8 +161,8 @@ test("the source run must be a completed, successful release.yml dry run dispatc
 test("the source commit must be the dispatched commit or an ancestor carrying the same version", () => {
   refused({ compare: "behind" }, /isn't this commit .* or one before it \(behind\)/);
   refused({ compare: "diverged" }, /isn't this commit .* or one before it \(diverged\)/);
-  refused({ versionEnv: "ARDIA_VERSION=0.2.52-nightly.3\nARDIA_BUILD=158" }, /ARDIA_VERSION '0\.2\.52-nightly\.3' in version\.env, not 0\.2\.52-nightly\.4/);
-  assert.equal(promote({ versionEnv: 'ARDIA_VERSION="0.2.52-nightly.4"' }).status, 0);
+  refused({ versionEnv: "YUKON_VERSION=0.2.52-nightly.3\nYUKON_BUILD=158" }, /YUKON_VERSION '0\.2\.52-nightly\.3' in version\.env, not 0\.2\.52-nightly\.4/);
+  assert.equal(promote({ versionEnv: 'YUKON_VERSION="0.2.52-nightly.4"' }).status, 0);
 });
 
 test("the macOS candidate and a passed dry-run publish job are required", () => {

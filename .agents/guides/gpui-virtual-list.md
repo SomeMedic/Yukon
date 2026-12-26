@@ -1,7 +1,7 @@
 # Virtual lists (GPUI)
 
 Every list in the GPUI app goes through one helper: `crate::primitives::virtual_list`
-(`crates/ardia-ui/src/primitives/virtual_list.rs`). Don't use gpui's `uniform_list` or `ListState` directly.
+(`crates/yukon-ui/src/primitives/virtual_list.rs`). Don't use gpui's `uniform_list` or `ListState` directly.
 
 ## How it works
 
@@ -90,7 +90,7 @@ Free functions, all keyed by the list key:
   and rebuilds them only when the items, the gap or a measured height change. With `.items(...)` it still
   compares the new items with the cached ones (cheap, but O(N)); with `.items_with(revision, ..)` an unchanged
   revision costs nothing. `keep`, `scroll_to`, `step`, `item_top` and `band` use the index map, not scans.
-- `cargo test -p ardia-ui --lib ten_thousand -- --ignored --nocapture` prints the frame cost of a 10,000-row list
+- `cargo test -p yukon-ui --lib ten_thousand -- --ignored --nocapture` prints the frame cost of a 10,000-row list
   against a 30-row one, for both forms.
 
 ## Checks

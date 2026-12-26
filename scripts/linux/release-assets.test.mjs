@@ -30,16 +30,16 @@ const key = "a".repeat(40);
 const fingerprint = "E9FD93B7F1EA6E95BEBF85B945F9731062B3F177";
 const hasGpg = spawnSync("gpg", ["--version"]).status === 0;
 const names = (v) => [
-  `Ardia-${v}-linux-x64.tar.xz`,
-  `Ardia-${v}-linux-x64.AppImage`,
-  `ardia-bin-${v}.src.tar.gz`,
-  `ardia-cli-${v}-linux-x64.tar.gz`,
-  `Ardia-${v}-linux-x64.deb`,
-  `Ardia-${v}-linux-x64.rpm`,
-  `Ardia-${v}-linux-x64.flatpak`,
+  `Yukon-${v}-linux-x64.tar.xz`,
+  `Yukon-${v}-linux-x64.AppImage`,
+  `yukon-bin-${v}.src.tar.gz`,
+  `yukon-cli-${v}-linux-x64.tar.gz`,
+  `Yukon-${v}-linux-x64.deb`,
+  `Yukon-${v}-linux-x64.rpm`,
+  `Yukon-${v}-linux-x64.flatpak`,
 ];
 const packages = names(version);
-const rpm = (v = version) => `Ardia-${v}-linux-x64.rpm`;
+const rpm = (v = version) => `Yukon-${v}-linux-x64.rpm`;
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
 let root;
@@ -48,7 +48,7 @@ let bin;
 let noGpg;
 
 before(() => {
-  root = mkdtempSync(join(tmpdir(), "ardia-release-assets-root-"));
+  root = mkdtempSync(join(tmpdir(), "yukon-release-assets-root-"));
   mkdirSync(join(root, "scripts/linux/rpm"), { recursive: true });
   copyFileSync(join(here, "release-assets.sh"), join(root, "scripts/linux/release-assets.sh"));
   for (const name of ["repodata.py", "previous-repodata.sh"]) copyFileSync(join(here, "rpm", name), join(root, "scripts/linux/rpm", name));
@@ -56,13 +56,13 @@ before(() => {
   chmodSync(gnupg, 0o700);
   if (hasGpg) {
     writeFileSync(join(gnupg, "gpg.conf"), "trust-model always\nno-auto-check-trustdb\n");
-    const made = spawnSync("gpg", ["--homedir", gnupg, "--batch", "--passphrase", "", "--quick-gen-key", "Ardia release-assets test", "ed25519", "sign", "never"], { encoding: "utf8" });
+    const made = spawnSync("gpg", ["--homedir", gnupg, "--batch", "--passphrase", "", "--quick-gen-key", "Yukon release-assets test", "ed25519", "sign", "never"], { encoding: "utf8" });
     assert.equal(made.status, 0, made.stderr);
     const exported = spawnSync("gpg", ["--homedir", gnupg, "--batch", "--armor", "--export"], { encoding: "utf8" });
     assert.equal(exported.status, 0, exported.stderr);
-    writeFileSync(join(root, "scripts/linux/rpm/ardia.asc"), exported.stdout);
+    writeFileSync(join(root, "scripts/linux/rpm/yukon.asc"), exported.stdout);
   } else {
-    writeFileSync(join(root, "scripts/linux/rpm/ardia.asc"), "no gpg here\n");
+    writeFileSync(join(root, "scripts/linux/rpm/yukon.asc"), "no gpg here\n");
   }
   bin = join(root, "bin");
   mkdirSync(bin);
@@ -79,7 +79,7 @@ before(() => {
       '  tag=$3; dir=""; shift 3',
       '  while [ $# -gt 0 ]; do [ "$1" = -D ] && dir=$2; shift; done',
       '  [ -z "$FAKE_DOWNLOAD_FAILS" ] || exit 1',
-      '  cp "${FAKE_DOWNLOAD_FROM:-$FAKE_RELEASES/$tag}"/ardia-rpm-repodata-* "$dir"/',
+      '  cp "${FAKE_DOWNLOAD_FROM:-$FAKE_RELEASES/$tag}"/yukon-rpm-repodata-* "$dir"/',
       "fi",
       "",
     ].join("\n"),
@@ -117,7 +117,7 @@ after(() => {
 
 function signature(data) {
   if (!hasGpg) return Buffer.from(`not a signature of ${sha256(data)}\n`);
-  const scratch = mkdtempSync(join(tmpdir(), "ardia-release-assets-sign-"));
+  const scratch = mkdtempSync(join(tmpdir(), "yukon-release-assets-sign-"));
   try {
     const source = join(scratch, "data");
     writeFileSync(source, data);
@@ -133,32 +133,32 @@ function repodata(folder, v, rpmDigest) {
   const packaged = v.replace("-", "~");
   const primary =
     `<?xml version="1.0" encoding="UTF-8"?>\n<metadata xmlns="http://linux.duke.edu/metadata/common" xmlns:rpm="http://linux.duke.edu/metadata/rpm" packages="1">` +
-    `<package type="rpm"><name>ardia</name><arch>x86_64</arch><version epoch="0" ver="${packaged}" rel="1"/>` +
+    `<package type="rpm"><name>yukon</name><arch>x86_64</arch><version epoch="0" ver="${packaged}" rel="1"/>` +
     `<checksum type="sha256" pkgid="YES">${rpmDigest}</checksum>` +
-    `<location xml:base="https://github.com/ardia-browser/ardia/releases/download/v${v}/" href="${rpm(v)}"/></package></metadata>\n`;
+    `<location xml:base="https://github.com/SomeMedic/Yukon/releases/download/v${v}/" href="${rpm(v)}"/></package></metadata>\n`;
   const contents = { primary, filelists: `<filelists packages="1" v="${v}"/>`, other: `<otherdata packages="1" v="${v}"/>` };
   const data = Object.entries(contents).map(([kind, xml]) => {
     const packed = gzipSync(Buffer.from(xml));
     const name = `${sha256(packed)}-${kind}.xml.gz`;
-    writeFileSync(join(folder, `ardia-rpm-repodata-${name}`), packed);
+    writeFileSync(join(folder, `yukon-rpm-repodata-${name}`), packed);
     return `<data type="${kind}"><checksum type="sha256">${sha256(packed)}</checksum><open-checksum type="sha256">${sha256(xml)}</open-checksum><location href="repodata/${name}"/><size>${packed.length}</size></data>`;
   });
   const repomd = Buffer.from(`<?xml version="1.0" encoding="UTF-8"?>\n<repomd xmlns="http://linux.duke.edu/metadata/repo"><revision>${v}</revision>${data.join("")}</repomd>\n`);
-  writeFileSync(join(folder, "ardia-rpm-repodata-repomd.xml"), repomd);
-  writeFileSync(join(folder, "ardia-rpm-repodata-repomd.xml.asc"), signature(repomd));
+  writeFileSync(join(folder, "yukon-rpm-repodata-repomd.xml"), repomd);
+  writeFileSync(join(folder, "yukon-rpm-repodata-repomd.xml.asc"), signature(repomd));
   return repodataNames(folder);
 }
 
 function repodataNames(folder) {
-  return new Set(readdirSync(folder).filter((name) => name.startsWith("ardia-rpm-repodata-")));
+  return new Set(readdirSync(folder).filter((name) => name.startsWith("yukon-rpm-repodata-")));
 }
 
 function repoLine(folder) {
-  const [repomd, asc] = ["", ".asc"].map((suffix) => sha256(readFileSync(join(folder, `ardia-rpm-repodata-repomd.xml${suffix}`))));
+  const [repomd, asc] = ["", ".asc"].map((suffix) => sha256(readFileSync(join(folder, `yukon-rpm-repodata-repomd.xml${suffix}`))));
   return `rpm repo ${repomd} ${asc}\n`;
 }
 
-function scratchDir(t, prefix = "ardia-release-assets-") {
+function scratchDir(t, prefix = "yukon-release-assets-") {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
@@ -208,11 +208,11 @@ test("a complete exact build lists every package, its checksum and a stable's re
 
 test("a package missing with its checksum stops the release before the tag", (t) => {
   const dir = build(t);
-  unlinkSync(join(dir, `Ardia-${version}-linux-x64.deb`));
-  unlinkSync(join(dir, `Ardia-${version}-linux-x64.deb.sha256`));
+  unlinkSync(join(dir, `Yukon-${version}-linux-x64.deb`));
+  unlinkSync(join(dir, `Yukon-${version}-linux-x64.deb.sha256`));
   const run = check(dir);
   assert.notEqual(run.status, 0);
-  assert.match(run.stderr, /has no Ardia-0\.2\.50-linux-x64\.deb/);
+  assert.match(run.stderr, /has no Yukon-0\.2\.50-linux-x64\.deb/);
   assert.equal(run.stdout, "");
 });
 
@@ -221,7 +221,7 @@ test("a format the build dropped is left out, and a changed file fails its check
   unlinkSync(join(dir, rpm()));
   unlinkSync(join(dir, `${rpm()}.sha256`));
   assert.equal(check(dir).status, 0);
-  writeFileSync(join(dir, `Ardia-${version}-linux-x64.AppImage`), "changed");
+  writeFileSync(join(dir, `Yukon-${version}-linux-x64.AppImage`), "changed");
   const run = check(dir);
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /don't match their \.sha256 files/);
@@ -237,8 +237,8 @@ test("a test build or one without provenance is never a release", (t) => {
 
 test("a sidecar copied from another package fails even when it checks out", (t) => {
   const dir = build(t);
-  const appImage = `Ardia-${version}-linux-x64.AppImage`;
-  writeFileSync(join(dir, `${appImage}.sha256`), readFileSync(join(dir, `ardia-cli-${version}-linux-x64.tar.gz.sha256`)));
+  const appImage = `Yukon-${version}-linux-x64.AppImage`;
+  writeFileSync(join(dir, `${appImage}.sha256`), readFileSync(join(dir, `yukon-cli-${version}-linux-x64.tar.gz.sha256`)));
   const run = check(dir);
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /AppImage\.sha256 isn't one checksum line naming/);
@@ -246,7 +246,7 @@ test("a sidecar copied from another package fails even when it checks out", (t) 
 
 test("a sidecar with a blank line beside its checksum is refused", (t) => {
   const dir = build(t);
-  const tarball = `Ardia-${version}-linux-x64.tar.xz`;
+  const tarball = `Yukon-${version}-linux-x64.tar.xz`;
   const sidecar = join(dir, `${tarball}.sha256`);
   writeFileSync(sidecar, `${readFileSync(sidecar, "utf8")}\n`);
   const run = check(dir);
@@ -283,14 +283,14 @@ test("a stable needs the whole repository of its signed .rpm", async (t) => {
       assert.ok(run.stderr.includes(message), run.stderr);
     });
   await refused("metadata for another .rpm", (dir) => (clearRepodata(dir), repodata(dir, version, "ef".repeat(32))), `not ${sha256(rpm())}, the signed one`);
-  await refused("metadata for an older version", (dir) => (clearRepodata(dir), repodata(dir, previous, sha256(rpm()))), `offers Ardia ${previous}, not ${version}`);
+  await refused("metadata for an older version", (dir) => (clearRepodata(dir), repodata(dir, previous, sha256(rpm()))), `offers Yukon ${previous}, not ${version}`);
   await refused(
     "a metadata file changed",
     (dir) => writeFileSync(join(dir, [...repodataNames(dir)].find((name) => name.endsWith("-other.xml.gz"))), gzipSync(Buffer.from("<otherdata/>"))),
     "does not match the checksum repomd.xml lists",
   );
-  await refused("a metadata file missing", (dir) => unlinkSync(join(dir, [...repodataNames(dir)].find((name) => name.endsWith("-filelists.xml.gz")))), "there is no ardia-rpm-repodata-");
-  await refused("no signature", (dir) => unlinkSync(join(dir, "ardia-rpm-repodata-repomd.xml.asc")), "there is no ardia-rpm-repodata-repomd.xml.asc");
+  await refused("a metadata file missing", (dir) => unlinkSync(join(dir, [...repodataNames(dir)].find((name) => name.endsWith("-filelists.xml.gz")))), "there is no yukon-rpm-repodata-");
+  await refused("no signature", (dir) => unlinkSync(join(dir, "yukon-rpm-repodata-repomd.xml.asc")), "there is no yukon-rpm-repodata-repomd.xml.asc");
 });
 
 test("a stable ships only the repomd.xml and .asc pair sign-release.sh verified", async (t) => {
@@ -302,7 +302,7 @@ test("a stable ships only the repomd.xml and .asc pair sign-release.sh verified"
       assert.notEqual(run.status, 0);
       assert.ok(run.stderr.includes(message), run.stderr);
     });
-  const swapSignature = (dir) => writeFileSync(join(dir, "ardia-rpm-repodata-repomd.xml.asc"), signature("another repomd.xml"));
+  const swapSignature = (dir) => writeFileSync(join(dir, "yukon-rpm-repodata-repomd.xml.asc"), signature("another repomd.xml"));
   await refused(
     "a pair other than the one recorded",
     (dir) => {
@@ -329,7 +329,7 @@ test("a nightly ships its signed .rpm without a repository", (t) => {
   const run = check(dir, nightly);
   assert.equal(run.status, 0, run.stderr);
   assert.ok(listed(run).includes(join(dir, rpm(nightly))));
-  assert.equal(listed(run).filter((path) => path.includes("ardia-rpm-repodata-")).length, 0);
+  assert.equal(listed(run).filter((path) => path.includes("yukon-rpm-repodata-")).length, 0);
 });
 
 test("a dropped .rpm ships no repository", (t) => {
@@ -338,23 +338,23 @@ test("a dropped .rpm ships no repository", (t) => {
   unlinkSync(join(dir, `${rpm()}.sha256`));
   const run = check(dir);
   assert.equal(run.status, 0, run.stderr);
-  assert.equal(listed(run).filter((path) => path.includes("ardia-rpm-repodata-") || path.endsWith(".rpm")).length, 0);
+  assert.equal(listed(run).filter((path) => path.includes("yukon-rpm-repodata-") || path.endsWith(".rpm")).length, 0);
 });
 
 const previousRpm = "the 0.2.47 rpm";
 
 function releases(t) {
-  const folder = join(scratchDir(t, "ardia-releases-"), "releases");
+  const folder = join(scratchDir(t, "yukon-releases-"), "releases");
   const tag = join(folder, `v${previous}`);
   mkdirSync(tag, { recursive: true });
-  writeFileSync(join(tag, `Ardia-${previous}.dmg`), "dmg");
+  writeFileSync(join(tag, `Yukon-${previous}.dmg`), "dmg");
   writeFileSync(join(tag, rpm(previous)), previousRpm);
   return { folder, tag, names: repodata(tag, previous, sha256(previousRpm)) };
 }
 
 function carry(t, releasesFolder, { gpg = true, downloadFrom = "", downloadFails = false, beside = [] } = {}) {
-  const scratch = scratchDir(t, "ardia-carry-");
-  const run = spawnSync("bash", [join(root, "scripts/linux/rpm/previous-repodata.sh"), "--repo", "ardia-browser/ardia", "--tag", `v${previous}`, "--scratch", scratch, ...beside], {
+  const scratch = scratchDir(t, "yukon-carry-");
+  const run = spawnSync("bash", [join(root, "scripts/linux/rpm/previous-repodata.sh"), "--repo", "SomeMedic/Yukon", "--tag", `v${previous}`, "--scratch", scratch, ...beside], {
     encoding: "utf8",
     env: {
       ...process.env,
@@ -371,7 +371,7 @@ function assertNotCarried(run, warning) {
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(run.carried, new Set());
   assert.ok(run.stderr.includes(warning), run.stderr);
-  assert.match(run.stderr, /https:\/\/ardia\.dev\/rpm\/stable\/ is empty until/);
+  assert.match(run.stderr, /https:\/\/yukon\.invalid\/rpm\/stable\/ is empty until/);
 }
 
 test("a stable without a signed .rpm keeps the last repository once its signature and package check", { skip: !hasGpg && "gpg" }, (t) => {
@@ -379,7 +379,7 @@ test("a stable without a signed .rpm keeps the last repository once its signatur
   const run = carry(t, folder);
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(run.carried, kept);
-  assert.match(run.stderr, /repomd\.xml\.asc verified with scripts\/linux\/rpm\/ardia\.asc/);
+  assert.match(run.stderr, /repomd\.xml\.asc verified with scripts\/linux\/rpm\/yukon\.asc/);
 });
 
 test("without gpg a carried repository is checked against the release's asset digests", (t) => {
@@ -392,8 +392,8 @@ test("without gpg a carried repository is checked against the release's asset di
 
 test("a carried repository whose signature fails is left behind without stopping the release", { skip: !hasGpg && "gpg" }, (t) => {
   const { folder, tag } = releases(t);
-  writeFileSync(join(tag, "ardia-rpm-repodata-repomd.xml.asc"), signature("another repomd.xml"));
-  assertNotCarried(carry(t, folder), "aren't a whole repository signed with scripts/linux/rpm/ardia.asc");
+  writeFileSync(join(tag, "yukon-rpm-repodata-repomd.xml.asc"), signature("another repomd.xml"));
+  assertNotCarried(carry(t, folder), "aren't a whole repository signed with scripts/linux/rpm/yukon.asc");
 });
 
 test("a carried repository whose .rpm changed on its release is left behind", (t) => {
@@ -410,7 +410,7 @@ test("a carried repository whose .rpm is gone is left behind", (t) => {
 
 test("a carried file that isn't the release asset is left behind", (t) => {
   const { folder, tag } = releases(t);
-  const other = scratchDir(t, "ardia-transit-");
+  const other = scratchDir(t, "yukon-transit-");
   cpSync(tag, other, { recursive: true });
   writeFileSync(join(other, [...repodataNames(other)].find((name) => name.endsWith("-other.xml.gz"))), "changed in transit");
   assertNotCarried(carry(t, folder, { downloadFrom: other }), `doesn't match the digest v${previous} lists`);
@@ -429,7 +429,7 @@ test("a previous release that won't list is left behind", (t) => {
 test("a stable after one without a repository carries none", (t) => {
   const folder = join(scratchDir(t), "releases");
   mkdirSync(join(folder, `v${previous}`), { recursive: true });
-  writeFileSync(join(folder, `v${previous}`, `Ardia-${previous}.dmg`), "dmg");
+  writeFileSync(join(folder, `v${previous}`, `Yukon-${previous}.dmg`), "dmg");
   assertNotCarried(carry(t, folder), "has no dnf and zypper repository");
 });
 
@@ -439,7 +439,7 @@ test("a new stable keeps the last one's hashed metadata files for clients mid-re
   const { folder, names: old } = releases(t);
   const run = carry(t, folder, { beside: fresh });
   assert.equal(run.status, 0, run.stderr);
-  const kept = new Set([...old].filter((name) => name !== "ardia-rpm-repodata-repomd.xml" && name !== "ardia-rpm-repodata-repomd.xml.asc"));
+  const kept = new Set([...old].filter((name) => name !== "yukon-rpm-repodata-repomd.xml" && name !== "yukon-rpm-repodata-repomd.xml.asc"));
   assert.equal(kept.size, 3);
   assert.deepEqual(run.carried, kept);
   assert.match(run.stderr, new RegExp(`v${previous.replaceAll(".", "\\.")}'s 3 metadata file\\(s\\) stay beside`));
@@ -465,23 +465,23 @@ test("arm64 uploads only native packages and requires the CLI unless its pin is 
   const run = () => spawnSync("bash", [join(root, "scripts/linux/release-assets.sh"), dir, version, "--cpu", "arm64"], { encoding: "utf8" });
   const provenance = join(dir, "provenance.txt");
   writeFileSync(provenance, `engine key ${key} (exact, this commit's ${key})\nrpm dropped: no tools\nflatpak dropped: no tools\n`);
-  const assets = [`ardia-bin-${version}-arm64.src.tar.gz`, ...["tar.xz", "AppImage", "deb"].map((ext) => `Ardia-${version}-linux-arm64.${ext}`)];
+  const assets = [`yukon-bin-${version}-arm64.src.tar.gz`, ...["tar.xz", "AppImage", "deb"].map((ext) => `Yukon-${version}-linux-arm64.${ext}`)];
   for (const name of assets) {
     writeFileSync(join(dir, name), name);
     writeFileSync(join(dir, `${name}.sha256`), `${sha256(name)}  ${name}\n`);
   }
-  assert.match(run().stderr, /has no ardia-cli-.*-linux-arm64/);
+  assert.match(run().stderr, /has no yukon-cli-.*-linux-arm64/);
   writeFileSync(provenance, "cli dropped: no pin\n", { flag: "a" });
   const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(listed(result).sort(), assets.flatMap((name) => [join(dir, name), join(dir, `${name}.sha256`)]).sort());
   unlinkSync(join(dir, assets[1]));
-  assert.match(run().stderr, /has no Ardia-.*-linux-arm64.tar.xz/);
+  assert.match(run().stderr, /has no Yukon-.*-linux-arm64.tar.xz/);
 });
 
 test("a build whose provenance names the app library's symbols ships them, and refuses to go without them", (t) => {
   const dir = build(t);
-  const symbols = `Ardia-${version}-linux-x64-symbols.tar.xz`;
+  const symbols = `Yukon-${version}-linux-x64-symbols.tar.xz`;
   writeFileSync(join(dir, symbols), symbols);
   writeFileSync(join(dir, `${symbols}.sha256`), `${sha256(symbols)}  ${symbols}\n`);
   writeFileSync(join(dir, "provenance.txt"), `${readFileSync(join(dir, "provenance.txt"), "utf8")}symbols ${sha256(symbols)}  ${symbols}\n`);
@@ -492,7 +492,7 @@ test("a build whose provenance names the app library's symbols ships them, and r
   unlinkSync(join(dir, symbols));
   const missing = check(dir);
   assert.notEqual(missing.status, 0);
-  assert.match(missing.stderr, /has no Ardia-0\.2\.50-linux-x64-symbols\.tar\.xz/);
+  assert.match(missing.stderr, /has no Yukon-0\.2\.50-linux-x64-symbols\.tar\.xz/);
 });
 
 test("a build that dropped the app library's symbols says so and ships the rest", (t) => {

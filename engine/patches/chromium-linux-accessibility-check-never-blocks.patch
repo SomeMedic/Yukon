@@ -1,4 +1,4 @@
-Ardia keeps responding while Chromium asks the desktop whether a screen reader is on.
+Yukon keeps responding while Chromium asks the desktop whether a screen reader is on.
 
 At startup AtkUtilAuraLinux asks org.a11y.Bus for org.a11y.Status.IsEnabled with g_dbus_connection_call_sync on the
 UI thread and no timeout, so an accessibility service that runs but doesn't answer froze the app for D-Bus's default

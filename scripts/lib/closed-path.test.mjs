@@ -9,9 +9,9 @@ import { closedPath, refusedHere } from "./closed-path.mjs";
 test("a Mac is refused unless it is a CI runner or the named throwaway Mac", () => {
   const refused = (env, platform = "darwin") => refusedHere("made-up", { env, platform, host: "mac-1" });
   assert.match(refused({}), /made-up: only in GitHub Actions .*mac-1/);
-  assert.match(refused({ ARDIA_THROWAWAY_HOST: "mac-2" }), /only in GitHub Actions/);
-  assert.match(refused({ ARDIA_THROWAWAY_HOST: "" }), /only in GitHub Actions/);
-  assert.equal(refused({ ARDIA_THROWAWAY_HOST: "mac-1" }), false);
+  assert.match(refused({ YUKON_THROWAWAY_HOST: "mac-2" }), /only in GitHub Actions/);
+  assert.match(refused({ YUKON_THROWAWAY_HOST: "" }), /only in GitHub Actions/);
+  assert.equal(refused({ YUKON_THROWAWAY_HOST: "mac-1" }), false);
   assert.equal(refused({ GITHUB_ACTIONS: "true" }), false);
   assert.equal(refused({}, "linux"), false);
 });

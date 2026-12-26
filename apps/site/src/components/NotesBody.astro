@@ -62,7 +62,7 @@ const sections = notes.sections.map((section, i) => {
 <style>
   .notes {
     display: grid;
-    gap: var(--ardia-space-section);
+    gap: var(--yukon-space-section);
     max-width: var(--notes-width);
   }
   .watch {
@@ -79,7 +79,7 @@ const sections = notes.sections.map((section, i) => {
   .name {
     display: flex;
     align-items: baseline;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
     font-size: 1.25rem;
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -128,10 +128,10 @@ const sections = notes.sections.map((section, i) => {
   .rest summary {
     display: inline-flex;
     align-items: center;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
     min-height: var(--control-height);
-    margin-top: var(--ardia-space-tight);
-    padding-inline: var(--ardia-space-small);
+    margin-top: var(--yukon-space-tight);
+    padding-inline: var(--yukon-space-small);
     border-radius: var(--radius-pill);
     background: var(--control-wash);
     color: var(--ink);
@@ -164,11 +164,11 @@ const sections = notes.sections.map((section, i) => {
     }
   }
   .prose {
-    margin-top: var(--ardia-space-small);
+    margin-top: var(--yukon-space-small);
     color: var(--ink-2);
   }
   .prose :global(.table-scroll) {
-    margin-bottom: var(--ardia-space-small);
+    margin-bottom: var(--yukon-space-small);
     overflow-x: auto;
   }
   .prose :global(table) {
@@ -178,7 +178,7 @@ const sections = notes.sections.map((section, i) => {
     font-variant-numeric: tabular-nums;
   }
   .prose :global(:is(th, td)) {
-    padding: 11px var(--ardia-space-small) 11px 0;
+    padding: 11px var(--yukon-space-small) 11px 0;
     border-bottom: 1px solid var(--rule);
     text-align: right;
     white-space: nowrap;

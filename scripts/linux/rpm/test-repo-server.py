@@ -6,7 +6,7 @@ import ssl
 import sys
 import threading
 
-REPO = 'ardia-browser/ardia'
+REPO = 'SomeMedic/Yukon'
 NAME = re.compile(r'[0-9A-Za-z][0-9A-Za-z._-]{0,127}')
 VERSION = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?')
 SCENARIO = re.compile(r'[a-z][a-z0-9-]{0,31}')
@@ -59,18 +59,18 @@ def handler(repository):
                 return self.send(404, b'not found\n')
             self.send(200, path.read_bytes(), (('Content-Type', 'application/octet-stream'),))
 
-        def ardia(self, path):
-            if path in ('/rpm/ardia.asc', '/rpm/ardia.repo', '/rpm/ardia-zypper.repo'):
+        def yukon(self, path):
+            if path in ('/rpm/yukon.asc', '/rpm/yukon.repo', '/rpm/yukon-zypper.repo'):
                 return self.file(repository.root / path.rsplit('/', 1)[1])
             cpu = 'arm64' if path.startswith('/rpm/stable/aarch64/') else 'x64'
-            prefix = 'ardia-rpm-arm64-repodata-' if cpu == 'arm64' else 'ardia-rpm-repodata-'
+            prefix = 'yukon-rpm-arm64-repodata-' if cpu == 'arm64' else 'yukon-rpm-repodata-'
             path = re.sub(r'^/rpm/stable/(x86_64|aarch64)/', '/rpm/stable/', path)
             match = re.fullmatch(r'/rpm/stable/repodata/(.+)', path)
             if match and NAME.fullmatch(match[1]):
                 return self.redirect(f'https://github.com/{REPO}/releases/latest/download/{prefix}{match[1]}')
-            match = re.fullmatch(rf'/rpm/stable/Ardia-([^/]+)-linux-{cpu}\.rpm', path)
+            match = re.fullmatch(rf'/rpm/stable/Yukon-([^/]+)-linux-{cpu}\.rpm', path)
             if match and VERSION.fullmatch(match[1]):
-                return self.redirect(f'https://github.com/{REPO}/releases/download/v{match[1]}/Ardia-{match[1]}-linux-{cpu}.rpm')
+                return self.redirect(f'https://github.com/{REPO}/releases/download/v{match[1]}/Yukon-{match[1]}-linux-{cpu}.rpm')
             self.send(404, b'not found\n')
 
         def github(self, path):
@@ -98,7 +98,7 @@ def handler(repository):
         def do_GET(self):
             host = self.headers.get('Host', '').split(':')[0]
             path = self.path.split('?', 1)[0]
-            routes = {'ardia.dev': self.ardia, 'github.com': self.github, ASSETS_HOST: self.assets, 'control.test': self.control}
+            routes = {'yukon.invalid': self.yukon, 'github.com': self.github, ASSETS_HOST: self.assets, 'control.test': self.control}
             if host not in routes:
                 return self.send(421, b'unknown host\n')
             routes[host](path)
@@ -109,7 +109,7 @@ def handler(repository):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Serves the .rpm install test its stand-ins for ardia.dev and the GitHub release downloads over HTTPS.')
+    parser = argparse.ArgumentParser(description='Serves the .rpm install test its stand-ins for yukon.invalid and the GitHub release downloads over HTTPS.')
     parser.add_argument('--root', type=pathlib.Path, required=True)
     parser.add_argument('--cert', required=True)
     parser.add_argument('--key', required=True)

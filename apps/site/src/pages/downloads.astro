@@ -29,22 +29,22 @@ import {
   WINDOWS_SETUP,
   WINDOWS_VERSION,
 } from "../data/release";
-import { aboutArdiaPage, breadcrumbs, howToJsonLd } from "../data/jsonLd";
+import { aboutYukonPage, breadcrumbs, howToJsonLd } from "../data/jsonLd";
 
 const home = homeUrl(Astro.site);
 const url = new URL("downloads/", home).href;
-const title = "Download Ardia · Mac, Windows, Linux, iPhone and Android";
-const description = `Download the latest Ardia builds for macOS (${VERSION}), Windows (x64 & Arm64), Linux (${LINUX_VERSION}), iPhone (TestFlight) and Android (${ANDROID_VERSION}). Free and open source under GPL-3.0.`;
+const title = "Download Yukon · Mac, Windows, Linux, iPhone and Android";
+const description = `Download the latest Yukon builds for macOS (${VERSION}), Windows (x64 & Arm64), Linux (${LINUX_VERSION}), iPhone (TestFlight) and Android (${ANDROID_VERSION}). Free and open source under GPL-3.0.`;
 const jsonLd = [
-  aboutArdiaPage({ home, url, title, description }),
+  aboutYukonPage({ home, url, title, description }),
   howToJsonLd({
-    name: "How to install Ardia",
-    description: "Download and install Ardia on macOS, Windows, Linux, iPhone or Android.",
+    name: "How to install Yukon",
+    description: "Download and install Yukon on macOS, Windows, Linux, iPhone or Android.",
     url,
     steps: [
       {
         name: "macOS (Apple Silicon)",
-        text: `Download Ardia ${VERSION} DMG and drag it into Applications, or run brew install ardia-browser/tap/ardia in Terminal.`,
+        text: `Download Yukon ${VERSION} DMG and drag it into Applications, or run brew install yukon-browser/tap/yukon in Terminal.`,
       },
       {
         name: "Windows (10 & 11)",
@@ -52,7 +52,7 @@ const jsonLd = [
       },
       {
         name: "Linux (x86-64)",
-        text: `Download ${linuxTarball(LINUX_VERSION)}, unpack it, and run sudo ardia/install.sh.`,
+        text: `Download ${linuxTarball(LINUX_VERSION)}, unpack it, and run sudo yukon/install.sh.`,
       },
       {
         name: "iPhone, iPad & Android",
@@ -73,10 +73,10 @@ const whatsNew = (await getEntry("releaseNotes", VERSION)) ? `${base}/release-no
       <div class="wrap">
         <header class="page-heading">
           <h1 class="poster page-title" id="downloads-title">
-            Download <br />Ardia.
+            Download <br />Yukon.
           </h1>
           <p class="lede">
-            Choose your device below. Ardia is free and open source on every platform.
+            Choose your device below. Yukon is free and open source on every platform.
           </p>
           <p class="meta-links">
             <a class="link" href={whatsNew}>What’s new in {VERSION}</a>
@@ -220,7 +220,7 @@ const whatsNew = (await getEntry("releaseNotes", VERSION)) ? `${base}/release-no
                   <span class="btn-meta">.exe</span>
                 </a>
               </div>
-              <p class="platform-note">Not signed yet, so SmartScreen asks first: choose More info › Run anyway. If Smart App Control is on, it can block Ardia with no way to run it anyway.</p>
+              <p class="platform-note">Not signed yet, so SmartScreen asks first: choose More info › Run anyway. If Smart App Control is on, it can block Yukon with no way to run it anyway.</p>
             </div>
           </li>
 
@@ -373,7 +373,7 @@ const whatsNew = (await getEntry("releaseNotes", VERSION)) ? `${base}/release-no
   .meta-links {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ardia-space-tight) var(--ardia-space-large);
+    gap: var(--yukon-space-tight) var(--yukon-space-large);
     margin-top: var(--section-stack);
     font-size: var(--t-small);
     color: var(--ink-2);
@@ -398,14 +398,14 @@ const whatsNew = (await getEntry("releaseNotes", VERSION)) ? `${base}/release-no
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: var(--ardia-space-medium);
+    gap: var(--yukon-space-medium);
     padding: clamp(22px, 2.4vw, 30px);
     min-width: 0;
   }
   .platform-body {
     display: flex;
     flex-direction: column;
-    gap: var(--ardia-space-small);
+    gap: var(--yukon-space-small);
     min-width: 0;
   }
   .platform-top {
@@ -435,7 +435,7 @@ const whatsNew = (await getEntry("releaseNotes", VERSION)) ? `${base}/release-no
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
   }
   .badge {
     display: inline-flex;
@@ -470,7 +470,7 @@ const whatsNew = (await getEntry("releaseNotes", VERSION)) ? `${base}/release-no
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ardia-space-hairline) var(--ardia-space-small);
+    gap: var(--yukon-space-hairline) var(--yukon-space-small);
     font-size: var(--t-small);
     color: var(--ink-2);
   }
@@ -481,12 +481,12 @@ const whatsNew = (await getEntry("releaseNotes", VERSION)) ? `${base}/release-no
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px var(--ardia-space-small);
+    gap: 10px var(--yukon-space-small);
     margin-top: 6px;
   }
   .platform-actions .btn {
     --h: var(--control-height-large);
-    padding: 0 18px 0 var(--ardia-space-page);
+    padding: 0 18px 0 var(--yukon-space-page);
     font-size: 0.92rem;
   }
   .platform-note {

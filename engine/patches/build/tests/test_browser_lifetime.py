@@ -5,9 +5,9 @@ import tempfile
 import unittest
 
 REPO = Path(__file__).resolve().parents[4]
-CORE = REPO / 'engine/ardiacore/src/ardia/core'
-DESKTOP = REPO / 'engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_profile_ops.cc'
-WINDOWS = REPO / 'scripts/windows/engine/src/ardia/win/private_sessions.cc'
+CORE = REPO / 'engine/yukoncore/src/yukon/core'
+DESKTOP = REPO / 'engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_profile_ops.cc'
+WINDOWS = REPO / 'scripts/windows/engine/src/yukon/win/private_sessions.cc'
 PATCH = REPO / 'engine/patches/chromium-private-profile-browser-lifetime.patch'
 
 
@@ -116,10 +116,10 @@ namespace browser_shutdown {
 bool quitting = false;
 bool IsTryingToQuit() { return quitting; }
 }
-namespace ardiacore {
+namespace yukoncore {
 bool IsProfileDying(const Profile* profile) { return profile->dying; }
 }
-using ardiacore::IsProfileDying;
+using yukoncore::IsProfileDying;
 bool IsProfileDeleting(const Profile* profile) { return profile->deleting; }
 
 enum class ProfileKeepAliveOrigin { kBrowserWindow };
@@ -231,7 +231,7 @@ struct WindowHost {
   Browser browser;
 };
 
-namespace ardiacore {
+namespace yukoncore {
 using ::WindowHost;
 bool BackgroundInstance() { return false; }
 bool TestInstance() { return false; }
@@ -258,7 +258,7 @@ void InstallExternalAppPrompts() {}
 void StartPictureInPictureObserver() {}
 void StartHostVisibility() {}
 void StartVideoUpscaling() {}
-namespace ardia {
+namespace yukon {
 void StartTabHistoryCleaner() {}
 void InstallCliTabInterceptors() {}
 }
@@ -291,13 +291,13 @@ class BrowserLifetime(unittest.TestCase):
     def test_browser_and_private_profile_lifetimes(self):
         host = (CORE / 'ac_window_host.mm').read_text()
         closing = (CORE / 'ac_window_host_close.mm').read_text()
-        mac = (CORE / 'ardiacore_engine.mm').read_text()
+        mac = (CORE / 'yukoncore_engine.mm').read_text()
         desktop = DESKTOP.read_text()
         windows = WINDOWS.read_text()
         patch = after_patch()
         self.assertIn('Host::Get()->CloseBrowsersOf(profile)', windows)
         self.assertIn('return admission == TabAdmission::kBusy ||',
-                      (CORE / 'ardiacore_window.mm').read_text())
+                      (CORE / 'yukoncore_window.mm').read_text())
         finish_close = section(
             closing, 'void WindowHost::FinishWidgetClose', 'void WindowHost::CloseBrowserlessWindows')
         self.assertIn('widget_->CloseNow()', finish_close)
@@ -306,7 +306,7 @@ class BrowserLifetime(unittest.TestCase):
             mac, 'class MacDeletionHost', 'MacProfileDeletionHost()'))
         self.assertIn('WindowHost::ReleaseAllProfileKeepAlives()', section(
             mac, 'void OnEngineShuttingDown()', 'void OnSessionEnding()'))
-        idle = (CORE / 'ardiacore_engine_idle_profiles.mm').read_text()
+        idle = (CORE / 'yukoncore_engine_idle_profiles.mm').read_text()
         self.assertIn('WindowHost::ReleaseProfileKeepAlives(chrome_profile)', section(
             idle, '- (NSString*)unloadIdleProfile:', '@end'))
         self.assertIn('PostNonNestableTask', section(
@@ -516,7 +516,7 @@ int main() {
 }
 """,
         ])
-        with tempfile.TemporaryDirectory(prefix='ardia-browser-lifetime-') as scratch:
+        with tempfile.TemporaryDirectory(prefix='yukon-browser-lifetime-') as scratch:
             cpp = Path(scratch) / 'lifetime.cc'
             binary = Path(scratch) / 'lifetime'
             cpp.write_text(source)

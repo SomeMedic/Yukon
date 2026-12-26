@@ -6,9 +6,9 @@ import Base from "../../layouts/Base.astro";
 import Header from "../../components/Header.astro";
 import Footer from "../../components/Footer.astro";
 import appIcon from "../../assets/app-icon.png";
-import paintedMark from "../../assets/ardia-mark.png";
+import paintedMark from "../../assets/yukon-mark.png";
 import { DISCORD, MIN_MACOS_MAJOR, REPO } from "../../data/release";
-import { aboutArdiaPage, breadcrumbs, organizationJsonLd } from "../../data/jsonLd";
+import { aboutYukonPage, breadcrumbs, organizationJsonLd } from "../../data/jsonLd";
 import {
   COLOURS,
   FACTS,
@@ -27,11 +27,11 @@ import { oklch } from "../../lib/oklch";
 
 const home = homeUrl(Astro.site);
 const url = new URL("press/", home).href;
-const title = "Press kit · Ardia";
+const title = "Press kit · Yukon";
 const description =
-  "Download the Ardia press kit with winter icons, logos, product screenshots, colors and descriptions.";
+  "Download the Yukon press kit with winter icons, logos, product screenshots, colors and descriptions.";
 const jsonLd = [
-  { ...aboutArdiaPage({ home, url, title, description }), "@type": "AboutPage" },
+  { ...aboutYukonPage({ home, url, title, description }), "@type": "AboutPage" },
   organizationJsonLd(home),
   breadcrumbs(home, ["Press kit", url]),
 ];
@@ -52,9 +52,9 @@ const rules = [
   "Use the logos as they are. Don’t redraw the hills, recolor them, stretch, rotate, outline or add effects.",
   "Leave at least the width of the sun around the mark.",
   "Black on light backgrounds, white on dark ones and photos.",
-  "Write the name Ardia, with a capital A.",
+  "Write the name Yukon, with a capital A.",
   "Crop the screenshots as you like, but don’t edit what’s inside the window.",
-  "Ardia isn’t affiliated with Google or The Browser Company. Arc, Dia and Chrome are their trademarks, so don’t suggest otherwise.",
+  "Yukon isn’t affiliated with Google or The Browser Company. Arc, Dia and Chrome are their trademarks, so don’t suggest otherwise.",
 ];
 ---
 
@@ -62,7 +62,7 @@ const rules = [
   <Header home={`${base}/`} />
   <main id="main" class="press">
     <section class="intro">
-      <h1 class="poster">Ardia <br />press kit</h1>
+      <h1 class="poster">Yukon <br />press kit</h1>
       <p class="lede">
         Download the artwork, screenshots and product descriptions below. For interviews or other requests,
         say hi on <a class="link" href={DISCORD} rel="noopener" data-track="discord_clicked" data-track-location="press">Discord</a> or open an
@@ -85,7 +85,7 @@ const rules = [
     <section class="block page-grid" id="logo" aria-labelledby="logo-title">
       <header class="block-head">
         <h2 class="poster" id="logo-title">Logo</h2>
-        <p>The winter mark pairs a gold sun with two alpine ridges. Set Ardia in your own typeface beside the mark.</p>
+        <p>The winter mark pairs a gold sun with two alpine ridges. Set Yukon in your own typeface beside the mark.</p>
       </header>
       <div class="block-body">
         <ul class="logos">
@@ -295,7 +295,7 @@ const rules = [
   .toc {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px var(--ardia-space-large);
+    gap: 6px var(--yukon-space-large);
     margin-top: var(--section-head);
   }
   .toc a {
@@ -326,7 +326,7 @@ const rules = [
   }
   .block-head h2 {
     font-size: clamp(2.2rem, 1.4rem + 2.6vw, 4rem);
-    margin-bottom: var(--ardia-space-page);
+    margin-bottom: var(--yukon-space-page);
   }
   .block-head p {
     color: var(--ink-2);
@@ -357,14 +357,14 @@ const rules = [
 
   .chips {
     display: flex;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
     margin-top: 14px;
   }
   .chip {
     display: inline-flex;
     align-items: center;
     min-height: var(--control-height-small);
-    padding: 0 var(--ardia-space-small);
+    padding: 0 var(--yukon-space-small);
     border: 1px solid var(--rule-strong);
     border-radius: var(--radius-control);
     background: none;
@@ -424,7 +424,7 @@ const rules = [
     height: auto;
   }
   .card-text {
-    padding-top: var(--ardia-space-page);
+    padding-top: var(--yukon-space-page);
   }
   .card-text p {
     margin-top: 6px;
@@ -466,7 +466,7 @@ const rules = [
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: var(--ardia-space-small);
+    gap: var(--yukon-space-small);
     padding-top: 14px;
   }
   .dims {
@@ -483,7 +483,7 @@ const rules = [
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-bottom: var(--ardia-space-small);
+    padding-bottom: var(--yukon-space-small);
     margin-bottom: 14px;
     border-bottom: 1px solid var(--rule);
     color: var(--ink-2);
@@ -504,7 +504,7 @@ const rules = [
     display: grid;
     grid-template-columns: minmax(120px, 1fr) 3fr;
     gap: var(--column-gap);
-    padding: var(--ardia-space-small) 0;
+    padding: var(--yukon-space-small) 0;
     border-bottom: 1px solid var(--rule);
     align-items: baseline;
   }
@@ -536,7 +536,7 @@ const rules = [
     align-items: flex-start;
   }
   .swatch-text p {
-    margin: var(--ardia-space-hairline) 0 var(--ardia-space-tight);
+    margin: var(--yukon-space-hairline) 0 var(--yukon-space-tight);
     color: var(--ink-2);
     font-size: var(--t-small);
   }
@@ -583,7 +583,7 @@ const rules = [
     letter-spacing: 0.04em;
   }
   .font-text p {
-    margin-top: var(--ardia-space-hairline);
+    margin-top: var(--yukon-space-hairline);
     color: var(--ink-2);
     font-size: var(--t-small);
   }
@@ -642,7 +642,7 @@ const rules = [
     }
     .chip {
       min-height: var(--control-height);
-      padding: 0 var(--ardia-space-page);
+      padding: 0 var(--yukon-space-page);
     }
     .toc a,
     .value {
@@ -650,7 +650,7 @@ const rules = [
     }
     .fact {
       grid-template-columns: 1fr;
-      gap: var(--ardia-space-micro);
+      gap: var(--yukon-space-micro);
     }
     .intro-cta :global(.btn) {
       width: 100%;

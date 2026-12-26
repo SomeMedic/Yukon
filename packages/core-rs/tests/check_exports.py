@@ -7,15 +7,15 @@ import subprocess
 import sys
 
 CORE = pathlib.Path(__file__).resolve().parents[1]
-LIBRARIES = [('ardia_core', ['ardia_core'], 'ardia_', 15), ('ardia_update', ['ardia_update'], 'ardia_update_', 6),
-             ('ardia_import', ['ardia_import'], 'ardia_import_', 4),
-             ('ardia_apple', ['ardia_core', 'ardia_import'], 'ardia_', 19)]
+LIBRARIES = [('yukon_core', ['yukon_core'], 'yukon_', 15), ('yukon_update', ['yukon_update'], 'yukon_update_', 6),
+             ('yukon_import', ['yukon_import'], 'yukon_import_', 4),
+             ('yukon_apple', ['yukon_core', 'yukon_import'], 'yukon_', 19)]
 DARWIN = platform.system() == 'Darwin'
 FORBIDDEN = re.compile(r'nonce|fixture', re.I)
 
 
 def declared(header):
-    return sorted(set(re.findall(r'^[A-Za-z0-9_ *]*?\b(ardia_[a-z0-9_]+)\(', header.read_text(), re.M)))
+    return sorted(set(re.findall(r'^[A-Za-z0-9_ *]*?\b(yukon_[a-z0-9_]+)\(', header.read_text(), re.M)))
 
 
 def llvm_nm():
@@ -45,7 +45,7 @@ def defined_globals(library, demangle):
 
 
 def c_exports(library):
-    return sorted(set(name for name in defined_globals(library, demangle=False) if name.startswith('ardia_')))
+    return sorted(set(name for name in defined_globals(library, demangle=False) if name.startswith('yukon_')))
 
 
 def check(library, want, prefix):

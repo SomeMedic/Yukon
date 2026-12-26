@@ -3,7 +3,7 @@
 without ever writing main's tree.
 
   overlay.py save --root R --out DIR --branch B      every entry whose type, mode, size, mtime_ns or link target differs
-                                                     from main's seal manifest (R/.ardia-ci-seal/manifest.gz), as a
+                                                     from main's seal manifest (R/.yukon-ci-seal/manifest.gz), as a
                                                      zstd pax tar (nanosecond mtimes) plus meta.json naming the seal it
                                                      sits on and the paths deleted since
   overlay.py apply --root R --dir DIR --branch B     puts a saved overlay back on R when R carries the same seal and the

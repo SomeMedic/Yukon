@@ -7,8 +7,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const read = (path) => readFileSync(fileURLToPath(new URL(`../../../../${path}`, import.meta.url)), "utf8");
-const engine = read("scripts/windows/engine/src/ardia/win/page_links_peek.cc");
-const app = read("crates/ardia-app/src/peek_links.rs");
+const engine = read("scripts/windows/engine/src/yukon/win/page_links_peek.cc");
+const app = read("crates/yukon-app/src/peek_links.rs");
 
 const between = (start, end) => {
   const from = engine.indexOf(start);
@@ -61,7 +61,7 @@ int main() {
   assert(At(Send({{"x", 12}, {"y", 8}}, true, {1, 1})["pixelPoint"], 12, 8));
 }
 `;
-  const scratch = mkdtempSync(join(tmpdir(), "ardia-peek-point-"));
+  const scratch = mkdtempSync(join(tmpdir(), "yukon-peek-point-"));
   try {
     writeFileSync(join(scratch, "point.cc"), program);
     execFileSync(process.env.CXX ?? "c++", ["-std=c++20", "-Wall", "-Wextra", "-Werror", join(scratch, "point.cc"), "-o", join(scratch, "point")]);

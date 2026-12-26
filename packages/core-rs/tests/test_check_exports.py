@@ -12,10 +12,10 @@ TESTS_DIR = pathlib.Path(__file__).resolve().parent
 CORE_DIR = TESTS_DIR.parent
 SHARED_EXT = '.dylib' if platform.system() == 'Darwin' else '.so'
 LIBRARIES = {
-    'ardia_core': ['ardia_core'],
-    'ardia_update': ['ardia_update'],
-    'ardia_import': ['ardia_import'],
-    'ardia_apple': ['ardia_core', 'ardia_import'],
+    'yukon_core': ['yukon_core'],
+    'yukon_update': ['yukon_update'],
+    'yukon_import': ['yukon_import'],
+    'yukon_apple': ['yukon_core', 'yukon_import'],
 }
 
 

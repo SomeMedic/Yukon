@@ -19,18 +19,18 @@ import { mainProcess, ranOutOfTime, saveMainThreadStack, waitForFirstFrame } fro
 
 const USAGE = `usage: node scripts/linux/smoke-gpui.mjs (--app DIR | --package FILE) --out DIR [options]
 
-Verifies a packaged Linux GPUI Ardia build end to end under Xvfb, or natively on a headless sway with --wayland:
-  1. Checks the layout (the ardia browser binary, chrome in a raw build, libardia_app.so, optional Resources/Extensions/ublock, no retired ardia-ui,
+Verifies a packaged Linux GPUI Yukon build end to end under Xvfb, or natively on a headless sway with --wayland:
+  1. Checks the layout (the yukon browser binary, chrome in a raw build, libyukon_app.so, optional Resources/Extensions/ublock, no retired yukon-ui,
      and for an .rpm its dnf and zypper repository files).
-  2. Launches Ardia with ARDIA_BACKGROUND=1 and a scratch ARDIA_DATA_DIR under xvfb-run.
-  3. Connects to <data_dir>/ArdiaControl.sock and verifies:
-     - hello (protocol 4, app Ardia, optional --expected-version)
+  2. Launches Yukon with YUKON_BACKGROUND=1 and a scratch YUKON_DATA_DIR under xvfb-run.
+  3. Connects to <data_dir>/YukonControl.sock and verifies:
+     - hello (protocol 4, app Yukon, optional --expected-version)
      - status (started=true, windows>=1)
      - the first drawn frame (up to 30 s, and over 5 s is printed as a slow start), before any tab is asked for
-     - new_tab + list_tabs against a loopback HTTP server (title "Ardia GPUI Smoke", loading=false), and with
+     - new_tab + list_tabs against a loopback HTTP server (title "Yukon GPUI Smoke", loading=false), and with
        --require-ubo how long this first page waited for uBlock Origin (reported, never a failure)
      - the page painted: at least 40000 pixels of its rgb(255,0,255) background on the X screen (without --wayland)
-       (scripts/linux/screen_color.py reads the root window Ardia runs on)
+       (scripts/linux/screen_color.py reads the root window Yukon runs on)
      - on X11, a right-click on the sidebar opens its context menu over the page and a click on the page closes it
        again (x11-menu.png, x11-menu-page-click.png; scripts/linux/x11_click.py clicks through XTEST), then with
        New Tab set to the command bar Ctrl+T over the page shows the bar over it and a click on the page closes it
@@ -48,21 +48,21 @@ Verifies a packaged Linux GPUI Ardia build end to end under Xvfb, or natively on
        command bar Ctrl+T over the page shows the bar over it and Escape shows the whole page again
        (wayland-command-bar.png, wayland-command-bar-closed.png), a flat theme set through
        profiles.setLook textures the sidebar at grain 1 and leaves it smooth at grain 0 (wayland-sidebar-flat.png,
-       wayland-sidebar-grain.png), and the browser process maps only the packaged lib/ardia/libwayland-client.so.0
+       wayland-sidebar-grain.png), and the browser process maps only the packaged lib/yukon/libwayland-client.so.0
      - the packaged features (scripts/verify-packaged-features.mjs, in this same launch): content blocking answers
        Settings, uBlock Origin blocks an ad request, Settings › Updates is set up, Settings copy names no other
        platform, extensions are listed and chrome://extensions renders (features/features.md beside smoke-gpui.md)
      - on X11 (unless --no-menu) and on Wayland, a probe extension loaded with --load-extension: a click on Site Controls
        lists it, a click on it opens its popup over the page once loaded, a click inside reaches the popup and a second
-       one closes it with window.close(), and Ardia keeps running (x11-extension-*.png, wayland-extension-*.png)
+       one closes it with window.close(), and Yukon keeps running (x11-extension-*.png, wayland-extension-*.png)
      - with --wayland, Ctrl+W on a page with a leave handler closes it, and then the page open before it and one opened
        afterwards each take a click, a key and a wheel event
      - quit (quitting=true, clean exit code 0)
   4. Checks scratch-data/logs/launch.log for app start failures.
   5. Launches once more on the same data folder and compares the main thread's work before the first window with
      scripts/linux/launch-work.json (scripts/linux/launch-work.mjs).
-  When Ardia dies from a signal before opening its socket, it runs once more under gdb
-  and writes the backtrace to crash-backtrace.log beside smoke-gpui.md. When Ardia doesn't answer in time, the main
+  When Yukon dies from a signal before opening its socket, it runs once more under gdb
+  and writes the backtrace to crash-backtrace.log beside smoke-gpui.md. When Yukon doesn't answer in time, the main
   thread's stack goes to main-thread-stack.txt (start-main-thread-stack.txt while it still starts).
 
 Options:
@@ -76,20 +76,20 @@ Options:
   --no-xvfb              run directly on the current DISPLAY instead of wrapping in xvfb-run; the paint check reads
                          its root window, so it needs a rootful X server (Xorg), not rootless XWayland
   --wayland              run on a headless sway (WLR_BACKENDS=headless, pixman) with no X display, letting
-                         ardia-launch choose native Wayland; needs sway, swaymsg, grim and wtype
-  --no-sandbox           pass --no-sandbox to Ardia
+                         yukon-launch choose native Wayland; needs sway, swaymsg, grim and wtype
+  --no-sandbox           pass --no-sandbox to Yukon
   --allow-unpainted      report a page that loaded but never reached the screen as WARN instead of FAIL, for an
                          engine that isn't this commit's own (Linux CI's nearest engine); a screen that can't be
                          read still fails
   --allow-chrome-input-gap
-                         with --wayland, report Ardia ignoring input while no web page is open as WARN instead of
+                         with --wayland, report Yukon ignoring input while no web page is open as WARN instead of
                          FAIL, for an engine that isn't this commit's own (Linux CI's nearest engine)
   --no-leave-page        with --wayland, skip closing a page with a leave handler and checking that other pages still take
                          clicks, keys and wheel events, for an engine that isn't this commit's own
   --record               film the run to an MP4 beside smoke-gpui.md, 30 fps 4:2:0 H.264: wayland-smoke.mp4 from
                          wf-recorder on sway's output with --wayland (-D, since a damage-driven wf-recorder hangs on
                          SIGINT while the screen is still), x11-smoke.mp4 from ffmpeg x11grab on the X display
-                         otherwise; it drives Ardia only once the recorder has opened the MP4 (failing if it hasn't
+                         otherwise; it drives Yukon only once the recorder has opened the MP4 (failing if it hasn't
                          within 10 s), stops the recorder with SIGINT before quit so the MP4 is finalized, and fails
                          unless the file holds its ftyp, mdat and moov atoms; recorder.log keeps what it printed
   --compositor           run on a compositing display (composited-start): reuse the compositing manager that owns
@@ -97,7 +97,7 @@ Options:
                          compositing desktop as on GNOME, KDE and XWayland and hosted pages take the frame-hint path;
                          the launch fails if no compositor comes up or the one it started goes away
   --no-features          skip the packaged feature checks (scripts/verify-packaged-features.mjs)
-  --logout               end Ardia with SIGTERM, as a logout does, right after opening a tab, instead of with quit, and
+  --logout               end Yukon with SIGTERM, as a logout does, right after opening a tab, instead of with quit, and
                          check that the tab is saved and the session marked as ended
   --no-menu              skip the X11 sidebar menu, command bar and extension popup checks
   --features-known ID    report feature check ID as a known gap on top of its KNOWN_GAPS (repeatable)
@@ -105,9 +105,9 @@ Options:
 
 export { isTransientStartupTimeout, statusReady };
 
-export const SOCKET_NAME = "ArdiaControl.sock";
+export const SOCKET_NAME = "YukonControl.sock";
 export const CONTROL_PROTOCOL = 4;
-export const SMOKE_TITLE = "Ardia GPUI Smoke";
+export const SMOKE_TITLE = "Yukon GPUI Smoke";
 export const PAINT_MIN_PIXELS = 40_000;
 export const SCREEN_COLOR = fileURLToPath(new URL("./screen_color.py", import.meta.url));
 export const X11_CLICK = fileURLToPath(new URL("./x11_click.py", import.meta.url));
@@ -240,25 +240,25 @@ function extractPackage(command, args, scratch, cache, pkgPath) {
   runChecked("cp", ["-a", "--reflink=auto", snapshot + "/.", scratch]);
 }
 
-export function unpackPackage(pkgPath, scratch, cache = process.env.ARDIA_SMOKE_EXTRACT_CACHE) {
+export function unpackPackage(pkgPath, scratch, cache = process.env.YUKON_SMOKE_EXTRACT_CACHE) {
   if (!existsSync(pkgPath) || !statSync(pkgPath).isFile()) throw new Error(`no package at ${pkgPath}`);
   const name = basename(pkgPath);
   if (name.endsWith(".tar.xz")) {
     extractPackage("tar", ["-xJf", pkgPath, "-C"], scratch, cache, pkgPath);
-    const root = join(scratch, "ardia");
-    return { format: "tar.xz", root, runtime: join(root, "lib/ardia"), launcher: join(root, "bin/ardia") };
+    const root = join(scratch, "yukon");
+    return { format: "tar.xz", root, runtime: join(root, "lib/yukon"), launcher: join(root, "bin/yukon") };
   }
   if (name.endsWith(".deb")) {
     const root = join(scratch, "deb");
     mkdirSync(root, { recursive: true });
     extractPackage("dpkg-deb", ["-x", pkgPath], root, cache, pkgPath);
-    return { format: "deb", root, runtime: join(root, "usr/lib/ardia"), launcher: join(root, "usr/lib/ardia/ardia-launch") };
+    return { format: "deb", root, runtime: join(root, "usr/lib/yukon"), launcher: join(root, "usr/lib/yukon/yukon-launch") };
   }
   if (name.endsWith(".rpm")) {
     const root = join(scratch, "rpm");
     mkdirSync(root, { recursive: true });
     runChecked("bash", ["-euo", "pipefail", "-c", 'rpm2cpio "$1" | cpio -idmu --quiet', "bash", pkgPath], { cwd: root });
-    return { format: "rpm", root, runtime: join(root, "usr/lib/ardia"), launcher: join(root, "usr/lib/ardia/ardia-launch") };
+    return { format: "rpm", root, runtime: join(root, "usr/lib/yukon"), launcher: join(root, "usr/lib/yukon/yukon-launch") };
   }
   if (name.endsWith(".AppImage")) {
     const copy = join(scratch, name);
@@ -266,16 +266,16 @@ export function unpackPackage(pkgPath, scratch, cache = process.env.ARDIA_SMOKE_
     chmodSync(copy, 0o755);
     runChecked(copy, ["--appimage-extract"], { cwd: scratch });
     const root = join(scratch, "squashfs-root");
-    return { format: "AppImage", root, runtime: join(root, "lib/ardia"), launcher: join(root, "AppRun") };
+    return { format: "AppImage", root, runtime: join(root, "lib/yukon"), launcher: join(root, "AppRun") };
   }
   throw new Error(`unsupported Linux package format: ${name}`);
 }
 
-export const PACKAGED_BROWSER = "ardia";
+export const PACKAGED_BROWSER = "yukon";
 export const BUILT_BROWSER = "chrome";
-export const HAND_OFF_MARKER = "Ardia hand-off: ";
+export const HAND_OFF_MARKER = "Yukon hand-off: ";
 export const PROFILE_IN_USE_EXIT = 21;
-export const PROFILE_IN_USE_LINE = /Ardia hand-off: Another Ardia (\(pid \d+\) )?is using the profile in /;
+export const PROFILE_IN_USE_LINE = /Yukon hand-off: Another Yukon (\(pid \d+\) )?is using the profile in /;
 
 function fileStartsWith(path, text) {
   const wanted = Buffer.from(text, "latin1");
@@ -302,49 +302,49 @@ function browserIn(runtime) {
 
 export function resolveAppLayout(appDir) {
   if (!existsSync(appDir) || !statSync(appDir).isDirectory()) throw new Error(`no app directory at ${appDir}`);
-  const systemRuntime = join(appDir, "usr/lib/ardia");
+  const systemRuntime = join(appDir, "usr/lib/yukon");
   const systemBrowser = browserIn(systemRuntime);
   if (systemBrowser) {
-    const launcher = existsSync(join(systemRuntime, "ardia-launch")) ? join(systemRuntime, "ardia-launch") : systemBrowser;
+    const launcher = existsSync(join(systemRuntime, "yukon-launch")) ? join(systemRuntime, "yukon-launch") : systemBrowser;
     return { format: "dir", root: appDir, runtime: systemRuntime, launcher };
   }
-  const nestedRuntime = join(appDir, "lib/ardia");
+  const nestedRuntime = join(appDir, "lib/yukon");
   const nestedBrowser = browserIn(nestedRuntime);
   if (nestedBrowser) {
-    const launcher = existsSync(join(appDir, "bin/ardia"))
-      ? join(appDir, "bin/ardia")
-      : existsSync(join(nestedRuntime, "ardia-launch"))
-        ? join(nestedRuntime, "ardia-launch")
+    const launcher = existsSync(join(appDir, "bin/yukon"))
+      ? join(appDir, "bin/yukon")
+      : existsSync(join(nestedRuntime, "yukon-launch"))
+        ? join(nestedRuntime, "yukon-launch")
         : nestedBrowser;
     return { format: "dir", root: appDir, runtime: nestedRuntime, launcher };
   }
   if (existsSync(join(appDir, BUILT_BROWSER))) {
-    const launcher = existsSync(join(appDir, "ardia-launch")) ? join(appDir, "ardia-launch") : join(appDir, BUILT_BROWSER);
+    const launcher = existsSync(join(appDir, "yukon-launch")) ? join(appDir, "yukon-launch") : join(appDir, BUILT_BROWSER);
     return { format: "dir", root: appDir, runtime: appDir, launcher };
   }
-  throw new Error(`'${appDir}' has no chrome, lib/ardia/ardia or usr/lib/ardia/ardia`);
+  throw new Error(`'${appDir}' has no chrome, lib/yukon/yukon or usr/lib/yukon/yukon`);
 }
 
-export const RPM_REPOSITORY_FILES = ["etc/yum.repos.d/ardia.repo", "etc/zypp/repos.d/ardia.repo"];
+export const RPM_REPOSITORY_FILES = ["etc/yum.repos.d/yukon.repo", "etc/zypp/repos.d/yukon.repo"];
 
 export function checkLayout(layout, { requireUbo = false } = {}) {
   const found = layout.format === "dir" ? browserIn(layout.runtime) : null;
   const browserName = found ? basename(found) : PACKAGED_BROWSER;
   const chrome = join(layout.runtime, browserName);
-  const appLib = join(layout.runtime, "libardia_app.so");
-  const legacyUi = join(layout.runtime, "ardia-ui");
-  for (const [path, name] of [[chrome, browserName], [appLib, "libardia_app.so"]]) {
+  const appLib = join(layout.runtime, "libyukon_app.so");
+  const legacyUi = join(layout.runtime, "yukon-ui");
+  for (const [path, name] of [[chrome, browserName], [appLib, "libyukon_app.so"]]) {
     if (!existsSync(path)) throw new Error(`'${layout.runtime}' has no ${name}`);
     if (!statSync(path).isFile()) throw new Error(`'${layout.runtime}' has ${name}, but it is not a file`);
   }
-  if (existsSync(legacyUi)) throw new Error(`'${layout.runtime}' still contains retired ardia-ui`);
+  if (existsSync(legacyUi)) throw new Error(`'${layout.runtime}' still contains retired yukon-ui`);
   if (layout.format === "tar.xz" && !existsSync(join(layout.root, "install.sh"))) {
     throw new Error(`'${layout.root}' has no install.sh`);
   }
   if (layout.format === "rpm") {
     for (const repository of RPM_REPOSITORY_FILES) {
       const path = join(layout.root, repository);
-      if (!existsSync(path) || !statSync(path).isFile()) throw new Error(`the rpm package has no /${repository}, which subscribes it to Ardia's repository`);
+      if (!existsSync(path) || !statSync(path).isFile()) throw new Error(`the rpm package has no /${repository}, which subscribes it to Yukon's repository`);
     }
   }
   if (layout.format !== "dir") {
@@ -485,7 +485,7 @@ export function tryConnectUnix(socketPath) {
 export const PAGE_COLOR = [255, 0, 255];
 export const FIELD_COLOR = [255, 255, 0];
 export const FIELD_BOX = { x: 40, y: 40, width: 400, height: 80 };
-export const TYPED_TEXT = "ardiawayland42";
+export const TYPED_TEXT = "yukonwayland42";
 
 const css = ([r, g, b]) => `rgb(${r}, ${g}, ${b})`;
 
@@ -600,25 +600,25 @@ export const FIRST_PAGE_WAIT_LOG = ["--enable-logging=stderr", "--vmodule=ac_des
 
 export function displayLaunch({ xvfb = true, wayland = null, noSandbox = false, compositor = false, remoteDebuggingPort = null, extensionDir = null, logsFirstPageWait = false }, launcher, baseEnv) {
   const env = { ...baseEnv };
-  const ardiaArgs = ["--no-onboarding"];
+  const yukonArgs = ["--no-onboarding"];
   delete env.WAYLAND_SOCKET;
   if (wayland) {
     env.WAYLAND_DISPLAY = wayland.name;
     env.XDG_RUNTIME_DIR = wayland.runtimeDir;
     env.XDG_SESSION_TYPE = "wayland";
     delete env.DISPLAY;
-    delete env.ARDIA_OZONE_PLATFORM;
+    delete env.YUKON_OZONE_PLATFORM;
   } else {
     env.XDG_SESSION_TYPE = "x11";
     delete env.WAYLAND_DISPLAY;
-    ardiaArgs.push("--ozone-platform=x11");
+    yukonArgs.push("--ozone-platform=x11");
   }
-  if (noSandbox) ardiaArgs.push("--no-sandbox");
+  if (noSandbox) yukonArgs.push("--no-sandbox");
   const underXvfb = xvfb && !wayland;
   const composited = compositor && !wayland;
-  const firstArgs = [...ardiaArgs, ...(remoteDebuggingPort ? [`--remote-debugging-port=${remoteDebuggingPort}`] : []), ...(extensionDir ? [`--load-extension=${extensionDir}`, LOAD_EXTENSION_SWITCH] : []), ...(logsFirstPageWait ? FIRST_PAGE_WAIT_LOG : [])];
+  const firstArgs = [...yukonArgs, ...(remoteDebuggingPort ? [`--remote-debugging-port=${remoteDebuggingPort}`] : []), ...(extensionDir ? [`--load-extension=${extensionDir}`, LOAD_EXTENSION_SWITCH] : []), ...(logsFirstPageWait ? FIRST_PAGE_WAIT_LOG : [])];
   const [command, args] = wayland ? [launcher, firstArgs] : launchCommand({ launcher, args: firstArgs, xvfb: underXvfb, compositor: composited });
-  return { command, args, ardiaArgs, env, xvfb: underXvfb, compositor: composited };
+  return { command, args, yukonArgs, env, xvfb: underXvfb, compositor: composited };
 }
 
 export const SWAY_OUTPUT = { width: 1280, height: 1024 };
@@ -1141,7 +1141,7 @@ export function checkWaylandMappings({ pids, procRoot = "/proc", chrome, library
     rows.push({ pid, chrome: exe === chromePath, browser: exe === chromePath && !/(^|[\s\0])--type=/.test(cmdline), mapped: libwaylandPaths(maps) });
   }
   const browsers = rows.filter((row) => row.browser);
-  if (browsers.length !== 1) throw new Error(`/proc shows ${browsers.length} browser processes running ${chromePath} among ${rows.length} readable Ardia processes, not 1`);
+  if (browsers.length !== 1) throw new Error(`/proc shows ${browsers.length} browser processes running ${chromePath} among ${rows.length} readable Yukon processes, not 1`);
   const [browser] = browsers;
   if (browser.mapped.length !== 1 || browser.mapped[0] !== libraryPath) {
     throw new Error(`the browser process ${browser.pid} maps ${browser.mapped.length ? browser.mapped.join(", ") : "no libwayland-client"}, not only the packaged ${libraryPath}`);
@@ -1157,7 +1157,7 @@ async function waitUntil(test, timeoutMs, what, exited, now = Date.now) {
     const found = test();
     if (found) return found;
     const exit = exited();
-    if (exit) throw new Error(`Ardia exited early (code=${exit.code}, signal=${exit.signal}) while waiting for ${what}`);
+    if (exit) throw new Error(`Yukon exited early (code=${exit.code}, signal=${exit.signal}) while waiting for ${what}`);
     if (now() >= deadline) throw new Error(`timed out after ${timeoutMs} ms waiting for ${what}`);
     await waitTick(100);
   }
@@ -1192,7 +1192,7 @@ export function focusedSwayView(tree) {
   return null;
 }
 
-export function swayViewState(tree, appId = "ardia") {
+export function swayViewState(tree, appId = "yukon") {
   const pending = tree && typeof tree === "object" ? [tree] : [];
   while (pending.length) {
     const node = pending.pop();
@@ -1231,7 +1231,7 @@ export async function waitForSwayFocusedView({ sway, exited, timeoutMs, swaymsg 
   let last = "swaymsg listed no tree yet";
   for (;;) {
     const exit = exited();
-    if (exit) throw new Error(`Ardia exited early (code=${exit.code}, signal=${exit.signal}) while waiting for sway to focus its window`);
+    if (exit) throw new Error(`Yukon exited early (code=${exit.code}, signal=${exit.signal}) while waiting for sway to focus its window`);
     try {
       const listed = await runTool(swaymsg, ["-s", sway.ipc, "-t", "get_tree", "-r"], env, "swaymsg", 5_000);
       let tree = null;
@@ -1242,13 +1242,13 @@ export async function waitForSwayFocusedView({ sway, exited, timeoutMs, swaymsg 
       }
       if (tree) {
         const view = focusedSwayView(tree);
-        if (view?.appId === "ardia") return view;
+        if (view?.appId === "yukon") return view;
         last = view ? `focus is on pid ${view.pid}, app_id ${view.appId}` : describeSwayFocus(tree);
       }
     } catch (error) {
       last = error.message.slice(0, 300);
     }
-    if (clock() >= deadline) return { missing: `sway focused no Ardia window within ${timeoutMs} ms (${last})` };
+    if (clock() >= deadline) return { missing: `sway focused no Yukon window within ${timeoutMs} ms (${last})` };
     await waitTick(150);
   }
 }
@@ -1284,11 +1284,11 @@ export async function verifyWaylandChromeInput({ sway, keyboardReady, listTabs, 
   const now = tools.clock ?? monotonicClock;
   const view = await waitForSwayFocusedView({ sway, exited, timeoutMs, swaymsg: tools.swaymsg, clock: now });
   if (view.missing) return gap(`${view.missing}, so wtype has no window to type Ctrl+T into`);
-  results.push(`PASS  chrome input: sway focused Ardia's window (pid ${view.pid}, app_id ${view.appId}) before any key was typed`);
+  results.push(`PASS  chrome input: sway focused Yukon's window (pid ${view.pid}, app_id ${view.appId}) before any key was typed`);
   const readyDeadline = now() + timeoutMs;
   while (!keyboardReady()) {
     const exit = exited();
-    if (exit) throw new Error(`Ardia exited (code=${exit.code}) while waiting for GPUI keyboard focus`);
+    if (exit) throw new Error(`Yukon exited (code=${exit.code}) while waiting for GPUI keyboard focus`);
     if (now() >= readyDeadline) return gap(`GPUI did not receive modifiers on a focused keyboard within ${timeoutMs} ms, so Ctrl+T was not sent`);
     await waitTick(100);
   }
@@ -1299,7 +1299,7 @@ export async function verifyWaylandChromeInput({ sway, keyboardReady, listTabs, 
   let count = before;
   for (;;) {
     const exit = exited();
-    if (exit) throw new Error(`Ardia exited (code=${exit.code}) while waiting for Ctrl+T to open a tab`);
+    if (exit) throw new Error(`Yukon exited (code=${exit.code}) while waiting for Ctrl+T to open a tab`);
     const remaining = deadline - now();
     if (remaining <= 0) break;
     try {
@@ -1311,8 +1311,8 @@ export async function verifyWaylandChromeInput({ sway, keyboardReady, listTabs, 
     if (count > before) break;
     await waitTick(Math.min(150, Math.max(0, deadline - now())));
   }
-  if (count <= before) return gap(`wtype typed Ctrl+T into Ardia while no web page was open, but it still has ${count} tab(s) (started with ${before})`);
-  results.push(`PASS  chrome input: with no web page open, wtype typed Ctrl+T into Ardia and it opened a tab (${before} -> ${count})`);
+  if (count <= before) return gap(`wtype typed Ctrl+T into Yukon while no web page was open, but it still has ${count} tab(s) (started with ${before})`);
+  results.push(`PASS  chrome input: with no web page open, wtype typed Ctrl+T into Yukon and it opened a tab (${before} -> ${count})`);
 }
 
 const positive = (value) => Number.isFinite(value) && value > 0;
@@ -1434,10 +1434,10 @@ export async function verifyWaylandPage({ sway, server, outRoot, runtime, pids, 
     const windowed = latestViewport(server.events("ready"));
     const fullScreen = () => server.events("fullscreen").at(-1);
     const fullScreenEvidence = async () => {
-      let window = "sway listed no Ardia window";
+      let window = "sway listed no Yukon window";
       try {
         const view = swayViewState(JSON.parse(await swaymsg("-t", "get_tree", "-r")));
-        if (view) window = `sway holds Ardia's window ${view.fullscreen ? "in" : "out of"} full screen (fullscreen_mode ${view.fullscreen}) at ${view.width}x${view.height}${view.focused ? ", focused" : ", unfocused"}`;
+        if (view) window = `sway holds Yukon's window ${view.fullscreen ? "in" : "out of"} full screen (fullscreen_mode ${view.fullscreen}) at ${view.width}x${view.height}${view.focused ? ", focused" : ", unfocused"}`;
       } catch (error) {
         window = `swaymsg get_tree failed: ${error.message.slice(0, 200)}`;
       }
@@ -1482,7 +1482,7 @@ export async function verifyWaylandPage({ sway, server, outRoot, runtime, pids, 
       back = pageBackAt(left, windowed, page);
       if (back.ok) break;
       const exit = exited();
-      if (exit) throw new Error(`Ardia exited early (code=${exit.code}, signal=${exit.signal}) while waiting for the page to show back in place after full screen`);
+      if (exit) throw new Error(`Yukon exited early (code=${exit.code}, signal=${exit.signal}) while waiting for the page to show back in place after full screen`);
       await waitTick(100);
     }
     if (left) writeFileSync(join(outRoot, "wayland-fullscreen-left.png"), encodePng(left));
@@ -1563,7 +1563,7 @@ export async function verifyWaylandPage({ sway, server, outRoot, runtime, pids, 
 
   const library = join(runtime, SHARED_WAYLAND_LIBRARY);
   const { browser, mapping } = checkWaylandMappings({ pids: pids(), procRoot: tools.procRoot ?? "/proc", chrome: browserIn(runtime) ?? join(runtime, BUILT_BROWSER), library });
-  results.push(`PASS  /proc maps: the browser process ${browser.pid} maps only the packaged ${SHARED_WAYLAND_LIBRARY} (${mapping.length} Ardia processes map a libwayland-client, all chrome ones this copy)`);
+  results.push(`PASS  /proc maps: the browser process ${browser.pid} maps only the packaged ${SHARED_WAYLAND_LIBRARY} (${mapping.length} Yukon processes map a libwayland-client, all chrome ones this copy)`);
 }
 
 export const RECORDINGS = { wayland: "wayland-smoke.mp4", x11: "x11-smoke.mp4" };
@@ -1808,7 +1808,7 @@ export function processTable() {
   return HAS_PROC ? procTable() : psTable();
 }
 
-export const RUN_MARKER = "ARDIA_SMOKE_RUN_ID";
+export const RUN_MARKER = "YUKON_SMOKE_RUN_ID";
 
 export function environMarks(marker) {
   const marks = { marked: new Set(), unmarked: new Set() };
@@ -2096,7 +2096,7 @@ export function sampleScreenWithX11(display) {
 }
 
 function x11Env(display) {
-  if (!display?.DISPLAY) throw new Error("no X display found for Ardia");
+  if (!display?.DISPLAY) throw new Error("no X display found for Yukon");
   const env = { ...process.env, DISPLAY: display.DISPLAY };
   if (display.XAUTHORITY) env.XAUTHORITY = display.XAUTHORITY;
   return env;
@@ -2259,7 +2259,7 @@ export async function verifyX11CommandBar({ display, server, outRoot, page, scal
   }
 }
 
-export const PROBE_NAME = "Ardia Smoke Probe";
+export const PROBE_NAME = "Yukon Smoke Probe";
 export const PROBE_ICON_COLOR = [0, 255, 0];
 export const PROBE_POPUP_COLOR = [0, 255, 255];
 export const PROBE_CLICKED_COLOR = [255, 128, 0];
@@ -2314,7 +2314,7 @@ export async function verifyExtensionPopup({ viewport, capture, click, control, 
     const deadline = clock() + (tools.stageTimeoutMs ?? 15_000);
     for (;;) {
       const exit = exited();
-      if (exit) throw new Error(`extension: Ardia exited (code=${exit.code}, signal=${exit.signal}) while waiting for ${what} (${shot(name)})`);
+      if (exit) throw new Error(`extension: Yukon exited (code=${exit.code}, signal=${exit.signal}) while waiting for ${what} (${shot(name)})`);
       const verdict = judge(await capture(shot(name)));
       if (verdict.ok || clock() >= deadline) return verdict;
       await wait(200);
@@ -2322,7 +2322,7 @@ export async function verifyExtensionPopup({ viewport, capture, click, control, 
   };
   const listed = await control("extensions.list", {});
   const names = Array.isArray(listed) ? listed.map((extension) => extension?.name) : [];
-  if (!names.includes(PROBE_NAME)) throw new Error(`extension: the probe loaded with --load-extension is not among the extensions Ardia lists (${names.join(", ") || "none"})`);
+  if (!names.includes(PROBE_NAME)) throw new Error(`extension: the probe loaded with --load-extension is not among the extensions Yukon lists (${names.join(", ") || "none"})`);
   await setSettings(EXTENSION_SETTINGS);
   const shown = await until("page", (image) => findPage(image, viewport()), "the page to show");
   if (!shown.ok) throw new Error(`extension: ${shown.why} (${shot("page")})`);
@@ -2355,12 +2355,12 @@ export async function verifyExtensionPopup({ viewport, capture, click, control, 
   if (!closed.ok) throw new Error(`extension: a second click in the popup asked it to window.close(), but ${closed.why} (${shot("popup-closed")})`);
   await wait(tools.settleMs ?? 500);
   const exit = exited();
-  if (exit) throw new Error(`extension: Ardia exited (code=${exit.code}, signal=${exit.signal}) after the popup closed itself`);
+  if (exit) throw new Error(`extension: Yukon exited (code=${exit.code}, signal=${exit.signal}) after the popup closed itself`);
   const status = await control("status", {});
   if (!statusReady(status)) throw new Error(`extension: after the popup closed itself, status reported no started window: ${JSON.stringify(status)}`);
   const reached = pageClicks() - clicksBefore;
   if (reached !== 0) throw new Error(`extension: clicks on Site Controls, the probe and its popup reached the page (${reached} more page clicks)`);
-  results.push(`PASS  extension: a click inside the popup reached it, a second one closed it with window.close(), no click reached the page and Ardia keeps running (${shot("popup-click")}, ${shot("popup-closed")})`);
+  results.push(`PASS  extension: a click inside the popup reached it, a second one closed it with window.close(), no click reached the page and Yukon keeps running (${shot("popup-click")}, ${shot("popup-closed")})`);
 }
 
 export async function waitForPaint(display, sample, deadline) {
@@ -2395,7 +2395,7 @@ export async function runSmoke(options) {
   const outRoot = resolve(options.out);
   const keptData = join(outRoot, "scratch-data");
   mkdirSync(keptData, { recursive: true });
-  const dataDir = mkdtempSync(join(tmpdir(), "ardia-smoke-"));
+  const dataDir = mkdtempSync(join(tmpdir(), "yukon-smoke-"));
   const results = [];
   let scratch = null;
   let server = null;
@@ -2517,17 +2517,17 @@ export async function runSmoke(options) {
   try {
     let layout;
     if (options.pkg) {
-      scratch = mkdtempSync(join(tmpdir(), "ardia-gpui-smoke-"));
+      scratch = mkdtempSync(join(tmpdir(), "yukon-gpui-smoke-"));
       layout = unpackPackage(options.pkg, scratch);
     } else {
       layout = resolveAppLayout(options.app);
     }
     const info = checkLayout(layout, { requireUbo: options.requireUbo });
-    results.push(`PASS  layout verified (${layout.format}, libardia_app.so present, ubo=${info.hasUbo})`);
+    results.push(`PASS  layout verified (${layout.format}, libyukon_app.so present, ubo=${info.hasUbo})`);
     if (options.requireUbo) {
       const unseeded = await blockerSeedProblems(join(layout.runtime, "Resources/Extensions/ublock"));
       if (unseeded.length) throw new Error(`the packaged uBlock Origin is not precompiled, so a new profile's first page waits for it to compile every list: ${unseeded.join("; ")}`);
-      results.push("PASS  uBlock Origin ships its precompiled default filters (ardia-seed/storage.json)");
+      results.push("PASS  uBlock Origin ships its precompiled default filters (yukon-seed/storage.json)");
     }
 
     if (options.layoutOnly) {
@@ -2544,7 +2544,7 @@ export async function runSmoke(options) {
       if (!existsSync(join(layout.runtime, SHARED_WAYLAND_LIBRARY))) {
         throw new Error(`'${layout.runtime}' has no ${SHARED_WAYLAND_LIBRARY}, so this engine can't run pages natively on Wayland`);
       }
-      swayRuntime = mkdtempSync(join(tmpdir(), "ardia-sway-"));
+      swayRuntime = mkdtempSync(join(tmpdir(), "yukon-sway-"));
       sway = await startSway(swayRuntime, {
         command: options.sway ?? "sway",
         swaymsg: options.swaymsg ?? "swaymsg",
@@ -2561,18 +2561,18 @@ export async function runSmoke(options) {
 
     seedSession(dataDir);
     server = await startSmokeServer();
-    if (sway || options.menu) probeDir = writeProbeExtension(mkdtempSync(join(tmpdir(), "ardia-smoke-probe-")));
+    if (sway || options.menu) probeDir = writeProbeExtension(mkdtempSync(join(tmpdir(), "yukon-smoke-probe-")));
 
     const cdpPort = options.features ? await freePort() : null;
-    const baseEnv = { ...process.env, ARDIA_BACKGROUND: "1", ARDIA_DATA_DIR: dataDir, RUST_LOG: "info", [RUN_MARKER]: randomUUID() };
-    if (sway) baseEnv.ARDIA_LOG = "info,gpui_wayland_keyboard=debug";
-    const { command, args, ardiaArgs, env, xvfb, compositor } = displayLaunch(
+    const baseEnv = { ...process.env, YUKON_BACKGROUND: "1", YUKON_DATA_DIR: dataDir, RUST_LOG: "info", [RUN_MARKER]: randomUUID() };
+    if (sway) baseEnv.YUKON_LOG = "info,gpui_wayland_keyboard=debug";
+    const { command, args, yukonArgs, env, xvfb, compositor } = displayLaunch(
       { xvfb: options.xvfb, wayland: sway, noSandbox: options.noSandbox, compositor: options.compositor, remoteDebuggingPort: cdpPort, extensionDir: probeDir, logsFirstPageWait: options.requireUbo },
       layout.launcher,
       baseEnv,
     );
 
-    launch = { launcher: layout.launcher, args: ardiaArgs, env, cwd: layout.runtime, xvfb, compositor };
+    launch = { launcher: layout.launcher, args: yukonArgs, env, cwd: layout.runtime, xvfb, compositor };
     keepStack = (file) =>
       saveMainThreadStack({
         findPid: () => mainProcess({ rootPid: proc.pid, rows: processTable(), browser: browserIn(layout.runtime) ?? join(layout.runtime, BUILT_BROWSER) }),
@@ -2608,9 +2608,9 @@ export async function runSmoke(options) {
     const socketDeadline = Date.now() + options.timeoutSeconds * 1000;
     let lastConnectError = "socket not created";
     while (Date.now() < socketDeadline) {
-      if (exitInfo?.error) throw new Error(`Ardia could not be started with ${command}: ${exitInfo.error.message}`);
+      if (exitInfo?.error) throw new Error(`Yukon could not be started with ${command}: ${exitInfo.error.message}`);
       if (exitInfo) {
-        throw new Error(`Ardia exited early (code=${exitInfo.code}, signal=${exitInfo.signal}) before opening ${SOCKET_NAME}`);
+        throw new Error(`Yukon exited early (code=${exitInfo.code}, signal=${exitInfo.signal}) before opening ${SOCKET_NAME}`);
       }
       if (existsSync(socketPath)) {
         try {
@@ -2624,9 +2624,9 @@ export async function runSmoke(options) {
       await waitTick(200);
     }
     if (!client) {
-      throw new Error(`Ardia did not expose a GPUI control socket within ${options.timeoutSeconds} s (${lastConnectError})`);
+      throw new Error(`Yukon did not expose a GPUI control socket within ${options.timeoutSeconds} s (${lastConnectError})`);
     }
-    results.push(`PASS  GPUI libardia_app.so loaded and bound control socket (${SOCKET_NAME})`);
+    results.push(`PASS  GPUI libyukon_app.so loaded and bound control socket (${SOCKET_NAME})`);
 
     const xDisplay = () =>
       options.xvfb
@@ -2636,7 +2636,7 @@ export async function runSmoke(options) {
       const display = await waitUntil(() => {
         const found = xDisplay();
         return found?.DISPLAY ? found : null;
-      }, 10_000, "the X display Ardia runs on, to record it", () => exitInfo).catch((error) => {
+      }, 10_000, "the X display Yukon runs on, to record it", () => exitInfo).catch((error) => {
         throw exitInfo ? error : new Error(`recording: ${error.message}`);
       });
       const recorderEnv = { ...process.env, DISPLAY: display.DISPLAY };
@@ -2648,7 +2648,7 @@ export async function runSmoke(options) {
     let hello = null;
     const helloDeadline = Date.now() + 30_000;
     while (Date.now() < helloDeadline) {
-      if (exitInfo) throw new Error(`Ardia exited early (code=${exitInfo.code}) while waiting for hello`);
+      if (exitInfo) throw new Error(`Yukon exited early (code=${exitInfo.code}) while waiting for hello`);
       try {
         hello = await client.request(startupId, "hello", { protocol: CONTROL_PROTOCOL });
         startupId += 1;
@@ -2660,17 +2660,17 @@ export async function runSmoke(options) {
       }
     }
     if (!hello) throw new Error("hello did not answer within 30 s");
-    if (hello.app !== "Ardia") throw new Error(`hello returned app='${hello.app}', expected Ardia`);
+    if (hello.app !== "Yukon") throw new Error(`hello returned app='${hello.app}', expected Yukon`);
     if (hello.protocol !== CONTROL_PROTOCOL) throw new Error(`hello returned protocol=${hello.protocol}, expected ${CONTROL_PROTOCOL}`);
     if (options.expectedVersion && hello.version !== options.expectedVersion) {
       throw new Error(`hello returned version='${hello.version}', expected '${options.expectedVersion}'`);
     }
-    results.push(`PASS  hello -> Ardia ${hello.version} (protocol ${hello.protocol})`);
+    results.push(`PASS  hello -> Yukon ${hello.version} (protocol ${hello.protocol})`);
 
     let status = null;
     const statusDeadline = Date.now() + 30_000;
     while (Date.now() < statusDeadline) {
-      if (exitInfo) throw new Error(`Ardia exited early (code=${exitInfo.code}) while waiting for status`);
+      if (exitInfo) throw new Error(`Yukon exited early (code=${exitInfo.code}) while waiting for status`);
       try {
         status = await client.request(startupId, "status", {});
         startupId += 1;
@@ -2692,7 +2692,7 @@ export async function runSmoke(options) {
       request: (method, params) => client.request(startupId++, method, params),
       launchedAt,
       alive: () => {
-        if (exitInfo) throw new Error(`Ardia exited early (code=${exitInfo.code}) before it drew its first frame`);
+        if (exitInfo) throw new Error(`Yukon exited early (code=${exitInfo.code}) before it drew its first frame`);
       },
       onUnanswered: async () => {
         results.push(...(await keepStack("start-main-thread-stack.txt")));
@@ -2727,7 +2727,7 @@ export async function runSmoke(options) {
     let tabs = [];
     const loadDeadline = Date.now() + 30_000;
     while (Date.now() < loadDeadline) {
-      if (exitInfo) throw new Error(`Ardia exited early (code=${exitInfo.code}) while waiting for ${server.url} to load`);
+      if (exitInfo) throw new Error(`Yukon exited early (code=${exitInfo.code}) while waiting for ${server.url} to load`);
       tabs = await client.request(reqId, "list_tabs", {});
       reqId += 1;
       const tab = Array.isArray(tabs) ? tabs.find((item) => item.id === opened.tab) : null;
@@ -2810,7 +2810,7 @@ export async function runSmoke(options) {
     } else {
       const display = xDisplay();
       const paint = await waitForPaint(display, options.sampleScreen ?? sampleScreenWithX11, Date.now() + (options.paintSeconds ?? 30) * 1000);
-      if (exitInfo) throw new Error(`Ardia exited early (code=${exitInfo.code}, signal=${exitInfo.signal}) while the smoke checked its page painted`);
+      if (exitInfo) throw new Error(`Yukon exited early (code=${exitInfo.code}, signal=${exitInfo.signal}) while the smoke checked its page painted`);
       results.push(paintVerdict(paint, options.allowUnpainted));
       if (options.menu && !paint.painted) results.push("SKIP  menu: the page never reached the screen, so there is no page to open the sidebar's menu over");
       else if (options.menu) {
@@ -2854,46 +2854,46 @@ export async function runSmoke(options) {
       });
       for (const result of report.results) results.push(`${result.status.padEnd(5)} feature ${result.id}: ${result.detail}`);
       if (exitInfo || !report.ok) process.stderr.write(featuresMarkdown(report));
-      if (exitInfo) throw new Error(`Ardia exited early (code=${exitInfo.code}, signal=${exitInfo.signal}) during the packaged feature checks`);
+      if (exitInfo) throw new Error(`Yukon exited early (code=${exitInfo.code}, signal=${exitInfo.signal}) during the packaged feature checks`);
       if (!report.ok) throw new Error(`packaged feature checks failed: ${failedFeatures(report.results).map((result) => result.id).join(", ")} (features/features.md)`);
     }
 
     if (info.handsOff && basename(info.chrome) === PACKAGED_BROWSER) {
       rmSync(join(dataDir, "Chromium", "SingletonSocket"), { force: true });
       const handOff = async (label, url) => {
-        const launch = await runLaunch(layout.launcher, [...ardiaArgs, url], layout.runtime, env, 45_000);
+        const launch = await runLaunch(layout.launcher, [...yukonArgs, url], layout.runtime, env, 45_000);
         if (launch.code !== 0) throw new Error(`a ${label} exited ${launch.code ?? launch.signal}: ${launch.output.trim().slice(-600)}`);
         if (!launch.output.includes(HAND_OFF_MARKER)) throw new Error(`a ${label} never handed off: ${launch.output.trim().slice(-600)}`);
         const handDeadline = Date.now() + 30_000;
         while (Date.now() < handDeadline) {
-          if (exitInfo) throw new Error(`Ardia exited (code=${exitInfo.code}) after a ${label} handed it ${url}`);
+          if (exitInfo) throw new Error(`Yukon exited (code=${exitInfo.code}) after a ${label} handed it ${url}`);
           tabs = await client.request(reqId, "list_tabs", {});
           reqId += 1;
           const handed = Array.isArray(tabs) ? tabs.find((item) => item.url === url) : null;
           if (handed) return handed;
           await waitTick(150);
         }
-        throw new Error(`a ${label} handed off but ${url} never opened in the running Ardia`);
+        throw new Error(`a ${label} handed off but ${url} never opened in the running Yukon`);
       };
       const secondUrl = `${server.url}?second-launch`;
       const second = await handOff("second launch with the singleton socket gone", secondUrl);
-      results.push(`PASS  second launch with the singleton socket gone -> handed ${secondUrl} to the running Ardia (${second.id}), exit 0`);
+      results.push(`PASS  second launch with the singleton socket gone -> handed ${secondUrl} to the running Yukon (${second.id}), exit 0`);
       const thirdUrl = `${server.url}?third-launch`;
       const third = await handOff("third launch after the hand-off released the singleton", thirdUrl);
-      results.push(`PASS  third launch after the hand-off released the singleton -> handed ${thirdUrl} to the running Ardia (${third.id}), exit 0`);
-      const bare = await runLaunch(layout.launcher, ardiaArgs, layout.runtime, env, 45_000);
+      results.push(`PASS  third launch after the hand-off released the singleton -> handed ${thirdUrl} to the running Yukon (${third.id}), exit 0`);
+      const bare = await runLaunch(layout.launcher, yukonArgs, layout.runtime, env, 45_000);
       if (bare.code !== 0 || !bare.output.includes(HAND_OFF_MARKER)) {
         throw new Error(`a launch without a link after the hand-off released the singleton exited ${bare.code ?? bare.signal}: ${bare.output.trim().slice(-600)}`);
       }
-      if (exitInfo) throw new Error(`Ardia exited (code=${exitInfo.code}) after a launch without a link`);
-      results.push("PASS  launch without a link after the hand-off released the singleton -> reported the running Ardia, exit 0");
+      if (exitInfo) throw new Error(`Yukon exited (code=${exitInfo.code}) after a launch without a link`);
+      results.push("PASS  launch without a link after the hand-off released the singleton -> reported the running Yukon, exit 0");
       const headlessArgs = ["--headless=new", `--user-data-dir=${join(dataDir, "Chromium")}`, ...(options.noSandbox ? ["--no-sandbox"] : []), "about:blank"];
       const headless = await runLaunch(info.chrome, headlessArgs, layout.runtime, env, 45_000);
       if (headless.code !== PROFILE_IN_USE_EXIT || !PROFILE_IN_USE_LINE.test(headless.output)) {
-        throw new Error(`a headless launch on the running Ardia's profile exited ${headless.code ?? headless.signal} instead of refusing it: ${headless.output.trim().slice(-600)}`);
+        throw new Error(`a headless launch on the running Yukon's profile exited ${headless.code ?? headless.signal} instead of refusing it: ${headless.output.trim().slice(-600)}`);
       }
-      if (exitInfo) throw new Error(`Ardia exited (code=${exitInfo.code}) after a headless launch on its profile`);
-      results.push(`PASS  headless launch on the running Ardia's profile -> refused with exit ${PROFILE_IN_USE_EXIT}, the running Ardia kept it`);
+      if (exitInfo) throw new Error(`Yukon exited (code=${exitInfo.code}) after a headless launch on its profile`);
+      results.push(`PASS  headless launch on the running Yukon's profile -> refused with exit ${PROFILE_IN_USE_EXIT}, the running Yukon kept it`);
     } else {
       const why = info.handsOff ? `the browser is named ${basename(info.chrome)}, and Chromium kills a running chrome whose singleton socket is gone` : "the engine has no second-launch hand-off";
       results.push(`SKIP  hand-off launches (second, third, without a link, headless) -> ${why}`);
@@ -2922,8 +2922,8 @@ export async function runSmoke(options) {
       while (!exitInfo && Date.now() < exitDeadline) {
         await waitTick(200);
       }
-      if (!exitInfo) throw new Error("Ardia did not exit within 30 s after quit");
-      if (exitInfo.code !== 0) throw new Error(`Ardia exited with code ${exitInfo.code} (signal=${exitInfo.signal}) after quit`);
+      if (!exitInfo) throw new Error("Yukon did not exit within 30 s after quit");
+      if (exitInfo.code !== 0) throw new Error(`Yukon exited with code ${exitInfo.code} (signal=${exitInfo.signal}) after quit`);
       results.push("PASS  quit -> exited cleanly with code 0");
     }
 
@@ -2966,7 +2966,7 @@ export async function runSmoke(options) {
       rmSync(join(dataDir, SOCKET_NAME), { force: true });
       const retry = { ...launch, env: { ...launch.env, [RUN_MARKER]: randomUUID() } };
       if (afterQuit) {
-        results.push("INFO  rerunning Ardia under the debugger to catch the crash after quit");
+        results.push("INFO  rerunning Yukon under the debugger to catch the crash after quit");
         const until = Date.now() + 240_000;
         results.push(...(await captureBacktrace(retry, options.debugger ?? "gdb", outRoot, 240_000, (signal) => quitOnceReady(dataDir, { signal, until }), trackFamily)));
       } else {

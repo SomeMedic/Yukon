@@ -160,7 +160,7 @@ function Brand() {
   return (
     <Link to="/" search={(prev) => ({ range: prev.range })} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface-weak">
       <img src="/app-icon.png" alt="" className="size-6 rounded-[6px]" width={24} height={24} />
-      <span className="text-[14px] font-semibold text-foreground">Ardia</span>
+      <span className="text-[14px] font-semibold text-foreground">Yukon</span>
     </Link>
   );
 }
@@ -390,10 +390,10 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
           <SidebarTrigger className="-ml-1 md:hidden" />
           <div className="flex min-w-0 items-center gap-2 md:hidden">
             <img src="/app-icon.png" alt="" className="size-5 rounded-[5px]" width={20} height={20} />
-            <span className="text-sm font-semibold">Ardia</span>
+            <span className="text-sm font-semibold">Yukon</span>
           </div>
           <div className="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex">
-            <span>{currentNav?.group ?? "Ardia"}</span>
+            <span>{currentNav?.group ?? "Yukon"}</span>
             <span className="opacity-35">/</span>
             <span className="font-medium text-foreground">{currentNav?.label ?? "Dashboard"}</span>
           </div>

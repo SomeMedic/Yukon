@@ -78,7 +78,7 @@ const MAC_SYNC_COPY = [
   "Turn on iCloud Drive in System Settings, or pick any folder that syncs, like Dropbox.",
   "Open iCloud Settings",
   "Syncing will stop on this device. Everything on this Mac stays as it is.",
-  "End-to-end encrypted through iCloud Drive › Ardia Sync.",
+  "End-to-end encrypted through iCloud Drive › Yukon Sync.",
 ];
 const PORTABLE_SYNC_COPY = [
   "Your sync folder is unavailable",
@@ -92,7 +92,7 @@ const NOT_CONFIGURED = { ...SET_UP, buildConfigured: false, buildNotSetUp: NOT_S
 const UBO_TARGET = { type: "background_page", url: `chrome-extension://${UBO_ID}/background.html` };
 
 test("parseArgs reads the launch and attach forms and refuses what can't run", () => {
-  const launched = parseArgs(["--app", "/tmp/Ardia.app", "--platform", "macos", "--out", "/tmp/out"]);
+  const launched = parseArgs(["--app", "/tmp/Yukon.app", "--platform", "macos", "--out", "/tmp/out"]);
   assert.equal(launched.platform, "macos");
   assert.equal(launched.expectUpdates, "auto");
   assert.equal(launched.timeoutSeconds, 90);
@@ -147,11 +147,11 @@ test("Settings copy naming the Mac fails on Windows and Linux but not on macOS",
 test("updates are expected where the build ships update config", () => {
   assert.equal(updatesExpectation({ platform: "macos" }).expect, "configured");
   assert.equal(updatesExpectation({ platform: "linux" }).expect, "configured");
-  const installed = updatesExpectation({ platform: "windows", app: "C:/Users/a/AppData/Local/Programs/Ardia", exists: (path) => path.endsWith("unins000.exe") });
+  const installed = updatesExpectation({ platform: "windows", app: "C:/Users/a/AppData/Local/Programs/Yukon", exists: (path) => path.endsWith("unins000.exe") });
   assert.equal(installed.expect, "configured");
-  const fromExe = updatesExpectation({ platform: "windows", app: "C:/Ardia/Ardia.exe", exists: (path) => path.replace(/\\/g, "/") === "C:/Ardia/unins000.exe" });
+  const fromExe = updatesExpectation({ platform: "windows", app: "C:/Yukon/Yukon.exe", exists: (path) => path.replace(/\\/g, "/") === "C:/Yukon/unins000.exe" });
   assert.equal(fromExe.expect, "configured");
-  const portable = updatesExpectation({ platform: "windows", app: "C:/temp/ArdiaGPUI", exists: () => false });
+  const portable = updatesExpectation({ platform: "windows", app: "C:/temp/YukonGPUI", exists: () => false });
   assert.equal(portable.expect, "off");
   assert.equal(updatesExpectation({ platform: "windows", expect: "configured" }).expect, "configured");
 });
@@ -249,14 +249,14 @@ test("Linux package roots, runtimes and launchers identify the same resource pac
   try {
     for (const prefix of ["", "usr"]) {
       const root = join(tmp, prefix || "tar");
-      const runtime = join(root, prefix, "lib", "ardia");
+      const runtime = join(root, prefix, "lib", "yukon");
       const bin = join(root, prefix, "bin");
       mkdirSync(runtime, { recursive: true });
       mkdirSync(bin, { recursive: true });
-      const launcher = join(runtime, "ardia-launch");
-      const wrapper = join(bin, "ardia");
+      const launcher = join(runtime, "yukon-launch");
+      const wrapper = join(bin, "yukon");
       writeFileSync(launcher, "");
-      if (prefix && process.platform !== "win32") symlinkSync("../lib/ardia/ardia-launch", wrapper);
+      if (prefix && process.platform !== "win32") symlinkSync("../lib/yukon/yukon-launch", wrapper);
       else writeFileSync(wrapper, "");
       writeFileSync(join(runtime, "resources.pak"), "fixture");
       const paths = [root, runtime, launcher, wrapper];
@@ -341,25 +341,25 @@ test("markdown lists every check and says what is enforced", () => {
 });
 
 test("launcherOf finds the packaged launcher on each platform", () => {
-  const files = new Set(["/opt/ardia/bin/ardia", "C:/Ardia/Ardia.exe", "/squash/AppRun"]);
+  const files = new Set(["/opt/yukon/bin/yukon", "C:/Yukon/Yukon.exe", "/squash/AppRun"]);
   const exists = (path) => files.has(path.replace(/\\/g, "/"));
   const isFile = () => false;
-  assert.equal(launcherOf("/opt/ardia", "linux", exists, isFile).replace(/\\/g, "/"), "/opt/ardia/bin/ardia");
+  assert.equal(launcherOf("/opt/yukon", "linux", exists, isFile).replace(/\\/g, "/"), "/opt/yukon/bin/yukon");
   assert.equal(launcherOf("/squash", "linux", exists, isFile).replace(/\\/g, "/"), "/squash/AppRun");
-  assert.equal(launcherOf("C:/Ardia", "windows", exists, isFile).replace(/\\/g, "/"), "C:/Ardia/Ardia.exe");
-  assert.equal(launcherOf("/Applications/Ardia.app", "macos", exists, isFile), "/Applications/Ardia.app");
-  assert.equal(launcherOf("/usr/bin/ardia", "linux", () => true, () => true), "/usr/bin/ardia");
-  assert.throws(() => launcherOf("/nowhere", "linux", exists, isFile), /has none of bin\/ardia/);
+  assert.equal(launcherOf("C:/Yukon", "windows", exists, isFile).replace(/\\/g, "/"), "C:/Yukon/Yukon.exe");
+  assert.equal(launcherOf("/Applications/Yukon.app", "macos", exists, isFile), "/Applications/Yukon.app");
+  assert.equal(launcherOf("/usr/bin/yukon", "linux", () => true, () => true), "/usr/bin/yukon");
+  assert.throws(() => launcherOf("/nowhere", "linux", exists, isFile), /has none of bin\/yukon/);
 });
 
-test("windowsPipes lists every free-able slot named in ardia.pipes, then the primary pipe", () => {
+test("windowsPipes lists every free-able slot named in yukon.pipes, then the primary pipe", () => {
   const dir = mkdtempSync(join(tmpdir(), "features-pipes-"));
   try {
     assert.deepEqual(windowsPipes(dir, []), []);
     const first = "0123456789abcdef0123456789ABCDEF";
     const second = "fedcba9876543210fedcba9876543210";
-    writeFileSync(join(dir, "ardia.pipes"), `\r\n${first}\r\n${second}\r\n`);
-    const primary = "ardia-control-S-1-5-21-1-key";
+    writeFileSync(join(dir, "yukon.pipes"), `\r\n${first}\r\n${second}\r\n`);
+    const primary = "yukon-control-S-1-5-21-1-key";
     const names = ["other-pipe", `${primary}-${second}`, `${primary}-${first.toLowerCase()}`, primary, `${primary}-ffffffffffffffffffffffffffffffff`];
     assert.deepEqual(windowsPipes(dir, names), [
       `\\\\.\\pipe\\${primary}-${first.toLowerCase()}`,
@@ -370,7 +370,7 @@ test("windowsPipes lists every free-able slot named in ardia.pipes, then the pri
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  assert.deepEqual(controlEndpoints({ platform: "linux", attachData: "/tmp/data" }), [join("/tmp/data", "ArdiaControl.sock")]);
+  assert.deepEqual(controlEndpoints({ platform: "linux", attachData: "/tmp/data" }), [join("/tmp/data", "YukonControl.sock")]);
   assert.deepEqual(controlEndpoints({ platform: "macos", attachSocket: "/tmp/s.sock" }), ["/tmp/s.sock"]);
 });
 
@@ -382,22 +382,22 @@ test("launches open the debugging port the way each engine reads it and keep Lin
   assert.equal(linux.HOME, join("/scratch/d", "home"));
   for (const key of ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"]) assert.ok(linux[key].startsWith(join("/scratch/d", "home")), key);
   assert.equal(linux.XAUTHORITY, join("/home/me", ".Xauthority"), "the X display stays reachable");
-  assert.equal(linux.ARDIA_DATA_DIR, "/scratch/d");
-  assert.equal(linux.ARDIA_FEATURES_RUN_ID, "m1");
-  assert.equal(linux.ARDIA_REMOTE_DEBUGGING_PORT, undefined);
-  const windows = launchEnv({ platform: "windows", dataDir: "C:/s", marker: "m2", cdpPort: 9333, base: { USERPROFILE: "C:/Users/me", ARDIA_REMOTE_DEBUGGING_PORT: "1" } });
+  assert.equal(linux.YUKON_DATA_DIR, "/scratch/d");
+  assert.equal(linux.YUKON_FEATURES_RUN_ID, "m1");
+  assert.equal(linux.YUKON_REMOTE_DEBUGGING_PORT, undefined);
+  const windows = launchEnv({ platform: "windows", dataDir: "C:/s", marker: "m2", cdpPort: 9333, base: { USERPROFILE: "C:/Users/me", YUKON_REMOTE_DEBUGGING_PORT: "1" } });
   assert.equal(windows.USERPROFILE, "C:/Users/me");
-  assert.equal(windows.ARDIA_BACKGROUND, "1");
-  assert.equal(windows.ARDIA_REMOTE_DEBUGGING_PORT, "9333", "the Windows engine opens the port only from this variable");
+  assert.equal(windows.YUKON_BACKGROUND, "1");
+  assert.equal(windows.YUKON_REMOTE_DEBUGGING_PORT, "9333", "the Windows engine opens the port only from this variable");
 });
 
 test("linuxFamily finds every process of the run by its marker or data folder", () => {
   const proc = {
-    "/proc/10/environ": "PATH=/bin\0ARDIA_FEATURES_RUN_ID=run-1\0",
-    "/proc/10/cmdline": "/opt/ardia/bin/ardia\0",
+    "/proc/10/environ": "PATH=/bin\0YUKON_FEATURES_RUN_ID=run-1\0",
+    "/proc/10/cmdline": "/opt/yukon/bin/yukon\0",
     "/proc/11/environ": "",
-    "/proc/11/cmdline": "/opt/ardia/lib/ardia/ardia\0--type=renderer\0--user-data-dir=/scratch/d/Chromium\0",
-    "/proc/12/environ": "ARDIA_FEATURES_RUN_ID=run-2\0",
+    "/proc/11/cmdline": "/opt/yukon/lib/yukon/yukon\0--type=renderer\0--user-data-dir=/scratch/d/Chromium\0",
+    "/proc/12/environ": "YUKON_FEATURES_RUN_ID=run-2\0",
     "/proc/12/cmdline": "/usr/bin/other\0",
   };
   const pids = linuxFamily("run-1", "/scratch/d", {
@@ -413,24 +413,24 @@ test("linuxFamily finds every process of the run by its marker or data folder", 
 
 test("the Windows process query takes the folder from its environment and never lists itself", () => {
   assert.match(WINDOWS_FAMILY_SCRIPT, /\$_.ProcessId -ne \$PID/);
-  assert.match(WINDOWS_FAMILY_SCRIPT, /\$env:ARDIA_FEATURES_FAMILY_DIR/);
+  assert.match(WINDOWS_FAMILY_SCRIPT, /\$env:YUKON_FEATURES_FAMILY_DIR/);
   const calls = [];
   const run = (command, args, options) => {
     calls.push({ command, args, options });
     return { status: 0, stdout: `\r\n4242\r\n${process.pid}\r\n77\r\n` };
   };
-  assert.deepEqual(familyPids("windows", "m", "C:\\Temp\\ardia-features-x", run), [4242, 77]);
-  assert.equal(calls[0].options.env.ARDIA_FEATURES_FAMILY_DIR, "C:\\Temp\\ardia-features-x");
-  assert.ok(!calls[0].args.join(" ").includes("ardia-features-x"), "the folder never appears in the query's own command line");
+  assert.deepEqual(familyPids("windows", "m", "C:\\Temp\\yukon-features-x", run), [4242, 77]);
+  assert.equal(calls[0].options.env.YUKON_FEATURES_FAMILY_DIR, "C:\\Temp\\yukon-features-x");
+  assert.ok(!calls[0].args.join(" ").includes("yukon-features-x"), "the folder never appears in the query's own command line");
   assert.equal(familyPids("windows", "m", "C:\\d", () => ({ status: 1, stdout: "" })), null, "a failed listing is unknown, never empty");
   assert.equal(familyPids("macos", "m", "/d", () => ({ status: null, error: new Error("timeout"), stdout: "" })), null);
 });
 
 test("the macOS process scan finds a child by its run marker even when its arguments don't name the folder", () => {
   const listing = [
-    "  10 /tmp/Ardia.app/Contents/MacOS/Ardia ARDIA_DATA_DIR=/scratch/d ARDIA_FEATURES_RUN_ID=run-1",
-    "  11 /tmp/Ardia.app/Contents/Frameworks/Helper --type=gpu-process ARDIA_FEATURES_RUN_ID=run-1",
-    "  12 /usr/bin/other ARDIA_FEATURES_RUN_ID=run-2",
+    "  10 /tmp/Yukon.app/Contents/MacOS/Yukon YUKON_DATA_DIR=/scratch/d YUKON_FEATURES_RUN_ID=run-1",
+    "  11 /tmp/Yukon.app/Contents/Frameworks/Helper --type=gpu-process YUKON_FEATURES_RUN_ID=run-1",
+    "  12 /usr/bin/other YUKON_FEATURES_RUN_ID=run-2",
     `  ${process.pid} node verify /scratch/d`,
   ].join("\n");
   assert.deepEqual(psFamily(listing, "run-1", "/scratch/d"), [10, 11]);
@@ -546,7 +546,7 @@ test("the fixture serves a page and counts first-party requests", async () => {
   const fixture = await startFixture();
   try {
     const page = await (await fetch(fixture.url)).text();
-    assert.match(page, /<title>Ardia Feature Fixture<\/title>/);
+    assert.match(page, /<title>Yukon Feature Fixture<\/title>/);
     const own = await (await fetch(new URL("/first-party.json", fixture.url))).json();
     assert.deepEqual(own, { ok: true });
     assert.equal(fixture.firstPartyHits(), 1);
@@ -556,10 +556,10 @@ test("the fixture serves a page and counts first-party requests", async () => {
 });
 
 function socketPath(dir) {
-  return process.platform === "win32" ? `\\\\.\\pipe\\features-test-${process.pid}-${Date.now()}` : join(dir, "ArdiaControl.sock");
+  return process.platform === "win32" ? `\\\\.\\pipe\\features-test-${process.pid}-${Date.now()}` : join(dir, "YukonControl.sock");
 }
 
-async function fakeArdia(answers) {
+async function fakeYukon(answers) {
   const dir = mkdtempSync(join(tmpdir(), "features-control-"));
   const path = socketPath(dir);
   const calls = [];
@@ -594,14 +594,14 @@ async function fakeArdia(answers) {
 }
 
 test("connectControl answers results and turns error replies into errors", async () => {
-  const ardia = await fakeArdia({ hello: { app: "Ardia", protocol: 4 } });
-  const control = await connectControl(ardia.path);
+  const yukon = await fakeYukon({ hello: { app: "Yukon", protocol: 4 } });
+  const control = await connectControl(yukon.path);
   try {
-    assert.deepEqual(await control.call("hello", { protocol: 4 }), { app: "Ardia", protocol: 4 });
+    assert.deepEqual(await control.call("hello", { protocol: 4 }), { app: "Yukon", protocol: 4 });
     await assert.rejects(control.call("nope"), { message: /nope: unknown_method/, code: "unknown_method" });
   } finally {
     control.close();
-    await ardia.close();
+    await yukon.close();
   }
 });
 
@@ -621,27 +621,27 @@ test("a control call nobody answers fails with the timeout code, so a poll can t
 });
 
 test("a control call after the connection closed fails at once with the closed code instead of waiting out its budget", async () => {
-  const ardia = await fakeArdia({ hello: { app: "Ardia" } });
-  const control = await connectControl(ardia.path);
+  const yukon = await fakeYukon({ hello: { app: "Yukon" } });
+  const control = await connectControl(yukon.path);
   try {
-    assert.deepEqual(await control.call("hello"), { app: "Ardia" });
+    assert.deepEqual(await control.call("hello"), { app: "Yukon" });
     control.close();
     await assert.rejects(control.call("features.status", {}, 60_000), { message: /features.status: closed/, code: "closed" });
   } finally {
     control.close();
-    await ardia.close();
+    await yukon.close();
   }
 });
 
 test("connectFirst skips endpoints it can't open and uses the first free one", async () => {
-  const ardia = await fakeArdia({ hello: { app: "Ardia" } });
+  const yukon = await fakeYukon({ hello: { app: "Yukon" } });
   const dead = process.platform === "win32" ? `\\\\.\\pipe\\features-dead-${process.pid}` : join(tmpdir(), `features-dead-${process.pid}.sock`);
-  const control = await connectFirst([dead, ardia.path], { connectTimeoutMs: 2000 });
+  const control = await connectFirst([dead, yukon.path], { connectTimeoutMs: 2000 });
   try {
-    assert.deepEqual(await control.call("hello"), { app: "Ardia" });
+    assert.deepEqual(await control.call("hello"), { app: "Yukon" });
   } finally {
     control.close();
-    await ardia.close();
+    await yukon.close();
   }
   await assert.rejects(connectFirst([dead], { connectTimeoutMs: 500 }), /no free control endpoint/);
   await assert.rejects(connectFirst([]), /none found/);
@@ -654,8 +654,8 @@ test("runFeatureChecks writes a report from features.status and extensions.list"
     adBlocker: READY_BLOCKER,
     syncCopy: PORTABLE_SYNC_COPY,
   };
-  const ardia = await fakeArdia({ "features.status": status, "extensions.list": [{ id: UBO_ID, name: "uBlock Origin", enabled: true }] });
-  const control = await connectControl(ardia.path);
+  const yukon = await fakeYukon({ "features.status": status, "extensions.list": [{ id: UBO_ID, name: "uBlock Origin", enabled: true }] });
+  const control = await connectControl(yukon.path);
   const devtools = await brokenTargetList(200, []);
   const out = mkdtempSync(join(tmpdir(), "features-out-"));
   try {
@@ -664,7 +664,7 @@ test("runFeatureChecks writes a report from features.status and extensions.list"
       cdpPort: devtools.port,
       platform: "windows",
       out,
-      app: join(out, "ArdiaGPUI"),
+      app: join(out, "YukonGPUI"),
       only: ["adblock.settings", "updates.configured", "copy.platform", "extensions.listed"],
       timeoutSeconds: 2,
     });
@@ -697,7 +697,7 @@ test("runFeatureChecks writes a report from features.status and extensions.list"
   } finally {
     control.close();
     await devtools.close();
-    await ardia.close();
+    await yukon.close();
     rmSync(out, { recursive: true, force: true });
   }
 });
@@ -872,13 +872,13 @@ test("a chrome://extensions page with no extensions renders its empty list and p
 
 test("a standalone launch gives Windows its debugging port through the environment and Linux through a switch", () => {
   const scratch = { dataDir: "/scratch/d", marker: "m1", cdpPort: 9444 };
-  const windows = spawnPlan({ app: "C:/copy", platform: "windows" }, scratch, () => "C:/copy/Ardia.exe");
-  assert.equal(windows.env.ARDIA_REMOTE_DEBUGGING_PORT, "9444");
+  const windows = spawnPlan({ app: "C:/copy", platform: "windows" }, scratch, () => "C:/copy/Yukon.exe");
+  assert.equal(windows.env.YUKON_REMOTE_DEBUGGING_PORT, "9444");
   assert.ok(!windows.args.some((arg) => arg.startsWith("--remote-debugging-port")));
-  assert.equal(windows.launcher, "C:/copy/Ardia.exe");
-  const linux = spawnPlan({ app: "/opt/ardia", platform: "linux" }, scratch, () => "/opt/ardia/bin/ardia");
+  assert.equal(windows.launcher, "C:/copy/Yukon.exe");
+  const linux = spawnPlan({ app: "/opt/yukon", platform: "linux" }, scratch, () => "/opt/yukon/bin/yukon");
   assert.ok(linux.args.includes("--remote-debugging-port=9444"));
-  assert.equal(linux.env.ARDIA_REMOTE_DEBUGGING_PORT, undefined);
+  assert.equal(linux.env.YUKON_REMOTE_DEBUGGING_PORT, undefined);
 });
 
 test("the extensions page probe fails while the list waits for getExtensionsInfo or only noscript text shows", () => {
@@ -1264,35 +1264,35 @@ test("the extensions page probe ends at the shared deadline with no extra floor"
   }
 });
 
-test("extensions.listed asks once when Ardia answers unknown_method, not until the deadline", async () => {
-  const ardia = await fakeArdia({});
-  const control = await connectControl(ardia.path);
+test("extensions.listed asks once when Yukon answers unknown_method, not until the deadline", async () => {
+  const yukon = await fakeYukon({});
+  const control = await connectControl(yukon.path);
   const out = mkdtempSync(join(tmpdir(), "features-out-"));
   try {
     const report = await runFeatureChecks({ control, cdpPort: 1, platform: "macos", out, only: ["extensions.listed"], timeoutSeconds: 30 });
     assert.deepEqual(report.results.map((result) => [result.id, result.status]), [["extensions.listed", "FAIL"]]);
     assert.match(report.results[0].detail, /extensions.list didn't answer: .*unknown_method/);
-    assert.deepEqual(ardia.calls, ["extensions.list"]);
+    assert.deepEqual(yukon.calls, ["extensions.list"]);
   } finally {
     control.close();
-    await ardia.close();
+    await yukon.close();
     rmSync(out, { recursive: true, force: true });
   }
 });
 
 test("runFeatureChecks reports a status it never got as a failure, not a pass", async () => {
-  const ardia = await fakeArdia({});
-  const control = await connectControl(ardia.path);
+  const yukon = await fakeYukon({});
+  const control = await connectControl(yukon.path);
   const out = mkdtempSync(join(tmpdir(), "features-out-"));
   try {
     const report = await runFeatureChecks({ control, cdpPort: 1, platform: "macos", out, only: ["adblock.settings", "updates.configured"], timeoutSeconds: 30 });
     assert.deepEqual(report.results.map((result) => result.status), ["FAIL", "FAIL"]);
     assert.match(report.results[0].detail, /features.status didn't answer: .*unknown_method/);
-    assert.deepEqual(ardia.calls, ["features.status"], "unknown_method is asked once, not retried until the deadline");
+    assert.deepEqual(yukon.calls, ["features.status"], "unknown_method is asked once, not retried until the deadline");
     assert.equal(report.ok, false);
   } finally {
     control.close();
-    await ardia.close();
+    await yukon.close();
     rmSync(out, { recursive: true, force: true });
   }
 });
@@ -1321,20 +1321,20 @@ test("inspectExecutable reads codesign's identity and checks the anchors the app
 test("seedControlApproval writes a private approvals file the app accepts", () => {
   const dir = mkdtempSync(join(tmpdir(), "ac-approve-"));
   try {
-    const inspect = () => ({ identifier: "ardia-feature-check", team: null, cdhash: "C0FFEE", path: "/x/ardia-feature-check", teamAnchored: false, appleAnchored: false });
-    const approval = seedControlApproval(dir, "/x/ardia-feature-check", { inspect, now: () => 1_700_000_000_000 });
+    const inspect = () => ({ identifier: "yukon-feature-check", team: null, cdhash: "C0FFEE", path: "/x/yukon-feature-check", teamAnchored: false, appleAnchored: false });
+    const approval = seedControlApproval(dir, "/x/yukon-feature-check", { inspect, now: () => 1_700_000_000_000 });
     const file = join(dir, APPROVALS_NAME);
     assert.equal(statSync(file).mode & 0o777, 0o600);
     assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), [approval]);
-    assert.deepEqual(approval, { key: "code:c0ffee:/x/ardia-feature-check", name: "ardia-feature-check", signedBy: "not signed by a developer", path: "/x/ardia-feature-check", added: 1_700_000_000 });
-    assert.throws(() => seedControlApproval(dir, "/x/ardia-feature-check", { inspect: () => ({ path: "/x/ardia-feature-check" }) }), /can't name/);
+    assert.deepEqual(approval, { key: "code:c0ffee:/x/yukon-feature-check", name: "yukon-feature-check", signedBy: "not signed by a developer", path: "/x/yukon-feature-check", added: 1_700_000_000 });
+    assert.throws(() => seedControlApproval(dir, "/x/yukon-feature-check", { inspect: () => ({ path: "/x/yukon-feature-check" }) }), /can't name/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
 test("--check-client is refused unless attached on macOS", () => {
-  assert.throws(() => parseArgs(["--out", "/tmp/o", "--app", "/x/Ardia.app", "--platform", "macos", "--check-client"]), /--check-client needs/);
+  assert.throws(() => parseArgs(["--out", "/tmp/o", "--app", "/x/Yukon.app", "--platform", "macos", "--check-client"]), /--check-client needs/);
   assert.throws(() => parseArgs(["--out", "/tmp/o", "--attach-socket", "/tmp/s", "--cdp-port", "9222", "--platform", "linux", "--check-client"]), /--check-client needs/);
   assert.equal(parseArgs(["--out", "/tmp/o", "--attach-socket", "/tmp/s", "--cdp-port", "9222", "--platform", "macos", "--check-client"]).checkClient, true);
   assert.throws(() => parseArgs(["--out", "/tmp/o", "--attach-socket", "/tmp/s", "--cdp-port", "9222", "--platform", "macos", "--approve-self"]), /unknown argument --approve-self/);
@@ -1346,9 +1346,9 @@ test("buildCheckClient bakes the one socket into an ad hoc signed client and ref
     calls.push([command, ...args]);
     return { status: 0 };
   };
-  assert.equal(buildCheckClient("/tmp/ac-release.x/ArdiaControl.sock", "/c", run), "/c/ardia-feature-check");
-  assert.deepEqual(calls[0].slice(0, 6), ["cc", "-O2", "-Wall", "-Werror", '-DCONTROL_SOCKET="/tmp/ac-release.x/ArdiaControl.sock"', `-DCONTROL_PROTOCOL=${CONTROL_PROTOCOL}`]);
-  assert.deepEqual(calls[1], ["codesign", "--force", "--sign", "-", "/c/ardia-feature-check"]);
+  assert.equal(buildCheckClient("/tmp/ac-release.x/YukonControl.sock", "/c", run), "/c/yukon-feature-check");
+  assert.deepEqual(calls[0].slice(0, 6), ["cc", "-O2", "-Wall", "-Werror", '-DCONTROL_SOCKET="/tmp/ac-release.x/YukonControl.sock"', `-DCONTROL_PROTOCOL=${CONTROL_PROTOCOL}`]);
+  assert.deepEqual(calls[1], ["codesign", "--force", "--sign", "-", "/c/yukon-feature-check"]);
   assert.throws(() => buildCheckClient("/tmp/a\nb.sock", "/c", run), /can't be built/);
   assert.throws(() => buildCheckClient("/s", "/c", () => ({ status: 1, stderr: "no cc" })), /cc couldn't make the check client: no cc/);
 });
@@ -1377,7 +1377,7 @@ test("clientControl answers the allowed reads, refuses anything else unasked, an
     ...(method === "hello" ? [] : [JSON.stringify({ id: 2, result: { method } })]),
   ];
   const { start, started } = fakeClient(replies);
-  const control = clientControl("/c/ardia-feature-check", { start });
+  const control = clientControl("/c/yukon-feature-check", { start });
   assert.deepEqual(await control.call("hello", { protocol: CONTROL_PROTOCOL }), { protocol: CONTROL_PROTOCOL });
   assert.deepEqual(await control.call("features.status", {}), { method: "features.status" });
   assert.deepEqual(started.map((s) => s.method), ["hello", "features.status"]);
@@ -1387,12 +1387,12 @@ test("clientControl answers the allowed reads, refuses anything else unasked, an
   }
   assert.equal(started.length, 2, "a refused request never starts the client");
   assert.deepEqual(CHECK_CLIENT_METHODS, ["hello", "status", "features.status", "extensions.list"]);
-  const refused = clientControl("/c/ardia-feature-check", { start: fakeClient(() => []).start });
+  const refused = clientControl("/c/yukon-feature-check", { start: fakeClient(() => []).start });
   await assert.rejects(refused.call("hello", { protocol: CONTROL_PROTOCOL }), (error) => error.code === "closed" && /hello: closed - the control connection closed/.test(error.message));
-  const failing = clientControl("/c/ardia-feature-check", { start: fakeClient(() => [JSON.stringify({ id: 1, error: { code: "protocol", message: "too old" } })]).start });
+  const failing = clientControl("/c/yukon-feature-check", { start: fakeClient(() => [JSON.stringify({ id: 1, error: { code: "protocol", message: "too old" } })]).start });
   await assert.rejects(failing.call("status", {}), (error) => error.code === "protocol");
   const hung = Object.assign(new EventEmitter(), { stdout: new PassThrough(), killed: false, kill() { this.killed = true; } });
-  const quiet = clientControl("/c/ardia-feature-check", { start: () => hung });
+  const quiet = clientControl("/c/yukon-feature-check", { start: () => hung });
   await assert.rejects(quiet.call("status", {}, 20), (error) => error.code === "timeout" && /status got no answer within 0.02 s/.test(error.message));
   assert.ok(hung.killed, "a client that never answers is killed at the deadline");
   control.close();

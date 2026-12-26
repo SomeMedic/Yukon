@@ -1,9 +1,9 @@
 ---
 name: optimize-ci
-description: Measure Ardia's GitHub Actions latency, cache health, and Blacksmith spend from live run data, identify the highest-ROI speed and cost levers, and land verified CI optimizations. Use whenever asked to speed up CI, cut CI or Blacksmith costs, estimate CI spend, investigate slow or regressed workflows, fix cache eviction, or audit runner sizing.
+description: Measure Yukon's GitHub Actions latency, cache health, and Blacksmith spend from live run data, identify the highest-ROI speed and cost levers, and land verified CI optimizations. Use whenever asked to speed up CI, cut CI or Blacksmith costs, estimate CI spend, investigate slow or regressed workflows, fix cache eviction, or audit runner sizing.
 ---
 
-# Optimize Ardia CI
+# Optimize Yukon CI
 
 Measure first from live GitHub Actions data, target the largest dollar and critical-path bottlenecks, and land verified changes without weakening security, vouch gates, cache trust, or test coverage.
 
@@ -16,7 +16,7 @@ python3 .agents/skills/optimize-ci/scripts/audit.py
 ```
 
 Key modes:
-- Default: exact 7-day UTC run counts across all paid workflows including `engine-seed.yml` (avoids GitHub's 2,500 `total_count` cap), all job attempts (`filter=all`, paginated), PR vs `main` per-run Blacksmith cost and median duration, cancelled-run waste, and GitHub's 30 GB repository cache usage (pruned to at most 7.5 GB by `.github/workflows/caches.yml`, with room for the largest observed save under the free 10 GB tier). Pass `--exclude-branch-prefix ci/` to exclude CI-workflow branches from both volume and sampled cost.
+- Default: exact 7-day UTC run counts across all paid workflows including `engine-seed.yml` (avoids GitHub's 2,500 `total_count` cap), all job attempts (`filter=all`, paginated), PR vs `main` per-run Blacksmith cost and median duration, cancelled-run waste, and GitHub's 30 GB repository cache usage (pruned to at most 7.5 GB by `.github/workflow-templates/caches.yml`, with room for the largest observed save under the free 10 GB tier). Pass `--exclude-branch-prefix ci/` to exclude CI-workflow branches from both volume and sampled cost.
 - Step drilldown for an exact PR commit, run ID, or recent runs:
   ```bash
   python3 .agents/skills/optimize-ci/scripts/audit.py --steps gpui.yml --sha "$(git rev-parse HEAD)"
@@ -39,10 +39,10 @@ Work top-down from the audit's Pareto table:
 4. **Eliminate duplicate cross-OS coverage**: Never re-run portable test suites on paid macOS when Linux already runs them in the same workflow and the coverage aggregator verifies the union (`macos_passed | linux_passed`).
 5. **Scope triggers and architectures**:
    - Exclude test-only paths (`*/tests/*`) from app bundle/packaging triggers.
-   - Exclude mobile-only crates (`crates/ardia-mobile*`, `crates/ardia-uniffi-bindgen`) from desktop GPUI plans.
+   - Exclude mobile-only crates (`crates/yukon-mobile*`, `crates/yukon-uniffi-bindgen`) from desktop GPUI plans.
    - Gate `arm64` packaging builds to `main`, releases, `full-ci`, and `arm64`-specific path edits.
 6. **Right-size Blacksmith runners**: Match vCPU tier to actual parallelism. I/O-bound packaging, lint, and short builds rarely scale past 8–16 vCPU. Always check **billed cost** (`ceil(seconds / 60) * rate`) and critical-path timing. Recheck runner sizing when test selection or caching changes the workload, as in `GPUI macOS (native)` (#11898).
-7. **Cache budget hygiene**: GitHub's repository cache (30 GB limit; pruned to at most 7.5 GB by `.github/workflows/caches.yml`, with room for the largest observed save under the free 10 GB tier) turns read-only when full, causing cold builds across all GitHub-hosted jobs. Keep Blacksmith Linux/Windows cache prefixes dropped from GitHub (`--drop-prefix` in `.github/workflows/caches.yml`) and save large Gradle/SDK caches only on `main`.
+7. **Cache budget hygiene**: GitHub's repository cache (30 GB limit; pruned to at most 7.5 GB by `.github/workflow-templates/caches.yml`, with room for the largest observed save under the free 10 GB tier) turns read-only when full, causing cold builds across all GitHub-hosted jobs. Keep Blacksmith Linux/Windows cache prefixes dropped from GitHub (`--drop-prefix` in `.github/workflow-templates/caches.yml`) and save large Gradle/SDK caches only on `main`.
 
 ### Latency levers (wall-clock speed)
 1. **Overlap serial setup**: Start independent downloads (`scripts/ci/metal-toolchain.sh`, `brew install`, `sdkmanager`, `rustup`, `docker pull`) in the background before `actions/cache/restore` and join before first use. A `uses` step can overlap too: give it `background: true` and join it with a `- wait: [id]` step before anything reads its files or outputs (`mobile-core.yml` `xcframework`). actionlint 1.7.12 doesn't know either keyword, hence the ignores in step 4.
@@ -64,7 +64,7 @@ Every CI change must preserve these guarantees:
 
 ## Step 4: Verify locally and land
 
-1. File a GitHub issue first (`gh issue create -R ardia-browser/ardia ...`) and branch from `origin/main`.
+1. File a GitHub issue first (`gh issue create -R SomeMedic/Yukon ...`) and branch from `origin/main`.
 2. Run verification before pushing (use `scripts/agent/worktree-setup "$PWD"` if the worktree lacks `node_modules`). The GPUI Python suite builds temporary crates with Cargo even outside CI. When local Cargo is prohibited, run that suite on an allowed build host or leave it to CI. The Node and actionlint checks run independently.
    ```bash
    scripts/agent/run --check -- python3 -IB scripts/ci/gpui-tests.test.py
@@ -76,7 +76,7 @@ Every CI change must preserve these guarantees:
      scripts/ci/metal-toolchain.test.mjs \
      scripts/ci/prune-caches.test.mjs \
      .github/land/gate.test.cjs
-   actionlint -ignore 'runner-label' -ignore 'unexpected key "background"' -ignore 'step must run script with' .github/workflows/*.yml
+   actionlint -ignore 'runner-label' -ignore 'unexpected key "background"' -ignore 'step must run script with' .github/workflow-templates/*.yml
    ```
 3. Push with an explicit refspec (`git push -u origin HEAD:refs/heads/<branch>`) and open a PR with `Closes #<issue>` and no attribution lines.
 4. Measure the live PR run's step timings with `audit.py --steps <workflow.yml> --sha "$(git rev-parse HEAD)"` (or `--run-id <id>`) to confirm expected latency and cache hits before merging.

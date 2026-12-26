@@ -4,15 +4,15 @@ import test from "node:test";
 import { handles, missingCredits } from "./note-credits.mjs";
 
 const list = (name) => handles(readFileSync(new URL(`../../.github/${name}.td`, import.meta.url), "utf8"));
-const thanks = (...credits) => `- **It works.** Thanks, ${credits.map(([login, number]) => `[@${login}](https://github.com/ardia-browser/ardia/pull/${number})`).join(" and ")}.`;
+const thanks = (...credits) => `- **It works.** Thanks, ${credits.map(([login, number]) => `[@${login}](https://github.com/SomeMedic/Yukon/pull/${number})`).join(" and ")}.`;
 const by = (login, message = "Fix it") => ({ login, message, merge: false });
 const PULLS = {
   12910: { login: "shivamhwp", title: "iPhone: make the tab switcher track the finger and settle like iOS (continues #12840)", body: "Continues #12840 (rebased onto `main`).", commits: [by("slukedev"), by("shivamhwp")] },
   12840: { login: "slukedev", title: "iPhone: make the tab switcher track the finger and settle like iOS", body: null, commits: [by("slukedev")] },
-  9913: { login: "shivamhwp", title: "Add optional middle-click autoscroll on macOS", body: "This carries forward @deevee47’s work in https://github.com/ardia-browser/ardia/pull/8678.", commits: [] },
+  9913: { login: "shivamhwp", title: "Add optional middle-click autoscroll on macOS", body: "This carries forward @deevee47’s work in https://github.com/SomeMedic/Yukon/pull/8678.", commits: [] },
   8678: { login: "deevee47", title: "Autoscroll", body: "", commits: [by("deevee47")] },
-  10663: { login: "araeyn", title: "Show extensions in Little Ardia", body: "This is @hariprasadiit's #9611, with their commits.", commits: [by("hariprasadiit"), by("araeyn"), { login: "passer-by", message: "Merge main", merge: true }] },
-  9611: { login: "hariprasadiit", title: "Restore Little Ardia extension buttons", body: "", commits: [by("hariprasadiit")] },
+  10663: { login: "araeyn", title: "Show extensions in Little Yukon", body: "This is @hariprasadiit's #9611, with their commits.", commits: [by("hariprasadiit"), by("araeyn"), { login: "passer-by", message: "Merge main", merge: true }] },
+  9611: { login: "hariprasadiit", title: "Restore Little Yukon extension buttons", body: "", commits: [by("hariprasadiit")] },
   12059: { login: "Trixmas", title: "Add compact command bar mode", body: "Closes #11990", commits: [by("Trixmas"), by("shivamhwp"), by("claude")] },
   14843: { login: "mantrakp04", title: "Linux X11: a Save dialog gets the keyboard", body: "", commits: [by("mantrakp04", "Fix it\n\nCo-authored-by: Someone <12+some-one@users.noreply.github.com>\nCo-authored-by: Claude <noreply@anthropic.com>")] },
   300: { login: "narasaka", title: "Move tabs", body: "It takes over the keyboard as in #301, and continues #302.", commits: [by(null)] },

@@ -9,18 +9,18 @@ order: 3
 ---
 # History, bookmarks and notes
 
-These commands read what's in your Ardia profiles: what you visited, what you pinned, what you saved and downloaded.
+These commands read what's in your Yukon profiles: what you visited, what you pinned, what you saved and downloaded.
 
-All of them need Ardia running with control on: the **Command Line** plugin's switch, or **Settings › Advanced › Let programs control Ardia** where Command Line isn't installed (see [The control switch](/cli#the-control-switch)). Private, guest and system profiles are always skipped, and none of them ever print cookies or saved passwords.
+All of them need Yukon running with control on: the **Command Line** plugin's switch, or **Settings › Advanced › Let programs control Yukon** where Command Line isn't installed (see [The control switch](/cli#the-control-switch)). Private, guest and system profiles are always skipped, and none of them ever print cookies or saved passwords.
 
 ## History
 
 ```bash
-ardia history                                   # today's history, newest first
-ardia history --days 7                          # the last week
-ardia history --days 7 --domains --limit 20     # the 20 most visited sites this week
-ardia history --profile Work --json             # one profile, as JSON
-ardia history --days 30 --limit 0               # everything from the last 30 days
+yukon history                                   # today's history, newest first
+yukon history --days 7                          # the last week
+yukon history --days 7 --domains --limit 20     # the 20 most visited sites this week
+yukon history --profile Work --json             # one profile, as JSON
+yukon history --days 30 --limit 0               # everything from the last 30 days
 ```
 
 Each row is one URL with its `url`, `title`, `visits` (in the window you asked for), `total_visits`, `last_visit` (ISO 8601, local time) and `profile`. With `--domains`, each row is one site: `domain`, `visits`, `pages`, `last_visit`, `top_title` and `profile`, most visited first.
@@ -38,17 +38,17 @@ Only `http` and `https` pages are listed. Pages loaded inside frames and hidden 
 ## Pinned tabs and favorites
 
 ```bash
-ardia pinned
-ardia pinned --json
+yukon pinned
+yukon pinned --json
 ```
 
 Lists your favorites (the Top Apps tiles) and pinned tabs, in profile order. Each row has `title`, `url`, `pinned_url` (the address it returns to), `kind` (`favorite` or `pinned`), `folder`, `profile` and `parked` (a profile no window shows right now).
 
-To change pins, use [`ardia tabs pin` and `unpin`](/cli/tabs#move-pin-and-arrange).
+To change pins, use [`yukon tabs pin` and `unpin`](/cli/tabs#move-pin-and-arrange).
 
 ## Bookmarks, downloads and more
 
-Everything else in your profiles is reachable through [`ardia call`](/cli/call). Run `ardia methods` to see what your Ardia offers, and `ardia methods <name>` for one method's parameters. Some you'll use often:
+Everything else in your profiles is reachable through [`yukon call`](/cli/call). Run `yukon methods` to see what your Yukon offers, and `yukon methods <name>` for one method's parameters. Some you'll use often:
 
 | Data | Read | Change |
 | --- | --- | --- |
@@ -57,42 +57,42 @@ Everything else in your profiles is reachable through [`ardia call`](/cli/call).
 | Downloads | `downloads.list`, `downloads.settings` | `downloads.pause`, `resume`, `cancel`, `keep`, `open`, `reveal`, `remove`, `clear`, `setSettings` |
 | Recently closed | `closed.list` | `closed.restore`, `closed.clear` |
 | Profiles | `profiles.list` | `profiles.create`, `profiles.update`, `profiles.reorder`, `profiles.setDefault` |
-| Spaces and groups | `spaces.list`, `tabGroups.list` | (use `ardia tabs` and `ardia groups`) |
+| Spaces and groups | `spaces.list`, `tabGroups.list` | (use `yukon tabs` and `yukon groups`) |
 | Saved passwords | `passwords.list` (sites and usernames, never passwords) | `passwords.remove` |
 | Autofill | `autofill.list` (never card numbers) | |
 | Media | `media.list` | `media.control` |
 
 ```bash
-ardia call bookmarks.search -p query=recipes --json
-ardia call bookmarks.tree -p depth:=2 --json
-ardia call history.search -p query=invoice -p limit:=20 --json
-ardia call downloads.list -p limit:=20 --json
-ardia call closed.list --json
+yukon call bookmarks.search -p query=recipes --json
+yukon call bookmarks.tree -p depth:=2 --json
+yukon call history.search -p query=invoice -p limit:=20 --json
+yukon call downloads.list -p limit:=20 --json
+yukon call closed.list --json
 ```
 
-Check each method's parameters with `ardia methods <name>` before you rely on them. Methods marked as changing something, like `history.clear` or `bookmarks.remove`, act at once.
+Check each method's parameters with `yukon methods <name>` before you rely on them. Methods marked as changing something, like `history.clear` or `bookmarks.remove`, act at once.
 
 ## Site notes
 
-Site notes are short plain-text notes per site, for scripts and tools that work with pages. When `ardia browse snapshot` runs on a site that has notes, they print first, so you can record where things are, formats and pitfalls once and see them every time.
+Site notes are short plain-text notes per site, for scripts and tools that work with pages. When `yukon browse snapshot` runs on a site that has notes, they print first, so you can record where things are, formats and pitfalls once and see them every time.
 
 ```bash
-ardia notes list                                    # sites that have notes
-ardia notes get github.com
-ardia notes set github.com "Settings are under the avatar menu."
-ardia notes append github.com "Dates are YYYY-MM-DD."
-echo "Export is under Reports › CSV" | ardia notes append billing.example.com -
-ardia notes rm github.com
+yukon notes list                                    # sites that have notes
+yukon notes get github.com
+yukon notes set github.com "Settings are under the avatar menu."
+yukon notes append github.com "Dates are YYYY-MM-DD."
+echo "Export is under Reports › CSV" | yukon notes append billing.example.com -
+yukon notes rm github.com
 ```
 
 - A site is a host, optionally with a port (`localhost:3000`).
-- Without a site, `notes` works on the site of the `ardia browse` session's tab. Add `--tab <id>` for another tab's.
+- Without a site, `notes` works on the site of the `yukon browse` session's tab. Add `--tab <id>` for another tab's.
 - `-` reads the text from stdin.
-- Notes are kept in Ardia's data folder, one file per site, readable only by you, at most 8 KB each.
-- `ardia notes` is the same as `ardia browse notes`.
+- Notes are kept in Yukon's data folder, one file per site, readable only by you, at most 8 KB each.
+- `yukon notes` is the same as `yukon browse notes`.
 
 <Callout type="note">
-  New notes for a site become trusted after three clean visits. `ardia browse notes approve <site>` trusts them sooner. It's meant to be run by you, at a terminal.
+  New notes for a site become trusted after three clean visits. `yukon browse notes approve <site>` trusts them sooner. It's meant to be run by you, at a terminal.
 </Callout>
 
 Don't put passwords or other secrets in notes: they're plain text.

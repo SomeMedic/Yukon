@@ -4,14 +4,14 @@
  
  DEFINE_USER_DATA(BrowserWebContentsDelegate);
  
-+bool (*g_ardia_linux_target_url)(content::WebContents*, const GURL&) = nullptr;
-+bool (*g_ardia_linux_renderer_unresponsive)(content::WebContents*,
++bool (*g_yukon_linux_target_url)(content::WebContents*, const GURL&) = nullptr;
++bool (*g_yukon_linux_renderer_unresponsive)(content::WebContents*,
 +                                            content::RenderWidgetHost*,
 +                                            const base::RepeatingClosure&) =
 +    nullptr;
-+bool (*g_ardia_linux_renderer_responsive)(content::WebContents*,
++bool (*g_yukon_linux_renderer_responsive)(content::WebContents*,
 +                                          content::RenderWidgetHost*) = nullptr;
-+void (*g_ardia_linux_drag_ended)(BrowserWindowInterface*) = nullptr;
++void (*g_yukon_linux_drag_ended)(BrowserWindowInterface*) = nullptr;
 +
  namespace {
  
@@ -20,8 +20,8 @@
  }
  
  void BrowserWebContentsDelegate::HandleDragEnded() {
-+  if (g_ardia_linux_drag_ended) {
-+    g_ardia_linux_drag_ended(&browser_.get());
++  if (g_yukon_linux_drag_ended) {
++    g_yukon_linux_drag_ended(&browser_.get());
 +  }
    window_->HandleDragEnded();
  }
@@ -30,7 +30,7 @@
  
  void BrowserWebContentsDelegate::UpdateTargetURL(content::WebContents* source,
                                                   const GURL& url) {
-+  if (g_ardia_linux_target_url && g_ardia_linux_target_url(source, url)) {
++  if (g_yukon_linux_target_url && g_yukon_linux_target_url(source, url)) {
 +    return;
 +  }
    std::vector<StatusBubble*> status_bubbles =
@@ -40,8 +40,8 @@
      content::WebContents* source,
      content::RenderWidgetHost* render_widget_host,
      base::RepeatingClosure hang_monitor_restarter) {
-+  if (g_ardia_linux_renderer_unresponsive &&
-+      g_ardia_linux_renderer_unresponsive(source, render_widget_host,
++  if (g_yukon_linux_renderer_unresponsive &&
++      g_yukon_linux_renderer_unresponsive(source, render_widget_host,
 +                                          hang_monitor_restarter)) {
 +    return;
 +  }
@@ -52,8 +52,8 @@
  void BrowserWebContentsDelegate::RendererResponsive(
      content::WebContents* source,
      content::RenderWidgetHost* render_widget_host) {
-+  if (g_ardia_linux_renderer_responsive &&
-+      g_ardia_linux_renderer_responsive(source, render_widget_host)) {
++  if (g_yukon_linux_renderer_responsive &&
++      g_yukon_linux_renderer_responsive(source, render_widget_host)) {
 +    return;
 +  }
    content::RenderWidgetHostView* view = render_widget_host->GetView();
@@ -85,11 +85,11 @@
  };
 +
 +#if BUILDFLAG(IS_LINUX)
-+constexpr base::TimeDelta kArdiaExitCheckInterval = base::Milliseconds(250);
-+constexpr base::TimeDelta kArdiaExitLimit = base::Seconds(8);
-+constexpr base::TimeDelta kArdiaExitLimitWhileTraced = base::Seconds(30);
++constexpr base::TimeDelta kYukonExitCheckInterval = base::Milliseconds(250);
++constexpr base::TimeDelta kYukonExitLimit = base::Seconds(8);
++constexpr base::TimeDelta kYukonExitLimitWhileTraced = base::Seconds(30);
 +
-+std::string ArdiaReadProcess(base::ProcessId pid, const char* name) {
++std::string YukonReadProcess(base::ProcessId pid, const char* name) {
 +  std::string text;
 +  if (!base::ReadFileToString(base::FilePath("/proc")
 +                                  .Append(base::NumberToString(pid))
@@ -100,8 +100,8 @@
 +  return text;
 +}
 +
-+std::string ArdiaProcessStart(base::ProcessId pid) {
-+  const std::string stat = ArdiaReadProcess(pid, "stat");
++std::string YukonProcessStart(base::ProcessId pid) {
++  const std::string stat = YukonReadProcess(pid, "stat");
 +  const size_t name_end = stat.rfind(") ");
 +  if (name_end == std::string::npos) {
 +    return std::string();
@@ -112,18 +112,18 @@
 +  return fields.size() > 19 ? fields[19] : std::string();
 +}
  
-+void ArdiaEndExitedPage(base::ProcessId pid,
++void YukonEndExitedPage(base::ProcessId pid,
 +                        std::string start,
 +                        base::TimeTicks chosen) {
-+  const std::string status = ArdiaReadProcess(pid, "status");
++  const std::string status = YukonReadProcess(pid, "status");
 +  const bool dumping =
 +      status.find("\nCoreDumping:\t1\n") != std::string::npos;
 +  const bool traced = status.find("\nTracerPid:\t0\n") == std::string::npos;
 +  const base::TimeDelta waited = base::TimeTicks::Now() - chosen;
 +  const bool due =
 +      dumping ||
-+      waited >= (traced ? kArdiaExitLimitWhileTraced : kArdiaExitLimit);
-+  if (start.empty() || ArdiaProcessStart(pid) != start) {
++      waited >= (traced ? kYukonExitLimitWhileTraced : kYukonExitLimit);
++  if (start.empty() || YukonProcessStart(pid) != start) {
 +    return;
 +  }
 +  if (due) {
@@ -132,12 +132,12 @@
 +  }
 +  base::ThreadPool::PostDelayedTask(
 +      FROM_HERE, {base::MayBlock()},
-+      base::BindOnce(&ArdiaEndExitedPage, pid, std::move(start), chosen),
-+      kArdiaExitCheckInterval);
++      base::BindOnce(&YukonEndExitedPage, pid, std::move(start), chosen),
++      kYukonExitCheckInterval);
 +}
 +
-+void ArdiaWatchExitedPage(base::ProcessId pid, base::TimeTicks chosen) {
-+  ArdiaEndExitedPage(pid, ArdiaProcessStart(pid), chosen);
++void YukonWatchExitedPage(base::ProcessId pid, base::TimeTicks chosen) {
++  YukonEndExitedPage(pid, YukonProcessStart(pid), chosen);
 +}
 +#endif
 +
@@ -152,7 +152,7 @@
 +    if (rph->GetProcess().IsValid()) {
 +      base::ThreadPool::PostTask(
 +          FROM_HERE, {base::MayBlock()},
-+          base::BindOnce(&ArdiaWatchExitedPage, rph->GetProcess().Pid(),
++          base::BindOnce(&YukonWatchExitedPage, rph->GetProcess().Pid(),
 +                         base::TimeTicks::Now()));
 +    }
 +#endif

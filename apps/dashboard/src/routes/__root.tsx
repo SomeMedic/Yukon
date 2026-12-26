@@ -13,7 +13,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "robots", content: "noindex, nofollow" },
       { name: "referrer", content: "no-referrer" },
       { name: "color-scheme", content: "light dark" },
-      { title: "Ardia · Dashboard" },
+      { title: "Yukon · Dashboard" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

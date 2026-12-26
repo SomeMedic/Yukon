@@ -5,7 +5,7 @@ old="${1:?usage: update-test.sh <previous app> <new app> <appcast.xml> <version>
 new="${2:?}" appcast="${3:?}" version="${4:?}"
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib/harness.sh"
-test_id="${UPDATE_TEST_BUNDLE_ID:-com.ardia.browser.updatetest}"
+test_id="${UPDATE_TEST_BUNDLE_ID:-com.yukon.browser.updatetest}"
 new_test_id="$test_id"
 [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$old/Contents/Info.plist")" = \
   "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$new/Contents/Info.plist")" ] || new_test_id="$test_id.renamed"
@@ -18,7 +18,7 @@ cleanup() {
     defaults delete "$id" >/dev/null 2>&1 || true
     rm -f "$HOME/Library/Preferences/$id.plist"
   done
-  ardia_ls_forget "$work"
+  yukon_ls_forget "$work"
   if [[ "${work##*/}" == ac-update-test.* ]]; then rm -rf "${work:?}"; else echo "error: not deleting $work: it isn't this script's own folder" >&2; fi
 }
 trap cleanup EXIT
@@ -28,7 +28,7 @@ plist() { /usr/libexec/PlistBuddy "$@"; }
 public_key="$(test_signing_key "$work")"
 identity="$(signing_identity)"
 installed_name="${UPDATE_TEST_INSTALLED_NAME:-$(basename "$old")}"
-zip_name="Ardia.app"
+zip_name="Yukon.app"
 mkdir -p "$work/installed" "$work/new" "$work/feed" "$work/home"
 ditto "$old" "$work/installed/$installed_name"
 ditto "$new" "$work/new/$zip_name"
@@ -38,7 +38,7 @@ build_sparkle_tool "$work" "$old" sparkle-host "$identity"
 serve_dir "$work/feed"
 port="$served_port"
 
-zip="$work/feed/Ardia-$version.zip"
+zip="$work/feed/Yukon-$version.zip"
 ditto -c -k --keepParent "$work/new/$zip_name" "$zip"
 signature="$("$work/ed25519" sign "$zip" "$work/key")"
 python3 -I "$here/appcast.py" retarget "$appcast" "$version" "http://127.0.0.1:$port/$(basename "$zip")" "$(stat -f %z "$zip")" "$signature" \

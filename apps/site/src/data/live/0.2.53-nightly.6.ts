@@ -46,7 +46,7 @@ export const nightly6: Scene[] = [
       before: [
         { do: "set", key: "addressBar", value: "toolbar" },
         { do: "set", key: "addressBarButtons", value: "always" },
-        { do: "split", tabs: ["ardia.dev", "wikipedia"] },
+        { do: "split", tabs: ["yukon.invalid", "wikipedia"] },
       ],
       after: [{ do: "set", key: "addressBarButtons", value: "hover" }],
     },
@@ -122,7 +122,7 @@ export const nightly6: Scene[] = [
     title: "Peek works on Windows.",
     before: "Opened a new tab",
     after: "Peeks over the page",
-    steps: { before: [{ do: "open", url: "https://react.dev/learn", icon: "react" }], after: [{ do: "close", tabs: ["react.dev"] }, { do: "activate", tab: "ardia.dev" }] },
+    steps: { before: [{ do: "open", url: "https://react.dev/learn", icon: "react" }], after: [{ do: "close", tabs: ["react.dev"] }, { do: "activate", tab: "yukon.invalid" }] },
     props: [{ kind: "page", when: "after", title: "Quick Start", address: "react.dev/learn" }],
   },
   {
@@ -146,7 +146,7 @@ export const nightly6: Scene[] = [
     ],
   },
   {
-    points: ["copy link address leaves out", "links that a page adds later", "a link opened while ardia starts"],
+    points: ["copy link address leaves out", "links that a page adds later", "a link opened while yukon starts"],
     title: "Links arrive in one piece.",
     before: "Trackers came along",
     after: "Just the link",
@@ -159,10 +159,10 @@ export const nightly6: Scene[] = [
     points: ["share works on windows"],
     before: "Nothing opened",
     after: "The Windows dialog",
-    props: [{ kind: "panel", when: "after", title: "Share link", field: "Ardia – Room to browse", rows: [{ text: "Nearby sharing" }, { text: "Mail" }, { text: "Copy link" }] }],
+    props: [{ kind: "panel", when: "after", title: "Share link", field: "Yukon – Room to browse", rows: [{ text: "Nearby sharing" }, { text: "Mail" }, { text: "Copy link" }] }],
   },
   {
-    points: ["ardia warns about a tab"],
+    points: ["yukon warns about a tab"],
     before: "No warning",
     after: "You decide",
     props: [{ kind: "panel", when: "after", title: "This tab uses a lot of power", rows: [{ text: "Deep Focus | Spotify Playlist" }], buttons: ["Keep Running", "Put to Sleep"], at: { top: "24px", left: "auto", right: "24px" } }],
@@ -179,8 +179,8 @@ export const nightly6: Scene[] = [
     before: "Kept the old one",
     after: "Fills the new one",
     props: [
-      { kind: "panel", when: "before", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Ardia fills", detail: "old-station-9", mark: "no" }] },
-      { kind: "panel", when: "after", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Ardia fills", detail: "new-harbor-27", mark: "yes" }] },
+      { kind: "panel", when: "before", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Yukon fills", detail: "old-station-9", mark: "no" }] },
+      { kind: "panel", when: "after", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Yukon fills", detail: "new-harbor-27", mark: "yes" }] },
     ],
   },
   {
@@ -217,10 +217,10 @@ export const nightly6: Scene[] = [
     spot: { right: "20px", bottom: "20px", width: "292px", height: "172px" },
   },
   {
-    points: ["starting ardia in incognito"],
+    points: ["starting yukon in incognito"],
     before: "All windows opened",
     after: "Only the private one",
-    props: [{ kind: "gone", when: "after" }, { kind: "panel", title: "Incognito", field: "Search or enter address", note: "Ardia won’t keep your history or cookies from this window." }],
+    props: [{ kind: "gone", when: "after" }, { kind: "panel", title: "Incognito", field: "Search or enter address", note: "Yukon won’t keep your history or cookies from this window." }],
   },
   {
     points: ["tiling desktops such as niri"],
@@ -233,7 +233,7 @@ export const nightly6: Scene[] = [
     camera: { zoom: 2.2, x: 0, y: 0 },
   },
   {
-    points: ["ardia opens faster on linux", "ardia starts on linux with older", "the first window no longer waits for two", "the first window no longer waits for a file", "preparing the graphics card"],
+    points: ["yukon opens faster on linux", "yukon starts on linux with older", "the first window no longer waits for two", "the first window no longer waits for a file", "preparing the graphics card"],
     title: "It opens sooner.",
     before: "Waiting to open",
     after: "Open",
@@ -249,11 +249,11 @@ export const nightly6: Scene[] = [
   {
     points: ["a closed page can no longer take", "a page in a container tab", "pages that search through", "a tab no longer gets stuck", "screenshots of tabs"],
     title: "Fewer crashes and hangs.",
-    before: "Ardia closed",
+    before: "Yukon closed",
     after: "Keeps going",
     props: [
       { kind: "gone", when: "before" },
-      { kind: "panel", when: "before", title: "Ardia quit unexpectedly", buttons: ["Reopen"] },
+      { kind: "panel", when: "before", title: "Yukon quit unexpectedly", buttons: ["Reopen"] },
     ],
   },
   {

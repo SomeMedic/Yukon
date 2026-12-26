@@ -4,13 +4,13 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const USAGE = `usage: scripts/release/gpui-premain-dylibs.mjs <Ardia.app | Mach-O executable>
+const USAGE = `usage: scripts/release/gpui-premain-dylibs.mjs <Yukon.app | Mach-O executable>
 
 Fails when the app's executable makes dyld load a library from outside the OS before main(): every
 LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB, LC_LOAD_UPWARD_DYLIB and LC_LAZY_LOAD_DYLIB of every
 architecture (otool -l) must name /usr/lib/ or /System/Library/, or match PREMAIN_ALLOWED, and never match
 PREMAIN_FORBIDDEN, the Swift runtime and the OS frameworks only a feature loads after main() with dlopen. A library loaded
-there is mapped, bound and signature-checked before Ardia's first line runs, on every launch (#8222). An
+there is mapped, bound and signature-checked before Yukon's first line runs, on every launch (#8222). An
 allowed entry the executable no longer loads is printed as a
 note, never a failure, so dropping one passes and its entry can go in the same or a later change.
 Exit: 0 pass, 1 a library outside the OS loads before main(), 2 otool couldn't read it, 64 usage.`;
@@ -31,12 +31,12 @@ export const PREMAIN_FORBIDDEN = [
   {
     id: "swift-runtime",
     name: /(?:^|\/)libswift[^/]*\.dylib$/,
-    why: "the Swift shims are Contents/Frameworks/libardia_translate.dylib and libardia_popovers.dylib, opened with dlopen on first use, so the Swift runtime never loads before main()",
+    why: "the Swift shims are Contents/Frameworks/libyukon_translate.dylib and libyukon_popovers.dylib, opened with dlopen on first use, so the Swift runtime never loads before main()",
   },
   {
     id: "translation-shim",
     name: /^\/System\/Library\/Frameworks\/(SwiftUI|Translation|_Translation_SwiftUI|NaturalLanguage)\.framework\//,
-    why: "page translation's frameworks load with Contents/Frameworks/libardia_translate.dylib on first use (#8221)",
+    why: "page translation's frameworks load with Contents/Frameworks/libyukon_translate.dylib on first use (#8221)",
   },
 ];
 
@@ -135,7 +135,7 @@ function main(args) {
   const verdict = premainVerdict(parsed);
   for (const id of verdict.unused) console.log(`note: ${id} is allowed in PREMAIN_ALLOWED but no longer loaded; remove its entry`);
   if (verdict.unexpected.length) {
-    console.error(`gpui-premain-dylibs: ${executable} makes dyld load a library from outside the OS before main(), which a cold launch maps and signature-checks before Ardia runs (#8222):`);
+    console.error(`gpui-premain-dylibs: ${executable} makes dyld load a library from outside the OS before main(), which a cold launch maps and signature-checks before Yukon runs (#8222):`);
     for (const load of verdict.unexpected) console.error(`  ${load.command} ${load.name}${load.arch ? ` (${load.arch})` : ""}${load.forbidden ? ` (PREMAIN_FORBIDDEN ${load.forbidden})` : ""}`);
     console.error("Load it after main() with dlopen instead, or add it to PREMAIN_ALLOWED in scripts/release/gpui-premain-dylibs.mjs with the cold-launch cost measured.");
     return 1;

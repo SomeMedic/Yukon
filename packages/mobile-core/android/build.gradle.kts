@@ -8,14 +8,14 @@ val coreProperties = Properties().apply { file("core.properties").inputStream().
 val repoRoot: File = projectDir.resolve("../../..").canonicalFile
 val coreScript: File = repoRoot.resolve("scripts/mobile/build-android-core.sh")
 val coreDir: File = projectDir.resolve("core")
-val coreAbis: List<String> = ((findProperty("ardia.core.abis") as String?) ?: coreProperties.getProperty("abis"))
+val coreAbis: List<String> = ((findProperty("yukon.core.abis") as String?) ?: coreProperties.getProperty("abis"))
     .split(',')
     .map(String::trim)
     .filter(String::isNotEmpty)
-val corePrebuilt: Boolean = (findProperty("ardia.core.prebuilt") as String?).toBoolean()
+val corePrebuilt: Boolean = (findProperty("yukon.core.prebuilt") as String?).toBoolean()
 
 android {
-    namespace = "com.ardia.mobile"
+    namespace = "com.yukon.mobile"
     compileSdk = coreProperties.getProperty("compileSdk").toInt()
     ndkVersion = coreProperties.getProperty("ndkVersion")
 
@@ -47,9 +47,9 @@ android {
 
 val ndkDirectory = androidComponents.sdkComponents.ndkDirectory
 
-val buildArdiaCore = tasks.register<Exec>("buildArdiaCore") {
+val buildYukonCore = tasks.register<Exec>("buildYukonCore") {
     group = "build"
-    description = "Builds libardia_mobile.so and the Kotlin bindings from crates/ardia-mobile."
+    description = "Builds libyukon_mobile.so and the Kotlin bindings from crates/yukon-mobile."
     workingDir = repoRoot
     commandLine(
         listOf("bash", coreScript.path, "--abi", coreAbis.joinToString(",")) +
@@ -58,7 +58,7 @@ val buildArdiaCore = tasks.register<Exec>("buildArdiaCore") {
     argumentProviders.add(CommandLineArgumentProvider { listOf("--ndk", ndkDirectory.get().asFile.path) })
 }
 
-val buildArdiaHostCore = tasks.register<Exec>("buildArdiaHostCore") {
+val buildYukonHostCore = tasks.register<Exec>("buildYukonHostCore") {
     group = "verification"
     description = "Builds the core for this machine so JVM unit tests can load it."
     workingDir = repoRoot
@@ -68,10 +68,10 @@ val buildArdiaHostCore = tasks.register<Exec>("buildArdiaHostCore") {
     )
 }
 
-tasks.named("preBuild") { dependsOn(buildArdiaCore) }
+tasks.named("preBuild") { dependsOn(buildYukonCore) }
 
 tasks.withType<Test>().configureEach {
-    dependsOn(buildArdiaHostCore)
+    dependsOn(buildYukonHostCore)
     systemProperty("jna.library.path", coreDir.resolve("host").path)
 }
 

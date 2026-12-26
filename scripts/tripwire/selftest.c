@@ -142,7 +142,7 @@ static void call_library(const char *path, const char *site) {
 
 int main(int count, char **arguments) {
   if (count != 2 && count != 4) return 64;
-  uint64_t (*mark)(void) = (uint64_t(*)(void))dlsym(RTLD_DEFAULT, "ardia_tripwire_mark");
+  uint64_t (*mark)(void) = (uint64_t(*)(void))dlsym(RTLD_DEFAULT, "yukon_tripwire_mark");
   if (!mark) return 65;
   if (!strcmp(arguments[1], "--stuck")) wait_for_an_answer_that_never_comes();
   pthread_t worker;

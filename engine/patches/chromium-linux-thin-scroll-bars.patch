@@ -5,15 +5,15 @@
  size_t NativeTheme::UpdateNotificationDelayScoper::num_instances_ = 0;
  
 +namespace {
-+bool g_ardia_linux_thin_scroll_bars = false;
++bool g_yukon_linux_thin_scroll_bars = false;
 +}
 +
 +// static
-+void NativeTheme::SetArdiaLinuxThinScrollBars(bool thin) {
-+  if (g_ardia_linux_thin_scroll_bars == thin) {
++void NativeTheme::SetYukonLinuxThinScrollBars(bool thin) {
++  if (g_yukon_linux_thin_scroll_bars == thin) {
 +    return;
 +  }
-+  g_ardia_linux_thin_scroll_bars = thin;
++  g_yukon_linux_thin_scroll_bars = thin;
 +  GetInstanceForNativeUi()->OnToolkitSettingsChanged(false);
 +}
 +
@@ -24,7 +24,7 @@
  bool NativeTheme::CalculateUseOverlayScrollbar() const {
    if (OsSettingsProviderSuppliesOverlayScrollbarPreference()) {
      return ShouldUseOverlayScrollbar(
-+        g_ardia_linux_thin_scroll_bars ||
++        g_yukon_linux_thin_scroll_bars ||
          OsSettingsProvider::Get().PrefersOverlayScrollbars());
    }
    return use_overlay_scrollbar_;
@@ -34,7 +34,7 @@
    // `NativeThemeObserver` with a `CallbackList`.
    void NotifyOnCaptionStyleUpdated();
  
-+  static void SetArdiaLinuxThinScrollBars(bool thin);
++  static void SetYukonLinuxThinScrollBars(bool thin);
 +
    // Paints the provided `part`/`state`. This is largely a wrapper around
    // `PaintImpl()`.

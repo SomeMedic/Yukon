@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_app/feedback/")({
     if (typeof search.q === "string" && search.q.trim()) out.q = search.q.slice(0, 80);
     return out;
   },
-  head: () => ({ meta: [{ title: "Feedback · Ardia" }] }),
+  head: () => ({ meta: [{ title: "Feedback · Yukon" }] }),
   component: FeedbackPage,
 });
 
@@ -65,7 +65,7 @@ function FeedbackPage() {
     <>
       <PageHeader
         title="Feedback"
-        description="Reports sent with Report a Problem in the app and ardia feedback in the CLI, plus older agent notes. Status follows the linked GitHub issue and whether the reporter's errors came back after the fix shipped."
+        description="Reports sent with Report a Problem in the app and yukon feedback in the CLI, plus older agent notes. Status follows the linked GitHub issue and whether the reporter's errors came back after the fix shipped."
       />
       {query.data?.buildsProblem ? <p className="text-xs text-muted-foreground">{query.data.buildsProblem}</p> : null}
       {query.data?.githubProblem ? <p className="text-xs text-muted-foreground">{query.data.githubProblem}</p> : null}

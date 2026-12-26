@@ -3,10 +3,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
-import { dumpDom, dumpEnd, QUIET_CHROME_FLAGS } from "../packages/ardiacore/tests/headless-dom.mjs";
+import { dumpDom, dumpEnd, QUIET_CHROME_FLAGS } from "../packages/yukoncore/tests/headless-dom.mjs";
 import { CHROMIUM, CHROMIUM_MISSING } from "./lib/test-chromium.mjs";
 
-const PAGE = readFileSync(new URL("../crates/ardia-app/src/find_replace/page.js", import.meta.url), "utf8").trim();
+const PAGE = readFileSync(new URL("../crates/yukon-app/src/find_replace/page.js", import.meta.url), "utf8").trim();
 const TEXT = "away one away";
 const HERE = "here one here";
 
@@ -68,7 +68,7 @@ const ALONE = {
     },
     gives: [{ field: true, count: 2 }, TEXT, HERE],
   },
-  "clicking into a frame Ardia can't reach stops the replacement": {
+  "clicking into a frame Yukon can't reach stops the replacement": {
     html: `<textarea id="a">${TEXT}</textarea><iframe id="b" sandbox srcdoc="<textarea>away</textarea>"></iframe>`,
     run({ call, blur }) {
       const [a, b] = ["a", "b"].map((id) => document.getElementById(id));
@@ -226,7 +226,7 @@ function helpers(page, field) {
 }
 
 async function outcome({ html, field, run }) {
-  const directory = mkdtempSync(join(tmpdir(), "ardia-find-replace-"));
+  const directory = mkdtempSync(join(tmpdir(), "yukon-find-replace-"));
   const end = dumpEnd();
   const path = join(directory, "page.html");
   writeFileSync(path, `<!doctype html><meta charset="utf-8"><body>${html}<pre id="out"></pre><script>

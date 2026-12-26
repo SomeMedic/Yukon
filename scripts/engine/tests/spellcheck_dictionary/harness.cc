@@ -10,7 +10,7 @@ namespace helium_before {
 #include "before.inc"
 }
 
-namespace ardia_after {
+namespace yukon_after {
 #include "after.inc"
 }
 
@@ -226,7 +226,7 @@ class SpellcheckHunspellDictionary
                                std::move(platform_spellcheck_language),
                                browser_context,
                                observer,
-                               &ardia_after::GetSpellcheckURL) {}
+                               &yukon_after::GetSpellcheckURL) {}
 };
 
 class SpellcheckService : public service_common::HunspellObserver {
@@ -303,7 +303,7 @@ class SpellcheckHunspellDictionary
                                std::move(platform_spellcheck_language),
                                browser_context,
                                observer,
-                               &ardia_after::GetSpellcheckURL) {}
+                               &yukon_after::GetSpellcheckURL) {}
 
   base::WeakPtr<SpellcheckHunspellDictionary> AsWeakPtr() {
     return base::WeakPtr<SpellcheckHunspellDictionary>(this, alive());
@@ -675,15 +675,15 @@ int main() {
         "https://services-disabled.qjz9zk/en-US-10-2.bdic",
         "reverted GetSpellcheckURL stays unresolvable when spellcheck enabled");
     ExpectEq(
-        ardia_after::GetSpellcheckURL(prefs).spec(),
+        yukon_after::GetSpellcheckURL(prefs).spec(),
         "https://redirector.gvt1.com/edgedl/chrome/dict/",
         "patched GetSpellcheckURL returns Chromium dictionary base URL");
     ExpectEq(
-        ardia_after::GetSpellcheckURL(prefs).Resolve("en-US-10-2.bdic").spec(),
+        yukon_after::GetSpellcheckURL(prefs).Resolve("en-US-10-2.bdic").spec(),
         "https://redirector.gvt1.com/edgedl/chrome/dict/en-US-10-2.bdic",
         "patched GetSpellcheckURL resolves en-US bdic");
     ExpectEq(
-        ardia_after::GetSpellcheckURL(prefs).Resolve("pt-BR-3-1.bdic").spec(),
+        yukon_after::GetSpellcheckURL(prefs).Resolve("pt-BR-3-1.bdic").spec(),
         "https://redirector.gvt1.com/edgedl/chrome/dict/pt-BR-3-1.bdic",
         "patched GetSpellcheckURL resolves pt-BR bdic");
   }
@@ -695,27 +695,27 @@ int main() {
     prefs.SetBoolean(prefs::kHeliumServicesConsented, true);
     prefs.SetBoolean(prefs::kHeliumSpellcheckEnabled, true);
 
-    ExpectBool(ardia_after::ShouldAccessServices(prefs), false,
+    ExpectBool(yukon_after::ShouldAccessServices(prefs), false,
                "ShouldAccessServices stays false");
-    ExpectBool(ardia_after::ShouldAccessDictionaryService(prefs), false,
+    ExpectBool(yukon_after::ShouldAccessDictionaryService(prefs), false,
                "ShouldAccessDictionaryService is false when spellcheck off");
     ExpectEq(
-        ardia_after::GetSpellcheckURL(prefs).spec(),
+        yukon_after::GetSpellcheckURL(prefs).spec(),
         "https://services-disabled.qjz9zk",
         "patched GetSpellcheckURL returns dummy URL when spellcheck disabled");
   }
 
   {
     PrefService prefs;
-    ExpectBool(ardia_after::ShouldAccessDictionaryService(prefs), false,
+    ExpectBool(yukon_after::ShouldAccessDictionaryService(prefs), false,
                "ShouldAccessDictionaryService is false when pref unregistered");
     ExpectEq(
-        ardia_after::GetSpellcheckURL(prefs).spec(),
+        yukon_after::GetSpellcheckURL(prefs).spec(),
         "https://services-disabled.qjz9zk",
         "patched GetSpellcheckURL returns dummy URL when pref unregistered");
 
     prefs.SetInt("browser.enable_spellchecking", 1);
-    ExpectBool(ardia_after::ShouldAccessDictionaryService(prefs), false,
+    ExpectBool(yukon_after::ShouldAccessDictionaryService(prefs), false,
                "ShouldAccessDictionaryService is false on non-bool pref");
   }
 
@@ -732,9 +732,9 @@ int main() {
         helium_before::GetSpellcheckURL(prefs).spec(),
         "https://services-disabled.qjz9zk",
         "reverted GetSpellcheckURL stays disabled even with Helium prefs true");
-    ExpectBool(ardia_after::ShouldAccessServices(prefs), false,
+    ExpectBool(yukon_after::ShouldAccessServices(prefs), false,
                "patched ShouldAccessServices stays false");
-    ExpectBool(ardia_after::ShouldAccessDictionaryService(prefs), true,
+    ExpectBool(yukon_after::ShouldAccessDictionaryService(prefs), true,
                "patched ShouldAccessDictionaryService is true when enabled");
   }
 

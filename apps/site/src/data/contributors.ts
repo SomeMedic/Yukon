@@ -44,7 +44,7 @@ async function fetchPageOnce(page: number): Promise<GithubContributor[] | null> 
     const res = await fetch(`https://api.github.com/repos/${REPO_SLUG}/contributors?per_page=${PAGE_SIZE}&page=${page}`, {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "ardia-site-build",
+        "User-Agent": "yukon-site-build",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       signal: AbortSignal.timeout(5000),

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version="${1:?usage: [ARDIA_ARCH=arm64|x86_64] feed.sh <version> [--before-publish] [app]}"
+version="${1:?usage: [YUKON_ARCH=arm64|x86_64] feed.sh <version> [--before-publish] [app]}"
 shift
 before=0
 if [ "${1:-}" = "--before-publish" ]; then before=1; shift; fi
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 . "$root/scripts/lib/releases.sh"
 arch="$(mac_arch)" || exit 1
-app="${1:-$root/dist/$version$(mac_arch_suffix "$arch")/export/Ardia.app}"
+app="${1:-$root/dist/$version$(mac_arch_suffix "$arch")/export/Yukon.app}"
 
 feed="$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$app/Contents/Info.plist")"
 case "$feed" in

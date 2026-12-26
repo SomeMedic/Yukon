@@ -5,15 +5,15 @@ import { driveBrowsing, mergeFinalArgs, mergeWorkloadArgs } from "../../benchmar
 import { launch, mix, suites } from "./train.mjs";
 import { normalize } from "./merge.mjs";
 
-test("the browser, Ardia gate and LLVM all point at isolated training folders", () => {
+test("the browser, Yukon gate and LLVM all point at isolated training folders", () => {
   const { env, args, userDataDir } = launch("/scratch", "/raw");
-  assert.equal(env.ARDIA_BACKGROUND, "1");
-  assert.equal(env.ARDIA_DATA_DIR, join("/scratch", "data"));
-  assert.equal(env.ARDIA_REMOTE_DEBUGGING_PORT, "0");
-  assert.equal(userDataDir, join(env.ARDIA_DATA_DIR, "Chromium"));
+  assert.equal(env.YUKON_BACKGROUND, "1");
+  assert.equal(env.YUKON_DATA_DIR, join("/scratch", "data"));
+  assert.equal(env.YUKON_REMOTE_DEBUGGING_PORT, "0");
+  assert.equal(userDataDir, join(env.YUKON_DATA_DIR, "Chromium"));
   assert.equal(env.LLVM_PROFILE_FILE, join("/raw", "default-%2m.profraw"));
-  for (const flag of ["--headless", "--disable-sync", "--use-mock-keychain", "--ardia-background", "--remote-debugging-port=0",
-    `--ardia-data-dir=${env.ARDIA_DATA_DIR}`, `--user-data-dir=${userDataDir}`]) assert.ok(args.includes(flag), flag);
+  for (const flag of ["--headless", "--disable-sync", "--use-mock-keychain", "--yukon-background", "--remote-debugging-port=0",
+    `--yukon-data-dir=${env.YUKON_DATA_DIR}`, `--user-data-dir=${userDataDir}`]) assert.ok(args.includes(flag), flag);
 });
 
 test("the four fixed workloads contribute 50/20/20/10 even with different lengths", () => {

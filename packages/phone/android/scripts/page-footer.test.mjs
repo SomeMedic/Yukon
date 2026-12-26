@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-const pageLook = readFileSync(new URL("../src/main/assets/ardia-browser/page-look.js", import.meta.url), "utf8");
+const pageLook = readFileSync(new URL("../src/main/assets/yukon-browser/page-look.js", import.meta.url), "utf8");
 const withClearance = dp => `${pageLook}(${dp})`;
 
 test("fixed buttons at and between the original bottom probes reserve toolbar space", () => {

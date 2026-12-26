@@ -23,7 +23,7 @@ function New-StubCompiler([string]$folder, [bool]$acceptsX64Compatible) {
   return $path
 }
 
-$scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("ardia-inno-test-" + [guid]::NewGuid().ToString("N"))
+$scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("yukon-inno-test-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $scratch | Out-Null
 try {
   $old = New-StubCompiler (Join-Path $scratch "old") $false

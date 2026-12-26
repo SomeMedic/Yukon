@@ -1,5 +1,5 @@
 {
-  "name": "@ardia/dashboard",
+  "name": "@yukon/dashboard",
   "private": true,
   "type": "module",
   "scripts": {

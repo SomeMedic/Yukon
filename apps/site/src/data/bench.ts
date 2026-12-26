@@ -32,12 +32,12 @@ type RawBench = {
   rows: RawRow[];
 };
 
-const SHOWN = /^(ardia|dia|helium)\b/i;
+const SHOWN = /^(yukon|dia|helium)\b/i;
 
 export type Figure = { value: number; decimals: number; from: number; suffix: string };
 export type Bar = {
   name: string;
-  isArdia: boolean;
+  isYukon: boolean;
   isBest: boolean;
   share: number;
   value: Figure;
@@ -82,7 +82,7 @@ const sample = import.meta.env.DEV
   ? import.meta.glob<RawBench>("./bench.sample.json", { eager: true, import: "default" })["./bench.sample.json"]
   : undefined;
 
-const isArdia = (name: string) => /^ardia\b/i.test(name.trim());
+const isYukon = (name: string) => /^yukon\b/i.test(name.trim());
 const isDia = (b: { name: string }) => /^dia\b/i.test(b.name.trim());
 const decimalsFor = (v: number) => (Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 1 ? 1 : 2);
 const number = (v: number, decimals: number) =>
@@ -121,49 +121,49 @@ function margin(better: number, worse: number, row: Measured, kind: Kind): Figur
 const isBetter = (a: number, b: number, lower: boolean) => (lower ? a < b : a > b);
 
 function leadOverDia(row: Measured, entries: MeasuredBrowser[]): number {
-  const ardia = entries.find((b) => isArdia(b.name))!.median;
-  const rival = (entries.find(isDia) ?? entries.find((b) => !isArdia(b.name)))!.median;
-  if (ardia <= 0 || rival <= 0) return 0;
-  return Math.log(row.lowerIsBetter ? rival / ardia : ardia / rival);
+  const yukon = entries.find((b) => isYukon(b.name))!.median;
+  const rival = (entries.find(isDia) ?? entries.find((b) => !isYukon(b.name)))!.median;
+  if (yukon <= 0 || rival <= 0) return 0;
+  return Math.log(row.lowerIsBetter ? rival / yukon : yukon / rival);
 }
 
-function sideNote(ardia: MeasuredBrowser, other: MeasuredBrowser, row: Measured, kind: Kind): Call["second"] {
-  if (isBetter(ardia.median, other.median, row.lowerIsBetter)) {
-    const f = margin(ardia.median, other.median, row, kind);
+function sideNote(yukon: MeasuredBrowser, other: MeasuredBrowser, row: Measured, kind: Kind): Call["second"] {
+  if (isBetter(yukon.median, other.median, row.lowerIsBetter)) {
+    const f = margin(yukon.median, other.median, row, kind);
     return f ? { figure: f, line: `${kind.word} than ${other.name}` } : null;
   }
-  const f = margin(other.median, ardia.median, row, kind);
+  const f = margin(other.median, yukon.median, row, kind);
   return f ? { figure: f, line: `${kind.word} for ${other.name}` } : null;
 }
 
 function callFor(row: Measured, entries: MeasuredBrowser[], kind: Kind): Call {
-  const ardia = entries.find((b) => isArdia(b.name))!;
-  const others = entries.filter((b) => b !== ardia);
+  const yukon = entries.find((b) => isYukon(b.name))!;
+  const others = entries.filter((b) => b !== yukon);
   const ranked = [...others].sort((x, y) => (row.lowerIsBetter ? x.median - y.median : y.median - x.median));
   const best = ranked[0];
   const unmeasuredDia = !others.some(isDia) && row.browsers.find(isDia);
   if (unmeasuredDia) {
-    const second = sideNote(ardia, best, row, kind);
+    const second = sideNote(yukon, best, row, kind);
     return { lost: false, figure: null, word: "No-show", line: `${unmeasuredDia.name} never got there`, second };
   }
   const rival = others.find(isDia) ?? best;
   const near = ranked.find((b) => b !== rival);
-  const second = near ? sideNote(ardia, near, row, kind) : null;
+  const second = near ? sideNote(yukon, near, row, kind) : null;
 
-  if (isBetter(ardia.median, rival.median, row.lowerIsBetter)) {
-    const lead = margin(ardia.median, rival.median, row, kind);
+  if (isBetter(yukon.median, rival.median, row.lowerIsBetter)) {
+    const lead = margin(yukon.median, rival.median, row, kind);
     if (!lead) return { lost: false, figure: null, line: `Dead even with ${rival.name}.`, second };
     return { lost: false, figure: lead, line: `${kind.word} than ${rival.name}`, second };
   }
-  const behind = margin(rival.median, ardia.median, row, kind);
+  const behind = margin(rival.median, yukon.median, row, kind);
   if (!behind) return { lost: false, figure: null, line: `Dead even with ${rival.name}.`, second };
   return { lost: true, figure: behind, line: `${kind.word} for ${rival.name}`, second };
 }
 
 function shapeRow(row: Measured): Omit<Row, "sub"> | null {
   const entries = row.measured;
-  if (entries.length < 2 || !entries.some((b) => isArdia(b.name))) return null;
-  const ardia = entries.find((b) => isArdia(b.name))!;
+  if (entries.length < 2 || !entries.some((b) => isYukon(b.name))) return null;
+  const yukon = entries.find((b) => isYukon(b.name))!;
   const kind = kindOf(row);
   const sorted = [...entries].sort((x, y) =>
     row.lowerIsBetter ? x.median - y.median : y.median - x.median,
@@ -183,7 +183,7 @@ function shapeRow(row: Measured): Omit<Row, "sub"> | null {
         : null;
     return {
       name: b.name,
-      isArdia: isArdia(b.name),
+      isYukon: isYukon(b.name),
       isBest: v === best,
       share: v / top,
       value: { value: v, decimals, from: 0, suffix: "" },
@@ -200,7 +200,7 @@ function shapeRow(row: Measured): Omit<Row, "sub"> | null {
     call: callFor(row, entries, kind),
     bars,
     lead: leadOverDia(row, entries),
-    outdatedSince: isOutdatedByTabProcesses(row.id, ardia.version) ? (ardia.version ?? null) : null,
+    outdatedSince: isOutdatedByTabProcesses(row.id, yukon.version) ? (yukon.version ?? null) : null,
   };
 }
 
@@ -325,7 +325,7 @@ function build(source: RawBench | undefined, isSample: boolean): Bench | null {
     machine: raw.machine,
     versions: versionsOf(raw.rows),
     elsewhere: elsewhereOf(source),
-    rivals: [...new Set(raw.rows.flatMap((r) => r.browsers.map((b) => b.name)))].filter((n) => !isArdia(n)),
+    rivals: [...new Set(raw.rows.flatMap((r) => r.browsers.map((b) => b.name)))].filter((n) => !isYukon(n)),
   };
 }
 

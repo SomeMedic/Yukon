@@ -23,11 +23,11 @@ function put(root, id, { hours = 5, kib = 64, name = "app" } = {}) {
   fs.writeFileSync(path.join(dir, "files/data"), Buffer.alloc(kib * 1024, 1));
   writeRecord(dir, artifact);
   const at = new Date(now - hours * HOUR);
-  fs.utimesSync(path.join(dir, ".ardia-ci-artifact.json"), at, at);
+  fs.utimesSync(path.join(dir, ".yukon-ci-artifact.json"), at, at);
   return dir;
 }
 
-function zipped(files = { "Ardia.app/Contents/Info.plist": "plist", "notes.txt": "hello" }) {
+function zipped(files = { "Yukon.app/Contents/Info.plist": "plist", "notes.txt": "hello" }) {
   const dir = scratch();
   for (const [name, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
@@ -68,15 +68,15 @@ test("the clean-up never touches anything it can't prove it stored itself", () =
   const copied = path.join(root, "77-app-2");
   fs.cpSync(original, copied, { recursive: true });
   const replaced = put(root, 3, { hours: 90 });
-  const record = fs.readFileSync(path.join(replaced, ".ardia-ci-artifact.json"));
+  const record = fs.readFileSync(path.join(replaced, ".yukon-ci-artifact.json"));
   fs.renameSync(replaced, path.join(outside, "moved"));
   fs.mkdirSync(replaced);
-  fs.writeFileSync(path.join(replaced, ".ardia-ci-artifact.json"), record);
+  fs.writeFileSync(path.join(replaced, ".yukon-ci-artifact.json"), record);
   const renamed = path.join(root, "keep this one");
   fs.renameSync(put(root, 5, { hours: 90 }), renamed);
   const linkedRecord = path.join(root, "77-app-4");
   fs.mkdirSync(linkedRecord);
-  fs.symlinkSync(path.join(original, ".ardia-ci-artifact.json"), path.join(linkedRecord, ".ardia-ci-artifact.json"));
+  fs.symlinkSync(path.join(original, ".yukon-ci-artifact.json"), path.join(linkedRecord, ".yukon-ci-artifact.json"));
   const before = fs.readdirSync(root).sort();
   const said = [];
   const result = clean(root, { now: now + 1000 * HOUR, busy: () => false, log: (line) => said.push(line), limits: { ...LIMITS, maxBytes: 0 } });
@@ -118,7 +118,7 @@ test("a download is checked, unpacked once and found again under its run and nam
   assert.equal(path.basename(dir), "51-mac_app_arm64-9");
   assert.equal(fs.readFileSync(path.join(dir, "files/notes.txt"), "utf8"), "hello");
   assert.equal(recordOf(root, dir).name, "mac app/arm64");
-  assert.deepEqual(fs.readdirSync(dir).sort(), [".ardia-ci-artifact.json", "files"]);
+  assert.deepEqual(fs.readdirSync(dir).sort(), [".yukon-ci-artifact.json", "files"]);
   await store(root, artifact, null, { ...quiet, ...roomy, say: (line) => said.push(line) });
   assert.deepEqual(said, ["ADDRESS", "SEND", `HAVE ${dir}/files`, `HAVE ${dir}/files`]);
 });
@@ -194,7 +194,7 @@ function twoMacs({ curl = "exit 7" } = {}) {
     dir, artifact, listed,
     run: (...args) => spawnSync(script, args, { encoding: "utf8", env, timeout: 30_000 }),
     calls: () => fs.readFileSync(path.join(dir, "calls"), "utf8"),
-    files: path.join(home, ".cache/ardia-ci-artifacts/51-mac_app_arm64-9/files"),
+    files: path.join(home, ".cache/yukon-ci-artifacts/51-mac_app_arm64-9/files"),
     enough: Number(fs.statfsSync(home).bavail) * Number(fs.statfsSync(home).bsize) > 36 * 2 ** 30,
   };
 }

@@ -29,5 +29,5 @@ test("a package installed for two architectures still counts as installed", () =
 
 test("a joined package state is told apart from other package questions", () => {
   for (const line of [`[ "$(dpkg-query -W -f='\${db:Status-Status}' "$package" 2>/dev/null)" = installed ] || return 1`, `if [[ $(dpkg-query -W -f '\${Status}' x) == "install ok installed" ]]; then`]) assert.equal(joinedStates(line).length, 1, line);
-  for (const line of [`[ "$(dpkg-query -W -f='\${Version}' ardia)" = "$version" ]`, `scripts/linux/apt-install.sh --installed mold`]) assert.equal(joinedStates(line).length, 0, line);
+  for (const line of [`[ "$(dpkg-query -W -f='\${Version}' yukon)" = "$version" ]`, `scripts/linux/apt-install.sh --installed mold`]) assert.equal(joinedStates(line).length, 0, line);
 });

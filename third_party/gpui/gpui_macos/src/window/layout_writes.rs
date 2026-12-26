@@ -292,7 +292,7 @@ pub(crate) fn classify_view_class(name: &str) -> &'static str {
         "WebContentsViewCocoa" => "web_contents",
         "ACPageCover" => "page_cover",
         "ABPopupOriginStrip" => "popup_origin_strip",
-        "ArdiaGpuiGestureTrailView" => "gesture_trail",
+        "YukonGpuiGestureTrailView" => "gesture_trail",
         _ if name.contains("NSGlassEffectView") && name.contains("ContentHolderView") => {
             "glass_content_holder"
         }
@@ -319,11 +319,11 @@ pub(crate) fn classify_view_class(name: &str) -> &'static str {
         }
         _ if name.contains("RenderWidgetHostView") => "render_widget",
         _ if name.contains("BridgedContentView") => "bridged_content",
-        _ if name.starts_with("ArdiaPiP") => "pip",
+        _ if name.starts_with("YukonPiP") => "pip",
         _ if name.starts_with("WK")
-            || name.starts_with("ArdiaWK")
-            || name.starts_with("ArdiaWebKit")
-            || name.starts_with("ArdiaGpuiAutofill") =>
+            || name.starts_with("YukonWK")
+            || name.starts_with("YukonWebKit")
+            || name.starts_with("YukonGpuiAutofill") =>
         {
             "webkit"
         }
@@ -627,9 +627,9 @@ mod tests {
             "render_widget"
         );
         assert_eq!(classify_view_class("BridgedContentView"), "bridged_content");
-        assert_eq!(classify_view_class("ArdiaPiPHandle"), "pip");
+        assert_eq!(classify_view_class("YukonPiPHandle"), "pip");
         assert_eq!(classify_view_class("WKWebView"), "webkit");
-        assert_eq!(classify_view_class("ArdiaWKWebView"), "webkit");
+        assert_eq!(classify_view_class("YukonWKWebView"), "webkit");
         for (name, category) in [
             ("BlurredView", "backdrop"),
             (
@@ -652,7 +652,7 @@ mod tests {
             ("WebContentsViewCocoa", "web_contents"),
             ("ACPageCover", "page_cover"),
             ("ABPopupOriginStrip", "popup_origin_strip"),
-            ("ArdiaGpuiGestureTrailView", "gesture_trail"),
+            ("YukonGpuiGestureTrailView", "gesture_trail"),
             ("ViewsCompositorSuperview", "compositor_superview"),
             (
                 "_TtGC7SwiftUI14_NSHostingViewVS_7AnyView_",
@@ -713,7 +713,7 @@ mod tests {
         assert_eq!(OBSERVED.take().as_ref(), Some(&note));
         observe_layout_exceptions(None);
         begin_turn(ptr::null_mut(), 0, ptr::null_mut());
-        assert!(note.starts_with("ardia-layout-writes "), "{note}");
+        assert!(note.starts_with("yukon-layout-writes "), "{note}");
         assert!(note.contains(" exc=layout_loop "), "{note}");
         assert!(note.contains(" dirty="), "{note}");
         crash_note::clear();
@@ -735,7 +735,7 @@ mod tests {
         assert_eq!(
             crash_note::published().as_deref(),
             Some(
-                "ardia-layout-writes traffic=0 glass=0 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=1 reentrant=0"
+                "yukon-layout-writes traffic=0 glass=0 effect=0 page=0 appearance=0 appearance_changes=0 callbacks=1 reentrant=0"
             )
         );
 
@@ -746,7 +746,7 @@ mod tests {
         assert_eq!(
             crash_note::published().as_deref(),
             Some(
-                "ardia-layout-writes traffic=0 glass=0 effect=0 page=0 appearance=0 appearance_changes=1 callbacks=1 reentrant=0"
+                "yukon-layout-writes traffic=0 glass=0 effect=0 page=0 appearance=0 appearance_changes=1 callbacks=1 reentrant=0"
             )
         );
 
@@ -757,7 +757,7 @@ mod tests {
         assert_eq!(
             crash_note::published().as_deref(),
             Some(
-                "ardia-layout-writes traffic=0 glass=0 effect=0 page=0 appearance=0 appearance_changes=1 callbacks=2 reentrant=0"
+                "yukon-layout-writes traffic=0 glass=0 effect=0 page=0 appearance=0 appearance_changes=1 callbacks=2 reentrant=0"
             )
         );
 
@@ -769,7 +769,7 @@ mod tests {
         assert_eq!(
             crash_note::published().as_deref(),
             Some(
-                "ardia-layout-writes traffic=1 glass=0 effect=0 page=0 appearance=0 appearance_changes=1 callbacks=2 reentrant=0"
+                "yukon-layout-writes traffic=1 glass=0 effect=0 page=0 appearance=0 appearance_changes=1 callbacks=2 reentrant=0"
             )
         );
 
@@ -792,7 +792,7 @@ mod tests {
         assert_eq!(
             crash_note::published().as_deref(),
             Some(
-                "ardia-layout-writes traffic=2 glass=0 effect=0 page=0 appearance=0 appearance_changes=2 callbacks=3 reentrant=3"
+                "yukon-layout-writes traffic=2 glass=0 effect=0 page=0 appearance=0 appearance_changes=2 callbacks=3 reentrant=3"
             )
         );
 
@@ -807,7 +807,7 @@ mod tests {
         assert_eq!(
             crash_note::published().as_deref(),
             Some(
-                "ardia-layout-writes traffic=2 glass=0 effect=0 page=0 appearance=1 appearance_changes=2 callbacks=4 reentrant=5"
+                "yukon-layout-writes traffic=2 glass=0 effect=0 page=0 appearance=1 appearance_changes=2 callbacks=4 reentrant=5"
             )
         );
 
@@ -816,7 +816,7 @@ mod tests {
         assert_eq!(
             crash_note::published().as_deref(),
             Some(
-                "ardia-layout-writes traffic=2 glass=1 effect=0 page=0 appearance=1 appearance_changes=2 callbacks=4 reentrant=5"
+                "yukon-layout-writes traffic=2 glass=1 effect=0 page=0 appearance=1 appearance_changes=2 callbacks=4 reentrant=5"
             )
         );
         LEDGER.take();

@@ -71,7 +71,7 @@ class TripwireTest(Scratch):
         blob = (json.dumps(row) + "\n").encode()
         message = json.dumps([1, hashlib.sha256(blob).hexdigest(), "linux-x64", "g1", "old", "42"]).encode()
         seal = {"format": 1, "commit": "old", "run": "42", "mac": hmac.new(KEY.encode(), message, "sha256").hexdigest()}
-        folder = root / ".ardia-ci-seal"
+        folder = root / ".yukon-ci-seal"
         folder.mkdir()
         (folder / "manifest.gz").write_bytes(gzip.compress(blob))
         (folder / "seal.json").write_text(json.dumps(seal))
@@ -102,7 +102,7 @@ class TripwireTest(Scratch):
         root = self.tmp / "root"
         write(root / "a", "a")
         self.seal()
-        path = root / ".ardia-ci-seal/seal.json"
+        path = root / ".yukon-ci-seal/seal.json"
         seal = json.loads(path.read_text())
         seal["format"] = 1
         path.write_text(json.dumps(seal))
@@ -443,7 +443,7 @@ class ReleaseEligibleTest(Scratch):
 class ArtifactTrustTest(unittest.TestCase):
     def run_record(self, **changes):
         run = {"event": "push", "head_branch": "main", "head_repository": {"id": 1}, "repository": {"id": 1},
-               "path": ".github/workflows/engine-ci.yml"}
+               "path": ".github/workflow-templates/engine-ci.yml"}
         run.update(changes)
         return run
 
@@ -451,10 +451,10 @@ class ArtifactTrustTest(unittest.TestCase):
         import artifact_store
         self.assertTrue(artifact_store.trusted(self.run_record(), "main"))
         self.assertTrue(artifact_store.trusted(self.run_record(event="workflow_dispatch",
-                                                               path=".github/workflows/engine-seed.yml"), "main"))
+                                                               path=".github/workflow-templates/engine-seed.yml"), "main"))
         for bad in (dict(event="pull_request"), dict(event="pull_request_target"), dict(event="workflow_run"),
                     dict(head_branch="feature"), dict(head_repository={"id": 2}), dict(head_repository=None),
-                    dict(path=".github/workflows/scratch.yml")):
+                    dict(path=".github/workflow-templates/scratch.yml")):
             self.assertFalse(artifact_store.trusted(self.run_record(**bad), "main"), bad)
 
 
@@ -641,7 +641,7 @@ class WindowsPinTest(Scratch):
             companions=(".sha256", ".published.json")):
         assets = []
         for cpu in cpus:
-            name = f"ardia-chromium-win-{cpu}.zip"
+            name = f"yukon-chromium-win-{cpu}.zip"
             assets.append({"name": name, "state": "uploaded", "size": size, "digest": "sha256:" + self.HEX[cpu] * 64})
             assets += [{"name": f"{name}{suffix}", "state": "uploaded", "size": 9} for suffix in companions]
         release = self.tmp / "release.json"
@@ -659,7 +659,7 @@ class WindowsPinTest(Scratch):
         self.assertIn("written=true", stdout)
         pin = json.loads(out.read_text())
         self.assertEqual((pin["release"], pin["source"], pin["key"]), (self.tag, self.source, self.key))
-        self.assertEqual(pin["x64"], {"asset": "ardia-chromium-win-x64.zip", "sha256": "1" * 64})
+        self.assertEqual(pin["x64"], {"asset": "yukon-chromium-win-x64.zip", "sha256": "1" * 64})
         self.assertEqual(pin["arm64"]["sha256"], "2" * 64)
         self.assertRegex(pin["chromium"], r"^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$")
 
@@ -1234,24 +1234,24 @@ class SyncReconcileTest(Scratch):
         self.assertTrue(os.stat(self.tree / "chrome/mode.sh").st_mode & stat.S_IXUSR)
 
     def test_layer_directories_lose_stale_files_and_gain_new_ones(self):
-        write(self.tree / "ardia/core/kept.cc", "k")
-        write(self.tree / "ardia/core/stale.cc", "s")
-        write(self.want / "ardia/core/kept.cc", "k")
-        write(self.want / "ardia/core/added.cc", "a")
-        result = self.reconcile({"files": [], "dirs": ["ardia"]})
-        self.assertEqual(result["removed"], ["ardia/core/stale.cc"])
-        self.assertEqual(result["changed"], ["ardia/core/added.cc"])
-        self.assertIn("ardia/core/added.cc", result["paths"])
+        write(self.tree / "yukon/core/kept.cc", "k")
+        write(self.tree / "yukon/core/stale.cc", "s")
+        write(self.want / "yukon/core/kept.cc", "k")
+        write(self.want / "yukon/core/added.cc", "a")
+        result = self.reconcile({"files": [], "dirs": ["yukon"]})
+        self.assertEqual(result["removed"], ["yukon/core/stale.cc"])
+        self.assertEqual(result["changed"], ["yukon/core/added.cc"])
+        self.assertIn("yukon/core/added.cc", result["paths"])
 
     def test_paths_the_series_stopped_touching_go_back_to_the_base_or_away(self):
         write(self.tree / "chrome/patched.cc", "patched")
         write(self.base / "chrome/patched.cc", "original")
         write(self.tree / "chrome/created.cc", "created")
-        write(self.tree / "ardia/old/layer.cc", "layer")
-        previous = {"paths": ["chrome/patched.cc", "chrome/created.cc", "ardia/old/layer.cc"]}
+        write(self.tree / "yukon/old/layer.cc", "layer")
+        previous = {"paths": ["chrome/patched.cc", "chrome/created.cc", "yukon/old/layer.cc"]}
         result = self.reconcile({"files": [], "dirs": []}, previous)
         self.assertEqual(result["restored"], ["chrome/patched.cc"])
-        self.assertEqual(sorted(result["removed"]), ["ardia/old/layer.cc", "chrome/created.cc"])
+        self.assertEqual(sorted(result["removed"]), ["yukon/old/layer.cc", "chrome/created.cc"])
         self.assertEqual((self.tree / "chrome/patched.cc").read_text(), "original")
 
     def test_a_touched_file_the_series_no_longer_makes_is_removed(self):
@@ -1269,22 +1269,22 @@ class SyncReconcileTest(Scratch):
         self.assertEqual(os.readlink(self.tree / "chrome/l"), "b")
 
     def test_drop_from_base_unlinks_layer_outputs_and_prunes_empty_parents(self):
-        write(self.base / "ardia/core/old/page_script.js", "old")
+        write(self.base / "yukon/core/old/page_script.js", "old")
         write(self.base / "steady.cc", "steady")
-        dropped = sync_tree.drop_from_base(self.base, ["ardia/core/old/page_script.js"])
-        self.assertEqual(dropped, ["ardia/core/old/page_script.js"])
-        self.assertFalse((self.base / "ardia").exists())
+        dropped = sync_tree.drop_from_base(self.base, ["yukon/core/old/page_script.js"])
+        self.assertEqual(dropped, ["yukon/core/old/page_script.js"])
+        self.assertFalse((self.base / "yukon").exists())
         self.assertEqual((self.base / "steady.cc").read_text(), "steady")
 
     def test_guard_writes_refuses_overlapping_tree_and_base(self):
-        write(self.tree / "ardia/kept.cc", "kept")
+        write(self.tree / "yukon/kept.cc", "kept")
         alias = self.tmp / "tree-alias"
         alias.symlink_to(self.tree)
-        inventory = {"files": [], "dirs": ["ardia"]}
+        inventory = {"files": [], "dirs": ["yukon"]}
         for bad_base in (self.tree, self.tree / "nested", self.tree.parent, alias):
             with self.assertRaises(SystemExit, msg=bad_base):
                 sync_tree.guard_writes(self.tree, bad_base, inventory, None)
-        self.assertEqual((self.tree / "ardia/kept.cc").read_text(), "kept")
+        self.assertEqual((self.tree / "yukon/kept.cc").read_text(), "kept")
 
 
 class SyncHydrateBaseTest(Scratch):
@@ -1351,14 +1351,14 @@ class SyncHydrateBaseTest(Scratch):
         from unittest.mock import patch
         src = self.tmp / "cb/chromium_git/chromium/src"
         write(src / "components/detector.cc", "mac x64 step 3")
-        write(self.base / ".ardia-series-target", json.dumps({"platform": "mac", "cpu": "arm64"}))
+        write(self.base / ".yukon-series-target", json.dumps({"platform": "mac", "cpu": "arm64"}))
         with patch.dict(os.environ, {"AC_TARGET_CPU": "x64"}), patch.object(
             sys, "argv", ["sync_tree.py", "--src", str(src), "--base", str(self.base), "--platform", "mac"]
         ):
             with self.assertRaises(SystemExit):
                 sync_tree.main()
         self.assertFalse((self.base / "components/detector.cc").exists())
-        write(self.base / ".ardia-series-target", json.dumps({"platform": "mac", "cpu": "x64"}))
+        write(self.base / ".yukon-series-target", json.dumps({"platform": "mac", "cpu": "x64"}))
         with patch.dict(os.environ, {"AC_TARGET_CPU": "x64"}), patch.object(
             sys, "argv", ["sync_tree.py", "--src", str(src), "--base", str(self.base), "--platform", "mac"]
         ), patch.object(sync_tree, "hydrate_base", side_effect=RuntimeError("hydrated")) as hydrate:
@@ -1370,9 +1370,9 @@ class SyncHydrateBaseTest(Scratch):
         from unittest.mock import patch
         src = self.tmp / "cb/chromium_git/chromium/src"
         src.mkdir(parents=True)
-        ledger = src.parent / ".ardia-ci-touched.json"
+        ledger = src.parent / ".yukon-ci-touched.json"
         write(ledger, json.dumps({"paths": ["chrome/existing.cc"]}))
-        write(self.base / ".ardia-series-target", json.dumps({"platform": "mac", "cpu": "arm64"}))
+        write(self.base / ".yukon-series-target", json.dumps({"platform": "mac", "cpu": "arm64"}))
         inventory = {"patches": [], "files": ["chrome/created.cc"], "dirs": [], "created": ["chrome/created.cc"], "last": "step"}
 
         def fake_series(_env, *args):
@@ -1401,8 +1401,8 @@ class SyncHydrateBaseTest(Scratch):
         from unittest.mock import patch
         src = self.tmp / "cb/chromium_git/chromium/src"
         write(src / "chrome/seed_created.cc", "seed created")
-        ledger = src.parent / ".ardia-ci-touched.json"
-        write(self.base / ".ardia-series-target", json.dumps({"platform": "mac", "cpu": "arm64"}))
+        ledger = src.parent / ".yukon-ci-touched.json"
+        write(self.base / ".yukon-series-target", json.dumps({"platform": "mac", "cpu": "arm64"}))
         inventory = {"patches": [], "files": ["chrome/created.cc"], "dirs": [], "created": ["chrome/created.cc"], "last": "step"}
 
         def fake_series(_env, *args):
@@ -1434,14 +1434,14 @@ class SyncHydrateBaseTest(Scratch):
         from unittest.mock import patch
         src = self.tmp / "cb/chromium_git/chromium/src"
         src.mkdir(parents=True)
-        write(self.base / ".ardia-series-target", json.dumps({"platform": "mac", "cpu": "arm64"}))
-        inventory = {"patches": [], "files": ["chrome/a.cc"], "dirs": ["ardia"], "created": ["chrome/a.cc"], "last": "step"}
+        write(self.base / ".yukon-series-target", json.dumps({"platform": "mac", "cpu": "arm64"}))
+        inventory = {"patches": [], "files": ["chrome/a.cc"], "dirs": ["yukon"], "created": ["chrome/a.cc"], "last": "step"}
 
         def fake_series(_env, *args):
             self.assertEqual(args[0], "materialize")
             want = pathlib.Path(args[3])
             write(want / "chrome/a.cc", "patched")
-            write(want / "ardia/layer.cc", "layer")
+            write(want / "yukon/layer.cc", "layer")
 
         with patch.object(sync_tree.series_inventory, "inventory", return_value=inventory), \
                 patch.object(sync_tree, "run_series", side_effect=fake_series) as run_series_mock, \
@@ -1450,11 +1450,11 @@ class SyncHydrateBaseTest(Scratch):
             sync_tree.main()
         self.assertEqual(run_series_mock.call_count, 1)
         self.assertEqual((src / "chrome/a.cc").read_text(), "patched")
-        self.assertEqual((src / "ardia/layer.cc").read_text(), "layer")
+        self.assertEqual((src / "yukon/layer.cc").read_text(), "layer")
 
         want = self.tmp / "verify-want"
         write(want / "chrome/a.cc", "patched")
-        write(want / "ardia/layer.cc", "layer")
+        write(want / "yukon/layer.cc", "layer")
         sync_tree.verify_synced(src, want, inventory)
         st = (src / "chrome/a.cc").stat()
         write(src / "chrome/a.cc", "PATCHED")
@@ -1462,7 +1462,7 @@ class SyncHydrateBaseTest(Scratch):
         with self.assertRaises(SystemExit):
             sync_tree.verify_synced(src, want, inventory)
         write(src / "chrome/a.cc", "patched")
-        write(src / "ardia/stale.cc", "extra")
+        write(src / "yukon/stale.cc", "extra")
         with self.assertRaises(SystemExit):
             sync_tree.verify_synced(src, want, inventory)
 
@@ -1470,10 +1470,10 @@ class SyncHydrateBaseTest(Scratch):
         from unittest.mock import patch
         src = self.tmp / "cb/chromium_git/chromium/src"
         src.mkdir(parents=True)
-        write(self.base / ".ardia-series-target", json.dumps({"platform": "mac", "cpu": "arm64"}))
+        write(self.base / ".yukon-series-target", json.dumps({"platform": "mac", "cpu": "arm64"}))
         for bad in (
             {"patches": ["dup.patch", "dup.patch"], "files": [], "dirs": [], "created": [], "last": "dup.patch"},
-            {"patches": ["a.patch"], "steps": ["a.patch", "engine/ardiacore", "engine/ardiacore"], "files": [], "dirs": [], "created": [], "last": "engine/ardiacore"},
+            {"patches": ["a.patch"], "steps": ["a.patch", "engine/yukoncore", "engine/yukoncore"], "files": [], "dirs": [], "created": [], "last": "engine/yukoncore"},
             {"patches": [], "steps": [], "files": [], "dirs": [], "created": [], "last": ""},
         ):
             with patch.object(sync_tree.series_inventory, "inventory", return_value=bad), \
@@ -1621,8 +1621,8 @@ esac
         names = []
         for platform, kind in plan.PLATFORMS:
             suffix = "" if platform == "mac-arm64" else f"-{platform}"
-            stem = f"ArdiaCore-{key[:12]}{suffix}"
-            archive = f"ardia-chromium-{platform}.zip" if kind == "win" else f"{stem}.tar.xz"
+            stem = f"YukonCore-{key[:12]}{suffix}"
+            archive = f"yukon-chromium-{platform}.zip" if kind == "win" else f"{stem}.tar.xz"
             names.extend([archive, archive + ".sha256", archive + ".published.json"])
             if kind != "win":
                 names.append(stem + "-symbols.tar.xz")
@@ -1661,14 +1661,14 @@ esac
         try:
             before = {name: plan.generation(name) for name in plan.SEED_INPUTS}
             seeded = git("rev-parse", "HEAD")
-            icon = next(source for source in plan.resource_sources((repo / "engine/patches/build/ardia_resources.txt").read_bytes())
+            icon = next(source for source in plan.resource_sources((repo / "engine/patches/build/yukon_resources.txt").read_bytes())
                         if source.endswith(".png"))
             every = {"linux-x64", "linux-arm64", "mac-arm64", "mac-x64", "win-x64", "win-arm64"}
             for path, moved in [(icon, every),
                                 ("engine/patches/build/domsub-keep-store.txt", every),
-                                ("engine/patches/build/ardia_namesub.py", every),
+                                ("engine/patches/build/yukon_namesub.py", every),
                                 ("scripts/windows/engine/03-helium.py", {"win-x64", "win-arm64"}),
-                                ("scripts/windows/engine/inputs/Ardia.ico", {"win-x64", "win-arm64"})]:
+                                ("scripts/windows/engine/inputs/Yukon.ico", {"win-x64", "win-arm64"})]:
                 with open(repo / path, "ab") as f:
                     f.write(b"\n")
                 after = {name: plan.generation(name) for name in plan.SEED_INPUTS}
@@ -1729,7 +1729,7 @@ esac
         self.assertEqual(out["tree"], ["linux-x64", "win-x64"])
 
     def test_only_a_schedule_mounts_trees_main_has_nothing_to_build_in(self):
-        workflow = (CI.parents[2] / ".github/workflows/engine-ci.yml").read_text()
+        workflow = (CI.parents[2] / ".github/workflow-templates/engine-ci.yml").read_text()
         self.assertRegex(workflow, r'(?m)^    - cron: "[^"]+ \* \* 1,4"$')
         keepalive = workflow.split("\n  keepalive:\n", 1)[1].split("\n\n  ", 1)[0]
         self.assertIn("needs.plan.outputs.tree != '[]'", keepalive)
@@ -1751,14 +1751,14 @@ esac
             "python3 -m unittest discover -s scripts/engine/pgo -v",
             "node --test .github/vouch/engine.test.cjs",
             "python3 -I scripts/engine/ci/paths_check.py",
-            "ARDIA_REQUIRE_PGO_TOOLS=1 node --test scripts/engine/pgo/*.test.mjs scripts/benchmarks/desktop/pgo-train.test.mjs",
+            "YUKON_REQUIRE_PGO_TOOLS=1 node --test scripts/engine/pgo/*.test.mjs scripts/benchmarks/desktop/pgo-train.test.mjs",
         ):
             self.assertIn(cmd, checks)
 
     def test_main_packages_only_windows_and_forwards_recovered_rows(self):
         import plan
         import paths_check
-        path = CI.parents[2] / ".github/workflows/engine-ci.yml"
+        path = CI.parents[2] / ".github/workflow-templates/engine-ci.yml"
         self.assertFalse(paths_check.covered("scripts/windows/engine/prebuilt.json", paths_check.workflow_patterns(path)))
         workflow = path.read_text()
         self.assertIn("needs: [plan, main-tree, main-mac]", workflow)
@@ -1775,7 +1775,7 @@ esac
         publish_sh = (CI / "publish.sh").read_text()
         self.assertIn("AC_LOCK_ROOT=$dest/.locks", publish_sh)
         self.assertNotIn("AC_LOCK_ROOT=$root/.locks", publish_sh)
-        workflow = (CI.parents[2] / ".github/workflows/engine-ci.yml").read_text()
+        workflow = (CI.parents[2] / ".github/workflow-templates/engine-ci.yml").read_text()
         main_mac = workflow.split("\n  main-mac:\n", 1)[1].split("\n\n  ", 1)[0]
         self.assertIn("runs-on: blacksmith-12vcpu-macos-27", main_mac)
         publish_step = main_mac.split("      - id: publish\n", 1)[1].split("      - id: pack\n", 1)[0]
@@ -1903,7 +1903,7 @@ echo "overlay=fb-overlay"
     def test_publish_and_commit_tables_write_the_table_plan_reads(self):
         import plan
         commit_tables = (CI / "commit-tables.sh").read_text()
-        arms = dict(re.findall(r"^\s+([a-z0-9-]+)\) table=(packages/ardiacore/[a-z0-9-]+\.tsv) ;;$", commit_tables, re.M))
+        arms = dict(re.findall(r"^\s+([a-z0-9-]+)\) table=(packages/yukoncore/[a-z0-9-]+\.tsv) ;;$", commit_tables, re.M))
         self.assertEqual(arms, plan.TABLES)
         publish = (CI / "publish.sh").read_text()
         for name, table in plan.TABLES.items():
@@ -1979,7 +1979,7 @@ class TreePlatformTest(Scratch):
             cold = self.tree("warm", "--platform", name, "--root", root, "--generation", "g")
             self.assertNotEqual(cold.returncode, 0, name)
             self.assertIn(f"the {name} tree is cold", cold.stdout, name)
-            write(root / ".ardia-ci-tree.json", json.dumps({"platform": name, "generation": "g"}))
+            write(root / ".yukon-ci-tree.json", json.dumps({"platform": name, "generation": "g"}))
             self.assertEqual(self.tree("warm", "--platform", name, "--root", root, "--generation", "g").returncode, 0, name)
             other = "mac-x64" if name != "mac-x64" else "mac-arm64"
             moved = self.tree("warm", "--platform", other, "--root", root, "--generation", "g")
@@ -2040,7 +2040,7 @@ class TreePlatformTest(Scratch):
                 root = self.fake_root(f"{platform}-{resumed}")
                 if resumed:
                     for step in steps:
-                        write(root / ".ardia-ci-seed" / step, "")
+                        write(root / ".yukon-ci-seed" / step, "")
                 log.write_text("")
                 result = self.seed(repo, platform, root)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -2049,7 +2049,7 @@ class TreePlatformTest(Scratch):
                 self.assertIn(gn_args, calls, (platform, resumed, calls))
                 self.assertLess(calls.index(sync), len(calls) - 1 - calls[::-1].index(gn_args), (platform, resumed, calls))
                 self.assertEqual("04-series.sh" in calls, not resumed, (platform, resumed, calls))
-                self.assertTrue((root / ".ardia-ci-tree.json").is_file())
+                self.assertTrue((root / ".yukon-ci-tree.json").is_file())
 
     def run_base(self, repo, platform, root, dest):
         env = {k: v for k, v in os.environ.items() if not k.startswith("AC_")}
@@ -2072,11 +2072,11 @@ class TreePlatformTest(Scratch):
             self.assertEqual(names, ["01-sync.sh", "run-step3.py", "run-capture.py", "04-series.sh", "series-base-pack.py"])
             self.assertEqual(calls[-1][1:], ["pack", "--platform", os_name, "--cpu", cpu, "--base", str(root / base),
                                              "--src", str(root / "chromium_git/chromium/src"), "--dest", str(dest)])
-            self.assertFalse((root / ".ardia-ci-tree.json").exists())
+            self.assertFalse((root / ".yukon-ci-tree.json").exists())
         seeded = self.fake_root("seeded")
-        write(seeded / ".ardia-ci-tree.json", "{}")
+        write(seeded / ".yukon-ci-tree.json", "{}")
         partial = self.fake_root("partial")
-        write(partial / ".ardia-ci-seed/sync", "")
+        write(partial / ".yukon-ci-seed/sync", "")
         for platform, root in (("linux-x64", seeded), ("linux-x64", partial), ("win-x64", self.fake_root("win"))):
             log.write_text("")
             result = self.run_base(repo, platform, root, self.tmp / "dest-refused")
@@ -2119,7 +2119,7 @@ class TreePlatformTest(Scratch):
                 src = root / "chromium_git/chromium/src"
                 binary = write(src / "out" / out / "Chromium Framework.framework/Versions/A/Chromium Framework", "binary")
                 (binary.parent.parent / "Current").symlink_to("A")
-                source = write(src / "chrome/browser/ardia/BUILD.gn", "changed for Linux")
+                source = write(src / "chrome/browser/yukon/BUILD.gn", "changed for Linux")
                 os.utime(binary, (1000, 1000))
                 os.utime(source, (2000, 2000))
                 result = subprocess.run([str(repo / "scripts/engine/ci/tree.sh"), "build", "--platform", platform, "--root", str(root),
@@ -2136,14 +2136,14 @@ class TreePlatformTest(Scratch):
 echo "06-package.sh $*" >> {log}
 mkdir -p "$AC_CHROMIUM_BUILD/package/$WIN_CPU" "$PACKAGE_DIR"
 echo work > "$AC_CHROMIUM_BUILD/package/$WIN_CPU/tmp.txt"
-echo zip > "$PACKAGE_DIR/ardia-chromium-win-$WIN_CPU.zip"
+echo zip > "$PACKAGE_DIR/yukon-chromium-win-$WIN_CPU.zip"
 echo sha > "$PACKAGE_DIR/SHA256SUMS"
 """, 0o755)
 
         root_resumed = self.fake_root("win-resumed")
-        write(root_resumed / ".ardia-ci-seed/sync", "")
-        write(root_resumed / ".ardia-ci-seed/helium", "")
-        write(root_resumed / ".ardia-ci-seed/series", "")
+        write(root_resumed / ".yukon-ci-seed/sync", "")
+        write(root_resumed / ".yukon-ci-seed/helium", "")
+        write(root_resumed / ".yukon-ci-seed/series", "")
         write(root_resumed / "win-toolchain/env.sh", "export KEEP=1\n")
         for dead in ("cache/x", "msvc/x", "zips/x.zip", "dbgeng/x", "msvc-wine/x", "package.log"):
             write(root_resumed / "win-toolchain" / dead, "dead")
@@ -2178,7 +2178,7 @@ echo sha > "$PACKAGE_DIR/SHA256SUMS"
         self.assertEqual(pkg.returncode, 0, pkg.stdout + pkg.stderr)
         self.assertFalse((root_resumed / "package").exists())
         self.assertFalse((root_resumed / "package").is_symlink())
-        self.assertTrue((dest / "ardia-chromium-win-x64.zip").is_file())
+        self.assertTrue((dest / "yukon-chromium-win-x64.zip").is_file())
 
         mac_root = self.fake_root("mac-build")
         log.write_text("")
@@ -2214,10 +2214,10 @@ class MacPublisherCpuTest(Scratch):
         script = options + 'tar() { :; }\nxz() { echo "$*"; }\n' + pack
         archive = self.tmp / "archive"
         for args, override, preset in (([], "", 6), (["--dry-run"], "", 1), (["--dry-run"], "4", 4), ([], "0", 0)):
-            env = dict(os.environ, archive=str(archive), work=str(self.tmp), ARDIA_ENGINE_XZ_LEVEL=override)
+            env = dict(os.environ, archive=str(archive), work=str(self.tmp), YUKON_ENGINE_XZ_LEVEL=override)
             subprocess.run(["bash", "-ec", script, "publish", *args], env=env, check=True)
             self.assertEqual(archive.read_text().strip(), f"-T0 -{preset}")
-        env["ARDIA_ENGINE_XZ_LEVEL"] = "10"
+        env["YUKON_ENGINE_XZ_LEVEL"] = "10"
         bad = subprocess.run(["bash", "-ec", script], env=env, capture_output=True)
         self.assertNotEqual(bad.returncode, 0)
 
@@ -2266,7 +2266,7 @@ class EngineTagTest(Scratch):
         self.commit(key)
         clone = self.tmp / "tables"
         subprocess.run(["git", "clone", "-q", "--depth=1", repo.as_uri(), clone], check=True)
-        assets = [{"name": f"ardia-chromium-win-{cpu}.zip{suffix}", "state": "uploaded", "size": 1, "digest": "sha256:" + sha}
+        assets = [{"name": f"yukon-chromium-win-{cpu}.zip{suffix}", "state": "uploaded", "size": 1, "digest": "sha256:" + sha}
                   for cpu in ("arm64", "x64") for suffix in ("", ".sha256", ".published.json")]
         write(self.tmp / "release", json.dumps({"prerelease": True, "draft": False, "assets": assets}))
         write(self.tmp / "bin/gh", f"""#!/bin/bash
@@ -2324,8 +2324,8 @@ esac
         k = key[:12]
         digest = "c" * 64
         cases = (
-            ("mac-x64", "macos", f"ArdiaCore-{k}-mac-x64.tar.xz", f"ArdiaCore-{k}-mac-x64.tar.xz.sha256"),
-            ("linux-arm64", "linux", f"ArdiaCore-{k}-linux-arm64.tar.xz", f"ArdiaCore-{k}-linux-arm64.tar.xz.sha256"),
+            ("mac-x64", "macos", f"YukonCore-{k}-mac-x64.tar.xz", f"YukonCore-{k}-mac-x64.tar.xz.sha256"),
+            ("linux-arm64", "linux", f"YukonCore-{k}-linux-arm64.tar.xz", f"YukonCore-{k}-linux-arm64.tar.xz.sha256"),
         )
         for platform, expected_plat, asset, companion in cases:
             names = [asset, companion, f"{asset}.published.json"]
@@ -2536,14 +2536,14 @@ exit 99
         work = self.tmp / "work"
         env = {
             "PATH": f"{bin_dir}:/usr/bin:/bin",
-            "GITHUB_REPOSITORY": "ardia-browser/ardia",
+            "GITHUB_REPOSITORY": "SomeMedic/Yukon",
             "GH_TOKEN": "tok",
             "ENGINES_TOKEN": "etok",
             "AGE_IDENTITY": "AGE-SECRET-KEY-1TEST",
         }
         res = subprocess.run(
             [str(CI / "store-pr-engines.sh"), "--run", "123", "--attempt", "123-1", "--pr", "77",
-             "--head", "a" * 40, "--engines", "ardia-browser/engines", "--work", str(work)],
+             "--head", "a" * 40, "--engines", "SomeMedic/Yukon-engines", "--work", str(work)],
             env=env, capture_output=True, text=True,
         )
         self.assertEqual(res.returncode, 0, res.stderr)
@@ -2579,7 +2579,7 @@ exit 99
             work = case_dir / "work"
             env = {
                 "PATH": f"{bin_dir}:/usr/bin:/bin",
-                "GITHUB_REPOSITORY": "ardia-browser/ardia",
+                "GITHUB_REPOSITORY": "SomeMedic/Yukon",
                 "GH_TOKEN": "tok",
                 "ENGINES_TOKEN": "etok",
                 "AGE_IDENTITY": "AGE-SECRET-KEY-1TEST",
@@ -2587,7 +2587,7 @@ exit 99
             }
             res = subprocess.run(
                 [str(CI / "store-pr-engines.sh"), "--run", "456", "--attempt", "456-1", "--pr", "77",
-                 "--head", "a" * 40, "--engines", "ardia-browser/engines", "--work", str(work)],
+                 "--head", "a" * 40, "--engines", "SomeMedic/Yukon-engines", "--work", str(work)],
                 env=env, capture_output=True, text=True,
             )
             self.assertNotEqual(res.returncode, 0, (mode, res.stdout, res.stderr))

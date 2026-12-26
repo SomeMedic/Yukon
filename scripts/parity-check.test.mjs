@@ -68,7 +68,7 @@ test("validateParity rejects unregistered desktop settings and commands", () => 
       features: {
         omnibox: {
           title: "Omnibox",
-          core: "ardia-omnibox",
+          core: "yukon-omnibox",
           macos: "shared",
           windows: "shared",
           linux: "shared",
@@ -96,7 +96,7 @@ test("validateParity rejects stale entries, invalid mobileKey, unverified mobile
       features: {
         omnibox: {
           title: "Omnibox",
-          core: "ardia-omnibox",
+          core: "yukon-omnibox",
           macos: "desktop-only:not-allowed-on-desktop",
           windows: "desktop-only:not-allowed-on-desktop",
           linux: "desktop-only:not-allowed-on-desktop",
@@ -187,13 +187,13 @@ test("every desktop OS needs its own honest status", () => {
 test("a silent no-op fails: an OS can't claim an item whose engine op or adapter it refuses", () => {
   const unmet = collectUnmetNeeds({
     unsupportedOps: { linux: { "tab.callPage": {} }, windows: {} },
-    stubModules: new Map([["ardia-app.page_swipe", { stubs: new Map([["install", 1]]) }]]),
+    stubModules: new Map([["yukon-app.page_swipe", { stubs: new Map([["install", 1]]) }]]),
   });
   const op = checkSetting(osEntry({ needs: ["op:tab.callPage"] }), unmet);
   assert.equal(op.length, 1);
   assert.match(op[0], /^Silent no-op: setting "swipe" claims "implemented" on linux, but op:tab\.callPage/);
   assert.deepEqual(checkSetting(osEntry({ needs: ["op:tab.callPage"], linux: "tracked:#7" }), unmet), []);
-  const stub = checkSetting(osEntry({ needs: ["stub:ardia-app.page_swipe#install"] }), unmet);
+  const stub = checkSetting(osEntry({ needs: ["stub:yukon-app.page_swipe#install"] }), unmet);
   assert.deepEqual(stub.map((e) => e.match(/ on (\w+),/)[1]), ["windows", "linux"]);
   assert.ok(checkSetting(osEntry({ needs: ["op:tab.wired"] }), unmet)[0].includes("no desktop OS refuses or stubs any more"));
   assert.ok(checkSetting(osEntry({ needs: ["callPage"] }), unmet)[0].includes("invalid entry"));
@@ -337,15 +337,15 @@ test("extractors parse settings, commands, mobile actions, and Cargo.toml depend
       "[package]",
       'name = "demo"',
       "[dependencies]",
-      "ardia-omnibox.workspace = true",
-      'alias = { package = "ardia-crypto", path = "../ardia-crypto" }',
+      "yukon-omnibox.workspace = true",
+      'alias = { package = "yukon-crypto", path = "../yukon-crypto" }',
       "[target.'cfg(unix)'.dependencies]",
-      "ardia-browsing-core = { workspace = true }",
+      "yukon-browsing-core = { workspace = true }",
       "[dev-dependencies]",
-      "ardia-dev-only = { workspace = true }",
+      "yukon-dev-only = { workspace = true }",
     ].join("\n"),
   );
-  assert.deepEqual([...deps].sort(), ["ardia-browsing-core", "ardia-crypto", "ardia-omnibox"]);
+  assert.deepEqual([...deps].sort(), ["yukon-browsing-core", "yukon-crypto", "yukon-omnibox"]);
 });
 
 test("validateParity verifies shared mobile command actions and bases", () => {
@@ -356,7 +356,7 @@ test("validateParity verifies shared mobile command actions and bases", () => {
       features: {
         omnibox: {
           title: "Omnibox",
-          core: "ardia-omnibox",
+          core: "yukon-omnibox",
           macos: "shared",
           windows: "shared",
           linux: "shared",
@@ -465,9 +465,9 @@ test("validateParity verifies shared mobile command actions and bases", () => {
 });
 
 test("validateParity validates feature core crates and Cargo.toml dependencies", () => {
-  const workspaceCrates = new Set(["ardia-browsing-core", "ardia-mobile-store", "ardia-state", "ardia-unused"]);
-  const desktopCrateDeps = new Set(["ardia-app", "ardia-browsing-core", "ardia-state"]);
-  const mobileCrateDeps = new Set(["ardia-mobile", "ardia-browsing-core", "ardia-mobile-store"]);
+  const workspaceCrates = new Set(["yukon-browsing-core", "yukon-mobile-store", "yukon-state", "yukon-unused"]);
+  const desktopCrateDeps = new Set(["yukon-app", "yukon-browsing-core", "yukon-state"]);
+  const mobileCrateDeps = new Set(["yukon-mobile", "yukon-browsing-core", "yukon-mobile-store"]);
 
   const errors = validateParity({
     matrix: {
@@ -476,7 +476,7 @@ test("validateParity validates feature core crates and Cargo.toml dependencies",
       features: {
         desktopMissingDep: {
           title: "Desktop missing dep",
-          core: "ardia-mobile-store",
+          core: "yukon-mobile-store",
           macos: "shared",
           windows: "shared",
           linux: "shared",
@@ -485,7 +485,7 @@ test("validateParity validates feature core crates and Cargo.toml dependencies",
         },
         missingCrate: {
           title: "Missing crate",
-          core: "ardia-does-not-exist",
+          core: "yukon-does-not-exist",
           macos: "implemented",
           windows: "implemented",
           linux: "implemented",
@@ -494,7 +494,7 @@ test("validateParity validates feature core crates and Cargo.toml dependencies",
         },
         mobileMissingDep: {
           title: "Mobile missing dep",
-          core: "ardia-unused",
+          core: "yukon-unused",
           macos: "implemented",
           windows: "implemented",
           linux: "implemented",
@@ -503,7 +503,7 @@ test("validateParity validates feature core crates and Cargo.toml dependencies",
         },
         mobileStateClaim: {
           title: "State on mobile",
-          core: "ardia-state",
+          core: "yukon-state",
           macos: "shared",
           windows: "shared",
           linux: "shared",
@@ -521,7 +521,7 @@ test("validateParity validates feature core crates and Cargo.toml dependencies",
         },
         validDualCore: {
           title: "Valid dual core",
-          core: "ardia-browsing-core, ardia-mobile-store",
+          core: "yukon-browsing-core, yukon-mobile-store",
           macos: "shared",
           windows: "shared",
           linux: "shared",
@@ -542,19 +542,19 @@ test("validateParity validates feature core crates and Cargo.toml dependencies",
 
   assert.ok(errors.some((e) => e.includes('Feature "nativeShared" declares core "platform-native" and cannot claim "shared" on windows')));
   assert.ok(errors.some((e) => e.includes('Feature "nativeShared" declares core "platform-native" and cannot claim "shared" on iphone')));
-  assert.ok(errors.some((e) => e.includes('Feature "mobileStateClaim" uses desktop-only core "ardia-state" and cannot claim "shared" on iphone')));
-  assert.ok(errors.some((e) => e.includes('Feature "mobileStateClaim" uses desktop-only core "ardia-state" and cannot claim "shared" on android')));
-  assert.ok(errors.some((e) => e.includes('Feature "missingCrate" references unknown core crate "ardia-does-not-exist"')));
+  assert.ok(errors.some((e) => e.includes('Feature "mobileStateClaim" uses desktop-only core "yukon-state" and cannot claim "shared" on iphone')));
+  assert.ok(errors.some((e) => e.includes('Feature "mobileStateClaim" uses desktop-only core "yukon-state" and cannot claim "shared" on android')));
+  assert.ok(errors.some((e) => e.includes('Feature "missingCrate" references unknown core crate "yukon-does-not-exist"')));
   assert.ok(errors.some((e) => e.includes('Feature "desktopMissingDep" claims desktop "shared" without a Cargo.toml dependency')));
-  assert.ok(errors.some((e) => e.includes('Feature "mobileMissingDep" claims mobile "shared" without a crates/ardia-mobile Cargo.toml dependency')));
+  assert.ok(errors.some((e) => e.includes('Feature "mobileMissingDep" claims mobile "shared" without a crates/yukon-mobile Cargo.toml dependency')));
   assert.ok(!errors.some((e) => e.includes("validDualCore")));
 
   const repoCrates = resolveWorkspaceCrates(repoRoot);
-  assert.ok(repoCrates.workspaceCrates.has("ardia-omnibox"));
-  assert.ok(repoCrates.workspaceCrates.has("ardia-crypto"));
-  assert.ok(repoCrates.desktopCrateDeps.has("ardia-state"));
-  assert.ok(!repoCrates.mobileCrateDeps.has("ardia-state"));
-  assert.ok(repoCrates.mobileCrateDeps.has("ardia-mobile-store"));
+  assert.ok(repoCrates.workspaceCrates.has("yukon-omnibox"));
+  assert.ok(repoCrates.workspaceCrates.has("yukon-crypto"));
+  assert.ok(repoCrates.desktopCrateDeps.has("yukon-state"));
+  assert.ok(!repoCrates.mobileCrateDeps.has("yukon-state"));
+  assert.ok(repoCrates.mobileCrateDeps.has("yukon-mobile-store"));
 });
 
 test("validateParity enforces desktop-only allowlist and shrinking catch-all ratchet", () => {
@@ -569,7 +569,7 @@ test("validateParity enforces desktop-only allowlist and shrinking catch-all rat
     features: {
       omnibox: {
         title: "Omnibox",
-        core: "ardia-omnibox",
+        core: "yukon-omnibox",
         macos: "shared",
         windows: "shared",
         linux: "shared",
@@ -679,46 +679,46 @@ test("extractCargoDependencies handles inline comments, dependency subtables, an
     "[package] # header comment",
     'name = "demo"',
     "[dependencies] # runtime dependencies",
-    'ardia-omnibox = { path = "../dir#1" } # inline comment',
-    "inline-single = { package = 'ardia-content-rules', workspace = true }",
-    "[dependencies.ardia-browsing-core] # subtable comment",
+    'yukon-omnibox = { path = "../dir#1" } # inline comment',
+    "inline-single = { package = 'yukon-content-rules', workspace = true }",
+    "[dependencies.yukon-browsing-core] # subtable comment",
     "workspace = true",
     "[dependencies.crypto-alias] # renamed subtable",
-    'package = "ardia-crypto" # keep real package name',
-    'path = "../ardia-crypto"',
+    'package = "yukon-crypto" # keep real package name',
+    'path = "../yukon-crypto"',
     "[dependencies.single-quoted-alias] # single-quoted package",
-    "package = 'ardia-sync-protocol'",
+    "package = 'yukon-sync-protocol'",
     "workspace = true",
     "[target.'cfg(target_os = \"macos\")'.dependencies] # target table",
-    "ardia-theme.workspace = true",
-    "[target.'cfg(unix)'.dependencies.ardia-sync-merge] # target subtable",
+    "yukon-theme.workspace = true",
+    "[target.'cfg(unix)'.dependencies.yukon-sync-merge] # target subtable",
     "workspace = true",
     "[dev-dependencies] # ignored",
-    "ardia-dev-only.workspace = true",
-    "[dev-dependencies.ardia-dev-subtable] # ignored",
+    "yukon-dev-only.workspace = true",
+    "[dev-dependencies.yukon-dev-subtable] # ignored",
     "workspace = true",
-    "[build-dependencies.ardia-build-subtable] # ignored",
+    "[build-dependencies.yukon-build-subtable] # ignored",
     "workspace = true",
   ].join("\n");
 
   assert.deepEqual(
     [...extractCargoDependencies(toml)].sort(),
     [
-      "ardia-browsing-core",
-      "ardia-content-rules",
-      "ardia-crypto",
-      "ardia-omnibox",
-      "ardia-sync-merge",
-      "ardia-sync-protocol",
-      "ardia-theme",
+      "yukon-browsing-core",
+      "yukon-content-rules",
+      "yukon-crypto",
+      "yukon-omnibox",
+      "yukon-sync-merge",
+      "yukon-sync-protocol",
+      "yukon-theme",
     ],
   );
 });
 
-test("validateParity rejects multi-crate ardia-state on mobile and adversarial malformed inputs", () => {
-  const workspaceCrates = new Set(["ardia-browsing-core", "ardia-desktop-only", "ardia-mobile-store", "ardia-state"]);
-  const desktopCrateDeps = new Set(["ardia-app", "ardia-browsing-core", "ardia-desktop-only", "ardia-state"]);
-  const mobileCrateDeps = new Set(["ardia-mobile", "ardia-browsing-core", "ardia-mobile-store"]);
+test("validateParity rejects multi-crate yukon-state on mobile and adversarial malformed inputs", () => {
+  const workspaceCrates = new Set(["yukon-browsing-core", "yukon-desktop-only", "yukon-mobile-store", "yukon-state"]);
+  const desktopCrateDeps = new Set(["yukon-app", "yukon-browsing-core", "yukon-desktop-only", "yukon-state"]);
+  const mobileCrateDeps = new Set(["yukon-mobile", "yukon-browsing-core", "yukon-mobile-store"]);
 
   const errors = validateParity({
     matrix: {
@@ -727,7 +727,7 @@ test("validateParity rejects multi-crate ardia-state on mobile and adversarial m
       features: {
         disjointSharedCores: {
           title: "Disjoint desktop and mobile cores",
-          core: "ardia-desktop-only, ardia-mobile-store",
+          core: "yukon-desktop-only, yukon-mobile-store",
           macos: "shared",
           windows: "shared",
           linux: "shared",
@@ -745,7 +745,7 @@ test("validateParity rejects multi-crate ardia-state on mobile and adversarial m
         },
         emptyListPart: {
           title: "Empty list part",
-          core: "ardia-browsing-core, , ardia-mobile-store",
+          core: "yukon-browsing-core, , yukon-mobile-store",
           macos: "shared",
           windows: "shared",
           linux: "shared",
@@ -762,8 +762,8 @@ test("validateParity rejects multi-crate ardia-state on mobile and adversarial m
           android: "implemented",
         },
         multiCrateState: {
-          title: "Multi-crate ardia-state bypass attempt",
-          core: "ardia-state, ardia-mobile-store",
+          title: "Multi-crate yukon-state bypass attempt",
+          core: "yukon-state, yukon-mobile-store",
           macos: "shared",
           windows: "shared",
           linux: "shared",
@@ -817,8 +817,8 @@ test("validateParity rejects multi-crate ardia-state on mobile and adversarial m
   assert.ok(errors.some((e) => e.includes('Feature "emptyListPart" has invalid core crate name ""')));
   assert.ok(errors.some((e) => e.includes('Feature "invalidCrateName" has invalid core crate name "../escape"')));
   assert.ok(errors.some((e) => e.includes('Feature "invalidCrateName" has invalid core crate name "BadUpper"')));
-  assert.ok(errors.some((e) => e.includes('Feature "multiCrateState" uses desktop-only core "ardia-state" and cannot claim "shared" on iphone')));
-  assert.ok(errors.some((e) => e.includes('Feature "multiCrateState" uses desktop-only core "ardia-state" and cannot claim "shared" on android')));
+  assert.ok(errors.some((e) => e.includes('Feature "multiCrateState" uses desktop-only core "yukon-state" and cannot claim "shared" on iphone')));
+  assert.ok(errors.some((e) => e.includes('Feature "multiCrateState" uses desktop-only core "yukon-state" and cannot claim "shared" on android')));
   assert.ok(errors.some((e) => e.includes('Invalid iphone status for feature "unknownFeatureReason"')));
   assert.ok(errors.some((e) => e.includes('Generic catch-all "desktop-only:desktop-specific-command" used 1 times, exceeding ratchet ceiling 0')));
   assert.ok(errors.some((e) => e.includes('Generic catch-all "desktop-only:desktop-specific-preference" used 2 times, exceeding ratchet ceiling 1')));
@@ -960,7 +960,7 @@ test("repository desktop stub gate fails when any real baseline file is removed 
   const baselines = readBaselines(repoRoot);
   assert.deepEqual(unresolved, []);
   assert.deepEqual(validateDesktopStubs({ modules, baselines }), []);
-  assert.ok(modules.has("ardia-app.synthetic_input"));
+  assert.ok(modules.has("yukon-app.synthetic_input"));
   for (const key of baselines.keys()) {
     const without = new Map(baselines);
     without.delete(key);
@@ -969,10 +969,10 @@ test("repository desktop stub gate fails when any real baseline file is removed 
     assert.match(errors[0], new RegExp(`spec/desktop-stubs/${key.replace(/\./g, "\\.")}\\.json`));
   }
   const grown = new Map(modules);
-  const synthetic = grown.get("ardia-app.synthetic_input");
-  grown.set("ardia-app.synthetic_input", { ...synthetic, stubs: new Map([...synthetic.stubs, ["silently_ignored", 99]]) });
+  const synthetic = grown.get("yukon-app.synthetic_input");
+  grown.set("yukon-app.synthetic_input", { ...synthetic, stubs: new Map([...synthetic.stubs, ["silently_ignored", 99]]) });
   assert.deepEqual(validateDesktopStubs({ modules: grown, baselines }), [
-    "Un-baselined non-macOS stub crates/ardia-app/src/synthetic_input/platform.rs:99 silently_ignored: implement it for Linux and Windows or list it in spec/desktop-stubs/ardia-app.synthetic_input.json",
+    "Un-baselined non-macOS stub crates/yukon-app/src/synthetic_input/platform.rs:99 silently_ignored: implement it for Linux and Windows or list it in spec/desktop-stubs/yukon-app.synthetic_input.json",
   ]);
 });
 
@@ -1040,7 +1040,7 @@ test("stub parser sees through turbofish types and return around a no-op", () =>
 
 test("the shared feature catalog names the same settings, phone keys and desktop-only features as the feature matrix", () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-  const catalog = readFileSync(join(root, "crates/ardia-browsing-core/src/features.rs"), "utf8");
+  const catalog = readFileSync(join(root, "crates/yukon-browsing-core/src/features.rs"), "utf8");
   const { settings } = JSON.parse(readFileSync(join(root, "spec/feature-matrix.json"), "utf8"));
   const specs = [...catalog.matchAll(/\bFeatureSpec \{\n([\s\S]*?)\n {4}\}/g)]
     .map(([, body]) => ({
@@ -1062,18 +1062,18 @@ test("the shared feature catalog names the same settings, phone keys and desktop
 test("a number that says why a tab stays awake means the same to every engine and to the app (#15795)", () => {
   const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   const pairs = (text, pattern) => [...text.matchAll(pattern)].map((match) => [match[1], match[2]]);
-  const shared = pairs(source("engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_sleep_core.h"), /\bkDesktopKeptBy(\w+)\s*=\s*(\d+);/g);
+  const shared = pairs(source("engine/yukoncore-desktop/src/yukon/desktop/ac_desktop_sleep_core.h"), /\bkDesktopKeptBy(\w+)\s*=\s*(\d+);/g);
   const number = new Map(shared.map(([reason, code]) => [reason, Number(code)]));
   assert.ok(number.size >= 10, "the shared list of reasons moved: point this test at it");
   assert.equal(new Set(number.values()).size, shared.length, "two reasons share a number");
 
-  const mac = /enum class DiscardVeto \{([^}]*)\}/.exec(source("engine/ardiacore/src/ardia/core/ac_discard_veto.h"))?.[1] ?? "";
+  const mac = /enum class DiscardVeto \{([^}]*)\}/.exec(source("engine/yukoncore/src/yukon/core/ac_discard_veto.h"))?.[1] ?? "";
   const macReasons = pairs(mac, /\bk(\w+)\s*=\s*(\d+)/g);
   assert.ok(macReasons.length >= 5, "the Mac's reasons moved: point this test at them");
   for (const [reason, code] of macReasons) assert.equal(Number(code), number.get(reason), `the Mac's ${reason}`);
 
   const hosts = {
-    "engine/ardiacore-linux/src/ardia/linux/ac_linux_tab_sleep.h": {
+    "engine/yukoncore-linux/src/yukon/linux/ac_linux_tab_sleep.h": {
       kLinuxKeptByPostedDocument: "PostedDocument",
       kLinuxKeptByBeforeUnload: "BeforeUnload",
       kLinuxKeptByDownload: "Download",
@@ -1081,7 +1081,7 @@ test("a number that says why a tab stays awake means the same to every engine an
       kLinuxKeptByWebLock: "WebLock",
       kLinuxKeptByIndexedDBLock: "IndexedDBLock",
     },
-    "scripts/windows/engine/src/ardia/win/kept_pages.h": {
+    "scripts/windows/engine/src/yukon/win/kept_pages.h": {
       kAnswersForm: "PostedDocument",
       kRunsDownload: "Download",
       kOpensLivePage: "OpenedPage",
@@ -1095,12 +1095,12 @@ test("a number that says why a tab stays awake means the same to every engine an
   for (const [path, reasons] of Object.entries(hosts)) {
     const own = pairs(source(path), /\binline constexpr int (k\w+)\s*=\s*([^;]+);/g)
       .filter(([name]) => !/SleepUnavailable$|SleptPastSoftKeeps$/.test(name));
-    const taken = own.map(([name, value]) => [name, /^ardia::desktop::kDesktopKeptBy(\w+)$/.exec(value)?.[1] ?? value]);
+    const taken = own.map(([name, value]) => [name, /^yukon::desktop::kDesktopKeptBy(\w+)$/.exec(value)?.[1] ?? value]);
     assert.deepEqual(Object.fromEntries(taken), reasons, `${path}: take each reason from ac_desktop_sleep_core.h, never a number of its own`);
     assert.doesNotMatch(source(path.replace(/\.h$/, ".cc")), /\bcodes\.push_back\(\s*\d/, `${path}: name the reason`);
   }
 
-  const app = source("crates/ardia-app/src/tab_lifecycle/engine_codes.rs");
+  const app = source("crates/yukon-app/src/tab_lifecycle/engine_codes.rs");
   const arms = /fn engine_code_veto\(code: i32\) -> SleepVeto \{([\s\S]*?)\n\}/.exec(app)?.[1] ?? "";
   const understood = new Map(pairs(arms, /^\s*([\d |]+) => SleepVeto::(\w+),/gm)
     .flatMap(([codes, veto]) => codes.split("|").map((code) => [Number(code), veto])));

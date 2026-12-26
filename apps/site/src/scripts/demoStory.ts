@@ -116,7 +116,7 @@ function learn(story: Story) {
   const folderOf = new Map(story.tabs.map((tab) => [tab.id, tab.folder]));
   const paired = story.splits.length > 0;
   if (story.profile === 0) {
-    memory.opened ||= story.page === "site" && active?.key !== "ardia";
+    memory.opened ||= story.page === "site" && active?.key !== "yukon";
     if (paired !== memory.paired) memory.tries += Number(paired);
     memory.paired = paired;
   }
@@ -183,7 +183,7 @@ function place({ left, covered, closed, size: [width, height], story }: Told): P
     const [wide] = sizeOf("real");
     return {
       note: "real", at: [left + (room - wide) / 2, height * 0.66], tilt: -4,
-      act: { label: "Get Ardia", run: () => location.assign(`${base}/downloads/`) },
+      act: { label: "Get Yukon", run: () => location.assign(`${base}/downloads/`) },
     };
   }
 
@@ -525,7 +525,7 @@ function hands() {
       let began = false;
       const roll = (deltaX: number, phase: number) => {
         const event = new view.WheelEvent("wheel", { ...SWIPE_AT, deltaX, bubbles: true, cancelable: true, composed: true });
-        Object.assign(event, { ardiaPhase: phase });
+        Object.assign(event, { yukonPhase: phase });
         surface.dispatchEvent(event);
       };
       for (let t = 0; t < 1; ) {
@@ -552,7 +552,7 @@ async function showSidebar() {
 
 function startOver() {
   memory = fresh();
-  (frame?.contentWindow as (Window & { ardiaRestartStory?: () => void }) | null)?.ardiaRestartStory?.();
+  (frame?.contentWindow as (Window & { yukonRestartStory?: () => void }) | null)?.yukonRestartStory?.();
 }
 
 function hear(news: Told) {
@@ -562,7 +562,7 @@ function hear(news: Told) {
   show();
 }
 
-demo?.addEventListener("ardia-demo:page", (event) => {
+demo?.addEventListener("yukon-demo:page", (event) => {
   const news = (event as CustomEvent<Told>).detail;
   if (demo.hasAttribute("data-still") && !news.still) held = news;
   else {
@@ -593,12 +593,12 @@ function wake() {
     started.observe(demo, { attributeFilter: ["data-live", "data-still"] });
     for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, leave);
     document.addEventListener("scroll", pass, { passive: true });
-    demo.dispatchEvent(new CustomEvent("ardia-demo:wake"));
+    demo.dispatchEvent(new CustomEvent("yukon-demo:wake"));
   });
 }
 
 async function press({ clientX, clientY }: MouseEvent) {
-  if (!demo?.hasAttribute("data-still")) demo?.dispatchEvent(new CustomEvent("ardia-demo:wake"));
+  if (!demo?.hasAttribute("data-still")) demo?.dispatchEvent(new CustomEvent("yukon-demo:wake"));
   if (!demo?.hasAttribute("data-still") || !told) return;
   const { left, top, width, height } = demo.getBoundingClientRect();
   const waiting = early;

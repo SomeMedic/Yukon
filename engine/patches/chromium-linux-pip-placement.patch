@@ -1,11 +1,11 @@
 --- a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
 +++ b/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
 @@ -324,6 +324,11 @@
- std::unique_ptr<VideoOverlayWindowViews> NewArdiaVideoOverlayWindow(
+ std::unique_ptr<VideoOverlayWindowViews> NewYukonVideoOverlayWindow(
      content::VideoPictureInPictureWindowController* controller);
 
 +#if BUILDFLAG(IS_LINUX)
-+void PrepareArdiaPictureInPicture(views::Widget* widget,
++void PrepareYukonPictureInPicture(views::Widget* widget,
 +                                  views::Widget::InitParams* params);
 +#endif
 +
@@ -19,7 +19,7 @@
  #endif
 
 +#if BUILDFLAG(IS_LINUX)
-+  PrepareArdiaPictureInPicture(overlay_window.get(), &params);
++  PrepareYukonPictureInPicture(overlay_window.get(), &params);
 +#endif
 +
    overlay_window->Init(std::move(params));

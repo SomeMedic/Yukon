@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { dumpDom, dumpEnd, QUIET_CHROME_FLAGS } from "../packages/ardiacore/tests/headless-dom.mjs";
+import { dumpDom, dumpEnd, QUIET_CHROME_FLAGS } from "../packages/yukoncore/tests/headless-dom.mjs";
 import { CHROMIUM, CHROMIUM_MISSING } from "./lib/test-chromium.mjs";
 
-const SCRIPTS = "packages/phone/ios/ArdiaKit/Sources/ArdiaShared/Scripts/PageMedia/";
-const ANDROID = "packages/phone/android/src/main/java/com/ardia/browser/";
+const SCRIPTS = "packages/phone/ios/YukonKit/Sources/YukonShared/Scripts/PageMedia/";
+const ANDROID = "packages/phone/android/src/main/java/com/yukon/browser/";
 const read = (path) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
 const constant = (path, name) =>
   new RegExp(`const val ${name} = (.+)`).exec(read(ANDROID + path))[1].split(" + ").map((part) => (/^[A-Z]/.test(part) ? constant(path, part) : part.replace(/^"|"$/g, ""))).join("");
@@ -23,11 +23,11 @@ const androidTransport = Object.entries(PLACEHOLDER).reduce(
   /val transport: String = """\n([\s\S]*?)\n""".trim\(\)/.exec(read(`${ANDROID}PageMediaScript.kt`))[1],
 );
 const pageMediaScript = (keepsPlaying) =>
-  read(`${SCRIPTS}ardia-page-media.js`)
-    .replaceAll("__ARDIA_MEDIA_CONTROLS__", () => read(`${SCRIPTS}ardia-page-media-controls.js`))
-    .replaceAll("__ARDIA_MEDIA_TRANSPORT__", () => androidTransport)
-    .replaceAll("__ARDIA_MEDIA_KEEPS_PLAYING__", String(keepsPlaying))
-    .replaceAll("__ARDIA_MEDIA_PAUSED_HOLD_MS__", constant("SoundHold.kt", "GRACE_MILLIS").replace(/[_L]/g, ""));
+  read(`${SCRIPTS}yukon-page-media.js`)
+    .replaceAll("__YUKON_MEDIA_CONTROLS__", () => read(`${SCRIPTS}yukon-page-media-controls.js`))
+    .replaceAll("__YUKON_MEDIA_TRANSPORT__", () => androidTransport)
+    .replaceAll("__YUKON_MEDIA_KEEPS_PLAYING__", String(keepsPlaying))
+    .replaceAll("__YUKON_MEDIA_PAUSED_HOLD_MS__", constant("SoundHold.kt", "GRACE_MILLIS").replace(/[_L]/g, ""));
 
 const PAGE = `<audio id="a"></audio><audio id="b" data-duration="9"></audio><audio id="beep" data-duration="1"></audio><script>
 window.seen = [];
@@ -37,7 +37,7 @@ document.addEventListener("visibilitychange", () => window.seen.push(document.vi
 function hostPage(prefix) {
   const listeners = [];
   const posted = [];
-  window.ardiaPage = {
+  window.yukonPage = {
     postMessage: (text) => posted.push(JSON.parse(text.slice(prefix.length))),
     addEventListener: (_, listener) => listeners.push(listener),
   };
@@ -135,7 +135,7 @@ const SCENARIOS = {
     },
     gives: [[1, 7.75], [1, 0], [0, 0]],
   },
-  "a playing page keeps believing it is shown when Ardia leaves the screen": {
+  "a playing page keeps believing it is shown when Yukon leaves the screen": {
     async run(site) {
       await site.playing();
       site.hide();
@@ -274,7 +274,7 @@ const SCENARIOS = {
       await site.playing();
       const before = site.posted.length;
       (0, window.eval)(script);
-      return [Reflect.defineProperty(window, "__ardiaMediaBridge", { value: false }), site.posted.length - before];
+      return [Reflect.defineProperty(window, "__yukonMediaBridge", { value: false }), site.posted.length - before];
     },
     gives: [false, 0],
   },

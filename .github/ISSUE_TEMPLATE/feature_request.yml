@@ -1,12 +1,12 @@
 name: Feature request
-description: Something Ardia should do, or do differently.
+description: Something Yukon should do, or do differently.
 labels: [enhancement]
 body:
   - type: textarea
     id: what
     attributes:
       label: What you want
-      description: What Ardia should do, and where you'd use it. One feature per issue.
+      description: What Yukon should do, and where you'd use it. One feature per issue.
     validations:
       required: true
   - type: textarea

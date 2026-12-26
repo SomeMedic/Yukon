@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { testFolder } from "../lib/test-folder.mjs";
 
-const home = testFolder("ardia-stats-");
+const home = testFolder("yukon-stats-");
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 process.env.GH_TOKEN = "test";
@@ -21,7 +21,7 @@ function fakeGitHub(failingPage) {
       const page = Number(query.get("page") ?? 1);
       const size = Number(query.get("per_page"));
       if (page === failingPage) return reply({ message: "no" }, 502);
-      return reply(TAGS.slice((page - 1) * size, page * size).map((tag) => ({ tag_name: tag, published_at: "2026-12-01", draft: false, prerelease: tag.includes("nightly"), assets: ["Ardia.dmg", "Ardia.zip"].map((name) => ({ name, download_count: downloads(tag) })) })));
+      return reply(TAGS.slice((page - 1) * size, page * size).map((tag) => ({ tag_name: tag, published_at: "2026-12-01", draft: false, prerelease: tag.includes("nightly"), assets: ["Yukon.dmg", "Yukon.zip"].map((name) => ({ name, download_count: downloads(tag) })) })));
     }
     assert.doesNotMatch(options.body, /releases\(/, "GitHub refuses a GraphQL query over this many release assets");
     return reply({ data: { repository: { stargazerCount: 1, forkCount: 1, issues: { totalCount: 1 }, stargazers: { edges: [] } } } });

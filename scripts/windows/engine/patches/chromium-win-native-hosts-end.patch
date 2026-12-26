@@ -14,7 +14,7 @@ the delayed task that ends it is dropped when the browser quits first.
 
 The list of hosts needs no lock: only the IO thread changes it, and that has ended before ThreadPoolWillTerminate().
 
-The code is in ardia/win/native_hosts.h. macOS and Linux have their own way (#15726).
+The code is in yukon/win/native_hosts.h. macOS and Linux have their own way (#15726).
 
 Removable when Chromium itself ends the hosts that stay after a quit, also behind cmd.exe.
 
@@ -24,7 +24,7 @@ Removable when Chromium itself ends the hosts that stay after a quit, also behin
  // Use of this source code is governed by a BSD-style license that can be
  // found in the LICENSE file.
  
-+#include "ardia/win/native_hosts.h"  // nogncheck
++#include "yukon/win/native_hosts.h"  // nogncheck
  #include "chrome/app/chrome_exe_main_win.h"
  
  #include <tchar.h>
@@ -32,12 +32,12 @@ Removable when Chromium itself ends the hosts that stay after a quit, also behin
      return crashpad_status;
    } else if (process_type == crash_reporter::switches::kFallbackCrashHandler) {
      return RunFallbackCrashHandler(*command_line);
-+  } else if (process_type == ardia_win::native_hosts::kProcessType) {
-+    return ardia_win::native_hosts::Run(
++  } else if (process_type == yukon_win::native_hosts::kProcessType) {
++    return yukon_win::native_hosts::Run(
 +        command_line->GetSwitchValueNative(
-+            ardia_win::native_hosts::kBrowserSwitch),
++            yukon_win::native_hosts::kBrowserSwitch),
 +        command_line->GetSwitchValueNative(
-+            ardia_win::native_hosts::kHostsSwitch));
++            yukon_win::native_hosts::kHostsSwitch));
    }
  
    const base::TimeTicks exe_entry_point_ticks = base::TimeTicks::Now();
@@ -68,7 +68,7 @@ Removable when Chromium itself ends the hosts that stay after a quit, also behin
  #include "url/gurl.h"
  
 +#if BUILDFLAG(IS_WIN)
-+#include "ardia/win/native_hosts.h"  // nogncheck
++#include "yukon/win/native_hosts.h"  // nogncheck
 +#include "base/base_paths.h"
 +#include "base/no_destructor.h"
 +#include "base/path_service.h"
@@ -83,8 +83,8 @@ Removable when Chromium itself ends the hosts that stay after a quit, also behin
  }
 +
 +#if BUILDFLAG(IS_WIN)
-+ardia_win::native_hosts::Started& StartedHosts() {
-+  static base::NoDestructor<ardia_win::native_hosts::Started> hosts;
++yukon_win::native_hosts::Started& StartedHosts() {
++  static base::NoDestructor<yukon_win::native_hosts::Started> hosts;
 +  return *hosts;
 +}
 +#endif
@@ -102,10 +102,10 @@ Removable when Chromium itself ends the hosts that stay after a quit, also behin
 +         base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN},
 +        base::BindOnce(
 +            [](base::Process process) {
-+              ardia_win::native_hosts::End(process.Handle());
++              yukon_win::native_hosts::End(process.Handle());
 +            },
 +            std::move(process_)),
-+        base::Milliseconds(ardia_win::native_hosts::kTimeToFinishMs));
++        base::Milliseconds(yukon_win::native_hosts::kTimeToFinishMs));
  #else
      base::EnsureProcessTerminated(std::move(process_));
  #endif
@@ -117,7 +117,7 @@ Removable when Chromium itself ends the hosts that stay after a quit, also behin
 +void NativeMessageProcessHost::EndHostsAfterQuit() {
 +  base::FilePath program;
 +  if (base::PathService::Get(base::FILE_EXE, &program)) {
-+    ardia_win::native_hosts::StartHelper(program.value(),
++    yukon_win::native_hosts::StartHelper(program.value(),
 +                                         StartedHosts().InheritableRunning());
 +  }
 +}

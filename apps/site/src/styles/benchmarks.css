@@ -2,8 +2,8 @@
   --chart-paper: color-mix(in srgb, var(--bg) 36%, white);
   --chart-radius: 7px 12px 8px 14px / 11px 7px 13px 8px;
   --chart-shadow: 0 16px 28px -22px rgb(90 50 20 / 0.55);
-  --chart-gap: var(--ardia-space-small);
-  --chart-inset: clamp(14px, 1.4vw, var(--ardia-space-page));
+  --chart-gap: var(--yukon-space-small);
+  --chart-inset: clamp(14px, 1.4vw, var(--yukon-space-page));
 }
 
 :root:not([data-look])[data-winter] .benchmark {
@@ -28,8 +28,8 @@
 
 .benchmark-status {
   display: inline-block;
-  margin-top: var(--ardia-space-medium);
-  padding: var(--ardia-space-hairline) 10px;
+  margin-top: var(--yukon-space-medium);
+  padding: var(--yukon-space-hairline) 10px;
   color: var(--stamp);
   border: 1.5px solid currentColor;
   border-radius: var(--radius-mark);
@@ -81,9 +81,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ardia-space-small);
+  gap: var(--yukon-space-small);
   min-height: var(--control-height);
-  padding: var(--ardia-space-tight) var(--ardia-space-micro);
+  padding: var(--yukon-space-tight) var(--yukon-space-micro);
   color: var(--ink);
   list-style: none;
   cursor: pointer;
@@ -104,7 +104,7 @@
 }
 
 .benchmark .colophon-body {
-  padding: var(--ardia-space-hairline) var(--ardia-space-micro) var(--ardia-space-page);
+  padding: var(--yukon-space-hairline) var(--yukon-space-micro) var(--yukon-space-page);
 }
 
 .benchmark .colophon .link {
@@ -119,8 +119,8 @@
 @media (max-width: 600px) {
   .benchmark {
     --chart-radius: 5px 9px 6px 10px / 8px 5px 9px 6px;
-    --chart-gap: var(--ardia-space-tight);
-    --chart-inset: var(--ardia-space-small);
+    --chart-gap: var(--yukon-space-tight);
+    --chart-inset: var(--yukon-space-small);
   }
   .benchmark .card-title,
   .benchmark .colophon {

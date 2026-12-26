@@ -5,8 +5,8 @@ import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-WIN = HERE / 'src/ardia/win'
-DESKTOP = REPO / 'engine/ardiacore-desktop/src/ardia/desktop'
+WIN = HERE / 'src/yukon/win'
+DESKTOP = REPO / 'engine/yukoncore-desktop/src/yukon/desktop'
 
 
 def method_body(source, signature):
@@ -17,7 +17,7 @@ def method_body(source, signature):
 class WindowsApiV2Tests(unittest.TestCase):
     def setUp(self):
         self.api_header = (HERE / 'inputs/EngineApi.h').read_bytes()
-        self.canonical_header = (REPO / 'crates/ardia-engine/include/ardia_engine_api.h').read_bytes()
+        self.canonical_header = (REPO / 'crates/yukon-engine/include/yukon_engine_api.h').read_bytes()
         self.api = (WIN / 'api.cc').read_text()
         self.main = (WIN / 'main.cc').read_text()
         self.host = (WIN / 'host.cc').read_text()
@@ -54,10 +54,10 @@ class WindowsApiV2Tests(unittest.TestCase):
 
     def test_devtools_uses_shared_tab_observation_and_close(self):
         state = (WIN / 'tab_state.cc').read_text()
-        self.assertIn('using TabState = ardia::desktop::DesktopTabObserver;', (WIN / 'tab_state.h').read_text())
+        self.assertIn('using TabState = yukon::desktop::DesktopTabObserver;', (WIN / 'tab_state.h').read_text())
         self.assertIn('TabState::Attach(contents,', state)
         self.assertIn('delegate.send = base::BindRepeating(&Emit);', state)
-        self.assertIn('ardia::desktop::DispatchDesktopTabOp(', self.tab_calls)
+        self.assertIn('yukon::desktop::DispatchDesktopTabOp(', self.tab_calls)
         self.assertNotIn('"closeDevTools"', self.tab_calls)
 
     def test_windows_engine_api_header_matches_canonical_v2_abi(self):
@@ -69,24 +69,24 @@ class WindowsApiV2Tests(unittest.TestCase):
             self.assertIn(fn, self.api)
         for absent in ('&WatchFd', '&UnwatchFd', '&Display'):
             self.assertNotIn(absent, self.api)
-        k_api_v2 = self.api[self.api.index('const ArdiaEngineApi kApiV2 = {'):]
+        k_api_v2 = self.api[self.api.index('const YukonEngineApi kApiV2 = {'):]
         k_api_v2 = k_api_v2[:k_api_v2.index('};')]
         self.assertIn('&PostTask,\n    nullptr,\n    nullptr,\n    nullptr,\n    &AttachWindow,', k_api_v2)
         start_app = method_body(self.main, 'bool StartApp(')
-        self.assertIn('ARDIA_APP_ABI_VERSION_SYMBOL', start_app)
+        self.assertIn('YUKON_APP_ABI_VERSION_SYMBOL', start_app)
         self.assertIn('EngineApiV1()', start_app)
         self.assertIn('EngineApi()', start_app)
 
     def test_unhandled_page_shortcuts_ask_the_app_for_the_shown_tab(self):
         start = method_body(self.host, 'void Host::Start(')
-        self.assertIn('g_ardia_linux_unhandled_key =', start)
-        self.assertIn('g_ardia_linux_unhandled_key = nullptr', method_body(self.host, 'void Host::Stop('))
+        self.assertIn('g_yukon_linux_unhandled_key =', start)
+        self.assertIn('g_yukon_linux_unhandled_key = nullptr', method_body(self.host, 'void Host::Stop('))
         self.assertIn('kRawKeyDown', start)
         self.assertIn('kAltGrKey', start)
         self.assertIn('hosted.shown != state->key()', start)
         self.assertIn('question.Set("window", base::NumberToString(ParentId(hosted.parent)))', start)
         self.assertIn('question.Set("question", "handleKey")', start)
-        self.assertIn('question.Set("event", ardia::desktop::KeyEventDict(event, "down"))', start)
+        self.assertIn('question.Set("event", yukon::desktop::KeyEventDict(event, "down"))', start)
         self.assertIn('AskQuestion(question)', start)
 
     def test_windows_host_wires_v2_ops_and_extension_views(self):
@@ -101,19 +101,19 @@ class WindowsApiV2Tests(unittest.TestCase):
         ext_op = method_body(self.host, 'void Host::DispatchExtensionViewOp(')
         self.assertIn('op == "nativeView"', ext_op)
         self.assertIn('WindowOfNative(hosted.view->native_window())', ext_op)
-        self.assertIn('ardia::desktop::WantsDesktopPageView(args)', ext_op)
-        self.assertIn('ardia::desktop::DesktopNativeViewReply(', ext_op)
+        self.assertIn('yukon::desktop::WantsDesktopPageView(args)', ext_op)
+        self.assertIn('yukon::desktop::DesktopNativeViewReply(', ext_op)
         self.assertNotIn('result.Set("handle"', ext_op)
         self.assertIn('op == "hasLiveFrame"', ext_op)
-        self.assertIn('ardia::desktop::HasLiveDesktopFrame(hosted.view->contents(), args)', ext_op)
+        self.assertIn('yukon::desktop::HasLiveDesktopFrame(hosted.view->contents(), args)', ext_op)
 
         window_op = method_body(self.host, 'void Host::DispatchWindowOp(')
         for op in ('"close"', '"setInternal"', '"setAutomation"', '"openExtensionView"'):
             self.assertIn(op, window_op)
-        self.assertIn('ardia::desktop::DispatchDesktopWindowOp(op, args, ParentId(window),', window_op)
+        self.assertIn('yukon::desktop::DispatchDesktopWindowOp(op, args, ParentId(window),', window_op)
         engine_op = method_body(self.host, 'void Host::DispatchEngineOp(')
-        self.assertIn('ardia::desktop::DispatchDesktopEngineOp(', engine_op)
-        self.assertIn('ardia::desktop::DesktopEngineOpHooks())', engine_op)
+        self.assertIn('yukon::desktop::DispatchDesktopEngineOp(', engine_op)
+        self.assertIn('yukon::desktop::DesktopEngineOpHooks())', engine_op)
 
         open_ext = method_body(self.host, 'void Host::OpenExtensionView(')
         self.assertIn('FindLoadedProfile(', open_ext)
@@ -142,7 +142,7 @@ class WindowsApiV2Tests(unittest.TestCase):
 
         finish = method_body(self.host, 'void Host::FinishOpenExtensionView(')
         self.assertIn('BrowserOf(Find(source))', finish)
-        self.assertIn('kind == ardia::desktop::DesktopExtensionViewKind::kPopup', finish)
+        self.assertIn('kind == yukon::desktop::DesktopExtensionViewKind::kPopup', finish)
         self.assertIn('DesktopExtensionView::Open(', finish)
         self.assertLess(finish.index('MakeBareExtensionView('), finish.index('view->ShowInactive()'))
 
@@ -203,12 +203,12 @@ class WindowsApiV2Tests(unittest.TestCase):
         self.assertLess(close_tab.index('extension_views_.erase(key)'), close_tab.index('core_.CloseTab('))
 
         closed = method_body(self.host, 'void Host::ExtensionViewClosed(')
-        self.assertIn('std::unique_ptr<ardia::desktop::DesktopExtensionView> view =', closed)
+        self.assertIn('std::unique_ptr<yukon::desktop::DesktopExtensionView> view =', closed)
         self.assertLess(closed.index('std::move(found->second.view)'), closed.index('extension_views_.erase(found)'))
         self.assertLess(closed.index('extension_views_.erase(found)'), closed.index('"windowClose"'))
 
         resized = method_body(self.host, 'void Host::ExtensionViewResized(')
-        self.assertIn('ardia::desktop::PreferredSizeEvent(', resized)
+        self.assertIn('yukon::desktop::PreferredSizeEvent(', resized)
         self.assertIn('ContentScale()', resized)
         self.assertLess(resized.index('SetMaximumWidth(PopupMaxWidthIn('),
                         resized.index('PreferredSizeEvent('))
@@ -251,20 +251,20 @@ class WindowsApiV2Tests(unittest.TestCase):
         self.assertLess(admit.index('\n  std::lock_guard<std::mutex> lock(state.mutex);\n'),
                         admit.index('state.ui_runner->PostDelayedTask'))
 
-        post_task = method_body(self.api, 'int32_t ARDIA_CALL PostTask(')
+        post_task = method_body(self.api, 'int32_t YUKON_CALL PostTask(')
         self.assertIn('TryAdmitUiTask(delay, std::move(closure))', post_task)
 
         can_reply = method_body(self.api, 'bool CanDeliverReply(')
         self.assertIn('state.phase == ApiPhase::kStopping && is_inline', can_reply)
         self.assertIn('state.inline_call_depth > 0', can_reply)
 
-        host_call = method_body(self.api, 'void ARDIA_CALL HostCall(')
+        host_call = method_body(self.api, 'void YUKON_CALL HostCall(')
         self.assertIn('DeliverWrongThread(reply, context)', host_call)
         self.assertIn('ScopedInlineCall inline_scope;', host_call)
         self.assertIn('std::make_unique<AppReply>(reply, context, inline_flag)', host_call)
         self.assertIn('*inline_flag = false;', host_call)
 
-        engine_call = method_body(self.api, 'void ARDIA_CALL EngineCall(')
+        engine_call = method_body(self.api, 'void YUKON_CALL EngineCall(')
         self.assertIn('DeliverWrongThread(reply, context)', engine_call)
         self.assertIn('ScopedInlineCall inline_scope;', engine_call)
         self.assertIn('&ServiceReplyTrampoline', engine_call)

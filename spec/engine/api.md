@@ -1,12 +1,12 @@
 # Engine API: the one C ABI between Chromium and the GPUI app on Linux and Windows
 
-The GPUI app (`crates/ardia-app`) drives Chromium through one C table, `ArdiaEngineApi`, on Linux and Windows.
-The canonical header is [`crates/ardia-engine/include/ardia_engine_api.h`](../../crates/ardia-engine/include/ardia_engine_api.h);
-its Rust mirror is `crates/ardia-engine/src/engine_api.rs`. The header lives in the crate, not under `engine/`, so
+The GPUI app (`crates/yukon-app`) drives Chromium through one C table, `YukonEngineApi`, on Linux and Windows.
+The canonical header is [`crates/yukon-engine/include/yukon_engine_api.h`](../../crates/yukon-engine/include/yukon_engine_api.h);
+its Rust mirror is `crates/yukon-engine/src/engine_api.rs`. The header lives in the crate, not under `engine/`, so
 changing it never moves an engine key; an engine copies it when it builds against a new version
-(`scripts/windows/engine/inputs/EngineApi.h` on Windows, its Linux twin under `engine/ardiacore-linux`).
+(`scripts/windows/engine/inputs/EngineApi.h` on Windows, its Linux twin under `engine/yukoncore-linux`).
 
-macOS keeps its own bridge (`crates/ardia-engine/src/macos/bridge.h`), but this API is shaped after it: the same
+macOS keeps its own bridge (`crates/yukon-engine/src/macos/bridge.h`), but this API is shaped after it: the same
 process model, the same JSON `op` payloads, the same event names. A command or event that exists on the Mac means
 the same thing here.
 
@@ -16,13 +16,13 @@ Issue: #5076. Engine-side C++ for the new parts lands later, built against CI en
 
 Chromium owns the process and its UI-thread loop. The app is a library the engine loads and starts on that thread;
 GPUI runs attached to Chromium's message pump instead of running its own loop (on the Mac:
-`crates/ardia-app/src/boot/macos.rs`, `attached_macos_application().run_embedded`).
+`crates/yukon-app/src/boot/macos.rs`, `attached_macos_application().run_embedded`).
 
 | | Windows | Linux |
 |---|---|---|
-| App library | `ArdiaApp.dll` beside `Ardia.exe` | `libardia_app.so` beside `ardia` |
-| Loaded by | `LoadLibraryExW` in `PostBrowserStart` (`scripts/windows/engine/src/ardia/win/main.cc`, `StartApp`) | `dlopen(RTLD_NOW \| RTLD_LOCAL)` at the same point (new) |
-| Pump | `MessagePumpForUI`; Win32 messages reach the app through `ArdiaAppPreTranslateMessage` and GPUI's own windows | `MessagePumpGlib`/epoll; the app's fds join it through `watchFd` |
+| App library | `YukonApp.dll` beside `Yukon.exe` | `libyukon_app.so` beside `yukon` |
+| Loaded by | `LoadLibraryExW` in `PostBrowserStart` (`scripts/windows/engine/src/yukon/win/main.cc`, `StartApp`) | `dlopen(RTLD_NOW \| RTLD_LOCAL)` at the same point (new) |
+| Pump | `MessagePumpForUI`; Win32 messages reach the app through `YukonAppPreTranslateMessage` and GPUI's own windows | `MessagePumpGlib`/epoll; the app's fds join it through `watchFd` |
 | App wakeups | `postTask` (or GPUI's own posted Win32 messages) | `postTask` and `watchFd` |
 | Tab content | the engine's page window owned by and placed over the app's `HWND` | an X11 child window reparented into the app's toplevel, or a `wl_subsurface` of the app's `wl_surface` |
 
@@ -33,20 +33,20 @@ browser shuts down.
 
 | Symbol | Signature | When |
 |---|---|---|
-| `ArdiaAppAbiVersion` | `uint32_t (void)` | Before `ArdiaAppStart`. Returns the highest `ArdiaEngineApi` version the app reads (`ARDIA_APP_ABI_VERSION`, now 2). Missing means 1. An engine refuses an app below the lowest version it serves, with a clear message instead of a crash. |
-| `ArdiaAppStart` | `int32_t (const ArdiaEngineApi *engine)` | Once, on the UI thread, after the browser's main parts started and before the loop runs its first task. Returns `ARDIA_APP_START_OK` (0) or an app-defined nonzero refusal. Returns promptly: it sets GPUI up attached and leaves; it never runs a nested loop. |
-| `ArdiaAppStartFailureText` | `const char *(void)` | After a nonzero start. UTF-8 reason, owned by the app, valid until process exit. The text gives the first refusal’s title and detail. The one call the engine makes into the app after a refused start (see [Startup](#startup)). |
-| `ArdiaAppStartFailure` | `const wchar_t *(void)` | Windows only, kept for v1 engines (`AppRefusal` in `main.cc`). |
-| `ArdiaAppPreTranslateMessage` | `int32_t (const void *message)` | Windows only. Called with an `MSG *` before Chromium dispatches it; nonzero means the app consumed it. |
-| `ArdiaAppStop` | `void (void)` | Once, on the UI thread, only after a start that returned 0. See [Shutdown](#shutdown). |
+| `YukonAppAbiVersion` | `uint32_t (void)` | Before `YukonAppStart`. Returns the highest `YukonEngineApi` version the app reads (`YUKON_APP_ABI_VERSION`, now 2). Missing means 1. An engine refuses an app below the lowest version it serves, with a clear message instead of a crash. |
+| `YukonAppStart` | `int32_t (const YukonEngineApi *engine)` | Once, on the UI thread, after the browser's main parts started and before the loop runs its first task. Returns `YUKON_APP_START_OK` (0) or an app-defined nonzero refusal. Returns promptly: it sets GPUI up attached and leaves; it never runs a nested loop. |
+| `YukonAppStartFailureText` | `const char *(void)` | After a nonzero start. UTF-8 reason, owned by the app, valid until process exit. The text gives the first refusal’s title and detail. The one call the engine makes into the app after a refused start (see [Startup](#startup)). |
+| `YukonAppStartFailure` | `const wchar_t *(void)` | Windows only, kept for v1 engines (`AppRefusal` in `main.cc`). |
+| `YukonAppPreTranslateMessage` | `int32_t (const void *message)` | Windows only. Called with an `MSG *` before Chromium dispatches it; nonzero means the app consumed it. |
+| `YukonAppStop` | `void (void)` | Once, on the UI thread, only after a start that returned 0. See [Shutdown](#shutdown). |
 
-`crates/ardia-engine/src/engine_api.rs` has the matching `extern "C"` types (`ArdiaAppStartFn` and friends). The
-exports live in `crates/ardia-app-host` (#5494), a cdylib over `ardia-app`, which pins each one with
-`const _: ArdiaAppStartFn = ArdiaAppStart;` so the signatures can't drift from the header. Cargo names the library
-`ardia_app_host` (`ardia_app_host.dll`, `libardia_app_host.so`); packaging installs it as `ArdiaApp.dll` or
-`libardia_app.so`.
+`crates/yukon-engine/src/engine_api.rs` has the matching `extern "C"` types (`YukonAppStartFn` and friends). The
+exports live in `crates/yukon-app-host` (#5494), a cdylib over `yukon-app`, which pins each one with
+`const _: YukonAppStartFn = YukonAppStart;` so the signatures can't drift from the header. Cargo names the library
+`yukon_app_host` (`yukon_app_host.dll`, `libyukon_app_host.so`); packaging installs it as `YukonApp.dll` or
+`libyukon_app.so`.
 
-### What the app does in `ArdiaAppStart` and `ArdiaAppStop`
+### What the app does in `YukonAppStart` and `YukonAppStop`
 
 - **Start** reads the table, builds `DesktopEngine` over it and starts GPUI attached to the engine's loop:
   `gpui_platform::attached_windows_application` on Windows, `attached_linux_application` on Linux with a host loop made
@@ -54,16 +54,16 @@ exports live in `crates/ardia-app-host` (#5494), a cdylib over `ardia-app`, whic
   another X display). It then boots the coordinator the way the Mac's hosted path does (`boot::hosted_coordinator`,
   `ShellMode::Hosted`, `run_embedded`) and returns. A start that fails undoes what it set up before it returns.
   GPUI runs with `QuitMode::Explicit`, as on the Mac: GPUI never quits by itself, because quitting is the engine's
-  flow. On Windows and Linux, closing the last window asks Ardia's own quit once no GPUI window is left, no download
-  runs, no arriving link still waits on a hook and the instance isn't `ARDIA_BACKGROUND`
+  flow. On Windows and Linux, closing the last window asks Yukon's own quit once no GPUI window is left, no download
+  runs, no arriving link still waits on a hook and the instance isn't `YUKON_BACKGROUND`
   (`last_window::QUITS_WITH_LAST_WINDOW`); the Mac keeps running for its dock. A later launch reaches the running
   Windows engine as a `relaunch` event, which `deliver_relaunch` decodes
   to `EngineEvent::OpenUrls` when it carries links and to `EngineEvent::WindowRequested` when it carries none; the Linux
   engine sends the matching `openUrls` or `openWindow` bridge event itself. Before the coordinator opens the profile, `hosted_desktop::prepare_profile` refuses a data
   folder another app holds and takes the first-start backup. When that backup fails, the start returns OK with only
-  Ardia's own question open (`hosted_desktop/first_start.rs`): Continue Without Backup then runs the rest of the
-  start and passes on the links that arrived meanwhile, and Quit calls `app.quit`. An `ARDIA_BACKGROUND` instance, or
-  one whose question can't open, becomes a nonzero start with its reason in `ArdiaAppStartFailureText` instead.
+  Yukon's own question open (`hosted_desktop/first_start.rs`): Continue Without Backup then runs the rest of the
+  start and passes on the links that arrived meanwhile, and Quit calls `app.quit`. An `YUKON_BACKGROUND` instance, or
+  one whose question can't open, becomes a nonzero start with its reason in `YukonAppStartFailureText` instead.
 - **Windows come from the app.** The coordinator opens a GPUI window first, then `attachWindow`s its `HWND` or XID
   (`BrowserEngine::attach_app_window`), and that handle is the `windowHandle` of every later call. `create_window`
   makes only hidden page windows, never one a person sees (the content blocker's uBlock Origin page, offscreen pages,
@@ -75,8 +75,8 @@ exports live in `crates/ardia-app-host` (#5494), a cdylib over `ardia-app`, whic
   windows and drops the app, then removes the event sink, cancels every host and service reply still waiting, and
   unwatches its fds and drops its queued tasks, so nothing calls the table after it returns. The quit flow itself
   (`terminateRequested`, `askBeforeTerminating`, `answerTerminate`) is #5463's.
-- `crates/ardia-app-host/tests/fake_engine/main.rs` loads the built library, hands it a fake table, pumps a loop (Xvfb on
-  Linux, a Win32 message loop with `ArdiaAppPreTranslateMessage` on Windows) and checks a window attaches, a `bridge`
+- `crates/yukon-app-host/tests/fake_engine/main.rs` loads the built library, hands it a fake table, pumps a loop (Xvfb on
+  Linux, a Win32 message loop with `YukonAppPreTranslateMessage` on Windows) and checks a window attaches, a `bridge`
   `openUrls` event opens a tab with `tab.create` and `tab.show` in that window, closing that last window detaches it
   without quitting, and stop leaves no calls behind
   (`scripts/gpui-checks.sh apphost`, the GPUI workflow's attached jobs).
@@ -84,22 +84,22 @@ exports live in `crates/ardia-app-host` (#5494), a cdylib over `ardia-app`, whic
 ### Calling convention
 
 Every function pointer type in the header, the table fields, the callbacks and the app entry typedefs, is declared
-with `ARDIA_CALL`. It is `__cdecl` on 32- and 64-bit x86 Windows (MSVC, clang-cl and MinGW) and empty everywhere
+with `YUKON_CALL`. It is `__cdecl` on 32- and 64-bit x86 Windows (MSVC, clang-cl and MinGW) and empty everywhere
 else, so a build with a different default (MSVC `/Gv` makes unannotated functions `__vectorcall`, `/Gz` makes them
 `__stdcall`) can't change how the two sides call each other: an engine callback compiled under `/Gv` without
-`ARDIA_CALL` no longer converts to `ArdiaEngineReply` and fails to compile. The engine calls the app exports through
-the `Ardia*Function` typedefs, so they carry it too. On the Rust side every one of these types is `extern "C"`, which
+`YUKON_CALL` no longer converts to `YukonEngineReply` and fails to compile. The engine calls the app exports through
+the `Yukon*Function` typedefs, so they carry it too. On the Rust side every one of these types is `extern "C"`, which
 is `__cdecl` on x86 Windows and the platform C ABI elsewhere. The header also asserts the 64-bit layout
 (`offsetof`/`sizeof`, as `static_assert` in C++ and `_Static_assert` in C11), so an engine that compiles it against
 another layout fails to build.
 
 ### Startup
 
-1. The engine resolves `ArdiaAppStart`. Missing means it isn't an app library: the engine refuses it and shows why.
-2. It reads `ArdiaAppAbiVersion` (missing means 1) and builds the table the app can read: version 1 and size 40 for
+1. The engine resolves `YukonAppStart`. Missing means it isn't an app library: the engine refuses it and shows why.
+2. It reads `YukonAppAbiVersion` (missing means 1) and builds the table the app can read: version 1 and size 40 for
    an app at 1, its own full table otherwise. An app above the newest version the engine serves still gets the full
    table; the app checks the fields itself (step 3).
-3. `ArdiaAppStart` reads the table with `ArdiaEngineApi::read` and checks the slots it needs before it does anything
+3. `YukonAppStart` reads the table with `YukonEngineApi::read` and checks the slots it needs before it does anything
    else. A missing required slot is a refusal: it returns nonzero and sets its failure text, and it has made no call
    into the table. Required slots:
 
@@ -108,12 +108,12 @@ another layout fails to build.
    | every platform, v1 | `setEventSink`, `hostCall`, `engineCall` | `testGateRefusal` |
    | Windows, v2 | the v1 slots, `postTask`, `attachWindow`, `detachWindow`, `setQuestionHandler` | `watchFd`, `unwatchFd`, `display` (always `NULL`), `setDisplayDispatch` |
    | Linux X11, v2 | the v1 slots, `postTask`, `watchFd`, `unwatchFd`, `display`, `attachWindow`, `detachWindow`, `setQuestionHandler` | `setDisplayDispatch` |
-   | Linux Wayland, v2 | the Linux X11 slots and `setDisplayDispatch`, and `display()` must return a `kind` of `ARDIA_ENGINE_SURFACE_WAYLAND` with a non-`NULL` `nativeDisplay` | none |
+   | Linux Wayland, v2 | the Linux X11 slots and `setDisplayDispatch`, and `display()` must return a `kind` of `YUKON_ENGINE_SURFACE_WAYLAND` with a non-`NULL` `nativeDisplay` | none |
 
    A v2 table whose `display()` returns `NULL` on Linux, or a `kind` the app doesn't know, is refused the same way.
-4. **Refusals.** The engine refuses an app below `ARDIA_ENGINE_API_MIN_VERSION` it serves, and the app refuses a
+4. **Refusals.** The engine refuses an app below `YUKON_ENGINE_API_MIN_VERSION` it serves, and the app refuses a
    table below its own minimum or one missing a required slot. Either way nothing else runs: the engine makes no
-   further call except `ArdiaAppStartFailureText` (or the Windows `ArdiaAppStartFailure`), which it calls once,
+   further call except `YukonAppStartFailureText` (or the Windows `YukonAppStartFailure`), which it calls once,
    on the UI thread, right after the nonzero return and before showing the reason. That call is the one exception
    to the rule that a refused start ends every call into the app ([Shutdown](#shutdown) step 6). `NULL` or `""`
    means no reason was given.
@@ -121,7 +121,7 @@ another layout fails to build.
 ## The table
 
 ```c
-typedef struct ArdiaEngineApi {
+typedef struct YukonEngineApi {
   uint32_t version;                 /* v1 */
   uint32_t size;
   void (*setEventSink)(...);
@@ -131,12 +131,12 @@ typedef struct ArdiaEngineApi {
   int32_t (*postTask)(...);         /* v2 */
   uint64_t (*watchFd)(...);
   void (*unwatchFd)(...);
-  const ArdiaEngineDisplay *(*display)(void);
+  const YukonEngineDisplay *(*display)(void);
   int32_t (*attachWindow)(...);
   void (*detachWindow)(...);
   void (*setQuestionHandler)(...);
   void (*setDisplayDispatch)(...);  /* v2 ends here: 104 bytes */
-} ArdiaEngineApi;
+} YukonEngineApi;
 ```
 
 (The header itself has no comments; the markers above are for this page only.)
@@ -147,11 +147,11 @@ typedef struct ArdiaEngineApi {
 | `hostCall(verb, argsJson, windowHandle, reply, ctx)` | 1 | UI | Runs a [host verb](#host-verbs). `windowHandle` is the window the verb acts in (0 for none). `reply` may be `NULL` (fire and forget). |
 | `engineCall(name, profileDir, argsJson, reply, ctx)` | 1 | UI | Runs an `ac_*` engine service for a profile (`""` is the default). Same reply rules. |
 | `testGateRefusal()` | 1 | UI | Test builds: why this instance refuses to run, or `NULL`/`""`. The string is the engine's and stays valid at least until the app's next call into the table (the Windows engine returns static storage); the app copies it before making another call. |
-| `postTask(delayMicroseconds, task, ctx)` | 2 | **any** | Runs `task(ctx)` once on the UI thread after at least the delay, always from the loop and never inside `postTask` itself, even with a zero delay, so events and questions can use it to get off the engine's stack. Returns `ARDIA_ENGINE_OK` or `ARDIA_ENGINE_ERROR_STOPPING` (then the task never runs and `ctx` stays the caller's). The only function callable off the UI thread, and safe to call until process exit: see [Shutdown](#shutdown) for the admission gate. |
-| `watchFd(fd, interest, ready, ctx)` | 2 | UI | Linux. Watches `fd` for `ARDIA_ENGINE_FD_READABLE`/`WRITABLE`, level-triggered, until unwatched; `ready(ctx, fd, ready)` runs on the UI thread with the conditions that hold. A hangup or an error on the fd (`POLLHUP`, `POLLERR`) is reported as `READABLE`, plus `WRITABLE` if that was asked for, so the app's next read or write returns the end or the error and the app unwatches; there is no separate flag. The engine keeps reporting it, level-triggered, until the watch is removed. Closing a watched fd before `unwatchFd` is a contract break. Returns a nonzero watch id, or 0 if refused (an fd below 0, an `interest` of 0 or with unknown bits, a `NULL` `ready`, or stopping). `NULL` on Windows. |
+| `postTask(delayMicroseconds, task, ctx)` | 2 | **any** | Runs `task(ctx)` once on the UI thread after at least the delay, always from the loop and never inside `postTask` itself, even with a zero delay, so events and questions can use it to get off the engine's stack. Returns `YUKON_ENGINE_OK` or `YUKON_ENGINE_ERROR_STOPPING` (then the task never runs and `ctx` stays the caller's). The only function callable off the UI thread, and safe to call until process exit: see [Shutdown](#shutdown) for the admission gate. |
+| `watchFd(fd, interest, ready, ctx)` | 2 | UI | Linux. Watches `fd` for `YUKON_ENGINE_FD_READABLE`/`WRITABLE`, level-triggered, until unwatched; `ready(ctx, fd, ready)` runs on the UI thread with the conditions that hold. A hangup or an error on the fd (`POLLHUP`, `POLLERR`) is reported as `READABLE`, plus `WRITABLE` if that was asked for, so the app's next read or write returns the end or the error and the app unwatches; there is no separate flag. The engine keeps reporting it, level-triggered, until the watch is removed. Closing a watched fd before `unwatchFd` is a contract break. Returns a nonzero watch id, or 0 if refused (an fd below 0, an `interest` of 0 or with unknown bits, a `NULL` `ready`, or stopping). `NULL` on Windows. |
 | `unwatchFd(watch)` | 2 | UI | After it returns, that watch's `ready` never runs again, even when called from inside it. Unknown ids are ignored. |
-| `display()` | 2 | UI | The engine's display connection, valid until `ArdiaAppStop` returns. `NULL` on Windows. |
-| `attachWindow(surface)` | 2 | UI | Registers an app toplevel the engine may host tab content in. Idempotent for the same `windowHandle`. Returns `ARDIA_ENGINE_OK` or an error code. |
+| `display()` | 2 | UI | The engine's display connection, valid until `YukonAppStop` returns. `NULL` on Windows. |
+| `attachWindow(surface)` | 2 | UI | Registers an app toplevel the engine may host tab content in. Idempotent for the same `windowHandle`. Returns `YUKON_ENGINE_OK` or an error code. |
 | `detachWindow(windowHandle)` | 2 | UI | The engine hides that window's tab content and stops using the native window before it returns; tabs stay open. The app detaches before it destroys the window. |
 | `setQuestionHandler(ask, ctx)` | 2 | UI | Installs the one [question](#questions) handler; `NULL` removes it. |
 | `setDisplayDispatch(dispatch, ctx)` | 2 | UI | Wayland. The engine calls `dispatch(ctx)` after every read from the shared `wl_display`, so the app dispatches its own queue; `NULL` removes it. The dispatch runs inside the engine's read, so it follows the event rules: from it the app calls nothing in the table except `postTask`, and it never reads from or blocks on the connection. Never called once stopping begins. A no-op elsewhere. |
@@ -159,15 +159,15 @@ typedef struct ArdiaEngineApi {
 ### Display and window surfaces
 
 ```c
-typedef struct ArdiaEngineDisplay { uint32_t size; uint32_t kind; const char *name; void *nativeDisplay; } ArdiaEngineDisplay;
-typedef struct ArdiaEngineWindowSurface { uint32_t size; uint32_t kind; uint64_t windowHandle; void *nativeDisplay; void *nativeSurface; } ArdiaEngineWindowSurface;
+typedef struct YukonEngineDisplay { uint32_t size; uint32_t kind; const char *name; void *nativeDisplay; } YukonEngineDisplay;
+typedef struct YukonEngineWindowSurface { uint32_t size; uint32_t kind; uint64_t windowHandle; void *nativeDisplay; void *nativeSurface; } YukonEngineWindowSurface;
 ```
 
 | `kind` | `display()` | `windowHandle` | `nativeDisplay` | `nativeSurface` |
 |---|---|---|---|---|
-| `ARDIA_ENGINE_SURFACE_WIN32` (1) | `NULL` | the `HWND` | `NULL` | `NULL` |
-| `ARDIA_ENGINE_SURFACE_X11` (2) | `name` is the X display the engine uses; `nativeDisplay` is `NULL` | the toplevel's XID | `NULL` | `NULL` |
-| `ARDIA_ENGINE_SURFACE_WAYLAND` (3) | `name` is the socket name; `nativeDisplay` is the engine's `wl_display *` | the `wl_surface *` as an integer | the engine's `wl_display *` | the `wl_surface *` |
+| `YUKON_ENGINE_SURFACE_WIN32` (1) | `NULL` | the `HWND` | `NULL` | `NULL` |
+| `YUKON_ENGINE_SURFACE_X11` (2) | `name` is the X display the engine uses; `nativeDisplay` is `NULL` | the toplevel's XID | `NULL` | `NULL` |
+| `YUKON_ENGINE_SURFACE_WAYLAND` (3) | `name` is the socket name; `nativeDisplay` is the engine's `wl_display *` | the `wl_surface *` as an integer | the engine's `wl_display *` | the `wl_surface *` |
 
 - **X11:** separate connections are fine; the engine reparents its page window into the app's XID. The app opens
   its own connection to `name`.
@@ -183,52 +183,52 @@ typedef struct ArdiaEngineWindowSurface { uint32_t size; uint32_t kind; uint64_t
   sends a `wl_display.sync`, and carries on from the `done` callback, which arrives through the dispatch hook. GPUI's
   Wayland client (`third_party/gpui/gpui_linux/src/linux/wayland/client.rs`) does a blocking bootstrap today, so the
   attached mode needs that changed. An attach whose `nativeDisplay` is not the engine's returns
-  `ARDIA_ENGINE_ERROR_BAD_ARGUMENT`.
+  `YUKON_ENGINE_ERROR_BAD_ARGUMENT`.
 - **Windows:** v1 engines take the `HWND` straight from `hostCall`'s `windowHandle`; `attachWindow` is optional there,
   but a v2 engine uses it to unhook its parent subclass before the window dies.
 
 `windowHandle` is also the value every `hostCall` passes for that window, so one number names a window across the
 whole API.
 
-Both surface structs, `ArdiaEngineDisplay` and `ArdiaEngineWindowSurface`, start with `uint32_t size`; a reader reads
+Both surface structs, `YukonEngineDisplay` and `YukonEngineWindowSurface`, start with `uint32_t size`; a reader reads
 only the fields its `size` covers. The table itself starts with `version` and then `size` ([Versioning](#versioning)).
 
 ## Versioning
 
-- `version` is the newest revision the engine fills; `size` is `sizeof(ArdiaEngineApi)` as the engine compiled it.
-- The app accepts any `version >= ARDIA_ENGINE_API_MIN_VERSION` (1) with `size >= ARDIA_ENGINE_API_V1_SIZE` (40), and
+- `version` is the newest revision the engine fills; `size` is `sizeof(YukonEngineApi)` as the engine compiled it.
+- The app accepts any `version >= YUKON_ENGINE_API_MIN_VERSION` (1) with `size >= YUKON_ENGINE_API_V1_SIZE` (40), and
   reads each later field only when `size` covers it whole; an uncovered field is treated as `NULL`
-  (`ArdiaEngineApi::read`). A v1 Windows engine keeps working with a v2 app; a v3 engine works with this app.
+  (`YukonEngineApi::read`). A v1 Windows engine keeps working with a v2 app; a v3 engine works with this app.
 - New fields are only ever appended. A field is never removed, reordered or retyped, and the v1 prefix is
   byte-identical to `scripts/windows/engine/inputs/EngineApi.h`.
 - An app built before v2 refuses any table whose `version` isn't exactly 1. A v2 engine finds such an app by its
-  missing `ArdiaAppAbiVersion` export and hands it a v1 view instead: the same functions with `version` 1 and `size`
+  missing `YukonAppAbiVersion` export and hands it a v1 view instead: the same functions with `version` 1 and `size`
   40. That app then works as it does today.
-- `ArdiaEngineApi::read` assumes the pointer is aligned and points at initialized, readable memory for at least the
+- `YukonEngineApi::read` assumes the pointer is aligned and points at initialized, readable memory for at least the
   8-byte prefix and for every field its `size` covers. It refuses a null or misaligned pointer, a `version` below 1
   and a `size` below 40, and copies only whole fields inside `size`, so it never reads past what the engine stated.
 - A change that can't be made by appending (a new meaning for an existing field) doesn't bump `version`: it gets a
-  new entry symbol (`ArdiaAppStart3`), so an old app and a new engine never misread each other.
+  new entry symbol (`YukonAppStart3`), so an old app and a new engine never misread each other.
 - New behaviour should be a new [host verb](#host-verbs) or `op`, not a new field. Adding a verb needs no ABI change.
   Fields are for things JSON can't carry: pointers, file descriptors, calls from other threads, synchronous answers.
 - `engine_api.rs` has tests that parse the header and fail when a struct's field names, order, offsets or sizes, a
   function pointer's parameter or return widths, or a `#define`, differ from the Rust mirror
-  (`cargo test -p ardia-engine engine_api`), plus pinned 64-bit offsets.
+  (`cargo test -p yukon-engine engine_api`), plus pinned 64-bit offsets.
 
 ## Threading and reentrancy
 
-- **UI thread only.** Every function except `postTask` is called on the thread that ran `ArdiaAppStart`. The engine
-  calls every app callback (replies, events, questions, tasks, fd readiness, `ArdiaAppPreTranslateMessage`) on that
+- **UI thread only.** Every function except `postTask` is called on the thread that ran `YukonAppStart`. The engine
+  calls every app callback (replies, events, questions, tasks, fd readiness, `YukonAppPreTranslateMessage`) on that
   thread. A call from another thread is a contract break. An engine that notices one touches no browser state and
   posts `{"error":"wrong thread"}` to the UI thread as the reply, so even that reply never runs on the wrong thread.
   A call with a `NULL` `reply`, or one of the table functions without a reply (`setEventSink`, `unwatchFd`,
   `detachWindow`, `setQuestionHandler`, `setDisplayDispatch`), does nothing at all from the wrong thread: no reply,
   no task, and the state it would change stays as it was; one that returns a status returns
-  `ARDIA_ENGINE_ERROR_WRONG_THREAD`, and `watchFd` returns 0. The Rust side refuses with `EngineError::WrongThread`
+  `YUKON_ENGINE_ERROR_WRONG_THREAD`, and `watchFd` returns 0. The Rust side refuses with `EngineError::WrongThread`
   before calling.
 - **Exactly one reply.** Every `hostCall` and `engineCall` with a non-`NULL` `reply` gets exactly one reply, on the UI
-  thread, unless the app's life ends first: the stopping flag is set, or `ArdiaAppStart` returns nonzero. Then it gets
-  none. The one exception is a reply given inline, inside a call the app makes from `ArdiaAppStop` (see
+  thread, unless the app's life ends first: the stopping flag is set, or `YukonAppStart` returns nonzero. Then it gets
+  none. The one exception is a reply given inline, inside a call the app makes from `YukonAppStop` (see
   [Engine-owned completions](#threading-and-reentrancy)). The reply may come synchronously, inside the call
   (most Windows verbs do), or later. The JSON pointer is valid only during the reply call.
 - **Inline or later.** What decides it is whether the app reads the answer inside the call. A call the app reads
@@ -246,10 +246,10 @@ only the fields its `size` covers. The table itself starts with `version` and th
 - **Engine-owned completions.** The engine never hands the app's `reply` pointer straight to a service. Every reply
   goes through an engine trampoline that runs on the UI thread, including completions fired from a destructor
   (`Reply::~Reply` answers `"no reply"`). The trampoline delivers only while the app is live:
-  - Live starts when the engine *calls* `ArdiaAppStart`, not when it returns, so a call the app makes while starting
+  - Live starts when the engine *calls* `YukonAppStart`, not when it returns, so a call the app makes while starting
     gets its reply.
-  - Live ends when the stopping flag is set, or when `ArdiaAppStart` returns nonzero.
-  - After that, only a reply given inline, inside a call the app is making right now (from `ArdiaAppStop`), still
+  - Live ends when the stopping flag is set, or when `YukonAppStart` returns nonzero.
+  - After that, only a reply given inline, inside a call the app is making right now (from `YukonAppStop`), still
     goes through. Every other completion, queued or late, is dropped.
 - **Replies, tasks and fd callbacks may re-enter.** From them the app may call anything in the table, including a
   new `hostCall` (opening a tab replies, then the app shows it). The engine invokes a reply only where re-entering is
@@ -284,7 +284,7 @@ only the fields its `size` covers. The table itself starts with `version` and th
    on. It sends `terminateUnanswered` only for an attempt it never took an answer for: once it accepts a yes
    (`current: true`), it leaves that quit only by shutting down or with `quitCancelled`.
 
-   **The app side is one state machine** (`crates/ardia-app/src/system_quit.rs`, `SystemQuit`) driven only by
+   **The app side is one state machine** (`crates/yukon-app/src/system_quit.rs`, `SystemQuit`) driven only by
    events applied in the order they arrive, never by the queue tap:
 
    A `terminateRequested` for the attempt the machine already holds is a replay in every state and changes nothing
@@ -343,7 +343,7 @@ only the fields its `size` covers. The table itself starts with `version` and th
      and settles nothing.
 
    Every check interval (30 s on the Mac,
-   `ardia_bridge_set_terminate_check_seconds`) the engine asks `holdsTerminate`:
+   `yukon_bridge_set_terminate_check_seconds`) the engine asks `holdsTerminate`:
    - While the app answers yes (its flow is open: a downloads confirmation, an unsaved prompt), the engine keeps
      waiting, however long the user takes.
    - When it answers no or there is no handler, nothing is going to decide. The engine **cancels** the quit, as
@@ -358,17 +358,17 @@ only the fields its `size` covers. The table itself starts with `version` and th
    new tasks or watches. It delivers no tasks, fd callbacks, display dispatches, events, questions or queued
    replies; a question gets its default answer. The only thing still delivered is an inline reply to a call the
    app is making.
-4. **`ArdiaAppStop`** runs on the UI thread while profiles, browsers and web contents are still alive. Inside it the
+4. **`YukonAppStop`** runs on the UI thread while profiles, browsers and web contents are still alive. Inside it the
    app may still call the table, and replies that come back inline still arrive. A nested native loop during stop
    runs none of the app's old callbacks (step 3).
-5. **After `ArdiaAppStop` returns**, the engine never calls into the app again. Sink, question handler and display
+5. **After `YukonAppStop` returns**, the engine never calls into the app again. Sink, question handler and display
    dispatch count as removed. Accepted tasks that haven't run, live watches and pending completions are dropped
    without a call. Their contexts stay the app's: the app keeps its own registry, as `abi::HOST_REPLIES` already
    does, never needs a dropped task to run for memory safety, and may leak the contexts at exit. Late `postTask` calls
-   from app threads keep returning `ARDIA_ENGINE_ERROR_STOPPING` until the process ends.
-6. **A start that fails.** If `ArdiaAppStart` returned nonzero, the engine treats the app as stopped from step 3 on:
-   no `ArdiaAppStop` and no further calls, completions dropped the same way. It shows `ArdiaAppStartFailureText` (or
-   the Windows `ArdiaAppStartFailure`).
+   from app threads keep returning `YUKON_ENGINE_ERROR_STOPPING` until the process ends.
+6. **A start that fails.** If `YukonAppStart` returned nonzero, the engine treats the app as stopped from step 3 on:
+   no `YukonAppStop` and no further calls, completions dropped the same way. It shows `YukonAppStartFailureText` (or
+   the Windows `YukonAppStartFailure`).
 
 ## Failures
 
@@ -393,7 +393,7 @@ only the fields its `size` covers. The table itself starts with `version` and th
 - An unknown `engineCall` name replies `{"error":"unknown call"}`, which Rust maps to `EngineError::MissingService`.
 - Arguments that don't parse reply `{"error":"bad arguments"}`; a tab key the engine doesn't know replies
   `{"error":"no such tab"}`.
-- Table functions that return a status use `ARDIA_ENGINE_OK` (0), `..._UNSUPPORTED` (1), `..._BAD_ARGUMENT` (2),
+- Table functions that return a status use `YUKON_ENGINE_OK` (0), `..._UNSUPPORTED` (1), `..._BAD_ARGUMENT` (2),
   `..._WRONG_THREAD` (3), `..._STOPPING` (4).
 - Nothing crosses the boundary as an exception or a panic: the engine catches its own, and the Rust side wraps every
   callback in `catch_unwind`.
@@ -449,13 +449,13 @@ Status: **Win** exists in the shipping Windows engine (`host.cc` `Host::Call`, `
 | `window.hidden` | `{}` | `{window}`, a decimal string in `[2^62, 2^63)` | `create_window` on Linux: a host-side hidden parent that `tab.create` accepts on X11 and Wayland and that is never mapped; `window.op {op:"setInternal"}` and `window.op {op:"setAutomation"}` answer `{ok}` for it and `window.op {op:"close"}` force-closes the pages it still owns and releases it | an engine window the app never shows | Linux |
 | `tab.discard` | `{adopt}` | `{ok}` | `refuse_offer`, a failed adopt | refusing a `windowCreatedByEngine` tab | Win |
 | `tab.offerHeard` | `{adopt}` | `{ok}` | marks an offer as seen so the engine doesn't fall back | none | Win |
-| `tab.hitTest` | `{key, x, y}` | `{hit, appHit}` | app drag regions over page content | `ardia_bridge_tab_at` | Win |
+| `tab.hitTest` | `{key, x, y}` | `{hit, appHit}` | app drag regions over page content | `yukon_bridge_tab_at` | Win |
 | `tab.links` | `{key}` | `{scriptFrames, reports?}` | link-peek tests | none | Win |
 | `tab.call` | `{key, method, ...}` | per method | see below | `tab_call {op}` | Win |
 | `tabs.list` | `{}` | `{tabs:[{key, tab, url, title, loading, discarded, visible, session, shown}]}` | tests, recovery | `tabsForProfile` | Win |
 | `keyboard.page` | `{}` | `{ok, key}` | which page has the keyboard | first responder on the Mac | Win |
 | `keyboard.forget` | `{}`; window = the window | `{ok}` | drops a window's keyboard wish | none | Win |
-| `host.info` | `{}` | `{chromium, userDataDir, privateSessions, pageWindows, popupBrowsers, offers, testInstance, keyboardPage, keyboardMayMove, keyboardWanted}`; v2 adds `chromiumVersion` and `keepAlive`; `tabContainers: true` from a host that keeps container tabs in their own storage partition; `pageInFront: true` from a Windows host that takes `window.op` `pageInFront`; `crashesStayInProfile: true` from a Windows host whose crash dumps always go to the profile the engine opens. For a launch that runs the app that is the one in the folder `ARDIA_DATA_DIR` names, and a `UserDataDir` policy naming another folder ends the launch. Without `ARDIA_DATA_DIR`, and for a headless launch, it is the one the policy names, else the one `--user-data-dir` names, else the one in `ARDIA_DATA_DIR`, else the default one; `capabilities`, a list that names `ArdiaShell.extensionWindows` on the Linux app host, which then takes `window.op` `extensionWindow`, `extensionWindowClosing` and `extensionRequestFailed` and sends the `extension*` events | `query(ChromiumVersion \| KeepAliveState)` | `engine_call` `EngineQuery` | Win (v2 fields new) |
+| `host.info` | `{}` | `{chromium, userDataDir, privateSessions, pageWindows, popupBrowsers, offers, testInstance, keyboardPage, keyboardMayMove, keyboardWanted}`; v2 adds `chromiumVersion` and `keepAlive`; `tabContainers: true` from a host that keeps container tabs in their own storage partition; `pageInFront: true` from a Windows host that takes `window.op` `pageInFront`; `crashesStayInProfile: true` from a Windows host whose crash dumps always go to the profile the engine opens. For a launch that runs the app that is the one in the folder `YUKON_DATA_DIR` names, and a `UserDataDir` policy naming another folder ends the launch. Without `YUKON_DATA_DIR`, and for a headless launch, it is the one the policy names, else the one `--user-data-dir` names, else the one in `YUKON_DATA_DIR`, else the default one; `capabilities`, a list that names `YukonShell.extensionWindows` on the Linux app host, which then takes `window.op` `extensionWindow`, `extensionWindowClosing` and `extensionRequestFailed` and sends the `extension*` events | `query(ChromiumVersion \| KeepAliveState)` | `engine_call` `EngineQuery` | Win (v2 fields new) |
 | `renderer.efficiency` | `{key}` | `{ok, renderer}` | renderer telemetry | `tab_call` | Win |
 | `renderer.efficiencyCounts` | `{}` | `{ok, counts}` | renderer telemetry | `engine_call` | Win |
 | `autoplay.everywhere` | `{enabled}` | `{ok, everywhere}`: the setting now in force | autoplay setting | `profile_call` | Win |
@@ -488,7 +488,7 @@ Status: **Win** exists in the shipping Windows engine (`host.cc` `Host::Call`, `
 
 ### New verbs (v2): the Mac's scoped `op` calls
 
-The Mac bridge has four JSON entry points, `ardia_bridge_engine_call`, `_profile_call`, `_window_call` and
+The Mac bridge has four JSON entry points, `yukon_bridge_engine_call`, `_profile_call`, `_window_call` and
 `_tab_call`, each taking `{"op": ..., ...}`, and `commands.rs` already serializes `GlobalCommand`, `EngineQuery`,
 `ProfileCommand`, `WindowCommand`, `TabCommand` and `TabAction` to exactly that shape
 (`#[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]`). v2 adds four verbs that carry the
@@ -496,10 +496,10 @@ same payloads, so one set of op names serves all three platforms and a new comma
 
 | Verb | Args | Mac entry point |
 |---|---|---|
-| `engine.op` | `{op, ...}` | `ardia_bridge_engine_call` / `_engine_async` |
-| `profile.op` | `{profile, op, ...}` | `ardia_bridge_profile_call` / `_profile_async` |
-| `window.op` | `{op, ...}`; window = `windowHandle` | `ardia_bridge_window_call` |
-| `tab.op` | `{key, op, ...}` | `ardia_bridge_tab_call` / `_tab_async` |
+| `engine.op` | `{op, ...}` | `yukon_bridge_engine_call` / `_engine_async` |
+| `profile.op` | `{profile, op, ...}` | `yukon_bridge_profile_call` / `_profile_async` |
+| `window.op` | `{op, ...}`; window = `windowHandle` | `yukon_bridge_window_call` |
+| `tab.op` | `{key, op, ...}` | `yukon_bridge_tab_call` / `_tab_async` |
 
 Each op's desktop reply is the JSON in the "Desktop reply" column below, or `{"error": ...}`. Most are the Mac
 payload with ids in desktop form ([Names on the wire](#names-on-the-wire)); where the Mac answers differently the
@@ -527,9 +527,9 @@ answers `{"ok": true}` on desktop; the Mac answers `null` for most of them.
 | `container_clear` | `profile.op` | `container, types` (`siteData`, `cache`), `since?, until?, origin?` | `{ok}` | `clear_container`; clears the container's partition, limited to the origin's registrable domain when one is given. `siteData` also clears HTTP sign-ins, Reporting, network error logging, private state tokens and shared dictionaries; `cache` also clears preflight answers and shared dictionaries, and without an origin the networking history (HSTS and server properties), like Chromium's own remover |
 | `container_delete` | `profile.op` | `container` | `{ok}` | `delete_container`; obliterates the container's partition domain (a loaded partition is wiped in place) |
 | every `WindowCommand` (`activateTab`, `placeTab`, `setActiveProfile`, `prepareProfile`, `showInactive`, `setActedFullScreen`, `setInternal`, `setAutomation`, `close`) | `window.op` | the command's fields (`tab` as a key, `profile` as a name) | `{ok}` | `window_command` (the parts `tab.show`/`tab.close` don't cover) |
-| `extensionWindow` | `window.op` | `tabs` (keys of the window's engine tabs in sidebar order, pinned first, every profile), `focused`, `state` (`normal`, `maximized`, `minimized`, `fullscreen`), `active` (the key of the window's selected tab, or `null` when that tab has no engine tab), `done?` (ids of the extension requests this snapshot is the first to show), `pinned?` (how many leading `tabs` are pinned; left out when none, so a new unpinned tab an extension asks for at an index inside them lands after them) | `{ok}` | `window_command(ExtensionWindow)`; sent only to a host listing `ArdiaShell.extensionWindows`, once after the window attaches, again when the list, `focused`, `state` or `active` changes, and whenever a request is done, changed or not. Within a pass, windows carrying `done` go last (a move's source before its target) and a window gaining focus goes before the one losing it; one window is `focused` while the app is, none once it isn't. The host shows extensions one `chrome.windows` window per Ardia window and profile; a listed `active` is that window's active tab, so a page the app draws itself (the blank New Tab) is active although the host never shows it, and without one (`null`, or an older app that leaves it out) the active tab is the one the host last showed, else the first |
+| `extensionWindow` | `window.op` | `tabs` (keys of the window's engine tabs in sidebar order, pinned first, every profile), `focused`, `state` (`normal`, `maximized`, `minimized`, `fullscreen`), `active` (the key of the window's selected tab, or `null` when that tab has no engine tab), `done?` (ids of the extension requests this snapshot is the first to show), `pinned?` (how many leading `tabs` are pinned; left out when none, so a new unpinned tab an extension asks for at an index inside them lands after them) | `{ok}` | `window_command(ExtensionWindow)`; sent only to a host listing `YukonShell.extensionWindows`, once after the window attaches, again when the list, `focused`, `state` or `active` changes, and whenever a request is done, changed or not. Within a pass, windows carrying `done` go last (a move's source before its target) and a window gaining focus goes before the one losing it; one window is `focused` while the app is, none once it isn't. The host shows extensions one `chrome.windows` window per Yukon window and profile; a listed `active` is that window's active tab, so a page the app draws itself (the blank New Tab) is active although the host never shows it, and without one (`null`, or an older app that leaves it out) the active tab is the one the host last showed, else the first |
 | `extensionWindowClosing` | `window.op` | none | `{ok}` | `window_command(ExtensionWindowClosing)`; sent before the app closes the tabs of a window closing as a whole, so `tabs.onRemoved` carries `isWindowClosing: true` |
-| `extensionRequestFailed` | `window.op` | `request, error` | `{ok}` | `window_command(ExtensionRequestFailed)`, on any live window: an `extension*` event the app couldn't apply (unknown tab or window, a closing window, a Little Ardia target, a window that closed before its snapshot) |
+| `extensionRequestFailed` | `window.op` | `request, error` | `{ok}` | `window_command(ExtensionRequestFailed)`, on any live window: an `extension*` event the app couldn't apply (unknown tab or window, a closing window, a Little Yukon target, a window that closed before its snapshot) |
 | `pageInFront` | `window.op` | `key` (the page the person sees in that window: the open Peek, else the active tab) | `{ok}` | `window_command(ActivateTab)`, after the page is shown; sent only to a host whose `host.info` has `pageInFront: true`. The Windows host keeps every visible page in its own `Browser`; it marks this page's as the last active one, as `WindowHost::NoteHostActivated` does on Mac, so `tabs.query({active: true, lastFocusedWindow: true})` finds the page in front |
 | `openExtensionView` | `window.op` | `url, profile, kind, key` | `{tab}` | `open_extension_view` |
 | `restoreTab` | `window.op` | `state, profile, foreground, key, container?` | `{tab}` | `restore_tab` |
@@ -555,15 +555,15 @@ Deleting a profile's data is one service on every OS, `engineCall("ac_profile_da
 app's folder name, whether or not the profile is loaded (`ac_profile_deletion.cc`). `{"deleted": true}` means the
 folder is gone. `{"deleted": false}` (after up to 15 s) means it is saved for deletion at the next launch, and the
 profile won't load until it is gone. An error means it was refused: the default profile, a link, or a folder Chromium
-has no record of. What a host must do first is `ardia::ProfileDeletionHost`, which it hands to `ProfileDeletionParts`
+has no record of. What a host must do first is `yukon::ProfileDeletionHost`, which it hands to `ProfileDeletionParts`
 at startup; without one, every deletion is refused. Plugins can't call this service: the app refuses it and points to
 `profiles.delete`, which asks the person.
 
-Container tabs keep their site data in a Chromium partition per container (`ardia-container-` and a SHA-256 prefix of the container id). All three desktop hosts implement them. Callers must treat `{"ok": false}` from `container_clear` or `container_delete` as a failure. The desktop adapter asks `host.info` for `tabContainers` before any container tab, clear or delete and answers `Unsupported` when the host lacks it. This prevents older hosts from opening a container tab in default storage. Clearing the networking history adds the made-up HSTS host `hsts-save.ardia.invalid` and removes it again in the same step (#8175). It isn't left-over test code: Chromium reads a container's HSTS file in the background after loading it, and saves after a clear only if something was removed. Without the made-up entry, a container loaded just to be cleared would read its old entries back.
+Container tabs keep their site data in a Chromium partition per container (`yukon-container-` and a SHA-256 prefix of the container id). All three desktop hosts implement them. Callers must treat `{"ok": false}` from `container_clear` or `container_delete` as a failure. The desktop adapter asks `host.info` for `tabContainers` before any container tab, clear or delete and answers `Unsupported` when the host lacks it. This prevents older hosts from opening a container tab in default storage. Clearing the networking history adds the made-up HSTS host `hsts-save.yukon.invalid` and removes it again in the same step (#8175). It isn't left-over test code: Chromium reads a container's HSTS file in the background after loading it, and saves after a clear only if something was removed. Without the made-up entry, a container loaded just to be cleared would read its old entries back.
 
-Saving a password the user edited (`resolve_password_prompt` with a password, the Mac's `ardia_bridge_tab_password`)
+Saving a password the user edited (`resolve_password_prompt` with a password, the Mac's `yukon_bridge_tab_password`)
 never goes through a host verb. It uses `engineCall("ac_tab_resolve_password", profile, {"key", "action",
-"username", "password"})`, a new engine service. `engineCall` already holds its arguments in `ardia::Secret` and
+"username", "password"})`, a new engine service. `engineCall` already holds its arguments in `yukon::Secret` and
 cleanses them (`api.cc`). The Rust side sends them through `ServiceArgs::secret`, which wipes the temporary C string
 too. The call serves `resolve_password_prompt`, which returns `EngineResult`, so the engine replies inline: the tab's
 profile is already loaded (the prompt came from its page), so the profile-loading path that can defer
@@ -571,7 +571,7 @@ profile is already loaded (the prompt came from its page), so the profile-loadin
 
 ### Coverage
 
-`BrowserEngine` (`crates/ardia-engine/src/lib.rs`) has 121 methods. 61 of them are engine-facing primitives (the 50
+`BrowserEngine` (`crates/yukon-engine/src/lib.rs`) has 121 methods. 61 of them are engine-facing primitives (the 50
 without a default body, plus 11 defaulted ones an engine overrides: tracing, CLI holds, sleep/wake, cover/uncover,
 the DevTools layout, secret services, the file chooser and the terminate hook). The rest are provided wrappers over
 `global`, `tab_command`, `window_command` and `profile_command`, which follow whatever their primitive does.
@@ -589,7 +589,7 @@ Outside the 60, `set_policy` is app state: `DesktopEngine` keeps the policy and 
 
 ### Adding an engine action
 
-Write a new action once, as an engine service: one C++ function in `engine/chromium/src/chrome/browser/ardia` that
+Write a new action once, as an engine service: one C++ function in `engine/chromium/src/chrome/browser/yukon` that
 macOS, Linux and Windows all build. Tracing is the example to copy.
 
 | Service | Args | Reply | Rust method |
@@ -601,7 +601,7 @@ macOS, Linux and Windows all build. Tracing is the example to copy.
 1. **Write the function.** `AC_ARGS_CALL(ac_tracing_begin) { … }` in `ac_tracing.cc`. Use `AC_PROFILE_CALL` when it
    needs a profile. That line is also the registration: the Mac exports every `ac_` symbol, and the Linux, Windows and
    Rust builds generate their lists from the sources.
-2. **Call it from Rust.** One method in `crates/ardia-engine/src/wire_engine/mod.rs` serves every OS:
+2. **Call it from Rust.** One method in `crates/yukon-engine/src/wire_engine/mod.rs` serves every OS:
    `self.call_service("ac_tracing_begin", "", "{}").field("started")`.
 3. **For a new file only,** add its name to the shared list in that folder's `BUILD.gn` and to
    `scripts/windows/engine/accepted-layer-sources.txt`.
@@ -632,14 +632,14 @@ Good to know:
 |---|---|---|---|
 | `tab` | `{key, name, data}` | `DesktopShared::deliver_tab` (tab state the app tracks itself) | Win |
 | `tab.opened` | `{adopt, url, foreground, window, profile, opener, popup?, parent, fromClick, mouseClick?, point?, targetWindow?, before?}`; `mouseClick` (Linux) means a plain left click opened the tab: a left mouse-up without Alt, Shift, Control or Meta, at most 2 s before the offer, and a link note that matches it. A press of any key but a modifier, or of the mouse, ends the click for tabs opened later, and one click counts for one tab. A tab that waits for its link note keeps the click it was opened with. Windows leaves `mouseClick` out, because the app sees the mouse itself there; `targetWindow` (a window handle) and `before` (a tab key or null) place an extension's `tabs.create` | `deliver_offer` → `EngineEvent::TabOffered` | Win, Linux |
-| `extensionMoveTabs` / `extensionCreateWindow` / `extensionUpdateWindow` / `extensionRemoveWindow` | `{request, tabs, window, before}` / `{request, tabs, urls, focused, state, type, profile, incognito}` / `{request, window, focused?, state?}` / `{request, window, profile}`; tabs as keys, windows as handles, `profile` as a name: the profile of the `chrome.windows` window being removed, so the app refuses a window that also holds another profile's engine tabs; a created window whose only tab has no engine tab (the blank New Tab) is a window with no tabs until its first engine tab arrives, and `windows.update` with `left`, `top`, `width` or `height` fails in the host without a request | `deliver_extension_request` → `EngineEvent::ExtensionWindowRequest` (`Unresolvable` for an unknown key or handle); the app applies it and lists `request` in a snapshot's `done`, or sends `extensionRequestFailed`; a removal is never listed in `done` (its window is gone): the host answers it once the window leaves the registry, or with "Ardia did not apply the request" if the window is still registered after 3 s, and a later removal of that window then sends no second answer | Linux |
+| `extensionMoveTabs` / `extensionCreateWindow` / `extensionUpdateWindow` / `extensionRemoveWindow` | `{request, tabs, window, before}` / `{request, tabs, urls, focused, state, type, profile, incognito}` / `{request, window, focused?, state?}` / `{request, window, profile}`; tabs as keys, windows as handles, `profile` as a name: the profile of the `chrome.windows` window being removed, so the app refuses a window that also holds another profile's engine tabs; a created window whose only tab has no engine tab (the blank New Tab) is a window with no tabs until its first engine tab arrives, and `windows.update` with `left`, `top`, `width` or `height` fails in the host without a request | `deliver_extension_request` → `EngineEvent::ExtensionWindowRequest` (`Unresolvable` for an unknown key or handle); the app applies it and lists `request` in a snapshot's `done`, or sends `extensionRequestFailed`; a removal is never listed in `done` (its window is gone): the host answers it once the window leaves the registry, or with "Yukon did not apply the request" if the window is still registered after 3 s, and a later removal of that window then sends no second answer | Linux |
 | `engine` | `{topic, payload}`: an `ac_*` service event, `profile` as a directory name | `abi::decode_service_event` (downloads, `ServiceEvent`) | Win |
 | `relaunch` | `{urls}` | `deliver_relaunch` → `EngineEvent::OpenUrls` with links, `EngineEvent::WindowRequested` with none (Linux sends bridge `openUrls`/`openWindow` instead) | Win |
 | `bridge` | a Mac bridge event: `{event, ...}` with `key`, `windowHandle` and `profile` in desktop form | `deliver_bridge` → `bridge_event::decode_bridge_value`, the Mac's own decoder | new (Rust side done) |
 
 ### Why a `bridge` topic
 
-The Mac decoder (`decode_bridge_event`, now `crates/ardia-engine/src/bridge_event.rs`, shared by every platform)
+The Mac decoder (`decode_bridge_event`, now `crates/yukon-engine/src/bridge_event.rs`, shared by every platform)
 already knows ~60 event names and their payloads, with tests. Mapping each to a new desktop name would make a second
 vocabulary that drifts from the first. So a desktop engine sends those events with their Mac names and fields, and
 only the ids change form: `DesktopShared::deliver_bridge` rewrites `key` → `tab`, `windowHandle` → `window` and
@@ -784,10 +784,10 @@ raising the window, and the engine answers `tabs.update` once `tab.show` puts th
 ## Questions
 
 Some engine decisions need the app's answer before the engine can go on (a key the page is about to get, whether a
-window may close). The Mac asks through `ArdiaBridgeHost.decide`/`answer`/`new_window`; v2 has one handler:
+window may close). The Mac asks through `YukonBridgeHost.decide`/`answer`/`new_window`; v2 has one handler:
 
 ```c
-typedef void (*ArdiaEngineAsk)(void *context, const char *questionJson, ArdiaEngineReply answer, void *answerContext);
+typedef void (*YukonEngineAsk)(void *context, const char *questionJson, YukonEngineReply answer, void *answerContext);
 ```
 
 The engine calls `ask` on the UI thread with `{"question": <name>, ...}` (ids in desktop form). The app calls
@@ -806,14 +806,14 @@ the yes/no questions, and the schemas below for the rest.
 | `holdsTerminate` | bool | `holds_terminate` |
 | `validateMenuItem` | bool | `menu_item_enabled` |
 | `armedFilePanel` (asked with `window`, `save`, `multiple`, `files`, `message`, `accessory`, `name`; the macOS engine asks only for save panels) | `null` when no panel is armed, and the engine shows its own; `{"handled": true, "paths": [string]}` to answer the panel with those paths, `"paths": []` to cancel it. Any other value counts as `null`. | `armed_file_panel` (`ArmedPanel::to_answer`) |
-| `armedFileChooser` (asked with `tab`, `window` when the tab is in a native window, `mode`: `"open"`, `"openMultiple"` or `"folder"`, `mainFrame`, `origin`: the asking frame's committed origin, `""` when opaque, and `documents`: the tab's main-frame document count; ArdiaCore's `-tab:answerFileChooser:`, from `RunFileChooser` for an active, non-fenced frame of the tab's primary page) | the same answers as `armedFilePanel`: `null` lets Chromium run its chooser, `"paths"` picks those files, `[]` cancels. `open`, `openMultiple` and `folder` with a `documents` count reach the policy; `folder` cancels a matching upload arm (`wantsFolder`) instead of falling through | `armed_file_chooser` (`FileChooserAsk::from_question`) |
+| `armedFileChooser` (asked with `tab`, `window` when the tab is in a native window, `mode`: `"open"`, `"openMultiple"` or `"folder"`, `mainFrame`, `origin`: the asking frame's committed origin, `""` when opaque, and `documents`: the tab's main-frame document count; YukonCore's `-tab:answerFileChooser:`, from `RunFileChooser` for an active, non-fenced frame of the tab's primary page) | the same answers as `armedFilePanel`: `null` lets Chromium run its chooser, `"paths"` picks those files, `[]` cancels. `open`, `openMultiple` and `folder` with a `documents` count reach the policy; `folder` cancels a matching upload arm (`wantsFolder`) instead of falling through | `armed_file_chooser` (`FileChooserAsk::from_question`) |
 | `contextMenuItems` (asked with `tab`, `on`: `"selection"` or `"page"`, and `value`: the selected text or the page URL) | an array of `{"id": string, "title": string}` items the engine adds to its menu; an item missing either string is skipped, and `[]` or anything that isn't an array adds nothing | `context_menu_items` |
 | `runContextMenu` (asked with `tab` and the engine's `menu`, `{items, ...}`) | an object to run in place of the engine's menu, or `null` to let the engine run its own (what the app answers today) | `run_context_menu` |
 
 ## Page views, focus and keys
 
 On all three platforms a tab's page is a native view GPUI shows inside its own window (`gpui::NativeView`, painted
-by `ardia-ui`'s `web_slot`). The coordinator asks for it with `native_view_handle`/`devtools_view_handle`
+by `yukon-ui`'s `web_slot`). The coordinator asks for it with `native_view_handle`/`devtools_view_handle`
 (`AppCoordinator::tab_views`) on the Mac, Windows and Linux backends; the mock backend's fake handles never reach
 GPUI.
 
@@ -821,7 +821,7 @@ GPUI.
 |---|---|---|
 | Handle in `{handle}` of `tab.op nativeView` | the tab's page `HWND` (a top-level `WS_POPUP`, as `tab.create` makes it) | the XID of the page's X window, on the engine's own connection |
 | What GPUI does with it | makes it `WS_CHILD` of a host window inside its toplevel, then sizes, shows and hides it from layout each frame | reparents it into a host window inside its toplevel, then sizes, maps and unmaps it from layout |
-| Clicks | `ArdiaAppPreTranslateMessage` sees the page's mouse messages first: where GPUI paints over the page (a popover, a menu), GPUI takes the click; elsewhere the page gets it and GPUI's focus moves to the page | the X server sends a click on the page to the page; the engine focuses it as it does today, and GPUI hears `FocusIn` |
+| Clicks | `YukonAppPreTranslateMessage` sees the page's mouse messages first: where GPUI paints over the page (a popover, a menu), GPUI takes the click; elsewhere the page gets it and GPUI's focus moves to the page | the X server sends a click on the page to the page; the engine focuses it as it does today, and GPUI hears `FocusIn` |
 | Keyboard focus | GPUI calls `SetFocus` on the page when the page's slot is focused, and on its own window when chrome takes focus | `XSetInputFocus`, the same way |
 | Reserved chords | the pre-translate hook offers each `WM_KEYDOWN`/`WM_SYSKEYDOWN` for the page (or any window under it) to GPUI before the page; GPUI keeps the reserved ones | needs the engine hook below |
 
@@ -831,7 +831,7 @@ frames. A `tab.show {key, visible}` without a frame still tells the engine wheth
 Until `DesktopEngine` serves the `nativeView` op (#5494), `native_view_handle` answers `Unsupported` on Linux and
 Windows and the tab shows its placeholder.
 
-The reserved chords are `ardia_ui::keybindings::is_reserved_on(platform, id)`: the shortcuts no page may take on any
+The reserved chords are `yukon_ui::keybindings::is_reserved_on(platform, id)`: the shortcuts no page may take on any
 platform, and, when `platform` is Windows or Linux, also the ones the Mac keeps from a page through its menu bar
 (`MENU_RESERVED`, which the Mac's `policy::reserved_chords` reads), since those platforms have no menu bar to catch
 them.
@@ -845,7 +845,7 @@ the pre-translate hook does on Windows. The Linux engine needs to ask before the
   it), from the browser's pre-handle path (`BrowserView::PreHandleKeyboardEvent` or the X11 event source's
   dispatcher), before the renderer sees it.
 - It sends the existing `preHandleKey` question: `{"question":"preHandleKey","window":<windowHandle>,"tab":<key>,
-  "event":<KeyEvent>}`, where `KeyEvent` is `ardia_engine::KeyEvent` in camelCase (`kind`, `keyCode`,
+  "event":<KeyEvent>}`, where `KeyEvent` is `yukon_engine::KeyEvent` in camelCase (`kind`, `keyCode`,
   `characters`, `charactersIgnoringModifiers`, `modifiers`, `isRepeat`) with `keyCode` the X keycode and
   `modifiers` in the Mac's bit layout (`Modifiers::CONTROL`, `SHIFT`, `OPTION` for Alt, `COMMAND` for Super).
 - The app answers before `ask` returns. `true` means GPUI used the key: the engine drops it, along with its
@@ -857,10 +857,10 @@ App side, `AppPolicy::pre_handle_key` hands the event to the hosting window's GP
 
 ## What changed in Rust with this doc
 
-- `engine_api.rs`: the v2 `ArdiaEngineApi`, `ArdiaEngineDisplay`, `ArdiaEngineWindowSurface`, the callback and app
-  entry types, `ArdiaEngineApi::read` (size-gated copy: never reads past `size`, never half a field), the
+- `engine_api.rs`: the v2 `YukonEngineApi`, `YukonEngineDisplay`, `YukonEngineWindowSurface`, the callback and app
+  entry types, `YukonEngineApi::read` (size-gated copy: never reads past `size`, never half a field), the
   header-parsing tests for layout, function signatures and constants, and `host_reply_error`.
-- `desktop.rs`: `ApiTransport` reads the table through `ArdiaEngineApi::read`, so v1 and v2 engines both load and a
+- `desktop.rs`: `ApiTransport` reads the table through `YukonEngineApi::read`, so v1 and v2 engines both load and a
   newer engine is accepted; host replies of `unsupported` map to `EngineError::Unsupported`; the `bridge` topic is
   decoded with the input checks above; `host.info`'s `chromium` field answers `query(ChromiumVersion)` (it read only `chromiumVersion`, which no
   engine sends).
@@ -871,16 +871,16 @@ App side, `AppPolicy::pre_handle_key` hands the event to the hosting window's GP
   per-event wire limit, the unanswered-confirmation limit and the bounded prompt ledger; quit attempts in the ledger
   and in `answerTerminate`; 64-bit fields read as numbers or decimal strings per field, and typed payloads that
   don't decode drop their event; `evaluate` reads both reply forms; `tab.create` and `tab.show` successes are
-  checked; `started` has one source; `ARDIA_CALL` and the header's layout asserts; and the drop counter
+  checked; `started` has one source; `YUKON_CALL` and the header's layout asserts; and the drop counter
   (`desktop::count_rejected_host_input_with`, which the app points at `usage_counts.engine_host_input_rejected`).
 
 With #5494: `DesktopEngine` sends the `op` verbs for the methods in [Coverage](#coverage) (in
-`crates/ardia-engine/src/desktop_ops.rs`; ids go out as keys, handles and profile names and come back the same way),
+`crates/yukon-engine/src/desktop_ops.rs`; ids go out as keys, handles and profile names and come back the same way),
 keeping `tab.call` and `host.info` where v1 engines answer them and falling back to the old answer where an
 `unsupported` reply means a v1 engine (`ask_before_leaving`, `profile_info`, the prompts, `sleep_if_unused`). The
 quit-flow commands (`askBeforeTerminating`, `answerTerminate`, `resolveCloseWithDownloads`) stay with #5463. The
-app exports moved into `crates/ardia-app-host`, and `loader/mod.rs` no longer looks for `ardiacore.dll` or
-`libardiacore.so` exporting `ardia_engine_api`: the engine loads the app, and the `ardia` binary on Linux and Windows
+app exports moved into `crates/yukon-app-host`, and `loader/mod.rs` no longer looks for `yukoncore.dll` or
+`libyukoncore.so` exporting `yukon_engine_api`: the engine loads the app, and the `yukon` binary on Linux and Windows
 runs only on the mock engine, in a scratch folder.
 
 ## Open questions

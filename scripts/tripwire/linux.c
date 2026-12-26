@@ -251,9 +251,9 @@ static int child_program(void) {
 }
 
 __attribute__((constructor)) static void start(void) {
-  const char *folder = getenv("ARDIA_TRIPWIRE_DIR");
-  const char *threads = getenv("ARDIA_TRIPWIRE_THREADS");
-  const char *only = getenv("ARDIA_TRIPWIRE_PROGRAM");
+  const char *folder = getenv("YUKON_TRIPWIRE_DIR");
+  const char *threads = getenv("YUKON_TRIPWIRE_THREADS");
+  const char *only = getenv("YUKON_TRIPWIRE_PROGRAM");
   char program[TRIPWIRE_PATH_BYTES];
   if (!folder || !*folder || child_program()) return;
   long length = raw(SYS_readlinkat, AT_FDCWD, (long)"/proc/self/exe", (long)program, sizeof program - 1);

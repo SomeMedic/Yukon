@@ -18,11 +18,11 @@ const onMac = { skip: process.platform !== "darwin" && "gpui-archive.sh archives
 
 function fakePort() {
   const tree = realpathSync(testFolder("gpui-archive-port-"));
-  mkdirSync(join(tree, "crates/ardia-app/resources"), { recursive: true });
+  mkdirSync(join(tree, "crates/yukon-app/resources"), { recursive: true });
   mkdirSync(join(tree, "scripts"), { recursive: true });
   mkdirSync(dirname(join(tree, PLUGINS)), { recursive: true });
-  writeFileSync(join(tree, "crates/ardia-app/Cargo.toml"), "[package]\nname = \"ardia-app\"\n");
-  writeFileSync(join(tree, "crates/ardia-app/resources/Ardia.entitlements"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict/></plist>`);
+  writeFileSync(join(tree, "crates/yukon-app/Cargo.toml"), "[package]\nname = \"yukon-app\"\n");
+  writeFileSync(join(tree, "crates/yukon-app/resources/Yukon.entitlements"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict/></plist>`);
   copyFileSync(join(root, PLUGINS), join(tree, PLUGINS));
   writeFileSync(join(tree, "rust-toolchain.toml"), "[toolchain]\nchannel = \"1.100.0\"\n");
   writeFileSync(join(tree, "scripts/build-gpui-macos.sh"), `#!/usr/bin/env bash\npwd -P > ${JSON.stringify(join(tree, "built-from"))}\nprintf "%s\\n" "$@" > ${JSON.stringify(join(tree, "built-with"))}\necho "error[E0658]: the reason the build failed"\nexit 1\n`);
@@ -65,7 +65,7 @@ test("a failed Metal install stops the release before the port bundler runs", ()
   writeFileSync(join(tree, "prep/metal.rc"), "1");
   const result = spawnSync("bash", [archive, tree, "/unused", join(tree, "target"), "0.2.50", "143", "stable", "14.0"], {
     cwd: root, encoding: "utf8", timeout: 5000,
-    env: { ...process.env, GPUI_TREE: tree, RUNNER_TEMP: tree, ARDIA_WAIT_FOR_METAL: "1" },
+    env: { ...process.env, GPUI_TREE: tree, RUNNER_TEMP: tree, YUKON_WAIT_FOR_METAL: "1" },
   });
   assert.equal(result.status, 1);
   assert.match(result.stdout, /metal failed/);
@@ -94,9 +94,9 @@ test("a release missing a downloaded resource shows why the download failed, not
     `#!/usr/bin/env bash
 out=""
 while [[ $# -gt 0 ]]; do case "$1" in --out) out="$2"; shift 2 ;; *) shift ;; esac; done
-app="$out/Ardia.app/Contents"
+app="$out/Yukon.app/Contents"
 mkdir -p "$app/MacOS" "$app/Resources/Extensions/ublock" "$app/Resources/ContentRules"
-printf '#!/bin/sh\\n' > "$app/MacOS/ardia"; chmod +x "$app/MacOS/ardia"
+printf '#!/bin/sh\\n' > "$app/MacOS/yukon"; chmod +x "$app/MacOS/yukon"
 printf '{}' > "$app/Resources/Extensions/ublock/manifest.json"
 printf '{}' > "$app/Resources/ContentRules/rulesets.json"
 echo "warning: \\\`gpui\\\` (lib) generated 3 warnings"
@@ -118,7 +118,7 @@ echo "build-gpui-macos: warning: the HSTS preload list could not be built; WebKi
   assert.match(result.stderr, /the GPUI app has no HSTS preload list \(\S+gpui-build\.log\)/);
 });
 
-test("release archives strip Ardia after capturing dSYM and preserve UUID and codesign", onMac, () => {
+test("release archives strip Yukon after capturing dSYM and preserve UUID and codesign", onMac, () => {
   const work = realpathSync(testFolder("gpui-archive-strip-"));
   const tree = fakePort();
   const dist = join(work, "dist");
@@ -129,19 +129,19 @@ test("release archives strip Ardia after capturing dSYM and preserve UUID and co
   mkdirSync(releaseDir, { recursive: true });
   mkdirSync(fakeBin, { recursive: true });
 
-  const ardiaBin = compileMachO(
+  const yukonBin = compileMachO(
     releaseDir,
-    "ardia",
+    "yukon",
     `static int helper_symbol_for_strip_test(int x) { return x * 3 + 7; }\nint main(void) { return helper_symbol_for_strip_test(0) - 7; }\n`,
     ["-arch", "arm64"],
   );
   compileMachO(releaseDir, "engine-stub", "int main(void) { return 0; }\n", ["-arch", "arm64"]);
   mkdirSync(join(releaseDir, "deps"), { recursive: true });
-  runTool("dsymutil", [ardiaBin, "-o", join(releaseDir, "deps/ardia-0123456789abcdef.dSYM")]);
-  rmSync(join(releaseDir, "ardia.dSYM"), { recursive: true, force: true });
-  symlinkSync("deps/ardia-0123456789abcdef.dSYM", join(releaseDir, "ardia.dSYM"));
-  const unstrippedArdiaSize = statSync(ardiaBin).size;
-  assert.match(runTool("nm", ["-a", ardiaBin]), /helper_symbol_for_strip_test/);
+  runTool("dsymutil", [yukonBin, "-o", join(releaseDir, "deps/yukon-0123456789abcdef.dSYM")]);
+  rmSync(join(releaseDir, "yukon.dSYM"), { recursive: true, force: true });
+  symlinkSync("deps/yukon-0123456789abcdef.dSYM", join(releaseDir, "yukon.dSYM"));
+  const unstrippedYukonSize = statSync(yukonBin).size;
+  assert.match(runTool("nm", ["-a", yukonBin]), /helper_symbol_for_strip_test/);
 
   const sparkleRoot = join(work, "sparkle-src");
   const sparkleVer = join(sparkleRoot, "Sparkle.framework/Versions/B");
@@ -177,9 +177,9 @@ while [[ $# -gt 0 ]]; do
     *) shift ;;
   esac
 done
-app="$out/Ardia.app/Contents"
+app="$out/Yukon.app/Contents"
 mkdir -p "$app/MacOS" "$app/Resources/Extensions/ublock" "$app/Resources/ContentRules" "$app/Resources/HSTS" "$app/Frameworks/Chromium Framework.framework/Versions/A/Resources"
-cp "$CARGO_TARGET_DIR/release/ardia" "$app/MacOS/ardia"
+cp "$CARGO_TARGET_DIR/release/yukon" "$app/MacOS/yukon"
 printf '{}' > "$app/Resources/Extensions/ublock/manifest.json"
 printf '{}' > "$app/Resources/ContentRules/rulesets.json"
 cp "$CARGO_TARGET_DIR/release/engine-stub" "$app/Frameworks/Chromium Framework.framework/Versions/A/Chromium Framework"
@@ -200,13 +200,13 @@ cat > "$app/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>com.ardia.browser</string>
-<key>CFBundleExecutable</key><string>ardia</string>
+<key>CFBundleIdentifier</key><string>com.yukon.browser</string>
+<key>CFBundleExecutable</key><string>yukon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 </dict></plist>
 PLIST
 codesign --force --sign - "$app/Frameworks/Chromium Framework.framework"
-codesign --force --sign - "$app/MacOS/ardia"
+codesign --force --sign - "$app/MacOS/yukon"
 `,
   );
   chmodSync(join(tree, "scripts/build-gpui-macos.sh"), 0o755);
@@ -223,8 +223,8 @@ codesign --force --sign - "$app/MacOS/ardia"
           GPUI_TREE: tree,
           SPARKLE_TARBALL: sparkleTar,
           PATH: `${path}:${process.env.PATH}`,
-          ARDIA_ARCH: "arm64",
-          ARDIA_HOST_ARCH: "arm64",
+          YUKON_ARCH: "arm64",
+          YUKON_HOST_ARCH: "arm64",
         },
       },
     );
@@ -239,9 +239,9 @@ codesign --force --sign - "$app/MacOS/ardia"
   const result = archiveWith(fakeBin);
   assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`);
 
-  const archivedApp = join(dist, "Ardia.xcarchive/Products/Applications/Ardia.app");
-  const archivedArdia = join(archivedApp, "Contents/MacOS/Ardia");
-  const archivedDsym = join(dist, "Ardia.xcarchive/dSYMs/Ardia.app.dSYM/Contents/Resources/DWARF/Ardia");
+  const archivedApp = join(dist, "Yukon.xcarchive/Products/Applications/Yukon.app");
+  const archivedYukon = join(archivedApp, "Contents/MacOS/Yukon");
+  const archivedDsym = join(dist, "Yukon.xcarchive/dSYMs/Yukon.app.dSYM/Contents/Resources/DWARF/Yukon");
 
   runTool("codesign", ["--verify", "--strict", archivedApp]);
   const unsignedSize = (binary) => {
@@ -250,26 +250,26 @@ codesign --force --sign - "$app/MacOS/ardia"
     runTool("codesign", ["--remove-signature", copy]);
     return statSync(copy).size;
   };
-  assert.ok(unsignedSize(archivedArdia) < unsignedSize(ardiaBin), "archived Ardia should be smaller after stripping");
+  assert.ok(unsignedSize(archivedYukon) < unsignedSize(yukonBin), "archived Yukon should be smaller after stripping");
 
-  const nmArdia = runTool("nm", ["-a", archivedArdia]);
-  assert.doesNotMatch(nmArdia, /helper_symbol_for_strip_test/);
+  const nmYukon = runTool("nm", ["-a", archivedYukon]);
+  assert.doesNotMatch(nmYukon, /helper_symbol_for_strip_test/);
 
-  const binaryUuid = runTool("dwarfdump", ["--uuid", archivedArdia]).match(/UUID:\s+([0-9A-F-]+)/)?.[1];
+  const binaryUuid = runTool("dwarfdump", ["--uuid", archivedYukon]).match(/UUID:\s+([0-9A-F-]+)/)?.[1];
   const dsymUuid = runTool("dwarfdump", ["--uuid", archivedDsym]).match(/UUID:\s+([0-9A-F-]+)/)?.[1];
-  assert.ok(binaryUuid, "stripped Ardia keeps its Mach-O UUID");
-  assert.equal(binaryUuid, dsymUuid, "stripped Ardia UUID still matches Ardia.app.dSYM");
+  assert.ok(binaryUuid, "stripped Yukon keeps its Mach-O UUID");
+  assert.equal(binaryUuid, dsymUuid, "stripped Yukon UUID still matches Yukon.app.dSYM");
 
   const packSymbols = join(root, "scripts/lib/pack-symbols.sh");
-  const packedArchive = join(work, "Ardia-symbols.tar.xz");
-  const packedUuids = join(work, "Ardia-uuids.txt");
-  runTool("bash", [packSymbols, "--app", archivedApp, join(dist, "Ardia.xcarchive/dSYMs"), packedArchive, packedUuids]);
+  const packedArchive = join(work, "Yukon-symbols.tar.xz");
+  const packedUuids = join(work, "Yukon-uuids.txt");
+  runTool("bash", [packSymbols, "--app", archivedApp, join(dist, "Yukon.xcarchive/dSYMs"), packedArchive, packedUuids]);
   const uuidRows = readFileSync(packedUuids, "utf8");
-  assert.match(uuidRows, new RegExp(`^${binaryUuid.toLowerCase()}\\t\\S+\\tArdia\\.app\\.dSYM/Contents/Resources/DWARF/Ardia$`, "m"));
+  assert.match(uuidRows, new RegExp(`^${binaryUuid.toLowerCase()}\\t\\S+\\tYukon\\.app\\.dSYM/Contents/Resources/DWARF/Yukon$`, "m"));
   const tarMembers = runTool("tar", ["-tJf", packedArchive]);
-  assert.match(tarMembers, /Ardia\.app\.dSYM\/Contents\/Resources\/DWARF\/Ardia/);
+  assert.match(tarMembers, /Yukon\.app\.dSYM\/Contents\/Resources\/DWARF\/Yukon/);
 
-  assert.equal(statSync(ardiaBin).size, unstrippedArdiaSize, "target/release/ardia remains unstripped for GPUI_SKIP_BUILD re-runs");
+  assert.equal(statSync(yukonBin).size, unstrippedYukonSize, "target/release/yukon remains unstripped for GPUI_SKIP_BUILD re-runs");
 });
 
 function sparkleStub(work) {
@@ -310,10 +310,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 built="$CARGO_TARGET_DIR/\${triple}release"
-app="$out/Ardia.app/Contents"
+app="$out/Yukon.app/Contents"
 fw="$app/Frameworks/Chromium Framework.framework"
 mkdir -p "$app/MacOS" "$app/Resources/Extensions/ublock" "$app/Resources/ContentRules" "$app/Resources/HSTS" "$fw/Versions/A/Resources"
-cp "$built/ardia" "$app/MacOS/ardia"
+cp "$built/yukon" "$app/MacOS/yukon"
 cp "$built/engine-stub" "$fw/Versions/A/Chromium Framework"
 printf '{}' > "$app/Resources/Extensions/ublock/manifest.json"
 printf '{}' > "$app/Resources/ContentRules/rulesets.json"
@@ -321,8 +321,8 @@ printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CF
 ln -s A "$fw/Versions/Current"
 ln -s "Versions/Current/Chromium Framework" "$fw/Chromium Framework"
 ln -s Versions/Current/Resources "$fw/Resources"
-printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser</string><key>CFBundleExecutable</key><string>ardia</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > "$app/Info.plist"
-if [ "\${ARDIA_DEFER_SIGNING:-0}" != 1 ]; then codesign --force --sign - "$fw" "$app/MacOS/ardia"; fi
+printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.yukon.browser</string><key>CFBundleExecutable</key><string>yukon</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > "$app/Info.plist"
+if [ "\${YUKON_DEFER_SIGNING:-0}" != 1 ]; then codesign --force --sign - "$fw" "$app/MacOS/yukon"; fi
 `;
 
 function archiveFor({ arch, binaryArch, defer = "0" }) {
@@ -333,7 +333,7 @@ function archiveFor({ arch, binaryArch, defer = "0" }) {
   const target = join(work, "target");
   const built = join(target, arch === "x86_64" ? "x86_64-apple-darwin/release" : "release");
   mkdirSync(built, { recursive: true });
-  compileMachO(built, "ardia", "int main(void) { return 0; }\n", ["-arch", binaryArch]);
+  compileMachO(built, "yukon", "int main(void) { return 0; }\n", ["-arch", binaryArch]);
   compileMachO(built, "engine-stub", "int main(void) { return 0; }\n", ["-arch", binaryArch]);
   const { tarball, fakeBin } = sparkleStub(work);
   const dist = join(work, "dist");
@@ -341,7 +341,7 @@ function archiveFor({ arch, binaryArch, defer = "0" }) {
   const result = spawnSync("bash", [archive, dist, "/nonexistent/Chromium Framework.framework", target, "0.2.52-nightly.1", "150", "nightly", "14.0"], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, GPUI_TREE: tree, ARDIA_DEFER_SIGNING: defer, SPARKLE_TARBALL: tarball, PATH: `${fakeBin}:${process.env.PATH}`, ARDIA_ARCH: arch, ARDIA_HOST_ARCH: "arm64" },
+    env: { ...process.env, GPUI_TREE: tree, YUKON_DEFER_SIGNING: defer, SPARKLE_TARBALL: tarball, PATH: `${fakeBin}:${process.env.PATH}`, YUKON_ARCH: arch, YUKON_HOST_ARCH: "arm64" },
   });
   return { result, dist, work, args: readFileSync(join(tree, "built-with"), "utf8").trim().split("\n") };
 }
@@ -353,10 +353,10 @@ test("an Intel archive builds with --arch x86_64, reads appcast-x86_64.xml and h
   const { result, dist, args } = archiveFor({ arch: "x86_64", binaryArch: "x86_64" });
   assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`);
   assert.equal(args[args.indexOf("--arch") + 1], "x86_64");
-  const app = join(dist, "Ardia.xcarchive/Products/Applications/Ardia.app");
+  const app = join(dist, "Yukon.xcarchive/Products/Applications/Yukon.app");
   const feed = runTool("plutil", ["-extract", "SUFeedURL", "raw", join(app, "Contents/Info.plist")]).trim();
-  assert.equal(feed, "https://ardia.dev/appcast-x86_64.xml");
-  assert.equal(runTool("lipo", ["-archs", join(app, "Contents/MacOS/Ardia")]).trim(), "x86_64");
+  assert.equal(feed, "https://yukon.invalid/appcast-x86_64.xml");
+  assert.equal(runTool("lipo", ["-archs", join(app, "Contents/MacOS/Yukon")]).trim(), "x86_64");
   assert.match(readFileSync(join(dist, "provenance.txt"), "utf8"), /^arch x86_64$/m);
   assert.match(result.stdout, /archived .* nightly, x86_64\)/);
 });
@@ -365,36 +365,36 @@ test("an Apple Silicon archive keeps appcast.xml and the bundler's arguments", o
   const { result, dist, args } = archiveFor({ arch: "arm64", binaryArch: "arm64" });
   assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`);
   assert.equal(args.includes("--arch"), false, args.join(" "));
-  const app = join(dist, "Ardia.xcarchive/Products/Applications/Ardia.app");
-  assert.equal(runTool("plutil", ["-extract", "SUFeedURL", "raw", join(app, "Contents/Info.plist")]).trim(), "https://ardia.dev/appcast.xml");
+  const app = join(dist, "Yukon.xcarchive/Products/Applications/Yukon.app");
+  assert.equal(runTool("plutil", ["-extract", "SUFeedURL", "raw", join(app, "Contents/Info.plist")]).trim(), "https://yukon.invalid/appcast.xml");
   assert.doesNotMatch(readFileSync(join(dist, "provenance.txt"), "utf8"), /^arch /m);
 });
 
 test("an Intel archive refuses binaries without an x86_64 slice", onMac, (t) => {
   const { result } = archiveFor({ arch: "x86_64", binaryArch: "arm64" });
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /Contents\/MacOS\/ardia is arm64, with no x86_64 slice for the x86_64 app/);
+  assert.match(result.stderr, /Contents\/MacOS\/yukon is arm64, with no x86_64 slice for the x86_64 app/);
 });
 
 test("both signing jobs restore the target bundle for Developer ID and keep its dSYM on an arm64 host", onMac, (t) => {
   if (!canBuildIntel()) return t.skip("this Mac's compiler can't build x86_64");
-  const { jobs } = YAML.parse(readFileSync(join(root, ".github/workflows/release.yml"), "utf8"));
+  const { jobs } = YAML.parse(readFileSync(join(root, ".github/workflow-templates/release.yml"), "utf8"));
   const sha = runTool("git", ["rev-parse", "HEAD"], { cwd: root }).trim();
   const key = runTool(join(root, "engine/engine-key.sh"), ["--platform", "macos", sha]).trim();
   for (const prefix of ["", "intel-"]) {
     const build = jobs[prefix + "build"];
     const sign = jobs[prefix + "sign-package"];
-    const arch = build.env.ARDIA_ARCH;
-    const { result, dist, work } = archiveFor({ arch, binaryArch: arch, defer: build.env.ARDIA_DEFER_SIGNING });
+    const arch = build.env.YUKON_ARCH;
+    const { result, dist, work } = archiveFor({ arch, binaryArch: arch, defer: build.env.YUKON_DEFER_SIGNING });
     assert.equal(result.status, 0, result.stderr);
-    const bundle = "Ardia.xcarchive/Products/Applications/Ardia.app";
-    runTool("plutil", ["-replace", "ArdiaGpuiCommit", "-string", sha, join(dist, bundle, "Contents/Info.plist")]);
+    const bundle = "Yukon.xcarchive/Products/Applications/Yukon.app";
+    runTool("plutil", ["-replace", "YukonGpuiCommit", "-string", sha, join(dist, bundle, "Contents/Info.plist")]);
     writeFileSync(join(dist, "provenance.txt"), `gpui port ${sha}\nengine key ${key}\n`);
     const sdk = join(work, "sparkle-src");
     mkdirSync(join(sdk, "bin"));
     writeFileSync(join(sdk, ".complete"), "");
     const restored = join(work, "restored");
-    const env = { ...process.env, ARDIA_HOST_ARCH: "arm64", RUNNER_TEMP: work, GITHUB_WORKSPACE: root, GITHUB_ENV: join(work, "env"), PORT_SHA: sha, VERSION: "0.2.52-nightly.1", SPARKLE_HOME: sdk };
+    const env = { ...process.env, YUKON_HOST_ARCH: "arm64", RUNNER_TEMP: work, GITHUB_WORKSPACE: root, GITHUB_ENV: join(work, "env"), PORT_SHA: sha, VERSION: "0.2.52-nightly.1", SPARKLE_HOME: sdk };
     const pack = build.steps.find((s) => s.name === "Pack unsigned archive");
     runTool("bash", ["-ec", pack.run], { cwd: root, env: { ...env, DIST: dist } });
     const wait = build.steps.find((s) => s.name === "Finish packing unsigned archive");
@@ -402,13 +402,13 @@ test("both signing jobs restore the target bundle for Developer ID and keep its 
     mkdirSync(join(work, "unsigned"));
     copyFileSync(join(work, "build.tar.zst"), join(work, "unsigned/build.tar.zst"));
     const restore = sign.steps.find((s) => s.run?.includes("unpack-build.py"));
-    runTool("bash", ["-ec", restore.run], { cwd: root, env: { ...env, DIST: restored, ARDIA_ARCH: sign.env.ARDIA_ARCH } });
-    assert.equal(readFileSync(env.GITHUB_ENV, "utf8"), `ARDIACORE_FRAMEWORK_ENGINE=${key}\n`);
+    runTool("bash", ["-ec", restore.run], { cwd: root, env: { ...env, DIST: restored, YUKON_ARCH: sign.env.YUKON_ARCH } });
+    assert.equal(readFileSync(env.GITHUB_ENV, "utf8"), `YUKONCORE_FRAMEWORK_ENGINE=${key}\n`);
     const app = join(restored, bundle);
     assert.notEqual(spawnSync("codesign", ["--verify", "--deep", "--strict", app]).status, 0);
     runTool("codesign", ["--verify", "--deep", "--strict", join(app, "Contents/Frameworks/Sparkle.framework")]);
-    assert.equal(runTool("lipo", ["-archs", join(app, "Contents/MacOS/Ardia")]).trim(), arch);
-    runTool(join(root, "scripts/lib/pack-symbols.sh"), ["--app", app, join(restored, "Ardia.xcarchive/dSYMs"), join(work, "symbols.tar.xz"), join(work, "uuids")]);
+    assert.equal(runTool("lipo", ["-archs", join(app, "Contents/MacOS/Yukon")]).trim(), arch);
+    runTool(join(root, "scripts/lib/pack-symbols.sh"), ["--app", app, join(restored, "Yukon.xcarchive/dSYMs"), join(work, "symbols.tar.xz"), join(work, "uuids")]);
     assert.ok(readFileSync(join(work, "uuids"), "utf8").includes(`\t${arch}\t`));
   }
 });

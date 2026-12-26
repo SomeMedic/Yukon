@@ -32,10 +32,10 @@ APPIMAGE_TOOLS = {
     'folder': 'appimage-tools-runtime-20251108',
 }
 APPIMAGE_MAGIC = b'AI\x02'
-BROWSER_NAME = 'ardia'
-DEB_MAINTAINER = 'Ardia <hello@ardia.dev>'
-DEB_SOURCE = 'https://github.com/ardia-browser/ardia'
-DEB_RELEASE_NOTES = 'https://ardia.dev/release-notes'
+BROWSER_NAME = 'yukon'
+DEB_MAINTAINER = 'Yukon <hello@yukon.invalid>'
+DEB_SOURCE = 'https://github.com/SomeMedic/Yukon'
+DEB_RELEASE_NOTES = 'https://github.com/SomeMedic/Yukon/releases'
 DEB_VERSION = re.compile(r'^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$')
 GLIBC_SONAMES = {'libc.so.6', 'libm.so.6', 'libdl.so.2', 'libpthread.so.0', 'librt.so.1', 'ld-linux-x86-64.so.2', 'ld-linux-aarch64.so.1'}
 DEB_ARCH = {'x64': 'amd64', 'arm64': 'arm64'}
@@ -186,9 +186,9 @@ DEB_COMPRESSION = ('-Zxz',)
 DEB_FAST_COMPRESSION = ('-Zzstd', '-z1')
 APPIMAGE_ZSTD_LEVEL = 19
 APPIMAGE_FAST_ZSTD_LEVEL = 1
-RPM_REPO_FILES = {'/etc/yum.repos.d/ardia.repo': 'ardia.repo', '/etc/zypp/repos.d/ardia.repo': 'ardia-zypper.repo'}
+RPM_REPO_FILES = {'/etc/yum.repos.d/yukon.repo': 'yukon.repo', '/etc/zypp/repos.d/yukon.repo': 'yukon-zypper.repo'}
 RPM_REPO_FOLDERS = ('/etc/yum.repos.d', '/etc/zypp', '/etc/zypp/repos.d')
-FLATPAK_ID = 'dev.ardia.Ardia'
+FLATPAK_ID = 'dev.yukon.Yukon'
 FLATPAK_BRANCH = '26.08'
 FLATHUB = 'https://dl.flathub.org/repo/flathub.flatpakrepo'
 ZYPAK = {'type': 'git', 'url': 'https://github.com/refi64/zypak', 'tag': 'v2025.09', 'commit': '693a71c5ffa80ec9c9ce2ae03b1ccc493c698e53',
@@ -196,9 +196,9 @@ ZYPAK = {'type': 'git', 'url': 'https://github.com/refi64/zypak', 'tag': 'v2025.
 ZYPAK_PATCH = HERE / 'flathub/zypak-bus-wait.patch'
 FLATPAK_SUMMARY = 'Browse with tabs in a sidebar'
 FLATPAK_DESCRIPTION = (
-    "Ardia is a web browser with Dia's polish and Arc's sidebar, built on Chromium with Helium's privacy patches and uBlock "
+    "Yukon is a web browser with Dia's polish and Arc's sidebar, built on Chromium with Helium's privacy patches and uBlock "
     'Origin. It needs no account.',
-    'Tabs live in a sidebar with spaces, pinned tabs and folders. Split View puts pages side by side, Little Ardia opens '
+    'Tabs live in a sidebar with spaces, pinned tabs and folders. Split View puts pages side by side, Little Yukon opens '
     'links from other apps in a small window, and the command bar finds tabs, history and bookmarks.',
     'Import brings over bookmarks, history, passwords and open tabs from Chrome, Chromium, Brave, Edge, Vivaldi, Opera, '
     'Helium, Firefox, LibreWolf and Zen.',
@@ -215,20 +215,20 @@ FLATPAK_RELEASES = 5
 FLATPAK_RELEASE_ITEMS = 5
 FLATPAK_BUILDER_PROGRESS = re.compile(r'^(Cache hit for |Building module |Committing stage |Exporting )')
 RELEASE_NOTES = HERE.parent.parent / 'apps/site/src/content/release-notes'
-RELEASES_API = 'https://api.github.com/repos/ardia-browser/ardia/releases/latest'
+RELEASES_API = 'https://api.github.com/repos/SomeMedic/Yukon/releases/latest'
 RELEASE_CHECKER = {
     'type': 'json',
     'url': RELEASES_API,
     'version-query': '.tag_name | sub("^v"; "")',
-    'url-query': '.assets[] | select(.name == "Ardia-" + $version + "-linux-x64.tar.xz") | .browser_download_url',
+    'url-query': '.assets[] | select(.name == "Yukon-" + $version + "-linux-x64.tar.xz") | .browser_download_url',
     'timestamp-query': '.published_at',
     'is-main-source': True,
 }
 COBALT_INI = '''[Application]
-Name=ardia
-EntryPoint=/app/lib/ardia/ardia
-WrapperScript=/app/bin/ardia
-ConfigDir=ardia
+Name=yukon
+EntryPoint=/app/lib/yukon/yukon
+WrapperScript=/app/bin/yukon
+ConfigDir=yukon
 ExposePids=optional
 
 [Zypak]
@@ -275,28 +275,28 @@ def deb_version(version):
     return version.replace('-', '~')
 
 
-MAIN_DESKTOP_ENTRY = ('[Desktop Entry]\nType=Application\nName=Ardia\nExec=ardia %U\nIcon=ardia\nTerminal=false\n'
+MAIN_DESKTOP_ENTRY = ('[Desktop Entry]\nType=Application\nName=Yukon\nExec=yukon %U\nIcon=yukon\nTerminal=false\n'
                       'Categories=Network;WebBrowser;\nMimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;\n'
-                      'StartupWMClass=ardia\n')
-WINDOW_CLASSES = {'ardia-little': 'Little Ardia', 'ardia-settings': 'Ardia Settings', 'ardia-import': 'Ardia Import'}
+                      'StartupWMClass=yukon\n')
+WINDOW_CLASSES = {'yukon-little': 'Little Yukon', 'yukon-settings': 'Yukon Settings', 'yukon-import': 'Yukon Import'}
 
 
 def window_desktop_entry(window_class, name):
-    return (f'[Desktop Entry]\nType=Application\nName={name}\nExec=ardia %U\nIcon=ardia\nTerminal=false\nNoDisplay=true\n'
+    return (f'[Desktop Entry]\nType=Application\nName={name}\nExec=yukon %U\nIcon=yukon\nTerminal=false\nNoDisplay=true\n'
             f'StartupWMClass={window_class}\n')
 
 
 def desktop_entries():
-    return {'ardia.desktop': MAIN_DESKTOP_ENTRY,
+    return {'yukon.desktop': MAIN_DESKTOP_ENTRY,
             **{f'{window_class}.desktop': window_desktop_entry(window_class, name) for window_class, name in WINDOW_CLASSES.items()}}
 
 
 def flatpak_desktop_id(window_class):
-    return f'{FLATPAK_ID}.{window_class.removeprefix("ardia-")}.desktop'
+    return f'{FLATPAK_ID}.{window_class.removeprefix("yukon-")}.desktop'
 
 
 def desktop_entry(source, command):
-    return source.read_text().replace('Exec=ardia ', f'Exec={command} ')
+    return source.read_text().replace('Exec=yukon ', f'Exec={command} ')
 
 
 def point_desktop_entries(applications, command):
@@ -362,8 +362,8 @@ def deb_depends(runtime):
 
 
 def license_text(version):
-    return f'''Ardia as distributed, with its Chromium engine built with Helium's patches, is
-licensed under the GNU General Public License, version 3. Ardia's own source
+    return f'''Yukon as distributed, with its Chromium engine built with Helium's patches, is
+licensed under the GNU General Public License, version 3. Yukon's own source
 files are also available under the Apache License, Version 2.0, and the
 engine includes Chromium (BSD-3-Clause and others, see chrome://credits),
 Helium (GPL-3.0) and uBlock Origin (GPL-3.0). Corresponding Source: the
@@ -372,11 +372,11 @@ repository at the v{version} tag of {DEB_SOURCE}.
 
 
 def deb_docs(usr, version, date):
-    docs = usr / 'share/doc/ardia'
+    docs = usr / 'share/doc/yukon'
     docs.mkdir(parents=True)
     body = ''.join(f' {line}\n' if line else ' .\n' for line in license_text(version).splitlines())
     (docs / 'copyright').write_text(f'''Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: Ardia
+Upstream-Name: Yukon
 Source: {DEB_SOURCE}
 
 Files: *
@@ -386,9 +386,9 @@ License: GPL-3
  On Debian systems, the full text of the GNU General Public License version 3
  can be found in /usr/share/common-licenses/GPL-3.
 ''')
-    changelog = f'''ardia ({deb_version(version)}) stable; urgency=medium
+    changelog = f'''yukon ({deb_version(version)}) stable; urgency=medium
 
-  * Ardia {version}: {DEB_RELEASE_NOTES}#{version}
+  * Yukon {version}: {DEB_RELEASE_NOTES}#{version}
 
  -- {DEB_MAINTAINER}  {email.utils.format_datetime(date)}
 '''
@@ -409,7 +409,7 @@ def deb_md5sums(tree):
     return ''.join(lines)
 
 
-APP_LIBRARY_NAME = 'libardia_app.so'
+APP_LIBRARY_NAME = 'libyukon_app.so'
 PACKAGE_MANAGER_MARKER = 'package-manager'
 PACKAGE_MANAGERS = ('pacman', 'rpm', 'flatpak')
 
@@ -429,14 +429,14 @@ def mark_package_manager(runtime, manager):
 def stage_usr(root, tree):
     usr = tree / 'usr'
     (usr / 'lib').mkdir(parents=True)
-    shutil.copytree(root / 'lib/ardia', usr / 'lib/ardia', symlinks=True)
+    shutil.copytree(root / 'lib/yukon', usr / 'lib/yukon', symlinks=True)
     (usr / 'bin').mkdir()
-    (usr / 'bin/ardia').symlink_to('../lib/ardia/ardia-launch')
+    (usr / 'bin/yukon').symlink_to('../lib/yukon/yukon-launch')
     shutil.copytree(root / 'share', usr / 'share', symlinks=True, ignore=shutil.ignore_patterns('apparmor.d'))
-    point_desktop_entries(usr / 'share/applications', '/usr/bin/ardia')
-    profile = usr / 'share/ardia/apparmor/ardia'
+    point_desktop_entries(usr / 'share/applications', '/usr/bin/yukon')
+    profile = usr / 'share/yukon/apparmor/yukon'
     profile.parent.mkdir(parents=True)
-    shutil.copyfile(root / 'share/apparmor.d/ardia', profile)
+    shutil.copyfile(root / 'share/apparmor.d/yukon', profile)
     return usr
 
 
@@ -445,7 +445,7 @@ def normalize_usr(tree):
         if path.is_symlink():
             continue
         path.chmod(0o755 if path.is_dir() or path.stat().st_mode & 0o111 else 0o644)
-    helper = tree / 'usr/lib/ardia/chrome-sandbox'
+    helper = tree / 'usr/lib/yukon/chrome-sandbox'
     if helper.is_file():
         helper.chmod(0o4755)
 
@@ -487,10 +487,10 @@ def build_deb(root, destination, version, fast=False, cpu='x64'):
         raise ValueError('dpkg-deb is required to build the .deb')
     control_version = deb_version(version)
     date = build_date()
-    with tempfile.TemporaryDirectory(prefix='ardia-deb-') as scratch:
+    with tempfile.TemporaryDirectory(prefix='yukon-deb-') as scratch:
         tree = pathlib.Path(scratch) / 'tree'
         usr = stage_usr(root, tree)
-        missing = arch_missing_depends(usr / 'lib/ardia')
+        missing = arch_missing_depends(usr / 'lib/yukon')
         if missing:
             raise ValueError(f'{ARCH_PKGBUILD} does not depend on {", ".join(missing)}, which this build needs: '
                              f'add them and run scripts/linux/arch/update-pkgbuild.sh --check')
@@ -500,18 +500,18 @@ def build_deb(root, destination, version, fast=False, cpu='x64'):
         control.mkdir()
         size = sum(path.stat().st_size for path in usr.rglob('*') if path.is_file() and not path.is_symlink()) // 1024
         (control / 'control').write_text('\n'.join([
-            'Package: ardia',
+            'Package: yukon',
             f'Version: {control_version}',
             f'Architecture: {DEB_ARCH[cpu]}',
             f'Maintainer: {DEB_MAINTAINER}',
             f'Installed-Size: {size}',
-            f'Depends: {", ".join(deb_depends(usr / "lib/ardia"))}',
+            f'Depends: {", ".join(deb_depends(usr / "lib/yukon"))}',
             f'Recommends: {", ".join(DEB_RECOMMENDS)}',
             'Provides: www-browser',
             'Section: web',
             'Priority: optional',
-            'Homepage: https://ardia.dev',
-            'Description: The Ardia web browser',
+            'Homepage: https://yukon.invalid',
+            'Description: The Yukon web browser',
             ' Dia\'s polish and Arc\'s sidebar on Chromium with Helium\'s patches.',
             '',
         ]))
@@ -532,9 +532,9 @@ def rpm_version(version):
 
 
 def without_update_action(policy):
-    kept = re.sub(r'\n[ \t]*<action id="dev\.ardia\.linux\.update">.*?</action>', '', policy, flags=re.S)
-    if kept == policy or 'dev.ardia.linux.update' in kept:
-        raise ValueError('the polkit policy has no dev.ardia.linux.update action to leave out')
+    kept = re.sub(r'\n[ \t]*<action id="dev\.yukon\.linux\.update">.*?</action>', '', policy, flags=re.S)
+    if kept == policy or 'dev.yukon.linux.update' in kept:
+        raise ValueError('the polkit policy has no dev.yukon.linux.update action to leave out')
     return kept
 
 
@@ -564,20 +564,20 @@ def rpm_spec(version, sonames, tree, date, cpu='x64'):
     owned = '\n'.join(f'%dir {folder}' for folder in RPM_SHARED_FOLDERS + RPM_REPO_FOLDERS)
     repositories = '\n'.join(f'%config(noreplace) {path}' for path in RPM_REPO_FILES)
     return f'''%global __requires_exclude {rpm_requires_exclude(sonames)}
-%global __requires_exclude_from ^/usr/lib/ardia/({optional})$
-%global __provides_exclude_from ^/usr/lib/ardia/.*$
+%global __requires_exclude_from ^/usr/lib/yukon/({optional})$
+%global __provides_exclude_from ^/usr/lib/yukon/.*$
 %global _build_id_links none
 %global debug_package %{{nil}}
 %global __os_install_post %{{nil}}
 %global __brp_mangle_shebangs %{{nil}}
 
-Name: ardia
+Name: yukon
 Version: {rpm_version(version)}
 Release: 1
-Summary: The Ardia web browser
+Summary: The Yukon web browser
 License: GPL-3.0-only
-URL: https://ardia.dev
-Vendor: Ardia
+URL: https://yukon.invalid
+Vendor: Yukon
 Packager: {DEB_MAINTAINER}
 BuildArch: {rpm_arch}
 AutoReqProv: yes
@@ -598,27 +598,27 @@ cp -a '{tree}/.' %{{buildroot}}/
 %files
 %defattr(-,root,root,-)
 {owned}
-/usr/lib/ardia
-/usr/bin/ardia
+/usr/lib/yukon
+/usr/bin/yukon
 {chr(10).join(f'/usr/share/applications/{name}' for name in desktop_entries())}
-/usr/share/icons/hicolor/256x256/apps/ardia.png
-/usr/share/polkit-1/actions/dev.ardia.linux.policy
-/usr/share/ardia
-/usr/share/licenses/ardia
+/usr/share/icons/hicolor/256x256/apps/yukon.png
+/usr/share/polkit-1/actions/dev.yukon.linux.policy
+/usr/share/yukon
+/usr/share/licenses/yukon
 {repositories}
 
 %changelog
 * {stamp} {DEB_MAINTAINER} - {rpm_version(version)}-1
-- Ardia {version}: {DEB_RELEASE_NOTES}#{version}
+- Yukon {version}: {DEB_RELEASE_NOTES}#{version}
 '''
 
 
 def stage_rpm_tree(root, tree, version):
     usr = stage_usr(root, tree)
-    mark_package_manager(usr / 'lib/ardia', 'rpm')
-    policy = usr / 'share/polkit-1/actions/dev.ardia.linux.policy'
+    mark_package_manager(usr / 'lib/yukon', 'rpm')
+    policy = usr / 'share/polkit-1/actions/dev.yukon.linux.policy'
     policy.write_text(without_update_action(policy.read_text()))
-    licenses = usr / 'share/licenses/ardia'
+    licenses = usr / 'share/licenses/yukon'
     licenses.mkdir(parents=True)
     (licenses / 'copyright').write_text(license_text(version))
     for path, source in RPM_REPO_FILES.items():
@@ -634,32 +634,32 @@ def rpmbuild(tree, destination, version, payload=RPM_PAYLOAD, cpu='x64'):
     if shutil.which('rpmbuild') is None:
         raise ValueError('rpmbuild is required to build the .rpm (apt install rpm, dnf install rpm-build)')
     usr = tree / 'usr'
-    for required in (f'lib/ardia/{BROWSER_NAME}', *(f'share/applications/{name}' for name in desktop_entries()), 'share/icons/hicolor/256x256/apps/ardia.png',
-                     'share/polkit-1/actions/dev.ardia.linux.policy', 'share/licenses/ardia/copyright'):
+    for required in (f'lib/yukon/{BROWSER_NAME}', *(f'share/applications/{name}' for name in desktop_entries()), 'share/icons/hicolor/256x256/apps/yukon.png',
+                     'share/polkit-1/actions/dev.yukon.linux.policy', 'share/licenses/yukon/copyright'):
         if not (usr / required).exists():
             raise ValueError(f'the .rpm tree has no usr/{required}')
     for path in RPM_REPO_FILES:
         if not (tree / path.lstrip('/')).is_file():
             raise ValueError(f'the .rpm tree has no {path}')
     date = build_date()
-    with tempfile.TemporaryDirectory(prefix='ardia-rpmbuild-') as scratch:
+    with tempfile.TemporaryDirectory(prefix='yukon-rpmbuild-') as scratch:
         top = pathlib.Path(scratch)
-        spec = top / 'ardia.spec'
-        spec.write_text(rpm_spec(version, bundled_sonames(usr / 'lib/ardia'), tree, date, cpu=cpu))
+        spec = top / 'yukon.spec'
+        spec.write_text(rpm_spec(version, bundled_sonames(usr / 'lib/yukon'), tree, date, cpu=cpu))
         environment = {**os.environ, 'LC_ALL': 'C', 'SOURCE_DATE_EPOCH': str(int(date.timestamp()))}
         result = subprocess.run(['rpmbuild', '-bb', '--quiet', '--target', rpm_arch, '--define', f'_topdir {top}', '--define', f'_rpmdir {top}/out',
-                                 '--define', '_build_name_fmt ardia.rpm', '--define', f'_binary_payload {payload}',
+                                 '--define', '_build_name_fmt yukon.rpm', '--define', f'_binary_payload {payload}',
                                  '--define', 'use_source_date_epoch_as_buildtime 1', '--define', 'clamp_mtime_to_source_date_epoch 1',
-                                 '--define', '_buildhost ardia.dev', str(spec)], capture_output=True, text=True, env=environment)
+                                 '--define', '_buildhost yukon.invalid', str(spec)], capture_output=True, text=True, env=environment)
         if result.returncode != 0:
             raise ValueError(f'rpmbuild failed: {(result.stderr or result.stdout).strip()[-2000:]}')
-        shutil.move(str(top / 'out/ardia.rpm'), str(destination))
+        shutil.move(str(top / 'out/yukon.rpm'), str(destination))
     return destination
 
 
 def build_rpm(root, destination, version, payload=RPM_PAYLOAD, cpu='x64'):
     rpm_version(version)
-    with tempfile.TemporaryDirectory(prefix='ardia-rpm-') as scratch:
+    with tempfile.TemporaryDirectory(prefix='yukon-rpm-') as scratch:
         tree = pathlib.Path(scratch) / 'tree'
         stage_rpm_tree(root, tree, version)
         return rpmbuild(tree, destination, version, payload, cpu=cpu)
@@ -682,27 +682,27 @@ def flatpak_manifest(source, bundle=True, cpu='x64'):
         'sdk': 'org.freedesktop.Sdk',
         'base': 'org.chromium.Chromium.BaseApp',
         'base-version': FLATPAK_BRANCH,
-        'command': 'ardia',
+        'command': 'yukon',
         'separate-locales': False,
         'finish-args': [*FLATPAK_FINISH_ARGS, *(f'--filesystem={folder}:ro' for folder in FLATPAK_IMPORT_FOLDERS)],
         'modules': [{'name': 'zypak', 'sources': [dict(ZYPAK), {'type': 'patch', 'path': ZYPAK_PATCH.name}]}, {
-            'name': 'ardia',
+            'name': 'yukon',
             'buildsystem': 'simple',
             'build-options': {'no-debuginfo': True, 'strip': False},
             'build-commands': [
                 'install -d /app/lib /app/bin',
-                'cp -a lib/ardia /app/lib/ardia',
-                'chmod 0755 /app/lib/ardia/chrome-sandbox',
-                *([f"test -f /app/lib/ardia/{APP_LIBRARY_NAME} && echo {package_manager_line('flatpak')} > /app/lib/ardia/{PACKAGE_MANAGER_MARKER}"] if bundle else []),
-                'ln -s ../lib/ardia/ardia-launch /app/bin/ardia',
+                'cp -a lib/yukon /app/lib/yukon',
+                'chmod 0755 /app/lib/yukon/chrome-sandbox',
+                *([f"test -f /app/lib/yukon/{APP_LIBRARY_NAME} && echo {package_manager_line('flatpak')} > /app/lib/yukon/{PACKAGE_MANAGER_MARKER}"] if bundle else []),
+                'ln -s ../lib/yukon/yukon-launch /app/bin/yukon',
                 'install -Dm644 cobalt.ini /app/etc/cobalt.ini',
-                f'sed -e "s/^Icon=ardia$/Icon={FLATPAK_ID}/" share/applications/ardia.desktop > {FLATPAK_ID}.desktop',
+                f'sed -e "s/^Icon=yukon$/Icon={FLATPAK_ID}/" share/applications/yukon.desktop > {FLATPAK_ID}.desktop',
                 f'install -Dm644 {FLATPAK_ID}.desktop /app/share/applications/{FLATPAK_ID}.desktop',
                 *(command for window_class in WINDOW_CLASSES for command in (
-                    f'sed -e "s/^Icon=ardia$/Icon={FLATPAK_ID}/" share/applications/{window_class}.desktop > {flatpak_desktop_id(window_class)}',
+                    f'sed -e "s/^Icon=yukon$/Icon={FLATPAK_ID}/" share/applications/{window_class}.desktop > {flatpak_desktop_id(window_class)}',
                     f'install -Dm644 {flatpak_desktop_id(window_class)} /app/share/applications/{flatpak_desktop_id(window_class)}',
                 )),
-                f'install -Dm644 share/icons/hicolor/256x256/apps/ardia.png /app/share/icons/hicolor/256x256/apps/{FLATPAK_ID}.png',
+                f'install -Dm644 share/icons/hicolor/256x256/apps/yukon.png /app/share/icons/hicolor/256x256/apps/{FLATPAK_ID}.png',
                 f'install -Dm644 {FLATPAK_ID}.metainfo.xml /app/share/metainfo/{FLATPAK_ID}.metainfo.xml',
             ],
             'sources': [
@@ -770,7 +770,7 @@ def release_history(version, date, notes=RELEASE_NOTES):
 def screenshot_url(ref, name):
     if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?|[0-9a-f]{40}', ref):
         raise ValueError(f'bad screenshots ref {ref!r}: pin the screenshots to a release tag or a full commit, never a branch')
-    return f'https://raw.githubusercontent.com/ardia-browser/ardia/{ref}/{FLATPAK_SCREENSHOT_FOLDER}/{name}'
+    return f'https://raw.githubusercontent.com/SomeMedic/Yukon/{ref}/{FLATPAK_SCREENSHOT_FOLDER}/{name}'
 
 
 def add_text(parent, tag, text=None, **attributes):
@@ -782,17 +782,17 @@ def add_text(parent, tag, text=None, **attributes):
 def flatpak_metainfo(version, date, screenshots_ref=None, notes=RELEASE_NOTES):
     component = ElementTree.Element('component', {'type': 'desktop-application'})
     add_text(component, 'id', FLATPAK_ID)
-    add_text(component, 'name', 'Ardia')
+    add_text(component, 'name', 'Yukon')
     add_text(component, 'summary', FLATPAK_SUMMARY)
-    add_text(add_text(component, 'developer', id='dev.ardia'), 'name', 'Ardia')
+    add_text(add_text(component, 'developer', id='dev.yukon'), 'name', 'Yukon')
     add_text(component, 'metadata_license', 'CC0-1.0')
     add_text(component, 'project_license', 'GPL-3.0-only')
     description = add_text(component, 'description')
     for paragraph in FLATPAK_DESCRIPTION:
         add_text(description, 'p', paragraph)
     add_text(component, 'launchable', f'{FLATPAK_ID}.desktop', type='desktop-id')
-    for kind, url in (('homepage', 'https://ardia.dev'), ('bugtracker', f'{DEB_SOURCE}/issues'), ('vcs-browser', DEB_SOURCE),
-                      ('contribute', f'{DEB_SOURCE}/blob/main/CONTRIBUTING.md'), ('donation', 'https://ardia.dev/#donate')):
+    for kind, url in (('homepage', 'https://yukon.invalid'), ('bugtracker', f'{DEB_SOURCE}/issues'), ('vcs-browser', DEB_SOURCE),
+                      ('contribute', f'{DEB_SOURCE}/blob/main/CONTRIBUTING.md'), ('donation', 'https://yukon.invalid/#donate')):
         add_text(component, 'url', url, type=kind)
     branding = add_text(component, 'branding')
     for scheme, colour in FLATPAK_BRANDING.items():
@@ -808,7 +808,7 @@ def flatpak_metainfo(version, date, screenshots_ref=None, notes=RELEASE_NOTES):
     keywords = add_text(component, 'keywords')
     for keyword in FLATPAK_KEYWORDS:
         add_text(keywords, 'keyword', keyword)
-    add_text(add_text(component, 'provides'), 'binary', 'ardia')
+    add_text(add_text(component, 'provides'), 'binary', 'yukon')
     supports = add_text(component, 'supports')
     for control in ('keyboard', 'pointing', 'touch'):
         add_text(supports, 'control', control)
@@ -961,10 +961,10 @@ def build_flatpak_from_source(source, destination, version, work=None, screensho
         if shutil.which(tool) is None:
             raise ValueError(f'{tool} is required to build the Flatpak (apt install flatpak flatpak-builder)')
     bus = [] if os.environ.get('DBUS_SESSION_BUS_ADDRESS') or shutil.which('dbus-run-session') is None else ['dbus-run-session', '--']
-    with tempfile.TemporaryDirectory(prefix='ardia-flatpak-', dir=work) as scratch:
+    with tempfile.TemporaryDirectory(prefix='yukon-flatpak-', dir=work) as scratch:
         folder = pathlib.Path(scratch)
         repo = folder / 'repo'
-        state_env = os.environ.get('ARDIA_FLATPAK_STATE_DIR')
+        state_env = os.environ.get('YUKON_FLATPAK_STATE_DIR')
         state_dir = pathlib.Path(state_env).absolute() if state_env else folder / 'state'
         state_dir.mkdir(parents=True, exist_ok=True)
         with flatpak_state_lock(state_dir):
@@ -1030,9 +1030,9 @@ def bundle_flatpak_repo(repo, destination, cpu='x64'):
     destination.parent.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
     command = ['flatpak', 'build-bundle', f'--arch={arch}', f'--runtime-repo={FLATHUB}', str(repo), str(destination), FLATPAK_ID, 'stable']
-    if os.environ.get('ARDIA_FLATPAK_PARALLEL_XZ') == '1':
+    if os.environ.get('YUKON_FLATPAK_PARALLEL_XZ') == '1':
         try:
-            with tempfile.TemporaryDirectory(prefix='ardia-bundle-') as scratch:
+            with tempfile.TemporaryDirectory(prefix='yukon-bundle-') as scratch:
                 build_parallel_bundle(command, repo, destination, arch, pathlib.Path(scratch))
         except (OSError, subprocess.CalledProcessError, ValueError) as error:
             print(f'Parallel XZ unavailable ({error}), retrying with stock flatpak', file=sys.stderr)
@@ -1056,7 +1056,7 @@ def host_mksquashfs(folder):
 
 def appimage_tools(cache=None, cpu='x64'):
     cpu = check_cpu(cpu)
-    cache = pathlib.Path(cache or os.environ.get('ARDIA_APPIMAGE_TOOLS') or pathlib.Path.home() / '.cache/ardia-appimage')
+    cache = pathlib.Path(cache or os.environ.get('YUKON_APPIMAGE_TOOLS') or pathlib.Path.home() / '.cache/yukon-appimage')
     folder = cache / APPIMAGE_TOOLS['folder']
     tools = {'runtime': folder / f'runtimes/runtime-{cpu}', 'mksquashfs': host_mksquashfs(folder)}
     if all(path.is_file() for path in tools.values()):
@@ -1092,20 +1092,20 @@ def mksquashfs_command(mksquashfs, app, destination, offset, fast=False):
 def build_appimage(root, destination, tools=None, fast=False, cpu='x64'):
     tools = tools or appimage_tools(cpu=cpu)
     runtime_files.check_page_sizes([pathlib.Path(tools['runtime'])], cpu)
-    with tempfile.TemporaryDirectory(prefix='ardia-appimage-') as scratch:
+    with tempfile.TemporaryDirectory(prefix='yukon-appimage-') as scratch:
         app = pathlib.Path(scratch) / 'AppDir'
         shutil.copytree(root, app, symlinks=True, ignore=shutil.ignore_patterns('install.sh', 'apparmor.d', 'polkit-1'))
-        policy = pathlib.Path('share/polkit-1/actions/dev.ardia.linux.policy')
+        policy = pathlib.Path('share/polkit-1/actions/dev.yukon.linux.policy')
         (app / policy).parent.mkdir(parents=True)
         (app / policy).write_text(without_update_action((root / policy).read_text()))
         (app / policy).chmod(0o644)
-        (app / 'lib/ardia/chrome-sandbox').unlink(missing_ok=True)
-        (app / 'AppRun').symlink_to('lib/ardia/ardia-launch')
-        (app / 'ardia.desktop').write_text(desktop_entry(root / 'share/applications/ardia.desktop', 'AppRun'))
+        (app / 'lib/yukon/chrome-sandbox').unlink(missing_ok=True)
+        (app / 'AppRun').symlink_to('lib/yukon/yukon-launch')
+        (app / 'yukon.desktop').write_text(desktop_entry(root / 'share/applications/yukon.desktop', 'AppRun'))
         point_desktop_entries(app / 'share/applications', 'AppRun')
-        icon = root / 'share/icons/hicolor/256x256/apps/ardia.png'
+        icon = root / 'share/icons/hicolor/256x256/apps/yukon.png'
         if icon.is_file():
-            shutil.copyfile(icon, app / 'ardia.png')
+            shutil.copyfile(icon, app / 'yukon.png')
             shutil.copyfile(icon, app / '.DirIcon')
         runtime = pathlib.Path(tools['runtime']).read_bytes()
         subprocess.run(mksquashfs_command(tools['mksquashfs'], app, destination, len(runtime), fast), check=True, stdout=subprocess.DEVNULL)
@@ -1122,10 +1122,10 @@ def from_tarball(tarball, version, rpm=None, flatpak=None, screenshots_ref=None,
         if path is not None and path.exists():
             raise ValueError(f'refusing to overwrite {path}')
     if rpm is not None:
-        with tempfile.TemporaryDirectory(prefix='ardia-tarball-') as scratch:
+        with tempfile.TemporaryDirectory(prefix='yukon-tarball-') as scratch:
             with tarfile.open(tarball, 'r:xz') as packed:
                 packed.extractall(scratch, filter='tar')
-            build_rpm(pathlib.Path(scratch) / 'ardia', rpm, version, cpu=cpu)
+            build_rpm(pathlib.Path(scratch) / 'yukon', rpm, version, cpu=cpu)
             print(rpm)
     if flatpak is not None:
         build_flatpak(tarball, flatpak, version, screenshots_ref=screenshots_ref, cpu=cpu)
@@ -1149,7 +1149,7 @@ def from_dir(root, version, rpm=None, flatpak=None, flatpak_repo=None, screensho
 
 
 def release_tarball_url(version, cpu='x64'):
-    return f'{DEB_SOURCE}/releases/download/v{version}/Ardia-{version}-linux-{check_cpu(cpu)}.tar.xz'
+    return f'{DEB_SOURCE}/releases/download/v{version}/Yukon-{version}-linux-{check_cpu(cpu)}.tar.xz'
 
 
 def main():
@@ -1180,7 +1180,7 @@ def main():
     rpm.add_argument('--destination', type=pathlib.Path, required=True)
     rpm.add_argument('--cpu', choices=VALID_CPUS, default='x64')
     rpm.add_argument('--fast', action='store_true', help='a quickly compressed payload, for tests')
-    flathub = commands.add_parser('flathub', help='write dev.ardia.Ardia.json and its metainfo for a published release tarball')
+    flathub = commands.add_parser('flathub', help='write dev.yukon.Yukon.json and its metainfo for a published release tarball')
     flathub.add_argument('--version', required=True)
     flathub.add_argument('--sha256', required=True)
     flathub.add_argument('--cpu', choices=VALID_CPUS, default='x64')

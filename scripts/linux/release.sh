@@ -2,32 +2,32 @@
 set -euo pipefail
 usage='usage: scripts/linux/release.sh <version> [--cpu x64|arm64] [--engine exact|nearest|<dir>] [--app-lib <path>] [--ubo-dir <dir>] [--update-verify <path>] [--out <dir>] [--update-key <pem>] [--defer-flatpak-bundle <repo-dir> | --flatpak-only <repo-dir> | --external-flatpak] [--allow-dirty] [--skip-smoke]
 
-Builds the Linux GPUI release of Ardia <version> (a -nightly.<n> version is
+Builds the Linux GPUI release of Yukon <version> (a -nightly.<n> version is
 a nightly), the Linux counterpart of scripts/release.sh: it fetches the engine,
-builds libardia_app.so from crates/ardia-app-host with ARDIA_RELEASE_VERSION,
-fetches the pinned ardia CLI,
-builds lib/ardia/ardia-update-verify (scripts/linux/update-verify.sh), prepares
-uBlock Origin via crates/ardia-app/resources/ubo.sh, packages
-Ardia-<version>-linux-<cpu>.tar.xz with lib/ardia/VERSION and the CLI, with
-Ardia-<version>-linux-<cpu>-symbols.tar.xz (the app library'"'"'s symbols by build ID,
+builds libyukon_app.so from crates/yukon-app-host with YUKON_RELEASE_VERSION,
+fetches the pinned yukon CLI,
+builds lib/yukon/yukon-update-verify (scripts/linux/update-verify.sh), prepares
+uBlock Origin via crates/yukon-app/resources/ubo.sh, packages
+Yukon-<version>-linux-<cpu>.tar.xz with lib/yukon/VERSION and the CLI, with
+Yukon-<version>-linux-<cpu>-symbols.tar.xz (the app library'"'"'s symbols by build ID,
 scripts/linux/app_symbols.py, from the .debug file beside --app-lib), and the
-same build as Ardia-<version>-linux-<cpu>.deb and .AppImage and, from the
-tarball, Ardia-<version>-linux-<cpu>.rpm (unsigned: scripts/linux/rpm/sign-release.sh
+same build as Yukon-<version>-linux-<cpu>.deb and .AppImage and, from the
+tarball, Yukon-<version>-linux-<cpu>.rpm (unsigned: scripts/linux/rpm/sign-release.sh
 signs it and writes its dnf and zypper repository) and the Flatpak bundle
-Ardia-<version>-linux-<cpu>.flatpak (dev.ardia.Ardia), writes
-ardia-bin-<version>.src.tar.gz (the Arch PKGBUILD and .SRCINFO pinned to that
+Yukon-<version>-linux-<cpu>.flatpak (dev.yukon.Yukon), writes
+yukon-bin-<version>.src.tar.gz (the Arch PKGBUILD and .SRCINFO pinned to that
 tarball), the .sha256 files and provenance.txt, runs scripts/linux/smoke-gpui.mjs
 on the tarball, the .deb, the .rpm and the AppImage, and writes the self-update
-manifest Ardia-<version>-linux-update.txt (scripts/linux/sign-update.mjs).
+manifest Yukon-<version>-linux-update.txt (scripts/linux/sign-update.mjs).
 
   --cpu x64|arm64      target CPU (default x64, build on the matching host)
   --engine exact       the published engine of this commit'"'"'s engine key (default)
   --engine nearest     the published engine of this commit'"'"'s engine key, or else the
                        nearest earlier one (only that fallback is a test build)
   --engine DIR         an engine dir or Chromium out dir, read only
-  --app-lib FILE       prebuilt libardia_app_host.so (default: build crates/ardia-app-host)
+  --app-lib FILE       prebuilt libyukon_app_host.so (default: build crates/yukon-app-host)
   --ubo-dir DIR        prepared uBlock Origin directory (default: scripts/linux/fetch-ubo.sh)
-  --update-verify FILE prebuilt ardia-update-verify (default: scripts/linux/update-verify.sh)
+  --update-verify FILE prebuilt yukon-update-verify (default: scripts/linux/update-verify.sh)
   --out DIR            where the assets go (default dist/<version>/linux)
   --update-key PEM     sign the manifest with this Ed25519 private key
   --defer-flatpak-bundle DIR
@@ -152,7 +152,7 @@ if [ -n "$ubo_dir" ]; then
   ubo_dir=$(cd "$ubo_dir" && pwd -P)
 fi
 if [ -n "$update_verify" ]; then
-  [ -x "$update_verify" ] || die "no executable ardia-update-verify at $update_verify"
+  [ -x "$update_verify" ] || die "no executable yukon-update-verify at $update_verify"
   update_verify=$(cd "$(dirname "$update_verify")" && pwd -P)/$(basename "$update_verify")
 fi
 
@@ -163,7 +163,7 @@ cd "$root"
 
 project_version=$(app_version)
 [ "$project_version" = "$version" ] \
-  || die "version.env's ARDIA_VERSION is '$project_version', not $version: the Linux release follows the macOS release of the same version"
+  || die "version.env's YUKON_VERSION is '$project_version', not $version: the Linux release follows the macOS release of the same version"
 notes="apps/site/src/content/release-notes/$version.md"
 [ -f "$notes" ] || die "no release notes: write $notes first"
 
@@ -184,15 +184,15 @@ node scripts/lib/release-note.mjs "$notes" headline >/dev/null \
 
 release_output_entry() {
   case $1 in
-    provenance.txt|.ardia-linux-release|app-lib-build.log|plugin-host-build.log|plugin-launcher-build.log|update-verify.log|ubo.log|package-build.log|rpm-build.log|flatpak-build.log|smoke|smoke-deb|smoke-rpm|smoke-appimage) return 0 ;;
-    Ardia-*-linux-${cpu}.tar.xz|Ardia-*-linux-${cpu}.tar.xz.sha256) return 0 ;;
-    Ardia-*-linux-${cpu}.deb|Ardia-*-linux-${cpu}.deb.sha256|Ardia-*-linux-${cpu}.AppImage|Ardia-*-linux-${cpu}.AppImage.sha256) return 0 ;;
-    Ardia-*-linux-${cpu}.rpm|Ardia-*-linux-${cpu}.rpm.sha256|Ardia-*-linux-${cpu}.flatpak|Ardia-*-linux-${cpu}.flatpak.sha256) return 0 ;;
-    ardia-bin-*.src.tar.gz|ardia-bin-*.src.tar.gz.sha256) return 0 ;;
-    ardia-cli-*-linux-${cpu}.tar.gz|ardia-cli-*-linux-${cpu}.tar.gz.sha256) return 0 ;;
-    Ardia-*-linux-${cpu}-symbols.tar.xz|Ardia-*-linux-${cpu}-symbols.tar.xz.sha256|.Ardia-*-linux-${cpu}-symbols.tar.xz.partial) return 0 ;;
-    Ardia-*-linux${suffix}-update.txt|Ardia-*-linux${suffix}-update.txt.sig) return 0 ;;
-    ardia-rpm${suffix}-repodata-*) return 0 ;;
+    provenance.txt|.yukon-linux-release|app-lib-build.log|plugin-host-build.log|plugin-launcher-build.log|update-verify.log|ubo.log|package-build.log|rpm-build.log|flatpak-build.log|smoke|smoke-deb|smoke-rpm|smoke-appimage) return 0 ;;
+    Yukon-*-linux-${cpu}.tar.xz|Yukon-*-linux-${cpu}.tar.xz.sha256) return 0 ;;
+    Yukon-*-linux-${cpu}.deb|Yukon-*-linux-${cpu}.deb.sha256|Yukon-*-linux-${cpu}.AppImage|Yukon-*-linux-${cpu}.AppImage.sha256) return 0 ;;
+    Yukon-*-linux-${cpu}.rpm|Yukon-*-linux-${cpu}.rpm.sha256|Yukon-*-linux-${cpu}.flatpak|Yukon-*-linux-${cpu}.flatpak.sha256) return 0 ;;
+    yukon-bin-*.src.tar.gz|yukon-bin-*.src.tar.gz.sha256) return 0 ;;
+    yukon-cli-*-linux-${cpu}.tar.gz|yukon-cli-*-linux-${cpu}.tar.gz.sha256) return 0 ;;
+    Yukon-*-linux-${cpu}-symbols.tar.xz|Yukon-*-linux-${cpu}-symbols.tar.xz.sha256|.Yukon-*-linux-${cpu}-symbols.tar.xz.partial) return 0 ;;
+    Yukon-*-linux${suffix}-update.txt|Yukon-*-linux${suffix}-update.txt.sig) return 0 ;;
+    yukon-rpm${suffix}-repodata-*) return 0 ;;
   esac
   return 1
 }
@@ -204,7 +204,7 @@ out=${out:-$root/dist/$version/linux$suffix}
 if [ -e "$out" ]; then
   [ -d "$out" ] || die "$out is not a directory"
   if [ -n "$(ls -A "$out")" ]; then
-    [ -f "$out/provenance.txt" ] || [ -f "$out/.ardia-linux-release" ] || die "$out is neither empty nor an earlier Linux release output (no provenance.txt or .ardia-linux-release): choose another --out"
+    [ -f "$out/provenance.txt" ] || [ -f "$out/.yukon-linux-release" ] || die "$out is neither empty nor an earlier Linux release output (no provenance.txt or .yukon-linux-release): choose another --out"
     while IFS= read -r -d '' entry; do
       release_output_entry "${entry##*/}" || die "$out holds ${entry##*/}, which a Linux release build never writes: move it away or choose another --out"
     done < <(find "$out" -mindepth 1 -maxdepth 1 -print0)
@@ -212,23 +212,23 @@ if [ -e "$out" ]; then
   rm -rf "$out"
 fi
 mkdir -p "$out"
-: >"$out/.ardia-linux-release"
+: >"$out/.yukon-linux-release"
 out=$(cd "$out" && pwd -P)
-package_name="Ardia-$version-linux-${cpu}.tar.xz"
-deb_name="Ardia-$version-linux-${cpu}.deb"
-rpm_name="Ardia-$version-linux-${cpu}.rpm"
-flatpak_name="Ardia-$version-linux-${cpu}.flatpak"
-appimage_name="Ardia-$version-linux-${cpu}.AppImage"
-cli_name="ardia-cli-$version-linux-${cpu}.tar.gz"
-symbols_name="Ardia-$version-linux-${cpu}-symbols.tar.xz"
-srcpkg_name="ardia-bin-$version$suffix.src.tar.gz"
-update_name="Ardia-$version-linux${suffix}-update.txt"
+package_name="Yukon-$version-linux-${cpu}.tar.xz"
+deb_name="Yukon-$version-linux-${cpu}.deb"
+rpm_name="Yukon-$version-linux-${cpu}.rpm"
+flatpak_name="Yukon-$version-linux-${cpu}.flatpak"
+appimage_name="Yukon-$version-linux-${cpu}.AppImage"
+cli_name="yukon-cli-$version-linux-${cpu}.tar.gz"
+symbols_name="Yukon-$version-linux-${cpu}-symbols.tar.xz"
+srcpkg_name="yukon-bin-$version$suffix.src.tar.gz"
+update_name="Yukon-$version-linux${suffix}-update.txt"
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}
 
 echo "==> Engine ($engine_mode)"
 case "$engine_mode" in
-  exact) engine=$(packages/ardiacore/scripts/fetch-engine.sh --arch "$engine_arch") || die "no published Linux engine for this commit's engine key: publish it with scripts/linux/publish-engine.sh --upload" ;;
-  nearest) engine=$(packages/ardiacore/scripts/fetch-engine.sh --arch "$engine_arch" --nearest) || die "no published Linux engine near this commit's engine key" ;;
+  exact) engine=$(packages/yukoncore/scripts/fetch-engine.sh --arch "$engine_arch") || die "no published Linux engine for this commit's engine key: publish it with scripts/linux/publish-engine.sh --upload" ;;
+  nearest) engine=$(packages/yukoncore/scripts/fetch-engine.sh --arch "$engine_arch" --nearest) || die "no published Linux engine near this commit's engine key" ;;
   "") die "--engine needs exact, nearest or a directory" ;;
   *) [ -d "$engine_mode" ] || die "--engine $engine_mode is neither exact, nearest nor a directory"; engine=$(cd "$engine_mode" && pwd -P) ;;
 esac
@@ -258,27 +258,27 @@ else
 fi
 
 if [ -z "$app_lib" ]; then
-  echo "==> GPUI app library (crates/ardia-app-host)"
-  app_lib=$(ARDIA_RELEASE_VERSION="$version" scripts/linux/build-gpui.sh app-lib --cpu "$cpu" 2>"$out/app-lib-build.log") \
-    || { tail -40 "$out/app-lib-build.log" >&2; die "building libardia_app_host.so failed ($out/app-lib-build.log)"; }
+  echo "==> GPUI app library (crates/yukon-app-host)"
+  app_lib=$(YUKON_RELEASE_VERSION="$version" scripts/linux/build-gpui.sh app-lib --cpu "$cpu" 2>"$out/app-lib-build.log") \
+    || { tail -40 "$out/app-lib-build.log" >&2; die "building libyukon_app_host.so failed ($out/app-lib-build.log)"; }
   [ -f "$app_lib" ] || die "the build left no $app_lib"
 fi
 
-echo "==> ardia command (pinned in apps/browser/official-plugins.json)"
+echo "==> yukon command (pinned in apps/browser/official-plugins.json)"
 cli_args=()
 python3 -I scripts/release/official-plugins.py check >/dev/null
 if [ "$cpu" = arm64 ] && ! python3 -I scripts/release/official-plugins.py published cli linux-arm64-standalone; then
   warn "the pinned CLI has no Linux arm64 release yet"
 else
   python3 -I scripts/release/official-plugins.py ${OFFICIAL_PLUGINS_FROM:+--from "$OFFICIAL_PLUGINS_FROM"} linux-cli --cpu "$cpu" "$version" "$out/$cli_name" \
-    || die "the pinned ardia command couldn't be fetched and verified"
+    || die "the pinned yukon command couldn't be fetched and verified"
   cli_args=(--cli "$out/$cli_name")
 fi
 
 if [ -z "$update_verify" ]; then
-  echo "==> ardia-update-verify (packages/core-rs)"
+  echo "==> yukon-update-verify (packages/core-rs)"
   update_verify=$(scripts/linux/update-verify.sh --cpu "$cpu" 2>"$out/update-verify.log") \
-    || { tail -20 "$out/update-verify.log" >&2; die "building ardia-update-verify failed ($out/update-verify.log)"; }
+    || { tail -20 "$out/update-verify.log" >&2; die "building yukon-update-verify failed ($out/update-verify.log)"; }
 fi
 
 if [ -z "$ubo_dir" ]; then
@@ -289,7 +289,7 @@ fi
 
 echo "==> Package"
 stage_dir=$(mktemp -d)
-stage_root="$stage_dir/ardia"
+stage_root="$stage_dir/yukon"
 stage_args=(
   --out "$engine"
   --app-lib "$app_lib"
@@ -381,9 +381,9 @@ if [ "$pkg_rc" != 0 ]; then
 fi
 if builds_lane tar; then
   srcpkg=$(mktemp -d)
-  scripts/linux/arch/update-pkgbuild.sh "$version" "$arch_flag" "$out/$package_name" --out "$srcpkg/ardia-bin" >/dev/null \
+  scripts/linux/arch/update-pkgbuild.sh "$version" "$arch_flag" "$out/$package_name" --out "$srcpkg/yukon-bin" >/dev/null \
     || die "writing the Arch PKGBUILD for $package_name failed (above)"
-  tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" -C "$srcpkg" -cf - ardia-bin \
+  tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" -C "$srcpkg" -cf - yukon-bin \
     | gzip -n -9 > "$out/$srcpkg_name"
   rm -rf "$srcpkg"
   srcpkg=""
@@ -442,7 +442,7 @@ write_provenance() {
     echo "engine key ${engine_key:-unknown} ($([ "$exact" = 1 ] && echo "exact, this commit's $head_key" || echo "not this commit's $head_key")), from $engine"
     echo "engine source commit ${engine_commit:-unknown}"
     echo "chromium ${chromium_version:-unknown}"
-    echo "app lib $(sha256sum "$app_lib" | cut -d' ' -f1)  libardia_app.so"
+    echo "app lib $(sha256sum "$app_lib" | cut -d' ' -f1)  libyukon_app.so"
     if builds_lane tar; then
       echo "package $(cut -d' ' -f1 "$out/$package_name.sha256")  $package_name"
     fi
@@ -569,7 +569,7 @@ if [ -z "$rpm_dropped" ]; then
   printf '  scripts/linux/rpm/sign-release.sh --cpu %s --dir %q --key <LINUX_RPM_GPG_PRIVATE_KEY file>\n' "$cpu" "$out"
   if [ "$channel" = stable ]; then
     echo "then upload the signed .rpm, its .sha256 and the repository, replacing the one publish.sh carried from the stable before:"
-    printf '  gh release upload v%s -R %s --clobber %q %q %q/ardia-rpm%s-repodata-*\n' "$version" "$REPO" "$out/$rpm_name" "$out/$rpm_name.sha256" "$out" "$suffix"
+    printf '  gh release upload v%s -R %s --clobber %q %q %q/yukon-rpm%s-repodata-*\n' "$version" "$REPO" "$out/$rpm_name" "$out/$rpm_name.sha256" "$out" "$suffix"
   else
     echo "then upload the signed .rpm and its .sha256 (a nightly carries no repository):"
     printf '  gh release upload v%s -R %s %q %q\n' "$version" "$REPO" "$out/$rpm_name" "$out/$rpm_name.sha256"

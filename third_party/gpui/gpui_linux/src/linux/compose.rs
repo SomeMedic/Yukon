@@ -374,7 +374,7 @@ mod tests {
 
     #[test]
     fn only_the_file_the_library_picks_is_looked_at() {
-        let folder = env::temp_dir().join(format!("ardia-compose-{}", std::process::id()));
+        let folder = env::temp_dir().join(format!("yukon-compose-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         let paths = ["missing", "picked", "unused"].map(|name| folder.join(name));
         fs::write(&paths[1], "one").unwrap();

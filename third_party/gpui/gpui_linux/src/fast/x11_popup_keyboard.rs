@@ -47,7 +47,7 @@ impl PopupKeyboard {
             .check()?;
         let (append, text) = (xproto::PropMode::APPEND, xproto::AtomEnum::STRING);
         self.xcb
-            .change_property8(append, self.root, self.atoms._ARDIA_FOCUS_MOVED, text, &[])?;
+            .change_property8(append, self.root, self.atoms._YUKON_FOCUS_MOVED, text, &[])?;
         Ok(self.xcb.flush()?)
     }
 

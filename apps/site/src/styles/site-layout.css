@@ -1,6 +1,6 @@
 :root {
   --navbar-height: 52px;
-  --page-inset: max(var(--gutter), (100% - var(--ardia-layout-content)) / 2);
+  --page-inset: max(var(--gutter), (100% - var(--yukon-layout-content)) / 2);
 }
 
 @layer page-layout {
@@ -107,7 +107,7 @@
 }
 
 .split-section .fact {
-  padding-block: 22px var(--ardia-space-large);
+  padding-block: 22px var(--yukon-space-large);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -121,7 +121,7 @@
 }
 
 .split-section dd {
-  margin: var(--ardia-space-tight) 0 0;
+  margin: var(--yukon-space-tight) 0 0;
 }
 
 @media (max-width: 960px) {

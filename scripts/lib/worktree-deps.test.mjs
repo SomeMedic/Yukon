@@ -37,7 +37,7 @@ import { SCRATCH_GIT_CONFIG } from "./scratch-git.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), "worktree-deps-")));
-process.env.ARDIA_WARM_ROOT = path.join(root, "no-warm-snapshots");
+process.env.YUKON_WARM_ROOT = path.join(root, "no-warm-snapshots");
 test.after(() => removeTree(root));
 
 const ENV_DOC = "---\nlockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    packageManagerDependencies:\n      pnpm:\n        version: 12.21.0\n\n";
@@ -64,11 +64,11 @@ const lstatOrNullForTest = (file) => {
 
 function makeWorktree({ patch = "patch v1\n" } = {}) {
   const dir = fresh("worktree");
-  write(path.join(dir, "package.json"), '{"name":"ardia","private":true}');
+  write(path.join(dir, "package.json"), '{"name":"yukon","private":true}');
   write(path.join(dir, "pnpm-lock.yaml"), LOCKFILE);
   write(path.join(dir, "pnpm-workspace.yaml"), WORKSPACE);
   write(path.join(dir, "patches", "left-pad@1.0.0.patch"), patch);
-  for (const project of PROJECTS) write(path.join(dir, project, "package.json"), `{"name":"@ardia/${path.basename(project)}"}`);
+  for (const project of PROJECTS) write(path.join(dir, project, "package.json"), `{"name":"@yukon/${path.basename(project)}"}`);
   return dir;
 }
 
@@ -82,11 +82,11 @@ function fakeInstall(dir) {
   write(path.join(nm, "typescript", "bin", "tsc"), "#!/usr/bin/env node\n");
   fs.mkdirSync(path.join(nm, ".bin"), { recursive: true });
   fs.symlinkSync("../typescript/bin/tsc", path.join(nm, ".bin", "tsc"));
-  fs.mkdirSync(path.join(nm, "@ardia"), { recursive: true });
-  for (const project of ["apps/web", "packages/base", "packages/kit"]) fs.symlinkSync(`../../${project}`, path.join(nm, "@ardia", path.basename(project)));
+  fs.mkdirSync(path.join(nm, "@yukon"), { recursive: true });
+  for (const project of ["apps/web", "packages/base", "packages/kit"]) fs.symlinkSync(`../../${project}`, path.join(nm, "@yukon", path.basename(project)));
   write(path.join(dir, "apps", "web", "node_modules", "react-refresh", "package.json"), '{"name":"react-refresh"}');
-  fs.mkdirSync(path.join(dir, "apps", "web", "node_modules", "@ardia"), { recursive: true });
-  fs.symlinkSync("../../../../packages/base", path.join(dir, "apps", "web", "node_modules", "@ardia", "base"));
+  fs.mkdirSync(path.join(dir, "apps", "web", "node_modules", "@yukon"), { recursive: true });
+  fs.symlinkSync("../../../../packages/base", path.join(dir, "apps", "web", "node_modules", "@yukon", "base"));
 }
 
 function harness() {
@@ -120,14 +120,14 @@ test("the key covers every install input: lockfile, .npmrc, workspace settings, 
   const base = key();
   assert.match(base, /^[0-9a-f]{16}$/);
   assert.equal(dependencyKey({ ...installInputs(dir, RUNTIME), files: [...installInputs(dir, RUNTIME).files].reverse() }), base);
-  write(path.join(dir, "apps", "guide", "package.json"), '{"name":"@ardia/guide","dependencies":{"astro":"5"}}');
+  write(path.join(dir, "apps", "guide", "package.json"), '{"name":"@yukon/guide","dependencies":{"astro":"5"}}');
   assert.equal(key(), base, "a project outside the workspace isn't an input");
   const changes = [
     [() => write(path.join(dir, "pnpm-lock.yaml"), `${ENV_DOC.replace("12.21.0", "12.22.0")}---\n${MAIN_DOC}`), "the package-manager document"],
     [() => write(path.join(dir, ".npmrc"), "node-linker=isolated\n"), ".npmrc"],
     [() => write(path.join(dir, "pnpm-workspace.yaml"), WORKSPACE.replace("hoisted", "isolated")), "workspace settings"],
-    [() => write(path.join(dir, "package.json"), '{"name":"ardia","scripts":{"postinstall":"node x"}}'), "the root manifest"],
-    [() => write(path.join(dir, "packages", "kit", "package.json"), '{"name":"@ardia/kit","dependencies":{"left-pad":"1"}}'), "a workspace manifest"],
+    [() => write(path.join(dir, "package.json"), '{"name":"yukon","scripts":{"postinstall":"node x"}}'), "the root manifest"],
+    [() => write(path.join(dir, "packages", "kit", "package.json"), '{"name":"@yukon/kit","dependencies":{"left-pad":"1"}}'), "a workspace manifest"],
     [() => write(path.join(dir, "patches", "left-pad@1.0.0.patch"), "patch v2\n"), "a patch"],
     [() => write(path.join(dir, "patches", "other@1.0.0.patch"), "new\n"), "a new patch"],
   ];
@@ -150,13 +150,13 @@ test("workspace projects follow pnpm-workspace.yaml, negations included", () => 
   assert.deepEqual(workspaceProjects(dir, WORKSPACE), ["", "apps/web", "packages/base", "packages/kit"]);
 });
 
-test("link plan: entries link to the tree, pnpm state and caches stay out, @ardia points into the worktree", () => {
+test("link plan: entries link to the tree, pnpm state and caches stay out, @yukon points into the worktree", () => {
   const entries = [
     { name: ".bin", kind: "dir" },
     { name: ".cache", kind: "dir" },
     { name: ".modules.yaml", kind: "file" },
     { name: ".pnpm", kind: "dir" },
-    { name: "@ardia", kind: "workspace-scope", links: [{ name: "base", link: "../../../../packages/base" }, { name: "gone", link: "../../../../packages/gone" }, { name: "out", link: "../../../../../elsewhere" }] },
+    { name: "@yukon", kind: "workspace-scope", links: [{ name: "base", link: "../../../../packages/base" }, { name: "gone", link: "../../../../packages/gone" }, { name: "out", link: "../../../../../elsewhere" }] },
     { name: "@babel", kind: "dir" },
     { name: "react", kind: "dir" },
   ];
@@ -164,8 +164,8 @@ test("link plan: entries link to the tree, pnpm state and caches stay out, @ardi
   assert.deepEqual(ops, [
     { type: "mkdir", path: "/wt/apps/web/node_modules" },
     { type: "symlink", path: "/wt/apps/web/node_modules/.bin", target: "/tree/apps/web/node_modules/.bin" },
-    { type: "mkdir", path: "/wt/apps/web/node_modules/@ardia" },
-    { type: "symlink", path: "/wt/apps/web/node_modules/@ardia/base", target: "../../../../packages/base" },
+    { type: "mkdir", path: "/wt/apps/web/node_modules/@yukon" },
+    { type: "symlink", path: "/wt/apps/web/node_modules/@yukon/base", target: "../../../../packages/base" },
     { type: "symlink", path: "/wt/apps/web/node_modules/@babel", target: "/tree/apps/web/node_modules/@babel" },
     { type: "symlink", path: "/wt/apps/web/node_modules/react", target: "/tree/apps/web/node_modules/react" },
   ]);
@@ -188,8 +188,8 @@ test("setup installs once per key into a read-only cache, links the worktree int
   assert.deepEqual(result.projects, ["", "apps/web"]);
   assert.equal(fs.readlinkSync(path.join(first, "node_modules", "react")), path.join(result.sourceRoot, "node_modules", "react"));
   assert.equal(fs.realpathSync(path.join(first, "node_modules", ".bin", "tsc")), path.join(result.sourceRoot, "node_modules", "typescript", "bin", "tsc"));
-  assert.equal(fs.realpathSync(path.join(first, "node_modules", "@ardia", "base")), path.join(first, "packages", "base"));
-  assert.equal(fs.realpathSync(path.join(first, "apps", "web", "node_modules", "@ardia", "base")), path.join(first, "packages", "base"));
+  assert.equal(fs.realpathSync(path.join(first, "node_modules", "@yukon", "base")), path.join(first, "packages", "base"));
+  assert.equal(fs.realpathSync(path.join(first, "apps", "web", "node_modules", "@yukon", "base")), path.join(first, "packages", "base"));
   for (const local of [".cache", ".pnpm", ".modules.yaml"]) assert.ok(!fs.existsSync(path.join(first, "node_modules", local)), local);
   assert.ok(!fs.existsSync(path.join(first, "apps", "guide", "node_modules")), "apps/guide is outside the workspace");
   if (process.getuid?.() !== 0) {
@@ -255,12 +255,12 @@ test("setup refuses a worktree's own node_modules unless --replace, and reruns i
   assert.ok(fs.lstatSync(path.join(whole, "node_modules")).isDirectory());
 
   const result = setup(worktree, { replace: true });
-  write(path.join(worktree, "apps", "web", "node_modules", ".cache", "ardia-test-tsx", "a.mjs"), "cached");
+  write(path.join(worktree, "apps", "web", "node_modules", ".cache", "yukon-test-tsx", "a.mjs"), "cached");
   write(path.join(worktree, "node_modules", "react_pacquet-stage_1", "index.js"), "left by a bypassed pnpm install");
   fs.rmSync(path.join(worktree, "node_modules", "@babel"));
   write(path.join(worktree, "node_modules", "@babel", "core", "index.js"), "a real copy");
   setup(worktree);
-  assert.ok(fs.existsSync(path.join(worktree, "apps", "web", "node_modules", ".cache", "ardia-test-tsx", "a.mjs")), "local caches survive a rerun");
+  assert.ok(fs.existsSync(path.join(worktree, "apps", "web", "node_modules", ".cache", "yukon-test-tsx", "a.mjs")), "local caches survive a rerun");
   assert.ok(!fs.existsSync(path.join(worktree, "node_modules", "react_pacquet-stage_1")));
   assert.ok(fs.lstatSync(path.join(worktree, "node_modules", "@babel")).isSymbolicLink());
   assert.equal(fs.readlinkSync(path.join(worktree, "node_modules", "react")), path.join(result.sourceRoot, "node_modules", "react"));
@@ -621,7 +621,7 @@ test("every workspace project's node_modules is made read-only, literal and deep
   const { cacheRoot } = harness();
   const worktree = makeWorktree();
   write(path.join(worktree, "pnpm-workspace.yaml"), WORKSPACE.replace("packages:\n", "packages:\n  - tools/deep/gen\n"));
-  write(path.join(worktree, "tools", "deep", "gen", "package.json"), '{"name":"@ardia/gen"}');
+  write(path.join(worktree, "tools", "deep", "gen", "package.json"), '{"name":"@yukon/gen"}');
   const result = setupWorktree(worktree, {
     cacheRoot,
     runtime: RUNTIME,
@@ -708,7 +708,7 @@ test("worktree-setup gives a linked worktree same-name pushes and drops a main u
   fs.mkdirSync(path.join(dir, "locks"));
   fs.mkdirSync(path.join(dir, "home"));
   const env = { ...process.env, HOME: path.join(dir, "home"), PATH: `${bin}${path.delimiter}${process.env.PATH}`, AC_LOCK_ROOT: path.join(dir, "locks"), GIT_CONFIG_GLOBAL: SCRATCH_GIT_CONFIG, GIT_CONFIG_NOSYSTEM: "1" };
-  delete env.ARDIA_AGENT_GUARDS;
+  delete env.YUKON_AGENT_GUARDS;
   const git = (cwd, ...args) => {
     const result = spawnSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgSign=false", ...args], { encoding: "utf8", env });
     assert.equal(result.status, 0, `git ${args.join(" ")}: ${result.stderr}`);
@@ -749,7 +749,7 @@ test("pnpm install fails loudly in a linked worktree and leaves its links alone"
   const { setup } = harness();
   const worktree = makeWorktree();
   const result = setup(worktree);
-  fs.writeFileSync(path.join(worktree, "package.json"), '{"name":"ardia","private":true,"dependencies":{"react":"19.1.4"}}');
+  fs.writeFileSync(path.join(worktree, "package.json"), '{"name":"yukon","private":true,"dependencies":{"react":"19.1.4"}}');
   fs.rmSync(path.join(worktree, "pnpm-lock.yaml"));
   const before = snapshot(path.join(worktree, "node_modules"));
   const treeBefore = snapshot(result.sourceRoot);
@@ -802,7 +802,7 @@ test("CR4: re-setup needs --replace before it removes a newly managed project's 
   const worktree = makeWorktree();
   setup(worktree);
   write(path.join(worktree, "packages", "kit", "node_modules", "own", "index.js"), "mine");
-  write(path.join(worktree, "packages", "kit", "package.json"), '{"name":"@ardia/kit","dependencies":{"left-pad":"1"}}');
+  write(path.join(worktree, "packages", "kit", "package.json"), '{"name":"@yukon/kit","dependencies":{"left-pad":"1"}}');
   const install = (staging) => {
     fakeInstall(staging);
     write(path.join(staging, "packages", "kit", "node_modules", "left-pad", "index.js"), "x");
@@ -818,7 +818,7 @@ test("CR5: a failed cleanup during re-setup keeps the old marker, so undo still 
   const { setup } = harness();
   const worktree = makeWorktree();
   setup(worktree);
-  write(path.join(worktree, "packages", "base", "package.json"), '{"name":"@ardia/base","version":"2"}');
+  write(path.join(worktree, "packages", "base", "package.json"), '{"name":"@yukon/base","version":"2"}');
   const realRm = fs.rmSync;
   t.mock.method(fs, "rmSync", (file, ...rest) => {
     if (String(file).includes(`${path.sep}apps${path.sep}web${path.sep}node_modules${path.sep}`)) throw Object.assign(new Error("busy"), { code: "EBUSY" });
@@ -879,9 +879,9 @@ test("CR10: --status reports a missing or changed dependency link", () => {
 test("CR12: setup drops .metadata_never_index into the given home, not the real one", () => {
   const { setup } = harness();
   const home = fresh("home");
-  fs.mkdirSync(path.join(home, "ardia-scratch"), { recursive: true });
+  fs.mkdirSync(path.join(home, "yukon-scratch"), { recursive: true });
   setup(makeWorktree(), { home });
-  assert.ok(fs.existsSync(path.join(home, "ardia-scratch", ".metadata_never_index")));
+  assert.ok(fs.existsSync(path.join(home, "yukon-scratch", ".metadata_never_index")));
 });
 
 test("CR14: exclude rules are written relative to the git top level, so they hide a subfolder export's files", () => {
@@ -1175,7 +1175,7 @@ test("--if-missing links a worktree without node_modules from the main checkout'
   assert.equal(fs.existsSync(cacheRoot), false, "no cache is built");
   assert.equal(fs.readlinkSync(path.join(worktree, "node_modules", "react")), path.join(main, "node_modules", "react"));
   assert.equal(fs.readFileSync(path.join(worktree, "node_modules", "react", "index.js"), "utf8"), "module.exports = 'react from the tree';\n");
-  assert.equal(fs.realpathSync(path.join(worktree, "node_modules", "@ardia", "kit")), path.join(worktree, "packages", "kit"), "@ardia links point into the worktree");
+  assert.equal(fs.realpathSync(path.join(worktree, "node_modules", "@yukon", "kit")), path.join(worktree, "packages", "kit"), "@yukon links point into the worktree");
   assert.equal(fs.realpathSync(path.join(worktree, "apps", "web", "node_modules", "react-refresh")), path.join(main, "apps", "web", "node_modules", "react-refresh"));
   assert.equal(fs.readFileSync(path.join(worktree, GUARD_FILE), "utf8"), GUARD_SOURCE);
   assert.deepEqual(markerState(worktree), { main: true });
@@ -1228,7 +1228,7 @@ test("outside git the link lock is named for the user and the folder; in a workt
   const [one, two] = [makeWorktree(), makeWorktree()].map((dir) => fs.realpathSync(dir));
   assert.equal(linkLock(one), linkLock(one));
   assert.notEqual(linkLock(one), linkLock(two));
-  assert.match(path.basename(linkLock(one)), new RegExp(`^ardia-link-deps-${process.getuid?.() ?? ".+"}-[0-9a-f]{16}\\.lock$`));
+  assert.match(path.basename(linkLock(one)), new RegExp(`^yukon-link-deps-${process.getuid?.() ?? ".+"}-[0-9a-f]{16}\\.lock$`));
   const { main, worktree } = mainWithWorktree();
   assert.ok(linkLock(worktree).startsWith(path.join(main, ".git", "worktrees")));
 });
@@ -1250,12 +1250,12 @@ test("--if-missing --install builds the cached tree when nothing matches, only i
 test("--if-missing prefers the read-only cache, refuses a main install whose inputs differ, and plain setup moves a main-linked worktree onto the cache", () => {
   const { main, worktree } = mainWithWorktree();
   const { cacheRoot, setup, installs } = harness();
-  write(path.join(worktree, "packages", "kit", "package.json"), '{"name":"@ardia/kit","dependencies":{"left-pad":"1"}}');
+  write(path.join(worktree, "packages", "kit", "package.json"), '{"name":"@yukon/kit","dependencies":{"left-pad":"1"}}');
   const refused = linkIfMissing(worktree, { cacheRoot, runtime: RUNTIME, log: quiet });
   assert.equal(refused.linked, false);
   assert.match(refused.reason, /no main checkout install with the same inputs/);
   assert.equal(fs.existsSync(path.join(worktree, "node_modules")), false);
-  write(path.join(worktree, "packages", "kit", "package.json"), '{"name":"@ardia/kit"}');
+  write(path.join(worktree, "packages", "kit", "package.json"), '{"name":"@yukon/kit"}');
 
   assert.equal(linkIfMissing(worktree, { cacheRoot, runtime: RUNTIME, log: quiet }).source, "main");
   const moved = setup(worktree);
@@ -1271,7 +1271,7 @@ test("--if-missing prefers the read-only cache, refuses a main install whose inp
   assert.equal(fs.realpathSync(path.join(other, "node_modules", "react")), path.join(moved.sourceRoot, "node_modules", "react"));
 });
 
-test("setup seeds a Cargo worktree's own target from the warm snapshot, honouring ARDIA_WARM_SEED=0 and an inside CARGO_TARGET_DIR", () => {
+test("setup seeds a Cargo worktree's own target from the warm snapshot, honouring YUKON_WARM_SEED=0 and an inside CARGO_TARGET_DIR", () => {
   const worktree = makeWorktree();
   const calls = [];
   const seed = (options) => {
@@ -1281,9 +1281,9 @@ test("setup seeds a Cargo worktree's own target from the warm snapshot, honourin
   assert.equal(seedWorktreeTarget(worktree, { env: {}, seed }), null, "no Cargo.toml, no seed");
   write(path.join(worktree, "Cargo.toml"), "[workspace]\n");
   seedWorktreeTarget(worktree, { env: {}, seed });
-  seedWorktreeTarget(worktree, { env: { CARGO_TARGET_DIR: "target/agent", ARDIA_WARM_PROFILE: "release" }, seed });
+  seedWorktreeTarget(worktree, { env: { CARGO_TARGET_DIR: "target/agent", YUKON_WARM_PROFILE: "release" }, seed });
   seedWorktreeTarget(worktree, { env: { CARGO_TARGET_DIR: "/elsewhere/target" }, seed });
-  assert.equal(seedWorktreeTarget(worktree, { env: { ARDIA_WARM_SEED: "0" }, seed }), null);
+  assert.equal(seedWorktreeTarget(worktree, { env: { YUKON_WARM_SEED: "0" }, seed }), null);
   assert.deepEqual(
     calls.map(({ dest, profile, worktree: wt }) => [dest, profile, wt]),
     [
@@ -1302,7 +1302,7 @@ test("--status flags a main-linked worktree once the main checkout installs diff
   const cacheRoot = fresh("empty-cache");
   assert.equal(linkIfMissing(worktree, { cacheRoot, runtime: RUNTIME, log: quiet }).source, "main");
   assert.deepEqual(worktreeStatus(worktree, { runtime: RUNTIME, ownInstalls: [] }).problems, []);
-  write(path.join(main, "packages", "kit", "package.json"), '{"name":"@ardia/kit","dependencies":{"left-pad":"2"}}');
+  write(path.join(main, "packages", "kit", "package.json"), '{"name":"@yukon/kit","dependencies":{"left-pad":"2"}}');
   write(path.join(main, "pnpm-lock.yaml"), `${ENV_DOC}---\n${MAIN_DOC.replace("false", "true")}`);
   for (const modules of ["node_modules", "apps/web/node_modules"]) fs.rmSync(path.join(main, modules), { recursive: true, force: true });
   fakeInstall(main);

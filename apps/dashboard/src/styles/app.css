@@ -270,7 +270,7 @@
   background: var(--background);
 }
 
-.ardia-replay .rr-player {
+.yukon-replay .rr-player {
   width: 100% !important;
   background: var(--card) !important;
   border-radius: calc(var(--radius) - 2px) !important;
@@ -278,72 +278,72 @@
   float: none !important;
 }
 
-.ardia-replay .rr-player__frame {
+.yukon-replay .rr-player__frame {
   background: color-mix(in oklab, var(--muted) 70%, transparent);
   border-radius: calc(var(--radius) - 4px);
   overflow: hidden;
 }
 
-.ardia-replay .rr-controller {
+.yukon-replay .rr-controller {
   background: transparent !important;
   color: var(--foreground);
 }
 
-.ardia-replay .rr-controller__btns button {
+.yukon-replay .rr-controller__btns button {
   color: var(--foreground) !important;
   fill: currentColor;
 }
 
-.ardia-replay .rr-controller__btns button svg {
+.yukon-replay .rr-controller__btns button svg {
   fill: currentColor;
 }
 
-.ardia-replay .rr-controller__btns button:active {
+.yukon-replay .rr-controller__btns button:active {
   background: var(--accent) !important;
 }
 
-.ardia-replay .rr-controller__btns button.active {
+.yukon-replay .rr-controller__btns button.active {
   background: var(--foreground) !important;
   color: var(--background) !important;
 }
 
-.ardia-replay .rr-controller__btns button:disabled {
+.yukon-replay .rr-controller__btns button:disabled {
   color: var(--muted-foreground) !important;
 }
 
-.ardia-replay .rr-timeline__time {
+.yukon-replay .rr-timeline__time {
   color: var(--muted-foreground) !important;
   font-family: var(--font-mono);
   font-size: 11px;
 }
 
-.ardia-replay .rr-progress {
+.yukon-replay .rr-progress {
   background: var(--muted) !important;
   border-top-color: var(--card) !important;
   border-bottom-color: var(--card) !important;
 }
 
-.ardia-replay .rr-progress__step {
+.yukon-replay .rr-progress__step {
   background: color-mix(in oklab, var(--primary) 35%, var(--muted)) !important;
 }
 
-.ardia-replay .rr-progress__handler {
+.yukon-replay .rr-progress__handler {
   background: var(--primary) !important;
   box-shadow: 0 0 0 2px var(--card);
 }
 
-.ardia-replay .switch label {
+.yukon-replay .switch label {
   color: var(--muted-foreground);
 }
 
-.ardia-replay .switch label:before {
+.yukon-replay .switch label:before {
   background: var(--muted) !important;
 }
 
-.ardia-replay .switch label:after {
+.yukon-replay .switch label:after {
   background: var(--card) !important;
 }
 
-.ardia-replay .switch input[type="checkbox"]:checked + label:before {
+.yukon-replay .switch input[type="checkbox"]:checked + label:before {
   background: var(--primary) !important;
 }

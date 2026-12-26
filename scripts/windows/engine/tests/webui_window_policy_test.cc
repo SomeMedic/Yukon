@@ -1,4 +1,4 @@
-#include "ardia/win/webui/webui_window_policy.h"
+#include "yukon/win/webui/webui_window_policy.h"
 
 #include <cassert>
 #include <iostream>
@@ -8,7 +8,7 @@
 
 namespace {
 
-using namespace ardia_win::webui_window;
+using namespace yukon_win::webui_window;
 
 void TestWindowIds() {
   assert(ValidWindowId("main"));
@@ -453,10 +453,10 @@ const std::string kHostileCorpus[] = {
     "JAVASCRIPT:alert(1)",
     "data:text/html,<script>alert(1)</script>",
     "file:///C:/Windows/System32/calc.exe",
-    "\\\\ardia-fixture.invalid\\share\\x.exe",
+    "\\\\yukon-fixture.invalid\\share\\x.exe",
     "steam://run/1",
     "ms-msdt:/id PCWDiagnostic",
-    "https://user:pass@ardia-fixture.invalid/",
+    "https://user:pass@yukon-fixture.invalid/",
     "__proto__",
     "constructor",
     "default@",

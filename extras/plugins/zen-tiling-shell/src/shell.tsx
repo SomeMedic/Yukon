@@ -1,5 +1,5 @@
-import type { ViewContext } from "ardia/ui";
-import { NativeSlot, TabViewport } from "ardia/widgets";
+import type { ViewContext } from "yukon/ui";
+import { NativeSlot, TabViewport } from "yukon/widgets";
 import { events, host } from "./host";
 import { MAX_PANES, addPane, close, closeAt, columnsOf, commit, focusAt, shared, storeFor, wire } from "./tiling";
 import type { Tiling } from "./tiling";

@@ -81,7 +81,7 @@ open_until_seen() {
   shift 7
   local -a extra=()
   [ -z "$home" ] || extra+=(--env HOME="$home" --env CFFIXED_USER_HOME="$home")
-  extra+=(--env ARDIA_BACKGROUND=1)
+  extra+=(--env YUKON_BACKGROUND=1)
   for pair in "$@"; do extra+=(--env "$pair"); done
   open -n -g -a "$app" --stdout "$output" --stderr "$output" "${extra[@]}" "$url" || echo "open -a $app failed with exit $?" >> "$output"
   deadline=$((SECONDS + ${OPEN_UNTIL_SEEN_SECONDS:-120}))
@@ -119,7 +119,7 @@ explain_launch() {
   done
   if [ "${EXPLAIN_LAUNCH_SYSTEM_LOG:-1}" = 1 ]; then
     timeout 60 log show --style compact --start "$(date -r "$since" '+%Y-%m-%d %H:%M:%S')" \
-      --predicate '((process == "amfid" OR process == "taskgated" OR process == "syspolicyd" OR process == "kernel") AND (eventMessage CONTAINS[c] "ardia" OR eventMessage CONTAINS[c] "signature" OR eventMessage CONTAINS[c] "entitlement")) OR process == "SecurityAgent" OR (process == "securityd" AND eventMessage CONTAINS[c] "ardia")' \
+      --predicate '((process == "amfid" OR process == "taskgated" OR process == "syspolicyd" OR process == "kernel") AND (eventMessage CONTAINS[c] "yukon" OR eventMessage CONTAINS[c] "signature" OR eventMessage CONTAINS[c] "entitlement")) OR process == "SecurityAgent" OR (process == "securityd" AND eventMessage CONTAINS[c] "yukon")' \
       2>/dev/null | tail -20 | sed 's/^/      log: /' || true
   fi
 }

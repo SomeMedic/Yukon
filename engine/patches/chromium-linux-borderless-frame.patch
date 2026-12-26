@@ -1,18 +1,18 @@
-The Ardia Linux host draws the whole window itself: its sidebar and page card sit on the BrowserView, and it hides the
+The Yukon Linux host draws the whole window itself: its sidebar and page card sit on the BrowserView, and it hides the
 caption buttons. Where the compositor decorates a window itself (it answered that toplevel's xdg-decoration with
 server-side, as Hyprland does, or there is no answer and the desktop is a tiling one), Chromium's custom Linux frame
 only adds a themed band with its own shadow and rounded corners inside the compositor's. The host names those windows
-through g_ardia_linux_borderless_frame; for them the frame view and its layout report no border, input or shadow
+through g_yukon_linux_borderless_frame; for them the frame view and its layout report no border, input or shadow
 insets and no corner radius, and paint no frame, so the client area is the whole window. A thin band along the edges
 still answers as a resize border so a floating window can be resized where the compositor draws none; a tiled one
 has none. The hook is null outside the Linux host. Each XdgToplevel keeps the mode its compositor last answered,
 WaylandToplevelExtension::CompositorDecorationMode reads it for a window, and
-g_ardia_linux_compositor_decoration_changed tells the host which window's answer changed.
+g_yukon_linux_compositor_decoration_changed tells the host which window's answer changed.
 Chrome maps its startup window before the host starts, so X11 sets _GTK_FRAME_EXTENTS from the frame insets it had
 then and rewrites it only on a window state change. When the host lays the frame out again (FrameTypeChanged), the
 browser's window tree host now asks X11 for the insets once more through X11Extension::RefreshDecorationInsets, so
 a window manager that honours the property sees none.
-WindowSizerLinux remembers which browsers it gave Chromium's default size, and ArdiaLinuxTakeDefaultSizedBrowser hands
+WindowSizerLinux remembers which browsers it gave Chromium's default size, and YukonLinuxTakeDefaultSizedBrowser hands
 that to the host once per browser, so the host gives a borderless window the frame margin back only when its bounds
 came from the default size, not from saved or copied bounds that happen to match it.
 --- a/chrome/browser/ui/views/frame/browser_frame_view_layout_linux.cc
@@ -23,7 +23,7 @@ came from the default size, not from saved or copied bounds that happen to match
  
 +class BrowserView;
 +
-+bool ArdiaLinuxBorderlessFrame(const BrowserView* browser_view);
++bool YukonLinuxBorderlessFrame(const BrowserView* browser_view);
 +
  namespace {
  
@@ -32,7 +32,7 @@ came from the default size, not from saved or copied bounds that happen to match
  }
  
  gfx::Insets BrowserFrameViewLayoutLinux::GetInputInsets() const {
-+  if (ArdiaBorderless()) {
++  if (YukonBorderless()) {
 +    return gfx::Insets();
 +  }
    bool showing_shadow = delegate_->ShouldDrawRestoredFrameShadow() &&
@@ -42,7 +42,7 @@ came from the default size, not from saved or copied bounds that happen to match
  }
  
  gfx::Insets BrowserFrameViewLayoutLinux::RestoredFrameBorderInsets() const {
-+  if (ArdiaBorderless()) {
++  if (YukonBorderless()) {
 +    return gfx::Insets();
 +  }
 +
@@ -54,8 +54,8 @@ came from the default size, not from saved or copied bounds that happen to match
    return delegate_->IsTabStripVisible() ? 0 : kExtraTopBorder;
  }
 +
-+bool BrowserFrameViewLayoutLinux::ArdiaBorderless() const {
-+  return view_ && ArdiaLinuxBorderlessFrame(view_->GetBrowserView());
++bool BrowserFrameViewLayoutLinux::YukonBorderless() const {
++  return view_ && YukonLinuxBorderlessFrame(view_->GetBrowserView());
 +}
 --- a/chrome/browser/ui/views/frame/browser_frame_view_layout_linux.h
 +++ b/chrome/browser/ui/views/frame/browser_frame_view_layout_linux.h
@@ -63,7 +63,7 @@ came from the default size, not from saved or copied bounds that happen to match
    gfx::Insets RestoredFrameEdgeInsets() const override;
    int NonClientExtraTopThickness() const override;
  
-+  bool ArdiaBorderless() const;
++  bool YukonBorderless() const;
 +
   private:
    raw_ptr<BrowserFrameViewLinux> view_ = nullptr;
@@ -74,7 +74,7 @@ came from the default size, not from saved or copied bounds that happen to match
  
  gfx::Insets BrowserFrameViewLayoutLinuxNative::RestoredFrameBorderInsets()
      const {
-+  if (ArdiaBorderless()) {
++  if (YukonBorderless()) {
 +    return gfx::Insets();
 +  }
 +
@@ -87,7 +87,7 @@ came from the default size, not from saved or copied bounds that happen to match
  #include "ui/views/window/frame_view_utils_linux.h"
  #include "ui/views/window/window_button_order_provider.h"
  
-+bool ArdiaLinuxBorderlessFrame(const BrowserView* browser_view);
++bool YukonLinuxBorderlessFrame(const BrowserView* browser_view);
 +
  namespace {
  
@@ -96,7 +96,7 @@ came from the default size, not from saved or copied bounds that happen to match
  
  void BrowserFrameViewLinux::PaintRestoredFrameBorder(
      gfx::Canvas* canvas) const {
-+  if (ArdiaLinuxBorderlessFrame(GetBrowserView())) {
++  if (YukonLinuxBorderlessFrame(GetBrowserView())) {
 +    return;
 +  }
  #if BUILDFLAG(IS_LINUX)
@@ -106,7 +106,7 @@ came from the default size, not from saved or copied bounds that happen to match
  }
  
  bool BrowserFrameViewLinux::ShouldDrawRestoredFrameShadow() const {
-+  if (ArdiaLinuxBorderlessFrame(GetBrowserView())) {
++  if (YukonLinuxBorderlessFrame(GetBrowserView())) {
 +    return false;
 +  }
    return static_cast<BrowserNativeWidgetAuraLinux*>(
@@ -116,7 +116,7 @@ came from the default size, not from saved or copied bounds that happen to match
  }
  
  int BrowserFrameViewLinux::NonClientHitTest(const gfx::Point& point) {
-+  if (ArdiaLinuxBorderlessFrame(GetBrowserView()) && !IsFrameCondensed() &&
++  if (YukonLinuxBorderlessFrame(GetBrowserView()) && !IsFrameCondensed() &&
 +      !browser_widget()->tiled()) {
 +    views::WidgetDelegate* delegate = browser_widget()->widget_delegate();
 +    if (delegate && delegate->CanResize()) {
@@ -136,7 +136,7 @@ came from the default size, not from saved or copied bounds that happen to match
  }
  
  float BrowserFrameViewLinux::GetRestoredCornerRadiusDip() const {
-+  if (ArdiaLinuxBorderlessFrame(GetBrowserView())) {
++  if (YukonLinuxBorderlessFrame(GetBrowserView())) {
 +    return 0;
 +  }
  #if BUILDFLAG(IS_LINUX)
@@ -148,7 +148,7 @@ came from the default size, not from saved or copied bounds that happen to match
  #include "ui/views/window/frame_background.h"
  #include "ui/views/window/frame_view_utils_linux.h"
  
-+bool ArdiaLinuxBorderlessFrame(const BrowserView* browser_view);
++bool YukonLinuxBorderlessFrame(const BrowserView* browser_view);
 +
  BrowserFrameViewLinuxNative::BrowserFrameViewLinuxNative(
      BrowserWidget* widget,
@@ -157,7 +157,7 @@ came from the default size, not from saved or copied bounds that happen to match
  }
  
  float BrowserFrameViewLinuxNative::GetRestoredCornerRadiusDip() const {
-+  if (ArdiaLinuxBorderlessFrame(GetBrowserView())) {
++  if (YukonLinuxBorderlessFrame(GetBrowserView())) {
 +    return 0;
 +  }
    return layout_->GetFrameProvider()->GetTopCornerRadiusDip();
@@ -165,7 +165,7 @@ came from the default size, not from saved or copied bounds that happen to match
  
  void BrowserFrameViewLinuxNative::PaintRestoredFrameBorder(
      gfx::Canvas* canvas) const {
-+  if (ArdiaLinuxBorderlessFrame(GetBrowserView())) {
++  if (YukonLinuxBorderlessFrame(GetBrowserView())) {
 +    return;
 +  }
    layout_->GetFrameProvider()->PaintWindowFrame(
@@ -173,25 +173,25 @@ came from the default size, not from saved or copied bounds that happen to match
        GetInputInsets());
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -463,6 +463,18 @@ bool ArdiaLinuxFramelessApp(const BrowserWindowInterface* browser) {
-   return init && g_ardia_linux_frameless_app(init->create_params().app_name);
+@@ -463,6 +463,18 @@ bool YukonLinuxFramelessApp(const BrowserWindowInterface* browser) {
+   return init && g_yukon_linux_frameless_app(init->create_params().app_name);
  }
  
-+bool (*g_ardia_linux_borderless_frame)(const BrowserWindowInterface*) = nullptr;
++bool (*g_yukon_linux_borderless_frame)(const BrowserWindowInterface*) = nullptr;
 +
-+bool ArdiaLinuxBorderlessFrame(const BrowserView* browser_view);
++bool YukonLinuxBorderlessFrame(const BrowserView* browser_view);
 +
-+bool ArdiaLinuxBorderlessFrame(const BrowserView* browser_view) {
-+  if (!g_ardia_linux_borderless_frame || !browser_view) {
++bool YukonLinuxBorderlessFrame(const BrowserView* browser_view) {
++  if (!g_yukon_linux_borderless_frame || !browser_view) {
 +    return false;
 +  }
 +  const BrowserWindowInterface* browser = browser_view->browser();
-+  return browser && g_ardia_linux_borderless_frame(browser);
++  return browser && g_yukon_linux_borderless_frame(browser);
 +}
 +
  namespace {
  
- bool ArdiaLinuxBackgroundInstance() {
+ bool YukonLinuxBackgroundInstance() {
 --- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_linux.cc
 +++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_linux.cc
 @@ -122,6 +122,9 @@ bool BrowserDesktopWindowTreeHostLinux::UsesNativeSystemMenu() const {
@@ -269,7 +269,7 @@ came from the default size, not from saved or copied bounds that happen to match
  #include "ui/ozone/platform/wayland/host/wayland_window.h"
  #include "ui/ozone/platform/wayland/host/xdg_surface.h"
  
-+void (*g_ardia_linux_compositor_decoration_changed)(gfx::AcceleratedWidget widget) = nullptr;
++void (*g_yukon_linux_compositor_decoration_changed)(gfx::AcceleratedWidget widget) = nullptr;
 +
  namespace ui {
  
@@ -279,8 +279,8 @@ came from the default size, not from saved or copied bounds that happen to match
    CHECK(self, base::NotFatalUntil::M163);
    self->decoration_mode_ = ToDecorationMode(mode);
 +  self->compositor_decoration_mode_ = mode;
-+  if (g_ardia_linux_compositor_decoration_changed && self->window()) {
-+    g_ardia_linux_compositor_decoration_changed(self->window()->GetWidget());
++  if (g_yukon_linux_compositor_decoration_changed && self->window()) {
++    g_yukon_linux_compositor_decoration_changed(self->window()->GetWidget());
 +  }
  }
  
@@ -332,7 +332,7 @@ came from the default size, not from saved or copied bounds that happen to match
  
  class BrowserWindowInterface;
  
-+bool ArdiaLinuxTakeDefaultSizedBrowser(const BrowserWindowInterface* browser);
++bool YukonLinuxTakeDefaultSizedBrowser(const BrowserWindowInterface* browser);
 +
  class WindowSizerLinux : public WindowSizer {
   public:
@@ -364,14 +364,14 @@ came from the default size, not from saved or copied bounds that happen to match
  #include "ui/gfx/geometry/insets.h"
  #include "ui/ozone/public/ozone_platform.h"
  
-+static base::flat_set<SessionID::id_type>& ArdiaDefaultSizedBrowsers() {
++static base::flat_set<SessionID::id_type>& YukonDefaultSizedBrowsers() {
 +  static base::NoDestructor<base::flat_set<SessionID::id_type>> browsers;
 +  return *browsers;
 +}
 +
-+bool ArdiaLinuxTakeDefaultSizedBrowser(const BrowserWindowInterface* browser) {
++bool YukonLinuxTakeDefaultSizedBrowser(const BrowserWindowInterface* browser) {
 +  return browser &&
-+         ArdiaDefaultSizedBrowsers().erase(browser->GetSessionID().id()) > 0;
++         YukonDefaultSizedBrowsers().erase(browser->GetSessionID().id()) > 0;
 +}
 +
  // static
@@ -385,7 +385,7 @@ came from the default size, not from saved or copied bounds that happen to match
 +gfx::Rect WindowSizerLinux::GetDefaultWindowBounds(
 +    const display::Display& display) const {
 +  if (browser()) {
-+    ArdiaDefaultSizedBrowsers().insert(browser()->GetSessionID().id());
++    YukonDefaultSizedBrowsers().insert(browser()->GetSessionID().id());
 +  }
 +  return WindowSizer::GetDefaultWindowBounds(display);
 +}

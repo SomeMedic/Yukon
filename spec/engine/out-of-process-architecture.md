@@ -1,14 +1,14 @@
-# Out-of-process engine: `ardia-shell` and `ardia-engine` as two processes
+# Out-of-process engine: `yukon-shell` and `yukon-engine` as two processes
 
-Status: RFC, phase 1 landed (`crates/ardia-engine-ipc`). Issue: #12430. Ardia 2.0 points #1, #2, #30, #31.
+Status: RFC, phase 1 landed (`crates/yukon-engine-ipc`). Issue: #12430. Yukon 2.0 points #1, #2, #30, #31.
 
 ## Why
 
 Today Chromium owns the process. On every desktop OS the engine starts first and loads the GPUI app into itself
-(`ArdiaAppStart`, [api.md](api.md#process-model)); GPUI runs attached to Chromium's UI-thread message pump. Three
+(`YukonAppStart`, [api.md](api.md#process-model)); GPUI runs attached to Chromium's UI-thread message pump. Three
 consequences follow, and no amount of tuning inside one process removes them:
 
-1. **Boot is gated on Chromium.** The first Ardia pixel waits for Chromium's browser-main startup. The shell cannot
+1. **Boot is gated on Chromium.** The first Yukon pixel waits for Chromium's browser-main startup. The shell cannot
    draw a window, a sidebar or a cached New Tab before the engine is up.
 2. **An engine stall is a UI stall.** Any synchronous engine reply, a long task on Chromium's UI thread or a GPU
    process hang freezes the sidebar, the omnibox and every animation, because they share one thread and one loop.
@@ -34,7 +34,7 @@ iPhone and Android apps (they already keep UI and WebKit/WebView in their own OS
 ## Process topology
 
 ```
-ardia (shell process, Rust, GPUI)                   ardia-engine (Chromium browser process, headless)
+yukon (shell process, Rust, GPUI)                   yukon-engine (Chromium browser process, headless)
  ├─ UI thread: GPUI, EngineClient                     ├─ UI thread: Chromium, engine endpoint
  ├─ supervisor thread: Supervisor state machine       ├─ IO thread: frame reader/writer
  ├─ engine writer thread  ── socketpair / pipe ──────▶├─ GPU process, renderers, utilities (Chromium's own)
@@ -63,7 +63,7 @@ The same sequence runs on all three OSes; only the spawn adapter and surface ada
 
 ## Transport
 
-Phase 1 ships the transport in `crates/ardia-engine-ipc`:
+Phase 1 ships the transport in `crates/yukon-engine-ipc`:
 
 | OS | Channel | Why |
 |---|---|---|
@@ -131,7 +131,7 @@ surface for the tab that is still in flight, until the engine acknowledges that 
 engine painted before it saw the close can't bring the tab back.
 
 The ast-grep rule `engine-ipc-client-blocking` rejects `recv`, `recv_timeout`, `send`, `lock`, `join`, `wait`,
-`read_exact`, `write_all` and `sleep` anywhere in `crates/ardia-engine-ipc/src/client*`; `engine-ipc-panic-allowance`
+`read_exact`, `write_all` and `sleep` anywhere in `crates/yukon-engine-ipc/src/client*`; `engine-ipc-panic-allowance`
 rejects any `allow`/`expect` of `clippy::unwrap_used`, `expect_used` or `panic` in the crate, which denies all three.
 
 Every place that may wait lives on the host's threads. The supervisor never blocks on the command queue; it drains
@@ -143,7 +143,7 @@ then the writer's bounded outbox, then the client's bounded queue, and the UI se
 ## Epoch fencing
 
 Every engine process the supervisor starts gets a fresh `EngineEpoch(u64)`: 1 for the first, then strictly
-increasing. The shell assigns it (`ARDIA_ENGINE_EPOCH`), the engine stamps every message with it, and the reader
+increasing. The shell assigns it (`YUKON_ENGINE_EPOCH`), the engine stamps every message with it, and the reader
 thread drops any frame whose epoch differs from the one its process was started with, then stamps events with the
 shell's own value. The supervisor publishes a new epoch (release store) before it spawns that engine.
 
@@ -223,15 +223,15 @@ The UI never learns about a hang by blocking on it. The sequence on a hang:
 4. The shell replays the visible tabs' state (URL, size, scroll restore token) as ordinary commands. The page area keeps
    showing the last surface (or the cached snapshot) until the new engine's first surface lands.
 
-The live test `crates/ardia-engine-ipc/tests/sigstop_engine_freeze_immunity.rs` proves this on a real child process:
+The live test `crates/yukon-engine-ipc/tests/sigstop_engine_freeze_immunity.rs` proves this on a real child process:
 it runs a 120 Hz loop (8.33 ms cadence) that submits two commands and polls events every tick, `SIGSTOP`s the engine
 for over 300 ms, and requires p99 tick work under 1 ms, zero ticks over 8.33 ms, backpressure observed, the frozen
 process and its group gone with no zombie, epoch 2 current with a fresh pid, and no event delivered out of epoch order.
 
 ## Formal verification
 
-Kani harnesses (`crates/ardia-engine-ipc/src/proofs.rs`, run with
-`RUSTC_WRAPPER='' cargo kani -p ardia-engine-ipc --target-dir target/kani-engine-ipc`):
+Kani harnesses (`crates/yukon-engine-ipc/src/proofs.rs`, run with
+`RUSTC_WRAPPER='' cargo kani -p yukon-engine-ipc --target-dir target/kani-engine-ipc`):
 
 | Harness | Proves |
 |---|---|
@@ -251,18 +251,18 @@ model of the slot's `Vec` passed 6 GB at two steps, so a bounded harness for it 
 
 ## Rollout: four strangler-fig PRs
 
-1. **Foundation (this PR).** This RFC; `crates/ardia-engine-ipc` with framing, typed messages, `SurfaceHandle`,
+1. **Foundation (this PR).** This RFC; `crates/yukon-engine-ipc` with framing, typed messages, `SurfaceHandle`,
    epoch fencing, the supervisor, the OS process adapter, the non-blocking `EngineClient`, a reference engine
-   (`ardia-engine-stub`) and the proofs. Nothing in the app depends on it yet.
-2. **Headless engine host behind a flag.** An `ArdiaCore` entry point that runs Chromium's browser main without
-   top-level windows and speaks the protocol on its stdio channel (`engine/ardiacore`, Engine CI). The shell gains
-   `ARDIA_ENGINE_OUT_OF_PROCESS=1`, which starts `EngineHost` and routes the existing `crates/ardia-engine` command
+   (`yukon-engine-stub`) and the proofs. Nothing in the app depends on it yet.
+2. **Headless engine host behind a flag.** An `YukonCore` entry point that runs Chromium's browser main without
+   top-level windows and speaks the protocol on its stdio channel (`engine/yukoncore`, Engine CI). The shell gains
+   `YUKON_ENGINE_OUT_OF_PROCESS=1`, which starts `EngineHost` and routes the existing `crates/yukon-engine` command
    table through `EngineClient` for navigation, tab lifecycle and resize. In-process stays the default.
 3. **Surfaces and OS-native supervision.** `CALayerHost`, DXGI shared handles and dmabuf import in GPUI's native view
    layer; `SCM_RIGHTS` and named-pipe handle passing; `kqueue`, `pidfd` and Job-Object-close exit watching; parent-death
-   handling in the engine; consent-gated restart and hang counts in `ardia-telemetry`.
+   handling in the engine; consent-gated restart and hang counts in `yukon-telemetry`.
 4. **Flip and delete.** Out-of-process becomes the default on all three desktop OSes after a nightly cycle with the
-   perf gate green; the in-process `ArdiaAppStart` path, `attached_*_application` and the engine-owned message pump
+   perf gate green; the in-process `YukonAppStart` path, `attached_*_application` and the engine-owned message pump
    integration are deleted.
 
 Each step ships on its own and can be reverted alone.

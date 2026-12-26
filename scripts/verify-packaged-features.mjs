@@ -12,7 +12,7 @@ import { START_LIMIT_MS, statusReady } from "./lib/control-start.mjs";
 
 const USAGE = `usage: node scripts/verify-packaged-features.mjs --app PATH --out DIR [options]
 
-Verifies the features a packaged Ardia must ship working, on the real binary, and writes features.json,
+Verifies the features a packaged Yukon must ship working, on the real binary, and writes features.json,
 features.md and a screenshot of any page check that failed to --out:
   adblock.settings   Content Blocking answers Settings: the built-in uBlock Origin is loaded, ready and on, and
                      Settings' Content Blocking toggles are available, not greyed out (features.status)
@@ -33,22 +33,22 @@ until the expectation is removed. Every probe shares one deadline (--timeout-sec
 DevTools and control errors within it. A control error that can't change (unknown_method, bad_request, refused,
 a closed connection) ends the probe at once.
 
-Launch mode starts a hidden scratch instance of --app (ARDIA_BACKGROUND=1, a scratch ARDIA_DATA_DIR, and on Linux a
-scratch HOME and XDG folders so no launcher can open the real profile; the debugging port is ARDIA_REMOTE_DEBUGGING_PORT
+Launch mode starts a hidden scratch instance of --app (YUKON_BACKGROUND=1, a scratch YUKON_DATA_DIR, and on Linux a
+scratch HOME and XDG folders so no launcher can open the real profile; the debugging port is YUKON_REMOTE_DEBUGGING_PORT
 on macOS and Windows, whose engines open it only for a scratch test instance, and --remote-debugging-port on Linux;
 on Windows that also means a test build, so pass a copy made with New-GpuiTestCopy from scripts/windows/gpui-layout.ps1,
-which carries Ardia.test-build, or the DevTools checks can't reach it), runs the checks, quits it, waits for its
-whole process family to exit and removes the scratch folder. macOS takes an exported or copied Ardia.app outside
+which carries Yukon.test-build, or the DevTools checks can't reach it), runs the checks, quits it, waits for its
+whole process family to exit and removes the scratch folder. macOS takes an exported or copied Yukon.app outside
 /Applications, never the installed one. Attach mode checks an instance a smoke test already launched, adding no
 launch.
 
 Options:
-  --app PATH             the packaged app: an Ardia.app outside /Applications, a Windows folder holding Ardia.exe
+  --app PATH             the packaged app: an Yukon.app outside /Applications, a Windows folder holding Yukon.exe
                          (or the exe), or a Linux package root or runtime directory (or its launcher)
   --platform P           macos, windows or linux (default: this machine's)
   --out DIR              where the report and screenshots go
-  --attach-data DIR      attach to the running instance whose ARDIA_DATA_DIR is DIR (its ArdiaControl.sock, or on
-                         Windows a free control pipe slot from DIR/ardia.pipes)
+  --attach-data DIR      attach to the running instance whose YUKON_DATA_DIR is DIR (its YukonControl.sock, or on
+                         Windows a free control pipe slot from DIR/yukon.pipes)
   --attach-socket PATH   attach to a running instance's control socket (macOS and Linux)
   --cdp-port N           the running instance's remote debugging port (with --attach-*)
   --check-client         macOS, attached to a scratch instance: build a client that can only reach that instance's
@@ -57,13 +57,13 @@ Options:
                          so a build signed for distribution, which never remembers node, lets the check in
   --expect-updates E     auto (default), configured or off: whether this build should carry update config.
                          auto expects it on macOS and Linux, and on Windows only for an installed copy
-                         (unins000.exe beside Ardia.exe)
+                         (unins000.exe beside Yukon.exe)
   --expected-version V   require the updater's version to be V
   --only IDS             run only these comma-separated checks
   --known ID             treat ID as a known gap on top of KNOWN_GAPS (repeatable)
   --enforce-all          ignore KNOWN_GAPS: every failing check fails the run
   --timeout-seconds N    the one deadline every probe shares (default 90)
-  --no-sandbox           launch mode on Linux: pass --no-sandbox to Ardia
+  --no-sandbox           launch mode on Linux: pass --no-sandbox to Yukon
   -h, --help             show this help`;
 
 export const CHECKS = [
@@ -84,13 +84,13 @@ export const KNOWN_GAPS = {
 
 export const FORBIDDEN_COPY = ["iCloud Drive", "this Mac", "Open iCloud Settings"];
 export const NOT_SET_UP = "Updates aren't set up for this build.";
-export const AD_URL = "https://ib.adnxs.com/ut/v3?ardia-packaged-features";
-export const FIXTURE_TITLE = "Ardia Feature Fixture";
+export const AD_URL = "https://ib.adnxs.com/ut/v3?yukon-packaged-features";
+export const FIXTURE_TITLE = "Yukon Feature Fixture";
 export const CONTROL_PROTOCOL = 4;
-export const SOCKET_NAME = "ArdiaControl.sock";
+export const SOCKET_NAME = "YukonControl.sock";
 export const WINDOWS_UNINSTALLER = "unins000.exe";
 export const UBO_ID = "blockjmkbacgjkknlgpkjjiijinjdanf";
-export const RUN_MARKER = "ARDIA_FEATURES_RUN_ID";
+export const RUN_MARKER = "YUKON_FEATURES_RUN_ID";
 export const DEFAULT_TIMEOUT_SECONDS = 90;
 const PLATFORMS = ["macos", "windows", "linux"];
 
@@ -176,10 +176,10 @@ const ORPHANED_PIN_RESOURCES_SHA256 = {
 function linuxRuntimeFolders(app) {
   if (!existsSync(app)) return [];
   const path = realpathSync(app);
-  if (statSync(path).isDirectory()) return [join(path, "lib/ardia"), join(path, "usr/lib/ardia"), path];
+  if (statSync(path).isDirectory()) return [join(path, "lib/yukon"), join(path, "usr/lib/yukon"), path];
   const folder = dirname(path);
-  if (basename(folder) === "bin") return [join(folder, "../lib/ardia")];
-  if (basename(path) === "AppRun") return [join(folder, "lib/ardia")];
+  if (basename(folder) === "bin") return [join(folder, "../lib/yukon")];
+  if (basename(path) === "AppRun") return [join(folder, "lib/yukon")];
   return [folder];
 }
 
@@ -218,7 +218,7 @@ export function windowsFolder(app) {
 export function updatesExpectation({ platform, app, expect = "auto", exists = existsSync }) {
   if (expect !== "auto") return { expect, why: `--expect-updates ${expect}` };
   if (platform === "macos") return { expect: "configured", why: "an exported macOS app carries SUFeedURL, SUPublicEDKey and Sparkle" };
-  if (platform === "linux") return { expect: "configured", why: "Linux packages ship a signed update feed and ardia-update" };
+  if (platform === "linux") return { expect: "configured", why: "Linux packages ship a signed update feed and yukon-update" };
   const folder = windowsFolder(app);
   if (folder && exists(join(folder, WINDOWS_UNINSTALLER))) return { expect: "configured", why: "an installed Windows copy updates itself" };
   return { expect: "off", why: "a portable Windows copy (no unins000.exe) doesn't update itself; installer-check verifies the installed copy" };
@@ -360,12 +360,12 @@ export async function pollUntil(read, { timeoutMs, everyMs = 250, settled = (val
 }
 
 export function windowsPipes(dataDir, names) {
-  const pipes = join(dataDir, "ardia.pipes");
+  const pipes = join(dataDir, "yukon.pipes");
   if (!existsSync(pipes)) return [];
   const slots = readFileSync(pipes, "utf8").split(/\r?\n/).map((line) => line.trim().toLowerCase()).filter((line) => line.length === 32);
   const found = [];
   for (const slot of slots) {
-    const name = names.find((candidate) => /^ardia-control-/i.test(candidate) && candidate.toLowerCase().endsWith(`-${slot}`));
+    const name = names.find((candidate) => /^yukon-control-/i.test(candidate) && candidate.toLowerCase().endsWith(`-${slot}`));
     if (name) found.push(name);
   }
   const primary = found[0] ? found[0].slice(0, -33) : null;
@@ -819,7 +819,7 @@ export async function runFeatureChecks({ control, cdpPort, platform, out, app = 
       if (settings.value) writeFileSync(join(out, "features-status.json"), `${JSON.stringify(settings.value, null, 2)}\n`);
       else record(null, settings.error);
     };
-    const intelLaunch = platform === "macos" && process.env.ARDIA_ARCH === "x86_64" && timeoutSeconds >= 90;
+    const intelLaunch = platform === "macos" && process.env.YUKON_ARCH === "x86_64" && timeoutSeconds >= 90;
     const startup = intelLaunch && wanted("adblock.blocks") ? new AbortController() : null;
     const webUI = startup ? waitForBlockerStatus(startup.signal, 10_000) : Promise.resolve();
     const onStarted = startup ? () => startup.abort() : undefined;
@@ -859,7 +859,7 @@ export async function runFeatureChecks({ control, cdpPort, platform, out, app = 
   return report;
 }
 
-export const APPROVALS_NAME = "ArdiaControlApprovals.json";
+export const APPROVALS_NAME = "YukonControlApprovals.json";
 
 export function controlApprovalKey({ identifier, team, cdhash, path, teamAnchored, appleAnchored }) {
   if (team && teamAnchored) return identifier ? `team:${team}:${identifier}` : null;
@@ -887,7 +887,7 @@ export function inspectExecutable(path, run = spawnSync) {
 export function seedControlApproval(dataDir, executable, { inspect = inspectExecutable, now = Date.now } = {}) {
   const peer = inspect(executable);
   const key = controlApprovalKey(peer);
-  if (!key) throw new Error(`can't name ${executable} the way Ardia's control socket does, so it can't be approved`);
+  if (!key) throw new Error(`can't name ${executable} the way Yukon's control socket does, so it can't be approved`);
   const approval = { key, name: basename(executable), signedBy: peer.team ?? (peer.appleAnchored ? "Apple" : "not signed by a developer"), path: executable, added: now() / 1000 };
   const file = join(dataDir, APPROVALS_NAME);
   writeFileSync(file, `${JSON.stringify([approval])}\n`, { mode: 0o600 });
@@ -896,7 +896,7 @@ export function seedControlApproval(dataDir, executable, { inspect = inspectExec
 }
 
 export const CHECK_CLIENT_SOURCE = fileURLToPath(new URL("./verify-packaged-features-client.c", import.meta.url));
-export const CHECK_CLIENT_NAME = "ardia-feature-check";
+export const CHECK_CLIENT_NAME = "yukon-feature-check";
 export const CHECK_CLIENT_METHODS = ["hello", "status", "features.status", "extensions.list"];
 
 export function buildCheckClient(socketPath, dir, run = spawnSync) {
@@ -1010,8 +1010,8 @@ export function launcherOf(app, platform, exists = existsSync, isFile = (path) =
   if (platform === "macos") return app;
   if (exists(app) && isFile(app)) return app;
   const candidates = platform === "windows"
-    ? ["Ardia.exe"]
-    : ["bin/ardia", "ardia-launch", "lib/ardia/ardia-launch", "usr/lib/ardia/ardia-launch", "AppRun", "ardia"];
+    ? ["Yukon.exe"]
+    : ["bin/yukon", "yukon-launch", "lib/yukon/yukon-launch", "usr/lib/yukon/yukon-launch", "AppRun", "yukon"];
   const found = candidates.map((candidate) => join(app, candidate)).find((candidate) => exists(candidate));
   if (!found) throw new Error(`${app} has none of ${candidates.join(", ")}`);
   return found;
@@ -1022,9 +1022,9 @@ export function launchArgs({ platform, cdpPort, noSandbox = false }) {
 }
 
 export function launchEnv({ platform, dataDir, marker, cdpPort = null, base = process.env, realHome = homedir(), exists = existsSync }) {
-  const env = { ...base, ARDIA_BACKGROUND: "1", ARDIA_DATA_DIR: dataDir, [RUN_MARKER]: marker };
-  delete env.ARDIA_REMOTE_DEBUGGING_PORT;
-  if (platform === "windows" && cdpPort) env.ARDIA_REMOTE_DEBUGGING_PORT = String(cdpPort);
+  const env = { ...base, YUKON_BACKGROUND: "1", YUKON_DATA_DIR: dataDir, [RUN_MARKER]: marker };
+  delete env.YUKON_REMOTE_DEBUGGING_PORT;
+  if (platform === "windows" && cdpPort) env.YUKON_REMOTE_DEBUGGING_PORT = String(cdpPort);
   if (platform !== "linux") return env;
   const home = join(dataDir, "home");
   const xauthority = base.XAUTHORITY || (exists(join(realHome, ".Xauthority")) ? join(realHome, ".Xauthority") : null);
@@ -1062,7 +1062,7 @@ export function linuxFamily(marker, dataDir, { procRoot = "/proc", list = readdi
   return pids;
 }
 
-export const WINDOWS_FAMILY_DIR = "ARDIA_FEATURES_FAMILY_DIR";
+export const WINDOWS_FAMILY_DIR = "YUKON_FEATURES_FAMILY_DIR";
 export const WINDOWS_FAMILY_SCRIPT = `$dir = $env:${WINDOWS_FAMILY_DIR}; Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.Contains($dir) } | ForEach-Object { $_.ProcessId }`;
 
 export function parsePidLines(text, self = process.pid) {
@@ -1169,9 +1169,9 @@ export async function waitStarted(control, { now = Date.now, wait = sleep } = {}
   const deadline = now() + START_LIMIT_MS;
   const answered = (method, params, settled) => pollUntil(() => control.call(method, params), { timeoutMs: Math.max(0, deadline - now()), everyMs: 250, settled, fatal: permanentControlError, now, wait });
   const hello = await answered("hello", { protocol: CONTROL_PROTOCOL }, Boolean);
-  if (!hello.settled) throw new Error(`Ardia never answered hello: ${hello.error?.message ?? "no reply"}`);
+  if (!hello.settled) throw new Error(`Yukon never answered hello: ${hello.error?.message ?? "no reply"}`);
   const started = await answered("status", {}, statusReady);
-  if (!started.settled) throw new Error(`Ardia never reported a started window: ${started.error?.message ?? JSON.stringify(started.value)}`);
+  if (!started.settled) throw new Error(`Yukon never reported a started window: ${started.error?.message ?? JSON.stringify(started.value)}`);
 }
 
 export async function main(argv = process.argv.slice(2), preparedClient = null) {
@@ -1201,14 +1201,14 @@ export async function main(argv = process.argv.slice(2), preparedClient = null) 
       if (options.checkClient && preparedClient) {
         client = preparedClient;
       } else if (options.checkClient) {
-        clientDir = realpathSync(mkdtempSync(join(tmpdir(), "ardia-check-client-")));
+        clientDir = realpathSync(mkdtempSync(join(tmpdir(), "yukon-check-client-")));
         client = buildCheckClient(endpoints[0], clientDir);
         seedControlApproval(options.attachData ?? dirname(options.attachSocket), client);
       }
       if (options.attachSocket) await waitForSocket(options.attachSocket);
     } else {
       cdpPort = await freePort();
-      scratch = { dataDir: mkdtempSync(join(tmpdir(), "ardia-features-")), marker: randomUUID(), cdpPort };
+      scratch = { dataDir: mkdtempSync(join(tmpdir(), "yukon-features-")), marker: randomUUID(), cdpPort };
       endpoints = await launchScratch(options, scratch);
     }
     control = client ? clientControl(client) : await connectFirst(endpoints);
@@ -1256,10 +1256,10 @@ export async function main(argv = process.argv.slice(2), preparedClient = null) 
         return [...pids, ...(child && child.exitCode === null && child.signalCode === null ? [child.pid] : [])];
       };
       const stopped = await stopFamily({ platform: options.platform, marker: scratch.marker, dataDir: scratch.dataDir, family });
-      if (stopped.killed.length) console.error(`verify-packaged-features: killed ${stopped.killed.length} Ardia processes that outlived quit (${stopped.killed.join(", ")})`);
+      if (stopped.killed.length) console.error(`verify-packaged-features: killed ${stopped.killed.length} Yukon processes that outlived quit (${stopped.killed.join(", ")})`);
       if (stopped.clean) rmSync(scratch.dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
       else {
-        console.error(`verify-packaged-features: ${stopped.unlisted ? "the process list couldn't be read" : "Ardia processes still run"}, so ${scratch.dataDir} stays`);
+        console.error(`verify-packaged-features: ${stopped.unlisted ? "the process list couldn't be read" : "Yukon processes still run"}, so ${scratch.dataDir} stays`);
         code = 1;
       }
     }

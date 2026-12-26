@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../src/main/java/com/ardia/browser/TouchScrollers.kt", import.meta.url), "utf8");
+const source = readFileSync(new URL("../src/main/java/com/yukon/browser/TouchScrollers.kt", import.meta.url), "utf8");
 const script = source.split('"""')[1].replaceAll("$MESSAGE_PREFIX", "touchScroller:").replaceAll("$INNER_SCROLL_PREFIX", "innerScroll:").replaceAll("$TOUCH_KEPT_PREFIX", "touchKept:");
 
 const plain = { touchAction: "auto", overflowX: "visible", overflowY: "visible", overscrollBehaviorY: "auto", direction: "ltr" };
@@ -20,7 +20,7 @@ function page(...styles) {
   const listeners = {};
   const window = { addEventListener: (name, listener) => { listeners[name] = listener; }, setTimeout: run => timers.push(run) };
   window.top = window;
-  vm.runInNewContext(script, { window, document, ardiaPage: { postMessage: message => sent.push(message) }, getComputedStyle: node => node.style, WeakMap, WeakSet });
+  vm.runInNewContext(script, { window, document, yukonPage: { postMessage: message => sent.push(message) }, getComputedStyle: node => node.style, WeakMap, WeakSet });
   const touched = line.at(-1);
   return (name, prevented = false, fingers = 1) => {
     const event = { touches: Array(fingers).fill({}), target: touched, composedPath: () => [touched], defaultPrevented: false };

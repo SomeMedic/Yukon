@@ -74,7 +74,7 @@ Removable when Chromium itself ends the hosts that stay after a quit.
 +#include "base/no_destructor.h"
 +#include "base/process/launch.h"
 +#include "base/synchronization/lock.h"
-+#include "chrome/browser/ardia/ac_native_hosts.h"  // nogncheck
++#include "chrome/browser/yukon/ac_native_hosts.h"  // nogncheck
 +#endif
 +
  namespace {
@@ -91,8 +91,8 @@ Removable when Chromium itself ends the hosts that stay after a quit.
 +  return *lock;
 +}
 +
-+ardia::NativeHosts& StartedHosts() {
-+  static base::NoDestructor<ardia::NativeHosts> hosts;
++yukon::NativeHosts& StartedHosts() {
++  static base::NoDestructor<yukon::NativeHosts> hosts;
 +  return *hosts;
 +}
 +#endif
@@ -144,7 +144,7 @@ Removable when Chromium itself ends the hosts that stay after a quit.
  #if BUILDFLAG(IS_POSIX)
 +  {
 +    base::AutoLock lock(StartedHostsLock());
-+    StartedHosts().Started({process_.Pid(), ardia::BirthOf(process_.Pid())});
++    StartedHosts().Started({process_.Pid(), yukon::BirthOf(process_.Pid())});
 +  }
    // |read_stream| owns |read_file|, yet the underlying file descript is needed
    // for FileDescriptorWatcher.

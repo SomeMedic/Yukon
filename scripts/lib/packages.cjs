@@ -30,7 +30,7 @@ function requirePackage(name, { root = ROOT, link = linkDependencies, tell = con
 
 function linkCutShort(root) {
   try {
-    return JSON.parse(readFileSync(join(root, "node_modules", ".ardia-linked-deps.json"), "utf8")).state === "linking";
+    return JSON.parse(readFileSync(join(root, "node_modules", ".yukon-linked-deps.json"), "utf8")).state === "linking";
   } catch {
     return false;
   }

@@ -4,7 +4,7 @@ import { CRASHED_VERSION_SQL, crashedVersionSql, versionThatRan } from "./crash-
 import { versionsOfPublishedBuilds } from "./published-builds.ts";
 
 const BUILD = "a12873d9-0b4f-311a-8f79-151809b3966a";
-const APP = "Ardia.app.dSYM/Contents/Resources/DWARF/Ardia";
+const APP = "Yukon.app.dSYM/Contents/Resources/DWARF/Yukon";
 const published = (rows: [build: string, version: string, path?: string][]) => versionsOfPublishedBuilds(rows.map(([build, version, path = APP]) => ({ version, text: `${build}\tarm64\t${path}\n` })));
 
 test("a crash counts for the version its build ID belongs to, and for its label only when the build isn't known", () => {
@@ -12,7 +12,7 @@ test("a crash counts for the version its build ID belongs to, and for its label 
   const sql = crashedVersionSql(published([[BUILD, "0.2.52-nightly.5"]]));
   assert.match(sql, /LogAttributes\['crash_images'\]/);
   assert.ok(sql.endsWith(`, ['${BUILD}'], ['0.2.52-nightly.5'], ${CRASHED_VERSION_SQL})`), sql);
-  assert.match(sql, /= 'Ardia'/, "an engine's build ID is shared by several versions");
+  assert.match(sql, /= 'Yukon'/, "an engine's build ID is shared by several versions");
 });
 
 test("the same builds make the same query in any order, so a cached answer is found again", () => {
@@ -30,7 +30,7 @@ test("only the app's own build IDs and release versions ever reach the query, an
 test("Errors shows the version that ran, and what the report said only when it differs", () => {
   const builds = published([[BUILD, "0.2.52-nightly.5"]]);
   const images = (name: string, uuid: string) => JSON.stringify([{ name: "Chromium Framework", uuid: "4c4c44d1-5555-3144-a120-ad46605aee33" }, { name, uuid }]);
-  assert.deepEqual(versionThatRan(builds, images("Ardia", BUILD), "0.2.53-nightly.3"), { version: "0.2.52-nightly.5", reported: "0.2.53-nightly.3" });
-  assert.deepEqual(versionThatRan(builds, images("Ardia", BUILD), "0.2.52-nightly.5"), { version: "0.2.52-nightly.5", reported: "" });
-  for (const unmatched of [images("Chromium Framework", BUILD), images("Ardia", BUILD.replace("a", "b")), "", "broken"]) assert.deepEqual(versionThatRan(builds, unmatched, "0.2.51"), { version: "0.2.51", reported: "" });
+  assert.deepEqual(versionThatRan(builds, images("Yukon", BUILD), "0.2.53-nightly.3"), { version: "0.2.52-nightly.5", reported: "0.2.53-nightly.3" });
+  assert.deepEqual(versionThatRan(builds, images("Yukon", BUILD), "0.2.52-nightly.5"), { version: "0.2.52-nightly.5", reported: "" });
+  for (const unmatched of [images("Chromium Framework", BUILD), images("Yukon", BUILD.replace("a", "b")), "", "broken"]) assert.deepEqual(versionThatRan(builds, unmatched, "0.2.51"), { version: "0.2.51", reported: "" });
 });

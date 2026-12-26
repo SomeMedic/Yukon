@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 if [[ ${1:-} == -sdk && ( ${3:-} == metal || ${3:-} == metallib ) && ! -f "$RUNNER_TEMP/metal-toolchain.ready" ]]; then
-  python3 -I - "$RUNNER_TEMP" "$GITHUB_WORKSPACE/scripts/ci/metal-toolchain.sh" "${ARDIA_METAL_STATUS_FILE:-}" "${ARDIA_METAL_LOG_FILE:-}" >&2 <<'PY'
+  python3 -I - "$RUNNER_TEMP" "$GITHUB_WORKSPACE/scripts/ci/metal-toolchain.sh" "${YUKON_METAL_STATUS_FILE:-}" "${YUKON_METAL_LOG_FILE:-}" >&2 <<'PY'
 import fcntl
 from pathlib import Path
 import subprocess

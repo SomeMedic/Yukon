@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mirror the Ardia SQLite triage DB into ClickHouse (sandbox.ardia_*).
+"""Mirror the Yukon SQLite triage DB into ClickHouse (sandbox.yukon_*).
 
 Usage:
   python3 ch_sync.py                 # ensure schema + views, full sync of every table
@@ -9,11 +9,11 @@ Usage:
 Strategy: every table is small, so each sync is TRUNCATE + INSERT (JSONEachRow) per table,
 which also propagates deletions. Tables are ReplacingMergeTree ordered by the source primary key,
 and the views read with FINAL, so a duplicate insert (e.g. two concurrent syncs) never double counts.
-Before any TRUNCATE, actions recorded by the deployed dashboard in sandbox.ardia_reply_actions (never modified
+Before any TRUNCATE, actions recorded by the deployed dashboard in sandbox.yukon_reply_actions (never modified
 here) that are newer than a reply's SQLite status_at are applied to SQLite replies (and items.replied on 'sent');
 a 'recheck' action leaves status alone and sets replies.needs_recheck=1 / recheck_requested_at (see recheck_replies.py);
 a 'snooze' / 'unsnooze' action leaves status alone and sets / clears replies.snoozed_until (action time + 24h), stamped
-with snooze_changed_at; snoozed_until is mirrored back to ClickHouse ardia_replies.snoozed_until;
+with snooze_changed_at; snoozed_until is mirrored back to ClickHouse yukon_replies.snoozed_until;
 the newest action seen is kept in state.ch_reply_actions_applied_at.
 Records state.ch_last_sync (full sync) / state.ch_last_sync.<table> in SQLite and exits non-zero on failure.
 
@@ -31,7 +31,7 @@ import attention as _attention  # noqa: E402
 CH_URL = os.environ.get("CLICKHOUSE_URL", "https://netnyahoo.com/_ch/")
 CH_USER = os.environ.get("CLICKHOUSE_USER", "sandbox")
 CH_DB = os.environ.get("CLICKHOUSE_DB", "sandbox")
-PREFIX = "ardia_"
+PREFIX = "yukon_"
 LOCK = os.path.join(BASE, ".ch_sync.lock")
 
 LC = "LowCardinality(String)"
@@ -165,58 +165,58 @@ def ddl(table):
             f"\n) ENGINE = ReplacingMergeTree({ver}) ORDER BY {order_by}")
 
 VIEWS = {
-"ardia_v_reply_queue": """
+"yukon_v_reply_queue": """
 SELECT rp.id AS reply_id, rp.ext_id AS ext_id, rp.platform AS platform, rp.target_url AS target_url,
        rp.intent_url AS intent_url, rp.text AS text, rp.requester AS requester, p.display_name AS requester_name,
        rp.person_id AS person_id, rp.request_id AS request_id, r.title AS request_title, r.status AS request_status,
        rp.topic AS topic, rp.asked AS asked, rp.created_at AS created_at,
        rp.needs_recheck AS needs_recheck, rp.recheck_requested_at AS recheck_requested_at,
        rp.last_checked_at AS last_checked_at, rp.snoozed_until AS snoozed_until
-FROM sandbox.ardia_replies AS rp FINAL
-LEFT JOIN (SELECT id, title, status FROM sandbox.ardia_requests FINAL) AS r ON r.id = rp.request_id
-LEFT JOIN (SELECT id, display_name FROM sandbox.ardia_people FINAL) AS p ON p.id = rp.person_id
+FROM sandbox.yukon_replies AS rp FINAL
+LEFT JOIN (SELECT id, title, status FROM sandbox.yukon_requests FINAL) AS r ON r.id = rp.request_id
+LEFT JOIN (SELECT id, display_name FROM sandbox.yukon_people FINAL) AS p ON p.id = rp.person_id
 WHERE rp.status = 'drafted'
 ORDER BY rp.id
 SETTINGS join_use_nulls = 1""",
-"ardia_v_open_requests": """
+"yukon_v_open_requests": """
 SELECT r.id AS request_id, r.key AS key, r.title AS title, r.type AS type, r.triage_status AS triage_status,
        ifNull(a.requesters, 0) AS requester_count, ifNull(a.n_items, 0) AS item_count, a.platforms AS platforms,
        a.first_seen AS first_seen, a.last_seen AS last_seen,
        r.issue_number AS issue_number, r.issue_url AS issue_url, i.title AS issue_title, i.state AS issue_state,
        ifNull(w.waiting, 0) AS replies_waiting, r.labels AS labels, r.note AS note
-FROM sandbox.ardia_requests AS r FINAL
+FROM sandbox.yukon_requests AS r FINAL
 LEFT JOIN (
     SELECT ri.request_id AS request_id, uniqExact(it.person_id) AS requesters, uniqExact(it.id) AS n_items,
            arraySort(groupUniqArray(it.platform)) AS platforms, min(it.created_at) AS first_seen, max(it.created_at) AS last_seen
-    FROM sandbox.ardia_request_items AS ri FINAL
-    INNER JOIN (SELECT id, person_id, platform, created_at FROM sandbox.ardia_items FINAL) AS it ON it.id = ri.item_id
+    FROM sandbox.yukon_request_items AS ri FINAL
+    INNER JOIN (SELECT id, person_id, platform, created_at FROM sandbox.yukon_items FINAL) AS it ON it.id = ri.item_id
     GROUP BY ri.request_id) AS a ON a.request_id = r.id
-LEFT JOIN (SELECT number, title, state FROM sandbox.ardia_issues FINAL) AS i ON i.number = r.issue_number
-LEFT JOIN (SELECT request_id, count() AS waiting FROM sandbox.ardia_replies FINAL WHERE status = 'drafted'
+LEFT JOIN (SELECT number, title, state FROM sandbox.yukon_issues FINAL) AS i ON i.number = r.issue_number
+LEFT JOIN (SELECT request_id, count() AS waiting FROM sandbox.yukon_replies FINAL WHERE status = 'drafted'
            GROUP BY request_id) AS w ON w.request_id = r.id
 WHERE r.status = 'open'
 ORDER BY requester_count DESC, r.id
 SETTINGS join_use_nulls = 1""",
-"ardia_v_shipped": """
+"yukon_v_shipped": """
 SELECT r.release_tag AS release_tag, rel.channel AS channel, rel.published_at AS published_at,
        count() AS fixed_requests, countIf(r.status = 'fixed-stable') AS in_stable,
        groupArray(r.id) AS request_ids, groupArray(r.title) AS titles,
        groupUniqArrayIf(r.stable_tag, r.stable_tag IS NOT NULL) AS stable_tags
-FROM sandbox.ardia_requests AS r FINAL
-LEFT JOIN (SELECT tag, channel, published_at FROM sandbox.ardia_releases FINAL) AS rel ON rel.tag = r.release_tag
+FROM sandbox.yukon_requests AS r FINAL
+LEFT JOIN (SELECT tag, channel, published_at FROM sandbox.yukon_releases FINAL) AS rel ON rel.tag = r.release_tag
 WHERE r.status IN ('fixed-nightly', 'fixed-stable')
 GROUP BY release_tag, channel, published_at
 ORDER BY published_at DESC NULLS LAST, release_tag
 SETTINGS join_use_nulls = 1""",
-"ardia_v_overview": """
-SELECT 'request_status' AS dimension, ifNull(toString(status), '(null)') AS value, count() AS n FROM sandbox.ardia_requests FINAL GROUP BY value
-UNION ALL SELECT 'request_type', ifNull(toString(type), '(null)'), count() FROM sandbox.ardia_requests FINAL GROUP BY 2
-UNION ALL SELECT 'open_request_type', ifNull(toString(type), '(null)'), count() FROM sandbox.ardia_requests FINAL WHERE status = 'open' GROUP BY 2
-UNION ALL SELECT 'item_platform', toString(platform), count() FROM sandbox.ardia_items FINAL GROUP BY 2
-UNION ALL SELECT 'item_kind', ifNull(toString(kind), '(null)'), count() FROM sandbox.ardia_items FINAL GROUP BY 2
-UNION ALL SELECT 'reply_status', ifNull(toString(status), '(null)'), count() FROM sandbox.ardia_replies FINAL GROUP BY 2
-UNION ALL SELECT 'drafted_reply_platform', ifNull(toString(platform), '(null)'), count() FROM sandbox.ardia_replies FINAL WHERE status = 'drafted' GROUP BY 2
-UNION ALL SELECT 'issue_state', ifNull(toString(state), '(null)'), count() FROM sandbox.ardia_issues FINAL GROUP BY 2""",
+"yukon_v_overview": """
+SELECT 'request_status' AS dimension, ifNull(toString(status), '(null)') AS value, count() AS n FROM sandbox.yukon_requests FINAL GROUP BY value
+UNION ALL SELECT 'request_type', ifNull(toString(type), '(null)'), count() FROM sandbox.yukon_requests FINAL GROUP BY 2
+UNION ALL SELECT 'open_request_type', ifNull(toString(type), '(null)'), count() FROM sandbox.yukon_requests FINAL WHERE status = 'open' GROUP BY 2
+UNION ALL SELECT 'item_platform', toString(platform), count() FROM sandbox.yukon_items FINAL GROUP BY 2
+UNION ALL SELECT 'item_kind', ifNull(toString(kind), '(null)'), count() FROM sandbox.yukon_items FINAL GROUP BY 2
+UNION ALL SELECT 'reply_status', ifNull(toString(status), '(null)'), count() FROM sandbox.yukon_replies FINAL GROUP BY 2
+UNION ALL SELECT 'drafted_reply_platform', ifNull(toString(platform), '(null)'), count() FROM sandbox.yukon_replies FINAL WHERE status = 'drafted' GROUP BY 2
+UNION ALL SELECT 'issue_state', ifNull(toString(state), '(null)'), count() FROM sandbox.yukon_issues FINAL GROUP BY 2""",
 }
 
 def ensure_schema():
@@ -237,7 +237,7 @@ def ensure_schema():
     for name, body in VIEWS.items():
         ch(f"CREATE OR REPLACE VIEW {CH_DB}.{name} AS {body.strip()}")
 
-ACTIONS = "ardia_reply_actions"
+ACTIONS = "yukon_reply_actions"
 ACTIONS_STATE = "ch_reply_actions_applied_at"
 ACTIONS_OVERLAP_S = 60
 

@@ -6,7 +6,7 @@ that release's update zip, read with HTTP range requests (a few hundred KB, not 
   python3 -I scripts/release/shipped-engine.py --app-kind <file or URL>
 
 Prints "<version> <build> <Chromium version>" (or the Chromium version alone for --zip, or which Mac app the zip
-holds for --app-kind: gpui when its Info.plist has ArdiaMacApp gpui, else react-native). Exits 1 when the feed has no
+holds for --app-kind: gpui when its Info.plist has YukonMacApp gpui, else react-native). Exits 1 when the feed has no
 release, 2 with a message on stderr when the zip or the feed can't be read as expected."""
 import http.client
 import plistlib
@@ -203,7 +203,7 @@ def app_kind(source):
         raise Unreadable(f"{name} doesn't parse: {type(problem).__name__}: {problem}") from problem
     if not isinstance(info, dict):
         raise Unreadable(f"{name} isn't a dictionary")
-    return "gpui" if info.get("ArdiaMacApp") == "gpui" else "react-native"
+    return "gpui" if info.get("YukonMacApp") == "gpui" else "react-native"
 
 
 SPARKLE = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"

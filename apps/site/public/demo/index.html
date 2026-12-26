@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=0" />
     <meta name="color-scheme" content="dark light" />
-    <title>Ardia — Live GPUI Demo</title>
+    <title>Yukon — Live GPUI Demo</title>
     <link rel="icon" href="/favicon.png" />
     <style>
       :root {
@@ -173,11 +173,11 @@
       </div>
     </div>
     <div id="loading">
-      <div class="title">Ardia</div>
+      <div class="title">Yukon</div>
       <div class="sub" id="status">Loading WebAssembly GPUI engine…</div>
     </div>
     <script type="module">
-      import init, { name_page, restart_story, show_change } from "./ardia_web_demo.js?v=9c2c84bc";
+      import init, { name_page, restart_story, show_change } from "./yukon_web_demo.js?v=9c2c84bc";
 
       const params = new URLSearchParams(location.search);
       const embedded = params.has("embed") && params.get("embed") !== "0";
@@ -313,7 +313,7 @@
       const loading = document.getElementById("loading");
       const status = document.getElementById("status");
       const started = performance.now();
-      window.__ardiaDemoLoadStart = started;
+      window.__yukonDemoLoadStart = started;
 
       const notifyParent = payload => {
         if (window.parent && window.parent !== window) {
@@ -327,7 +327,7 @@
       let readyTimer = 0;
 
       const reportLayout = () => notifyParent({
-        type: "ardia-demo:ready",
+        type: "yukon-demo:ready",
         sidebarAddress: frame.querySelector("canvas")?.dataset.trafficLightOrigin === "18 17",
       });
 
@@ -335,11 +335,11 @@
         if (reportedReady) return;
         reportedReady = true;
         clearTimeout(readyTimer);
-        window.__ardiaDemoReadyMs = Math.round(performance.now() - started);
+        window.__yukonDemoReadyMs = Math.round(performance.now() - started);
         loading.classList.add("hidden");
         setTimeout(() => loading.remove(), 250);
         reportLayout();
-        window.ardiaWarmPages?.();
+        window.yukonWarmPages?.();
       };
 
       const markError = message => {
@@ -347,19 +347,19 @@
         reportedError = true;
         clearTimeout(readyTimer);
         status.textContent = "Failed to start: " + message;
-        notifyParent({ type: "ardia-demo:error", message });
+        notifyParent({ type: "yukon-demo:error", message });
       };
 
       const markEngaged = event => {
         if (reportedEngaged || !reportedReady) return;
         if (event.type === "pointerdown" && event.pointerType === "touch") return;
         reportedEngaged = true;
-        notifyParent({ type: "ardia-demo:engaged" });
+        notifyParent({ type: "yukon-demo:engaged" });
       };
 
       if (embedded && window.parent !== window) {
         window.addEventListener("wheel", event => {
-          if (event.ardiaPhase || document.fullscreenElement || event.target.closest?.("[data-page]")) return;
+          if (event.yukonPhase || document.fullscreenElement || event.target.closest?.("[data-page]")) return;
           if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) event.stopImmediatePropagation();
         }, { capture: true, passive: true });
       }
@@ -369,9 +369,9 @@
       }
       window.addEventListener("message", event => {
         if (event.source !== window.parent || event.origin !== location.origin) return;
-        if (event.data && event.data.type === "ardia-demo:hello") {
+        if (event.data && event.data.type === "yukon-demo:hello") {
           if (reportedReady) reportLayout();
-          else if (reportedError) notifyParent({ type: "ardia-demo:error", message: status.textContent || "failed" });
+          else if (reportedError) notifyParent({ type: "yukon-demo:error", message: status.textContent || "failed" });
         }
       });
       window.addEventListener("error", event => {
@@ -412,7 +412,7 @@
       }
 
       const WORKER_START_MS = 4000;
-      const WASM_PATH = "./ardia_web_demo_bg.9c2c84bc.wasm";
+      const WASM_PATH = "./yukon_web_demo_bg.9c2c84bc.wasm";
       const WASM_INTEGRITY = "sha256-nCyEvG597hsuNGLaeJa+fV69kqJu4+fsikWH6hf2Bx8=";
 
 function modifiers(event) {
@@ -792,7 +792,7 @@ const streamed = new Set(["x", "youtube", "instagram", "maps", "airbnb", "tmdb",
 const welcome = /(^|\.)(wikipedia\.org|wikivoyage\.org|excalidraw\.com|tldraw\.com|caniuse\.com|typescriptlang\.org|tailwindcss\.com|astro\.build|react\.dev|vite\.dev|rust-lang\.org|threejs\.org|openstreetmap\.org|bing\.com)$/;
 
 function address({ key, url }) {
-  if (key === "ardia") return "./ardia/";
+  if (key === "yukon") return "./yukon/";
   if (key !== "web") return url;
   const page = new URL(url);
   if (/^www\.google\.[a-z.]+$|^google\.[a-z.]+$/.test(page.hostname) && page.pathname === "/search") {
@@ -801,7 +801,7 @@ function address({ key, url }) {
   }
   const video = page.hostname === "youtu.be" ? page.pathname.slice(1) : /(^|\.)youtube\.com$/.test(page.hostname) && page.searchParams.get("v");
   if (video) return `https://www.youtube.com/embed/${encodeURIComponent(video)}`;
-  if (/^(ardia\.dev|www\.ardia\.dev)$/.test(page.hostname)) return "./ardia/";
+  if (/^(yukon\.invalid|www\.yukon\.invalid)$/.test(page.hostname)) return "./yukon/";
   return welcome.test(page.hostname) ? url : null;
 }
 
@@ -902,7 +902,7 @@ const narrow = matchMedia("(max-width: 700px)").matches;
 let resting;
 let warming = false;
 
-window.ardiaWarmPages = () => {
+window.yukonWarmPages = () => {
   const { story } = JSON.parse(lastLayout ?? "{}");
   if (story) warm(story.ready);
 };
@@ -931,7 +931,7 @@ function warm(ready) {
 let lastLayout;
 const hostDemo = sidebarAddress && window.frameElement?.closest("[data-demo]");
 
-window.ardiaMountPages = layout => {
+window.yukonMountPages = layout => {
   if (layout === lastLayout) return;
   lastLayout = layout;
   const { pages: shown, scale, open, sidebar, drop, card, story } = JSON.parse(layout);
@@ -943,11 +943,11 @@ window.ardiaMountPages = layout => {
   if (single) resting = logical(single.frame, scale);
   const useHero = hostDemo && !document.fullscreenElement &&
     hostDemo.ownerDocument.documentElement.hasAttribute("data-takeover") &&
-    single?.key === "ardia" &&
+    single?.key === "yukon" &&
     Math.abs(single.frame.y - 9 * scale) < 1 && Math.abs(single.frame.x + single.frame.width - (innerWidth - 9) * scale) < 2;
   if (hostDemo) {
     hostDemo.toggleAttribute("data-host-hero", useHero);
-    hostDemo.dispatchEvent(new CustomEvent("ardia-demo:page", { detail: {
+    hostDemo.dispatchEvent(new CustomEvent("yukon-demo:page", { detail: {
       left: pages.length ? Math.min(...pages.map(page => page.frame.x)) / scale : Math.max(9, sidebar),
       openings: useHero ? openings(single, scale) : [],
       covered: !card && !drop && pages.some(page => page.masks.length),
@@ -981,7 +981,7 @@ if (hostDemo) {
     if (!lastLayout) return;
     const layout = lastLayout;
     lastLayout = undefined;
-    window.ardiaMountPages(layout);
+    window.yukonMountPages(layout);
   };
   const observer = new MutationObserver(syncHero);
   observer.observe(hostDemo.ownerDocument.documentElement, { attributeFilter: ["data-takeover"] });
@@ -1001,7 +1001,7 @@ function finishSwipe() {
   swipe.stage = "rest";
   swipe.recent = [];
   const event = new WheelEvent("wheel", { ...swipe.at, deltaX: 0, deltaY: 0, bubbles: true, cancelable: true });
-  event.ardiaPhase = phase;
+  event.yukonPhase = phase;
   frame.querySelector("canvas")?.dispatchEvent(event);
 }
 
@@ -1035,9 +1035,9 @@ const notched = event => event.deltaMode !== 0 ||
   (event.wheelDeltaX % 120 === 0 && event.wheelDeltaY % 120 === 0 && Math.abs(event.deltaX) + Math.abs(event.deltaY) >= 50);
 
 window.addEventListener("wheel", event => {
-  if (event.ardiaPhase || event.ctrlKey || !(event.target instanceof HTMLCanvasElement) || event.target.parentElement !== frame || notched(event)) return;
+  if (event.yukonPhase || event.ctrlKey || !(event.target instanceof HTMLCanvasElement) || event.target.parentElement !== frame || notched(event)) return;
   if (swipe.stage === "rest" && Math.abs(event.deltaY) >= Math.abs(event.deltaX)) return;
-  event.ardiaPhase = phaseOf(event);
+  event.yukonPhase = phaseOf(event);
   swipe.at = { clientX: event.clientX, clientY: event.clientY };
   clearTimeout(swipe.timer);
   swipe.timer = setTimeout(finishSwipe, 140);
@@ -1121,8 +1121,8 @@ frame.addEventListener("touchmove", event => {
   if (finger.lifted && event.cancelable) event.preventDefault();
 }, { passive: false });
 
-window.ardiaShowChange = show_change;
-window.ardiaRestartStory = restart_story;
+window.yukonShowChange = show_change;
+window.yukonRestartStory = restart_story;
 
       readyTimer = window.setTimeout(() => {
         if (!reportedReady) markError("Timed out initializing WebAssembly GPUI renderer");
@@ -1131,7 +1131,7 @@ window.ardiaRestartStory = restart_story;
       try {
         await init({ module_or_path: compileApart().catch(() => fetch(WASM_PATH, { integrity: WASM_INTEGRITY })) });
         const hideWhenReady = async () => {
-          if (window.__ardiaDemoReady) {
+          if (window.__yukonDemoReady) {
 
             markReady();
           } else if (!reportedError) {

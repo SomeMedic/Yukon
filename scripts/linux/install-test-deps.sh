@@ -81,13 +81,13 @@ install() {
     else
       options+=(--setopt=max_parallel_downloads=20 --setopt=timeout=10 --setopt=minrate=16384)
     fi
-    if [ "${ARDIA_DNF_CACHE_HIT:-}" = true ]; then
+    if [ "${YUKON_DNF_CACHE_HIT:-}" = true ]; then
       if dnf --cacheonly "${options[@]}" install "$@"; then
         echo "DNF installed from the distro cache"
         return 0
       fi
       echo "DNF cache incomplete, refreshing repositories"
-      ARDIA_DNF_CACHE_HIT=false
+      YUKON_DNF_CACHE_HIT=false
       options+=(--refresh)
     fi
     install_with_dnf "${options[@]}" install "$@"
@@ -137,7 +137,7 @@ prepare_tools() {
   fi
 }
 
-if [ "${ARDIA_TOOLS_READY:-}" != 1 ]; then
+if [ "${YUKON_TOOLS_READY:-}" != 1 ]; then
   trap 'tail -40 /tmp/tools.log' EXIT
   prepare_tools "$1" >/tmp/tools.log 2>&1
   trap - EXIT

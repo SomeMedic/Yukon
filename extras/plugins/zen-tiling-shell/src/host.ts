@@ -1,5 +1,5 @@
-import { command } from "ardia/chrome";
-import { activate, active, activeChanged, closed, list, open, opened, updated } from "ardia/tabs";
+import { command } from "yukon/chrome";
+import { activate, active, activeChanged, closed, list, open, opened, updated } from "yukon/tabs";
 import type { Events, Host } from "./tiling";
 
 export const host: Host = {

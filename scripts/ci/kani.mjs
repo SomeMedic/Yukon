@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Run Ardia's Kani proofs by suite, and fail when a proof is never run.
+// Run Yukon's Kani proofs by suite, and fail when a proof is never run.
 //
 //   scripts/ci/kani.mjs check                        every kani::proof belongs to a suite that compiles it
 //   scripts/ci/kani.mjs list                         suites and their harness counts
@@ -18,7 +18,7 @@ import { declaredHarnesses, linuxCfg, reachableHarnesses } from "./kani-harnesse
 export const REPO = fileURLToPath(new URL("../../", import.meta.url));
 export const REGISTRY = "scripts/ci/kani-suites.json";
 export const PR_BLOCKING_SUITES = new Set(["desktop-transitions", "state"]);
-const EVERY_SUITE = [REGISTRY, "scripts/ci/kani.mjs", "scripts/ci/kani-harnesses.mjs", ".github/workflows/kani.yml"];
+const EVERY_SUITE = [REGISTRY, "scripts/ci/kani.mjs", "scripts/ci/kani-harnesses.mjs", ".github/workflow-templates/kani.yml"];
 const SLOW_PROOF_SECONDS = 180;
 const STANDALONE_FLAGS = "--edition=2024 -Copt-level=1";
 
@@ -45,7 +45,7 @@ export function workspacePackages(root, workspace) {
     if (!name) continue;
     const beforeDev = text.split(/^\[(?:target\.[^\n]*\.)?dev-dependencies\b[^\n]*\]/m);
     const shipped = [beforeDev[0], ...beforeDev.slice(1).map((part) => part.slice(Math.max(0, part.search(/^\[/m))))].join("\n");
-    const dependencies = [...shipped.matchAll(/^((?:ardia|gpui)[\w-]*)(?:\.workspace)?\s*=/gm)].map((match) => match[1]);
+    const dependencies = [...shipped.matchAll(/^((?:yukon|gpui)[\w-]*)(?:\.workspace)?\s*=/gm)].map((match) => match[1]);
     packages.set(name, { name, directory: posix.dirname(manifest), dependencies });
   }
   return packages;
@@ -114,7 +114,7 @@ export function checkCoverage(root = REPO, files = trackedFiles(root)) {
   for (const { file, fn, at } of declared) {
     if (!covered.has(`${file}@${at}`)) {
       problems.push(
-        `${file}: proof ${fn} is in no suite, so nothing ever runs it. Add its crate or file to ${REGISTRY}, or include the module from crates/ardia-app/proofs/lib.rs`,
+        `${file}: proof ${fn} is in no suite, so nothing ever runs it. Add its crate or file to ${REGISTRY}, or include the module from crates/yukon-app/proofs/lib.rs`,
       );
     }
   }

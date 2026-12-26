@@ -6,9 +6,9 @@ node scripts/check-design.mjs
 panorama=public/nocturne/impasto.jpg
 name=nightly-0251n6
 clip=public/nocturne/containers.mp4
-export ARDIA_COMPARE=0
+export YUKON_COMPARE=0
 if [[ ${1:-} == compare ]]; then
-  export ARDIA_COMPARE=1
+  export YUKON_COMPARE=1
   clip=public/nocturne/comparison.mp4
   name=$name-comparison
 fi

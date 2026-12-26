@@ -78,7 +78,7 @@ const { id, label } = Astro.props;
     flex: none;
   }
   .tooltip :global(button:has(.info)::before) {
-    inset: var(--ardia-space-tight);
+    inset: var(--yukon-space-tight);
   }
   .info {
     display: grid;
@@ -90,7 +90,7 @@ const { id, label } = Astro.props;
     font: 600 var(--t-label)/1 var(--mono);
   }
   .tip {
-    --origin: clamp(var(--ardia-space-medium), var(--pointer, 50%), 100% - var(--ardia-space-medium));
+    --origin: clamp(var(--yukon-space-medium), var(--pointer, 50%), 100% - var(--yukon-space-medium));
     --edge-y: 0%;
     --offset: -4px;
     position: fixed;
@@ -120,17 +120,17 @@ const { id, label } = Astro.props;
     left: var(--origin);
     width: 12px;
     height: 12px;
-    border-radius: var(--ardia-space-micro);
+    border-radius: var(--yukon-space-micro);
     transform: translate(-50%, -50%) rotate(45deg);
     background: inherit;
   }
   .content {
     max-height: calc(50dvh - var(--control-height));
     overflow: auto;
-    padding: var(--ardia-space-small) var(--ardia-space-page);
+    padding: var(--yukon-space-small) var(--yukon-space-page);
   }
   .content :global(p) { margin: 0; }
-  .content :global(p + p) { margin-top: var(--ardia-space-tight); }
+  .content :global(p + p) { margin-top: var(--yukon-space-tight); }
 
   @media (prefers-reduced-motion: no-preference) {
     .tip {

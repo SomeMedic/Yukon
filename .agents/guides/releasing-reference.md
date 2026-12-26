@@ -1,50 +1,50 @@
 # Releasing
 
-Releases are GitHub releases of `ardia-browser/ardia`, tagged `v<version>`, on two channels: **stable** (`0.2.37`, a full
+Releases are GitHub releases of `SomeMedic/Yukon`, tagged `v<version>`, on two channels: **stable** (`0.2.37`, a full
 release) and **nightly** (`0.2.37-nightly.1`, a GitHub prerelease: one fix, shipped the day it's made; "Channels" below).
-Since the Release workflow (`.github/workflows/release.yml`, "CI releases" below) a release is built and published in
+Since the Release workflow (`.github/workflow-templates/release.yml`, "CI releases" below) a release is built and published in
 GitHub Actions. Each has these assets:
 
-- `Ardia-<version>.dmg`: what people download (the app and an `/Applications` link, in a window with the
+- `Yukon-<version>.dmg`: what people download (the app and an `/Applications` link, in a window with the
   site's poster behind them: `scripts/dmg`, where `render.sh` redraws the picture and `layout.sh` the layout).
-- `Ardia-<version>.zip`: the archive Sparkle installs updates from.
-- `Ardia<build>-<earlier build>.delta`, up to three: Sparkle deltas from the newest earlier builds ("Deltas" below), so
+- `Yukon-<version>.zip`: the archive Sparkle installs updates from.
+- `Yukon<build>-<earlier build>.delta`, up to three: Sparkle deltas from the newest earlier builds ("Deltas" below), so
   an update downloads only what changed. The appcast lists each under the item's `sparkle:deltas`, EdDSA signed.
 - `appcast.xml`: the Sparkle feed, both channels' items in one file. The latest stable release's appcast is the feed
   (a nightly rewrites that asset; "Channels" below). Builds after 0.2.13 poll
-  `https://ardia.dev/appcast.xml` (`SUFeedURL`), which counts the check by version and day (and whether
+  `https://yukon.invalid/appcast.xml` (`SUFeedURL`), which counts the check by version and day (and whether
   it's the copy's first) and redirects to
-  `https://github.com/ardia-browser/ardia/releases/latest/download/appcast.xml`. 0.2.13 and earlier
-  poll the same file under the repo's old name, `mantrakp04/ardia`, which GitHub redirects. The count can't block an update: see `infra/site/nginx.conf` and `apps/site/growth.md`
+  `https://github.com/SomeMedic/Yukon/releases/latest/download/appcast.xml`. 0.2.13 and earlier
+  poll the same file under the repo's old name, `mantrakp04/yukon`, which GitHub redirects. The count can't block an update: see `infra/site/nginx.conf` and `apps/site/growth.md`
   › Installs.
-- `ArdiaCore-<engine tree>.tar.xz` (and per-platform variants): published on its own `engine-<engine tree:12>`
-  prerelease by Engine CI ("Engines" below), never packed inside an app release. `packages/ardiacore/prebuilt-engines*.tsv`
+- `YukonCore-<engine tree>.tar.xz` (and per-platform variants): published on its own `engine-<engine tree:12>`
+  prerelease by Engine CI ("Engines" below), never packed inside an app release. `packages/yukoncore/prebuilt-engines*.tsv`
   (and `scripts/windows/engine/prebuilt.json` on Windows) maps each platform's engine key to the release and SHA-256;
-  `packages/ardiacore/scripts/fetch-engine.sh` downloads it automatically for both CI and local builds.
-- `ArdiaCore-<engine tree>-source.tar.xz`, with that archive when the engine is built on Helium (release.sh finds
+  `packages/yukoncore/scripts/fetch-engine.sh` downloads it automatically for both CI and local builds.
+- `YukonCore-<engine tree>-source.tar.xz`, with that archive when the engine is built on Helium (release.sh finds
   Helium's code in the framework): copies of the GitHub tags `engine/patches/build/env.sh` pins that aren't in this
   repo (`scripts/engine-source.sh`), and where Chromium's source is. See "Source and licenses" below.
-- `ArdiaCore-<engine tree:12>-symbols.tar.xz` and `ArdiaCore-<engine tree:12>-uuids.txt`, only on an `engine-<tree:12>`
+- `YukonCore-<engine tree:12>-symbols.tar.xz` and `YukonCore-<engine tree:12>-uuids.txt`, only on an `engine-<tree:12>`
   prerelease: the dSYMs of the engine's unstripped build and the UUID of each image they name, which
   `scripts/symbolicate-crash.sh` reads to name the frames of a crash in Chromium Framework. See "Engines" below.
-- `Ardia-<version>-symbols.tar.xz` and `Ardia-<version>-uuids.txt`, on every Mac release and nightly: the dSYM of the
-  app's own executable, `Ardia.app.dSYM` from the release's `Ardia.xcarchive`, and the UUID of the `Contents/MacOS/Ardia`
-  it names. `scripts/symbolicate-crash.sh` reads them to name the `Ardia + 0x…` frames of a crash. Unlike the build
+- `Yukon-<version>-symbols.tar.xz` and `Yukon-<version>-uuids.txt`, on every Mac release and nightly: the dSYM of the
+  app's own executable, `Yukon.app.dSYM` from the release's `Yukon.xcarchive`, and the UUID of the `Contents/MacOS/Yukon`
+  it names. `scripts/symbolicate-crash.sh` reads them to name the `Yukon + 0x…` frames of a crash. Unlike the build
   artifact that holds the archive, which expires after 3 days, they stay on the release. See "Engines"
   below.
 
 Each version's notes are a file in the repo, `apps/site/src/content/release-notes/<version>.md` (how to write one:
 `apps/site/src/content/release-notes/README.md`). The GitHub release, the update dialog and the website's
-`https://ardia.dev/release-notes` all come from it. The first launch after an update opens
-`/release-notes#<version>` in a new tab (`crates/ardia-app/src/ntp_extras.rs`, `crates/ardia-app/src/boot.rs`, `crates/ardia-app/src/coordinator.rs`), so the site has to be
+`https://github.com/SomeMedic/Yukon/releases` all come from it. The first launch after an update opens
+`/release-notes#<version>` in a new tab (`crates/yukon-app/src/ntp_extras.rs`, `crates/yukon-app/src/boot.rs`, `crates/yukon-app/src/coordinator.rs`), so the site has to be
 deployed with the new entry by the time the update reaches people.
 
 ## Channels
 
-Ardia is one app with two Sparkle channels. A stable item in the appcast has no channel; a nightly item carries
+Yukon is one app with two Sparkle channels. A stable item in the appcast has no channel; a nightly item carries
 `<sparkle:channel>nightly</sparkle:channel>` (`generate_appcast --channel nightly`). Sparkle skips items on a channel the
 app doesn't allow, and allows none by default, so every shipped build (all on Sparkle 2.9.6, which has channels) and
-every copy on Stable sees only stable items. A copy on Nightly allows `nightly` (`crates/ardia-app/src/updater/channel.rs`) and so gets the newest of both.
+every copy on Stable sees only stable items. A copy on Nightly allows `nightly` (`crates/yukon-app/src/updater/channel.rs`) and so gets the newest of both.
 
 - **Which channel a copy is on.** Settings › General › "Update channel" (Stable / Nightly), kept in the defaults key
   `ACUpdateChannel`. Until the user picks, it's the channel of the build that first ran: the `ACUpdateChannel` key in
@@ -55,9 +55,9 @@ every copy on Stable sees only stable items. A copy on Nightly allows `nightly` 
   every release on either channel; the version string is only shown. A nightly is `<next stable>-nightly.<n>`, so
   0.2.36 (44) < 0.2.37-nightly.1 (45) < 0.2.37-nightly.2 (46) < 0.2.37 (47). Sparkle's comparator can't order the
   strings themselves (it reads `0.2.37-nightly.1` and `0.2.37-nightly.2` as equal), which is why it never sees them.
-  `release.sh` refuses a build number that isn't above every build already in the feed, nightly or stable. About Ardia
+  `release.sh` refuses a build number that isn't above every build already in the feed, nightly or stable. About Yukon
   and Settings show a nightly as "0.2.37 Nightly 1".
-- **The feed.** It stays where every shipped build reads it: `https://ardia.dev/appcast.xml` redirects to
+- **The feed.** It stays where every shipped build reads it: `https://yukon.invalid/appcast.xml` redirects to
   `releases/latest/download/appcast.xml`, and GitHub's "latest" skips prereleases, so it's always the newest stable
   release's `appcast.xml`. A stable release publishes the merged feed as its own asset and becomes latest; a nightly
   re-uploads the merged feed onto that same latest stable release (`gh release upload … --clobber`). Nothing moved:
@@ -65,30 +65,30 @@ every copy on Stable sees only stable items. A copy on Nightly allows `nightly` 
   same file. Both flows build on the published feed (`release.sh` fetches it and refuses to go on without it), and
   `appcast.py merge` puts the new item onto the feed as published at that moment, so a nightly that shipped while a
   stable was being tested isn't dropped. `generate_appcast` keeps 3 items per channel.
-- **Downloads.** Stable links one tag's DMG (`releases/download/v<version>/Ardia-<version>.dmg`, from
-  `apps/site/src/data/release.json`), so the link never 404s while a newer release waits for the site. Nightly has one fixed link, `https://ardia.dev/nightly` (`infra/site/nginx.conf`),
-  which redirects to the `nightly` prerelease's `Ardia-Nightly.dmg`; each nightly re-uploads that asset, so the site
+- **Downloads.** Stable links one tag's DMG (`releases/download/v<version>/Yukon-<version>.dmg`, from
+  `apps/site/src/data/release.json`), so the link never 404s while a newer release waits for the site. Nightly has one fixed link, `https://yukon.invalid/nightly` (`infra/site/nginx.conf`),
+  which redirects to the `nightly` prerelease's `Yukon-Nightly.dmg`; each nightly re-uploads that asset, so the site
   never redeploys for a nightly.
 - **Intel Macs (`x86_64`).** A separate app, never a universal one (that would nearly double every Apple Silicon
-  download), built with `ARDIA_ARCH=x86_64` on the `mac-x64` engine (`packages/ardiacore/prebuilt-engines-mac-x64.tsv`):
-  `release.sh` writes `dist/<version>-x86_64` with `Ardia-<version>-x86_64.dmg`/`.zip`/`-symbols.tar.xz`/`-uuids.txt`,
-  deltas named `Ardia<build>-<from>-x86_64.delta`, and its own feed `appcast-x86_64.xml` (the app's `SUFeedURL` is
-  `https://ardia.dev/appcast-x86_64.xml`; Sparkle 2.9.6's `hardwareRequirements` can't hide Intel items from Apple
-  Silicon, so one feed can't serve both). `ARDIA_ARCH=x86_64 publish.sh <version>` runs after the Apple Silicon publish:
+  download), built with `YUKON_ARCH=x86_64` on the `mac-x64` engine (`packages/yukoncore/prebuilt-engines-mac-x64.tsv`):
+  `release.sh` writes `dist/<version>-x86_64` with `Yukon-<version>-x86_64.dmg`/`.zip`/`-symbols.tar.xz`/`-uuids.txt`,
+  deltas named `Yukon<build>-<from>-x86_64.delta`, and its own feed `appcast-x86_64.xml` (the app's `SUFeedURL` is
+  `https://yukon.invalid/appcast-x86_64.xml`; Sparkle 2.9.6's `hardwareRequirements` can't hide Intel items from Apple
+  Silicon, so one feed can't serve both). `YUKON_ARCH=x86_64 publish.sh <version>` runs after the Apple Silicon publish:
   it adds those assets to `v<version>`, merges onto the newest stable release that carries `appcast-x86_64.xml` (the
   first Intel release starts the feed), puts the feed on the latest stable release like `appcast.xml`, and uploads
-  `Ardia-Nightly-x86_64.dmg` behind `https://ardia.dev/nightly-intel`, then reruns `update-tap.sh <version>` so the cask
-  gains the Intel DMG. It never touches the Apple Silicon assets, Linux or Windows. Before it uploads anything it checks that `ardia.dev/appcast-x86_64.xml` (and
+  `Yukon-Nightly-x86_64.dmg` behind `https://yukon.invalid/nightly-intel`, then reruns `update-tap.sh <version>` so the cask
+  gains the Intel DMG. It never touches the Apple Silicon assets, Linux or Windows. Before it uploads anything it checks that `yukon.invalid/appcast-x86_64.xml` (and
   `/nightly-intel` for a nightly) redirect to GitHub, and a retry skips assets `v<version>` already has with the same
   SHA-256 (a different one stops it). An Intel stable whose `v<version>` is no longer the latest release stops before
   uploading. An Apple Silicon stable carries the latest release's `appcast-x86_64.xml` into its own assets, so Intel
   copies keep their feed as it becomes latest, as long as that feed downloads and reads as a whole appcast. When it
   doesn't, `publish.sh` warns ("doesn't carry over") and still publishes Apple Silicon, and
-  `https://ardia.dev/appcast-x86_64.xml` 404s until the feed is back. To restore it, find the newest published, merged
+  `https://yukon.invalid/appcast-x86_64.xml` 404s until the feed is back. To restore it, find the newest published, merged
   `appcast-x86_64.xml` that still reads as a whole appcast: download it from the newest stable release that carries
-  one (`gh release download <tag> -R ardia-browser/ardia -p appcast-x86_64.xml`), check it with
+  one (`gh release download <tag> -R SomeMedic/Yukon -p appcast-x86_64.xml`), check it with
   `node scripts/release/feed-check.mjs appcast-x86_64.xml <version>`, and go back a release if it fails. Then upload
-  it to the new latest release with `gh release upload v<version> -R ardia-browser/ardia --clobber appcast-x86_64.xml`.
+  it to the new latest release with `gh release upload v<version> -R SomeMedic/Yukon --clobber appcast-x86_64.xml`.
   When the only usable copy predates later Intel publishes, restoring it leaves their updates out of the feed: the
   next Intel publish merges onto it, but builds that only those missing items listed are gone from it. Never use
   the `intel-release` artifact: `intel-appcast-deltas` makes it before `publish` merges the live feed, so it lacks the
@@ -101,14 +101,14 @@ every copy on Stable sees only stable items. A copy on Nightly allows `nightly` 
   `publish` adds Intel assets after creating the release. A commit without a `mac-x64` engine ships for Apple Silicon only, and an Intel
   failure never blocks it. The launch check runs the Intel app under Rosetta 2 on the Apple Silicon runner, or, without
   Rosetta, checks the executable's `x86_64` slice instead (`SKIP` in the log).
-- **Proof.** `.claude/skills/release/scripts/channel-test.sh dist/<stable>/export/Ardia.app` runs that build's own
+- **Proof.** `.claude/skills/release/scripts/channel-test.sh dist/<stable>/export/Yukon.app` runs that build's own
   Sparkle against local feeds made by `generate_appcast`: on stable it isn't offered a nightly, and with a newer
   nightly in the feed it takes the stable; on nightly it takes the nightly, a newer stable, and the newest of both. It
   also checks the build-number order with Sparkle's comparator. `update-test.sh` does the stable-ignores-it half for
   every nightly's own item.
 - **Switching.** Leaving Nightly drops a nightly Sparkle holds (staged for install on quit, downloading, or shown in
   its window) through Sparkle itself: the app answers Skip, and Sparkle's installer cancels and clears its own folder
-  (`crates/ardia-app/src/updater/staging.rs`). Ardia never moves
+  (`crates/yukon-app/src/updater/staging.rs`). Yukon never moves
   or deletes anything in Sparkle's folder or its cache. Quit waits for the drop, also while a switch is still in flight
   with Sparkle busy, and for a staged entry it can't read, which it asks Sparkle to resume so a live installer still
   gets the Skip; whatever happens, quit goes by 8 s. A copy nothing drops in time (a leftover with no installer, or
@@ -120,7 +120,7 @@ every copy on Stable sees only stable items. A copy on Nightly allows `nightly` 
 
 ## Every platform
 
-Desktop releases share a version across Mac, Linux and Windows. Ardia uses the Stable and Nightly channels. On the
+Desktop releases share a version across Mac, Linux and Windows. Yukon uses the Stable and Nightly channels. On the
 phones a build that isn't a release says Dev.
 
 - **Mac.** The channels above. Debug builds (local and agent builds) carry their own icon, `AppIcon-Dev.icon` (the sun
@@ -150,13 +150,13 @@ phones a build that isn't a release says Dev.
   through `android-release.yml`, as a draft prerelease `android-v<version>` that only the owner publishes
   (see `apps/android/README.md`). Publishing it deploys the site with the new APK link (`android-site.yml`).
   No Play listing.
-- **CLI.** It has its own version and releases in ardia-browser/plugins (`cli-v<version>`). Each Ardia release, nightly
+- **CLI.** It has its own version and releases in SomeMedic/Yukon-plugins (`cli-v<version>`). Each Yukon release, nightly
   or stable, bundles the version pinned in `apps/browser/official-plugins.json` and signs it with the app
-  (`spec/cli.md`); a new command reaches users when the pin moves and the next Ardia release ships.
+  (`spec/cli.md`); a new command reaches users when the pin moves and the next Yukon release ships.
 - **Windows.** A release dispatched with `windows=true` (off by default while the GPUI Windows app is new) builds it in
   the Release workflow's `windows` job, attaches
-  `Ardia-<version>-windows-<cpu>-setup.exe` for x64 and arm64 with the engine's source
-  `Ardia-<version>-windows-source.tar.xz` (`scripts/windows/engine-source.sh`), each with its `.sha256`, to the
+  `Yukon-<version>-windows-<cpu>-setup.exe` for x64 and arm64 with the engine's source
+  `Yukon-<version>-windows-source.tar.xz` (`scripts/windows/engine-source.sh`), each with its `.sha256`, to the
   versioned release. That is all it publishes: it doesn't refresh the `windows-alpha` feed the earlier Windows app's
   updater reads (`scripts/windows/windows.md` › Releases), so an installed Windows app doesn't update itself from it yet; an
   update feed for the GPUI Windows app, one per channel with the same Settings switch, is still to come. A failed `windows` job ships
@@ -170,13 +170,13 @@ stays up. That's GPL-3.0 §6(d) for the GPL parts (uBlock Origin today), and it'
 
 - Every release's notes end with a Source section (`release.sh` writes it). It links the tag's tree: the app, the
   engine's patches, `gn_defines.sh`, the step scripts and this release flow. Once the engine is built on Helium, it
-  also links the `ArdiaCore-<tree>-source.tar.xz` asset of the release that carries that engine (the `v<version>` that first shipped it, or its `engine-<tree:12>` prerelease)
-  (`packages/ardiacore/prebuilt-engines.tsv`); `release.sh` refuses such an engine when it can't name that release.
-- The `nightly` release's body names the nightly its `Ardia-Nightly.dmg` is and links that release
+  also links the `YukonCore-<tree>-source.tar.xz` asset of the release that carries that engine (the `v<version>` that first shipped it, or its `engine-<tree:12>` prerelease)
+  (`packages/yukoncore/prebuilt-engines.tsv`); `release.sh` refuses such an engine when it can't name that release.
+- The `nightly` release's body names the nightly its `Yukon-Nightly.dmg` is and links that release
   (`publish.sh` rewrites it each time).
 - Never delete or move a `v*` tag, or a release's source asset, while its release is up. A release can come down;
   its tag stays.
-- About Ardia and Settings › Advanced › "Source and licenses" link the running version's tag. The app carries
+- About Yukon and Settings › Advanced › "Source and licenses" link the running version's tag. The app carries
   `LICENSE*` and `NOTICE` in `Contents/Resources/Licenses`.
 
 ## Once per machine
@@ -188,24 +188,24 @@ stays up. That's GPL-3.0 §6(d) for the GPL parts (uBlock Origin today), and it'
   appcast.sh stop without it and never read the login keychain, where a lookup puts a password prompt on the screen
   (`scripts/release/sparkle-key.test.mjs` fails on any script that runs `generate_keys` or `sign_update`, or
   `generate_appcast` without `--ed-key-file`; test scripts sign with a throwaway key from a temp file). Its public half
-  is `SUPublicEDKey` in `crates/ardia-app/resources/release/Info.plist`. Every update must be signed with it, so keep a
+  is `SUPublicEDKey` in `crates/yukon-app/resources/release/Info.plist`. Every update must be signed with it, so keep a
   backup of the file.
 - For notarization, an App Store Connect API key (Team Keys, Developer role). Keep `AuthKey_<id>.p8`
   outside the repo (e.g. `~/.private_keys/`, mode 600) and point `scripts/.notary.env` (untracked) at it:
   `NOTARY_KEY=<path>`, `NOTARY_KEY_ID=<id>`, `NOTARY_ISSUER=<issuer id>`. release.sh prefers it to the
   keychain profile below, which notarytool keeps in the data-protection keychain: that reads as
-  missing while the screen is locked. Otherwise, a notarytool profile named `ardia`:
-  `xcrun notarytool store-credentials ardia --apple-id <id> --team-id U5L5T3NGVV` (it asks for an
+  missing while the screen is locked. Otherwise, a notarytool profile named `yukon`:
+  `xcrun notarytool store-credentials yukon --apple-id <id> --team-id U5L5T3NGVV` (it asks for an
   app-specific password). Without either, release.sh stops before building unless `ALLOW_UNNOTARIZED=1` is set; then
   it builds and signs, but the release is unnotarized and Gatekeeper blocks the first launch.
 - The engine: fetched automatically from the published CI prebuilt engine listed in
-  `packages/ardiacore/prebuilt-engines.tsv` (or `prebuilt-engines-mac-x64.tsv` for Intel) for the commit's macOS engine
+  `packages/yukoncore/prebuilt-engines.tsv` (or `prebuilt-engines-mac-x64.tsv` for Intel) for the commit's macOS engine
   key (`engine/engine-key.sh --platform macos`); no local Chromium checkout is required. To override with a locally built
-  framework, pass both `ARDIACORE_FRAMEWORK` and `ARDIACORE_FRAMEWORK_ENGINE` (checked against HEAD's macOS engine key).
+  framework, pass both `YUKONCORE_FRAMEWORK` and `YUKONCORE_FRAMEWORK_ENGINE` (checked against HEAD's macOS engine key).
 
 ## Cutting a release
 
-1. Bump `ARDIA_VERSION` (the version) and `ARDIA_BUILD` (the build number, which Sparkle compares: it must go up
+1. Bump `YUKON_VERSION` (the version) and `YUKON_BUILD` (the build number, which Sparkle compares: it must go up
    every release) in `version.env`. Linux, Windows, the phone and the Mac app all release from that version.
 2. Write `apps/site/src/content/release-notes/<version>.md` from `git log v<previous>..HEAD` (`apps/site/src/content/release-notes/README.md`)
    and check it on the site: `pnpm -C apps/site build && pnpm -C apps/site preview`, then
@@ -215,7 +215,7 @@ stays up. That's GPL-3.0 §6(d) for the GPL parts (uBlock Origin today), and it'
    below), which runs the rest. Or run it here: `scripts/release.sh <version>` (a `-nightly.<n>`
    version is a nightly). It starts with `scripts/release/preflight.mjs <version>` (about a second, one request for the
    published appcast, which release.sh then builds the new feed on): it stops if the version fits no channel, the notes
-   file is missing, empty or lacks its `date` and `headline`, `version.env` sets `ARDIA_VERSION`, `ARDIA_BUILD` or `ARDIA_MIN_MACOS` other than
+   file is missing, empty or lacks its `date` and `headline`, `version.env` sets `YUKON_VERSION`, `YUKON_BUILD` or `YUKON_MIN_MACOS` other than
    exactly once or the version isn't `<version>`, the GPUI app's `Info.plist` template doesn't take `@VERSION@` and
    `@BUILD@`, a pinned plugin's history is missing or mismatched, the feed can't be read or is empty (only `APPCAST_BASE=none`, or a 404
    with `RELEASE_FEED_MAY_BE_MISSING=1`, means there's no feed yet), the version is already in it, a stable isn't above the latest
@@ -230,16 +230,16 @@ stays up. That's GPL-3.0 §6(d) for the GPL parts (uBlock Origin today), and it'
    prints its usage and runs alone). It writes `dist/<version>/`:
    - builds the GPUI app with `scripts/release/gpui-archive.sh` (below) and exports it with Developer ID through
      `RELEASE_PROVISIONING_PROFILE`: `scripts/lib/export-developer-id.sh` embeds that profile and re-signs inside out
-     with Developer ID, the entitlements in `crates/ardia-app/resources/release/`,
-   - leaves out what Ardia never loads (`packages/ardiacore/scripts/prune-bundle.sh`, after `strip-engine.sh`): Chrome's
+     with Developer ID, the entitlements in `crates/yukon-app/resources/release/`,
+   - leaves out what Yukon never loads (`packages/yukoncore/scripts/prune-bundle.sh`, after `strip-engine.sh`): Chrome's
      locales other than the ones the app declares (Chrome takes its locale from the app bundle's localizations, so
      `Info.plist`'s `CFBundleLocalizations` lists Chromium's 55 desktop locales, and the script stops when one has no
      `locale.pak`; together with their gendered variants they cost about 50 MB unpacked, 8 MB in the DMG), SwiftShader and its Vulkan
      loader (WebGL and WebGPU run on Metal; Chrome dropped SwiftShader's WebGL fallback), Chrome's first-run sounds
-     and pictures inside `resources.pak` (blanked by hash, `first-run-resources.sha256`; Ardia always passes
+     and pictures inside `resources.pak` (blanked by hash, `first-run-resources.sha256`; Yukon always passes
      `--no-first-run`), uBlock Origin's locales that no declared locale or its language falls back to, React Native's `@3x` images (Macs draw at 1x or 2x) and hermes's
-     local symbols. Each step has a kill switch: `ARDIA_PRUNE_LOCALES`, `ARDIA_PRUNE_SWIFTSHADER`,
-     `ARDIA_PRUNE_FIRST_RUN`, `ARDIA_PRUNE_UBO_LOCALES`, `ARDIA_PRUNE_RN_3X`, `ARDIA_STRIP_HERMES` (or `ARDIA_PRUNE` for
+     local symbols. Each step has a kill switch: `YUKON_PRUNE_LOCALES`, `YUKON_PRUNE_SWIFTSHADER`,
+     `YUKON_PRUNE_FIRST_RUN`, `YUKON_PRUNE_UBO_LOCALES`, `YUKON_PRUNE_RN_3X`, `YUKON_STRIP_HERMES` (or `YUKON_PRUNE` for
      all) set to `off`. Chrome's opt-in software GPU modes are unsupported in a release build: with
      `--use-angle=swiftshader`, `--enable-unsafe-swiftshader --disable-gpu` or WebGPU's
      `requestAdapter({forceFallbackAdapter: true})` under `--enable-unsafe-webgpu`, WebGL and WebGPU are unavailable
@@ -248,19 +248,19 @@ stays up. That's GPL-3.0 §6(d) for the GPL parts (uBlock Origin today), and it'
      gets every locale, SwiftShader and the first-run resources, and the kill switches work there too,
    - signs Chrome's framework inside out as Chrome signs its own (`chrome/installer/mac/signing/parts.py`): the
      helpers under the hardened runtime with library validation, except the renderer and GPU ones (Aperitif's too),
-     which get `allow-jit` (`packages/ardiacore/scripts/signing`) instead; then the framework, then the app again with
+     which get `allow-jit` (`packages/yukoncore/scripts/signing`) instead; then the framework, then the app again with
      the entitlements the export gave it,
-   - checks what an in-place update depends on: bundle id `com.ardia.browser`, executable `Ardia`, the
+   - checks what an in-place update depends on: bundle id `com.yukon.browser`, executable `Yukon`, the
      designated requirement (our team), the keychain groups, Sparkle's feed and key and the usage strings in
      `Info.plist`; that every piece of code is Developer ID with a timestamp and no `get-task-allow`; and that the app
      is signed with `com.apple.developer.web-browser.public-key-credential` exactly when its provisioning profile
      grants it. Apple hasn't granted it yet; once it has, a `RELEASE_PROVISIONING_PROFILE` downloaded again carries it
-     and the export signs with `Ardia-ICloudPasskeys.entitlements` on its own (the Xcode-managed export still needs
+     and the export signs with `Yukon-ICloudPasskeys.entitlements` on its own (the Xcode-managed export still needs
      `CODE_SIGN_ENTITLEMENTS` switched to that file),
    - launches the app once in the background (throwaway data dir), waits for uBlock's rulesets to be indexed,
      quits it and checks the signature again: the app must never write into its own bundle,
    - notarizes and staples the app and the DMG,
-   - packages the DMG (lzma in 4 MB chunks, `udif-chunk-size=8192`, hdiutil's largest; `ARDIA_DMG_CHUNK=off` goes back
+   - packages the DMG (lzma in 4 MB chunks, `udif-chunk-size=8192`, hdiutil's largest; `YUKON_DMG_CHUNK=off` goes back
      to its 1 MB default) and the zip, and signs `appcast.xml` (`generate_appcast` names the feed after the app's
      `SUFeedURL`, so release.sh passes it `-o`) with the Sparkle key. It starts from the
      published appcast, so earlier versions and the other channel's items stay listed; a nightly's item gets
@@ -280,22 +280,22 @@ stays up. That's GPL-3.0 §6(d) for the GPL parts (uBlock Origin today), and it'
    then `.claude/skills/release/scripts/publish.sh <version>` (`--dry-run` prints what it would do). It merges the
    appcast onto the feed as published right now (`appcast.py merge`), creates the release (a stable one as latest, a
    nightly as a prerelease that's never latest) with the DMG, zip, deltas and appcast,
-   and checks the feed lists the version on GitHub and on ardia.dev. A nightly also re-uploads the merged feed onto the
-   latest stable release and `Ardia-Nightly.dmg` onto the `nightly` release. A new engine tree is published before the release
-   by Engine CI (`.github/workflows/engine-ci.yml` on `main`, which publishes `engine-<key:12>` / `windows-engine-<key:12>`
-   and opens an `engine-tables/*` PR for `packages/ardiacore/prebuilt-engines*.tsv` and `scripts/windows/engine/prebuilt.json`;
+   and checks the feed lists the version on GitHub and on yukon.invalid. A nightly also re-uploads the merged feed onto the
+   latest stable release and `Yukon-Nightly.dmg` onto the `nightly` release. A new engine tree is published before the release
+   by Engine CI (`.github/workflow-templates/engine-ci.yml` on `main`, which publishes `engine-<key:12>` / `windows-engine-<key:12>`
+   and opens an `engine-tables/*` PR for `packages/yukoncore/prebuilt-engines*.tsv` and `scripts/windows/engine/prebuilt.json`;
    or manually via `scripts/publish-engine.sh`), never packed by release.sh. Last,
-   `update-tap.sh <version>` points the Homebrew tap's `ardia` or `ardia@nightly` cask
-   (https://github.com/ardia-browser/homebrew-tap) at the new DMG: it sets `version` and `sha256` from GitHub's
+   `update-tap.sh <version>` points the Homebrew tap's `yukon` or `yukon@nightly` cask
+   (https://github.com/SomeMedic/homebrew-yukon) at the new DMG: it sets `version` and `sha256` from GitHub's
    digest of the published DMG and pushes the tap (`PUBLISH_TAP=0` skips it). When the release also has
-   `Ardia-<version>-x86_64.dmg` it writes the two-architecture cask (`arch intel: "-x86_64"`, `sha256 arm:`
+   `Yukon-<version>-x86_64.dmg` it writes the two-architecture cask (`arch intel: "-x86_64"`, `sha256 arm:`
    and `intel:`, a `#{arch}` DMG URL, no `depends_on arch:`), and without it the Apple Silicon one (`depends_on arch:
    :arm64`).
 5. Deploy the site so `/release-notes` shows the new version (for a nightly too: the updated app opens its entry on its first launch):
-   `pnpm -C apps/site run deploy` builds `apps/site` with `SITE_URL=https://ardia.dev` and ships it
+   `pnpm -C apps/site run deploy` builds `apps/site` with `SITE_URL=https://yukon.invalid` and ships it
    (`infra/site/hexclave.deploy.ts`). For a stable, run `.claude/skills/release/scripts/site-version.mjs <version>`
    first so the download buttons and the README point at the new DMG. A stable with an Intel build gets its
-   `Ardia-<version>-x86_64.dmg` from the Release workflow's `publish` job. Run
+   `Yukon-<version>-x86_64.dmg` from the Release workflow's `publish` job. Run
    `site-version.mjs` once that job has finished, or again if it ran earlier, or the Intel download stays on the
    previous version. The owner has authorized releases to go all the way
    through, so an agent cutting a release deploys too; a site deploy outside a release needs the owner's OK.
@@ -307,13 +307,13 @@ appcast item's channel, the identity Sparkle, the keychain and TCC compare (bund
 designated requirement, every entitlement, a higher build number), the published zip's EdDSA signature, Sparkle
 actually updating a copy of the previous build (`update-test.sh`), the delta or the whole zip (`delta-test.sh`) and the
 previous build's data opening in the new one (`carryover.sh --gpui` or `--gpui-update`). By hand, check the build the way the script can't: launch
-`dist/<version>/export/Ardia.app` with `ARDIA_BACKGROUND=1`, a throwaway `ARDIA_DATA_DIR` and
-`ARDIA_REMOTE_DEBUGGING_PORT`, and load a page over CDP. Afterwards `codesign --verify --deep --strict` must still
+`dist/<version>/export/Yukon.app` with `YUKON_BACKGROUND=1`, a throwaway `YUKON_DATA_DIR` and
+`YUKON_REMOTE_DEBUGGING_PORT`, and load a page over CDP. Afterwards `codesign --verify --deep --strict` must still
 pass on it.
 
 To check the after-update tab too: in that data dir, set `lastVersion` in `release-notes.json` to the
 previous version (`{"version":1,"lastVersion":"<previous>","pending":null}`) and relaunch with
-`ARDIA_INSTANCE=releaseNotes` added (test instances skip the tab without it). `curl localhost:<port>/json` must
+`YUKON_INSTANCE=releaseNotes` added (test instances skip the tab without it). `curl localhost:<port>/json` must
 list one `…/release-notes#<version>` page; a second launch opens none.
 
 ## Linux package
@@ -321,53 +321,53 @@ list one `…/release-notes#<version>` page; a second launch opens none.
 The Linux package ships on the same GitHub release. The Release workflow's `linux` job builds it with
 `scripts/linux/release.sh <version> --engine exact`, and `publish.sh` attaches the assets when it creates the release:
 
-- `Ardia-<version>-linux-x64.tar.xz` and its `.sha256`: the browser, with `lib/ardia/VERSION` and the bundled CLI.
-- `ardia-cli-<version>-linux-x64.tar.gz` and its `.sha256`: the pinned `ardia` command (its own version inside), named
+- `Yukon-<version>-linux-x64.tar.xz` and its `.sha256`: the browser, with `lib/yukon/VERSION` and the bundled CLI.
+- `yukon-cli-<version>-linux-x64.tar.gz` and its `.sha256`: the pinned `yukon` command (its own version inside), named
   for this release as the Linux package bundles it.
-- `Ardia-<version>-linux-x64.deb` and `Ardia-<version>-linux-x64.AppImage`, each with its `.sha256`: the same build
+- `Yukon-<version>-linux-x64.deb` and `Yukon-<version>-linux-x64.AppImage`, each with its `.sha256`: the same build
   as a Debian package (setuid sandbox helper, polkit policy, AppArmor profile, computed `Depends`) and as an AppImage.
   The `.deb` is installed and purged in Debian 13 and Ubuntu 24.04 containers first; one that fails is left out and
   the rest ships ([linux-ci.md](../../scripts/linux/linux-ci.md) › Linux releases).
-- `Ardia-<version>-linux-x64.rpm` and its `.sha256`: the same build as an RPM package for dnf and zypper (setuid
+- `Yukon-<version>-linux-x64.rpm` and its `.sha256`: the same build as an RPM package for dnf and zypper (setuid
   sandbox helper, polkit policy without the self-update action, AppArmor profile, `Requires` from rpm's generator,
-  `/etc/yum.repos.d/ardia.repo` and `/etc/zypp/repos.d/ardia.repo`), installed, upgraded and removed in Fedora 43,
+  `/etc/yum.repos.d/yukon.repo` and `/etc/zypp/repos.d/yukon.repo`), installed, upgraded and removed in Fedora 43,
   AlmaLinux 9 and openSUSE Tumbleweed containers first, then signed by the `linux-rpm-sign` job
   (`LINUX_RPM_GPG_PRIVATE_KEY`); one that fails to build, fails the smoke gate, fails to install or isn't signed is left
   out and the rest ships.
-- On a stable release, `ardia-rpm-repodata-repomd.xml`, its `.asc` and the `ardia-rpm-repodata-<hash>-*.xml.gz` it
-  lists: the signed dnf and zypper repository of that `.rpm`, which `https://ardia.dev/rpm/stable/` redirects to
+- On a stable release, `yukon-rpm-repodata-repomd.xml`, its `.asc` and the `yukon-rpm-repodata-<hash>-*.xml.gz` it
+  lists: the signed dnf and zypper repository of that `.rpm`, which `https://yukon.invalid/rpm/stable/` redirects to
   through `releases/latest`. A stable without a signed `.rpm` gets the previous stable's copied over, so installs keep
   that release on offer.
-- `Ardia-<version>-linux-x64.flatpak` and its `.sha256`: the single-file Flatpak bundle of `dev.ardia.Ardia`, built
+- `Yukon-<version>-linux-x64.flatpak` and its `.sha256`: the single-file Flatpak bundle of `dev.yukon.Yukon`, built
   from that tarball on Flathub's runtime and Chromium base app and installed and run in Ubuntu 24.04 and Fedora 43
   containers first; one that fails to build or install is left out. `scripts/linux/linux_formats.py flathub
   --version <version> --sha256 <tarball sha256> --out <folder>` writes the manifest that points Flathub at the
-  published tarball; once Ardia is on Flathub, Flathub's bot opens the update pull request for each stable release
+  published tarball; once Yukon is on Flathub, Flathub's bot opens the update pull request for each stable release
   itself (`scripts/linux/flathub.md`).
-- `ardia-bin-<version>.src.tar.gz` and its `.sha256`: the Arch PKGBUILD and `.SRCINFO` pinned to that tarball, for
+- `yukon-bin-<version>.src.tar.gz` and its `.sha256`: the Arch PKGBUILD and `.SRCINFO` pinned to that tarball, for
   `makepkg -si` without the AUR.
 
 How users install each one: [linux-port.md](../../scripts/linux/linux-port.md#installing-on-linux).
 
-After a stable release, the workflow's `aur` job moves the AUR package `ardia-bin` to the new tarball when the
+After a stable release, the workflow's `aur` job moves the AUR package `yukon-bin` to the new tarball when the
 `AUR_SSH_PRIVATE_KEY` secret is set ([linux-ci.md](../../scripts/linux/linux-ci.md) › The AUR). Nightlies never go to the AUR. The
 one-time setup:
 
 1. Make an account on aur.archlinux.org for the project.
 2. Make a key for it and add the public half under My Account › SSH Public Key:
-   `ssh-keygen -t ed25519 -N '' -C ardia-bin -f aur_ed25519`.
+   `ssh-keygen -t ed25519 -N '' -C yukon-bin -f aur_ed25519`.
 3. Store the private half as the repository secret, then delete both files:
-   `gh secret set AUR_SSH_PRIVATE_KEY -R ardia-browser/ardia < aur_ed25519`.
-4. Optionally set the commit author: `gh variable set AUR_GIT_NAME -R ardia-browser/ardia --body "<name>"` and the
+   `gh secret set AUR_SSH_PRIVATE_KEY -R SomeMedic/Yukon < aur_ed25519`.
+4. Optionally set the commit author: `gh variable set AUR_GIT_NAME -R SomeMedic/Yukon --body "<name>"` and the
    same for `AUR_GIT_EMAIL`.
 
-The first stable release after that creates `ardia-bin` on the AUR. To create it sooner, run
+The first stable release after that creates `yukon-bin` on the AUR. To create it sooner, run
 `scripts/linux/arch/publish-aur.sh <the latest stable> --package <its tarball>` with `AUR_SSH_KEY_FILE` set to the key.
 
 The script refuses what `release.sh` refuses: a missing notes file or one whose frontmatter doesn't read, a
-`version.env`'s `ARDIA_VERSION` other than `<version>`, and uncommitted changes in its release inputs (`version.env`, `crates`, `third_party/gpui`, `Cargo.toml`, `Cargo.lock`, `packages/core-rs`, `engine`, `scripts/linux`, `apps/cli/install.sh`, `apps/browser/official-plugins.json`, `scripts/release/official-plugins.py`). It uses the exact Linux engine for HEAD's Linux engine key
-(`engine/engine-key.sh --platform linux`), published by Engine CI in `ardia-browser/ardia` and pinned in
-`packages/ardiacore/prebuilt-engines-linux.tsv` (`prebuilt-engines-linux-arm64.tsv` for arm64). Without one the `linux`
+`version.env`'s `YUKON_VERSION` other than `<version>`, and uncommitted changes in its release inputs (`version.env`, `crates`, `third_party/gpui`, `Cargo.toml`, `Cargo.lock`, `packages/core-rs`, `engine`, `scripts/linux`, `apps/cli/install.sh`, `apps/browser/official-plugins.json`, `scripts/release/official-plugins.py`). It uses the exact Linux engine for HEAD's Linux engine key
+(`engine/engine-key.sh --platform linux`), published by Engine CI in `SomeMedic/Yukon` and pinned in
+`packages/yukoncore/prebuilt-engines-linux.tsv` (`prebuilt-engines-linux-arm64.tsv` for arm64). Without one the `linux`
 job fails and the macOS release ships alone; wait for Engine CI on `main` to publish the engine and merge its
 `engine-tables/*` PR (or, to add Linux after the fact, run `scripts/linux/release.sh <version>` on a Linux machine at
 the release commit and the `gh release upload` command it prints). A nightly and a stable go the same way.
@@ -375,7 +375,7 @@ See [linux-ci.md](../../scripts/linux/linux-ci.md) › Linux releases.
 
 ## CI releases
 
-`.github/workflows/release.yml` is the release pipeline, run by hand only (Actions › Release › Run workflow, or
+`.github/workflow-templates/release.yml` is the release pipeline, run by hand only (Actions › Release › Run workflow, or
 `gh workflow run release.yml -f version=<version> -f dry_run=false`). It
 releases the commit it runs on, so first commit and push the version bump, plugin history and notes (steps 1–3), and confirm
 Engine CI has published the engine and merged its `engine-tables/*` PR if `engine/` changed (below).
@@ -399,11 +399,11 @@ Engine CI has published the engine and merged its `engine-tables/*` PR if `engin
 - **build** and **intel-build** compile in parallel on Blacksmith without signing credentials. Each hashes the
   active GPUI checkout's lockfile and toolchain. Only releases dispatched on `main` write the shared cache.
   Other refs can restore it and save under their own scope. While saving the cache, both jobs pack
-  `Ardia.xcarchive` with its dSYMs and `provenance.txt` into `build.tar.zst`. The signing runner
+  `Yukon.xcarchive` with its dSYMs and `provenance.txt` into `build.tar.zst`. The signing runner
   accepts legacy plain tar and caps zstd output at 4 GiB before validating members. The `unsigned-arm64` and `unsigned-x86_64` artifacts expire after three days.
 - **sign-package** and **intel-sign-package** run on fresh GitHub `macos-26` machines. Each reads the port commit
   as data, validates the archive with `.github/release/unpack-build.py`, checks the port, engine key and target
-  architecture, then finishes the archive with the pinned Sparkle SDK. `ARDIA_ARCH` selects the target, including
+  architecture, then finishes the archive with the pinned Sparkle SDK. `YUKON_ARCH` selects the target, including
   the Intel feed and symbol filenames on Apple Silicon. The depth-one sparse checkout includes the engine key's
   inputs and both engine tables. A different port needs an unfiltered depth-one refetch so Git has its blobs
   even when the release checkout omitted them. Neither job restores build caches or runs Cargo.
@@ -438,7 +438,7 @@ Engine CI has published the engine and merged its `engine-tables/*` PR if `engin
   remove a lock someone else holds. Dry runs take it too, and write nothing else; `PUBLISH_LOCK` renames it for dry
   runs only. The staged-rollout step that opens a release to everyone (`rollout-everyone.sh`, in the release skill)
   takes the same lock. The Homebrew tap needs a token that can push
-  to `ardia-browser/homebrew-tap` (`HOMEBREW_TAP_TOKEN`); without it, run `update-tap.sh <version>` here afterwards.
+  to `SomeMedic/homebrew-yukon` (`HOMEBREW_TAP_TOKEN`); without it, run `update-tap.sh <version>` here afterwards.
   The merge always starts from the live feed: when the latest stable release lists `appcast.xml` but it won't
   download (3 tries), `publish.sh` stops instead of merging onto the sign job's older copy, which would drop what
   shipped since. When the latest stable release has no usable `appcast.xml` (missing, or one that isn't a whole Sparkle
@@ -452,8 +452,8 @@ that deleted the old file and then failed, or an asset removed by hand), put the
 publish (in CI, re-run the Release workflow's failed jobs):
 
 ```bash
-gh run download <id of the last Release run that published> -R ardia-browser/ardia -n release -D /tmp/feed
-gh release upload "$(gh release view -R ardia-browser/ardia --json tagName -q .tagName)" -R ardia-browser/ardia --clobber /tmp/feed/appcast.xml
+gh run download <id of the last Release run that published> -R SomeMedic/Yukon -n release -D /tmp/feed
+gh release upload "$(gh release view -R SomeMedic/Yukon --json tagName -q .tagName)" -R SomeMedic/Yukon --clobber /tmp/feed/appcast.xml
 ```
 
 The sign job's `appcast.xml` in that run's `release` artifact (kept 14 days) is the live feed of that moment plus its
@@ -480,7 +480,7 @@ the deltas side by side with Sparkle's `BinaryDelta` (`scripts/release/sparkle-d
 format that zip's own Sparkle reads, each applied to a scratch copy to prove it rebuilds the new app), printing a line
 as each starts and ends: `APPCAST_DELTA_JOBS` at a time (default half the cores, at most one per 6 GB of memory, since
 each takes about 3.5 GB). A delta that doesn't build or apply drops only its build, with a warning. A delta between
-the React Native and the GPUI app (the bundle's `ArdiaMacApp` key) is built like any other, since it is still about a
+the React Native and the GPUI app (the bundle's `YukonMacApp` key) is built like any other, since it is still about a
 fifth of the zip; `APPCAST_CROSS_APP_DELTAS=skip` (a repository variable in CI) leaves those out. Without `BinaryDelta`
 beside `generate_appcast`, `generate_appcast` builds them itself, one after another. It runs
 `generate_appcast --versions <new build> --maximum-deltas <kept>` on them with the new zip, which then only signs the
@@ -501,14 +501,14 @@ update then downloads the whole zip). The run's summary says how many deltas shi
 
 Sparkle picks the delta whose `sparkle:deltaFrom` is the running build and falls back to the full zip if the delta
 doesn't apply (an app bundle changed on disk), so a delta never blocks an update. Delta URLs are absolute GitHub
-release URLs; `ardia.dev/appcast.xml` only redirects to the feed, and `AppUpdater`'s feed override changes the feed URL
+release URLs; `yukon.invalid/appcast.xml` only redirects to the feed, and `AppUpdater`'s feed override changes the feed URL
 alone. `appcast.py retarget` (the update test's local feed) drops the deltas, since the retagged test apps can't match
 them.
 
 `dry_run` (on by default) builds a release candidate (`release.sh --rc`, after a preflight as strict as a real run's
 but for "already released"),
 signed and notarized like a release, and runs `publish.sh --dry-run`: nothing is tagged or published. The site's `VERSION`, the landing page and the stable perf gate stay local (the release skill); the
-site redeploys by itself when the notes are pushed (`.github/workflows/deploy.yml`).
+site redeploys by itself when the notes are pushed (`.github/workflow-templates/deploy.yml`).
 
 Secrets (repository secrets, these names):
 
@@ -516,12 +516,12 @@ Secrets (repository secrets, these names):
 |---|---|
 | `MACOS_CERTIFICATE_P12` | base64 of a .p12 with the Developer ID Application certificate and its key |
 | `MACOS_CERTIFICATE_PASSWORD` | that .p12's password |
-| `MACOS_PROVISIONING_PROFILE` | base64 of the Developer ID provisioning profile for `com.ardia.browser` (the keychain groups need it) |
+| `MACOS_PROVISIONING_PROFILE` | base64 of the Developer ID provisioning profile for `com.yukon.browser` (the keychain groups need it) |
 | `NOTARY_KEY_P8` | base64 of the App Store Connect API key `AuthKey_<id>.p8` |
 | `NOTARY_KEY_ID`, `NOTARY_ISSUER` | that key's id and issuer id |
 | `ASC_APP_MANAGER_KEY_P8`, `ASC_APP_MANAGER_KEY_ID`, `ASC_APP_MANAGER_ISSUER` | iOS Release's `app-store` mode only: base64 of a second App Store Connect API key with the App Manager role, its id and issuer id |
 | `SPARKLE_ED_PRIVATE_KEY` | the file `generate_keys -x` writes (as is) |
-| `HOMEBREW_TAP_TOKEN` (optional) | a token that can push to `ardia-browser/homebrew-tap` |
+| `HOMEBREW_TAP_TOKEN` (optional) | a token that can push to `SomeMedic/homebrew-yukon` |
 
 A dry run without the notary secrets builds unnotarized; the others are required. `release.sh` reads the same
 material from `RELEASE_PROVISIONING_PROFILE`, `SPARKLE_KEY_FILE` and `NOTARY_KEY`/`NOTARY_KEY_ID`/`NOTARY_ISSUER`, so
@@ -533,21 +533,21 @@ checks can run independently. On arm64, `--phase dmg` builds the image from the 
 ### Engines
 
 The app links a prebuilt Chromium Framework built and published by Blacksmith Engine CI
-(`.github/workflows/engine-ci.yml`, `.agents/guides/engine.md`). On `main`, Engine CI builds all six desktop targets
+(`.github/workflow-templates/engine-ci.yml`, `.agents/guides/engine.md`). On `main`, Engine CI builds all six desktop targets
 (`mac-arm64`, `mac-x64`, `linux-x64`, `linux-arm64`, `win-x64`, `win-arm64`), publishes stripped, unpruned engine
 archives with Helium source and symbols to `engine-<key:12>` (and Windows archives to `windows-engine-<key:12>`, never
 latest, so the feed and download links never move to them), and opens an `engine-tables/*` PR adding the rows to
-`packages/ardiacore/prebuilt-engines*.tsv` and `scripts/windows/engine/prebuilt.json`. Merge that PR before cutting a
+`packages/yukoncore/prebuilt-engines*.tsv` and `scripts/windows/engine/prebuilt.json`. Merge that PR before cutting a
 release. Each platform uses its own engine key (`engine/engine-key.sh --platform macos|linux|win`), so a Linux-only
 engine change needs no new Mac engine. A row may carry a fourth field, the key its engine was published under (its
-archive is `ArdiaCore-<that key:12>.tar.xz`): such rows map engines published before the per-platform keys to the new
+archive is `YukonCore-<that key:12>.tar.xz`): such rows map engines published before the per-platform keys to the new
 key of the commit they were built from. A release whose platform key has no engine row fails its build at once. Engine
 CI invokes `scripts/publish-engine.sh` on macOS (which can still be run manually with `AC_CHROMIUM_BUILD` if a
 contributor builds locally).
 
-The same script uploads the engine's symbols: `ArdiaCore-<tree:12>-symbols.tar.xz`, the dSYMs the official build writes
+The same script uploads the engine's symbols: `YukonCore-<tree:12>-symbols.tar.xz`, the dSYMs the official build writes
 beside the framework in `out/Release_GN_arm64` (`Chromium Framework.dSYM` and the helpers'; function names only, as
-`symbol_level=0` builds no line tables), and `ArdiaCore-<tree:12>-uuids.txt`, a `<uuid> <arch> <DWARF file>` row per
+`symbol_level=0` builds no line tables), and `YukonCore-<tree:12>-uuids.txt`, a `<uuid> <arch> <DWARF file>` row per
 image. It copies them with the framework under the chromium lock and refuses a framework whose own dSYM doesn't carry its
 UUID. After its upload it runs `scripts/lib/engine-symbols-published.sh` on the release and the packed framework: the
 release must carry both files, non-empty, the uuids file must name a DWARF file for each of the framework's UUIDs, and
@@ -560,19 +560,19 @@ The framework itself is already stripped, so strip-engine.sh's copies in `symbol
 finds the engine release whose rows hold that UUID, downloads that dSYM into `dist/engine-symbols` and runs
 `atos -arch arm64 -offset` on the offsets. `-offset` reads each one as relative to the image's `__TEXT` segment, which is
 what a crash's `+ 0x…` is: `-l 0x0` only works for an image whose `__TEXT` starts at 0 (Chromium Framework, a dylib)
-and leaves every frame of Ardia, an executable whose `__TEXT` starts at `0x100000000`, unnamed.
+and leaves every frame of Yukon, an executable whose `__TEXT` starts at `0x100000000`, unnamed.
 
-The app's own frames work the same way: a crash's "Ardia + 0x18828" is named with `scripts/symbolicate-crash.sh <Ardia
-image UUID> 0x18828 …`, the UUID being the one the crash's `crash_images` lists for Ardia. The script searches the app
+The app's own frames work the same way: a crash's "Yukon + 0x18828" is named with `scripts/symbolicate-crash.sh <Yukon
+image UUID> 0x18828 …`, the UUID being the one the crash's `crash_images` lists for Yukon. The script searches the app
 releases (`v<version>`, nightlies included) as well as the `engine-*` ones, newest first, and `--tag v<version>` goes
-straight to one. `release.sh` packs `Ardia.app.dSYM` from the archive's `dSYMs` through `scripts/lib/pack-symbols.sh
+straight to one. `release.sh` packs `Yukon.app.dSYM` from the archive's `dSYMs` through `scripts/lib/pack-symbols.sh
 --app` after `verify.sh`, and refuses an app whose executable's UUID no dSYM in the archive carries. `publish.sh`
 uploads the two files and refuses a `dist` that lacks either one, dry runs included. A local release always has them. In
-CI the build job's `build.tar.zst` carries the whole `Ardia.xcarchive`, dSYMs included, `unpack-build.py` keeps them, the
+CI the build job's `build.tar.zst` carries the whole `Yukon.xcarchive`, dSYMs included, `unpack-build.py` keeps them, the
 signing job packs the pair, checks both exist and uploads them in `release-symbols` or `intel-release-symbols`, and the publish job checks them again
 after the download, before it tags; `scripts/symbolicate-crash.test.mjs` fails if that chain loses them. Releases from
 before the app's symbols were uploaded have none: the build artifact that held their archive has expired. Their
-`Ardia + 0x…` frames can still be named from the shipped binary with `scripts/symbols/name-stripped-build.mjs`
+`Yukon + 0x…` frames can still be named from the shipped binary with `scripts/symbols/name-stripped-build.mjs`
 (`.agents/guides/symbolication.md`). The dashboard names every published frame by itself through `scripts/symbolicate-frames.mjs`.
 
 Engines published before the symbols were uploaded have none (Engine CI now uploads symbols automatically with every
@@ -585,27 +585,27 @@ the lock and upload the pair under the exact names `symbolicate-crash.sh` downlo
 key=<tree:12> dir="dist/engine-$key-backfill" release_out="${AC_CHROMIUM_BUILD:?}/chromium_git/chromium/src/out/Release_GN_arm64"
 mkdir -p "$dir/dsyms"
 scripts/agent/locked chromium -- bash -c 'cp -cR "$1/Chromium Framework.framework" "$2/" && cp -cR "$1"/*.dSYM "$2/dsyms/"' copy "$release_out" "$dir"
-scripts/lib/pack-symbols.sh "$dir/Chromium Framework.framework" "$dir/dsyms" "$dir/ArdiaCore-$key-symbols.tar.xz" "$dir/ArdiaCore-$key-uuids.txt"
-gh release upload "engine-$key" -R ardia-browser/ardia --clobber "$dir/ArdiaCore-$key-symbols.tar.xz" "$dir/ArdiaCore-$key-uuids.txt"
+scripts/lib/pack-symbols.sh "$dir/Chromium Framework.framework" "$dir/dsyms" "$dir/YukonCore-$key-symbols.tar.xz" "$dir/YukonCore-$key-uuids.txt"
+gh release upload "engine-$key" -R SomeMedic/Yukon --clobber "$dir/YukonCore-$key-symbols.tar.xz" "$dir/YukonCore-$key-uuids.txt"
 ```
 
 ## The engine switch (0.2.21 → 0.2.22)
 
-0.2.22 is the first release on ArdiaCore; 0.2.21 and earlier ran on CEF. It's the same app to macOS and Sparkle (bundle
+0.2.22 is the first release on YukonCore; 0.2.21 and earlier ran on CEF. It's the same app to macOS and Sparkle (bundle
 id, executable, Developer ID team, designated requirement, feed and key), so Sparkle updates a CEF copy in place and
 macOS keeps its permissions, keychain items and passkeys.
 
-Nothing is migrated. A release build without `ARDIA_DATA_DIR` opens the CEF build's data where it is
+Nothing is migrated. A release build without `YUKON_DATA_DIR` opens the CEF build's data where it is
 (the React Native app's `InstalledDataDirectory`; the GPUI app keeps the same folder): Chrome's user data dir
-`~/Library/Application Support/com.ardia.browser/Chromium` (profiles `Default` and `Profile <id>`), with the app's
+`~/Library/Application Support/com.yukon.browser/Chromium` (profiles `Default` and `Profile <id>`), with the app's
 own documents (session, settings) in the folder above. Both engines are Chromium 154.0.8037.58, so every store keeps its
-format, and both read the same "Ardia Safe Storage" keychain item, which trusts the app by its designated
-requirement. Only Developer ID builds use the login keychain; test instances (`ARDIA_DATA_DIR` or
-`ARDIA_BACKGROUND`) and ad hoc builds use Chrome's mock keychain. `carryover.sh` checks it: the previous build makes
+format, and both read the same "Yukon Safe Storage" keychain item, which trusts the app by its designated
+requirement. Only Developer ID builds use the login keychain; test instances (`YUKON_DATA_DIR` or
+`YUKON_BACKGROUND`) and ad hoc builds use Chrome's mock keychain. `carryover.sh` checks it: the previous build makes
 two profiles with tabs, persistent and session cookies, localStorage, saved passwords, bookmarks, history, an address,
-a site permission, a zoom level and an unpacked extension, and the new build, started without `ARDIA_DATA_DIR`,
+a site permission, a zoom level and an unpacked extension, and the new build, started without `YUKON_DATA_DIR`,
 must find and read all of it. Between two React Native builds, saved passwords are revealed in a second launch on the
-same folder named as `ARDIA_DATA_DIR`, because the `ARDIA_TEST` `reauth=granted` fake counts only in a test instance. The
+same folder named as `YUKON_DATA_DIR`, because the `YUKON_TEST` `reauth=granted` fake counts only in a test instance. The
 GPUI checks (`--gpui`, `--gpui-update`) never open Settings: the new build fills in a local login form and the password is
 compared with the one the previous build saved, so an entry whose password can't be read, or that gives back another
 password, fails (`lib/saved-login.mjs`). `--gpui` tries the first profile's password only and says so, and does it before it
@@ -613,8 +613,8 @@ opens a new tab: a page may read a filled password only after a click, and Chrom
 painted, so a hidden tab's login can't be read. The check waits for that paint before it clicks (#14955). Both checks stop
 before they save or read a password when the copy isn't signed ad hoc or the engine doesn't confirm
 `--use-mock-keychain`. **The mock keychain doesn't prove the real one:** whether the updated app may still open the real
-`Ardia Safe Storage` item (its signature and access rights) is checked only by `signed-carryover.sh`, with a cookie and
-under a test bundle id. `carryover.sh` and its GPUI checks run as test copies (bundle id `com.ardia.browser.carryover`, signed ad hoc) in
+`Yukon Safe Storage` item (its signature and access rights) is checked only by `signed-carryover.sh`, with a cookie and
+under a test bundle id. `carryover.sh` and its GPUI checks run as test copies (bundle id `com.yukon.browser.carryover`, signed ad hoc) in
 a fake home (`HOME` and `CFFIXED_USER_HOME`), so the real app's data, defaults and keychain are never touched.
 `carryover.sh <previous app> <new app> --back` (not part of `gpui-smoke.sh`) checks going back on the same setup: the previous build,
 then the new one adding a second session, then the previous one again must show both sessions' data without crashing
@@ -632,20 +632,20 @@ compiled in from the branding file, so renaming them is a full engine rebuild. T
 and the keychain and most macOS permissions belong to the app itself, so only Activity Monitor shows the names. The
 Alerts helpers are the exception: macOS names them in the notification permission prompt, so `build-gpui-macos.sh`
 sets their `CFBundleName` and `CFBundleDisplayName` to the app's before signing and `verify.sh` checks it. Their
-icon is Ardia's (the Alerts helpers' shows on every notification): `engine/chromium` replaces Chromium's logo.
+icon is Yukon's (the Alerts helpers' shows on every notification): `engine/chromium` replaces Chromium's logo.
 
 ## The rename (0.2.32 → 0.2.33)
 
-Netnyahoo became Ardia. 0.2.32 and earlier are `com.netnyahoo.browser`, executable `Netnyahoo`, polling
-`https://netnyahoo.com/appcast.xml`; 0.2.33 is `com.ardia.browser`, `Ardia` and `https://ardia.dev/appcast.xml`. What
+Netnyahoo became Yukon. 0.2.32 and earlier are `com.netnyahoo.browser`, executable `Netnyahoo`, polling
+`https://netnyahoo.com/appcast.xml`; 0.2.33 is `com.yukon.browser`, `Yukon` and `https://yukon.invalid/appcast.xml`. What
 Sparkle still needs stays: the EdDSA key, the Developer ID team and certificate, and a higher build number. Until
-0.2.49 the update zip's top folder was `Netnyahoo.app`; from 0.2.50-nightly.1 it is `Ardia.app`, its deltas are
-`Ardia<build>-<base>.delta` and the appcast's channel is titled Ardia (`appcast.py` sets it). Sparkle installs it over an
+0.2.49 the update zip's top folder was `Netnyahoo.app`; from 0.2.50-nightly.1 it is `Yukon.app`, its deltas are
+`Yukon<build>-<base>.delta` and the appcast's channel is titled Yukon (`appcast.py` sets it). Sparkle installs it over an
 install of either name and keeps that name: it takes the archive's app by the installed file name, its CFBundleName, or
 as the archive's only app (checked with 0.2.49's Sparkle over a `Netnyahoo.app` whose CFBundleName is Netnyahoo too);
 `gpui-smoke.sh` runs `update-test.sh` over a scratch install of each name (the React Native `smoke.sh` did too). At its first
-launch an old install renames itself to `Ardia.app` and moves its data, keychain items and settings across
-(`packages/sync/ios/Core/LegacyMigration.swift`, the only Swift file that spells the old names). A Dock tile pinned under the old name is pointed at Ardia.app in place (or dropped when Ardia is pinned too) and the Dock restarted, once, by the installed copy only (`LegacyDockTile.swift` beside it; 0.2.35). The React Native
+launch an old install renames itself to `Yukon.app` and moves its data, keychain items and settings across
+(`packages/sync/ios/Core/LegacyMigration.swift`, the only Swift file that spells the old names). A Dock tile pinned under the old name is pointed at Yukon.app in place (or dropped when Yukon is pinned too) and the Dock restarted, once, by the installed copy only (`LegacyDockTile.swift` beside it; 0.2.35). The React Native
 `smoke.sh` (now on `release/legacy-desktop`) checked both feeds lead to the same appcast and the designated
 requirement holds under the new id; `update-test.sh` keeps the
 bundle ids apart; `carryover.mjs` drives the old build in its own names. netnyahoo.com stays attached to the site for
@@ -653,9 +653,9 @@ good (`infra/site/hexclave.deploy.ts`).
 
 ## The GPUI app as the Mac app
 
-The Mac app is the GPUI app (`crates/ardia-app`, built by `scripts/build-gpui-macos.sh`) on both channels: nightlies
+The Mac app is the GPUI app (`crates/yukon-app`, built by `scripts/build-gpui-macos.sh`) on both channels: nightlies
 since 0.2.50-nightly.1, and stable from 0.2.51, gated by `scripts/benchmarks/desktop/stable-gate.sh` against the
-previous stable (the `release` skill, step 4b). To macOS and Sparkle it is the same app the React Native releases were: `com.ardia.browser`, executable `Ardia`, the same Developer ID team,
+previous stable (the `release` skill, step 4b). To macOS and Sparkle it is the same app the React Native releases were: `com.yukon.browser`, executable `Yukon`, the same Developer ID team,
 designated requirement, provisioning profile, entitlements, feed and EdDSA key, and a higher build number. So Sparkle
 updates a React Native copy in place, and macOS keeps its permissions, keychain items and passkeys.
 
@@ -669,16 +669,16 @@ Use the same tested commit for the dry run and release. Locally, run `scripts/re
 `RELEASE_PROVISIONING_PROFILE` set.
 
 **What changes in the pipeline.** Only the build phase: `scripts/release/gpui-archive.sh` builds the port with
-`build-gpui-macos.sh --release` against the prebuilt engine of the *port's* engine key (with `ARDIA_RELEASE_VERSION`
+`build-gpui-macos.sh --release` against the prebuilt engine of the *port's* engine key (with `YUKON_RELEASE_VERSION`
 set, so `--version`, diagnostics and plugin compatibility report the release version), and lays the result out as
-an `Ardia.xcarchive`, the layout the sign phase takes. It renames the executable to `Ardia`, adds Sparkle 2.9.6 (pinned SHA-256), stamps the version, build, channel, `ArdiaMacApp=gpui` and
-`ArdiaGpuiCommit`, and copies the update and app keys (`SUFeedURL`, `SUPublicEDKey`, the `SU*` defaults,
+an `Yukon.xcarchive`, the layout the sign phase takes. It renames the executable to `Yukon`, adds Sparkle 2.9.6 (pinned SHA-256), stamps the version, build, channel, `YukonMacApp=gpui` and
+`YukonGpuiCommit`, and copies the update and app keys (`SUFeedURL`, `SUPublicEDKey`, the `SU*` defaults,
 `ACReleaseNotesURL`, the feedback keys, the calendar usage string, `CFBundleLocalizations`) from
-`crates/ardia-app/resources/release/Info.plist`. It writes `dSYMs/Ardia.app.dSYM` (cargo's packed debug info, renamed) and
+`crates/yukon-app/resources/release/Info.plist`. It writes `dSYMs/Yukon.app.dSYM` (cargo's packed debug info, renamed) and
 checks its UUID against the executable. It refuses:
 
 - a port whose compiled-in `official-plugins.json` isn't this release's pin;
-- entitlements the release isn't signed with (`crates/ardia-app/resources/release/Ardia.entitlements`; the main
+- entitlements the release isn't signed with (`crates/yukon-app/resources/release/Yukon.entitlements`; the main
   executable has no `allow-jit`; the renderer and GPU helpers carry their own);
 - a bundler without the flags it uses;
 - an engine whose Chromium version isn't the port's `env.sh`.
@@ -689,7 +689,7 @@ range requests (a few hundred KB), so a GPUI nightly built from another tree, an
 are both held to what people run (`RELEASE_ENGINE_FLOOR` overrides it offline). Opening people's profiles in an
 older Chromium downgrades them.
 
-The sign phase reads `ArdiaMacApp` from the archive and checks the build against the port commit preflight pinned
+The sign phase reads `YukonMacApp` from the archive and checks the build against the port commit preflight pinned
 (`GPUI_PORT_SHA`, fetched into the release checkout). It reads that commit as data and never runs its code, since
 the release keys are on the runner by then: the engine key is the release checkout's own `engine/engine-key.sh`
 keying that commit, not the artifact's word, and must equal the one `provenance.txt` names; the framework's version
@@ -719,32 +719,32 @@ with the newest nightly, a stable with the newest stable. A React Native release
   requests (`shipped-engine.py --app-kind`): 0.2.50 for the
   first GPUI stable, 0.2.51, and for every release after it while the feed lists 0.2.50, whose users can skip 0.2.51;
   a stable also has that build's Sparkle update a copy of it) makes two profiles of data with a pinned tab; the GPUI app, started without
-  `ARDIA_DATA_DIR`, keeps its backup, restores and loads the active tab, keeps the pin, opens a new tab with its own
+  `YUKON_DATA_DIR`, keeps its backup, restores and loads the active tab, keeps the pin, opens a new tab with its own
   cookie and localStorage, and fills in the saved password of the first profile (`gpui-carryover.mjs`); then the React Native build reads every item back through its
   engine, the GPUI-era tab, cookie and localStorage included. `signed-carryover.sh` (CI only, since it makes a
   throwaway keychain the default) repeats it on the real keychain: both apps re-signed with the Developer ID identity
-  under one test bundle id and started as installed copies, the React Native app creates the Ardia Safe Storage item
+  under one test bundle id and started as installed copies, the React Native app creates the Yukon Safe Storage item
   and stores a cookie under it, and the GPUI app must decrypt it, send it back to the local server and ask the local update feed. It refuses a runner
-  GitHub doesn't host and any Mac with a real Ardia on it, and in CI a refusal fails. Once the build it
+  GitHub doesn't host and any Mac with a real Yukon on it, and in CI a refusal fails. Once the build it
   replaces and the newest stable are both the GPUI app, `carryover.sh --gpui-update` runs too: that build starts on two tabs, with a second profile's window beside them, and saves a persistent and a session cookie and
   localStorage in its active tab, plus a made-up login in each of two profiles; this one restores that tab, reads them, fills in both passwords and adds its own cookies; that build again restores
   it and reads everything back, each keeping every tab in `session.json` and the persistent cookies in the engine
   profile (`gpui-update-carryover.mjs`, the same fake home and test bundle id), and neither crashes. `signed-carryover.sh`
   then runs from that build too, after the React Native one because both change the runner's keychain list. It proves that
   this build still gets its key from the keychain item the previous one made, under a test bundle id and a test signature,
-  not from the item of someone who already uses Ardia. It only reports for now: `signed_update_must_pass` at the top of
+  not from the item of someone who already uses Yukon. It only reports for now: `signed_update_must_pass` at the top of
   `gpui-smoke.sh` becomes `1` once it has passed in a real nightly's dry run.
 - **A React Native release while the newest nightly is the GPUI app (the way back):** the same identity checks the
   other way, the GPUI app's Sparkle updates a copy to it, and data it made, used in the GPUI app, reads back in it.
 - **Neither:** nothing to check.
 
 **The data.** Nothing is converted. The GPUI app reads the React Native formats (`session.json` v11, the sync store,
-`plugins.json`, `live.json`, telemetry, the `Chromium` profiles) and, built as `com.ardia.browser`, opens them where
-they are, `~/Library/Application Support/com.ardia.browser` (a dev build keeps `Ardia GPUI`; `--data-dir` naming the
+`plugins.json`, `live.json`, telemetry, the `Chromium` profiles) and, built as `com.yukon.browser`, opens them where
+they are, `~/Library/Application Support/com.yukon.browser` (a dev build keeps `Yukon GPUI`; `--data-dir` naming the
 installed folder is the installed run, with the real keychain). The React Native app locks nothing of its own: the
 engine's process singleton (`Chromium/SingletonLock`) is the only lock, so the GPUI app uses the same one and writes
 nothing into the engine folder (a stray lock would make a fresh profile look used and the Safe Storage check take its
-recovery path). It refuses with an alert while that lock names a live Ardia process. When the React Native app wins
+recovery path). It refuses with an alert while that lock names a live Yukon process. When the React Native app wins
 the race after that check, Chromium's own answer decides: `ChromeMain` returns `PROFILE_IN_USE` (21) or
 `NORMAL_EXIT_PROCESS_NOTIFIED` (24), and the GPUI app then drops its unsaved session changes
 (`BrowserStore::abandon_unsaved`) and quits without writing over the other app's.
@@ -773,9 +773,9 @@ anything, the app shows an alert and exits 4, and nothing of the folder was open
 The snapshot is what the React Native app could lose to the switch: its own documents and the engine's settings.
 Chromium's own stores (history, passwords, cookies, bookmarks, extensions' data) are shared live by both apps and are
 not in it, as they never were in the React Native app's own backups (its daily `session-backup-*.json` hold the
-session documents only). The race is `handoff-race.sh` (in `gpui-smoke`), with `ARDIA_TEST_ADOPT=1` making its scratch
-instance adopt like an installed one (honoured only by a debug build or a copy not bundled as `com.ardia.browser`). A prewarm run
-(`ARDIA_PREWARM=1`, which the React Native app uses to warm a staged update) exits at once.
+session documents only). The race is `handoff-race.sh` (in `gpui-smoke`), with `YUKON_TEST_ADOPT=1` making its scratch
+instance adopt like an installed one (honoured only by a debug build or a copy not bundled as `com.yukon.browser`). A prewarm run
+(`YUKON_PREWARM=1`, which the React Native app uses to warm a staged update) exits at once.
 
 **Sync.** The GPUI app moves the React Native sync state into its own store (`sync/`), leaves `sync.json` as a stub
 that names a newer version, and keeps the old files in `sync/legacy-g<generation>/`. The React Native app reads that
@@ -796,13 +796,13 @@ back, from the least to the most work:
    `version.env`'s build number above the GPUI build's: its higher build is offered to every GPUI user on that channel,
    and it opens the same folder. `gpui-smoke` checks the nightly way back before it publishes. Use it for a bug that
    reaches people's data.
-2. **For one person.** Quit Ardia, download a React Native release whose Chromium isn't older than the GPUI nightly's
+2. **For one person.** Quit Yukon, download a React Native release whose Chromium isn't older than the GPUI nightly's
    (the release notes and `shipped-engine.py --zip <its zip>` say which; every release after a GPUI nightly passes the
    engine floor, so the kill-switch nightly and the next stable always qualify), drag it over the app in Applications
    and open it; then set Settings › General back to Stable, or the next GPUI nightly is offered again. Turn sync on
    again if it was on. An older Chromium would open the profiles the nightly upgraded: don't install one to go back.
 3. **If the React Native app can't read what the GPUI app saved.** Quit it and copy the files in
-   `~/Library/Application Support/com.ardia.browser/Backups/react-native-<ms>/` back into the folder above (its
+   `~/Library/Application Support/com.yukon.browser/Backups/react-native-<ms>/` back into the folder above (its
    `Chromium/` files into `Chromium/`), **except the sync files** (`sync.json`, `sync-state*.nns`, `sync-journal*.nns`):
    the stub the GPUI app left keeps sync off, and an old sync state would reuse sequence numbers the GPUI app already
    wrote to the sync folder. Then open the React Native app and turn sync on again. That returns the tabs, pins,
@@ -811,7 +811,7 @@ back, from the least to the most work:
 
 ## Unnotarized builds
 
-Releases are notarized since 0.2.1 (the `ardia` profile holds an App Store Connect API key; with an
+Releases are notarized since 0.2.1 (the `yukon` profile holds an App Store Connect API key; with an
 Apple ID it's `--apple-id … --team-id …` and an app-specific password, which also works but locks the
 Apple ID after repeated failures). If a build ever ships unnotarized, Gatekeeper refuses to open the download. Either open it once from System Settings › Privacy &
-Security › Open Anyway, or run `xattr -dr com.apple.quarantine /Applications/Ardia.app`.
+Security › Open Anyway, or run `xattr -dr com.apple.quarantine /Applications/Yukon.app`.

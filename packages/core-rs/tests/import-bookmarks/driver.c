@@ -2,9 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ardia_import.h"
+#include "yukon_import.h"
 
-static int read_file(const char *dir, const char *name, ardia_import_bytes *out, uint8_t **owned) {
+static int read_file(const char *dir, const char *name, yukon_import_bytes *out, uint8_t **owned) {
   char path[4096];
   FILE *file;
   long size;
@@ -27,17 +27,17 @@ static int read_file(const char *dir, const char *name, ardia_import_bytes *out,
 }
 
 int main(int argc, char **argv) {
-  ardia_import_bytes local, account;
+  yukon_import_bytes local, account;
   uint8_t *local_bytes = NULL, *account_bytes = NULL;
-  ardia_import_buf result;
-  ardia_import_status status;
+  yukon_import_buf result;
+  yukon_import_status status;
   int has_local, has_account;
   if (argc != 2) return 2;
   has_local = read_file(argv[1], "Bookmarks", &local, &local_bytes);
   has_account = read_file(argv[1], "AccountBookmarks", &account, &account_bytes);
   if (has_local < 0 || has_account < 0) return 3;
-  status = ardia_import_chromium_bookmarks(has_local ? &local : NULL, has_account ? &account : NULL, &result);
-  if (status == ARDIA_IMPORT_STATUS_OK) {
+  status = yukon_import_chromium_bookmarks(has_local ? &local : NULL, has_account ? &account : NULL, &result);
+  if (status == YUKON_IMPORT_STATUS_OK) {
     fputs("{\"ok\":", stdout);
     fwrite(result.ptr, 1, result.len, stdout);
     fputs("}", stdout);
@@ -46,7 +46,7 @@ int main(int argc, char **argv) {
     fwrite(result.ptr, 1, result.len, stdout);
     fputs("}", stdout);
   }
-  ardia_import_buf_free(&result);
+  yukon_import_buf_free(&result);
   free(local_bytes);
   free(account_bytes);
   return 0;

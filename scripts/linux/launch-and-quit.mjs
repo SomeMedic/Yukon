@@ -25,15 +25,15 @@ function endGroup(proc) {
 
 export async function launchAndQuit({ app, data, wayland, env = process.env, limit = LIMIT_MS, launch = displayLaunch }) {
   const layout = resolveAppLayout(resolve(app));
-  if (!existsSync(join(layout.runtime, "libardia_app.so"))) throw new Error(`${layout.runtime} has no libardia_app.so: such an old package ignores the data folder and would open your own profile`);
+  if (!existsSync(join(layout.runtime, "libyukon_app.so"))) throw new Error(`${layout.runtime} has no libyukon_app.so: such an old package ignores the data folder and would open your own profile`);
   mkdirSync(data, { recursive: true, mode: 0o700 });
   const home = join(resolve(data), "home");
   const homes = { HOME: home, XDG_CONFIG_HOME: join(home, ".config"), XDG_CACHE_HOME: join(home, ".cache"), XDG_DATA_HOME: join(home, ".local/share"), XDG_STATE_HOME: join(home, ".local/state") };
   for (const folder of Object.values(homes)) mkdirSync(folder, { recursive: true, mode: 0o700 });
   if (!existsSync(join(data, "session.json"))) seedSession(data);
-  const runtime = wayland ? mkdtempSync(join(tmpdir(), "ardia-sway-")) : null;
+  const runtime = wayland ? mkdtempSync(join(tmpdir(), "yukon-sway-")) : null;
   const sway = wayland ? await startSway(runtime) : null;
-  const { command, args, env: appEnv } = launch({ wayland: sway, noSandbox: true }, layout.launcher, { ...env, ...homes, ARDIA_BACKGROUND: "1", ARDIA_DATA_DIR: resolve(data) });
+  const { command, args, env: appEnv } = launch({ wayland: sway, noSandbox: true }, layout.launcher, { ...env, ...homes, YUKON_BACKGROUND: "1", YUKON_DATA_DIR: resolve(data) });
   const proc = spawn(command, args, { cwd: layout.runtime, env: appEnv, detached: true, stdio: ["ignore", "ignore", "inherit"] });
   const stopped = new AbortController();
   const exited = once(proc, "exit").then(([code, signal]) => ({ code, signal }), (error) => ({ error })).finally(() => stopped.abort());
@@ -41,9 +41,9 @@ export async function launchAndQuit({ app, data, wayland, env = process.env, lim
   try {
     const asked = await quitOnceReady(resolve(data), { signal: stopped.signal, until: Date.now() + limit });
     const { code, signal, error } = await exited;
-    if (error) throw new Error(`Ardia couldn't be started: ${error.message}`);
-    if (!asked) throw new Error(`Ardia ended before its window was ready (code=${code}, signal=${signal})`);
-    if (code !== 0) throw new Error(`Ardia didn't quit cleanly (code=${code}, signal=${signal})`);
+    if (error) throw new Error(`Yukon couldn't be started: ${error.message}`);
+    if (!asked) throw new Error(`Yukon ended before its window was ready (code=${code}, signal=${signal})`);
+    if (code !== 0) throw new Error(`Yukon didn't quit cleanly (code=${code}, signal=${signal})`);
   } finally {
     clearTimeout(timer);
     endGroup(proc);
@@ -61,7 +61,7 @@ if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[
     } else {
       if (!values.app || !values.data) throw new Error("--app and --data are needed");
       await launchAndQuit(values);
-      console.log("Ardia opened its window and quit cleanly");
+      console.log("Yukon opened its window and quit cleanly");
     }
   } catch (error) {
     console.error(`launch-and-quit: ${error.message}`);

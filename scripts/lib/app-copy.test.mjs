@@ -13,7 +13,7 @@ function standInLaunchServices() {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "app-copy-lsregister-")));
   const log = join(dir, "calls.log");
   const tool = join(dir, "lsregister");
-  const installed = join(dir, "Installed/Ardia.app");
+  const installed = join(dir, "Installed/Yukon.app");
   mkdirSync(installed, { recursive: true });
   writeFileSync(log, "");
   writeFileSync(tool, `#!/bin/sh\nprintf '%s\\n' "$*" >> ${JSON.stringify(log)}\n`);
@@ -22,10 +22,10 @@ function standInLaunchServices() {
 }
 
 const launchServices = standInLaunchServices();
-process.env.ARDIA_LSREGISTER = launchServices.tool;
-process.env.ARDIA_INSTALLED_APP = launchServices.installed;
+process.env.YUKON_LSREGISTER = launchServices.tool;
+process.env.YUKON_INSTALLED_APP = launchServices.installed;
 
-const PLIST = `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Fake</string><key>CFBundleIdentifier</key><string>dev.ardia.fake</string></dict></plist>`;
+const PLIST = `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Fake</string><key>CFBundleIdentifier</key><string>dev.yukon.fake</string></dict></plist>`;
 const entitlements = (keys) => `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>${keys.map((k) => `<key>${k}</key><true/>`).join("")}</dict></plist>`;
 
 function fakeApp({ debug = false, bundle = true } = {}) {
@@ -55,11 +55,11 @@ macTest("a copy is forgotten through the lsregister set after import, so tests n
   const appCopy = join(dirname(fileURLToPath(import.meta.url)), "app-copy.mjs");
   const script = [
     `import { prepareApp } from ${JSON.stringify(appCopy)};`,
-    `process.env.ARDIA_LSREGISTER = ${JSON.stringify(stand.tool)};`,
-    `process.env.ARDIA_INSTALLED_APP = ${JSON.stringify(stand.installed)};`,
+    `process.env.YUKON_LSREGISTER = ${JSON.stringify(stand.tool)};`,
+    `process.env.YUKON_INSTALLED_APP = ${JSON.stringify(stand.installed)};`,
     `console.log(prepareApp(${JSON.stringify(app)}, ${JSON.stringify(join(dir, "out"))}, { bundle: ${JSON.stringify(own)} }));`,
   ].join("\n");
-  const env = { ...process.env, ARDIA_LSREGISTER: join(dir, "missing-lsregister"), ARDIA_INSTALLED_APP: join(dir, "missing.app") };
+  const env = { ...process.env, YUKON_LSREGISTER: join(dir, "missing-lsregister"), YUKON_INSTALLED_APP: join(dir, "missing.app") };
   const res = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", env });
   assert.equal(res.status, 0, res.stderr);
   const copy = res.stdout.trim();
@@ -69,15 +69,15 @@ macTest("a copy is forgotten through the lsregister set after import, so tests n
 macTest("exit hook reports LaunchServices unregister failures and exits non-zero unless already marked forgotten", () => {
   const { dir, app, own } = fakeApp();
   const failTool = join(dir, "fail-lsregister");
-  const installed = join(dir, "Installed/Ardia.app");
+  const installed = join(dir, "Installed/Yukon.app");
   mkdirSync(installed, { recursive: true });
   writeFileSync(failTool, "#!/bin/sh\nexit 1\n");
   chmodSync(failTool, 0o755);
   const appCopy = join(dirname(fileURLToPath(import.meta.url)), "app-copy.mjs");
   const failingScript = [
     `import { prepareApp } from ${JSON.stringify(appCopy)};`,
-    `process.env.ARDIA_LSREGISTER = ${JSON.stringify(failTool)};`,
-    `process.env.ARDIA_INSTALLED_APP = ${JSON.stringify(installed)};`,
+    `process.env.YUKON_LSREGISTER = ${JSON.stringify(failTool)};`,
+    `process.env.YUKON_INSTALLED_APP = ${JSON.stringify(installed)};`,
     `prepareApp(${JSON.stringify(app)}, ${JSON.stringify(join(dir, "out-fail"))}, { bundle: ${JSON.stringify(own)} });`,
   ].join("\n");
   const failRes = spawnSync(process.execPath, ["--input-type=module", "-e", failingScript], { encoding: "utf8" });
@@ -86,8 +86,8 @@ macTest("exit hook reports LaunchServices unregister failures and exits non-zero
 
   const markedScript = [
     `import { markAppCopyForgotten, prepareApp } from ${JSON.stringify(appCopy)};`,
-    `process.env.ARDIA_LSREGISTER = ${JSON.stringify(failTool)};`,
-    `process.env.ARDIA_INSTALLED_APP = ${JSON.stringify(installed)};`,
+    `process.env.YUKON_LSREGISTER = ${JSON.stringify(failTool)};`,
+    `process.env.YUKON_INSTALLED_APP = ${JSON.stringify(installed)};`,
     `const copy = prepareApp(${JSON.stringify(app)}, ${JSON.stringify(join(dir, "out-ok"))}, { bundle: ${JSON.stringify(own)} });`,
     `markAppCopyForgotten(copy);`,
   ].join("\n");

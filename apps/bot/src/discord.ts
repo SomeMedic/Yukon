@@ -138,7 +138,7 @@ export function createDiscordBot(config: BotConfig, assistant: SupportAssistant)
 
   client.once(Events.ClientReady, (readyClient) => {
     console.log(
-      `Ardia Discord bot ready as ${readyClient.user.tag} (mode=${config.inferenceMode}, model=${config.modelId})`,
+      `Yukon Discord bot ready as ${readyClient.user.tag} (mode=${config.inferenceMode}, model=${config.modelId})`,
     );
   });
 
@@ -166,7 +166,7 @@ export function createDiscordBot(config: BotConfig, assistant: SupportAssistant)
     const question = cleanedPrompt || referencedQuestion || "";
     if (!question) {
       await message.reply({
-        content: "Tag me with a question about Ardia and I'll help you out!",
+        content: "Tag me with a question about Yukon and I'll help you out!",
         allowedMentions: { repliedUser: true, parse: [] },
       });
       return;

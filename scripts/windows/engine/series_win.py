@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Our series on a Windows tree: the `chromium` lines of engine/patches/series that are for every platform or whose
 platforms include `win` (a `layer` line it would select, untagged or naming win, is refused unless it is a layer this
-script runs itself: engine/chromium and engine/ardiacore-desktop), then the `chromium` lines of
+script runs itself: engine/chromium and engine/yukoncore-desktop), then the `chromium` lines of
 scripts/windows/engine/series-win (when it exists; its patches in scripts/windows/engine/patches, Windows only), each
 applied strictly (git apply), else with patch's fuzz.
 Apply stops at the first patch that fails (the rest are reported as not reached), so the patches in a tree are always the
@@ -10,18 +10,18 @@ the tree (its place in the plan, name and sha256, with a copy in .series-win-app
 patch on the same lines would hide it from a reverse check. Before patching, apply checks every recorded patch against
 the plan at the same place and with the same content, and refuses a tree an earlier plan patched (rewind reverses the
 recorded copies back to where the plans part). Of the layers, engine/chromium runs as is (its
-chrome/browser/ardia gets a Windows BUILD.gn made from the shared one (its shared sources less .mm and pip/, plus the
-portable files of its Mac block named in WINDOWS_FROM_MAC_BLOCK), and the files under src/chrome/browser/ardia in place
-of the ones that are POSIX only), engine/ardiacore
+chrome/browser/yukon gets a Windows BUILD.gn made from the shared one (its shared sources less .mm and pip/, plus the
+portable files of its Mac block named in WINDOWS_FROM_MAC_BLOCK), and the files under src/chrome/browser/yukon in place
+of the ones that are POSIX only), engine/yukoncore
 gives the hook headers the patches include and ac_launch_switches (its Mac signature check answers no),
-engine/ardiacore-desktop/src/ardia/desktop, the host layer Linux and Windows share, is copied to //ardia/desktop as is,
-the files //ardia/win's BUILD.gn and linux-hooks.gn name from engine/ardiacore-linux are copied to //ardia/linux (the
-WebUI shell of --ardia-shell=webui compiles the first as they are; linux-hooks.gn becomes //ardia/linux's BUILD.gn,
-the hook targets the `linux,win` patches depend on; with ARDIA_LINUX_COMPILE_PROBE=1 the whole Linux layer is copied and
+engine/yukoncore-desktop/src/yukon/desktop, the host layer Linux and Windows share, is copied to //yukon/desktop as is,
+the files //yukon/win's BUILD.gn and linux-hooks.gn name from engine/yukoncore-linux are copied to //yukon/linux (the
+WebUI shell of --yukon-shell=webui compiles the first as they are; linux-hooks.gn becomes //yukon/linux's BUILD.gn,
+the hook targets the `linux,win` patches depend on; with YUKON_LINUX_COMPILE_PROBE=1 the whole Linux layer is copied and
 linux-probe.gn's targets follow the hook targets for a compile probe, loaded only with the GN arg
-ardia_linux_compile_probe=true), and
-scripts/windows/engine/src/ardia/win (the app in the browser process, with the app's EngineApi.h and a generated table
-of the engine's ac_* calls in the sources Windows compiles) is copied to //ardia/win, only the files that changed. Writes a table: patch, result, which files it touches (Mac only, Mac and shared, OS-neutral).
+yukon_linux_compile_probe=true), and
+scripts/windows/engine/src/yukon/win (the app in the browser process, with the app's EngineApi.h and a generated table
+of the engine's ac_* calls in the sources Windows compiles) is copied to //yukon/win, only the files that changed. Writes a table: patch, result, which files it touches (Mac only, Mac and shared, OS-neutral).
 
 Usage: series_win.py apply --report TSV | rewind | layer | classify (CHROMIUM_SRC is the tree)
 """
@@ -39,19 +39,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 PATCHES = os.path.join(REPO, 'engine', 'patches')
 WIN_PATCHES = os.path.join(HERE, 'patches')
-HOOK_HEADERS = ['ardia/core/ac_hooks.h', 'ardia/core/ac_content_hooks.h', 'ardia/core/ac_host_visibility.h', 'ardia/core/ac_windowless_page.h', 'ardia/core/ardia_page_snapshot.h']
-ARDIA_LAYER = os.path.join(REPO, 'engine/chromium/src/chrome/browser/ardia')
-LAUNCH_SWITCHES = 'ardia/core/ac_launch_switches'
-LAYER_OVERLAY = os.path.join(HERE, 'src', 'chrome', 'browser', 'ardia')
-LINUX_LAYER = os.path.join(REPO, 'engine', 'ardiacore-linux', 'src', 'ardia', 'linux')
-DESKTOP_LAYER = os.path.join(REPO, 'engine', 'ardiacore-desktop', 'src', 'ardia', 'desktop')
+HOOK_HEADERS = ['yukon/core/ac_hooks.h', 'yukon/core/ac_content_hooks.h', 'yukon/core/ac_host_visibility.h', 'yukon/core/ac_windowless_page.h', 'yukon/core/yukon_page_snapshot.h']
+YUKON_LAYER = os.path.join(REPO, 'engine/chromium/src/chrome/browser/yukon')
+LAUNCH_SWITCHES = 'yukon/core/ac_launch_switches'
+LAYER_OVERLAY = os.path.join(HERE, 'src', 'chrome', 'browser', 'yukon')
+LINUX_LAYER = os.path.join(REPO, 'engine', 'yukoncore-linux', 'src', 'yukon', 'linux')
+DESKTOP_LAYER = os.path.join(REPO, 'engine', 'yukoncore-desktop', 'src', 'yukon', 'desktop')
 LINUX_PROBE_BUILD = os.path.join(HERE, 'linux-probe.gn')
 LINUX_HOOKS_BUILD = os.path.join(HERE, 'linux-hooks.gn')
 GN_SOURCE = re.compile(r'"([A-Za-z0-9_][A-Za-z0-9_./]*\.(?:cc|h))"')
 LINUX_PROBE_SKIPPED = ('BUILD.gn', 'ac_linux_desktop_platform.cc')
-LINUX_PROBE_SWITCH = 'ARDIA_LINUX_COMPILE_PROBE'
+LINUX_PROBE_SWITCH = 'YUKON_LINUX_COMPILE_PROBE'
 LINUX_PROBE_OUTSIDE = ('renderer/', 'mojom/')
-WIN_BUILD = os.path.join(HERE, 'src', 'ardia', 'win', 'BUILD.gn')
+WIN_BUILD = os.path.join(HERE, 'src', 'yukon', 'win', 'BUILD.gn')
 MAC_LAYER_LINE = re.compile(r'(\.mm"|"pip/|"ac_external_apps\.h")')
 LIST_ENTRY_LINE = re.compile(r'^\s*"[^"$\\]*",?\s*$')
 GN_PAIRS = {'(': ')', '[': ']', '{': '}'}
@@ -62,12 +62,12 @@ WINDOWS_FROM_MAC_BLOCK = ('ac_reauth.cc',)
 WINDOWS_OVERLAY_HEADERS = ('ac_cli_control_file_policy.h',)
 GN_PLATFORMS = {'is_mac': False, 'is_linux': False, 'is_win': True}
 GN_TOKEN = re.compile(r'\s*(\|\||&&|[!()]|[A-Za-z_][A-Za-z0-9_]*)')
-WINDOWS_OWN_LAYERS = ('engine/chromium', 'engine/ardiacore-desktop')
+WINDOWS_OWN_LAYERS = ('engine/chromium', 'engine/yukoncore-desktop')
 GN_LEXEME = re.compile(r'\s+|#[^\n]*|"(?:[^"\\\n]|\\.)*"|[A-Za-z_][A-Za-z0-9_]*|[0-9]+|\+=|-=|==|!=|<=|>=|&&|\|\||[{}\[\](),.=<>!+-]')
 GN_NAME = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 GN_BINARY = ('+', '-', '==', '!=', '<', '>', '<=', '>=', '&&', '||')
 LAYER_ASSERT = re.compile(r'^assert\(is_mac( \|\| is_linux)?\)$', re.M)
-LAYER_BUILD = 'engine/chromium/src/chrome/browser/ardia/BUILD.gn'
+LAYER_BUILD = 'engine/chromium/src/chrome/browser/yukon/BUILD.gn'
 SERIES_REL = 'engine/patches/series'
 SERIES_WIN_REL = 'scripts/windows/engine/series-win'
 WIN_PATCHES_REL = 'scripts/windows/engine/patches'
@@ -187,8 +187,8 @@ def layers(tree):
     for rel in HOOK_HEADERS:
         dst = os.path.join(tree, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copyfile(os.path.join(REPO, 'engine/ardiacore/src', rel), dst)
-    print(f'engine/chromium: {replaced} files changed; {len(HOOK_HEADERS)} ArdiaCore hook headers copied')
+        shutil.copyfile(os.path.join(REPO, 'engine/yukoncore/src', rel), dst)
+    print(f'engine/chromium: {replaced} files changed; {len(HOOK_HEADERS)} YukonCore hook headers copied')
     desktop_layer(tree)
     linux_layer(tree)
     win_layer(tree)
@@ -196,7 +196,7 @@ def layers(tree):
 
 def desktop_layer(tree):
     wanted = files_under(DESKTOP_LAYER)
-    target = os.path.join(tree, 'ardia', 'desktop')
+    target = os.path.join(tree, 'yukon', 'desktop')
     changed = 0
     for rel, path in wanted.items():
         changed += copy_if_changed(path, os.path.join(target, rel))
@@ -204,12 +204,12 @@ def desktop_layer(tree):
         if rel not in wanted:
             os.remove(path)
             changed += 1
-    print(f'ardia/desktop: {len(wanted)} files of the shared desktop layer, {changed} changed')
+    print(f'yukon/desktop: {len(wanted)} files of the shared desktop layer, {changed} changed')
 
 
 def linux_reused():
     text = read_file(WIN_BUILD, encoding='utf-8')
-    compiled = sorted(set(re.findall(r'"//ardia/linux/([^"]+)"', text)))
+    compiled = sorted(set(re.findall(r'"//yukon/linux/([^"]+)"', text)))
     return compiled + [rel for rel in linux_hook_sources() if rel not in compiled]
 
 
@@ -244,9 +244,9 @@ def linux_layer(tree):
         wanted = {rel: os.path.join(LINUX_LAYER, rel) for rel in reused}
     for rel in reused:
         if not os.path.isfile(wanted.get(rel, '')):
-            raise InputError(f'{os.path.relpath(WIN_BUILD, REPO)}: //ardia/win compiles //ardia/linux/{rel}, which is not '
+            raise InputError(f'{os.path.relpath(WIN_BUILD, REPO)}: //yukon/win compiles //yukon/linux/{rel}, which is not '
                              f'in {os.path.relpath(LINUX_LAYER, REPO)}')
-    target = os.path.join(tree, 'ardia', 'linux')
+    target = os.path.join(tree, 'yukon', 'linux')
     changed = 0
     for rel, path in wanted.items():
         changed += copy_if_changed(path, os.path.join(target, rel))
@@ -256,8 +256,8 @@ def linux_layer(tree):
         if rel not in wanted and rel != 'BUILD.gn':
             os.remove(path)
             changed += 1
-    print(f'ardia/linux: {len(wanted)} files of the Linux layer{" for the compile probe" if probe else ""}, '
-          f'{len(reused)} compiled into //ardia/win, {changed} changed')
+    print(f'yukon/linux: {len(wanted)} files of the Linux layer{" for the compile probe" if probe else ""}, '
+          f'{len(reused)} compiled into //yukon/win, {changed} changed')
 
 
 def copy_if_changed(source, target):
@@ -282,7 +282,7 @@ def files_under(root):
 
 def chromium_layer(tree):
     source_root = os.path.join(REPO, 'engine/chromium/src')
-    owned = os.path.join('chrome', 'browser', 'ardia')
+    owned = os.path.join('chrome', 'browser', 'yukon')
     changed = 0
     favicons = {
         os.path.join('components', 'resources', scale, 'chromium', 'favicon_product.png'):
@@ -297,7 +297,7 @@ def chromium_layer(tree):
             sys.exit(f'series_win.py: {rel} is not in the tree: engine/chromium/src replaces files, it adds none')
         changed += copy_if_changed(favicons.get(rel, path), target)
     with tempfile.TemporaryDirectory() as scratch:
-        work = os.path.join(scratch, 'ardia')
+        work = os.path.join(scratch, 'yukon')
         prepare_layer(work)
         wanted = files_under(work)
         target_root = os.path.join(tree, owned)
@@ -322,11 +322,11 @@ def write_if_changed(path, text):
 def prepare_layer(work):
     overlaid_layer(work)
     with open(os.path.join(work, 'BUILD.gn'), 'w', encoding='utf-8') as f:
-        f.write(ardia_build_file())
+        f.write(yukon_build_file())
 
 
 def overlaid_layer(work):
-    shutil.copytree(ARDIA_LAYER, work)
+    shutil.copytree(YUKON_LAYER, work)
     for rel, path in files_under(LAYER_OVERLAY).items():
         shutil.copyfile(path, os.path.join(work, rel))
     return work
@@ -347,19 +347,19 @@ def once(text, needle, what):
                          f'{what} exactly once ({needle.strip()!r}), found {count}')
 
 
-def ardia_build_file():
+def yukon_build_file():
     text = build_text()
     asserts = LAYER_ASSERT.findall(text)
     if len(asserts) != 1:
         raise InputError(f'{where(os.path.join(REPO, LAYER_BUILD), line_of(text, "assert("))}: the Windows build needs one '
                          f'`assert(is_mac)` or `assert(is_mac || is_linux)` to turn into `assert(is_win)`')
-    if not re.search(r'^ardia_sources = \[', text, re.M):
+    if not re.search(r'^yukon_sources = \[', text, re.M):
         raise InputError(f'{where(os.path.join(REPO, LAYER_BUILD), 1)}: the Windows build needs the shared source list '
-                         '(`ardia_sources = [` at the top level)')
-    for needle, what in (('source_set("ardia") {\n', 'the layer target'),
+                         '(`yukon_sources = [` at the top level)')
+    for needle, what in (('source_set("yukon") {\n', 'the layer target'),
                          ('config("exports_config")', 'the exports config it cuts at'),
-                         ('    "//ardia/core:hooks",\n', 'the hooks dependency it drops'),
-                         ('    "//ardia/core:launch_switches",\n', 'the launch switches dependency it replaces')):
+                         ('    "//yukon/core:hooks",\n', 'the hooks dependency it drops'),
+                         ('    "//yukon/core:launch_switches",\n', 'the launch switches dependency it replaces')):
         once(text, needle, what)
     text = LAYER_ASSERT.sub('assert(is_win)', text)
     for number, line in enumerate(text.splitlines(), 1):
@@ -367,10 +367,10 @@ def ardia_build_file():
             raise InputError(f'{where(os.path.join(REPO, LAYER_BUILD), number)}: the Windows build drops Mac-only sources a list '
                              f'entry at a time, and this line holds more than one entry: {line.strip()}')
     text = ''.join(line for line in text.splitlines(True) if not MAC_LAYER_LINE.search(line))
-    text = text.replace('    "//ardia/core:hooks",\n', '')
-    text = text.replace('    "//ardia/core:launch_switches",\n', '    "//ardia/win:launch_switches",\n')
+    text = text.replace('    "//yukon/core:hooks",\n', '')
+    text = text.replace('    "//yukon/core:launch_switches",\n', '    "//yukon/win:launch_switches",\n')
     taken = ''.join(f'    "{name}",\n' for name in WINDOWS_FROM_MAC_BLOCK + WINDOWS_OVERLAY_HEADERS)
-    text = text.replace('source_set("ardia") {\n', f'if (is_win) {{\n  ardia_sources += [\n{taken}  ]\n}}\n\nsource_set("ardia") {{\n')
+    text = text.replace('source_set("yukon") {\n', f'if (is_win) {{\n  yukon_sources += [\n{taken}  ]\n}}\n\nsource_set("yukon") {{\n')
     return text[:text.index('config("exports_config")')].rstrip() + '\n'
 
 
@@ -493,12 +493,12 @@ class GnReader:
             self.fail(line, f'`{name}` followed by `{operator}`')
         self.take()
         value = self.expression()
-        if name == 'ardia_sources':
+        if name == 'yukon_sources':
             if self.scopes:
-                self.fail(line, f'`ardia_sources {operator}` inside the block of `{self.scopes[-1]}(...)`, a scope of its own '
+                self.fail(line, f'`yukon_sources {operator}` inside the block of `{self.scopes[-1]}(...)`, a scope of its own '
                                 'that GN drops when it closes; change the list outside it')
             if operator == '-=' or value[0] != 'list':
-                self.fail(line, f'`ardia_sources {operator}` with anything but a list of names; it can\'t follow sources '
+                self.fail(line, f'`yukon_sources {operator}` with anything but a list of names; it can\'t follow sources '
                                 'taken out of the list')
             if active:
                 self.listed = self.names(value[1], line) if operator == '=' else self.listed + self.names(value[1], line)
@@ -506,13 +506,13 @@ class GnReader:
             self.fail(line, f'`sources {operator}` inside a `foreach(...)` loop, which may run any number of times; list the '
                             'sources outside it')
         elif name == 'sources' and active:
-            if operator == '=' and value == ('name', 'ardia_sources'):
+            if operator == '=' and value == ('name', 'yukon_sources'):
                 self.found.extend(self.listed)
                 return
             if operator == '+=' and value[0] == 'list':
                 self.found.extend(self.names(value[1], line))
                 return
-            self.fail(line, f'`sources {operator}` here: it only follows `sources = ardia_sources` and `sources += [...]`')
+            self.fail(line, f'`sources {operator}` here: it only follows `sources = yukon_sources` and `sources += [...]`')
 
     def names(self, listed, line):
         spelled = [name for name in listed if '$' in name or '\\' in name]
@@ -625,7 +625,7 @@ def windows_sources(text):
 
 
 def launch_switches_source():
-    text = read_file(os.path.join(REPO, 'engine/ardiacore/src', LAUNCH_SWITCHES + '.cc'), encoding='utf-8')
+    text = read_file(os.path.join(REPO, 'engine/yukoncore/src', LAUNCH_SWITCHES + '.cc'), encoding='utf-8')
     signed = re.compile(r'bool SignedForDistribution\(\) \{\n.*?\n\}\n', re.S)
     mock = ('  if (!CommandLine().HasSwitch(os_crypt::switches::kUseMockKeychain)) {\n'
             '    return "not on the mock keychain";\n  }\n')
@@ -640,13 +640,13 @@ def launch_switches_source():
     refusal = '    return "signed for distribution";\n'
     if text.count(refusal) != 1:
         sys.exit(f'series_win.py: {LAUNCH_SWITCHES}.cc has no signed-for-distribution refusal')
-    text = text.replace(refusal, '    return "the engine\'s launch gate refused it (see ardia/win/test_gate.cc)";\n')
-    return signed.sub('bool SignedForDistribution() {\n  return !CommandLine().HasSwitch("ardia-test-instance");\n}\n', text)
+    text = text.replace(refusal, '    return "the engine\'s launch gate refused it (see yukon/win/test_gate.cc)";\n')
+    return signed.sub('bool SignedForDistribution() {\n  return !CommandLine().HasSwitch("yukon-test-instance");\n}\n', text)
 
 
 def engine_calls(layer):
     names = set()
-    for rel in windows_sources(ardia_build_file()):
+    for rel in windows_sources(yukon_build_file()):
         if rel.endswith('.cc'):
             path = os.path.join(layer, rel)
             if not os.path.isfile(path):
@@ -658,12 +658,12 @@ def engine_calls(layer):
 
 def engine_calls_source(names):
     ordered = sorted(set(names))
-    lines = ['#include <algorithm>', '#include <iterator>', '', '#include "ardia/win/ac_calls.h"']
+    lines = ['#include <algorithm>', '#include <iterator>', '', '#include "yukon/win/ac_calls.h"']
     if ordered:
         lines += ['', 'extern "C" {']
         lines += [f'void {name}(const char*, const char*, ac_engine_reply_t, void*);' for name in ordered]
         lines += ['}']
-    lines += ['', 'namespace ardia_win {', '', 'ac_engine_call_t FindEngineCall(std::string_view name) {']
+    lines += ['', 'namespace yukon_win {', '', 'ac_engine_call_t FindEngineCall(std::string_view name) {']
     if not ordered:
         lines += ['  return nullptr;', '}', '', '}', '']
         return '\n'.join(lines)
@@ -693,8 +693,8 @@ def engine_calls_source(names):
 
 
 def win_layer(tree):
-    source = os.path.join(HERE, 'src', 'ardia', 'win')
-    target = os.path.join(tree, 'ardia', 'win')
+    source = os.path.join(HERE, 'src', 'yukon', 'win')
+    target = os.path.join(tree, 'yukon', 'win')
     wanted = {}
     for root, _, files in os.walk(source):
         for name in files:
@@ -708,7 +708,7 @@ def win_layer(tree):
         if not os.path.isfile(dst) or read_file(dst, 'rb') != read_file(path, 'rb'):
             shutil.copyfile(path, dst)
             copied += 1
-    names = engine_calls(os.path.join(tree, 'chrome', 'browser', 'ardia'))
+    names = engine_calls(os.path.join(tree, 'chrome', 'browser', 'yukon'))
     generated = {'ac_calls.cc': engine_calls_source(names)}
     for rel, text in generated.items():
         copied += write_if_changed(os.path.join(target, rel), text)
@@ -719,9 +719,9 @@ def win_layer(tree):
             if rel not in wanted and rel not in generated:
                 os.remove(path)
     copied += write_if_changed(os.path.join(tree, LAUNCH_SWITCHES + '.cc'), launch_switches_source())
-    shutil.copyfile(os.path.join(REPO, 'engine/ardiacore/src', LAUNCH_SWITCHES + '.h'),
+    shutil.copyfile(os.path.join(REPO, 'engine/yukoncore/src', LAUNCH_SWITCHES + '.h'),
                     os.path.join(tree, LAUNCH_SWITCHES + '.h'))
-    print(f'ardia/win: {len(wanted) + len(generated)} files, {len(names)} engine calls, {copied} changed')
+    print(f'yukon/win: {len(wanted) + len(generated)} files, {len(names)} engine calls, {copied} changed')
 
 
 def plan_patches(read):

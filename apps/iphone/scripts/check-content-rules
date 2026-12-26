@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Fail when an app ships without its built-in ad, tracker and cookie banner lists.
 #
-#   apps/iphone/scripts/check-content-rules <Ardia.app | ContentRules folder>
+#   apps/iphone/scripts/check-content-rules <Yukon.app | ContentRules folder>
 #   apps/iphone/scripts/check-content-rules -h | --help
 #
 # The app reads its built-in lists from a ContentRules folder in the bundle (LiveServices.bundledListIds). Without
 # it the Filter lists page is empty and Block Ads falls back to a few dozen hosts. The folder must hold a non-empty
 # <id>.rules file for the list that stands for each kind: ublock-filters and easylist for ads, easyprivacy for
 # trackers and annoyances-cookies for cookie banners (BlockingCategoryKind in BuiltInBlockRules.swift sorts the
-# ids that way). apps/iphone/scripts/stage-content-rules writes the folder, the Ardia target's Stage Content Rules
+# ids that way). apps/iphone/scripts/stage-content-rules writes the folder, the Yukon target's Stage Content Rules
 # build phase runs it and release-ios checks the archive with this script.
 set -euo pipefail
 

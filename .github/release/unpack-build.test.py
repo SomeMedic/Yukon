@@ -8,15 +8,15 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).with_name("unpack-build.py")
-APP = "Ardia.xcarchive/Products/Applications/Ardia.app"
-INFO = plistlib.dumps(dict(CFBundleIdentifier="com.ardia.browser", CFBundleExecutable="Ardia", CFBundleShortVersionString="1.2.3"))
+APP = "Yukon.xcarchive/Products/Applications/Yukon.app"
+INFO = plistlib.dumps(dict(CFBundleIdentifier="com.yukon.browser", CFBundleExecutable="Yukon", CFBundleShortVersionString="1.2.3"))
 
 
 def archive(extra):
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w") as tar:
         for path, value in [("provenance.txt", b"port"), (f"{APP}/Contents/Info.plist", INFO),
-                            (f"{APP}/Contents/MacOS/Ardia", b"binary"), *extra]:
+                            (f"{APP}/Contents/MacOS/Yukon", b"binary"), *extra]:
             member = tarfile.TarInfo(path)
             if isinstance(value, str):
                 member.type = tarfile.SYMTYPE
@@ -50,7 +50,7 @@ class Unpack(unittest.TestCase):
                     self.assertTrue(link.stat().st_mode & 0o111)
 
     def test_bundles(self):
-        self.check([(f"{APP}/Current", "Contents/MacOS/Ardia")])
+        self.check([(f"{APP}/Current", "Contents/MacOS/Yukon")])
         self.check([], "CFBundleShortVersionString", version="1.2.4")
         self.check([], "invalid zstd stream", truncate=True)
 

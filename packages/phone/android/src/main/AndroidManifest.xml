@@ -44,7 +44,7 @@
     </queries>
     <application android:usesCleartextTraffic="true">
         <service
-            android:name="com.ardia.browser.PageMediaSessionService"
+            android:name="com.yukon.browser.PageMediaSessionService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
@@ -52,7 +52,7 @@
             </intent-filter>
         </service>
         <activity
-            android:name="com.ardia.phone.ChatGPTReturnActivity"
+            android:name="com.yukon.phone.ChatGPTReturnActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
@@ -61,11 +61,11 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="ardia-chatgpt" android:host="signed-in" />
+                <data android:scheme="yukon-chatgpt" android:host="signed-in" />
             </intent-filter>
         </activity>
         <provider
-            android:name="com.ardia.browsing.CaptureFileProvider"
+            android:name="com.yukon.browsing.CaptureFileProvider"
             android:authorities="${applicationId}.browsing.captures"
             android:exported="false"
             android:grantUriPermissions="true">
@@ -74,13 +74,13 @@
                 android:resource="@xml/browsing_capture_paths" />
         </provider>
         <receiver
-            android:name="com.ardia.phone.AppUpdateInstallReceiver"
+            android:name="com.yukon.phone.AppUpdateInstallReceiver"
             android:exported="false" />
         <receiver
-            android:name="com.ardia.phone.DownloadNoticeReceiver"
+            android:name="com.yukon.phone.DownloadNoticeReceiver"
             android:exported="false" />
         <activity
-            android:name="com.ardia.phone.DownloadOpenActivity"
+            android:name="com.yukon.phone.DownloadOpenActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"

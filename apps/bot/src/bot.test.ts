@@ -28,14 +28,14 @@ test("loadConfig defaults to vibeproxy in dev and codex in production", () => {
 
   const prod = loadConfig({
     NODE_ENV: "production",
-    ARDIA_INGEST_KEY: "ingest-secret",
-    OTEL_EXPORTER_OTLP_HEADERS: "x-team=ardia",
+    YUKON_INGEST_KEY: "ingest-secret",
+    OTEL_EXPORTER_OTLP_HEADERS: "x-team=yukon",
   });
   assert.equal(prod.inferenceMode, "codex");
   assert.equal(prod.codexBaseUrl, "https://chatgpt.com/backend-api/codex");
   assert.deepEqual(prod.otelHeaders, {
-    "x-team": "ardia",
-    "x-ardia-ingest": "ingest-secret",
+    "x-team": "yukon",
+    "x-yukon-ingest": "ingest-secret",
   });
 });
 
@@ -158,7 +158,7 @@ test("stripBotMention and splitDiscordMessage handle mentions and long replies",
   assert.equal(stripBotMention("<@12345> is there spell checking?", "12345"), "is there spell checking?");
   assert.equal(stripBotMention("<@!12345>   help", "12345"), "help");
 
-  const longText = Array.from({ length: 40 }, (_, i) => `Line ${i}: Ardia browser tip.`).join("\n");
+  const longText = Array.from({ length: 40 }, (_, i) => `Line ${i}: Yukon browser tip.`).join("\n");
   const chunks = splitDiscordMessage(longText, 200);
   assert.ok(chunks.length > 1);
   for (const chunk of chunks) {
@@ -174,7 +174,7 @@ test("startTelemetry exports traces, metrics, and analytics logs to OTLP HTTP", 
     req.on("end", () => {
       received.push({
         url: req.url || "",
-        ingestHeader: req.headers["x-ardia-ingest"],
+        ingestHeader: req.headers["x-yukon-ingest"],
         body: Buffer.concat(chunks).toString("utf8"),
       });
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -189,7 +189,7 @@ test("startTelemetry exports traces, metrics, and analytics logs to OTLP HTTP", 
     const config = loadConfig({
       NODE_ENV: "development",
       OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
-      ARDIA_INGEST_KEY: "test-ingest-key",
+      YUKON_INGEST_KEY: "test-ingest-key",
     });
 
     startTelemetry(config);

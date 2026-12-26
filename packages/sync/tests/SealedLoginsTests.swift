@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import ArdiaSyncCore
+@testable import YukonSyncCore
 
 final class SealedLoginsTests: XCTestCase {
   struct Refused: Error {}

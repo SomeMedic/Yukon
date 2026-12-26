@@ -188,8 +188,8 @@ void tripwire_finish(struct tripwire_span *span) {
   unlock();
 }
 
-__attribute__((visibility("default"))) uint64_t ardia_tripwire_mark(void) {
+__attribute__((visibility("default"))) uint64_t yukon_tripwire_mark(void) {
   return table ? __atomic_load_n(&table->noted, __ATOMIC_ACQUIRE) : UINT64_MAX;
 }
 
-__attribute__((visibility("default"))) const struct tripwire_table *ardia_tripwire_table(void) { return table; }
+__attribute__((visibility("default"))) const struct tripwire_table *yukon_tripwire_table(void) { return table; }

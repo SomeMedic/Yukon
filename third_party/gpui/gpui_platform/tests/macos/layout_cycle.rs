@@ -482,10 +482,10 @@ fn check_setter_order_across_callback_boundary() {
         let _: () = msg_send![content, addSubview: &*probe];
     }
     let (mut window, _) = open_hosted(&platform, 91, &host, Some(&slot));
-    let initial_path = std::path::Path::new("/ardia-layout-test/initial.txt");
-    let stale_path = std::path::Path::new("/ardia-layout-test/stale.txt");
-    let final_path = std::path::Path::new("/ardia-layout-test/final.txt");
-    let queued_path = std::path::Path::new("/ardia-layout-test/queued.txt");
+    let initial_path = std::path::Path::new("/yukon-layout-test/initial.txt");
+    let stale_path = std::path::Path::new("/yukon-layout-test/stale.txt");
+    let final_path = std::path::Path::new("/yukon-layout-test/final.txt");
+    let queued_path = std::path::Path::new("/yukon-layout-test/queued.txt");
 
     window.set_title("Initial");
     window.set_edited(false);
@@ -508,7 +508,7 @@ fn check_setter_order_across_callback_boundary() {
             let edited: Bool = msg_send![&*host, isDocumentEdited];
             let filename: *mut AnyObject = msg_send![&*host, representedFilename];
             let path_unchanged: Bool =
-                msg_send![filename, isEqualToString: &*ns_string(c"/ardia-layout-test/initial.txt")];
+                msg_send![filename, isEqualToString: &*ns_string(c"/yukon-layout-test/initial.txt")];
             during.set(Some((
                 window.get_title() == "Initial",
                 !edited.as_bool(),
@@ -551,7 +551,7 @@ fn check_setter_order_across_callback_boundary() {
         );
         let filename: *mut AnyObject = msg_send![&*host, representedFilename];
         let matches: Bool =
-            msg_send![filename, isEqualToString: &*ns_string(c"/ardia-layout-test/final.txt")];
+            msg_send![filename, isEqualToString: &*ns_string(c"/yukon-layout-test/final.txt")];
         assert!(
             matches.as_bool(),
             "queued document path must not overwrite newer synchronous document path"
@@ -579,7 +579,7 @@ fn check_setter_order_across_callback_boundary() {
         let edited: Bool = msg_send![&*host, isDocumentEdited];
         let filename: *mut AnyObject = msg_send![&*host, representedFilename];
         let matches: Bool =
-            msg_send![filename, isEqualToString: &*ns_string(c"/ardia-layout-test/queued.txt")];
+            msg_send![filename, isEqualToString: &*ns_string(c"/yukon-layout-test/queued.txt")];
         window.get_title() == "QueuedLatest" && edited.as_bool() && matches.as_bool()
     }));
 

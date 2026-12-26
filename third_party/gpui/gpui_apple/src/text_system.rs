@@ -1907,7 +1907,7 @@ mod tests {
             "AVAWAY fi ffi 12.5 office",
             "Photo_00042.png \u{00B7} 4.2 MB",
             "Item #00042 \u{2014} system file entry",
-            "Tab Row #0042 \u{2014} ardia.dev/docs/performance",
+            "Tab Row #0042 \u{2014} yukon.invalid/docs/performance",
             "12:34:56 A:B 0xFF 1-2",
             "a",
             ">>> != -> ===",

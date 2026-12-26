@@ -10,14 +10,14 @@ out once at the tab's size as it starts.
 The GPUI port (d9a4275c29) carried over only the Windows and Linux zoom, so from 0.2.51 every Mac Peek grew and
 shrank as a plain zoom from the click (#12591). The Genie is back on the Mac with the same motion as before:
 
-- **Shared motion.** `crates/ardia-ui/src/content/peek_genie.rs` holds the Genie's math (36 rows, 4 columns, the rows'
+- **Shared motion.** `crates/yukon-ui/src/content/peek_genie.rs` holds the Genie's math (36 rows, 4 columns, the rows'
   staggered critically damped springs, the 12 % neck, rows held in order) and `peek_motion.rs` plays it: the entrance
   and every close (×, Esc, ⌘W, a click on the dim, a pinch-in) warp, a close during the entrance starts from the mesh
   on screen, and a pinch or Open as Tab during the entrance lands it at rest first. Each frame carries the card's mesh
   (`PeekFrame::mesh`), and `peek_overlay::peek_warp` resamples it over the page's own rectangle.
 - **The page warps natively.** `NativeView::set_warp` hands the page's mesh, the stage (the content area) and the dim's
   colour to the platform. On the Mac (`gpui_macos/src/window/native_views/mesh.rs`) the page's layer takes a private
-  `CAMeshTransform`, checked at runtime exactly as `ArdiaPeekMesh.m` did (factory and reader encodings, the layer
+  `CAMeshTransform`, checked at runtime exactly as `YukonPeekMesh.m` did (factory and reader encodings, the layer
   property, the depth constant, a vertex round-trip) with every call inside an Objective-C exception catch; any
   failure stops warping for the session and the motion falls back to the zoom (`peek_mesh_fallbacks`). While the
   page warps, its container fills the stage (the content area below the toolbar, `warp_stage`) and draws the dim
@@ -55,7 +55,7 @@ shrank as a plain zoom from the click (#12591). The Genie is back on the Mac wit
   mid-entrance, with no chrome shown yet, folds at once. A pinch or Open as Tab that lands the Genie early keeps the
   chrome where it was and finishes its fade from there.
 - **Linux and Windows** report no warp (`Window::supports_native_view_warp`), so they keep the zoom they always had.
-- **Not ported yet.** The `peekGenie` remote kill switch (GPUI has no remote switches), the `ARDIA_TEST` mesh keys,
+- **Not ported yet.** The `peekGenie` remote kill switch (GPUI has no remote switches), the `YUKON_TEST` mesh keys,
   and the residual warp that let a pinch during the entrance keep every point where it was.
 
 ## Design (React Native app, retired)
@@ -65,7 +65,7 @@ shrank as a plain zoom from the click (#12591). The Genie is back on the Mac wit
   waiting, entrance, open, gesture, settle, close, promote. JS starts it (`begin`), asks it to close or promote, and hears
   back once per generation (`onPeekDone`). Nothing in React animates the card. Commands and gestures reset the motion's
   clock to the event, so nothing jumps after the card has rested.
-- **Windows and Linux.** They have no native stage, so each registers a JS `ArdiaPeekStage`
+- **Windows and Linux.** They have no native stage, so each registers a JS `YukonPeekStage`
   (`apps/desktop/src/shims/web/PeekStage.tsx`, which the Windows WebUI build shares) with the same contract
   (`begin`, `close`, `promote`, the same state and done events) that replays the zoom they had before: the card grows
   out of the link on the snappy spring (0.2 s, damping 0.9), shrinks back into it in 150 ms (ease-in), and Open as Tab
@@ -83,7 +83,7 @@ shrank as a plain zoom from the click (#12591). The Genie is back on the Mac wit
   geometry change that only moves `page` never ends a running motion. Its rounded clip is a mask in the page's own
   (unscaled) coordinates, because a layer's mask is drawn through its `sublayerTransform`.
 - **Hand-over.** Open as Tab keeps the Peek's host mounted (`state/peek/donors.ts`) until the tab's own host has the
-  page: the tab's `ArdiaWebView` adopts it straight from the Peek's (`takeTransferredTab`, same window, once it has a
+  page: the tab's `YukonWebView` adopts it straight from the Peek's (`takeTransferredTab`, same window, once it has a
   size), leaving the page view in the window throughout, so Chrome sees no hide, no resize and no reload. The Peek's host
   stops issuing navigations and registering its handle once the tab has left the Peek, and its teardown leaves the page
   alone; its empty container is hidden in the same Core Animation commit as the adoption. If the tab's host never takes
@@ -106,7 +106,7 @@ shrank as a plain zoom from the click (#12591). The Genie is back on the Mac wit
   Close plays from whatever is on screen (a pinched card, a half-finished entrance), so pinch-in, ×, ⌘W and Escape all
   shrink back into the link.
 - **Genie is a mesh on the card, checked at runtime, behind a kill switch.** `peekGenie` (`platform/killSwitches.ts`)
-  is read before the mesh runtime is ever inspected. `ArdiaPeekMesh` (`packages/shell/ios/ArdiaPeekMesh.m`) checks
+  is read before the mesh runtime is ever inspected. `YukonPeekMesh` (`packages/shell/ios/YukonPeekMesh.m`) checks
   the private `CAMeshTransform` factory's exact encoding, the layer property, a vertex round-trip and interpolation
   support, validates every vertex and face, and catches exceptions. Any failure plays the zoom instead (`affine`), and
   reduced motion fades (`fade`).
@@ -119,15 +119,15 @@ shrank as a plain zoom from the click (#12591). The Genie is back on the Mac wit
   still opening, where the page will be at rest, ends the entrance at once (the card snaps to rest) and reaches the page;
   a press anywhere else on the warping card is swallowed, so opening never delays the
   page being usable; pinch and Escape interrupt it as before. The magnify monitor is installed by the stage itself.
-- **Readiness.** `begin` waits for the page's compositor layers to be attached (`-[ArdiaWebView showsPaintedFrame]`,
+- **Readiness.** `begin` waits for the page's compositor layers to be attached (`-[YukonWebView showsPaintedFrame]`,
   polled each display frame; this is layer presence, not a renderer acknowledgement of a presented frame), at most
   150 ms; then the entrance plays anyway over the card's own colour.
 - **Source.** The page script reports the click point, not the link's bounds, so the Genie targets a 28 × 18 pt
   rectangle centred on that point, widened to 12 % of the card.
-- **Test keys.** `ARDIA_TEST=peekMesh=unavailable|throws`, `peekReady=never`, `peekReduceMotion`, `peekSlow=<n>`;
-  `ARDIA_SWITCHES=peekGenie=off`.
+- **Test keys.** `YUKON_TEST=peekMesh=unavailable|throws`, `peekReady=never`, `peekReduceMotion`, `peekSlow=<n>`;
+  `YUKON_SWITCHES=peekGenie=off`.
 - **Leaving asks first.** Every close (×, Escape, ⌘W, a click on the dim, a pinch-in) asks the page's `beforeunload`
-  first when it has a handler (`-[ArdiaCoreTab askBeforeLeaving:]`, which runs Chrome's own leave-site prompt without
+  first when it has a handler (`-[YukonCoreTab askBeforeLeaving:]`, which runs Chrome's own leave-site prompt without
   starting the close, #985): Stay leaves the card open at rest with what was typed, Leave closes it as before. A page
   without a handler closes at once. Open as Tab never asks, since the page stays. While the prompt is up, a tab close
   (`closeNow`, `close`, the delegate's `CloseContents`, which an extension's `tabs.remove` reaches) waits for the
@@ -144,7 +144,7 @@ shrank as a plain zoom from the click (#12591). The Genie is back on the Mac wit
 
 Written before the first implementation. Each names how it breaks and what a check has to see. The check names are from
 the old app's hybrid Peek test, which is gone with it: nothing runs them by these names now. The current app's Peek
-tests are in `crates/ardia-ui/src/content/peek_motion.rs` and `crates/ardia-ui/src/tests/peek_*.rs`.
+tests are in `crates/yukon-ui/src/content/peek_motion.rs` and `crates/yukon-ui/src/tests/peek_*.rs`.
 
 | # | Failure | How it shows | Check |
 | --- | --- | --- | --- |
@@ -160,8 +160,8 @@ tests are in `crates/ardia-ui/src/content/peek_motion.rs` and `crates/ardia-ui/s
 | P10 | Navigating the source page or switching tabs mid-entrance leaves a card or a stale callback | a card over the wrong page, a late promote | `navigation`: source navigates during the entrance; the Peek is gone, no outcome is reported after its unmount |
 | P11 | Resizing the window mid-animation leaves the page at the old size or the card mid-warp | the page's layout size isn't the new tab rect; mesh still applied | `resize`: resize during entrance, settle and promote: entrance snaps to rest at the new geometry, promote finishes at the new tab rect |
 | P12 | The Peek page going full screen keeps the card transform | page drawn scaled in full screen | `fullscreen`: page requests full screen: identity transform, chrome and scrim at 0, no remap |
-| P13 | The Genie path calls the private API with the wrong layout or crashes on failure | crash, or a warp drawn wrong | `fallback`: `ARDIA_TEST=peekMesh=unavailable` and `peekMesh=throws` both play `affine`, report the reason, and still open, pinch and promote |
-| P14 | A page that never paints holds the Peek invisible | nothing shows | `timeout`: `ARDIA_TEST=peekReady=never`: the entrance starts at 150 ms ± one frame |
+| P13 | The Genie path calls the private API with the wrong layout or crashes on failure | crash, or a warp drawn wrong | `fallback`: `YUKON_TEST=peekMesh=unavailable` and `peekMesh=throws` both play `affine`, report the reason, and still open, pinch and promote |
+| P14 | A page that never paints holds the Peek invisible | nothing shows | `timeout`: `YUKON_TEST=peekReady=never`: the entrance starts at 150 ms ± one frame |
 | P15 | Reduced motion still scales or moves | a trace frame with scale ≠ rest or translation during entrance or close | `reduced`: entrance and close change only opacity; promote jumps once and fades the chrome |
 | P16 | A click during the warp waits for the Genie, or clicks at rest land at the wrong spot | the page takes a click later than main's Peek did, or at the wrong coordinates at rest | `input`: a click during the warp ends the entrance and reaches the page; a click at rest on a target's shown centre hits that target in the page |
 | P17 | A pinch or Esc during the warp is ignored | the Peek stays | `input`: Esc and a pinch-in during the entrance close it |
@@ -173,7 +173,7 @@ tests are in `crates/ardia-ui/src/content/peek_motion.rs` and `crates/ardia-ui/s
 
 | # | Failure | How it shows | Check |
 | --- | --- | --- | --- |
-| P21 | A real trackpad pinch never reaches the Peek: the magnify monitor was only installed by `MagnifyArea`, which Peek no longer uses, and the synthetic test called the router directly | pinching zooms the page instead | `pinch-monitor`: a magnify event posted through `NSApp` (not the router) with no Little Ardia window open moves the card |
+| P21 | A real trackpad pinch never reaches the Peek: the magnify monitor was only installed by `MagnifyArea`, which Peek no longer uses, and the synthetic test called the router directly | pinching zooms the page instead | `pinch-monitor`: a magnify event posted through `NSApp` (not the router) with no Little Yukon window open moves the card |
 | P22 | The page is drawn at `k²` inside a card sized for `k`, so a wide border shows around it | WindowServer capture: page rect ≠ the card's page slot | `rest-capture`: the drawn page edge sits `inset` from the card edge (±2 pt) in a WindowServer capture |
 | P23 | The Genie collapses to a 28 × 18 pt point or folds where rows cross | neck size, fold at the link's row | `genie-shape`: the narrowest warped card is ≥ 10 % of the card's width and the entrance settles in ≤ 500 ms; WindowServer captures show one smooth funnel edge |
 | P24 | Closing doesn't retrace the entrance | close plays a zoom while open played a Genie | `close-genie`: close by ×, Esc and pinch-in all warp back into the link; with the mesh off it zooms back |
@@ -182,7 +182,7 @@ tests are in `crates/ardia-ui/src/content/peek_motion.rs` and `crates/ardia-ui/s
 | P27 | Cancelling the hand-over (the tab closes, the window closes) leaks or closes the wrong page | a page left parked, or the donor's page closed | `handoff-cancel`: close the promoted tab within the hand-over: the tab is gone, no page is left parked |
 | P28 | With auto-hide toolbars the tab's first frame lays the page out under a different toolbar state | inner height changes after the hand-over | `handoff-autohide`: `hideToolbarWhileScrolling` on: inner size the tab's from the start of Open as Tab |
 | P29 | Chrome's popups and IME rect use the unscaled page position while the page is scaled | a `<select>` menu or IME candidate window opens away from the field | `outgoing-coords`: the field's on-screen rect from the engine matches the drawn rect |
-| P30 | The Genie runs without a way to turn it off remotely, or the private API is inspected before the switch is read | no switch, or an inspection with the switch off | `kill-switch`: `ARDIA_SWITCHES=peekGenie=off`: `affine`, and the mesh runtime was never inspected |
+| P30 | The Genie runs without a way to turn it off remotely, or the private API is inspected before the switch is read | no switch, or an inspection with the switch off | `kill-switch`: `YUKON_SWITCHES=peekGenie=off`: `affine`, and the mesh runtime was never inspected |
 | P31 | Scroll and hover over the scaled page land at the wrong point | the page reports wheel/mousemove at unscaled coords | `input`: wheel scrolls the page under the pointer; mousemove over a target fires its `mouseover` |
 | P32 | Esc is tested through ⌘W instead of the Escape key | the test passes while Escape is broken | `escape-during-warp`: a real Escape key press |
 | P33 | Focus checks read the store, not the window's first responder | the page takes key focus after another tab was picked | `focus`: first responder after the pick isn't the promoted page's view |

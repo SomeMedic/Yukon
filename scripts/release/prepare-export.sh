@@ -9,11 +9,11 @@ identity="${3:?missing identity}"
 echo "==> Official plugins (fetched on Install; the app carries only the pin and the program registry)"
 plist="$app/Contents/Info.plist"
 [ ! -e "$app/Contents/Resources/Plugins" ] || die "the export bundles plugins; official plugins are fetched on Install"
-/usr/libexec/PlistBuddy -c "Delete :ArdiaBuiltInPlugins" "$plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Delete :YukonBuiltInPlugins" "$plist" 2>/dev/null || true
 signed_pin="$(python3 -I "$root/scripts/release/official-plugins.py" signed-pin)" || die "the official plugins' pin couldn't be read"
-plutil -replace ArdiaOfficialPlugins -json "$signed_pin" "$plist" || die "couldn't write ArdiaOfficialPlugins into Info.plist"
+plutil -replace YukonOfficialPlugins -json "$signed_pin" "$plist" || die "couldn't write YukonOfficialPlugins into Info.plist"
 registry="$(python3 -I "$root/scripts/release/official-plugins.py" registry)" || die "the pin's program registry couldn't be made"
-plutil -replace ArdiaProgramRegistry -json "$registry" "$plist" || die "couldn't write ArdiaProgramRegistry into Info.plist"
+plutil -replace YukonProgramRegistry -json "$registry" "$plist" || die "couldn't write YukonProgramRegistry into Info.plist"
 
 echo "==> Licenses"
 licenses="$app/Contents/Resources/Licenses"
@@ -21,11 +21,11 @@ mkdir -p "$licenses"
 cp "$root"/LICENSE* "$root/NOTICE" "$licenses/"
 
 echo "==> Sign Chrome's framework"
-entitlements_dir="$ardiacore/scripts/signing"
+entitlements_dir="$yukoncore/scripts/signing"
 fw="$app/Contents/Frameworks/Chromium Framework.framework"
 fwv="$(cd "$fw/Versions/Current" && pwd -P)" || die "no Chromium Framework.framework in the export"
-"$ardiacore/scripts/strip-engine.sh" "$app" "$dist/symbols"
-"$ardiacore/scripts/prune-bundle.sh" "$app"
+"$yukoncore/scripts/strip-engine.sh" "$app" "$dist/symbols"
+"$yukoncore/scripts/prune-bundle.sh" "$app"
 sign_pids=()
 for lib in "$fwv"/Libraries/*.dylib; do
   sign_as "$identity" "$lib" &
@@ -45,7 +45,7 @@ sign_as "$identity" --options restrict,library,kill,runtime "$fwv/Helpers/app_mo
 sign_pids+=("$!")
 if [ -e "$fwv/Helpers/web_app_shortcut_copier" ]; then
   sign_as "$identity" --options restrict,library,kill,runtime \
-    --identifier com.ardia.browser.web_app_shortcut_copier "$fwv/Helpers/web_app_shortcut_copier" &
+    --identifier com.yukon.browser.web_app_shortcut_copier "$fwv/Helpers/web_app_shortcut_copier" &
   sign_pids+=("$!")
 fi
 sign_failed=0
@@ -54,7 +54,7 @@ for pid in "${sign_pids[@]}"; do
 done
 [ "$sign_failed" = 0 ] || die "signing Chrome's framework inner binaries failed"
 sign_as "$identity" "$fw"
-for shim in libardia_translate.dylib libardia_popovers.dylib; do
+for shim in libyukon_translate.dylib libyukon_popovers.dylib; do
   shim_dylib="$app/Contents/Frameworks/$shim"
   [ ! -e "$shim_dylib" ] || sign_as "$identity" --options runtime "$shim_dylib"
 done

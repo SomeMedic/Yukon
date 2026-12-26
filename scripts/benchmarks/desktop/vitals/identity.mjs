@@ -20,7 +20,7 @@ export function macIdentity(app, displayHz, chromiumVersion) {
     ...appIdentity(app), displayHz, chromiumVersion, bundleBytes,
     signing: !signature ? "unsigned" : signature.includes("Signature=adhoc") ? "ad hoc" : "signed",
     stripState: locals === undefined ? "unknown" : Number(locals) && !marker ? "unstripped" : "stripped",
-    engineMatch: readPlist(join(contents, "Info.plist")).ArdiaEngineMatch ?? null,
+    engineMatch: readPlist(join(contents, "Info.plist")).YukonEngineMatch ?? null,
   };
 }
 

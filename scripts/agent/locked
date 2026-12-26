@@ -16,19 +16,19 @@
 #     to sccache when it is installed, found in ~/.cargo/bin, /opt/homebrew/bin or /usr/local/bin even when a bare
 #     SSH PATH lacks them; cargo itself is found in ~/.cargo/bin or Homebrew's keg-only rustup
 #     (/opt/homebrew/opt/rustup/bin, /usr/local/opt/rustup/bin) the same way (scripts/lib/cargo-path.sh). A missing or empty CARGO_TARGET_DIR (default: the checkout's target/) is first seeded
-#     from the warm origin/main snapshot with an APFS clone (scripts/agent/warm-main --seed; ARDIA_WARM_SEED=0 skips
-#     it, ARDIA_WARM_PROFILE picks test, release or kani), and a worktree without node_modules is linked
+#     from the warm origin/main snapshot with an APFS clone (scripts/agent/warm-main --seed; YUKON_WARM_SEED=0 skips
+#     it, YUKON_WARM_PROFILE picks test, release or kani), and a worktree without node_modules is linked
 #     (scripts/agent/worktree-setup --if-missing). A target seeded that way builds without sccache (RUSTC_WRAPPER is
 #     set empty, which also beats a cargo config wrapper) unless the caller set RUSTC_WRAPPER itself: warm targets
-#     make it redundant and local sccache servers have stalled builds for 20+ minutes. Test threads are left alone: the GPUI tests mostly wait, an ardia-ui run used
+#     make it redundant and local sccache servers have stalled builds for 20+ minutes. Test threads are left alone: the GPUI tests mostly wait, an yukon-ui run used
 #     0.6 cores uncapped and took 3x as long at two threads (#5517). On the owner's working Mac (the
-#     file ~/.config/ardia/owner-mac exists; AC_OWNER_MAC_MARKER moves it) every slot gets half its usual jobs, so
-#     agents' Rust work stays under half its cores. On a build Mac, ~/.config/ardia/cargo-cap
+#     file ~/.config/yukon/owner-mac exists; AC_OWNER_MAC_MARKER moves it) every slot gets half its usual jobs, so
+#     agents' Rust work stays under half its cores. On a build Mac, ~/.config/yukon/cargo-cap
 #     caps all slots together: lines "cores N", "build-slots N" and "check-slots N", each optional. The slots then share N
 #     jobs, RUST_TEST_THREADS and NEXTEST_TEST_THREADS get the same limit, and the environment can lower a cap but not
 #     raise it. It limits jobs and test threads, not CPU use: a linker or a test's own threads can still use more. A cap
 #     file that can't be read as that stops every cargo command here with exit 64. A command already inside a cargo slot runs straight through.
-#     A build Mac can also have a program ~/.config/ardia/build-gate that limits what runs at once. Holding the slot, this
+#     A build Mac can also have a program ~/.config/yukon/build-gate that limits what runs at once. Holding the slot, this
 #     script asks it `build-gate enter SLOT PID COMMAND…` before the command starts, and it may wait. Unless it exits 0 the
 #     command never starts and this script exits 75. scripts/test-lab asks it `build-gate vm PID NAME` before it starts a VM.
 #     scripts/agent/run asks another Mac's `build-gate ask WHO` before it copies anything there; exit 75 is a no, and what it
@@ -370,11 +370,11 @@ if [[ $name == cargo ]]; then
   [[ "$build_slots$check_slots" =~ ^[0-9]+$ ]] && ((build_slots >= 1)) || { echo "locked: AC_CARGO_BUILD_SLOTS and AC_CARGO_CHECK_SLOTS take whole numbers, at least one build slot" >&2; exit 64; }
   cores=$(cpu_count)
   owner_mac=""
-  if [[ -e "${AC_OWNER_MAC_MARKER:-$HOME/.config/ardia/owner-mac}" ]]; then
+  if [[ -e "${AC_OWNER_MAC_MARKER:-$HOME/.config/yukon/owner-mac}" ]]; then
     owner_mac=1
     cores=$(((cores + 1) / 2))
   fi
-  cap_file=$HOME/.config/ardia/cargo-cap
+  cap_file=$HOME/.config/yukon/cargo-cap
   [[ -n "${AC_LOCK_ROOT:-}" ]] && cap_file=${AC_CARGO_CAP_FILE:-$cap_file}
   cap_cores="" cap_build=2 cap_check=1
   if [[ -e "$cap_file" || -L "$cap_file" ]]; then
@@ -411,21 +411,21 @@ if [[ $name == cargo ]]; then
   fi
   floor=${AC_CARGO_FLOOR_GB:-15}
   [[ "$floor" =~ ^[0-9]+$ ]] || { echo "locked: AC_CARGO_FLOOR_GB takes whole GiB, 0 turns the disk floor off" >&2; exit 64; }
-  if [[ "$floor" == 0 || -n "${CI:-}${ARDIA_DISK_GUARDED:-}" || ! -f "$(dirname "$0")/disk-guard.mjs" ]] || ! command -v node >/dev/null 2>&1; then floor=""; fi
+  if [[ "$floor" == 0 || -n "${CI:-}${YUKON_DISK_GUARDED:-}" || ! -f "$(dirname "$0")/disk-guard.mjs" ]] || ! command -v node >/dev/null 2>&1; then floor=""; fi
   caller_started=${AC_LOCKED_STARTED:-}
   if [[ -n "${AC_LOCKED_CARGO_SLOT:-}" ]] && held_by_caller "$root/ac-$AC_LOCKED_CARGO_SLOT.lockf" >/dev/null; then
     [[ -n "$caller_started" ]] && : >"$caller_started"
     AC_LOCKED_STARTED="" exec "$@"
   fi
   warm_seed_lib="$(dirname "$0")/../lib/warm-seed.sh"
-  [[ -f "$warm_seed_lib" ]] && . "$warm_seed_lib" && ardia_warm_prepare && ardia_tidy_target
+  [[ -f "$warm_seed_lib" ]] && . "$warm_seed_lib" && yukon_warm_prepare && yukon_tidy_target
   cargo_path_lib="$(dirname "$0")/../lib/cargo-path.sh"
-  [[ -f "$cargo_path_lib" ]] && . "$cargo_path_lib" && ardia_cargo_on_path
+  [[ -f "$cargo_path_lib" ]] && . "$cargo_path_lib" && yukon_cargo_on_path
   if [[ -z "${RUSTC_WRAPPER+set}" ]]; then
     wrapper=$(PATH="$PATH:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin"; command -v sccache 2>/dev/null || true)
     [[ -n "$wrapper" ]] && export RUSTC_WRAPPER=$wrapper AC_LOCKED_WRAPPER_AUTO=1
   fi
-  build_gate=$HOME/.config/ardia/build-gate
+  build_gate=$HOME/.config/yukon/build-gate
   [[ -n "${AC_LOCK_ROOT:-}" ]] && build_gate=${AC_BUILD_GATE:-}
   if [[ -x "$build_gate" ]]; then
     set -- bash -c 'gate=$1; shift; "$gate" enter "$AC_LOCKED_CARGO_SLOT" "$$" "$@" || exit 75; AC_BUILD_GATE_ASKED=$AC_LOCKED_CARGO_SLOT exec "$@"' locked-build-gate "$build_gate" "$@"

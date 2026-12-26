@@ -1,4 +1,4 @@
-import { Icon, LiquidGlass, TextInput } from "ardia/widgets";
+import { Icon, LiquidGlass, TextInput } from "yukon/widgets";
 import { parsePageInput } from "../keys.ts";
 import { DIVIDER, ICON_ITEM, ITEM, ITEM_ACTIVE, ITEM_IDLE, PAPER, TOOLS, percent } from "../look.ts";
 import { HIGHLIGHT_COLORS } from "../store.ts";

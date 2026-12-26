@@ -28,8 +28,8 @@ const NOTES = "apps/site/src/content/release-notes";
 const HISTORY = "apps/browser/official-plugins-history.json";
 export const PINS = ["apps/site/src/data/release.json", "nix/nightly.json"];
 const ENGINES = {
-  macos: ["packages/ardiacore/prebuilt-engines.tsv", "packages/ardiacore/prebuilt-engines-mac-x64.tsv"],
-  linux: ["packages/ardiacore/prebuilt-engines-linux.tsv", "packages/ardiacore/prebuilt-engines-linux-arm64.tsv"],
+  macos: ["packages/yukoncore/prebuilt-engines.tsv", "packages/yukoncore/prebuilt-engines-mac-x64.tsv"],
+  linux: ["packages/yukoncore/prebuilt-engines-linux.tsv", "packages/yukoncore/prebuilt-engines-linux-arm64.tsv"],
   win: ["scripts/windows/engine/prebuilt.json"],
 };
 const PLACEHOLDER = "REPLACE ME";
@@ -88,7 +88,7 @@ async function survey(io, wanted, issue, checked) {
     const answer = await io.fetch(url).catch((error) => ({ status: 599, text: error.message }));
     return answer.status >= 500 ? { problem: `${url}: HTTP ${answer.status} ${answer.text.slice(0, 200)}` } : { value: answer };
   });
-  const versionIn = (text) => versionSettings(text, "ARDIA_VERSION").distinct[0];
+  const versionIn = (text) => versionSettings(text, "YUKON_VERSION").distinct[0];
   const newestMain = async () => (await github(`${API}/commits/main`, "{sha}"))[0].sha;
   const listRuns = (query) => github(`${API}/actions/workflows/release.yml/runs?${query}`, ".workflow_runs[] | {id, status, conclusion, title: .display_title, sha: .head_sha, branch: .head_branch}");
   const newestRuns = () => listRuns("per_page=50");
@@ -218,7 +218,7 @@ async function survey(io, wanted, issue, checked) {
     if (local("git", "rev-parse", "--is-shallow-repository") === "true") return end(name, "blocked", "the checks need the whole history, and this checkout is shallow", { run: ["git", "fetch", "--unshallow", "origin"] });
     const [gpui] = from ? [] : await github(`${API}/actions/workflows/gpui.yml/runs?branch=main&event=push&per_page=1`, ".workflow_runs[] | {id, status, sha: .head_sha}");
     if (gpui && live(gpui)) return end(name, "waiting", `main's GPUI run for ${gpui.sha.slice(0, 10)} hasn't finished. A merge that changes the app starts this wait again, so hold merges`, watch(gpui));
-    const script = planScript(io.readFile(".github/workflows/release.yml"));
+    const script = planScript(io.readFile(".github/workflow-templates/release.yml"));
     const env = { VERSION: version, DRY_RUN: String(!from), FROM_RUN: String(from), GPUI_REF: "", IPHONE: "false", LINUX_REQUESTED: "true", WINDOWS_REQUESTED: "true", GITHUB_REPOSITORY: REPO, GITHUB_SHA: main, RELEASE_PREFLIGHT_WAIT_BUDGET: "0" };
     const problem = await retried(() => {
       const { status, stdout, stderr } = io.plan(script, env);
@@ -242,7 +242,7 @@ async function survey(io, wanted, issue, checked) {
       return end("notes and bump", "next", `writes the bump on a new branch ${branch}, and ${notes} to fill in when there is none`, {
         act() {
           startBranch(branch);
-          save("version.env", mainEnv.replace(/^ARDIA_VERSION=.*$/m, `ARDIA_VERSION=${version}`).replace(/^ARDIA_BUILD=(\d+)$/m, (_, build) => `ARDIA_BUILD=${Number(build) + 1}`));
+          save("version.env", mainEnv.replace(/^YUKON_VERSION=.*$/m, `YUKON_VERSION=${version}`).replace(/^YUKON_BUILD=(\d+)$/m, (_, build) => `YUKON_BUILD=${Number(build) + 1}`));
           save(HISTORY, historyWith(io.readFile(HISTORY), JSON.parse(io.readFile("apps/browser/official-plugins.json")), version));
           if (!io.exists(notes)) save(notes, `---\ndate: ${io.today()}\nheadline: "${PLACEHOLDER}: one dry, true sentence of 30 to 60 characters."\n---\n\n## Fixed\n\n- **${PLACEHOLDER}: what works again, from the user's side.** At most three plain sentences.\n`);
         },
@@ -255,7 +255,7 @@ async function survey(io, wanted, issue, checked) {
     return end("bump PR", "next", `opens it from ${branch}; needs --issue <n>`, {
       async act() {
         await openIssue();
-        openPull(branch, `Nightly ${version}`, ["version.env", HISTORY, notes], `Bumps Ardia to ${version} and adds its release notes. The dry run, speed gate and publish follow once this is on main.`);
+        openPull(branch, `Nightly ${version}`, ["version.env", HISTORY, notes], `Bumps Yukon to ${version} and adds its release notes. The dry run, speed gate and publish follow once this is on main.`);
       },
     });
   }
@@ -306,19 +306,19 @@ async function survey(io, wanted, issue, checked) {
   async function aftercare() {
     done("publish", `v${version} is on GitHub`);
     for (const name of ["appcast.xml", "appcast-x86_64.xml"]) {
-      const feed = await page(`https://ardia.dev/${name}`);
-      if (feed.status !== 200 || !feedFacts(feed.text, version)?.listed) return end("live feeds", "blocked", `ardia.dev/${name} doesn't list ${version}: see Feed recovery in .agents/guides/releasing-reference.md`);
+      const feed = await page(`https://yukon.invalid/${name}`);
+      if (feed.status !== 200 || !feedFacts(feed.text, version)?.listed) return end("live feeds", "blocked", `yukon.invalid/${name} doesn't list ${version}: see Feed recovery in .agents/guides/releasing-reference.md`);
     }
     const windows = await page(`https://github.com/${REPO}/releases/latest/download/windows-update-nightly.feed`);
     if (windows.status !== 200 || !windows.text.includes(`{"version":"${version}",`)) return end("live feeds", "blocked", `the Windows feed doesn't offer ${version}: see step 5e of .agents/skills/release/SKILL.md`);
-    const story = await page(`https://ardia.dev/release-notes/${version}/`);
-    if (story.status !== 200) return end("live feeds", "waiting", `https://ardia.dev/release-notes/${version}/ answers ${story.status}: check the Deploy workflow`);
+    const story = await page(`https://github.com/SomeMedic/Yukon/releases/${version}/`);
+    if (story.status !== 200) return end("live feeds", "waiting", `https://github.com/SomeMedic/Yukon/releases/${version}/ answers ${story.status}: check the Deploy workflow`);
     done("live feeds", "both Mac feeds and the Windows feed offer it, and its notes page is up");
-    const [cask] = await github("repos/ardia-browser/homebrew-tap/contents/Casks/ardia@nightly.rb", "{content}");
+    const [cask] = await github("repos/SomeMedic/homebrew-yukon/contents/Casks/yukon@nightly.rb", "{content}");
     const run = [`${SKILL}/update-tap.sh`, version];
     if (!Buffer.from(cask.content, "base64").toString().includes(`\n  version "${version}"\n`)) return end("Homebrew tap", "next", "CI has no token for the tap, so it is updated from here", { run, act: () => change(run) });
-    done("Homebrew tap", `ardia@nightly is ${version}`);
-    const [arch] = await github(`${API}/actions/workflows/arch.yml/runs?event=workflow_dispatch&per_page=20`, `[.workflow_runs[] | select(.display_title == "Publish ardia-bin ${version}")][0] // empty | {id, status, conclusion}`);
+    done("Homebrew tap", `yukon@nightly is ${version}`);
+    const [arch] = await github(`${API}/actions/workflows/arch.yml/runs?event=workflow_dispatch&per_page=20`, `[.workflow_runs[] | select(.display_title == "Publish yukon-bin ${version}")][0] // empty | {id, status, conclusion}`);
     if (!arch) return end("Arch packages", "blocked", "arch.yml has no run for it: start that workflow by hand with this version");
     if (live(arch)) return end("Arch packages", "waiting", `run ${arch.id} is adding them`, watch(arch));
     if (arch.conclusion !== "success") return failedRun("Arch packages", arch);

@@ -3,15 +3,15 @@ set -euo pipefail
 usage='usage: scripts/linux/arch/update-pkgbuild.sh <version> [--sha256 HEX | --package TARBALL] [--arm64-sha256 HEX | --arm64-package TARBALL] [--out DIR]
        scripts/linux/arch/update-pkgbuild.sh --check
 
-Points the ardia-bin PKGBUILD at the release tarball(s) of Ardia <version>
-(Ardia-<version>-linux-x64.tar.xz, and optionally Ardia-<version>-linux-arm64.tar.xz
+Points the yukon-bin PKGBUILD at the release tarball(s) of Yukon <version>
+(Yukon-<version>-linux-x64.tar.xz, and optionally Yukon-<version>-linux-arm64.tar.xz
 on the v<version> GitHub release): it sets pkgver (a nightly'"'"'s -nightly.<n>
 becomes nightly.<n>, which pacman sorts before its stable), resets pkgrel to 1,
 pins sha256sums to HEX or to the digest of TARBALL, and writes the matching
 .SRCINFO, as makepkg --printsrcinfo would, without needing makepkg.
 
-  --arm64-sha256 HEX    also enable aarch64 with this Ardia-<version>-linux-arm64.tar.xz digest
-  --arm64-package FILE  also enable aarch64 from this Ardia-<version>-linux-arm64.tar.xz tarball
+  --arm64-sha256 HEX    also enable aarch64 with this Yukon-<version>-linux-arm64.tar.xz digest
+  --arm64-package FILE  also enable aarch64 from this Yukon-<version>-linux-arm64.tar.xz tarball
   --out DIR             write PKGBUILD and .SRCINFO to DIR (the AUR checkout) instead of
                         updating scripts/linux/arch in place
   --check               exit 1 if scripts/linux/arch/.SRCINFO doesn'"'"'t match its PKGBUILD
@@ -80,7 +80,7 @@ digest() {
   if [ -n "$file" ]; then
     [ -z "$hash" ] || die "pass either a digest or a tarball for $cpu"
     [ -f "$file" ] || die "no tarball at $file"
-    [ "${file##*/}" = "Ardia-$version-linux-$cpu.tar.xz" ] || die "${file##*/} isn't Ardia-$version-linux-$cpu.tar.xz"
+    [ "${file##*/}" = "Yukon-$version-linux-$cpu.tar.xz" ] || die "${file##*/} isn't Yukon-$version-linux-$cpu.tar.xz"
     hash=$(sha256sum "$file" | cut -d' ' -f1)
   fi
   [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || die "pass the $cpu tarball's sha256 (64 lowercase hex digits)"
@@ -100,7 +100,7 @@ source_lines() {
     suffix="_$arch"
     name="-$cpu"
   fi
-  printf 'source%s=("$pkgname-$pkgver%s.tar.xz::https://github.com/ardia-browser/ardia/releases/download/v${pkgver/nightly/-nightly}/Ardia-${pkgver/nightly/-nightly}-linux-%s.tar.xz")\n' "$suffix" "$name" "$cpu"
+  printf 'source%s=("$pkgname-$pkgver%s.tar.xz::https://github.com/SomeMedic/Yukon/releases/download/v${pkgver/nightly/-nightly}/Yukon-${pkgver/nightly/-nightly}-linux-%s.tar.xz")\n' "$suffix" "$name" "$cpu"
   printf "sha256sums%s=('%s')\n" "$suffix" "$hash"
 }
 arches=()
@@ -119,4 +119,4 @@ grep -qx "pkgver=${version/-nightly/nightly}" "$pkgbuild" && grep -qx 'package()
 srcinfo "$pkgbuild" > "$out/.SRCINFO"
 cp "$pkgbuild" "$out/PKGBUILD"
 chmod 0644 "$out/PKGBUILD" "$out/.SRCINFO"
-echo "$out/PKGBUILD: ardia-bin ${version/-nightly/nightly}-1, sha256${sha256:+ x64 $sha256}${arm64_sha256:+ arm64 $arm64_sha256}"
+echo "$out/PKGBUILD: yukon-bin ${version/-nightly/nightly}-1, sha256${sha256:+ x64 $sha256}${arm64_sha256:+ arm64 $arm64_sha256}"

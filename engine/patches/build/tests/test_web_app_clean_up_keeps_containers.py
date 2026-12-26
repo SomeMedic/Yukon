@@ -11,18 +11,18 @@ NAME = 'chromium-web-app-clean-up-keeps-containers.patch'
 PATCH = REPO / 'engine/patches' / NAME
 SERIES = REPO / 'engine/patches/series'
 WINDOWS_ACCEPTED = REPO / 'scripts/windows/engine/accepted-patches.txt'
-CONTAINERS = REPO / 'engine/chromium/src/chrome/browser/ardia'
+CONTAINERS = REPO / 'engine/chromium/src/chrome/browser/yukon'
 FIXTURE = Path(__file__).resolve().parent / 'fixtures/storage-clean-up'
 SOURCE = 'content/browser/storage_partition_impl_map.cc'
-HEADER = 'content/public/browser/ardia_container_note.h'
+HEADER = 'content/public/browser/yukon_container_note.h'
 COMPILER = shutil.which('clang++') or shutil.which('g++')
-GIVEN_DRIVER = os.environ.get('ARDIA_STORAGE_DRIVER')
-NOTE, MARK = 'ardia-deleted', 'ardia-used-again'
+GIVEN_DRIVER = os.environ.get('YUKON_STORAGE_DRIVER')
+NOTE, MARK = 'yukon-deleted', 'yukon-used-again'
 KILLED = 9
 
 
 def container(byte):
-    return 'ardia-container-' + byte * 16
+    return 'yukon-container-' + byte * 16
 
 
 def patch_for(path):
@@ -71,11 +71,11 @@ class NamesAndPlatforms(unittest.TestCase):
         self.assertIn(f'kPrefix.size() + {hash_bytes * 2} ', patch)
 
 
-@unittest.skipUnless(COMPILER or GIVEN_DRIVER, 'needs a C++ compiler or ARDIA_STORAGE_DRIVER')
+@unittest.skipUnless(COMPILER or GIVEN_DRIVER, 'needs a C++ compiler or YUKON_STORAGE_DRIVER')
 class DeletedContainers(unittest.TestCase):
     X, Y = container('0A'), container('1B')
-    LOOKALIKES = ('ardia-container-', 'ardia-container-notes', 'ardia-container-' + '0A' * 15,
-                  'ardia-container-' + '0A' * 17, 'ardia-container-' + '0G' * 16, 'my-ardia-container-' + '0A' * 16)
+    LOOKALIKES = ('yukon-container-', 'yukon-container-notes', 'yukon-container-' + '0A' * 15,
+                  'yukon-container-' + '0A' * 17, 'yukon-container-' + '0G' * 16, 'my-yukon-container-' + '0A' * 16)
     change = staticmethod(lambda text: text)
 
     @classmethod

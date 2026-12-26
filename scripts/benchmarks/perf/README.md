@@ -1,17 +1,17 @@
 # Performance benchmarks
 
-How to measure Ardia and gate a release on it. Every script prints its flags with `--help`, and its header
+How to measure Yukon and gate a release on it. Every script prints its flags with `--help`, and its header
 documents the same flags, so you don't need to read the rest of a script to run it. Results from past
 comparisons: [0.2.19 → 0.2.20](0.2.19-to-0.2.20.md), [0.2.22 → 0.2.23](0.2.22-to-0.2.23.md), [0.2.23 → 0.2.24](0.2.23-to-0.2.24.md), [0.2.24 → 0.2.25](0.2.24-to-0.2.25.md), [0.2.25 → 0.2.26](0.2.25-to-0.2.26.md), [0.2.26 → 0.2.27](0.2.26-to-0.2.27.md).
 
 ## Core Browser Vitals
 
-Run from the repository root on a quiet machine. Each browser gets a fresh profile per round, copied from its own prepared profile. Ardia launches in background mode. Use a dedicated desktop for rivals as they may activate. Linux needs a graphical session (Xvfb works in a container) and uses xdotool for native X11 window timing.
+Run from the repository root on a quiet machine. Each browser gets a fresh profile per round, copied from its own prepared profile. Yukon launches in background mode. Use a dedicated desktop for rivals as they may activate. Linux needs a graphical session (Xvfb works in a container) and uses xdotool for native X11 window timing.
 
 ```sh
 node scripts/benchmarks/desktop/vitals.mjs --dry-run
 node scripts/benchmarks/desktop/vitals.mjs --out target/vitals
-node scripts/benchmarks/desktop/vitals.mjs --browser ardia-control=/path/to/Control.app --browser ardia-next=/path/to/Candidate.app
+node scripts/benchmarks/desktop/vitals.mjs --browser yukon-control=/path/to/Control.app --browser yukon-next=/path/to/Candidate.app
 node scripts/benchmarks/desktop/vitals.mjs --mode release --suite /path/to/Speedometer
 ```
 
@@ -26,7 +26,7 @@ Scroll gaps use animation callbacks at the page's measured cadence. Command bar 
 Run two builds on the same quiet 120 Hz host. The first browser is the control. The gate writes its verdict to `vitals.json` under `ratchet`. The second command replays the raw samples against the current policy.
 
 ```sh
-node scripts/benchmarks/desktop/vitals.mjs --ratchet --rounds 6 --suite /path/to/Speedometer --browser ardia-control=/path/to/Control.app --browser ardia-next=/path/to/Candidate.app
+node scripts/benchmarks/desktop/vitals.mjs --ratchet --rounds 6 --suite /path/to/Speedometer --browser yukon-control=/path/to/Control.app --browser yukon-next=/path/to/Candidate.app
 node scripts/benchmarks/perf-ratchet.mjs target/vitals/vitals.json
 ```
 
@@ -43,7 +43,7 @@ Current desktop benchmarks live in `scripts/benchmarks/desktop/`. The table also
 | `native-bench.mjs` | native | Launch, idle CPU and wakeups, memory, tab and window latency, throttling, on a Release app in hidden instances. Its header maps every section and output row to the function that measures it. |
 | `byte-ledger.mjs` | native | IP bytes sent and received by a fresh hidden GPUI instance during desktop startup or startup with one HTTPS page. See [Desktop network bytes](#desktop-network-bytes). |
 | `native-summary.mjs`, `gate-verdict.mjs`, `stable-gate.sh` | native | The rows native-bench prints, the release gate's pooled verdict over its rounds, and the script that runs the whole GPUI stable gate under one perflab lock (below; the React Native era's `gate.sh` is on `release/legacy-desktop`). |
-| `bench-sweep.mjs` | native, JS | Stops the app instances a gate's jobs launched with `open` (outside every process group, so no signal to a bench reaches them), found only by `ARDIA_DATA_DIR` or `HOME` in their environment naming a path inside the gate's own folders, never by executable or pid. The owner's Ardia never matches. |
+| `bench-sweep.mjs` | native, JS | Stops the app instances a gate's jobs launched with `open` (outside every process group, so no signal to a bench reaches them), found only by `YUKON_DATA_DIR` or `HOME` in their environment naming a path inside the gate's own folders, never by executable or pid. The owner's Yukon never matches. |
 | `template-cache.mjs`, `template-state.mjs`, `ubo-cache.mjs` | native, cross-browser | The data folder every run copies: what a finished one must hold (uBO's saved engine, the startup components), and the cache that keeps it between rounds and gates, keyed by the app's build and code, uBO's version, the bench bundle and the page port. |
 | `acperf.swift` | native | Process probes (rusage, phys_footprint, window on screen, quit) and `postkeys` (real key events posted to one pid with `CGEventPostToPid`), built on demand with swiftc. |
 | `acmark.m` | native | Injected into the bench's copy of the app: marks when a window's interface first shows (a presented Metal drawable, or an `IOSurface` set as its `CAMetalLayer`'s contents, which is how GPUI shows frames while the sidebar or toolbar moves), and (`AC_BENCH_KEYLOG=1`) every key down the app's event loop sees. |
@@ -51,7 +51,7 @@ Current desktop benchmarks live in `scripts/benchmarks/desktop/`. The table also
 | `scroll-frames.mjs` | native | Scroll smoothness on local pages that follow the scroll in script, rAF, canvas, scroll-driven animations, a smooth-scroll library and an inner scroller: real trackpad (phases and momentum, at 120, 90 or 60 events/s), wheel and key scrolls into a hidden instance (`acperf postscroll`, CDP keys), read from Chrome's trace. Rows: compositor draws, main frames, stale draws (a draw with no new main frame since the one before: script-placed content shows the old scroll position), rAF rate and gaps, per app. Its header has the details. |
 | `strip-scroll.mjs`, `acstrip.m` | native | What a two-finger pan and a wheel over the top tab strip cost (25 or 80 tabs, 1 or 2 profiles, mid-strip, at either end, leaving and reaching its start): main- and JS-thread CPU and busy time, the longest main-thread iteration, the process's CPU, UI-manager layout passes and view updates, React commits and renders, and how far the strip moved, sides interleaved gesture by gesture. `acstrip.m` is injected like `acframes.m`: it finds the strip's scroll view, sets its offset, reads thread CPU, and makes the gestures in-process (precise phaseless deltas; `--driver acperf` posts real phased ones when the screen is unlocked). |
 | `sidebar-scroll-bench.mjs` | native | What a flick and a wheel spin over the sidebar's tab list cost at 50, 150 and 300 tabs (pinned tiles and rows, groups, audible and loading tabs), 1 or 2 profiles, with the hover pointer resting over the list: main- and JS-thread CPU and busy time, frames and the longest gap, the process's CPU, root hit tests, view updates and layout passes, React commits and renders, JS tasks from scroll and hover events, and how far the list moved. Runs a production bundle on a Debug app through a stand-in packager; sides interleave with `--append`. `acframes.m` posts the gestures in-process (`gesture` op: phaseless precise pans and wheel notches, which a locked screen still routes) and reads or sets the scroll offset (`scrollpos`). Each gesture also reports the longest main run-loop iteration, how many ran over 8.3 ms (`mainOver`, with when and how long in `mainLong`), and, from the scroll offset `acframes.m` logs on every display-link tick, how many ticks moved the list and how many of those came over 12 ms late (`lateWhileMoving`: a frame dropped while the list moved, the one you see). Keep the display awake (`caffeinate -d -u`): with it asleep the display link stops and the frame columns read 0. |
-| [`tab-actions.mjs`](https://github.com/ardia-browser/ardia/blob/74d73a9c2a6bd77466b49c2bb2dcdaf2653caee6/apps/browser/scripts/perf/tab-actions.mjs), `actabs.m` (legacy) | native | Tab actions from the AppKit event to the last paint, on a session that looks like a real one (60 tabs, 2 profiles, pinned tiles and rows, groups, audible and loading tabs, 2 windows): sidebar click, ⌃Tab, ⌘1–9, ⌘T, ⌘-click, ⌘W, the row's ✕, pin and unpin, ⌃⇧PgDn. `--extra-tabs N` adds N plain tabs to it, the many-tab session: J2 (⌘T) and J3 (⌃Tab) must cost the same at 0 and 100 extra (#1330). Sides (a bundle each, `--side-env` for extra environment) alternate launch by launch. Each action is split into event → store, React's commit, layout, the UI blocks on the main thread and AppKit's display + Core Animation commit, plus the shown page's frame, with React renders and commits per action. `actabs.m` is injected like `acmark.m`: it posts the key, mouse and menu events in-process and times every UI-manager flush to its Core Animation commit. Its `front` op logs which page is frontmost at a point of the window, every 2 ms, to `bench-tabs.jsonl`. |
+| [`tab-actions.mjs`](https://github.com/SomeMedic/Yukon/blob/74d73a9c2a6bd77466b49c2bb2dcdaf2653caee6/apps/browser/scripts/perf/tab-actions.mjs), `actabs.m` (legacy) | native | Tab actions from the AppKit event to the last paint, on a session that looks like a real one (60 tabs, 2 profiles, pinned tiles and rows, groups, audible and loading tabs, 2 windows): sidebar click, ⌃Tab, ⌘1–9, ⌘T, ⌘-click, ⌘W, the row's ✕, pin and unpin, ⌃⇧PgDn. `--extra-tabs N` adds N plain tabs to it, the many-tab session: J2 (⌘T) and J3 (⌃Tab) must cost the same at 0 and 100 extra (#1330). Sides (a bundle each, `--side-env` for extra environment) alternate launch by launch. Each action is split into event → store, React's commit, layout, the UI blocks on the main thread and AppKit's display + Core Animation commit, plus the shown page's frame, with React renders and commits per action. `actabs.m` is injected like `acmark.m`: it posts the key, mouse and menu events in-process and times every UI-manager flush to its Core Animation commit. Its `front` op logs which page is frontmost at a point of the window, every 2 ms, to `bench-tabs.jsonl`. |
 | `soak.mjs`, `soak-app.js` | native, JS | A long session compressed into minutes (#3163): rounds of navigations (new pages and revisits), tab opens and closes and switches on js-bench's 200-tab seed in a hidden instance, sampled every few rounds for the JS heap after a forced collection, store slice sizes, live store listeners, module-event listeners, intervals and pending timeouts (the probe's `listeners` option counts them), native views, the browser process's memory, GC counts and time, the JS loop's lag, and switch, open and close JS time. `--sync 1` pairs a second instance through a scratch sync folder; `--history N` seeds a large history. `compare` prints the growth per 1000 navigations of two runs. |
 | `sync-cycle-bench.mjs` | Node | One profile's sync cycle on the real history adapter and `syncScope`, two devices on an in-memory folder, at several history sizes: JS-thread CPU per idle cycle, per cycle after a local visit and after a visit on the other device. Run with `node --import ./src/test-loader.mjs scripts/perf/sync-cycle-bench.mjs` from apps/browser. |
 | `launch-trace.mjs` | native | Where the engine's start goes, two sides compared: Chrome's startup traces (`native-bench.mjs --only launch --trace-startup <categories>`), milestones from the process's creation (ChromeMain, BrowserMain, each process's first event) and the browser main thread's slices by name. |
@@ -77,7 +77,7 @@ and entitlements only when something changed (the bundle, or the dyld and librar
 The app side of the JS benches is `apps/browser/src/state/app/perfProbe.ts`. It only turns on in an isolated instance
 whose data folder holds a `perf-probe` file.
 
-Each bench drives the app through files in the instance's `ARDIA_DATA_DIR`:
+Each bench drives the app through files in the instance's `YUKON_DATA_DIR`:
 
 | Files | Used by | Written by |
 |---|---|---|
@@ -95,7 +95,7 @@ Run the desktop byte ledger on macOS with a [hidden scratch GPUI build](../../..
 ### Repeat a baseline
 
 ```sh
-control_url=https://raw.githubusercontent.com/ardia-browser/ardia/17112c6a77b78e659257f83b093eb24b43a36239/Cargo.lock
+control_url=https://raw.githubusercontent.com/SomeMedic/Yukon/17112c6a77b78e659257f83b093eb24b43a36239/Cargo.lock
 node scripts/benchmarks/desktop/byte-ledger/run-pairs.mjs \
   --out "$scratch_root" --app "$scratch_app" --interface en1 \
   --revision "$app_commit" --url "$control_url" --pairs 12 --min-accepted 10 --seconds 30
@@ -117,7 +117,7 @@ NetLog counts Chromium URL-request response bytes, which cannot be assigned one-
 
 ### Pinned startup baseline
 
-The M6 Mini ran GPUI 0.3.0 from main commit `17112c6a77b78e659257f83b093eb24b43a36239` with engine `3745e112235d`, macOS 27.2.1 (`26B131`) and `en1`. The scratch executable matched the CI build after removing signatures from copies. This baseline used driver SHA-256 `9d241c8d463a43cefc7a099ecf4189c9c5a546eb72ae27ec67ccbfccb229f7ac`. The current driver retains the byte totals and adds stricter acceptance checks. [Source build](https://github.com/ardia-browser/ardia/actions/runs/47222218871)
+The M6 Mini ran GPUI 0.3.0 from main commit `17112c6a77b78e659257f83b093eb24b43a36239` with engine `3745e112235d`, macOS 27.2.1 (`26B131`) and `en1`. The scratch executable matched the CI build after removing signatures from copies. This baseline used driver SHA-256 `9d241c8d463a43cefc7a099ecf4189c9c5a546eb72ae27ec67ccbfccb229f7ac`. The current driver retains the byte totals and adds stricter acceptance checks. [Source build](https://github.com/SomeMedic/Yukon/actions/runs/47222218871)
 
 | Pinned 30-second launch | Runs | Sent IP bytes, median (range) | Received IP bytes, median (range) |
 | --- | ---: | ---: | ---: |
@@ -130,13 +130,13 @@ Eleven pairs passed the capture checks and 7 shared the URLhaus mirror, encoding
 
 In three interleaved pairs, the ledger measured 51,335 and 50,968 gzip response bytes for two commit-pinned versions of Cargo.lock. Every pair showed the same 367-byte difference at the document level. The pinned document in the baseline is 210,767 bytes after decoding and 51,335 bytes in the captured gzip response. Use NetLog response counts for a document-sized change. For whole-startup IP bytes, report the run-to-run spread and compare the matched pairs. A difference inside the measured spread needs more repetitions or a quieter workload before calling it a regression.
 
-The archived ardia.dev runs are the first live startup snapshot. They used driver commit `249943899569ab9826dbbeea893dc67a60166ce5`. The packet counting rules are the same as in the pinned baseline. The newer driver adds stricter failure reporting and teardown.
+The archived yukon.invalid runs are the first live startup snapshot. They used driver commit `249943899569ab9826dbbeea893dc67a60166ce5`. The packet counting rules are the same as in the pinned baseline. The newer driver adds stricter failure reporting and teardown.
 
 ### Replay the evidence
 
-[Download the figure and its embedded evidence](https://github.com/user-attachments/assets/7257c148-9f22-4bda-bf0d-dc81012b6a68). SHA-256 `bfe79ada6812d6c3219f78d293e2ded7bd97bb19adf21e4e11d0f727d46e8758`. Its files include the redacted captures, retained NetLog events, executable identity proofs, and tables by encoding, DNS coverage, 30-to-45-second tails and redacted failure traces. The hosted M5 Max validation used five accepted 45-second pairs and a separately built executable from the same source. Its live page responses differed from the Mini's. [Hosted run](https://github.com/ardia-browser/ardia/actions/runs/47245820246)
+[Download the figure and its embedded evidence](https://github.com/user-attachments/assets/7257c148-9f22-4bda-bf0d-dc81012b6a68). SHA-256 `bfe79ada6812d6c3219f78d293e2ded7bd97bb19adf21e4e11d0f727d46e8758`. Its files include the redacted captures, retained NetLog events, executable identity proofs, and tables by encoding, DNS coverage, 30-to-45-second tails and redacted failure traces. The hosted M5 Max validation used five accepted 45-second pairs and a separately built executable from the same source. Its live page responses differed from the Mini's. [Hosted run](https://github.com/SomeMedic/Yukon/actions/runs/47245820246)
 
-Save the download as `ardia-6485-byte-ledger.svg`. From the repo root, extract the files and replay them with the checked-in tools.
+Save the download as `yukon-6485-byte-ledger.svg`. From the repo root, extract the files and replay them with the checked-in tools.
 
 ```sh
 python3 - <<'PY'
@@ -144,9 +144,9 @@ import json
 from pathlib import Path
 from xml.etree import ElementTree
 
-source = ElementTree.parse("ardia-6485-byte-ledger.svg")
+source = ElementTree.parse("yukon-6485-byte-ledger.svg")
 metadata = source.find("{http://www.w3.org/2000/svg}metadata")
-directory = Path("ardia-byte-ledger-proof").resolve()
+directory = Path("yukon-byte-ledger-proof").resolve()
 for name, content in json.loads(metadata.text).items():
     output = (directory / name).resolve()
     if not output.is_relative_to(directory):
@@ -154,14 +154,14 @@ for name, content in json.loads(metadata.text).items():
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(content, encoding="utf-8")
 PY
-node ardia-byte-ledger-proof/verify-byte-ledger.mjs scripts/benchmarks/desktop/byte-ledger
+node yukon-byte-ledger-proof/verify-byte-ledger.mjs scripts/benchmarks/desktop/byte-ledger
 ```
 
 ## Gating a release
 
 The previous stable release is the control and the new release candidate is the candidate. The gate passes when every
 row is the same or better. Only stable releases are gated, and only against stable: a nightly is never a control, so
-the control stays `dist/<previous stable>/export/Ardia.app` however many nightlies shipped in between.
+the control stays `dist/<previous stable>/export/Yukon.app` however many nightlies shipped in between.
 
 The GPUI app's stable gate is one command, `scripts/benchmarks/desktop/stable-gate.sh <candidate .app, .dmg or .zip>`
 (`--help` lists its options and exit codes; `.claude/skills/release/SKILL.md` › 4b). Under one perflab lock it
@@ -173,7 +173,7 @@ own bench bundle (step 2, `--control-bundle`); a GPUI control takes none. The st
 era's `gate.sh` ran the same gate; it, `smoke.sh` and `ratchet.mjs` now live on `release/legacy-desktop`, and steps 2,
 3 and the template cache still describe what native-bench does under `stable-gate.sh`.
 
-1. **Build the candidate with `scripts/release.sh <v> --rc`.** That gives you `dist/<v>-rc/export/Ardia.app`.
+1. **Build the candidate with `scripts/release.sh <v> --rc`.** That gives you `dist/<v>-rc/export/Yukon.app`.
    A local Release build is a different app: it's unstripped (about 18 MB against 8.9 MB) and has no secure
    timestamp or notarization ticket, so its launch numbers don't stand for what ships.
 2. **Give each app a bench bundle that matches its `NATIVE_API_VERSION`.** native-bench swaps its own bundle
@@ -256,12 +256,12 @@ era's `gate.sh` ran the same gate; it, `smoke.sh` and `ratchet.mjs` now live on 
      So they stay. Don't shorten one without a run-by-run comparison like that.
 7. **Clean up.** Afterwards, run `scripts/agent/unregister-builds` and delete your out dir (keep
    `dist/<v>/bench/`: the next gate's control bundle and templates).
-8. **The GPUI app on either side.** native-bench tells the GPUI app by `ArdiaMacApp = gpui` in its Info.plist
+8. **The GPUI app on either side.** native-bench tells the GPUI app by `YukonMacApp = gpui` in its Info.plist
    (`gpui-driver.mjs`) and drives it through its control socket instead of the JS bench channel, so the same rows
    mean the same user-visible thing on both apps:
    - Its data folder gets `cliControl` on, an approval for the node running the bench
-     (`ArdiaControlApprovals.json`, the key the app shows for that binary) and an Air Traffic rule that opens links
-     containing `bench-window` in a new window. It launches with `ARDIA_TEST_INPUT=1`, which only lets the socket's
+     (`YukonControlApprovals.json`, the key the app shows for that binary) and an Air Traffic rule that opens links
+     containing `bench-window` in a new window. It launches with `YUKON_TEST_INPUT=1`, which only lets the socket's
      `input` method close the bench's extra windows (⌘⇧W): background instances refuse `run`.
    - Command rows start at `Date.now()` just before the socket request (the React Native app's start inside its JS):
      tab switch is `activate_tab`, new tab is `new_tab` with the URL, new window is `open_url` routed by the rule,
@@ -289,7 +289,7 @@ era's `gate.sh` ran the same gate; it, `smoke.sh` and `ratchet.mjs` now live on 
 
 ```sh
 scripts/release.sh 0.2.52 --rc
-scripts/benchmarks/desktop/stable-gate.sh dist/0.2.52-rc/export/Ardia.app --out <your scratch dir>/sg   # exit: the verdict, or the step that failed
+scripts/benchmarks/desktop/stable-gate.sh dist/0.2.52-rc/export/Yukon.app --out <your scratch dir>/sg   # exit: the verdict, or the step that failed
 ```
 
 On `release/legacy-desktop`, `gate.sh --help` lists what it runs: `smoke.sh`, `ratchet.mjs run --own` and `native-bench --only prepare` side by
@@ -303,7 +303,7 @@ those is the lock's own 75-77, so a failed step is never retried or reported as 
 its process group stops every job it started (INT, then TERM, then KILL), then stops the app instances its jobs launched, and the lock stays held until all of them have exited. Jobs run with
 `TMPDIR` set to a scratch folder of the run's own (`/tmp/ac-gate.XXXXXX`, which also holds the ratchet's report in
 `ac-ratchet/`), and the benches keep their data in `<out>/prep` and each round's folder, so every instance they launch
-has `ARDIA_DATA_DIR` or `HOME` inside one of those. `bench-sweep.mjs` checks those markers again before each SIGTERM
+has `YUKON_DATA_DIR` or `HOME` inside one of those. `bench-sweep.mjs` checks those markers again before each SIGTERM
 and SIGKILL. It reads the environment from `/proc` on Linux and via `python3` and `KERN_PROCARGS2` on macOS.
 Both preserve spaces in folder names. A process can disappear between checks. If the macOS helper fails or the
 entire scan yields no readable environments, `bench-sweep.mjs` reports the error and exits 1. When some still run, the
@@ -317,7 +317,7 @@ renders, store updates and timers on the candidate's own bundle, as counts that 
 ratchet failed or a gate row needs explaining, alternating the apps one run at a time:
 
 ```sh
-for i in 1 2 3; do for app in $PREV:dist/$PREV/export/Ardia.app rc:dist/$V-rc/export/Ardia.app; do
+for i in 1 2 3; do for app in $PREV:dist/$PREV/export/Yukon.app rc:dist/$V-rc/export/Yukon.app; do
   node apps/browser/scripts/perf/js-bench.mjs run --app ${app#*:} --bundle ${app#*:}/Contents/Resources/main.jsbundle \
     --label ${app%%:*} --runs 1 --append 1 --out $OUT/js
 done; done
@@ -353,7 +353,7 @@ Every nightly is timed against the previous published nightly before it publishe
 
 ```sh
 .claude/skills/release/scripts/nightly-gate.sh <version> <dry-run id>          # from the release Mac: CI's candidate
-scripts/benchmarks/desktop/quick-gate.sh <Ardia.app|.dmg|.zip> [--previous <v>]  # on the bench Mac itself
+scripts/benchmarks/desktop/quick-gate.sh <Yukon.app|.dmg|.zip> [--previous <v>]  # on the bench Mac itself
 ```
 
 `quick-gate.sh` downloads the previous nightly's DMG (`--previous` names one; `--control` takes any app instead),
@@ -404,7 +404,7 @@ raised only by hand, with the reason in the commit. Nothing runs in CI, so the c
 ```sh
 node apps/browser/scripts/perf/ratchet.mjs run            # about 2 minutes: bundle the tree; the journeys, the one-tab launch and the Node counts side by side; check
 node apps/browser/scripts/perf/ratchet.mjs run --instr    # the same, plus the instruction counter
-node apps/browser/scripts/perf/ratchet.mjs run --own --app dist/<v>-rc/export/Ardia.app   # a release candidate's own bundle
+node apps/browser/scripts/perf/ratchet.mjs run --own --app dist/<v>-rc/export/Yukon.app   # a release candidate's own bundle
 node apps/browser/scripts/perf/ratchet.mjs check <report.json>          # a js-bench report you already have (several runs: the median run)
 node apps/browser/scripts/perf/ratchet.mjs check <reports> --retry <retry report>   # a run's verdict again, its retry merged per scenario as run does
 node apps/browser/scripts/perf/ratchet.mjs lower <report.json>          # lock in the counts a change cut; prints the diff (takes --retry too)
@@ -540,7 +540,7 @@ again shows up here at once: `switchTabs.subNotified` grows by the row count per
 
 ### In the release gate
 
-On `release/legacy-desktop`, for a React Native release: `ratchet.mjs run --own --app dist/<v>-rc/export/Ardia.app`
+On `release/legacy-desktop`, for a React Native release: `ratchet.mjs run --own --app dist/<v>-rc/export/Yukon.app`
 must print `ratchet: ok` before publishing (the GPUI app runs no JavaScript, so `main` has no ratchet step). Counts need no perflab lock (they aren't timings), but run it on a Mac that isn't busy with someone's timing
 run. After a release that cut counts, `ratchet.mjs lower` and commit.
 
@@ -800,13 +800,13 @@ node scripts/benchmarks/desktop/native-bench.mjs --app $AFTER --control $BEFORE 
   --only coldprofiles --runs 3 --launch-settle 10 --out $OUT/coldprofiles
 ```
 
-## GPUI app profiler (`crates/ardia-profile`)
+## GPUI app profiler (`crates/yukon-profile`)
 
 The GPUI app profiles itself all the time, in release too. Every number lives in fixed atomic log-bucket histograms
 (140 buckets, each at most a quarter as wide as its start, so p50/p90/p99 land within about 12%), about 48 KB in all;
 recording a sample is four relaxed atomics, never an allocation or a lock held across a frame. A presented frame costs
 about 26 ns of bookkeeping and an input sample about 6 ns, 0.0003% of an 8.3 ms frame (release, M4 mini:
-`cargo test --release -p ardia-profile -- --ignored --nocapture`).
+`cargo test --release -p yukon-profile -- --ignored --nocapture`).
 
 What it measures:
 - **Frames**, per window kind (`main`, `settings`, `onboarding`, `little`), from GPUI's `Window::on_frame_presented`
@@ -825,23 +825,23 @@ What it measures:
   over 100 ms.
 - **Main thread**: every run-loop turn (CFRunLoop observers); a turn of 250 ms or more is a stall, named after the
   slowest span, frame, command or keyboard action that ran in it (`unattributed` when nothing measured did).
-- **Spans**: `window.open.*` and `window.first_frame.*` (settings, main, onboarding, Little Ardia), `omnibox.query`,
+- **Spans**: `window.open.*` and `window.first_frame.*` (settings, main, onboarding, Little Yukon), `omnibox.query`,
   `session.restore`, `session.save`, `sync.cycle`, `sync.save`, `engine.reply` (every Chromium request to its reply),
   `webkit.reply`, `control.request` and `control.handler`, `favicon.decode`, `image.decode`, `settings.query`,
   `command` (menu and shortcut commands, named) and `action.key` (key bindings, named after the action).
 
 Locally:
-- `ARDIA_PROFILE=1` logs a summary every 10 s (target `ardia::profile`): frames per window with p50/p90/p99 of each
+- `YUKON_PROFILE=1` logs a summary every 10 s (target `yukon::profile`): frames per window with p50/p90/p99 of each
   phase, input to present per window and input kind, the 10 slowest spans by p99, stalls with what was running, and
   the slowest actions.
-- `ARDIA_PROFILE=trace` also keeps the last 16,384 spans, frames (with their draw phases and hand-off), input-to-present
+- `YUKON_PROFILE=trace` also keeps the last 16,384 spans, frames (with their draw phases and hand-off), input-to-present
   samples and stalls in a ring (640 KB) and writes them every
   5 s and at quit to `<data>/profile-<unix seconds>.json`, a Chrome trace: open it in Perfetto (ui.perfetto.dev) or
   `chrome://tracing`.
 - The control socket's read-only `profile` method returns everything as JSON, from any hidden instance, even while its
   main thread hangs (it is answered on the socket's thread):
 
-      printf '%s\n' '{"id":1,"method":"profile"}' | nc -U <data>/ArdiaControl.sock | jq '.result.spans["window.first_frame.settings"]'
+      printf '%s\n' '{"id":1,"method":"profile"}' | nc -U <data>/YukonControl.sock | jq '.result.spans["window.first_frame.settings"]'
 
 In the field (sharing on only): `perf_gpui` once an hour with each span's and frame phase's count and p50/p95/p99/max
 in ms for that hour, `input_<window>_<scroll|momentum|magnify>_count`, `_late` and the five band counts
@@ -849,19 +849,19 @@ in ms for that hour, `input_<window>_<scroll|momentum|magnify>_count`, `_late` a
 `p95_ms`, `max_ms`); and `app_freeze` for a stall of 0.4 s or more (at most 5 a session) with `freeze_ms`,
 `wait`, `cause`, `uptime` and `activity`, the name of what was running. Nothing from before sharing was turned on is sent.
 
-To build without it, turn off `ardia-profile`'s default `enabled` feature; every call then compiles to nothing.
+To build without it, turn off `yukon-profile`'s default `enabled` feature; every call then compiles to nothing.
 
 ## GPUI strict mode (debug builds)
 
-Debug builds of the GPUI app also check themselves while they run (`crates/ardia-profile/src/strict.rs`). It is on by
-default in debug and `ARDIA_STRICT=0` silences it: each finding is logged once per call site (frames once per window,
+Debug builds of the GPUI app also check themselves while they run (`crates/yukon-profile/src/strict.rs`). It is on by
+default in debug and `YUKON_STRICT=0` silences it: each finding is logged once per call site (frames once per window,
 again only when one is 1.5 times worse), so a normal session logs a handful of lines, and a check that has to be
 switched on is a check nobody runs. Release builds compile it out: the only strict code left in a release
-`ardia-profile` is the `profile` reply's stub (`strict::snapshot_json`, 860 bytes of text, answering
+`yukon-profile` is the `profile` reply's stub (`strict::snapshot_json`, 860 bytes of text, answering
 `{"compiled": false}`); every hook is an empty `#[inline(always)]` function and the counting allocator isn't built
-(measured with `nm` and `size` on release `libardia_profile.rlib` with and without the module).
+(measured with `nm` and `size` on release `libyukon_profile.rlib` with and without the module).
 
-What it reports (target `ardia::strict`):
+What it reports (target `yukon::strict`):
 - **Main-thread blocking**, from wrappers at the app's own chokepoints rather than libc interposition: file reads and
   writes through `DataDir` (`read`, `read_json`, `write_atomic`, `create_new`), the keychain and the secrets file
   (`SecretStore::get/set/delete`, plus waits on its lock), HTTP through `net::HttpTransport::send` and the control
@@ -870,25 +870,25 @@ What it reports (target `ardia::strict`):
   opened on the main thread). A call on the main thread is logged with its caller's file and line
   (`#[track_caller]`), the span it ran inside and a captured backtrace. Lock waits count only past 2 ms
   (`strict::lock(|| mutex.lock())`); the two locks the main thread takes most, the coordinator's `bridge` and the
-  store's commit lock, are `ardia_profile::strict::Mutex`, whose `lock` times the wait (every other method passes
+  store's commit lock, are `yukon_profile::strict::Mutex`, whose `lock` times the wait (every other method passes
   straight through). It is parking_lot's lock on Linux. On macOS it is `os_unfair_lock` in release builds
   too: a worker that holds it gets the priority of the thread that waits, so a busy Mac can't leave the main thread
   waiting for a paused worker (#16717). Taking it twice on one thread ends the app there; with parking_lot it hangs.
   Windows has no such lock, so `raw_lock/windows.rs` does the same itself: the lock's word names a holder that runs
   below normal priority, and a thread that isn't low raises it before it waits (#16730). Only `ThreadRole` marks a
   thread as low there; `BackgroundThread::spawn` lowers it from outside, so such a thread must not take these locks.
-  New chokepoints call `ardia_profile::strict::blocking(Blocking::File)` (or
+  New chokepoints call `yukon_profile::strict::blocking(Blocking::File)` (or
   `Network`, `Ipc`, `Keychain`).
 - **Frames over 8 ms**, from the same frame records as the profiler (`ProfiledRoot`): the window kind, the phase that
   took longest (layout, prepaint or paint) and the three slowest spans that ran during the frame.
-- **Allocation-heavy frames**: a counting global allocator (debug only, in `ardia-app`'s `main.rs`) counts main-thread
+- **Allocation-heavy frames**: a counting global allocator (debug only, in `yukon-app`'s `main.rs`) counts main-thread
   allocations; a frame making more than 5,000 is logged with its window kind and slowest phase.
 
 The socket's read-only `profile` method gains a `strict` section: `compiled`, `enabled`, the limits, `findings` (kind,
 `site` as file:line, count, worst wait, the span it ran inside) and `frames` (per window kind: slow frames, the worst
 one's time, phase, spans and allocations, and allocation-heavy frames):
 
-    printf '%s\n' '{"id":1,"method":"profile"}' | nc -U <data>/ArdiaControl.sock | jq '.result.strict'
+    printf '%s\n' '{"id":1,"method":"profile"}' | nc -U <data>/YukonControl.sock | jq '.result.strict'
 
 The static checks that catch the same problems before a run are in [GPUI fast checks](../../../.agents/guides/gpui-checks.md).
 
@@ -896,7 +896,7 @@ The static checks that catch the same problems before a run are in [GPUI fast ch
 
 Every copy watches two threads for stalls: the app's main thread (AppKit, our native code and Chromium's browser UI
 thread, which are one thread: `ChromeMain` runs in our process) and the Hermes JS thread that runs the interface.
-`ArdiaFreezeWatch.mm` (packages/ardiacore) adds two `CFRunLoopObserver`s to each run loop in the common modes: one at
+`YukonFreezeWatch.mm` (packages/yukoncore) adds two `CFRunLoopObserver`s to each run loop in the common modes: one at
 the lowest order for after-waiting (a busy stretch starts) and one at the highest for before-waiting (it ends). A
 stretch of 250 ms or more is a stall. There is no timer: the observers run only when the loop wakes, so a sleeping app
 pays nothing. On the JS thread the watch also reads Hermes's cumulative GC time (`HermesInternal.getInstrumentedStats()`
@@ -919,16 +919,16 @@ counted when it ends), `renderer_unresponsive_exited` (Exit Page), and by how lo
 Consent: JS hands the native watch a random epoch for each sharing period (0 while off); a stall is tallied only when
 the epoch at its start is still the current one, a new epoch empties the tallies, and `take(epoch)` answers only for the
 current epoch, so nothing from while sharing was off is sent later. When #2455 lands, the epoch is its consent epoch.
-The `freezeWatchOff` experiment (`ARDIA_SWITCHES=freezeWatchOff=on`) turns the watch off.
+The `freezeWatchOff` experiment (`YUKON_SWITCHES=freezeWatchOff=on`) turns the watch off.
 
-Dev commands: `expo.modules.ArdiaDev.devBlockMain(ms)` (Debug builds) spins the main thread and `ac.blockJs(ms, garbage)`
+Dev commands: `expo.modules.YukonDev.devBlockMain(ms)` (Debug builds) spins the main thread and `ac.blockJs(ms, garbage)`
 the JS thread (with `garbage`, allocating, so Hermes collects). `node apps/browser/scripts/freeze-watch-test.mjs <Debug
 app> [--metro=<port>]` blocks each thread for 300 ms, 1.2 s and 6 s and checks each bucket, the GC share, that sharing
 off counts nothing, and a page hung 22 s after a real click (Chrome ignores a hang while DevTools is attached to the
 page, so the test clicks through AppKit).
 
 Idle cost, 2026-11-17: native-bench `--only idle` on a Release build of this change against the same app with
-`ARDIA_SWITCHES=freezeWatchOff=on`, interleaved run by run, 4 runs a side, 60 s idles, engine 2ebf9722fefc. Other agents'
+`YUKON_SWITCHES=freezeWatchOff=on`, interleaved run by run, 4 runs a side, 60 s idles, engine 2ebf9722fefc. Other agents'
 builds kept the 1-minute load at 89–153, so the CPU rows are indicative only; wakeups are counts and hold up. The
 browser-process wakeups row is the same rusage `perf_memory.browser_wakeups_per_s` reports.
 
@@ -944,20 +944,20 @@ browser-process wakeups row is the same rusage `perf_memory.browser_wakeups_per_
 ### What caused a freeze (#2479 part 2)
 
 When a busy stretch passes 400 ms while the app is active, a one-shot watchdog on a utility queue
-(`ArdiaFreezeCapture.mm`) samples the stuck thread: up to 3 samples 100 ms apart, 24 frames each
-(`ArdiaStackSample.c`: `thread_info` first and no sample if someone else holds the thread suspended,
+(`YukonFreezeCapture.mm`) samples the stuck thread: up to 3 samples 100 ms apart, 24 frames each
+(`YukonStackSample.c`: `thread_info` first and no sample if someone else holds the thread suspended,
 `thread_suspend`, `thread_get_state`, a frame-pointer walk bounded to the thread's own stack, 16-byte aligned, strictly
 upward, read with `mach_vm_read_overwrite` so a bad pointer fails instead of faulting, then `thread_resume`; nothing
 between suspend and resume allocates, locks, logs or calls Objective-C, and a sample whose stretch ended meanwhile is
 dropped). Never with a debugger attached (`P_TRACED`). The watchdog is armed at a loop's after-waiting (when no
 earlier deadline is pending) and disarmed at before-waiting once neither loop is busy and no capture is running, so a
 short stretch costs two timer updates and no wakeup (a wake's deadline check and arming take the same lock as idle
-cancellation, so a loop that wakes while the other is being disarmed always ends up armed: `ArdiaFreezeArming.h`,
+cancellation, so a loop that wakes while the other is being disarmed always ends up armed: `YukonFreezeArming.h`,
 `tests/freeze-arming.test.cc` under ThreadSanitizer); it re-arms only for a stretch still running. Sampling and the
 2-second write run on their own queue, apart from the queue that allocates (recovery, the JS event, annotations), so a
 thread frozen holding the malloc lock can't stop the write; registration takes a small lock, never a queue.
 
-Frames are resolved without `dladdr`: a table of our own images' `__TEXT` ranges and UUIDs (Ardia, Chromium Framework,
+Frames are resolved without `dladdr`: a table of our own images' `__TEXT` ranges and UUIDs (Yukon, Chromium Framework,
 hermes) is built at start, the dyld shared cache's range is "system", anything else "other" with no offset. Two seconds
 into a freeze the watchdog writes the record into one of 20 fixed 4 KB slots (frames stop short of the slot's last 640 bytes, so the images and end marker always fit) of `freezes.txt` in the data folder,
 preformatted into a static buffer with `pwrite` to a file opened at start, so a force quit still leaves it; the frozen
@@ -965,9 +965,9 @@ thread's recovery rewrites the slot with its length, and JS adds the job that wa
 copies the latest; Copy Diagnostics carries one line (count today, longest, last cause). Hermes's offsets name GC
 (`HadesGC::*`) or the interpreter (`Interpreter::interpretFunction`) from the release framework's own local symbols.
 
-Idle cost of the watchdog, 2026-11-17: native-bench `--only idle` on a Release build with `ARDIA_TEST=freezeWatchActive=1`
+Idle cost of the watchdog, 2026-11-17: native-bench `--only idle` on a Release build with `YUKON_TEST=freezeWatchActive=1`
 on both sides (hidden instances are never active, so without it the watchdog never arms), against the same app with
-`ARDIA_SWITCHES=freezeWatchOff=on`, interleaved, 4 runs a side, 60 s idles. Load ran from 38 to 730 during the run, so
+`YUKON_SWITCHES=freezeWatchOff=on`, interleaved, 4 runs a side, 60 s idles. Load ran from 38 to 730 during the run, so
 only the wakeup counts mean anything.
 
 | Idle, median (range) | Watch off | Watch and watchdog on |
@@ -1004,9 +1004,9 @@ ranks signatures over 7 days by people affected, then total time frozen.
 
 | Row | Why | Compare instead |
 |---|---|---|
-| launch → window shown, new window → on screen | CEF builds put a window on screen empty and fill it after. ArdiaCore keeps it transparent until its content commits. The same row times an empty window on one engine and a full one on the other. | the "with its content" rows |
-| launch → first page painted, new tab → first paint, new window → first paint | CEF stamps first-contentful-paint with the start of the frame. Chrome (ArdiaCore) stamps it with the frame on screen, about a frame later. | the "first frame" rows |
-| main-thread samples `engineWork` | The engine's main-thread work goes through different functions: CEF's `CefDoMessageLoopWork` against ArdiaCore's `RunWorkSource`. | treat as indicative only |
+| launch → window shown, new window → on screen | CEF builds put a window on screen empty and fill it after. YukonCore keeps it transparent until its content commits. The same row times an empty window on one engine and a full one on the other. | the "with its content" rows |
+| launch → first page painted, new tab → first paint, new window → first paint | CEF stamps first-contentful-paint with the start of the frame. Chrome (YukonCore) stamps it with the frame on screen, about a frame later. | the "first frame" rows |
+| main-thread samples `engineWork` | The engine's main-thread work goes through different functions: CEF's `CefDoMessageLoopWork` against YukonCore's `RunWorkSource`. | treat as indicative only |
 | js-bench `taskMs`, `tasks`, `otherJsMs`, `startup.*` task counts | Probe revision 1 (0.2.21) didn't time Expo module events as tasks. Revision 2 (6232fa43) does. | numbers from bundles of one probe revision |
 
 The JS reports stamp `probeRevision` (from `PERF_PROBE_REVISION` in `perfProbe.ts`, inferred for older bundles)

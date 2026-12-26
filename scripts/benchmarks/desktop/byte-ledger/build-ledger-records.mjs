@@ -10,7 +10,7 @@ const urlhausPaths = new Map([
 ]);
 
 export const isUrlhaus = (url) => url.protocol === 'https:' && urlhausPaths.get(url.hostname) === url.pathname;
-const hostIsSite = (url) => url?.hostname === 'ardia.dev' || url?.hostname.endsWith('.ardia.dev');
+const hostIsSite = (url) => url?.hostname === 'yukon.invalid' || url?.hostname.endsWith('.yukon.invalid');
 const measures = ['sent', 'received', 'packets'];
 const readJSONLines = (path) => readFileSync(path, 'utf8').trimEnd().split('\n').map(JSON.parse);
 const layouts = {
@@ -38,7 +38,7 @@ function httpTiming(log, capture, legacy) {
       const isExtension = UBO_ORIGINS.has(params.initiator);
       const isSite = hostIsSite(url) || hostIsSite(URL.parse(params.initiator ?? ''));
       const category = isExtension ? 'uBlock Origin' : (isSite && url.pathname.startsWith('/otel/'))
-        ? 'ardia.dev telemetry' : isSite ? 'ardia.dev' : params.targetDocument ? 'HTTPS document' : 'other';
+        ? 'yukon.invalid telemetry' : isSite ? 'yukon.invalid' : params.targetDocument ? 'HTTPS document' : 'other';
       const isURLhaus = isExtension && isUrlhaus(url);
       const response = !isURLhaus ? null : legacy ? { host: url.hostname, bytes: 0, header: [], lastReadMs: null }
         : { host: url.hostname, bytes: 0, header: [], status: null, lastReadMs: null };

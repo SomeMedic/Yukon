@@ -48,7 +48,7 @@ fn renderer() -> Option<WgpuHeadlessRenderer> {
         Err(error) => {
             assert!(
                 std::env::var_os("CI").is_none()
-                    || std::env::var_os("ARDIA_ALLOW_NO_GPU_TESTS").is_some(),
+                    || std::env::var_os("YUKON_ALLOW_NO_GPU_TESTS").is_some(),
                 "the pipeline tests need a headless renderer in CI: {error:#}"
             );
             eprintln!("skipped: no wgpu adapter ({error:#})");

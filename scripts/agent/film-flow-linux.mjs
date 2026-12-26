@@ -7,8 +7,8 @@ export const FILMED = Object.freeze({ x: 80, y: 80, width: 1280, height: 800 });
 const RECORD_FPS = 30;
 const PAINTED_RANGE = 24;
 const STILL_GRABS = 3;
-const LAUNCHER = "bin/ardia";
-const GPUI_APP = "lib/ardia/libardia_app.so";
+const LAUNCHER = "bin/yukon";
+const GPUI_APP = "lib/yukon/libyukon_app.so";
 const USER_NAMESPACES = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
 
 export const isLinuxPackage = (path) => path.endsWith(".tar.xz") || existsSync(join(path, LAUNCHER));
@@ -61,10 +61,10 @@ function grabScreen(display) {
 }
 
 export function linuxEnvironment(env, display, base = process.env) {
-  const home = join(env.ARDIA_DATA_DIR, "home");
+  const home = join(env.YUKON_DATA_DIR, "home");
   const folders = { HOME: home, XDG_CONFIG_HOME: join(home, ".config"), XDG_DATA_HOME: join(home, ".local/share"), XDG_CACHE_HOME: join(home, ".cache"), XDG_STATE_HOME: join(home, ".local/state") };
-  const merged = { ...base, ...env, ...folders, ARDIA_BACKGROUND: "1", DISPLAY: display, XDG_SESSION_TYPE: "x11" };
-  for (const name of ["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "ARDIA_FRAME_TAP"]) delete merged[name];
+  const merged = { ...base, ...env, ...folders, YUKON_BACKGROUND: "1", DISPLAY: display, XDG_SESSION_TYPE: "x11" };
+  for (const name of ["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "YUKON_FRAME_TAP"]) delete merged[name];
   return merged;
 }
 
@@ -116,7 +116,7 @@ export function linuxDeps() {
       const root = readdirSync(copyDir).map((name) => join(copyDir, name)).find((path) => existsSync(join(path, LAUNCHER)));
       if (!root) throw new Error(`${source} holds no ${LAUNCHER}`);
       if (!existsSync(join(root, GPUI_APP))) {
-        throw new Error(`${source} has no ${GPUI_APP}: a build this old ignores ARDIA_DATA_DIR and opens the real profile, so film-flow won't start it`);
+        throw new Error(`${source} has no ${GPUI_APP}: a build this old ignores YUKON_DATA_DIR and opens the real profile, so film-flow won't start it`);
       }
       return root;
     },
@@ -125,7 +125,7 @@ export function linuxDeps() {
       return (run.stdout ?? "").split(/\s+/).filter(Boolean).map(Number);
     },
     async launchApp({ appCopy, env, logPath }) {
-      const tapDir = env.ARDIA_FRAME_TAP;
+      const tapDir = env.YUKON_FRAME_TAP;
       const recording = { children: [], display: null, recorder: null };
       recordings.set(tapDir, recording);
       const xvfb = spawn("Xvfb", screenArgs(), { stdio: ["ignore", "pipe", "ignore"] });
@@ -157,7 +157,7 @@ export function linuxDeps() {
         previous = shown;
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
-      if (!previous || !screenPainted(previous)) throw new Error("Ardia's window never painted on the private screen");
+      if (!previous || !screenPainted(previous)) throw new Error("Yukon's window never painted on the private screen");
     },
     async stopFilming(tapDir) {
       await stop(recordings.get(tapDir).recorder, "SIGINT");

@@ -1,7 +1,7 @@
 ---
 import { getImage } from "astro:assets";
 import page from "../../assets/features/kirkjufell.webp";
-import ardiaApp from "../../assets/features/ardia-winter.webp";
+import yukonApp from "../../assets/features/yukon-winter.webp";
 import diaApp from "../../assets/rivals/dia-app.png";
 import heliumApp from "../../assets/rivals/helium-app.png";
 import dawn from "../../assets/winter/ink-dawn.webp";
@@ -14,7 +14,7 @@ const { browser } = Astro.props;
 const wall = await getImage({ src: dawn, width: 900 });
 const photo = await getImage({ src: page, width: 480 });
 const dock = await Promise.all(
-  ([["ardia", ardiaApp], ["helium", heliumApp], ["dia", diaApp]] as const).map(async ([id, src]) => ({ id, src: (await getImage({ src, width: 128 })).src })),
+  ([["yukon", yukonApp], ["helium", heliumApp], ["dia", diaApp]] as const).map(async ([id, src]) => ({ id, src: (await getImage({ src, width: 128 })).src })),
 );
 ---
 
@@ -151,7 +151,7 @@ const dock = await Promise.all(
     width: 6cqw;
     height: 6cqw;
   }
-  .dock .ardia {
+  .dock .yukon {
     scale: 0.82;
     clip-path: inset(1.2% round 23%);
   }
@@ -255,37 +255,37 @@ const dock = await Promise.all(
   .page span:last-child {
     width: 62%;
   }
-  .ardia.window {
+  .yukon.window {
     grid-template: auto 1fr / 24% 1fr;
     padding: 1.1cqw 1.1cqw 1.1cqw 0;
     background: linear-gradient(#bbd1e5, #d9e4ef);
   }
-  .ardia .bar {
+  .yukon .bar {
     grid-area: 1 / 1 / 3 / 2;
     display: block;
     height: auto;
     padding: 1.1cqw 1.6cqw;
   }
-  .ardia .tabs {
+  .yukon .tabs {
     flex-direction: column;
     align-items: stretch;
     height: auto;
     margin-top: 5.6cqw;
   }
-  .ardia .tabs i {
+  .yukon .tabs i {
     width: 100%;
   }
-  .ardia .address {
+  .yukon .address {
     position: absolute;
     top: 5.2cqw;
     left: 1.6cqw;
     width: calc(24% - 3.2cqw);
     padding: 0;
   }
-  .ardia .address i {
+  .yukon .address i {
     background: rgb(255 255 255 / 0.5);
   }
-  .ardia .page {
+  .yukon .page {
     grid-area: 1 / 2 / 3 / 3;
     border-radius: 1.3cqw;
   }

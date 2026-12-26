@@ -381,7 +381,7 @@ impl Drop for GpuQueueStall {
     }
 }
 
-const TRANSACTION_SCHEDULE_WAIT_OVERRIDE: &str = "ARDIA_GPUI_TX_WAIT_MS";
+const TRANSACTION_SCHEDULE_WAIT_OVERRIDE: &str = "YUKON_GPUI_TX_WAIT_MS";
 
 fn transaction_schedule_wait(deferred: bool, chrome: bool, refresh_interval: f64) -> Duration {
     static OVERRIDE: OnceLock<Option<Duration>> = OnceLock::new();

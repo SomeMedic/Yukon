@@ -77,12 +77,12 @@ function envFor(base) {
   return {
     ...process.env,
     HOME: base,
-    ARDIA_WARM_ROOT: path.join(base, "warm"),
-    ARDIA_WARM_MAIN_APP: path.join(base, "warm-app", "main.app"),
-    ARDIA_WARM_WORKTREE: path.join(base, "warm-worktree"),
+    YUKON_WARM_ROOT: path.join(base, "warm"),
+    YUKON_WARM_MAIN_APP: path.join(base, "warm-app", "main.app"),
+    YUKON_WARM_WORKTREE: path.join(base, "warm-worktree"),
     GPUI_CHECKS_RUNTIME_SHADERS: "0",
-    ARDIA_WARM_MIN_FREE_GB: "0",
-    ARDIA_WARM_FLOOR_GB: "0",
+    YUKON_WARM_MIN_FREE_GB: "0",
+    YUKON_WARM_FLOOR_GB: "0",
   };
 }
 
@@ -103,7 +103,7 @@ const leftovers = (dir) => fs.readdirSync(dir).filter((name) => name.includes(".
 test("--seed clones the snapshot into an empty target atomically, stamps when, and leaves no staging behind", { skip: !onMac && "APFS clones need macOS" }, () => {
   const base = fresh("seed");
   const env = envFor(base);
-  const snapshot = makeSnapshot(env.ARDIA_WARM_ROOT);
+  const snapshot = makeSnapshot(env.YUKON_WARM_ROOT);
   const dest = path.join(base, "wt", "target", "agent-a");
   fs.mkdirSync(dest, { recursive: true });
   const before = Date.now();
@@ -150,7 +150,7 @@ test("--seed is a no-op when the target already holds files, no snapshot exists,
   assert.match(none.reason, /no warm test snapshot/);
   assert.equal(fs.existsSync(dest), false);
 
-  makeSnapshot(env.ARDIA_WARM_ROOT);
+  makeSnapshot(env.YUKON_WARM_ROOT);
   const linux = seedTarget({ dest, env, home: base, platform: "linux" });
   assert.equal(linux.seeded, false);
   assert.match(linux.reason, /need macOS/);
@@ -168,7 +168,7 @@ test("--seed is a no-op when the target already holds files, no snapshot exists,
   assert.equal(cloned, false);
   assert.equal(fs.readFileSync(path.join(dest, "debug", "own-build"), "utf8"), "mine");
 
-  const inside = seedTarget({ dest: path.join(env.ARDIA_WARM_ROOT, "test", "nested"), env, home: base, platform: "darwin" });
+  const inside = seedTarget({ dest: path.join(env.YUKON_WARM_ROOT, "test", "nested"), env, home: base, platform: "darwin" });
   assert.equal(inside.seeded, false);
   assert.match(inside.reason, /overlaps the warm snapshots/);
 });
@@ -176,7 +176,7 @@ test("--seed is a no-op when the target already holds files, no snapshot exists,
 test("a failed or interrupted clone never leaves a partial target behind", () => {
   const base = fresh("partial");
   const env = envFor(base);
-  makeSnapshot(env.ARDIA_WARM_ROOT);
+  makeSnapshot(env.YUKON_WARM_ROOT);
   const dest = path.join(base, "wt", "target");
   const result = seedTarget({
     dest,
@@ -197,7 +197,7 @@ test("a failed or interrupted clone never leaves a partial target behind", () =>
 test("a target another process fills while the clone runs keeps that process's files", () => {
   const base = fresh("race");
   const env = envFor(base);
-  makeSnapshot(env.ARDIA_WARM_ROOT);
+  makeSnapshot(env.YUKON_WARM_ROOT);
   const dest = path.join(base, "wt", "target");
   const result = seedTarget({
     dest,
@@ -264,7 +264,7 @@ const status = (log, name) => (new RegExp(`Fresh ${name} v`).test(log) ? "fresh"
 
 test("sync builds a snapshot from origin/main, and a seeded worktree rebuilds only the crates it changed", { skip: (!onMac && "APFS clones need macOS") || (!hasCargo && "needs cargo") }, () => {
   const base = fresh("cargo");
-  const env = { ...envFor(base), ARDIA_WARM_SEED: "0" };
+  const env = { ...envFor(base), YUKON_WARM_SEED: "0" };
   const { main } = makeCargoRepo(base);
   const commands = [];
   const sync = () =>
@@ -285,7 +285,7 @@ test("sync builds a snapshot from origin/main, and a seeded worktree rebuilds on
   const sha = git(main, "rev-parse", "origin/main");
   assert.equal(first.sha, sha);
   assert.deepEqual(first.built, ["test"]);
-  const snapshot = path.join(env.ARDIA_WARM_ROOT, "test");
+  const snapshot = path.join(env.YUKON_WARM_ROOT, "test");
   assert.equal(readMeta(snapshot).sha, sha);
   assert.ok(JSON.parse(fs.readFileSync(path.join(snapshot, SOURCES), "utf8"))["crates/core/src/lib.rs"]);
   assert.deepEqual(
@@ -293,7 +293,7 @@ test("sync builds a snapshot from origin/main, and a seeded worktree rebuilds on
     ["crates/core/src/lib.rs", "crates/paths/src/lib.rs", "crates/paths/tests/where.rs", "crates/stamp/build.rs"],
     "only sources whose build embeds the warm worktree's path are marked, never app, which clippy.toml alone names",
   );
-  assert.equal(fs.readdirSync(env.ARDIA_WARM_ROOT).filter((name) => name.startsWith(".")).length, 0, "no staging or old snapshot is left");
+  assert.equal(fs.readdirSync(env.YUKON_WARM_ROOT).filter((name) => name.startsWith(".")).length, 0, "no staging or old snapshot is left");
 
   commands.length = 0;
   const second = sync();
@@ -341,7 +341,7 @@ test("sync builds a snapshot from origin/main, and a seeded worktree rebuilds on
 test("alignment stays off while another cargo build lives under the worktree's target, but not for an untouched seed", { skip: !onMac && "APFS clones need macOS" }, () => {
   const base = fresh("other");
   const env = envFor(base);
-  makeSnapshot(env.ARDIA_WARM_ROOT);
+  makeSnapshot(env.YUKON_WARM_ROOT);
   const worktree = path.join(base, "wt");
   write(path.join(worktree, "Cargo.toml"), "[workspace]\n");
   git(base, "init", "-q", worktree);
@@ -368,7 +368,7 @@ test("alignment stays off while another cargo build lives under the worktree's t
 test("main.app reuse needs a stamp that matches the wanted SHA", () => {
   const base = fresh("app");
   const env = envFor(base);
-  const app = env.ARDIA_WARM_MAIN_APP;
+  const app = env.YUKON_WARM_MAIN_APP;
   assert.equal(appStatus({ env, home: base, sha: SHA }).matches, false);
   write(path.join(app, "Contents", "Info.plist"), "<plist/>");
   assert.equal(appStatus({ env, home: base, sha: SHA }).matches, false, "an unstamped app is never reused");
@@ -386,7 +386,7 @@ test("main.app reuse needs a stamp that matches the wanted SHA", () => {
 
 test("sync with --app stamps main.app only after the release build lands it", { skip: !onMac && "APFS clones need macOS" }, () => {
   const base = fresh("sync-app");
-  const env = { ...envFor(base), ARDIA_WARM_SEED: "0" };
+  const env = { ...envFor(base), YUKON_WARM_SEED: "0" };
   const { main } = makeCargoRepo(base);
   const sha = git(main, "rev-parse", "origin/main");
   const result = syncWarm({
@@ -397,15 +397,15 @@ test("sync with --app stamps main.app only after the release build lands it", { 
     home: base,
     commandsFor: (profile, { appOut }) => (profile === "release" ? [["make-app", appOut]] : [["noop"]]),
     run: (command, options) => {
-      if (command[0] === "make-app") write(path.join(command[1], "Ardia.app", "Contents", "Info.plist"), "<plist/>");
+      if (command[0] === "make-app") write(path.join(command[1], "Yukon.app", "Contents", "Info.plist"), "<plist/>");
       else if (command[0] === "git") assert.equal(spawnSync(command[0], command.slice(1), { cwd: options.cwd, encoding: "utf8" }).status, 0);
     },
     log: quiet,
   });
   assert.deepEqual(result.built, ["test", "release"]);
-  assert.deepEqual(appStatus({ env, home: base, sha }), { path: env.ARDIA_WARM_MAIN_APP, present: true, sha, wanted: sha, matches: true });
+  assert.deepEqual(appStatus({ env, home: base, sha }), { path: env.YUKON_WARM_MAIN_APP, present: true, sha, wanted: sha, matches: true });
 
-  const failing = { ...envFor(fresh("sync-fail")), ARDIA_WARM_SEED: "0" };
+  const failing = { ...envFor(fresh("sync-fail")), YUKON_WARM_SEED: "0" };
   assert.throws(() =>
     syncWarm({
       repo: main,
@@ -422,8 +422,8 @@ test("sync with --app stamps main.app only after the release build lands it", { 
       log: quiet,
     }),
   /release build failed/);
-  assert.equal(readMeta(path.join(failing.ARDIA_WARM_ROOT, "release")), null, "a failed build publishes no snapshot");
-  assert.equal(fs.existsSync(`${failing.ARDIA_WARM_MAIN_APP}.sha`), false, "and stamps no app");
+  assert.equal(readMeta(path.join(failing.YUKON_WARM_ROOT, "release")), null, "a failed build publishes no snapshot");
+  assert.equal(fs.existsSync(`${failing.YUKON_WARM_MAIN_APP}.sha`), false, "and stamps no app");
 });
 
 test("the LaunchAgent is opt-in, runs --sync --app on an interval, and uninstalls cleanly", () => {
@@ -491,8 +491,8 @@ test("arguments: one command at a time, known profiles, sane intervals; --help a
   assert.equal(noop.status, 0, noop.stderr);
   assert.equal(JSON.parse(noop.stdout).seeded, false);
   assert.equal(fs.readFileSync(path.join(dest, "keep"), "utf8"), "keep");
-  assert.equal(warmPaths({}, "/Users/me").root, "/Users/me/ardia/target/warm-main");
-  assert.equal(warmPaths({}, "/Users/me").appSha, "/Users/me/ardia-warm/main.app.sha");
+  assert.equal(warmPaths({}, "/Users/me").root, "/Users/me/yukon/target/warm-main");
+  assert.equal(warmPaths({}, "/Users/me").appSha, "/Users/me/yukon-warm/main.app.sha");
 });
 
 function shellRepo(base) {
@@ -503,7 +503,7 @@ function shellRepo(base) {
 }
 
 function prepare(repo, env, script = 'echo "wrapper=${RUSTC_WRAPPER-unset}"') {
-  const result = spawnSync("bash", ["-c", `. "${seedHelper}" && ardia_warm_prepare && ${script}`], { cwd: repo, env, encoding: "utf8" });
+  const result = spawnSync("bash", ["-c", `. "${seedHelper}" && yukon_warm_prepare && ${script}`], { cwd: repo, env, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
 }
@@ -513,12 +513,12 @@ test("the shell helper seeds an empty target and turns sccache off unless the ca
   const env = { ...envFor(base) };
   delete env.RUSTC_WRAPPER;
   delete env.CARGO_TARGET_DIR;
-  delete env.ARDIA_WARM_SEED;
+  delete env.YUKON_WARM_SEED;
   delete env.AC_LOCKED_WRAPPER_AUTO;
-  makeSnapshot(env.ARDIA_WARM_ROOT);
+  makeSnapshot(env.YUKON_WARM_ROOT);
   const repo = shellRepo(base);
-  assert.equal(prepare(repo, { ...env, ARDIA_WARM_SEED: "0" }), "wrapper=unset");
-  assert.equal(fs.existsSync(path.join(repo, "target")), false, "ARDIA_WARM_SEED=0 seeds nothing");
+  assert.equal(prepare(repo, { ...env, YUKON_WARM_SEED: "0" }), "wrapper=unset");
+  assert.equal(fs.existsSync(path.join(repo, "target")), false, "YUKON_WARM_SEED=0 seeds nothing");
   assert.equal(prepare(repo, env), "wrapper=");
   assert.equal(readMeta(path.join(repo, "target")).sha, SHA);
   assert.equal(prepare(repo, { ...env, RUSTC_WRAPPER: "/opt/sccache" }), "wrapper=/opt/sccache", "a caller's own wrapper wins");
@@ -526,16 +526,16 @@ test("the shell helper seeds an empty target and turns sccache off unless the ca
   const agent = path.join(repo, "target-agent");
   assert.equal(prepare(repo, { ...env, CARGO_TARGET_DIR: agent }), "wrapper=");
   assert.equal(readMeta(agent).sha, SHA);
-  fs.rmSync(path.join(env.ARDIA_WARM_ROOT, "test"), { recursive: true, force: true });
+  fs.rmSync(path.join(env.YUKON_WARM_ROOT, "test"), { recursive: true, force: true });
   assert.equal(prepare(repo, { ...env, CARGO_TARGET_DIR: path.join(repo, "cold") }), "wrapper=unset", "a cold target keeps the usual wrapper choice");
 });
 
 test("locked cargo seeds a fresh CARGO_TARGET_DIR before the command runs", { skip: (!onMac && "APFS clones need macOS") || (!canLock && "needs lockf or flock") }, () => {
   const base = fresh("locked");
   const env = { ...envFor(base), AC_LOCK_ROOT: path.join(base, "locks"), AC_CARGO_BUILD_SLOTS: "1", AC_CARGO_CHECK_SLOTS: "1", AC_CARGO_CAP_FILE: path.join(base, "no-cap"), AC_OWNER_MAC_MARKER: path.join(base, "no-owner") };
-  for (const name of ["RUSTC_WRAPPER", "AC_LOCKED_CARGO_SLOT", "AC_LOCKED_STARTED", "AC_LOCKED_QUIET_BUSY", "AC_LOCKED_WRAPPER_AUTO", "ARDIA_WARM_SEED"]) delete env[name];
+  for (const name of ["RUSTC_WRAPPER", "AC_LOCKED_CARGO_SLOT", "AC_LOCKED_STARTED", "AC_LOCKED_QUIET_BUSY", "AC_LOCKED_WRAPPER_AUTO", "YUKON_WARM_SEED"]) delete env[name];
   fs.mkdirSync(env.AC_LOCK_ROOT, { recursive: true });
-  makeSnapshot(env.ARDIA_WARM_ROOT);
+  makeSnapshot(env.YUKON_WARM_ROOT);
   const repo = shellRepo(base);
   const target = path.join(repo, "target", "agent");
   const run = spawnSync(locked, ["cargo", "--wait", "5", "--", "bash", "-c", 'echo "wrapper=${RUSTC_WRAPPER-unset}"; ls "$CARGO_TARGET_DIR/debug/deps"'], { cwd: repo, env: { ...env, CARGO_TARGET_DIR: target }, encoding: "utf8", timeout: 30_000 });
@@ -563,7 +563,7 @@ test("--sync run by absolute path from a folder outside Git finds the checkout f
 test("a snapshot swapped for a newer one around the clone is never seeded under the older metadata", { skip: !onMac && "APFS clones need macOS" }, () => {
   const base = fresh("swap");
   const env = envFor(base);
-  const snapshot = makeSnapshot(env.ARDIA_WARM_ROOT);
+  const snapshot = makeSnapshot(env.YUKON_WARM_ROOT);
   const publishB = () => {
     write(path.join(snapshot, META), JSON.stringify({ version: 1, profile: "test", sha: "d".repeat(40), startedAtMs: 3, builtAtMs: 4 }));
     write(path.join(snapshot, "debug", "deps", "libgpui.rlib"), "built from B");
@@ -597,7 +597,7 @@ test("a snapshot swapped for a newer one around the clone is never seeded under 
 
 test("sync --app copies main.app when its destination is on another volume, then swaps it in atomically", { skip: !onMac && "APFS clones need macOS" }, () => {
   const base = fresh("exdev");
-  const env = { ...envFor(base), ARDIA_WARM_SEED: "0" };
+  const env = { ...envFor(base), YUKON_WARM_SEED: "0" };
   const { main } = makeCargoRepo(base);
   const sha = git(main, "rev-parse", "origin/main");
   const crossings = [];
@@ -610,11 +610,11 @@ test("sync --app copies main.app when its destination is on another volume, then
     home: base,
     commandsFor: (profile, { appOut }) => (profile === "release" ? [["make-app", appOut]] : [["noop"]]),
     run: (command, options) => {
-      if (command[0] === "make-app") write(path.join(command[1], "Ardia.app", "Contents", "Info.plist"), "<plist>release</plist>");
+      if (command[0] === "make-app") write(path.join(command[1], "Yukon.app", "Contents", "Info.plist"), "<plist>release</plist>");
       else if (command[0] === "git") assert.equal(spawnSync(command[0], command.slice(1), { cwd: options.cwd, encoding: "utf8" }).status, 0);
     },
     rename: (source, destination) => {
-      if (path.basename(source) === "Ardia.app") {
+      if (path.basename(source) === "Yukon.app") {
         crossings.push(source);
         throw Object.assign(new Error("EXDEV: cross-device link not permitted"), { code: "EXDEV" });
       }
@@ -625,9 +625,9 @@ test("sync --app copies main.app when its destination is on another volume, then
   assert.deepEqual(result.built, ["release"]);
   assert.equal(crossings.length, 1);
   assert.equal(fs.existsSync(crossings[0]), false, "the build's copy is removed after copying");
-  assert.equal(fs.readFileSync(path.join(env.ARDIA_WARM_MAIN_APP, "Contents", "Info.plist"), "utf8"), "<plist>release</plist>");
+  assert.equal(fs.readFileSync(path.join(env.YUKON_WARM_MAIN_APP, "Contents", "Info.plist"), "utf8"), "<plist>release</plist>");
   assert.equal(appStatus({ env, home: base, sha }).matches, true);
-  assert.deepEqual(fs.readdirSync(path.dirname(env.ARDIA_WARM_MAIN_APP)).filter((name) => name.includes(".partial-")), []);
+  assert.deepEqual(fs.readdirSync(path.dirname(env.YUKON_WARM_MAIN_APP)).filter((name) => name.includes(".partial-")), []);
 
   const other = path.join(base, "other");
   write(path.join(other, "a"), "a");
@@ -635,7 +635,7 @@ test("sync --app copies main.app when its destination is on another volume, then
   assert.equal(fs.existsSync(other), true, "only a cross-device rename falls back to copying");
 });
 
-test("sync refuses an ARDIA_WARM_WORKTREE that is the main checkout or any folder it didn't make, and reuses its own", () => {
+test("sync refuses an YUKON_WARM_WORKTREE that is the main checkout or any folder it didn't make, and reuses its own", () => {
   const base = fresh("guard");
   const { main } = makeCargoRepo(base);
   const sha = git(main, "rev-parse", "origin/main");
@@ -645,7 +645,7 @@ test("sync refuses an ARDIA_WARM_WORKTREE that is the main checkout or any folde
     const result = spawnSync(command[0], command.slice(1), { cwd, encoding: "utf8" });
     assert.equal(result.status, 0, `${command.join(" ")}: ${result.stderr}`);
   };
-  const env = { ...envFor(base), ARDIA_WARM_WORKTREE: main, ARDIA_WARM_SEED: "0" };
+  const env = { ...envFor(base), YUKON_WARM_WORKTREE: main, YUKON_WARM_SEED: "0" };
   assert.throws(
     () => syncWarm({ repo: main, profiles: ["test"], fetch: false, env, home: base, commandsFor: () => [["true"]], run, log: quiet }),
     /isn't a dedicated warm worktree/,
@@ -672,9 +672,9 @@ test("locked cargo still finds ~/.cargo/bin/cargo when a warm target turns sccac
   fs.chmodSync(path.join(home, ".cargo", "bin", "cargo"), 0o755);
   const lockDir = path.dirname(spawnSync("bash", ["-c", "command -v lockf || command -v flock"], { encoding: "utf8" }).stdout.trim());
   const env = { ...envFor(base), HOME: home, PATH: `${path.dirname(process.execPath)}:${lockDir}:/usr/bin:/bin:/usr/sbin:/sbin`, AC_LOCK_ROOT: path.join(base, "locks"), AC_CARGO_BUILD_SLOTS: "1", AC_CARGO_CHECK_SLOTS: "1", AC_CARGO_CAP_FILE: path.join(base, "no-cap"), AC_OWNER_MAC_MARKER: path.join(base, "no-owner") };
-  for (const name of ["RUSTC_WRAPPER", "AC_LOCKED_CARGO_SLOT", "AC_LOCKED_STARTED", "AC_LOCKED_QUIET_BUSY", "AC_LOCKED_WRAPPER_AUTO", "ARDIA_WARM_SEED", "CARGO_TARGET_DIR"]) delete env[name];
+  for (const name of ["RUSTC_WRAPPER", "AC_LOCKED_CARGO_SLOT", "AC_LOCKED_STARTED", "AC_LOCKED_QUIET_BUSY", "AC_LOCKED_WRAPPER_AUTO", "YUKON_WARM_SEED", "CARGO_TARGET_DIR"]) delete env[name];
   fs.mkdirSync(env.AC_LOCK_ROOT, { recursive: true });
-  makeSnapshot(env.ARDIA_WARM_ROOT);
+  makeSnapshot(env.YUKON_WARM_ROOT);
   const repo = shellRepo(base);
   const run = spawnSync(locked, ["cargo", "--wait", "5", "--", "bash", "-c", 'echo "wrapper=${RUSTC_WRAPPER-unset}"; cargo'], { cwd: repo, env, encoding: "utf8", timeout: 30_000 });
   assert.equal(run.status, 0, run.stderr);
@@ -684,16 +684,16 @@ test("locked cargo still finds ~/.cargo/bin/cargo when a warm target turns sccac
 
 test("the LaunchAgent keeps the warm paths --install-launchd resolved, XML-escaped", () => {
   const base = fresh("launchd-env");
-  const env = { ...envFor(base), ARDIA_WARM_ROOT: path.join(base, "R&D <warm>"), ARDIA_WARM_MAIN_APP: path.join(base, "apps", "main.app"), ARDIA_WARM_WORKTREE: path.join(base, "wt") };
+  const env = { ...envFor(base), YUKON_WARM_ROOT: path.join(base, "R&D <warm>"), YUKON_WARM_MAIN_APP: path.join(base, "apps", "main.app"), YUKON_WARM_WORKTREE: path.join(base, "wt") };
   const { plist } = installLaunchd({ env, home: base, agentsDir: path.join(base, "agents"), launchctl: () => ({ status: 0 }), dryRun: true, log: quiet });
   const xml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  for (const [key, value] of [["ARDIA_WARM_ROOT", env.ARDIA_WARM_ROOT], ["ARDIA_WARM_MAIN_APP", env.ARDIA_WARM_MAIN_APP], ["ARDIA_WARM_WORKTREE", env.ARDIA_WARM_WORKTREE]]) {
+  for (const [key, value] of [["YUKON_WARM_ROOT", env.YUKON_WARM_ROOT], ["YUKON_WARM_MAIN_APP", env.YUKON_WARM_MAIN_APP], ["YUKON_WARM_WORKTREE", env.YUKON_WARM_WORKTREE]]) {
     assert.ok(plist.includes(`    <key>${key}</key><string>${xml(value)}</string>`), `${key} persists in EnvironmentVariables`);
   }
   assert.ok(plist.includes("R&amp;D &lt;warm&gt;"));
   assert.doesNotMatch(plist, /R&D <warm>/);
   const defaults = installLaunchd({ env: {}, home: base, agentsDir: path.join(base, "agents"), launchctl: () => ({ status: 0 }), dryRun: true, log: quiet }).plist;
-  assert.ok(defaults.includes(`<key>ARDIA_WARM_ROOT</key><string>${path.join(base, "ardia", "target", "warm-main")}</string>`));
+  assert.ok(defaults.includes(`<key>YUKON_WARM_ROOT</key><string>${path.join(base, "yukon", "target", "warm-main")}</string>`));
 });
 
 test("the LaunchAgent PATH keeps the installing shell's cargo and Homebrew's keg-only rustup", () => {
@@ -738,7 +738,7 @@ test("runtime shaders follow scripts/lib/runtime-shaders.sh: a failing xcrun met
 
 test("on a Mac without the Metal compiler, sync builds every snapshot with runtime_shaders and records it", { skip: !onMac && "APFS clones need macOS" }, () => {
   const base = fresh("sync-shaders");
-  const env = { ...envFor(base), ARDIA_WARM_SEED: "0" };
+  const env = { ...envFor(base), YUKON_WARM_SEED: "0" };
   const { main } = makeCargoRepo(base);
   const sha = git(main, "rev-parse", "origin/main");
   const sync = (needed) => {
@@ -752,7 +752,7 @@ test("on a Mac without the Metal compiler, sync builds every snapshot with runti
       available: () => true,
       shadersNeeded: () => needed,
       shaderFlagsFor: ({ cwd, env: buildEnv }) => {
-        assert.equal(cwd, env.ARDIA_WARM_WORKTREE);
+        assert.equal(cwd, env.YUKON_WARM_WORKTREE);
         assert.equal(buildEnv.GPUI_CHECKS_RUNTIME_SHADERS, "1");
         return ["--features", "gpui/runtime_shaders"];
       },
@@ -772,23 +772,23 @@ test("on a Mac without the Metal compiler, sync builds every snapshot with runti
   assert.ok(lines.some((line) => /cargo kani --workspace --features gpui\/runtime_shaders --only-codegen$/.test(line)), lines.join("\n"));
   assert.ok(lines.some((line) => /^scripts\/build-gpui-macos\.sh --release --runtime-shaders --out /.test(line)), lines.join("\n"));
   assert.ok(cltOnly.commands.every((command) => command.shaders === "1"), "gpui-checks and build-gpui-macos see the same choice");
-  for (const profile of ["test", "release", "kani"]) assert.equal(readMeta(path.join(env.ARDIA_WARM_ROOT, profile)).runtimeShaders, true);
+  for (const profile of ["test", "release", "kani"]) assert.equal(readMeta(path.join(env.YUKON_WARM_ROOT, profile)).runtimeShaders, true);
   assert.equal(sync(true).result.upToDate, true);
 
   const xcode = sync(false);
   assert.equal(xcode.result.upToDate, false, "a snapshot built with runtime shaders is rebuilt once the Mac gets the Metal compiler");
   assert.ok(xcode.commands.every((command) => !/runtime.shaders/.test(command.line) && command.shaders === "0"), xcode.commands.map((command) => command.line).join("\n"));
-  for (const profile of ["test", "release", "kani"]) assert.equal(readMeta(path.join(env.ARDIA_WARM_ROOT, profile)).sha, sha);
-  assert.equal(readMeta(path.join(env.ARDIA_WARM_ROOT, "test")).runtimeShaders, false);
+  for (const profile of ["test", "release", "kani"]) assert.equal(readMeta(path.join(env.YUKON_WARM_ROOT, profile)).sha, sha);
+  assert.equal(readMeta(path.join(env.YUKON_WARM_ROOT, "test")).runtimeShaders, false);
 });
 
 const GIB = 1024 ** 3;
 
 function lowDiskSync(base, { freeBytes, minFreeGiB = null, envExtra = {}, alive = () => false, profiles = ["test"] }) {
-  const env = { ...envFor(base), ARDIA_WARM_SEED: "0", ...envExtra };
+  const env = { ...envFor(base), YUKON_WARM_SEED: "0", ...envExtra };
   const { main } = makeCargoRepo(base);
   const sha = git(main, "rev-parse", "origin/main");
-  makeSnapshot(env.ARDIA_WARM_ROOT, "test");
+  makeSnapshot(env.YUKON_WARM_ROOT, "test");
   const builds = [];
   const logs = [];
   const result = syncWarm({
@@ -818,7 +818,7 @@ test("sync skips with exit 0 before checking out or staging anything when the sn
   const base = fresh("low-disk");
   const probed = [];
   const { env, result, builds, logs } = lowDiskSync(base, {
-    envExtra: { ARDIA_WARM_MIN_FREE_GB: "" },
+    envExtra: { YUKON_WARM_MIN_FREE_GB: "" },
     freeBytes: (dir) => {
       probed.push(dir);
       return 10 * GIB;
@@ -828,13 +828,13 @@ test("sync skips with exit 0 before checking out or staging anything when the sn
   assert.deepEqual(result.built, []);
   assert.deepEqual(result.lowDisk, { profile: "test", freeBytes: 10 * GIB, minFreeGiB: 35 });
   assert.deepEqual(builds, [], "no cargo build starts");
-  assert.deepEqual(probed, [env.ARDIA_WARM_ROOT]);
-  assert.deepEqual(stagingIn(env.ARDIA_WARM_ROOT), [], "no staging folder is created");
-  assert.equal(fs.existsSync(env.ARDIA_WARM_WORKTREE), false, "the warm worktree isn't checked out");
-  assert.equal(readMeta(path.join(env.ARDIA_WARM_ROOT, "test")).sha, SHA, "the existing snapshot stays intact");
-  assert.equal(fs.readFileSync(path.join(env.ARDIA_WARM_ROOT, "test", "debug", "deps", "libgpui.rlib"), "utf8"), "x".repeat(4096));
+  assert.deepEqual(probed, [env.YUKON_WARM_ROOT]);
+  assert.deepEqual(stagingIn(env.YUKON_WARM_ROOT), [], "no staging folder is created");
+  assert.equal(fs.existsSync(env.YUKON_WARM_WORKTREE), false, "the warm worktree isn't checked out");
+  assert.equal(readMeta(path.join(env.YUKON_WARM_ROOT, "test")).sha, SHA, "the existing snapshot stays intact");
+  assert.equal(fs.readFileSync(path.join(env.YUKON_WARM_ROOT, "test", "debug", "deps", "libgpui.rlib"), "utf8"), "x".repeat(4096));
   assert.equal(logs.length, 1, logs.join("\n"));
-  assert.match(logs[0], /^warm-main: skipping test: 10\.0 GiB free on the volume of .+, below the 35 GiB headroom .+ARDIA_WARM_MIN_FREE_GB or --min-free-gb \(0 turns the check off\)$/);
+  assert.match(logs[0], /^warm-main: skipping test: 10\.0 GiB free on the volume of .+, below the 35 GiB headroom .+YUKON_WARM_MIN_FREE_GB or --min-free-gb \(0 turns the check off\)$/);
 });
 
 test("sync checks headroom again before each profile and stops before the one that would not fit", () => {
@@ -844,33 +844,33 @@ test("sync checks headroom again before each profile and stops before the one th
   assert.deepEqual(result.built, ["test"]);
   assert.equal(result.lowDisk.profile, "release");
   assert.deepEqual(builds.map((build) => build.profile), ["test"]);
-  assert.equal(readMeta(path.join(env.ARDIA_WARM_ROOT, "test")).sha, sha);
-  assert.deepEqual(stagingIn(env.ARDIA_WARM_ROOT), []);
+  assert.equal(readMeta(path.join(env.YUKON_WARM_ROOT, "test")).sha, sha);
+  assert.deepEqual(stagingIn(env.YUKON_WARM_ROOT), []);
   assert.ok(logs.some((line) => /skipping release and the rest: 20\.0 GiB free/.test(line)), logs.join("\n"));
 });
 
-test("sync builds when the volume has the headroom, and ARDIA_WARM_MIN_FREE_GB=0 turns the check off", () => {
-  const roomy = lowDiskSync(fresh("roomy"), { envExtra: { ARDIA_WARM_MIN_FREE_GB: "" }, freeBytes: () => 35 * GIB });
+test("sync builds when the volume has the headroom, and YUKON_WARM_MIN_FREE_GB=0 turns the check off", () => {
+  const roomy = lowDiskSync(fresh("roomy"), { envExtra: { YUKON_WARM_MIN_FREE_GB: "" }, freeBytes: () => 35 * GIB });
   assert.deepEqual(roomy.result.built, ["test"]);
   assert.equal(roomy.result.lowDisk, undefined);
-  assert.equal(readMeta(path.join(roomy.env.ARDIA_WARM_ROOT, "test")).sha, roomy.sha);
+  assert.equal(readMeta(path.join(roomy.env.YUKON_WARM_ROOT, "test")).sha, roomy.sha);
   assert.match(path.basename(roomy.builds[0].target), /^\.test\.building-\d+$/);
 
   const off = lowDiskSync(fresh("check-off"), {
-    envExtra: { ARDIA_WARM_MIN_FREE_GB: "0" },
+    envExtra: { YUKON_WARM_MIN_FREE_GB: "0" },
     freeBytes: () => {
       throw new Error("the disk is never probed with the check off");
     },
   });
   assert.deepEqual(off.result.built, ["test"]);
 
-  const flag = lowDiskSync(fresh("flag-wins"), { envExtra: { ARDIA_WARM_MIN_FREE_GB: "500" }, minFreeGiB: 1, freeBytes: () => 2 * GIB });
-  assert.deepEqual(flag.result.built, ["test"], "--min-free-gb wins over ARDIA_WARM_MIN_FREE_GB");
+  const flag = lowDiskSync(fresh("flag-wins"), { envExtra: { YUKON_WARM_MIN_FREE_GB: "500" }, minFreeGiB: 1, freeBytes: () => 2 * GIB });
+  assert.deepEqual(flag.result.built, ["test"], "--min-free-gb wins over YUKON_WARM_MIN_FREE_GB");
 
   assert.equal(minFreeGiBFrom({}), 35);
-  assert.equal(minFreeGiBFrom({ ARDIA_WARM_MIN_FREE_GB: "12.5" }), 12.5);
-  assert.equal(minFreeGiBFrom({ ARDIA_WARM_MIN_FREE_GB: "12" }, 0), 0);
-  assert.throws(() => minFreeGiBFrom({ ARDIA_WARM_MIN_FREE_GB: "lots" }), /ARDIA_WARM_MIN_FREE_GB takes a number of GiB/);
+  assert.equal(minFreeGiBFrom({ YUKON_WARM_MIN_FREE_GB: "12.5" }), 12.5);
+  assert.equal(minFreeGiBFrom({ YUKON_WARM_MIN_FREE_GB: "12" }, 0), 0);
+  assert.throws(() => minFreeGiBFrom({ YUKON_WARM_MIN_FREE_GB: "lots" }), /YUKON_WARM_MIN_FREE_GB takes a number of GiB/);
   assert.throws(() => parseArgs(["--sync", "--min-free-gb", "-3"]), /--min-free-gb takes a number of GiB, 0 or more/);
   assert.throws(() => parseArgs(["--sync", "--min-free-gb", "x"]), UsageError);
   assert.equal(parseArgs(["--sync", "--min-free-gb", "0"]).minFreeGiB, 0);
@@ -896,7 +896,7 @@ test("sync removes staging folders of dead syncs before it measures free space, 
       return 1 * GIB;
     },
   });
-  assert.equal(env.ARDIA_WARM_ROOT, warm);
+  assert.equal(env.YUKON_WARM_ROOT, warm);
   assert.ok(result.lowDisk, "still too little room after the cleanup");
   assert.deepEqual(seenAtProbe, [".app-4242", ".kani.building-4242", ".temporary", ".test.building-notapid", "test"], "dead syncs' folders are gone before free space is read");
   assert.ok(logs[0].startsWith("warm-main: removed 4 leftover build folder(s) of dead syncs"), logs.join("\n"));
@@ -906,15 +906,15 @@ test("sync removes staging folders of dead syncs before it measures free space, 
 
 test("--sync on a volume below --min-free-gb exits 0 with one reason line and stages nothing", { skip: !canLock && "needs lockf or flock" }, () => {
   const base = fresh("cli-low-disk");
-  const env = { ...envFor(base), ARDIA_WARM_MIN_FREE_GB: "0" };
+  const env = { ...envFor(base), YUKON_WARM_MIN_FREE_GB: "0" };
   const { main } = makeCargoRepo(base);
-  makeSnapshot(env.ARDIA_WARM_ROOT, "test");
+  makeSnapshot(env.YUKON_WARM_ROOT, "test");
   const run = spawnSync(process.execPath, [cli, "--sync", "--no-fetch", "--profiles", "test", "--min-free-gb", "1000000000"], { cwd: main, env, encoding: "utf8", timeout: 60_000 });
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /warm-main: skipping test: [\d.]+ GiB free on the volume of .+, below the 1000000000 GiB headroom/);
-  assert.deepEqual(stagingIn(env.ARDIA_WARM_ROOT), []);
-  assert.equal(fs.existsSync(env.ARDIA_WARM_WORKTREE), false);
-  assert.equal(readMeta(path.join(env.ARDIA_WARM_ROOT, "test")).sha, SHA);
+  assert.deepEqual(stagingIn(env.YUKON_WARM_ROOT), []);
+  assert.equal(fs.existsSync(env.YUKON_WARM_WORKTREE), false);
+  assert.equal(readMeta(path.join(env.YUKON_WARM_ROOT, "test")).sha, SHA);
 });
 
 const treeOf = (selection) => {
@@ -923,12 +923,12 @@ const treeOf = (selection) => {
 };
 const workspaceTree = onMac && hasCargo ? treeOf(["--workspace"]) : null;
 
-test("a focused build with ardia-test-features resolves the features the workspace snapshot was built with", { skip: !workspaceTree && "needs a Mac, whose host features it compares, with cargo and a filled registry cache" }, () => {
-  for (const crate of ["ardia-app", "ardia-ui", "ardia-state"]) {
-    const extra = [...treeOf(["-p", crate, "-p", "ardia-test-features"])].filter((entry) => !workspaceTree.has(entry));
+test("a focused build with yukon-test-features resolves the features the workspace snapshot was built with", { skip: !workspaceTree && "needs a Mac, whose host features it compares, with cargo and a filled registry cache" }, () => {
+  for (const crate of ["yukon-app", "yukon-ui", "yukon-state"]) {
+    const extra = [...treeOf(["-p", crate, "-p", "yukon-test-features"])].filter((entry) => !workspaceTree.has(entry));
     assert.deepEqual(extra, [], `${crate} would compile these again on a warm target`);
   }
-  assert.notDeepEqual([...treeOf(["-p", "ardia-app"])].filter((entry) => !workspaceTree.has(entry)), [], "alone it still differs, so the extra package is what matches them");
+  assert.notDeepEqual([...treeOf(["-p", "yukon-app"])].filter((entry) => !workspaceTree.has(entry)), [], "alone it still differs, so the extra package is what matches them");
 });
 
 test("a list of relocated units that an older sync carried over from another build is ignored for that build's own list", { skip: !onMac && "APFS clones need macOS" }, () => {
@@ -936,7 +936,7 @@ test("a list of relocated units that an older sync carried over from another bui
   const env = envFor(base);
   const { main } = makeCargoRepo(base);
   const sha = git(main, "rev-parse", "origin/main");
-  const snapshot = makeSnapshot(env.ARDIA_WARM_ROOT, "test", { sha, builtAtMs: Date.now() + 60_000 });
+  const snapshot = makeSnapshot(env.YUKON_WARM_ROOT, "test", { sha, builtAtMs: Date.now() + 60_000 });
   const source = "crates/core/src/lib.rs";
   write(path.join(snapshot, SOURCES), JSON.stringify({ [source]: String(1_000_000n * 1_000_000_000n) }));
   write(path.join(snapshot, RELOCATED), JSON.stringify([source]));
@@ -958,7 +958,7 @@ test("a list of relocated units that an older sync carried over from another bui
 function guardedSync(base, { command, floorGiB = 0, freeBytes = () => 500 * GIB, run = defaultRun, ...extra }) {
   const env = envFor(base);
   const { main } = makeCargoRepo(base);
-  makeSnapshot(env.ARDIA_WARM_ROOT, "test");
+  makeSnapshot(env.YUKON_WARM_ROOT, "test");
   const logs = [];
   const sync = () => syncWarm({ repo: main, fetch: false, env, home: base, commandsFor: () => [command], run, available: () => true, shadersNeeded: () => false, floorGiB, freeBytes, log: (line) => logs.push(line), ...extra });
   return { env, main, logs, sync };
@@ -972,8 +972,8 @@ test("a build that takes the volume below the floor is stopped, its staging fold
   assert.equal(result.lowDisk.duringBuild, true);
   assert.deepEqual(result.built, []);
   assert.equal(fs.existsSync(started), false);
-  assert.deepEqual(stagingIn(env.ARDIA_WARM_ROOT), []);
-  assert.equal(readMeta(path.join(env.ARDIA_WARM_ROOT, "test")).sha, SHA);
+  assert.deepEqual(stagingIn(env.YUKON_WARM_ROOT), []);
+  assert.equal(readMeta(path.join(env.YUKON_WARM_ROOT, "test")).sha, SHA);
   assert.match(logs.at(-1), /^warm-main: stopped building test: .+ GiB free .+ must leave 1000000000 GiB; removed its staging folder and kept the current snapshot/);
 });
 
@@ -984,12 +984,12 @@ test("a build that fails because the disk filled between two checks counts as lo
   };
   const full = guardedSync(fresh("enospc"), { command: ["build"], floorGiB: 20, freeBytes: () => 1 * GIB, run: fail });
   assert.equal(full.sync().lowDisk.duringBuild, true);
-  assert.deepEqual(stagingIn(full.env.ARDIA_WARM_ROOT), []);
+  assert.deepEqual(stagingIn(full.env.YUKON_WARM_ROOT), []);
   const broken = guardedSync(fresh("broken"), { command: ["build"], floorGiB: 20, run: fail });
   assert.throws(broken.sync, /cargo exited 101/);
   assert.equal(floorGiBFrom({}), DEFAULT_FLOOR_GIB);
   assert.equal(DEFAULT_FLOOR_GIB, 20);
-  assert.equal(floorGiBFrom({ ARDIA_WARM_FLOOR_GB: "12" }), 12);
+  assert.equal(floorGiBFrom({ YUKON_WARM_FLOOR_GB: "12" }), 12);
   assert.equal(parseArgs(["--sync", "--floor-gb", "0"]).floorGiB, 0);
 });
 
@@ -1013,7 +1013,7 @@ test("killing a sync outright stops its build and removes its temporary folders,
   const base = fresh("killed");
   const env = envFor(base);
   const { main } = makeCargoRepo(base);
-  makeSnapshot(env.ARDIA_WARM_ROOT, "test");
+  makeSnapshot(env.YUKON_WARM_ROOT, "test");
   const pidFile = path.join(base, "builder.pid");
   const build = ["bash", "-c", 'echo $$ >"$0.part"; mv "$0.part" "$0"; while [ $SECONDS -lt 60 ]; do echo x >>"$CARGO_TARGET_DIR/grow"; sleep 0.05; done', pidFile];
   const script = `import { syncWarm } from ${JSON.stringify(path.join(here, "warm-main-lib.mjs"))}; syncWarm({ repo: ${JSON.stringify(main)}, fetch: false, commandsFor: () => [${JSON.stringify(build)}], available: () => true, shadersNeeded: () => false });`;
@@ -1029,10 +1029,10 @@ test("killing a sync outright stops its build and removes its temporary folders,
   });
   await until(() => fs.existsSync(pidFile), "the build starts");
   const builder = Number(fs.readFileSync(pidFile, "utf8"));
-  assert.deepEqual(stagingIn(env.ARDIA_WARM_ROOT).sort(), [`.app-${sync.pid}`, `.test.building-${sync.pid}`]);
+  assert.deepEqual(stagingIn(env.YUKON_WARM_ROOT).sort(), [`.app-${sync.pid}`, `.test.building-${sync.pid}`]);
   sync.kill("SIGKILL");
-  await until(() => gone(builder) && stagingIn(env.ARDIA_WARM_ROOT).length === 0, "the build and its staging folder are gone");
-  assert.equal(readMeta(path.join(env.ARDIA_WARM_ROOT, "test")).sha, SHA);
+  await until(() => gone(builder) && stagingIn(env.YUKON_WARM_ROOT).length === 0, "the build and its staging folder are gone");
+  assert.equal(readMeta(path.join(env.YUKON_WARM_ROOT, "test")).sha, SHA);
 });
 
 test("a sync killed while it clones the snapshot leaves a staging folder the next one removes", { skip: process.platform === "win32" && "needs process groups" }, () => {
@@ -1040,16 +1040,16 @@ test("a sync killed while it clones the snapshot leaves a staging folder the nex
     const base = fresh("killed-cloning");
     const env = envFor(base);
     const { main } = makeCargoRepo(base);
-    makeSnapshot(env.ARDIA_WARM_ROOT, "test");
+    makeSnapshot(env.YUKON_WARM_ROOT, "test");
     const script = `import fs from "node:fs"; import { syncWarm } from ${JSON.stringify(path.join(here, "warm-main-lib.mjs"))}; let left = ${entries}; const clone = (source, to) => { fs.cpSync(source, to, { recursive: true }); if (--left === 0) process.kill(process.pid, "SIGKILL"); return { ok: true }; }; syncWarm({ repo: ${JSON.stringify(main)}, fetch: false, clone, available: () => true, shadersNeeded: () => false });`;
     const sync = spawnSync(process.execPath, ["--input-type=module", "-e", script], { env, encoding: "utf8", timeout: 30_000 });
     assert.equal(sync.signal, "SIGKILL", sync.stderr);
-    const left = stagingIn(env.ARDIA_WARM_ROOT);
+    const left = stagingIn(env.YUKON_WARM_ROOT);
     assert.equal(left.length, 1);
-    assert.equal(fs.readdirSync(path.join(env.ARDIA_WARM_ROOT, left[0])).length, entries, "it was cut off partway through the clone");
-    assert.deepEqual(reapOrphans({ root: env.ARDIA_WARM_ROOT, alive: () => false, log: quiet }), left);
-    assert.deepEqual(stagingIn(env.ARDIA_WARM_ROOT), []);
-    assert.equal(readMeta(path.join(env.ARDIA_WARM_ROOT, "test")).sha, SHA);
+    assert.equal(fs.readdirSync(path.join(env.YUKON_WARM_ROOT, left[0])).length, entries, "it was cut off partway through the clone");
+    assert.deepEqual(reapOrphans({ root: env.YUKON_WARM_ROOT, alive: () => false, log: quiet }), left);
+    assert.deepEqual(stagingIn(env.YUKON_WARM_ROOT), []);
+    assert.equal(readMeta(path.join(env.YUKON_WARM_ROOT, "test")).sha, SHA);
   }
 });
 
@@ -1057,12 +1057,12 @@ test("a second --sync exits 0 and touches nothing while one holds the lock", { s
   const base = fresh("two-syncs");
   const env = envFor(base);
   const { main } = makeCargoRepo(base);
-  makeSnapshot(env.ARDIA_WARM_ROOT, "test");
-  write(path.join(env.ARDIA_WARM_ROOT, ".test.building-999991", "theirs"), "x");
-  const second = withKernelLock(path.join(env.ARDIA_WARM_ROOT, ".sync.lock"), () => spawnSync(process.execPath, [cli, "--sync", "--no-fetch"], { cwd: main, env, encoding: "utf8", timeout: 60_000 }));
+  makeSnapshot(env.YUKON_WARM_ROOT, "test");
+  write(path.join(env.YUKON_WARM_ROOT, ".test.building-999991", "theirs"), "x");
+  const second = withKernelLock(path.join(env.YUKON_WARM_ROOT, ".sync.lock"), () => spawnSync(process.execPath, [cli, "--sync", "--no-fetch"], { cwd: main, env, encoding: "utf8", timeout: 60_000 }));
   assert.equal(second.status, 0, second.stderr);
   assert.match(second.stdout, /another sync of .+ is running; leaving it to finish/);
-  assert.equal(fs.existsSync(path.join(env.ARDIA_WARM_ROOT, ".test.building-999991", "theirs")), true);
+  assert.equal(fs.existsSync(path.join(env.YUKON_WARM_ROOT, ".test.building-999991", "theirs")), true);
 });
 
 test("a snapshot whose swap a killed sync left halfway is put back, not deleted", () => {
@@ -1081,7 +1081,7 @@ test("sync publishes a snapshot without the debug objects earlier builds left", 
   const out = (dir) => path.join(dir, "debug", "build", "ui", "abc", "out");
   const unit = "ui-0123456789abcdef";
   const { env, sync } = guardedSync(base, { command: ["true"] });
-  const snapshot = path.join(env.ARDIA_WARM_ROOT, "test");
+  const snapshot = path.join(env.YUKON_WARM_ROOT, "test");
   for (const generation of ["old1", "new1"]) write(path.join(out(snapshot), `${unit}.cgu.${generation}.rcgu.o`), generation);
   write(path.join(out(snapshot), unit), `/x/${unit}.cgu.new1.rcgu.o\0`);
   assert.deepEqual(sync().built, ["test"]);
@@ -1109,14 +1109,14 @@ test("a failed publish is an error even on a full disk, says what changed, and l
     fs.renameSync(from, to);
   };
   const swap = guardedSync(fresh("swap-fails"), { command: ["true"], floorGiB: 20, freeBytes: full, minFreeGiB: 0, run: (command, options) => defaultRun(command, { ...options, guard: null }), rename: failing((to) => path.basename(to) === "test") });
-  const snapshot = path.join(swap.env.ARDIA_WARM_ROOT, "test");
+  const snapshot = path.join(swap.env.YUKON_WARM_ROOT, "test");
   let restores = 0;
   const once = guardedSync(fresh("swap-fails-once"), { command: ["true"], floorGiB: 20, freeBytes: full, minFreeGiB: 0, run: (command, options) => defaultRun(command, { ...options, guard: null }), rename: failing((to) => path.basename(to) === "test" && restores++ === 0) });
   assert.throws(once.sync, /couldn't publish test: ENOSPC.*; nothing published changed/);
-  assert.equal(readMeta(path.join(once.env.ARDIA_WARM_ROOT, "test")).sha, SHA, "the snapshot that was there is put back");
+  assert.equal(readMeta(path.join(once.env.YUKON_WARM_ROOT, "test")).sha, SHA, "the snapshot that was there is put back");
   assert.throws(swap.sync, /couldn't publish test/);
   assert.equal(fs.existsSync(snapshot), false, "it couldn't be put back either");
-  reapOrphans({ root: swap.env.ARDIA_WARM_ROOT, alive: () => false, self: 1, log: quiet });
+  reapOrphans({ root: swap.env.YUKON_WARM_ROOT, alive: () => false, self: 1, log: quiet });
   assert.equal(readMeta(snapshot).sha, SHA, "the next sync puts it back");
 });
 
@@ -1124,10 +1124,10 @@ test("a stamp that can't be written fails the sync and names the snapshot and ap
   const base = fresh("stamp-fails");
   const env = envFor(base);
   const { main } = makeCargoRepo(base);
-  const stamp = `${env.ARDIA_WARM_MAIN_APP}.sha`;
+  const stamp = `${env.YUKON_WARM_MAIN_APP}.sha`;
   const run = (command, options) => {
     if (command[0] === "git") return defaultRun(command, { ...options, guard: null });
-    write(path.join(options.guard.cleanup[1], "Ardia.app", "Contents", "Info.plist"), "new");
+    write(path.join(options.guard.cleanup[1], "Yukon.app", "Contents", "Info.plist"), "new");
   };
   const rename = (from, to) => {
     fs.renameSync(from, to);
@@ -1175,20 +1175,20 @@ test("a .temporary that links elsewhere is refused before anything is written or
   const { env, sync } = guardedSync(base, { command: ["true"] });
   const elsewhere = path.join(base, "elsewhere");
   write(path.join(elsewhere, `.test.building-${process.pid}.json`), "mine");
-  fs.symlinkSync(elsewhere, path.join(env.ARDIA_WARM_ROOT, ".temporary"));
+  fs.symlinkSync(elsewhere, path.join(env.YUKON_WARM_ROOT, ".temporary"));
   assert.throws(sync, /isn't a folder of its own/);
   assert.equal(fs.readFileSync(path.join(elsewhere, `.test.building-${process.pid}.json`), "utf8"), "mine");
-  assert.deepEqual(fs.readdirSync(env.ARDIA_WARM_ROOT).sort(), [".temporary", "test"]);
+  assert.deepEqual(fs.readdirSync(env.YUKON_WARM_ROOT).sort(), [".temporary", "test"]);
 });
 
 test("a release sync removes the app copy it made when the swap fails, and stops for one it didn't make", { skip: !onMac && "APFS clones need macOS" }, () => {
   const base = fresh("partial-app");
   const env = envFor(base);
   const { main } = makeCargoRepo(base);
-  const partial = `${env.ARDIA_WARM_MAIN_APP}.partial-${process.pid}`;
+  const partial = `${env.YUKON_WARM_MAIN_APP}.partial-${process.pid}`;
   const run = (command, options) => {
     if (command[0] === "git") return defaultRun(command, { ...options, guard: null });
-    write(path.join(options.guard.cleanup[1], "Ardia.app", "Contents", "Info.plist"), "new");
+    write(path.join(options.guard.cleanup[1], "Yukon.app", "Contents", "Info.plist"), "new");
   };
   let copied = 0;
   const rename = (from, to) => {
@@ -1209,7 +1209,7 @@ test("a release sync removes the app copy it made when the swap fails, and stops
   }
   assert.deepEqual([copied, fs.existsSync(partial)], [1, false]);
   write(path.join(partial, "thesis.md"), "mine");
-  fs.rmSync(path.join(env.ARDIA_WARM_ROOT, "release"), { recursive: true, force: true });
+  fs.rmSync(path.join(env.YUKON_WARM_ROOT, "release"), { recursive: true, force: true });
   assert.throws(sync, /partial-\d+ exists and no sync made it/);
   assert.equal(fs.readFileSync(path.join(partial, "thesis.md"), "utf8"), "mine");
 });
@@ -1217,30 +1217,30 @@ test("a release sync removes the app copy it made when the swap fails, and stops
 test("an app folder a sync didn't make stops it before anything is cloned", { skip: !onMac && "APFS clones need macOS" }, () => {
   let clones = 0;
   const { env, sync } = guardedSync(fresh("app-not-ours"), { command: ["true"], clone: (...args) => ++clones && cloneTree(...args) });
-  const app = path.join(env.ARDIA_WARM_ROOT, `.app-${process.pid}`);
+  const app = path.join(env.YUKON_WARM_ROOT, `.app-${process.pid}`);
   write(path.join(app, "thesis.md"), "mine");
   assert.throws(sync, /\.app-\d+ exists and no sync made it/);
-  assert.deepEqual([clones, fs.readdirSync(env.ARDIA_WARM_ROOT).sort()], [0, [path.basename(app), "test"]]);
+  assert.deepEqual([clones, fs.readdirSync(env.YUKON_WARM_ROOT).sort()], [0, [path.basename(app), "test"]]);
   assert.equal(fs.readFileSync(path.join(app, "thesis.md"), "utf8"), "mine");
 });
 
 test("--install-launchd carries the idle limit, 0 included, and refuses a bad one", () => {
   const base = fresh("launchd-idle");
-  const plist = (hours) => installLaunchd({ env: { ...envFor(base), ARDIA_BUILD_FOLDER_IDLE_HOURS: hours }, home: base, dryRun: true, log: quiet }).plist;
-  for (const hours of ["0", "12"]) assert.match(plist(hours), new RegExp(`<key>ARDIA_BUILD_FOLDER_IDLE_HOURS</key><string>${hours}</string>`));
+  const plist = (hours) => installLaunchd({ env: { ...envFor(base), YUKON_BUILD_FOLDER_IDLE_HOURS: hours }, home: base, dryRun: true, log: quiet }).plist;
+  for (const hours of ["0", "12"]) assert.match(plist(hours), new RegExp(`<key>YUKON_BUILD_FOLDER_IDLE_HOURS</key><string>${hours}</string>`));
   assert.doesNotMatch(plist(""), /IDLE_HOURS/);
   assert.throws(() => plist("1"), RangeError);
 });
 
 test("a sync won't build over a folder it didn't make, and leaves no record behind when it ends", { skip: !onMac && "APFS clones need macOS" }, () => {
   const { env, sync } = guardedSync(fresh("not-ours"), { command: ["true"] });
-  const staging = path.join(env.ARDIA_WARM_ROOT, `.test.building-${process.pid}`);
+  const staging = path.join(env.YUKON_WARM_ROOT, `.test.building-${process.pid}`);
   write(path.join(staging, "thesis.md"), "mine");
   assert.throws(sync, /exists and no sync made it/);
   assert.equal(fs.readFileSync(path.join(staging, "thesis.md"), "utf8"), "mine");
   fs.rmSync(staging, { recursive: true });
   assert.deepEqual(sync().built, ["test"]);
-  assert.deepEqual(fs.readdirSync(env.ARDIA_WARM_ROOT).sort(), ["test"]);
+  assert.deepEqual(fs.readdirSync(env.YUKON_WARM_ROOT).sort(), ["test"]);
 });
 
 test("--sync --latest runs origin/main's copy from the warm worktree, not the stale one it was started from", { skip: !canLock && "needs lockf or flock" }, () => {
@@ -1256,16 +1256,16 @@ test("--sync --latest runs origin/main's copy from the warm worktree, not the st
   git(newer, "push", "-q", "origin", "main");
   const latest = () => spawnSync(process.execPath, [cli, "--sync", "--profiles", "test", "--app", "--latest"], { cwd: main, env, encoding: "utf8", timeout: 60_000 });
 
-  const busy = withKernelLock(path.join(env.ARDIA_WARM_ROOT, ".sync.lock"), latest);
+  const busy = withKernelLock(path.join(env.YUKON_WARM_ROOT, ".sync.lock"), latest);
   assert.equal(busy.status, 0, busy.stderr);
   assert.match(busy.stdout, /another sync of .+ is running/);
-  assert.equal(fs.existsSync(env.ARDIA_WARM_WORKTREE), false, "a running sync keeps its worktree");
+  assert.equal(fs.existsSync(env.YUKON_WARM_WORKTREE), false, "a running sync keeps its worktree");
 
   const run = latest();
   assert.equal(run.status, 7, run.stderr);
   assert.match(run.stdout, /NEWEST --sync --profiles test --app --no-fetch\n/);
   assert.equal(git(main, "rev-parse", "HEAD"), stale, "the main checkout itself isn't moved");
-  assert.equal(git(env.ARDIA_WARM_WORKTREE, "rev-parse", "HEAD"), git(newer, "rev-parse", "HEAD"));
+  assert.equal(git(env.YUKON_WARM_WORKTREE, "rev-parse", "HEAD"), git(newer, "rev-parse", "HEAD"));
   for (const args of [["--sync", "--latest", "--no-fetch"], ["--status", "--latest"]]) assert.throws(() => parseArgs(args), UsageError);
 });
 
@@ -1274,11 +1274,11 @@ test("--sync --latest refuses a warm worktree it didn't make, and fails when it 
   const env = envFor(base);
   const { origin, main } = makeCargoRepo(base);
   const latest = () => spawnSync(process.execPath, [cli, "--sync", "--latest"], { cwd: main, env, encoding: "utf8", timeout: 60_000 });
-  write(path.join(env.ARDIA_WARM_WORKTREE, "thesis.md"), "mine");
+  write(path.join(env.YUKON_WARM_WORKTREE, "thesis.md"), "mine");
   const refused = latest();
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /refusing to check out over it/);
-  assert.equal(fs.readFileSync(path.join(env.ARDIA_WARM_WORKTREE, "thesis.md"), "utf8"), "mine");
+  assert.equal(fs.readFileSync(path.join(env.YUKON_WARM_WORKTREE, "thesis.md"), "utf8"), "mine");
   fs.renameSync(origin, `${origin}.away`);
   assert.equal(latest().status, 1, "a sync that can't fetch says so instead of running old code");
 });

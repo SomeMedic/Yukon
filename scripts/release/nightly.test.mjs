@@ -14,14 +14,14 @@ const V4 = "0.2.53-nightly.4";
 const V5 = "0.2.53-nightly.5";
 const NOTES = `apps/site/src/content/release-notes/${V5}.md`;
 const GATE = `dist/${V5}-gate/gate.json`;
-const versionEnv = (version, build) => `ARDIA_VERSION=${version}\nARDIA_BUILD=${build}\nARDIA_MIN_MACOS=14.0\n`;
+const versionEnv = (version, build) => `YUKON_VERSION=${version}\nYUKON_BUILD=${build}\nYUKON_MIN_MACOS=14.0\n`;
 const pins = (version) => [JSON.stringify({ version: "0.2.52", linux: version, windows: version }), JSON.stringify({ version })];
 const feedOf = (version) => `<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item><sparkle:version>171</sparkle:version><sparkle:shortVersionString>${version}</sparkle:shortVersionString><sparkle:channel>nightly</sparkle:channel></item></channel></rss>`;
 const dryRun = (fields = {}) => ({ id: 77, title: "macOS release dry run", status: "completed", conclusion: "success", sha: MAIN, branch: "main", ...fields });
 const publishRun = (fields = {}) => dryRun({ id: 88, title: `Publish macOS release ${V5}`, ...fields });
 const passed = (fields = {}) => JSON.stringify({ run: 77, artifact: 900, exit: 0, ...fields });
 
-const filesOf = (version) => [`Ardia-${version}.dmg`, `ardia-bin-${version.replace("-", "")}-1-x86_64.pkg.tar.zst`, "appcast.xml"];
+const filesOf = (version) => [`Yukon-${version}.dmg`, `yukon-bin-${version.replace("-", "")}-1-x86_64.pkg.tar.zst`, "appcast.xml"];
 
 function world(changes = {}) {
   const w = {
@@ -62,7 +62,7 @@ function world(changes = {}) {
     if (line.includes("workflows/gpui.yml/runs")) return lines([w.gpui]);
     if (line.includes("/artifacts?name=release-dmg")) return lines(w.artifacts);
     if (line.includes("/jobs?")) return lines(w.jobs);
-    if (line.includes("homebrew-tap")) return lines([{ content: Buffer.from(`cask "ardia@nightly" do\n  version "${w.cask}"\nend\n`).toString("base64") }]);
+    if (line.includes("homebrew-tap")) return lines([{ content: Buffer.from(`cask "yukon@nightly" do\n  version "${w.cask}"\nend\n`).toString("base64") }]);
     return null;
   };
   const io = {
@@ -110,7 +110,7 @@ function world(changes = {}) {
     fetch: async (url) => {
       const name = url.split("/").at(-1);
       if (name.endsWith(".xml")) return { status: 200, text: feedOf(w.feeds[name] ?? w.feed) };
-      if (name.endsWith(".feed")) return { status: 200, text: `ardia-windows-update 1\nsigned{"version":"${w.feeds[name] ?? w.feed}","build":12500}` };
+      if (name.endsWith(".feed")) return { status: 200, text: `yukon-windows-update 1\nsigned{"version":"${w.feeds[name] ?? w.feed}","build":12500}` };
       return { status: w.page, text: "" };
     },
     sleep: async (ms) => void sleeps.push(ms),
@@ -145,7 +145,7 @@ const withoutNotes = (changes) => {
   delete made.w.files[NOTES];
   return made;
 };
-const dispatched = (inputs) => `gh api -X POST repos/ardia-browser/ardia/actions/workflows/release.yml/dispatches -f ref=main -f inputs[version]=${V5} -f inputs[windows]=true -f inputs[linux]=true ${inputs}`;
+const dispatched = (inputs) => `gh api -X POST repos/SomeMedic/Yukon/actions/workflows/release.yml/dispatches -f ref=main -f inputs[version]=${V5} -f inputs[windows]=true -f inputs[linux]=true ${inputs}`;
 const redPlan = (error) => [{ status: 1, stdout: `::error::${error}\n`, stderr: "" }];
 
 const bench = (fields) => ({ bench: { user: "barreloflube", builds: 0, free: 66, load: 1.2, minutes: 500, ...fields } });
@@ -157,9 +157,9 @@ const STATES = {
   "the bench Mac isn't ready at the gate": [{ runs: [dryRun()], ...bench({ builds: 3, free: 9, load: 7.5, minutes: 4 }) }, 1, /blocked +speed gate +3 compilers are running, only 9 GB is free, its load is 7\.5, it started 4 minutes ago\./],
   "the bump PR names a fix that isn't on main": [{ bumpBody: "The notes include #40 and #41.\n\nCloses #3\n\n<!-- bot -->\n#99", onMain: "Shared tabs (#40)", items: { 41: {}, 99: {} } }, 1, /blocked +notes +they describe work that isn't on main: #41 \(A fix\)\. Merge it/],
   "the notes name PRs that landed as merge commits": [{ bumpBody: "See #60 and #6.", onMain: "Merge pull request #60 from someone/fix\nExplain Merge pull request #6 from upstream (#61)", items: { 60: { state: "closed", merged: true }, 6: { state: "closed", merged: true } } }, 1, /blocked +notes +they describe work that isn't on main: #6 \(A fix\)\. Merge it/],
-  "the notes credit a PR that merged elsewhere": [{ files: { [NOTES]: "- **It works.** Thanks, [@a](https://github.com/ardia-browser/ardia/pull/50).\n" }, items: { 50: { state: "closed", merged: true } } }, 1, /blocked +notes .*#50/],
+  "the notes credit a PR that merged elsewhere": [{ files: { [NOTES]: "- **It works.** Thanks, [@a](https://github.com/SomeMedic/Yukon/pull/50).\n" }, items: { 50: { state: "closed", merged: true } } }, 1, /blocked +notes .*#50/],
   "the notes name an issue, a taken over PR and a merged one": [{ bumpBody: "See #60, #61 and #62.", onMain: "Done (#62)", items: { 60: { pull: false }, 61: { state: "closed" } } }, 0, /done +notes +no PR .* missing from main \(3 named, 1 items: check the others by hand\)[\s\S]*next +dry run/],
-  "the notes thank the person who carried a PR over": [{ files: { [NOTES]: "- **It works.** Thanks, [@maintainer](https://github.com/ardia-browser/ardia/pull/70).\n" }, onMain: "A fix (#70)", writers: { 70: { login: "maintainer", body: "Continues #71." }, 71: { login: "newcomer" } } }, 1, /blocked +notes +they leave out who wrote a change: #70 thanks @maintainer, but it continues #71: thank @newcomer/],
+  "the notes thank the person who carried a PR over": [{ files: { [NOTES]: "- **It works.** Thanks, [@maintainer](https://github.com/SomeMedic/Yukon/pull/70).\n" }, onMain: "A fix (#70)", writers: { 70: { login: "maintainer", body: "Continues #71." }, 71: { login: "newcomer" } } }, 1, /blocked +notes +they leave out who wrote a change: #70 thanks @maintainer, but it continues #71: thank @newcomer/],
   "engines missing": [{ ...fresh, keys: "missing" }, 75, /waiting +engines .*prebuilt-engines\.tsv.*Engine CI.*\n +later +notes and bump, bump PR, notes, main's checks/, [V5]],
   "an engine-tables PR is open": [{ ...fresh, pulls: [{ number: 9, ref: "engine-tables/abc" }] }, 75, /waiting +engines +PR #9 .*by hand.*Land queue/, [V5]],
   "the bump can be written": [fresh, 0, /next +notes and bump[\s\S]*owner's word[\s\S]*Next: \S+nightly\.mjs 0\.2\.53-nightly\.5 --go/, [V5]],
@@ -174,7 +174,7 @@ const STATES = {
   "another release is live": [{ runs: [publishRun({ id: 66, title: "Publish macOS release 0.2.52", status: "queued", conclusion: null })] }, 75, /waiting +dry run +Release run 66 /],
   "the dry run can start": [{}, 0, /next +dry run[\s\S]*It will run: gh api -X POST \S+release\.yml\/dispatches/],
   "the dry run is building": [{ runs: [dryRun({ status: "in_progress", conclusion: null })], artifacts: [] }, 75, /waiting +dry run +run 77 is building/],
-  "the dry run failed": [{ runs: [dryRun({ conclusion: "failure" })], jobs: [{ name: "gpui-smoke", conclusion: "failure" }, { name: "dmg", conclusion: "success" }] }, 1, /blocked +dry run +run 77 ended failure: gpui-smoke \(failure\)\.[\s\S]*Run: gh run rerun 77 -R ardia-browser\/ardia --failed/],
+  "the dry run failed": [{ runs: [dryRun({ conclusion: "failure" })], jobs: [{ name: "gpui-smoke", conclusion: "failure" }, { name: "dmg", conclusion: "success" }] }, 1, /blocked +dry run +run 77 ended failure: gpui-smoke \(failure\)\.[\s\S]*Run: gh run rerun 77 -R yukon-browser\/yukon --failed/],
   "the gate can start beside the build": [{ runs: [dryRun({ status: "in_progress", conclusion: null })] }, 0, /running +dry run[\s\S]*next +speed gate[\s\S]*nightly-gate\.sh 0\.2\.53-nightly\.5 77/],
   "the gate passed before the build ended": [{ runs: [dryRun({ status: "in_progress", conclusion: null })], files: { [GATE]: passed() } }, 75, /waiting +dry run +the speed gate passed/],
   "the gate failed": [{ runs: [dryRun()], files: { [GATE]: passed({ exit: 1 }) } }, 1, /blocked +speed gate .*owner has to decide/],
@@ -197,8 +197,8 @@ const STATES = {
   "the Arch run is going": [{ ...out, arch: [{ id: 95, status: "in_progress", conclusion: null }] }, 75, /waiting +Arch packages +run 95/],
   "the Arch run failed": [{ ...out, arch: [{ id: 95, status: "completed", conclusion: "failure" }], jobs: [{ name: "publish", conclusion: "failure" }] }, 1, /blocked +Arch packages +run 95 ended failure: publish/],
   "nobody started the Arch run": [{ ...out, arch: [] }, 1, /blocked +Arch packages +arch\.yml has no run/],
-  "a file is missing": [{ ...out, assets: { [V4]: [...filesOf(V4), `Ardia-${V4}-linux-x64.deb`, "Ardia170-169.delta"], [V5]: filesOf(V5) } }, 1, /blocked +release files +0\.2\.53-nightly\.4 had these and it doesn't: Ardia-0\.2\.53-nightly\.5-linux-x64\.deb\n/],
-  "the Intel feed lacks it": [{ ...out, feeds: { "appcast-x86_64.xml": V4 } }, 1, /blocked +live feeds +ardia\.dev\/appcast-x86_64\.xml doesn't list/],
+  "a file is missing": [{ ...out, assets: { [V4]: [...filesOf(V4), `Yukon-${V4}-linux-x64.deb`, "Yukon170-169.delta"], [V5]: filesOf(V5) } }, 1, /blocked +release files +0\.2\.53-nightly\.4 had these and it doesn't: Yukon-0\.2\.53-nightly\.5-linux-x64\.deb\n/],
+  "the Intel feed lacks it": [{ ...out, feeds: { "appcast-x86_64.xml": V4 } }, 1, /blocked +live feeds +yukon\.invalid\/appcast-x86_64\.xml doesn't list/],
   "the Windows feed lacks it": [{ ...out, feeds: { "windows-update-nightly.feed": V4 } }, 1, /blocked +live feeds +the Windows feed/],
   "the tap is behind": [{ published: [V4, V5], runs: [publishRun()], cask: V4 }, 0, /next +Homebrew tap[\s\S]*update-tap\.sh 0\.2\.53-nightly\.5/],
   "the site pins are behind": [{ published: [V4, V5], runs: [publishRun()], pins: V4 }, 0, /next +site downloads/],
@@ -252,7 +252,7 @@ test("--go writes the bump, a plugin row and a notes skeleton on a new branch, t
 });
 
 test("thanks a person has checked no longer stop a nightly, and the output names them", async () => {
-  const carried = (number) => `Thanks, [@maintainer](https://github.com/ardia-browser/ardia/pull/${number}).`;
+  const carried = (number) => `Thanks, [@maintainer](https://github.com/SomeMedic/Yukon/pull/${number}).`;
   const { run, writes } = world({
     files: { [NOTES]: `- **It works.** ${carried(70)}\n- **So does this.** ${carried(80)}\n` },
     onMain: "A fix (#70)\nAnother (#80)",
@@ -288,9 +288,9 @@ test("the bump PR needs an issue, holds only the bump, and never pushes to main,
   assert.ok(!stray.writes.some((line) => line.startsWith("git push")));
   const { run, writes } = world({ ...bump, changedFiles: "version.env", issue: "closed" });
   assert.equal((await run("--go", "--issue", "7")).code, 0);
-  assert.equal(writes[0], "gh api -X PATCH repos/ardia-browser/ardia/issues/7 -f state=open");
+  assert.equal(writes[0], "gh api -X PATCH repos/SomeMedic/Yukon/issues/7 -f state=open");
   assert.ok(writes.includes(`git push origin HEAD:refs/heads/release/prep-${V5}`));
-  assert.match(writes.at(-1), /^gh api repos\/ardia-browser\/ardia\/pulls [\s\S]*base=main[\s\S]*Closes #7$/);
+  assert.match(writes.at(-1), /^gh api repos\/yukon-browser\/yukon\/pulls [\s\S]*base=main[\s\S]*Closes #7$/);
   assert.doesNotMatch(writes.join("\n"), /label|merge|--admin|ALLOW_PUSH/);
 });
 
@@ -474,15 +474,15 @@ test("the plugin history gains one row and keeps the file's layout", () => {
 });
 
 test("release.yml still names its runs the way this command finds them", () => {
-  const name = /^run-name: (.*)$/m.exec(repoFile(".github/workflows/release.yml"))[1];
+  const name = /^run-name: (.*)$/m.exec(repoFile(".github/workflow-templates/release.yml"))[1];
   assert.ok(name.includes("inputs.dry_run && 'macOS release dry run'"), name);
   assert.ok(name.includes("format('Publish macOS release {0}', inputs.version)"), name);
-  assert.match(repoFile(".github/workflows/deploy.yml"), /\n  site:\n[\s\S]*?uses: \.\/\.github\/workflows\/deploy-site\.yml/);
-  assert.match(repoFile(".github/workflows/deploy-site.yml"), /\n  deploy:\n/);
+  assert.match(repoFile(".github/workflow-templates/deploy.yml"), /\n  site:\n[\s\S]*?uses: \.\/\.github\/workflows\/deploy-site\.yml/);
+  assert.match(repoFile(".github/workflow-templates/deploy-site.yml"), /\n  deploy:\n/);
 });
 
 test("release.yml's plan step is read whole, still parses, and still says the words this command sorts by", () => {
-  const script = planScript(repoFile(".github/workflows/release.yml"));
+  const script = planScript(repoFile(".github/workflow-templates/release.yml"));
   assert.match(script, /^set -euo pipefail\n/);
   assert.match(script, /GITHUB_STEP_SUMMARY"\n+$/);
   assert.doesNotMatch(script, /\$\{\{/);

@@ -5,36 +5,36 @@ set -euo pipefail
 usage="usage: win11-vm.sh <command> [args]   (runs on an Apple Silicon Mac with qemu, swtpm and hdiutil)
   create ISO         prepare, then boot an unattended Windows 11 ARM64 install from the official ISO you downloaded
   prepare [ISO]      make the disk, UEFI vars, TPM state, and the unattend disc (autounattend.xml, lab-firstlogon.ps1, the
-                     ssh public key ARDIA_LAB_WIN_KEY, an optional ARDIA_SETUP=<Ardia arm64 setup.exe>); fetches virtio-win.iso
+                     ssh public key YUKON_LAB_WIN_KEY, an optional YUKON_SETUP=<Yukon arm64 setup.exe>); fetches virtio-win.iso
   render             print the autounattend.xml prepare would write (for review and tests)
   selftest           boot the VM's UEFI firmware with TPM, virtio-net and the discs but no Windows ISO for a few seconds,
                      take a screendump and quit: proves qemu, HVF, swtpm, edk2 and the discs before any ISO exists
   run                boot (or resume installing) headless, ssh forwarded to 127.0.0.1:2222; no VNC unless
-                     ARDIA_LAB_WIN_VNC=1, which serves it on the unix socket <vm dir>/vnc.sock (the dir is 0700)
+                     YUKON_LAB_WIN_VNC=1, which serves it on the unix socket <vm dir>/vnc.sock (the dir is 0700)
   ssh [cmd...]       ssh into the guest as the lab user with the lab key; calls share one connection for 10 minutes, which
                      stays open when Windows locks the account and refuses new logins (.agents/guides/test-lab.md)
   shot NAME          QMP screendump to <vm dir>/shots/NAME.png
   status             print one JSON line
   stop               quit qemu and swtpm
-  Files live in ARDIA_LAB_WIN_DIR (default ~/test-lab/windows/<vm>, vm = ARDIA_LAB_WIN_VM or ardia-win11).
-  virtio-win.iso is the pinned Fedora build ARDIA_LAB_VIRTIO_VERSION (default 0.1.302), checked against its SHA-256.
+  Files live in YUKON_LAB_WIN_DIR (default ~/test-lab/windows/<vm>, vm = YUKON_LAB_WIN_VM or yukon-win11).
+  virtio-win.iso is the pinned Fedora build YUKON_LAB_VIRTIO_VERSION (default 0.1.302), checked against its SHA-256.
   Windows Setup accepts the license terms on your behalf as the licensee running this unattended install. The ISO
   comes from https://www.microsoft.com/software-download/windows11arm64, downloaded by hand: never script around it."
 
-vm="${ARDIA_LAB_WIN_VM:-ardia-win11}"
-win_root="${ARDIA_LAB_WIN_ROOT:-$lab_root/windows}"
-dir="${ARDIA_LAB_WIN_DIR:-$win_root/$vm}"
-key="${ARDIA_LAB_WIN_KEY:-$HOME/.ssh/vm_ed25519}"
-user="${ARDIA_LAB_WIN_USER:-ardia}"
-ssh_port="${ARDIA_LAB_WIN_SSH_PORT:-2222}"
-vnc="${ARDIA_LAB_WIN_VNC:-0}"
-disk_gb="${ARDIA_LAB_WIN_DISK_GB:-80}"
-memory_mb="${ARDIA_LAB_WIN_MEMORY_MB:-8192}"
-cpus="${ARDIA_LAB_WIN_CPUS:-4}"
-edition="${ARDIA_LAB_WIN_EDITION:-Windows 11 Pro}"
-product_key="${ARDIA_LAB_WIN_PRODUCT_KEY:-VK7JG-NPHTM-C97JM-9MPGT-3V66T}"
-virtio_version="${ARDIA_LAB_VIRTIO_VERSION:-0.1.302}"
-virtio_sha256="${ARDIA_LAB_VIRTIO_SHA256:-303f7ae40dad495d6ae474fdc571df58958a4dbc5c37a522d80f9a203867949d}"
+vm="${YUKON_LAB_WIN_VM:-yukon-win11}"
+win_root="${YUKON_LAB_WIN_ROOT:-$lab_root/windows}"
+dir="${YUKON_LAB_WIN_DIR:-$win_root/$vm}"
+key="${YUKON_LAB_WIN_KEY:-$HOME/.ssh/vm_ed25519}"
+user="${YUKON_LAB_WIN_USER:-yukon}"
+ssh_port="${YUKON_LAB_WIN_SSH_PORT:-2222}"
+vnc="${YUKON_LAB_WIN_VNC:-0}"
+disk_gb="${YUKON_LAB_WIN_DISK_GB:-80}"
+memory_mb="${YUKON_LAB_WIN_MEMORY_MB:-8192}"
+cpus="${YUKON_LAB_WIN_CPUS:-4}"
+edition="${YUKON_LAB_WIN_EDITION:-Windows 11 Pro}"
+product_key="${YUKON_LAB_WIN_PRODUCT_KEY:-VK7JG-NPHTM-C97JM-9MPGT-3V66T}"
+virtio_version="${YUKON_LAB_VIRTIO_VERSION:-0.1.302}"
+virtio_sha256="${YUKON_LAB_VIRTIO_SHA256:-303f7ae40dad495d6ae474fdc571df58958a4dbc5c37a522d80f9a203867949d}"
 virtio_url="https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-$virtio_version-1/virtio-win-$virtio_version.iso"
 virtio_iso="$win_root/virtio-win.iso"
 vnc_sock="$dir/vnc.sock"
@@ -63,7 +63,7 @@ xml_escape() { python3 -I -c 'import sys, xml.sax.saxutils as s; print(s.escape(
 render() {
   local password="$1" tpm_bypass="$2"
   python3 -I - "$test_lab_dir/win11/autounattend.xml.in" \
-    "$(driver_paths)" "$tpm_bypass" "$(xml_escape "$edition")" "$(xml_escape "$product_key")" "$(xml_escape "$user")" "$(xml_escape "$password")" "ARDIA-LAB" <<'PY'
+    "$(driver_paths)" "$tpm_bypass" "$(xml_escape "$edition")" "$(xml_escape "$product_key")" "$(xml_escape "$user")" "$(xml_escape "$password")" "YUKON-LAB" <<'PY'
 import sys
 template, drivers, tpm, edition, key, user, password, name = sys.argv[1:9]
 text = open(template).read()
@@ -157,7 +157,7 @@ boot() {
   args+=(-drive "if=pflash,format=raw,readonly=on,file=$share/edk2-aarch64-code.fd")
   args+=(-drive "if=pflash,format=raw,file=$dir/vars.fd")
   args+=(-device ramfb -device "qemu-xhci,id=xhci" -device usb-kbd -device usb-tablet)
-  args+=(-drive "if=none,id=nvm,file=$dir/disk.qcow2,format=qcow2,discard=unmap" -device "nvme,serial=ardialab0,drive=nvm,bootindex=0")
+  args+=(-drive "if=none,id=nvm,file=$dir/disk.qcow2,format=qcow2,discard=unmap" -device "nvme,serial=yukonlab0,drive=nvm,bootindex=0")
   [ -z "$windows_iso" ] || args+=(-drive "if=none,id=wincd,media=cdrom,readonly=on,file=$windows_iso" -device "usb-storage,drive=wincd,bootindex=1")
   args+=(-drive "if=none,id=virtiocd,media=cdrom,readonly=on,file=$virtio_iso" -device "usb-storage,drive=virtiocd")
   args+=(-drive "if=none,id=unattendcd,media=cdrom,readonly=on,file=$dir/unattend.iso" -device "usb-storage,drive=unattendcd")
@@ -229,12 +229,12 @@ prepare() {
   fetch_virtio
   [ -f "$dir/disk.qcow2" ] || qemu-img create -q -f qcow2 "$dir/disk.qcow2" "${disk_gb}G"
   [ -f "$dir/vars.fd" ] || { cp "$share/edk2-arm-vars.fd" "$dir/vars.fd"; truncate -s 64m "$dir/vars.fd"; }
-  [ -f "$key" ] || ssh-keygen -q -t ed25519 -N "" -C ardia-test-lab-vm -f "$key"
+  [ -f "$key" ] || ssh-keygen -q -t ed25519 -N "" -C yukon-test-lab-vm -f "$key"
   [ -s "$dir/password.txt" ] || { (umask 077; python3 -I -c 'import secrets; print("Lab" + secrets.token_hex(10))' >"$dir/password.txt"); }
   cp "$test_lab_dir/win11/lab-firstlogon.ps1" "$dir/unattend/lab-firstlogon.ps1"
   put_key_on_disc
-  rm -f "$dir/unattend/"Ardia*Setup*arm64*.exe
-  [ -z "${ARDIA_SETUP:-}" ] || cp "$ARDIA_SETUP" "$dir/unattend/Ardia-Setup-arm64.exe"
+  rm -f "$dir/unattend/"Yukon*Setup*arm64*.exe
+  [ -z "${YUKON_SETUP:-}" ] || cp "$YUKON_SETUP" "$dir/unattend/Yukon-Setup-arm64.exe"
   render "$(cat "$dir/password.txt")" "$([ "$(cat "$dir/tpm-mode" 2>/dev/null || echo tpm)" = tpm ] && echo 0 || echo 1)" >"$dir/unattend/autounattend.xml"
   make_unattend_iso
   [ -z "${1:-}" ] || { check_iso "$1"; ln -sf "$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")" "$dir/windows.iso"; }
@@ -259,7 +259,7 @@ case "$cmd" in
     qmp '{"execute":"send-key","arguments":{"keys":[{"type":"qcode","data":"spc"}]}}' >/dev/null 2>&1 || true
     echo "installing Windows 11 ARM64 unattended in $vm (TPM: $(cat "$dir/tpm-mode")); screenshots: $0 shot NAME"
     [ "$vnc" != 1 ] || echo "VNC: ssh -L 5901:$vnc_sock <mac-host>, then vnc://127.0.0.1:5901"
-    echo "when C:\\ardia-lab-ready exists (about 20-40 min): $0 ssh"
+    echo "when C:\\yukon-lab-ready exists (about 20-40 min): $0 ssh"
     ;;
   selftest)
     running && die "$vm is running; selftest boots its own short-lived qemu"

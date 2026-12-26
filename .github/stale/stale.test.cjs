@@ -104,7 +104,7 @@ function fakeCore() {
 }
 
 function context(eventName, payload = {}) {
-  return { eventName, payload, repo: { owner: "ardia-browser", repo: "ardia" } };
+  return { eventName, payload, repo: { owner: "yukon-browser", repo: "yukon" } };
 }
 
 function writes(github) {

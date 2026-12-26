@@ -29,15 +29,15 @@ import { embeddedToSource, scanHashSimple, scanMarkup, scanPowerShell, scanPytho
 const RULES = ["native-loops", "size", "env", "naming", "comments", "file-names", "bare-sleep", "bash-rc", "exit-output", "mkdir-lock", "mktemp-cd", "test-folder", "expiring-skip", "docker-digest"];
 const SIZE_CAP = { js: 400, native: 600 };
 const GENERATED = new Set([".github/pdd-kit/trust-gate.mjs"]);
-const ONE_INJECTED_SCRIPT = new Set(["packages/ardiacore/ios/page_script.js"]);
-const LAUNCH_CONFIG = [/^packages\/ardiacore\/ios\/ArdiaLaunchConfig\.\w+$/];
+const ONE_INJECTED_SCRIPT = new Set(["packages/yukoncore/ios/page_script.js"]);
+const LAUNCH_CONFIG = [/^packages\/yukoncore\/ios\/YukonLaunchConfig\.\w+$/];
 const MIGRATION_FILE = /(?:^|\/)(?:LegacyMigration\.swift|legacy\.ts|\w*[Mm]igrations?\.(?:ts|swift|mm|m))$/;
 const ENGINE_ENV_READS = {
-  "engine/ardiacore/src/ardia/core/ac_main_delegate.cc": [
+  "engine/yukoncore/src/yukon/core/ac_main_delegate.cc": [
     "std::string EnvironmentThatOpensTheProfile(base::Environment& env) {",
     "std::unique_ptr<base::Environment> env = base::Environment::Create();",
   ],
-  "engine/chromium/src/chrome/browser/ardia/ac_scripts_policy.cc": ['if (const char* home = getenv("HOME")) {'],
+  "engine/chromium/src/chrome/browser/yukon/ac_scripts_policy.cc": ['if (const char* home = getenv("HOME")) {'],
 };
 
 const APP_SRC = "apps/browser/src/";
@@ -65,7 +65,7 @@ const METADATA_REV = FROM_COMMIT ?? (ARGS.includes("--from-head") ? "HEAD" : nul
 const repoFile = (path) => (METADATA_REV ? git(["show", `${METADATA_REV}:${path}`]).toString() : readFileSync(REPO + path, "utf8"));
 
 const SOURCE_FILE = /\.(?:tsx?|mjs|js|swift|h|m|mm|cc|mojom)$/;
-const SCOPE_FILE = /^(?:apps\/browser\/src\/|packages\/[^/]+\/(?:src|ios)\/|engine\/(?:ardiacore|chromium)\/src\/)/;
+const SCOPE_FILE = /^(?:apps\/browser\/src\/|packages\/[^/]+\/(?:src|ios)\/|engine\/(?:yukoncore|chromium)\/src\/)/;
 const ANDROID_SOURCE = /^packages\/[^/]+\/android\/.*\.(?:kt|java)$/;
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$|(?:^|\/)(?:test-native|fixtures|tests|Tests)\/|(?:^|\/)test-(?:loader|hooks)\.mjs$/;
 
@@ -370,9 +370,9 @@ const ENV_READ =
 const CEF_NAME = /(?<![A-Za-z])(?:[Cc]ef|CEF)(?![a-z])|(?<=[a-z0-9_])(?:Cef|CEF)(?![a-z])/g;
 const LEGACY_BRAND = /netnyahoo/gi;
 const LEGACY_PREFIX = /\bNN[A-Z][a-z]\w*/g;
-const APP_SIDE_OBJC_FILE = /^(?:AC[A-Z]|ArdiaCore[A-Z])\w*\.(?:h|m|mm|swift)$/;
+const APP_SIDE_OBJC_FILE = /^(?:AC[A-Z]|YukonCore[A-Z])\w*\.(?:h|m|mm|swift)$/;
 const APP_SIDE_OBJC_CLASS =
-  /@(?:interface|implementation|protocol)\s+(?:AC[A-Z]|ArdiaCore[A-Z])\w*\b(?!\s*[(;])|(?<!@)\b(?:class|struct|enum|protocol|actor|typealias)\s+(?:AC[A-Z]|ArdiaCore[A-Z])\w*|@objc\(\s*(?:AC[A-Z]|ArdiaCore[A-Z])\w*\s*\)/g;
+  /@(?:interface|implementation|protocol)\s+(?:AC[A-Z]|YukonCore[A-Z])\w*\b(?!\s*[(;])|(?<!@)\b(?:class|struct|enum|protocol|actor|typealias)\s+(?:AC[A-Z]|YukonCore[A-Z])\w*|@objc\(\s*(?:AC[A-Z]|YukonCore[A-Z])\w*\s*\)/g;
 const MODULE_FILE = /^[a-z][A-Za-z0-9]*(?:\.(?:web|native|macos|ios|windows|linux|win|mac|desktop))?\.(?:ts|mjs)$/;
 const TEST_NAME = /^[A-Za-z][A-Za-z0-9]*\.test\.mjs$/;
 
@@ -843,7 +843,7 @@ if (ARGS.includes("--expired")) {
   });
 
   for (const path of [
-    "apps/iphone/ArdiaUI/Sources/ArdiaWeb/Research/Fetch/ResearchProxy.swift",
+    "apps/iphone/YukonUI/Sources/YukonWeb/Research/Fetch/ResearchProxy.swift",
   ]) {
     test(`ResearchProxy listener binds IPv4 loopback without acceptLocalOnly in ${path}`, () => {
       const { code } = scanFile(repoFile(path), "swift");
@@ -866,19 +866,19 @@ if (ARGS.includes("--expired")) {
     assert.deepEqual(loop("Animated.loop(a).start();"), {});
     assert.deepEqual(loop("Animated.sequence([a, b]).start();"), {});
   });
-  test("a forward declaration of the engine's ArdiaCore classes isn't an app-side class", () => {
-    assert.deepEqual(violationsOf("packages/hello/ios/HelloWindow.h", "@class ArdiaCoreTab;\n"), {});
-    assert.deepEqual(violationsOf("packages/hello/ios/HelloWindow.h", "@interface ArdiaCoreHello : NSObject\n@end\n"), { naming: 1 });
+  test("a forward declaration of the engine's YukonCore classes isn't an app-side class", () => {
+    assert.deepEqual(violationsOf("packages/hello/ios/HelloWindow.h", "@class YukonCoreTab;\n"), {});
+    assert.deepEqual(violationsOf("packages/hello/ios/HelloWindow.h", "@interface YukonCoreHello : NSObject\n@end\n"), { naming: 1 });
   });
   test("only the engine's named environment reads are exempt", () => {
-    const delegate = "engine/ardiacore/src/ardia/core/ac_main_delegate.cc";
-    const policy = "engine/chromium/src/chrome/browser/ardia/ac_scripts_policy.cc";
+    const delegate = "engine/yukoncore/src/yukon/core/ac_main_delegate.cc";
+    const policy = "engine/chromium/src/chrome/browser/yukon/ac_scripts_policy.cc";
     const create = "  std::unique_ptr<base::Environment> env = base::Environment::Create();\n";
     assert.deepEqual(violationsOf(delegate, create), {});
     assert.deepEqual(violationsOf(delegate, `${create}  const char* port = getenv("PORT");\n`), { env: 1 });
     assert.deepEqual(violationsOf(policy, '    if (const char* home = getenv("HOME")) {\n'), {});
     assert.deepEqual(violationsOf(policy, '    const char* user = getenv("USER");\n'), { env: 1 });
-    assert.deepEqual(violationsOf("engine/chromium/src/chrome/browser/ardia/ac_other.cc", '    if (const char* home = getenv("HOME")) {\n'), { env: 1 });
+    assert.deepEqual(violationsOf("engine/chromium/src/chrome/browser/yukon/ac_other.cc", '    if (const char* home = getenv("HOME")) {\n'), { env: 1 });
   });
   const house = (path, src) => {
     const found = violationsOf(path, src);
@@ -938,7 +938,7 @@ if (ARGS.includes("--expired")) {
     assert.equal(folders('cd -P -- "$(umask 077 && mktemp -d)"\n'), 1);
     assert.equal(folders("cd `mktemp -d`\n"), 1);
     assert.equal(folders(`bash -c 'pushd "$(mktemp -d)"'\n`), 1);
-    assert.equal(folders("jobs:\n  a:\n    steps:\n      - run: |\n          cd \"$(mktemp -d)\"\n", ".github/workflows/hello.yml"), 1);
+    assert.equal(folders("jobs:\n  a:\n    steps:\n      - run: |\n          cd \"$(mktemp -d)\"\n", ".github/workflow-templates/hello.yml"), 1);
     assert.equal(folders('made="$(mktemp -d "$TMPDIR/ac-x.XXXXXX")" || exit 1\nwork="$(cd "${made:?}" && pwd -P)" || exit 1\n'), 0);
     assert.equal(folders('cd "$(dirname "$0")"\nwork="$(mktemp -d)"\n'), 0);
     assert.equal(folders('cd "$root" && work=$(mktemp -d)\n'), 0);
@@ -956,7 +956,7 @@ if (ARGS.includes("--expired")) {
     assert.equal(locks('mkdir "$target" && : >"$target/marker" || return 1\nmkdir "$staged" || fail "no"\n'), 0);
     assert.equal(locks(`script='mkdir -p "$1" && touch "$1/a"'\nbash -c "$script" _ "$out"\n`), 0);
     assert.equal(locks(`printf '%s' 'if mkdir x; then :; fi'\nnote='if mkdir y; then :; fi'\n`), 0);
-    assert.equal(locks("jobs:\n  a:\n    steps:\n      - run: |\n          bash -c 'if mkdir \"$L\"; then :; fi'\n", ".github/workflows/hello.yml"), 1);
+    assert.equal(locks("jobs:\n  a:\n    steps:\n      - run: |\n          bash -c 'if mkdir \"$L\"; then :; fi'\n", ".github/workflow-templates/hello.yml"), 1);
   });
   test("bash spawned over a socket stdin with no SHLVL sources ~/.bashrc unless --norc", (t) => {
     const home = mkdtempSync(`${tmpdir()}/bash-rc-`);
@@ -1053,33 +1053,33 @@ if (ARGS.includes("--expired")) {
       "          # plain text, not a comment",
       "",
     ].join("\n");
-    assert.deepEqual(house(".github/workflows/hello.yml", workflow), { comments: 3, sleeps: 1, skips: 0 });
-    assert.equal(house(".github/workflows/hello.yml", 'message: abc:"xyz # actual\nother: x\n').comments, 1);
-    assert.equal(house(".github/workflows/hello.yml", "jobs:\n  a:\n    steps:\n      - run: sleep 1 # why\n").sleeps, 1);
+    assert.deepEqual(house(".github/workflow-templates/hello.yml", workflow), { comments: 3, sleeps: 1, skips: 0 });
+    assert.equal(house(".github/workflow-templates/hello.yml", 'message: abc:"xyz # actual\nother: x\n').comments, 1);
+    assert.equal(house(".github/workflow-templates/hello.yml", "jobs:\n  a:\n    steps:\n      - run: sleep 1 # why\n").sleeps, 1);
     const defaults = ["defaults:", "  run:", "    shell: pwsh", "jobs:", "  a:", "    steps:", "      - run: |", '          $x = "a#b"', "          Start-Sleep -Seconds 1", ""].join("\n");
-    assert.deepEqual(house(".github/workflows/hello.yml", defaults), { comments: 0, sleeps: 1, skips: 0 });
+    assert.deepEqual(house(".github/workflow-templates/hello.yml", defaults), { comments: 0, sleeps: 1, skips: 0 });
     const later = ["jobs:", "  a:", "    steps:", "      - run: Start-Sleep -Seconds 1", "      - run: \"sleep 1\"", "      - uses: actions/github-script@0000000000000000000000000000000000000000", "        with:", "          script: return 1; // why", "defaults:", "  run:", "    shell: pwsh", ""].join("\n");
-    assert.deepEqual(house(".github/workflows/hello.yml", later), { comments: 1, sleeps: 1, skips: 0 });
+    assert.deepEqual(house(".github/workflow-templates/hello.yml", later), { comments: 1, sleeps: 1, skips: 0 });
     assert.equal(house("apps/hello/config.yml", "description: &help |\n  # payload text\nother: !tag >\n  # more payload\n").comments, 0);
-    assert.deepEqual(house(".github/workflows/hello.yml", 'jobs:\n  a:\n    steps:\n      - name: x\n        env:\n          run: sleep 1\n        run: echo hi\nbody: &body "a # literal fragment"\n'), { comments: 0, sleeps: 0, skips: 0 });
-    assert.equal(house(".github/workflows/hello.yml", "jobs:\n  a:\n    steps:\n      - name: x\n        run: sleep 1\n").sleeps, 1);
+    assert.deepEqual(house(".github/workflow-templates/hello.yml", 'jobs:\n  a:\n    steps:\n      - name: x\n        env:\n          run: sleep 1\n        run: echo hi\nbody: &body "a # literal fragment"\n'), { comments: 0, sleeps: 0, skips: 0 });
+    assert.equal(house(".github/workflow-templates/hello.yml", "jobs:\n  a:\n    steps:\n      - name: x\n        run: sleep 1\n").sleeps, 1);
     assert.deepEqual(house("apps/hello/config.yml", "script: |\n  // a literal\nrun: sleep 1\n"), { comments: 0, sleeps: 0, skips: 0 });
-    assert.equal(house(".github/workflows/hello.yml", "jobs:\n  a:\n    steps:\n      - with:\n          script: |\n            // not github-script\n").comments, 0);
+    assert.equal(house(".github/workflow-templates/hello.yml", "jobs:\n  a:\n    steps:\n      - with:\n          script: |\n            // not github-script\n").comments, 0);
     const folded = ["jobs:", "  a:", "    steps:", "      - run: >", "          echo hello", "          sleep 1", ""].join("\n");
-    assert.equal(house(".github/workflows/hello.yml", folded).sleeps, 0);
+    assert.equal(house(".github/workflow-templates/hello.yml", folded).sleeps, 0);
     const windows = ["jobs:", "  a:", "    runs-on: windows-latest", "    steps:", "      - run: Start-Sleep -Seconds 1", ""].join("\n");
-    assert.equal(house(".github/workflows/hello.yml", windows).sleeps, 1);
-    assert.equal(house(".github/workflows/hello.yml", windows.replace("runs-on: windows-latest", "runs-on:\n      - windows-latest")).sleeps, 1);
-    assert.equal(house(".github/workflows/hello.yml", windows.replace("runs-on: windows-latest", "runs-on:\n    - windows-latest")).sleeps, 1);
+    assert.equal(house(".github/workflow-templates/hello.yml", windows).sleeps, 1);
+    assert.equal(house(".github/workflow-templates/hello.yml", windows.replace("runs-on: windows-latest", "runs-on:\n      - windows-latest")).sleeps, 1);
+    assert.equal(house(".github/workflow-templates/hello.yml", windows.replace("runs-on: windows-latest", "runs-on:\n    - windows-latest")).sleeps, 1);
     assert.equal(house("tools/tasks.yml", "version: 1\nname: tool\nshell: bash\ntasks:\n  run: echo hi\n").sleeps, 0);
     const wide = ["jobs:", "    a:", "        defaults:", "            run:", "                shell: pwsh", "        steps:", "            - run: Start-Sleep 1", ""].join("\n");
-    assert.equal(house(".github/workflows/hello.yml", wide).sleeps, 1);
-    assert.deepEqual(house(".github/workflows/hello.yml", "jobs:\n# a note\n  a:\n    runs-on: windows-latest\n# another\n    steps:\n      - run: Start-Sleep 1\n"), { comments: 2, sleeps: 1, skips: 0 });
+    assert.equal(house(".github/workflow-templates/hello.yml", wide).sleeps, 1);
+    assert.deepEqual(house(".github/workflow-templates/hello.yml", "jobs:\n# a note\n  a:\n    runs-on: windows-latest\n# another\n    steps:\n      - run: Start-Sleep 1\n"), { comments: 2, sleeps: 1, skips: 0 });
     const emoji = ["jobs:", "  a:", "    steps:", "      - uses: actions/github-script@0000000000000000000000000000000000000000", "        with:", "          script: \"core.info('😀'); // note\"", ""].join("\n");
-    assert.equal(house(".github/workflows/hello.yml", emoji).comments, 1);
-    assert.equal(house(".github/workflows/hello.yml", 'jobs:\n  a:\n    steps:\n      - run: "echo preparing\\nsleep 1"\n').sleeps, 1);
+    assert.equal(house(".github/workflow-templates/hello.yml", emoji).comments, 1);
+    assert.equal(house(".github/workflow-templates/hello.yml", 'jobs:\n  a:\n    steps:\n      - run: "echo preparing\\nsleep 1"\n').sleeps, 1);
     const jobs = ["jobs:", "  a:", "    defaults:", "      run:", "        shell: pwsh", "    steps:", "      - run: Start-Sleep 1", "  b:", "    steps:", "      - run: Start-Sleep 1", ""].join("\n");
-    assert.equal(house(".github/workflows/hello.yml", jobs).sleeps, 1);
+    assert.equal(house(".github/workflow-templates/hello.yml", jobs).sleeps, 1);
   });
   test("each external Dockerfile base image needs a SHA-256 digest", () => {
     const check = (src) => violationsOf("apps/hello/Dockerfile", src);
@@ -1376,7 +1376,7 @@ if (ARGS.includes("--expired")) {
   });
   test("agent doc dead-path check catches missing repo paths and skips globs, placeholders and fences", () => {
     const sample = [
-      "Real: `apps/browser/src/conventions.test.mjs`, `crates/ardia-app/src/cli/mod.rs:14`, `spec/dia-parity.md#top`.",
+      "Real: `apps/browser/src/conventions.test.mjs`, `crates/yukon-app/src/cli/mod.rs:14`, `spec/dia-parity.md#top`.",
       "Skip: `apps/browser/scripts/*-test.mjs`, `scripts/foo?.mjs`, `scripts/[ab].mjs`, `scripts/<name>.sh`, `engine/chromium/.../ac.cc`, `packages/{core,sync}`, `scripts/.notary.env`.",
       "Dead: `apps/browser/src/deleted.ts` and `packages/shell`.",
       "```sh",
@@ -1403,7 +1403,7 @@ if (ARGS.includes("--expired")) {
       ".agents/guides/sample.md:20 -> apps/browser/src/after-closed-fence.ts",
     ]);
     const rootsSample = [
-      "Real: `.claude/skills/release/SKILL.md`, `third_party/gpui/gpui/Cargo.toml`, `infra/shared.ts`, `extras/raycast-ardia/src/scripts.test.ts`, `assets/brand`, `tools/lint-rules/pending.txt`.",
+      "Real: `.claude/skills/release/SKILL.md`, `third_party/gpui/gpui/Cargo.toml`, `infra/shared.ts`, `extras/raycast-yukon/src/scripts.test.ts`, `assets/brand`, `tools/lint-rules/pending.txt`.",
       "Ignored external/local: `.claude/settings.local.json`, `third_party/llvm-build/Release+Asserts`.",
       "Dead: `.claude/skills/missing/SKILL.md`, `third_party/gpui/missing.rs`, `infra/missing.yml`, `extras/missing`, `assets/missing.png`, `tools/missing.rs`.",
     ].join("\n");
@@ -1440,20 +1440,20 @@ if (ARGS.includes("--expired")) {
   });
   test("iPhone settings are written through LiveSettings, because UserDefaults hides them from the Rust settings (#14812)", () => {
     const allowed = new Set([
-      "ArdiaRuntime/Sources/ArdiaRuntime/CustomFilterLists.swift",
-      "ArdiaRuntime/Sources/ArdiaRuntime/DefaultBrowserStatus.swift",
-      "ArdiaRuntime/Sources/ArdiaRuntime/LiveSettings.swift",
-      "ArdiaRuntime/Sources/ArdiaRuntime/NightShade.swift",
-      "ArdiaRuntime/Sources/ArdiaRuntime/SettingsBridge.swift",
-      "ArdiaRuntime/Sources/ArdiaRuntime/TranslationPreferences.swift",
-      "ArdiaUI/Sources/ArdiaBrowsing/Reader/ReaderView.swift",
-      "ArdiaUI/Sources/ArdiaIntegration/Focus/SpaceFocus.swift",
-      "ArdiaUI/Sources/ArdiaPageMenu/Model/PageMenuTile.swift",
-      "ArdiaUI/Sources/ArdiaShell/Core/SiteStore.swift",
-      "ArdiaUI/Sources/ArdiaShell/Links/AirTrafficStore.swift",
-      "ArdiaUI/Sources/ArdiaSystem/Notifications/NotificationPreferences.swift",
-      "ArdiaUI/Sources/ArdiaSystem/Share/ShareRecentsStore.swift",
-      "ArdiaUI/Sources/ArdiaSystem/Spotlight/SpotlightFingerprints.swift",
+      "YukonRuntime/Sources/YukonRuntime/CustomFilterLists.swift",
+      "YukonRuntime/Sources/YukonRuntime/DefaultBrowserStatus.swift",
+      "YukonRuntime/Sources/YukonRuntime/LiveSettings.swift",
+      "YukonRuntime/Sources/YukonRuntime/NightShade.swift",
+      "YukonRuntime/Sources/YukonRuntime/SettingsBridge.swift",
+      "YukonRuntime/Sources/YukonRuntime/TranslationPreferences.swift",
+      "YukonUI/Sources/YukonBrowsing/Reader/ReaderView.swift",
+      "YukonUI/Sources/YukonIntegration/Focus/SpaceFocus.swift",
+      "YukonUI/Sources/YukonPageMenu/Model/PageMenuTile.swift",
+      "YukonUI/Sources/YukonShell/Core/SiteStore.swift",
+      "YukonUI/Sources/YukonShell/Links/AirTrafficStore.swift",
+      "YukonUI/Sources/YukonSystem/Notifications/NotificationPreferences.swift",
+      "YukonUI/Sources/YukonSystem/Share/ShareRecentsStore.swift",
+      "YukonUI/Sources/YukonSystem/Spotlight/SpotlightFingerprints.swift",
     ].map((path) => `apps/iphone/${path}`));
     const ownArguments = (code, start) => {
       let own = "";
@@ -1494,14 +1494,14 @@ if (ARGS.includes("--expired")) {
     assert.ok(files.length > 100);
     assert.deepEqual(files.filter((path) => !allowed.has(path) && writes(readFileSync(REPO + path, "utf8"))), [], "add the setting to SettingsKey and keep it in LiveSettings");
   });
-  test("the flags spec/cli.md says the Linux ardia launcher hands to the CLI are the ones it hands over", () => {
+  test("the flags spec/cli.md says the Linux yukon launcher hands to the CLI are the ones it hands over", () => {
     const spec = readFileSync(REPO + "spec/cli.md", "utf8").replace(/\s+/g, " ");
     const sentence = spec.match(/The command answers its own flags (.*?), alone or after shared options/);
     assert.ok(sentence, "spec/cli.md names the flags the CLI answers on Linux");
-    const documented = [...sentence[1].matchAll(/`ardia (-[^`]+)`/g)].map((match) => match[1]).sort();
-    const launcher = readFileSync(REPO + "scripts/linux/ardia-launch", "utf8");
+    const documented = [...sentence[1].matchAll(/`yukon (-[^`]+)`/g)].map((match) => match[1]).sort();
+    const launcher = readFileSync(REPO + "scripts/linux/yukon-launch", "utf8");
     const arm = launcher.match(/^\s*((?:-[-a-z]+ \| )*-[-a-z]+)\) return 0 ;;$/m);
-    assert.ok(arm, "scripts/linux/ardia-launch has one case arm that hands flags to the CLI");
+    assert.ok(arm, "scripts/linux/yukon-launch has one case arm that hands flags to the CLI");
     const handed = arm[1].split(" | ").filter((flag) => flag !== "--skill").sort();
     assert.deepEqual(handed, documented);
   });
@@ -1516,8 +1516,8 @@ if (ARGS.includes("--expired")) {
     const reads = (text) => /\b(?:webView|view|web)[?!]?\.url\b/.test(text);
     for (const text of ["LoginOrigin(url: webView?.url)", "let view = webView\nlet page = view.url", "web!.url?.host()"]) assert.ok(reads(text), text);
     assert.ok(!reads("LoginOrigin(url: self.pageURL)"));
-    const files = git(["ls-files", "-z", "--", "apps/iphone/ArdiaUI/Sources/ArdiaWeb", "apps/iphone/ArdiaRuntime/Sources"]).toString().split("\0")
-      .filter((path) => /\/WebTab\+\w+\.swift$|\/ArdiaRuntime\/Sources\/.*\.swift$/.test(path));
+    const files = git(["ls-files", "-z", "--", "apps/iphone/YukonUI/Sources/YukonWeb", "apps/iphone/YukonRuntime/Sources"]).toString().split("\0")
+      .filter((path) => /\/WebTab\+\w+\.swift$|\/YukonRuntime\/Sources\/.*\.swift$/.test(path));
     assert.ok(files.length > 40);
     assert.deepEqual(files.filter((path) => reads(readFileSync(REPO + path, "utf8"))), [], "read WebTab.pageURL");
   });
@@ -1526,14 +1526,14 @@ if (ARGS.includes("--expired")) {
     const firstLoads = ["view.load(URLRequest(url: pendingURL", "view.load(URLRequest(url: pendingURL", "webView.load(URLRequest(url: url"];
     const repair = ["webView.go(to: unreached"];
     const crashRecovery = ["view.reload(", "view.load(URLRequest(url: url"];
-    const paths = git(["ls-files", "-z", "--", "apps/iphone/ArdiaUI/Sources/*.swift"]).toString().split("\0").filter(Boolean);
+    const paths = git(["ls-files", "-z", "--", "apps/iphone/YukonUI/Sources/*.swift"]).toString().split("\0").filter(Boolean);
     assert.ok(paths.some((path) => path.endsWith("/WebTab.swift")));
     const found = paths.flatMap((path) => (readFileSync(REPO + path, "utf8").match(direct) ?? []).map((call) => `${posix.basename(path)} ${call}`));
     assert.deepEqual(found, [...firstLoads, ...repair, ...crashRecovery].map((call) => `WebTab.swift ${call}`), "move the page inside WebTab.afterHistoryRepair");
   });
   test("the phone apps copy, share and drag a page's address only through the link cleaner (#13385, #15221)", () => {
     const sinks = /asteboard(?:\.general)?\.(?:urls?|strings?|items) = |\.(?:setItems|addItems|setObjects|setItemProviders)\(|forPasteboardType:|\bUIActivityViewController\(|\bShareLink\(|\bShareActivityView\(|\bTextShare\.present\(|\bshare\(text: S|\.setPrimaryClip\(|\bClipData\.new\w+\(|\bputExtra\(Intent\.EXTRA_(?:TEXT|STREAM),|\b(?:copy|share)Text\(context,|\bLocalClipboard|\bactions\.cleanLink = |\bcleanLink: \{|\.draggableLink\(|\bdraggable\(|\bNSItemProvider\(object:|\bregisterObject\((?!.*\.ownProcess\b)|\bUIAction\(title: String\(localized: "Share"\)/;
-    const roots = ["apps/iphone/App", "apps/iphone/Extensions", "apps/iphone/ArdiaUI/Sources", "apps/iphone/ArdiaRuntime/Sources", "apps/android/app/src/main"];
+    const roots = ["apps/iphone/App", "apps/iphone/Extensions", "apps/iphone/YukonUI/Sources", "apps/iphone/YukonRuntime/Sources", "apps/android/app/src/main"];
     const paths = git(["ls-files", "-z", "--", ...roots]).toString().split("\0").filter((path) => /\.(?:swift|kt)$/.test(path));
     assert.ok(paths.length > 300);
     const sinkOf = (path, line) => {
@@ -1598,7 +1598,7 @@ if (ARGS.includes("--expired")) {
   });
   test("Android code saves a core with shutdown(), because close() returns before the last changes are written", () => {
     const files = spawnSync("git", ["-C", REPO, "ls-files", "-z", "--", "apps/android/*.kt"], { encoding: "utf8" }).stdout.split("\0").filter(Boolean);
-    const users = files.map((path) => ({ path, text: readFileSync(REPO + path, "utf8") })).filter(({ text }) => /^import com\.ardia\.mobile\.Core$/m.test(text));
+    const users = files.map((path) => ({ path, text: readFileSync(REPO + path, "utf8") })).filter(({ text }) => /^import com\.yukon\.mobile\.Core$/m.test(text));
     assert.ok(users.length > 5);
     const unsaved = (text) => {
       const opened = [...text.matchAll(/\bval (\w+)(?:: Core)? = (?:try \{\s*)?(?:Core\.\w+|core)\(/g)];
@@ -1619,7 +1619,7 @@ if (ARGS.includes("--expired")) {
     assert.deepEqual(calls.filter(({ gate }) => !gate).map(({ path }) => `${path}: put enabled = !state.connecting, right before the onClick that calls forgetPhrase`), []);
   });
   test("Android settings are written through CoreStore, because SharedPreferences hides them from the Rust settings (#14446)", () => {
-    const main = "apps/android/app/src/main/kotlin/com/ardia/android/";
+    const main = "apps/android/app/src/main/kotlin/com/yukon/android/";
     const allowed = [
       "AppIcons.kt",
       "browse/AirTrafficStore.kt",
@@ -1656,7 +1656,7 @@ if (ARGS.includes("--expired")) {
     const unheld = (text) => count(scanFile(text, "swift").code, /(?<!requested\(\s*)(?:\b(?:view|webView)|\$0)[?!]?\s*\.\s*(?:load\w*|reload\w*|goBack|goForward|go)\s*\(/g);
     assert.equal(unheld("view.load(request)\nwebView?.reload()\nwebView!.goBack()\nview\n  .go(to: item)\nwebView.loadHTMLString(html, baseURL: nil)\nafterHistoryRepair { $0.reload() }"), 6);
     assert.equal(unheld("requested(view.load(request))\nrequested(webView?.goBack())\nself?.requested($0.reload())\ntab.reload()\nwebView.stopLoading()"), 0);
-    const files = git(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "apps/iphone/ArdiaUI/Sources/ArdiaWeb/Host/WebTab*.swift"]).toString().split("\0").filter((path) => path && existsSync(REPO + path));
+    const files = git(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "apps/iphone/YukonUI/Sources/YukonWeb/Host/WebTab*.swift"]).toString().split("\0").filter((path) => path && existsSync(REPO + path));
     assert.ok(files.length > 3);
     assert.deepEqual(files.filter((path) => unheld(readFileSync(REPO + path, "utf8").replace("webView.go(to: unreached)", ""))), [], "wrap the load in requested(_:); only the history repair, which is refused, skips it");
   });
@@ -1680,7 +1680,7 @@ if (ARGS.includes("--expired")) {
     assert.equal(bare("NoPersonalizedLearning(on) { OutlinedTextField(a) }\nval x: TextFieldValue = y"), 0);
     const settings = ["AirTrafficPane", "CustomSiteSearchesPane", "FilterListSettings", "SettingsHome"];
     const wrappedByCaller = ["AddressField"];
-    const allowed = ["sync/SyncSettings", ...[...settings, ...wrappedByCaller].map((name) => `ui/${name}`)].map((name) => `apps/android/app/src/main/kotlin/com/ardia/android/${name}.kt`);
+    const allowed = ["sync/SyncSettings", ...[...settings, ...wrappedByCaller].map((name) => `ui/${name}`)].map((name) => `apps/android/app/src/main/kotlin/com/yukon/android/${name}.kt`);
     const files = git(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "apps/android/app/src/main/*.kt"]).toString().split("\0").filter((path) => path && existsSync(REPO + path));
     assert.ok(files.length > 50);
     assert.deepEqual(files.filter((path) => bare(readFileSync(REPO + path, "utf8"))).sort(), allowed.sort(), "wrap the field in NoPersonalizedLearning(incognito); a listed file that no longer needs it leaves the list");
@@ -1689,14 +1689,14 @@ if (ARGS.includes("--expired")) {
     const named = (text) => count(scanFile(text, "swift").code, /(?:\bUserDefaults|\.\s*init)\s*\(\s*suiteName\s*:/g);
     assert.equal(named('let a = UserDefaults(suiteName: name)\nlet b = UserDefaults\n  .init(\n    suiteName : "b")\nlet c = names.map(UserDefaults.init(suiteName:))\nlet d: UserDefaults? = .init(suiteName: name)\n'), 4);
     assert.equal(named('let a = ScratchDefaults()\nlet b = UserDefaults.standard\nlet c = ShareRecentsStore(suiteName: name)\nlet d = "UserDefaults(suiteName: name)"\n'), 0);
-    const helper = "apps/iphone/ArdiaUI/Tests/ArdiaTestSupport/ScratchDefaults.swift";
+    const helper = "apps/iphone/YukonUI/Tests/YukonTestSupport/ScratchDefaults.swift";
     const inTests = (path) => /^(?:apps|packages)\/(?:.+\/)?[Tt]ests\/.+\.swift$/.test(path) && path !== helper;
     assert.ok(inTests("packages/hello/Tests/HelloTests/HelloTests.swift"));
     assert.ok(inTests("packages/hello/tests/HelloTests.swift"));
     assert.ok(!inTests("apps/hello/Sources/Hello/HelloStore.swift"));
     const files = git(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "apps/*.swift", "packages/*.swift"]).toString().split("\0").filter((path) => inTests(path) && existsSync(REPO + path));
     assert.ok(files.length > 5);
-    assert.deepEqual(files.filter((path) => named(readFileSync(REPO + path, "utf8"))).map((path) => `${path}: use ScratchDefaults from ArdiaTestSupport`), []);
+    assert.deepEqual(files.filter((path) => named(readFileSync(REPO + path, "utf8"))).map((path) => `${path}: use ScratchDefaults from YukonTestSupport`), []);
   });
   test("the phone apps take sync health from the sync call's own result, because its events arrive late (#15490)", () => {
     const listens = (text) => /(?:\.sync|\bCoreEvent\.Sync)(?:StatusChanged|NeedsAttention)\b/.test(text);
@@ -1704,7 +1704,7 @@ if (ARGS.includes("--expired")) {
     for (const text of ["case .syncViewChanged: nil", "let attention: SyncAttention", "is CoreEvent.TabsChanged -> Unit"]) assert.ok(!listens(text), text);
     const files = git(["ls-files", "-z", "--", "apps/iphone/*/Sources/*.swift", "apps/iphone/App/*.swift", "apps/android/app/src/main/*.kt"]).toString().split("\0").filter((path) => path && existsSync(REPO + path));
     assert.ok(files.some((path) => path.endsWith("/SyncCoordinator.swift")) && files.some((path) => path.endsWith("/AndroidSync.kt")));
-    assert.deepEqual(files.filter((path) => listens(readFileSync(REPO + path, "utf8"))), ["apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/CoreMapping.swift"], "set sync health in runCycle, from what cycle() returned");
+    assert.deepEqual(files.filter((path) => listens(readFileSync(REPO + path, "utf8"))), ["apps/iphone/YukonRuntime/Sources/YukonRuntime/CoreMapping.swift"], "set sync health in runCycle, from what cycle() returned");
   });
   test("AGENTS.md stays small, because every agent session loads all of it", () => {
     const bytes = readFileSync(REPO + "AGENTS.md").length;
@@ -1724,20 +1724,20 @@ if (ARGS.includes("--expired")) {
     assert.equal(bare("afterHistoryRepair { $0.goBack() }\nself?.stopUnshownPage(ifCanStep: $0.canGoForward)\n$0.goBack()\n$0\n  .goForward()"), 3);
     assert.equal(bare("self?.stopUnshownPage(ifCanStep: $0.canGoBack)\n$0.goBack()\nself?.stopUnshownPage(ifCanStep: $0.canGoForward)\nself?.requested($0.goForward())\ntab.goBack()"), 0);
     assert.equal(bare("afterHistoryRepair { [weak self] in self?.requested($0.goBack()) }"), 1);
-    const files = git(["ls-files", "-z", "--", "apps/iphone/ArdiaUI/Sources", "apps/iphone/ArdiaRuntime/Sources"]).toString().split("\0").filter((path) => path.endsWith(".swift"));
+    const files = git(["ls-files", "-z", "--", "apps/iphone/YukonUI/Sources", "apps/iphone/YukonRuntime/Sources"]).toString().split("\0").filter((path) => path.endsWith(".swift"));
     assert.ok(files.length > 100);
     assert.deepEqual(files.filter((path) => bare(readFileSync(REPO + path, "utf8"))), [], "call stopUnshownPage(ifCanStep:) first, as WebTab.goBack() does");
   });
   test("the iPhone's Talk to Me notices are for the PhononCore release every iPhone package pins", () => {
-    const { revision, version } = JSON.parse(readFileSync(REPO + "apps/iphone/ArdiaUI/Sources/ArdiaSettings/Resources/PhononCrateNotices.json", "utf8"));
+    const { revision, version } = JSON.parse(readFileSync(REPO + "apps/iphone/YukonUI/Sources/YukonSettings/Resources/PhononCrateNotices.json", "utf8"));
     const resolved = git(["ls-files", "-z", "--", "apps/iphone/**/Package.resolved"]).toString().split("\0").filter(Boolean);
     const pins = resolved.map((path) => {
       const state = JSON.parse(readFileSync(REPO + path, "utf8")).pins.find(({ identity }) => identity === "xn-ptts")?.state;
       return `${path}: ${state?.version} ${state?.revision}`;
     });
-    const exact = /xn-ptts\.git", exact: "([^"]+)"/.exec(readFileSync(REPO + "apps/iphone/ArdiaUI/Package.swift", "utf8"))?.[1];
-    assert.ok(resolved.includes("apps/iphone/ArdiaUI/Package.resolved"));
-    assert.deepEqual([`apps/iphone/ArdiaUI/Package.swift: ${exact} ${revision}`, ...pins].filter((pin) => !pin.endsWith(`: ${version} ${revision}`)), [], `The notices are for ${version} ${revision}: run scripts/phonon/phonon-notices-ios`);
+    const exact = /xn-ptts\.git", exact: "([^"]+)"/.exec(readFileSync(REPO + "apps/iphone/YukonUI/Package.swift", "utf8"))?.[1];
+    assert.ok(resolved.includes("apps/iphone/YukonUI/Package.resolved"));
+    assert.deepEqual([`apps/iphone/YukonUI/Package.swift: ${exact} ${revision}`, ...pins].filter((pin) => !pin.endsWith(`: ${version} ${revision}`)), [], `The notices are for ${version} ${revision}: run scripts/phonon/phonon-notices-ios`);
   });
   test("conventions hold, except what the baseline lists", (t) => {
     const baseline = JSON.parse(readFileSync(REPO + BASELINE_PATH, "utf8"));

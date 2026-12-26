@@ -5,9 +5,9 @@
 //   node scripts/benchmarks/desktop/bench-sweep.mjs list --under <dir> [--under <dir> …]
 //
 // `open` starts an app outside every process group, so no signal to a bench reaches it. Every instance a bench or the
-// smoke test launches gets ARDIA_DATA_DIR (or, for carryover, HOME) in its environment, and Chromium's helpers inherit
+// smoke test launches gets YUKON_DATA_DIR (or, for carryover, HOME) in its environment, and Chromium's helpers inherit
 // the browser's environment. A process is this gate's only when that variable names a path inside one of the --under
-// folders (gate.sh passes its own scratch folder and its --out). The owner's Ardia, or any other agent's, never has
+// folders (gate.sh passes its own scratch folder and its --out). The owner's Yukon, or any other agent's, never has
 // one, so it is never signalled. A --under that is shallower than two folders, a shared temporary folder, or the
 // home folder or one above it is refused (exit 64): it could hold someone else's instances. The environment is read again just before every signal (SIGTERM, then SIGKILL after
 // --quit-secs, default 15), and this process and its ancestors are never candidates. Exit 0 once none is left, 1 when
@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isAlive } from "../../lib/pid.mjs";
 
-const MARKER_VARIABLES = ["ARDIA_DATA_DIR", "HOME"];
+const MARKER_VARIABLES = ["YUKON_DATA_DIR", "HOME"];
 
 const PROCARGS2_HELPER = `import base64, ctypes, sys
 CTL_KERN, KERN_PROCARGS2 = 1, 49

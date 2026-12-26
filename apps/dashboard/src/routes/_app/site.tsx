@@ -16,7 +16,7 @@ import { THRESHOLDS } from "@/lib/thresholds";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/site")({
-  head: () => ({ meta: [{ title: "Site · Ardia" }] }),
+  head: () => ({ meta: [{ title: "Site · Yukon" }] }),
   component: SitePage,
 });
 
@@ -37,7 +37,7 @@ function SitePage() {
 
   return (
     <>
-      <PageHeader title="Site" description={`ardia.dev, from always-on, anonymous site analytics. ${rangeSentence(range)}${compareSentence(range)}. Times in ${zoneLabel(viewerZone())}.`} />
+      <PageHeader title="Site" description={`yukon.invalid, from always-on, anonymous site analytics. ${rangeSentence(range)}${compareSentence(range)}. Times in ${zoneLabel(viewerZone())}.`} />
 
       <Card className="relative px-4 py-4 shadow-none sm:px-5">
         <div className="absolute top-3 right-3"><SourceBadge source="site" /></div>

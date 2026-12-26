@@ -1,5 +1,5 @@
 name: Phonon for Android
-description: Restores or builds Talk to Me's engine, libptts_ffi.so and its third-party notices, with scripts/phonon/build-phonon-android into ~/.cache/ardia-phonon, where build-apk finds it. A restored entry is checked against its recorded hashes and the ELF rules and rebuilt when it fails. Selects the NDK the script pins, installing it when the runner lacks it. Only trusted runs save under the key main and release builds restore; a pull request saves under a key named by its number, and a dispatch on another branch under one named by its ref.
+description: Restores or builds Talk to Me's engine, libptts_ffi.so and its third-party notices, with scripts/phonon/build-phonon-android into ~/.cache/yukon-phonon, where build-apk finds it. A restored entry is checked against its recorded hashes and the ELF rules and rebuilt when it fails. Selects the NDK the script pins, installing it when the runner lacks it. Only trusted runs save under the key main and release builds restore; a pull request saves under a key named by its number, and a dispatch on another branch under one named by its ref.
 outputs:
   dir:
     description: The folder holding jniLibs/ and assets/ for this build
@@ -15,7 +15,7 @@ runs:
         PULL: ${{ github.event.pull_request.number }}
       run: |
         set -euo pipefail
-        inputs="${{ hashFiles('scripts/phonon/build-phonon-android', 'scripts/lib/cargo-path.sh', 'scripts/phonon/phonon-notices.py', 'scripts/phonon/phonon-check.py', 'packages/phone/ios/ArdiaTalk/Package.resolved') }}"
+        inputs="${{ hashFiles('scripts/phonon/build-phonon-android', 'scripts/lib/cargo-path.sh', 'scripts/phonon/phonon-notices.py', 'scripts/phonon/phonon-check.py', 'packages/phone/ios/YukonTalk/Package.resolved') }}"
         name="arm64-v8a-$inputs"
         echo "name=$name" >> "$GITHUB_OUTPUT"
         echo "trusted=phonon-android-v1-$name" >> "$GITHUB_OUTPUT"
@@ -31,9 +31,9 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: |
-          ~/.cache/ardia-phonon
-          !~/.cache/ardia-phonon/src
-          !~/.cache/ardia-phonon/target
+          ~/.cache/yukon-phonon
+          !~/.cache/yukon-phonon/src
+          !~/.cache/yukon-phonon/target
         key: ${{ steps.key.outputs.own }}
         restore-keys: ${{ steps.key.outputs.trusted }}
     - id: build
@@ -64,15 +64,15 @@ runs:
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: |
-          ~/.cache/ardia-phonon
-          !~/.cache/ardia-phonon/src
-          !~/.cache/ardia-phonon/target
+          ~/.cache/yukon-phonon
+          !~/.cache/yukon-phonon/src
+          !~/.cache/yukon-phonon/target
         key: ${{ steps.key.outputs.own }}
     - if: ${{ github.event_name == 'pull_request' && steps.cache.outputs.cache-matched-key == '' }}
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: |
-          ~/.cache/ardia-phonon
-          !~/.cache/ardia-phonon/src
-          !~/.cache/ardia-phonon/target
+          ~/.cache/yukon-phonon
+          !~/.cache/yukon-phonon/src
+          !~/.cache/yukon-phonon/target
         key: phonon-android-v1-pr-${{ github.event.pull_request.number }}-${{ steps.key.outputs.name }}

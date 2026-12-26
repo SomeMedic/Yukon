@@ -17,11 +17,11 @@ and exits 1 if any fails.
 It holds the APK to what phones running the published Expo app already have, so Android installs it over them as an
 update and keeps their data:
 - the signature verifies with APK Signature Scheme v2 or v3, and the signer's certificate SHA-256 is --signer;
-- the package is com.ardia.browser.android, with the versionName and versionCode android-version.ts gives for
+- the package is com.yukon.browser.android, with the versionName and versionCode android-version.ts gives for
   --version, and minSdkVersion 29, the published app's;
-- no debuggable or testOnly flag, no profiling by the shell, the label Ardia, and POST_NOTIFICATIONS asked for;
+- no debuggable or testOnly flag, no profiling by the shell, the label Yukon, and POST_NOTIFICATIONS asked for;
 - CREDENTIAL_MANAGER_SET_ORIGIN so WebView can request passkeys on behalf of websites
-- one enabled launcher entry, named com.ardia.browser.android.MainActivity like every published Expo release's, so
+- one enabled launcher entry, named com.yukon.browser.android.MainActivity like every published Expo release's, so
   home screen icons and pinned shortcuts keep pointing at the app, and a browsable http and https link filter, so
   the default browser choice holds;
 - exactly --abis as native code, the Rust core and Talk to Me's engine for each, every native library 16 KB aligned
@@ -37,11 +37,11 @@ update and keeps their data:
   reports it without failing, for a dry run.
 Uses ANDROID_HOME's newest build-tools (apksigner, aapt2, zipalign, dexdump), android-version.ts and phonon-check.py."""
 
-PACKAGE = "com.ardia.browser.android"
+PACKAGE = "com.yukon.browser.android"
 PUBLISHED_MIN_SDK = "29"
-LABEL = "Ardia"
-PUBLISHED_LAUNCHER = "com.ardia.browser.android.MainActivity"
-CORE_LIBRARY = "libardia_mobile.so"
+LABEL = "Yukon"
+PUBLISHED_LAUNCHER = "com.yukon.browser.android.MainActivity"
+CORE_LIBRARY = "libyukon_mobile.so"
 REGISTRAR_INTERFACE = "com.google.firebase.components.ComponentRegistrar"
 REGISTRAR_PREFIX = "com.google.firebase.components:"
 ML_KIT_REGISTRAR = "com.google.mlkit.common.internal.CommonComponentRegistrar"
@@ -452,8 +452,8 @@ def main():
         phonon_ok = not missing_phonon and has_notices
         phonon_status = "none" if phonon_ok else ", ".join(([f"missing libptts_ffi.so for {abi}" for abi in missing_phonon] + ([] if has_notices else ["missing THIRD_PARTY_NOTICES.txt"])))
         results.append(("Talk to Me's engine problems", phonon_status, "none", phonon_ok))
-        results.append(("the commit stamp", proto_strings.get("ardia_build_commit"), options.commit, proto_strings.get("ardia_build_commit") == options.commit))
-        results.append(("the release version stamp", proto_strings.get("ardia_release_version"), options.version, proto_strings.get("ardia_release_version") == options.version))
+        results.append(("the commit stamp", proto_strings.get("yukon_build_commit"), options.commit, proto_strings.get("yukon_build_commit") == options.commit))
+        results.append(("the release version stamp", proto_strings.get("yukon_release_version"), options.version, proto_strings.get("yukon_release_version") == options.version))
     else:
         verified = run([str(tools / "apksigner"), "verify", "--verbose", "--print-certs", options.apk])
         schemes = {scheme for scheme in ("v2", "v3") if re.search(rf"Verified using {scheme} scheme.*: true", verified.stdout)}
@@ -481,8 +481,8 @@ def main():
         results.append(("the zip's 16 KB alignment of native libraries", "kept" if aligned.returncode == 0 else "broken", "kept", aligned.returncode == 0))
 
         resources = run([str(tools / "aapt2"), "dump", "resources", options.apk]).stdout
-        results.append(("the commit stamp", resource_string(resources, "ardia_build_commit"), options.commit, resource_string(resources, "ardia_build_commit") == options.commit))
-        results.append(("the release version stamp", resource_string(resources, "ardia_release_version"), options.version, resource_string(resources, "ardia_release_version") == options.version))
+        results.append(("the commit stamp", resource_string(resources, "yukon_build_commit"), options.commit, resource_string(resources, "yukon_build_commit") == options.commit))
+        results.append(("the release version stamp", resource_string(resources, "yukon_release_version"), options.version, resource_string(resources, "yukon_release_version") == options.version))
 
     failed = False
     for label, actual, wanted, passed in results:

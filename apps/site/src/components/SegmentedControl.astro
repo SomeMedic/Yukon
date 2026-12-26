@@ -102,7 +102,7 @@ const {
     position: relative;
     --segment-radius: calc(var(--choice-radius) - var(--control-inset));
     --segment-height: var(--control-height-small);
-    --segment-padding: var(--ardia-space-tight);
+    --segment-padding: var(--yukon-space-tight);
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -240,10 +240,10 @@ const {
     .expanding span { display: none; }
   }
   @container (354px < width <= 390px) {
-    .segments.expanding { --cell: var(--ardia-space-section); }
+    .segments.expanding { --cell: var(--yukon-space-section); }
   }
   @container (max-width: 368px) {
-    .segments[data-size="small"] { --segment-padding: var(--ardia-space-tight); }
+    .segments[data-size="small"] { --segment-padding: var(--yukon-space-tight); }
   }
   @container (max-width: 320px) {
     .segments[data-size="small"] { --segment-padding: var(--button-gap); }

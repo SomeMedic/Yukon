@@ -39,20 +39,20 @@ test("nginx proxies /docs and rate-limits /docs APIs to the Hexclave docs servic
 
   const dockerfile = readFileSync(new URL("infra/docs/Dockerfile", root), "utf8");
   const buildStage = dockerfile.split(/^FROM /m)[1];
-  assert.match(buildStage, /^ENV .*NEXT_PUBLIC_SITE_URL=https:\/\/ardia\.dev\/docs$/m);
+  assert.match(buildStage, /^ENV .*NEXT_PUBLIC_SITE_URL=https:\/\/yukon\.invalid\/docs$/m);
   assert.ok(buildStage.indexOf("NEXT_PUBLIC_SITE_URL") < buildStage.indexOf("npm run build"));
 });
 
-test("site links and docs config point to ardia.dev/docs", () => {
+test("site links and docs config point to yukon.invalid/docs", () => {
   const footer = readFileSync(new URL("src/components/Footer.astro", site), "utf8");
   assert.match(footer, /href=\{`\$\{base\}\/docs`\}[^>]*>Docs<\/a>/);
-  assert.doesNotMatch(footer, /docs\.ardia\.dev/);
+  assert.doesNotMatch(footer, /docs\.yukon\.invalid/);
 
   const robots = readFileSync(new URL("src/pages/robots.txt.ts", site), "utf8");
   assert.match(robots, /docs\/sitemap\.xml/);
 
   const docsConfig = JSON.parse(readFileSync(new URL("apps/docs/config.json", root), "utf8"));
-  assert.equal(docsConfig.url, "https://ardia.dev/docs");
+  assert.equal(docsConfig.url, "https://yukon.invalid/docs");
 });
 
 test("Linux package links on Downloads and Install lead to guide headings", () => {

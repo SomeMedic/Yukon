@@ -59,7 +59,7 @@ const ReplayPlayer = forwardRef<ReplayPlayerHandle, { events: RecordedEvent[] }>
     };
   }, [events]);
 
-  return <div ref={host} className="ardia-replay w-full" style={{ minHeight: CONTROLLER_HEIGHT }} />;
+  return <div ref={host} className="yukon-replay w-full" style={{ minHeight: CONTROLLER_HEIGHT }} />;
 });
 
 export default ReplayPlayer;

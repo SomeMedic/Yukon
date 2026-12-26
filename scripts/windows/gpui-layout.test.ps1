@@ -18,7 +18,7 @@ function Check-Throws([string]$Name, [string]$Pattern, [scriptblock]$Action) {
 
 function New-ValidLayout([string]$Path) {
   New-Item -ItemType Directory -Force -Path (Join-Path $Path "Resources\Extensions\ublock") | Out-Null
-  foreach ($name in "Ardia.exe", "ArdiaApp.dll", "chrome.dll", "Ardia.build.json", "ardia-update-verify.exe", "windows-update.pem") {
+  foreach ($name in "Yukon.exe", "YukonApp.dll", "chrome.dll", "Yukon.build.json", "yukon-update-verify.exe", "windows-update.pem") {
     [System.IO.File]::WriteAllText((Join-Path $Path $name), "stub")
   }
   [System.IO.File]::WriteAllText((Join-Path $Path "Resources\Extensions\ublock\manifest.json"), "{}")
@@ -26,27 +26,27 @@ function New-ValidLayout([string]$Path) {
   return $Path
 }
 
-$scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("ardia-gpui-layout-test-" + [guid]::NewGuid().ToString("N"))
+$scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("yukon-gpui-layout-test-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $scratch | Out-Null
 try {
   $good = New-ValidLayout (Join-Path $scratch "good")
 
   Check "valid GPUI layout reports no problems" 0 (Get-GpuiLayoutProblems $good).Count
 
-  $manifest = Join-Path $scratch "ardia-gpui-files.txt"
+  $manifest = Join-Path $scratch "yukon-gpui-files.txt"
   Write-GpuiManifest $good $manifest
   $entries = @(Get-Content -LiteralPath $manifest | Where-Object { $_ })
-  Check "manifest includes ArdiaApp.dll" $true ($entries -contains "ArdiaApp.dll")
+  Check "manifest includes YukonApp.dll" $true ($entries -contains "YukonApp.dll")
   Check "manifest includes bundled uBlock manifest" $true ($entries -contains "Resources\Extensions\ublock\manifest.json")
 
-  [System.IO.File]::WriteAllText((Join-Path $good "Ardia.test-build"), "")
+  [System.IO.File]::WriteAllText((Join-Path $good "Yukon.test-build"), "")
   Check "test-build marker fails shippable layout check" 1 (Get-GpuiLayoutProblems $good).Count
   Check "test-build marker allowed with -AllowTestBuild" 0 (Get-GpuiLayoutProblems $good -AllowTestBuild).Count
-  Remove-Item -LiteralPath (Join-Path $good "Ardia.test-build") -Force
+  Remove-Item -LiteralPath (Join-Path $good "Yukon.test-build") -Force
 
-  New-Item -ItemType Directory -Force -Path (Join-Path $good "ardia-ui") | Out-Null
-  Check "retired ardia-ui folder fails layout check" 1 (Get-GpuiLayoutProblems $good).Count
-  Remove-Item -LiteralPath (Join-Path $good "ardia-ui") -Recurse -Force
+  New-Item -ItemType Directory -Force -Path (Join-Path $good "yukon-ui") | Out-Null
+  Check "retired yukon-ui folder fails layout check" 1 (Get-GpuiLayoutProblems $good).Count
+  Remove-Item -LiteralPath (Join-Path $good "yukon-ui") -Recurse -Force
 
   [System.IO.File]::WriteAllText((Join-Path $good "hermes.dll"), "stub")
   Check "retired hermes.dll fails layout check" 1 (Get-GpuiLayoutProblems $good).Count
@@ -57,27 +57,27 @@ try {
   Check "retired wildcard entry fails layout check" 1 (Get-GpuiLayoutProblems $good).Count
   Remove-Item -LiteralPath (Join-Path $good "fr-FR") -Recurse -Force
 
-  [System.IO.File]::WriteAllText((Join-Path $good "ardia-webui-migrate.exe"), "stub")
-  [System.IO.File]::WriteAllText((Join-Path $good "Ardia.test-build"), "")
+  [System.IO.File]::WriteAllText((Join-Path $good "yukon-webui-migrate.exe"), "stub")
+  [System.IO.File]::WriteAllText((Join-Path $good "Yukon.test-build"), "")
   Check "every problem is counted" 2 (Get-GpuiLayoutProblems $good).Count
-  Remove-Item -LiteralPath (Join-Path $good "ardia-webui-migrate.exe") -Force
-  Remove-Item -LiteralPath (Join-Path $good "Ardia.test-build") -Force
+  Remove-Item -LiteralPath (Join-Path $good "yukon-webui-migrate.exe") -Force
+  Remove-Item -LiteralPath (Join-Path $good "Yukon.test-build") -Force
 
-  [System.IO.File]::WriteAllText((Join-Path $good "ardia-plugin-host.exe"), "stub")
-  Check "a leftover ardia-plugin-host.exe fails layout check" 1 (Get-GpuiLayoutProblems $good).Count
-  Check "the retired plugin host problem names it" $true ((Get-GpuiLayoutProblems $good)[0] -match "ardia-plugin-host\.exe")
-  Remove-Item -LiteralPath (Join-Path $good "ardia-plugin-host.exe") -Force
-  Check "the installed file list no longer names ardia-plugin-host.exe" $false ((Get-GpuiInstalledFiles) -contains "ardia-plugin-host.exe")
+  [System.IO.File]::WriteAllText((Join-Path $good "yukon-plugin-host.exe"), "stub")
+  Check "a leftover yukon-plugin-host.exe fails layout check" 1 (Get-GpuiLayoutProblems $good).Count
+  Check "the retired plugin host problem names it" $true ((Get-GpuiLayoutProblems $good)[0] -match "yukon-plugin-host\.exe")
+  Remove-Item -LiteralPath (Join-Path $good "yukon-plugin-host.exe") -Force
+  Check "the installed file list no longer names yukon-plugin-host.exe" $false ((Get-GpuiInstalledFiles) -contains "yukon-plugin-host.exe")
 
-  Remove-Item -LiteralPath (Join-Path $good "ArdiaApp.dll") -Force
-  Check "missing ArdiaApp.dll fails layout check" 1 (Get-GpuiLayoutProblems $good).Count
+  Remove-Item -LiteralPath (Join-Path $good "YukonApp.dll") -Force
+  Check "missing YukonApp.dll fails layout check" 1 (Get-GpuiLayoutProblems $good).Count
 
   $copySource = New-ValidLayout (Join-Path $scratch "copy-source")
   Check "the copy source is a valid shippable layout" 0 (Get-GpuiLayoutProblems $copySource).Count
   $testCopy = New-GpuiTestCopy $copySource (Join-Path $scratch "test-copy")
   Check "a test copy carries the test-build marker" $true (Test-Path -LiteralPath (Join-Path $testCopy $GpuiLayout.TestMarker) -PathType Leaf)
   Check "the shippable source stays unmarked" 0 (Find-TestMarkers $copySource).Count
-  Check "a test copy holds every file of the source" "stub" ([System.IO.File]::ReadAllText((Join-Path $testCopy "Ardia.exe")))
+  Check "a test copy holds every file of the source" "stub" ([System.IO.File]::ReadAllText((Join-Path $testCopy "Yukon.exe")))
   Check "a test copy keeps nested folders" "{}" ([System.IO.File]::ReadAllText((Join-Path $testCopy "Resources\Extensions\ublock\manifest.json")))
   Check "a test copy passes the test-build layout check" 0 (Get-GpuiLayoutProblems $testCopy -AllowTestBuild).Count
   Check "a test copy fails the shippable layout check" 1 (Get-GpuiLayoutProblems $testCopy).Count
@@ -93,7 +93,7 @@ try {
   Check "refusing a copy inside the source leaves the source unmarked" 0 (Find-TestMarkers $copySource).Count
   Remove-GpuiTestCopy $replaced
   Check "Remove-GpuiTestCopy removes the test copy" $false (Test-Path -LiteralPath $replaced)
-  Check "removing a hard-linked test copy keeps the source's files" "stub" ([System.IO.File]::ReadAllText((Join-Path $copySource "Ardia.exe")))
+  Check "removing a hard-linked test copy keeps the source's files" "stub" ([System.IO.File]::ReadAllText((Join-Path $copySource "Yukon.exe")))
 
   $markedSource = New-ValidLayout (Join-Path $scratch "marked-source")
   [System.IO.File]::WriteAllText((Join-Path $markedSource $GpuiLayout.TestMarker), "keep")
@@ -103,7 +103,7 @@ try {
 
   $missingExe = Join-Path $scratch "no-exe"
   New-Item -ItemType Directory -Force -Path $missingExe | Out-Null
-  Check-Throws "make-installer refuses folder without Ardia.exe" "no Ardia\.exe" {
+  Check-Throws "make-installer refuses folder without Yukon.exe" "no Yukon\.exe" {
     & (Join-Path $PSScriptRoot "make-installer.ps1") -Source $missingExe -Out (Join-Path $scratch "out") -Cpu x64
   }
 } finally {

@@ -1,0 +1,29 @@
+// Copyright 2026 Yukon. Apache-2.0.
+
+#ifndef YUKON_CORE_AC_CONTENTS_BACKGROUND_H_
+#define YUKON_CORE_AC_CONTENTS_BACKGROUND_H_
+
+#include <optional>
+
+#include "third_party/skia/include/core/SkColor.h"
+
+namespace content {
+class WebContents;
+}
+
+namespace yukoncore {
+
+void SetContentsBackgroundColor(content::WebContents* contents, std::optional<SkColor> color);
+
+std::optional<SkColor> ContentsBackgroundColor(content::WebContents* contents);
+
+
+void MarkAheadBlank(content::WebContents* contents);
+
+void EndAheadBlank(content::WebContents* contents);
+
+bool InAheadBlank(content::WebContents* contents);
+
+}
+
+#endif

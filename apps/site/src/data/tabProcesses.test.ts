@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { isOutdatedByTabProcesses, isStillAhead } from "./tabProcesses.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-const rows = (JSON.parse(read("./bench.json")) as { rows: { id: string; browsers: { ardia: { version?: string } } }[] }).rows;
+const rows = (JSON.parse(read("./bench.json")) as { rows: { id: string; browsers: { yukon: { version?: string } } }[] }).rows;
 const COUNTED = ["memory-1", "memory-10", "memory-20", "memory-closed", "idle-cpu-20", "idle-cpu-20-steady", "idle-wakeups-20", "idle-wakeups-20-steady"];
 
 test("memory and 20-tab CPU figures measured before 0.2.53 are outdated, nightlies of it included", () => {
@@ -22,7 +22,7 @@ test("every other figure stays, whatever version it was measured with", () => {
   for (const { id } of rows.filter(({ id }) => !COUNTED.includes(id))) assert.equal(isOutdatedByTabProcesses(id, "0.2.38-nightly.8"), false, id);
 });
 
-test("a card shows only while Ardia is ahead of every browser on it", () => {
+test("a card shows only while Yukon is ahead of every browser on it", () => {
   assert.equal(isStillAhead([1.5, 2.6]), true);
   assert.equal(isStillAhead([0.9, 2.6]), false);
   assert.equal(isStillAhead([1, 2.6]), false);
@@ -30,7 +30,7 @@ test("a card shows only while Ardia is ahead of every browser on it", () => {
 });
 
 test("every page takes these figures through the rule, never from bench.json itself", () => {
-  assert.match(read("./benchCompare.ts"), /isOutdatedByTabProcesses\(row\.id, a\.version \?\? ardiaMeta\.version\)/);
+  assert.match(read("./benchCompare.ts"), /isOutdatedByTabProcesses\(row\.id, a\.version \?\? yukonMeta\.version\)/);
   assert.match(read("./speed.ts"), /isOutdatedByTabProcesses\(row, /);
   const card = read("../components/speed/Speed.astro");
   assert.match(card, /memory\.holds && \(\s*<article class="memory">/);

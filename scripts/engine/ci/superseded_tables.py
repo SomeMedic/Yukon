@@ -28,10 +28,10 @@ import sys
 PREFIX = "Prebuilt engine rows for "
 BOTS = {"app/github-actions", "github-actions", "github-actions[bot]"}
 TABLES = {
-    "mac-arm64": "packages/ardiacore/prebuilt-engines.tsv",
-    "mac-x64": "packages/ardiacore/prebuilt-engines-mac-x64.tsv",
-    "linux-x64": "packages/ardiacore/prebuilt-engines-linux.tsv",
-    "linux-arm64": "packages/ardiacore/prebuilt-engines-linux-arm64.tsv",
+    "mac-arm64": "packages/yukoncore/prebuilt-engines.tsv",
+    "mac-x64": "packages/yukoncore/prebuilt-engines-mac-x64.tsv",
+    "linux-x64": "packages/yukoncore/prebuilt-engines-linux.tsv",
+    "linux-arm64": "packages/yukoncore/prebuilt-engines-linux-arm64.tsv",
 }
 FAMILIES = {"mac-arm64": "macos", "mac-x64": "macos", "linux-x64": "linux", "linux-arm64": "linux", "windows": "win"}
 WINDOWS_PIN = "scripts/windows/engine/prebuilt.json"

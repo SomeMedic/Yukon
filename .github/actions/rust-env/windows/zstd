@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ ${ARDIA_WINDOWS_CACHE_RESTORE:-} != true || ( $* != -d && $* != "-d -d" ) ]]; then
+if [[ ${YUKON_WINDOWS_CACHE_RESTORE:-} != true || ( $* != -d && $* != "-d -d" ) ]]; then
   exec zstd.exe "$@"
 fi
 
 native_tar="$(cygpath -u "${SYSTEMROOT:-C:/Windows}")/System32/tar.exe"
-unset ARDIA_WINDOWS_CACHE_RESTORE
+unset YUKON_WINDOWS_CACHE_RESTORE
 emit_tar_end_of_archive() { dd if=/dev/zero bs=1024 count=1 2>/dev/null; }
 if emit_tar_end_of_archive | zstd.exe --long=27 -q | "$native_tar" -tf - >/dev/null 2>&1; then
   archive=$(readlink /proc/self/fd/0 2>/dev/null || true)
-  if [[ ${ARDIA_PACKED_CACHE:-} == true ]] || { [[ -f $archive ]] && "$native_tar" -tqf "$archive" 'target/cargo-cache.tar*' >/dev/null 2>&1; }; then
+  if [[ ${YUKON_PACKED_CACHE:-} == true ]] || { [[ -f $archive ]] && "$native_tar" -tqf "$archive" 'target/cargo-cache.tar*' >/dev/null 2>&1; }; then
     echo "Streaming outer Cargo cache directly into $native_tar" >&2
     base="$GITHUB_WORKSPACE/.cargo-cache-restore"
     mkdir -p "$base"

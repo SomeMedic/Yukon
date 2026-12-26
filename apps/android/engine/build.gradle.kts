@@ -9,7 +9,7 @@ plugins {
 
 val phoneNative = projectDir.resolve("../../../packages/phone")
 val phoneMain = phoneNative.resolve("android/src/main")
-val phoneScriptlets = phoneNative.resolve("ios/ArdiaKit/Sources/ArdiaBrowser/Blocking/Scriptlets")
+val phoneScriptlets = phoneNative.resolve("ios/YukonKit/Sources/YukonBrowser/Blocking/Scriptlets")
 
 @Suppress("UNCHECKED_CAST")
 val phoneTests = JsonSlurper().parse(phoneNative.resolve("android/test-modules.json")) as Map<String, List<String>>
@@ -43,22 +43,22 @@ val sharePageEngine = tasks.register<SharePageEngine>("sharePageEngine") {
     source.set(phoneMain.resolve("java"))
     shared.set(
         listOf(
-            "com/ardia/browser/**",
-            "com/ardia/browsing/**",
-            "com/ardia/blocking/**",
-            "com/ardia/logins/**",
-            "com/ardia/sync/LoginSink.kt",
-            "com/ardia/sync/core/SyncKeys.kt",
-            "com/ardia/sync/core/Base32.kt",
-            "com/ardia/phone/PageGestures.kt",
-            "com/ardia/phone/MotionPlan.kt",
-            "com/ardia/phone/SitePermissionGate.kt",
-            "com/ardia/phone/SitePermissionStore.kt",
-            "com/ardia/phone/PictureInPicture.kt",
-            "com/ardia/phone/FullscreenHost.kt",
-            "com/ardia/phone/FullscreenGestures.kt",
-            "com/ardia/phone/FullscreenPlayerControls.kt",
-            "com/ardia/phone/InsetHold.kt",
+            "com/yukon/browser/**",
+            "com/yukon/browsing/**",
+            "com/yukon/blocking/**",
+            "com/yukon/logins/**",
+            "com/yukon/sync/LoginSink.kt",
+            "com/yukon/sync/core/SyncKeys.kt",
+            "com/yukon/sync/core/Base32.kt",
+            "com/yukon/phone/PageGestures.kt",
+            "com/yukon/phone/MotionPlan.kt",
+            "com/yukon/phone/SitePermissionGate.kt",
+            "com/yukon/phone/SitePermissionStore.kt",
+            "com/yukon/phone/PictureInPicture.kt",
+            "com/yukon/phone/FullscreenHost.kt",
+            "com/yukon/phone/FullscreenGestures.kt",
+            "com/yukon/phone/FullscreenPlayerControls.kt",
+            "com/yukon/phone/InsetHold.kt",
             "com/google/re2j/**",
         ),
     )
@@ -78,7 +78,7 @@ val sharePhoneTestSupport = tasks.register<SharePageEngine>("sharePhoneTestSuppo
 }
 
 android {
-    namespace = "com.ardia.browser"
+    namespace = "com.yukon.browser"
     compileSdk = 37
     defaultConfig {
         minSdk = 29
@@ -88,7 +88,7 @@ android {
         getByName("main") {
             res.directories.add(phoneMain.resolve("res").path)
             assets.directories.add(phoneMain.resolve("assets").path)
-            assets.directories.add(phoneNative.resolve("ios/ArdiaKit/Sources/ArdiaShared/Scripts/PageMedia").path)
+            assets.directories.add(phoneNative.resolve("ios/YukonKit/Sources/YukonShared/Scripts/PageMedia").path)
             resources.directories.add(phoneMain.resolve("resources").path)
             resources.directories.add(phoneScriptlets.path)
         }

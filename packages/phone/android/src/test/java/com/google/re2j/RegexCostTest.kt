@@ -1,13 +1,13 @@
 package com.google.re2j
 
-import com.ardia.blocking.ListRegex
+import com.yukon.blocking.ListRegex
 import java.util.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RegexCostTest {
-    private fun cost(pattern: String) = ArdiaRegexCosts.of(pattern)!!
+    private fun cost(pattern: String) = YukonRegexCosts.of(pattern)!!
 
     @Test
     fun repeatsAfterBracedEscapesAndAlternationsAreMeasuredAsRe2jBuildsThem() {

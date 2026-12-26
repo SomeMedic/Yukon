@@ -29,7 +29,7 @@ export function uboVersion(app) {
   }
 }
 
-export const uboSeeded = (app) => existsSync(join(app, "Contents/Resources/Extensions/ublock/ardia-seed/storage.json"));
+export const uboSeeded = (app) => existsSync(join(app, "Contents/Resources/Extensions/ublock/yukon-seed/storage.json"));
 
 const appCdhash = (app) => spawnSync("codesign", ["-dvvv", app], { encoding: "utf8" }).stderr?.match(/^CDHash=([0-9a-f]+)$/m)?.[1] ?? null;
 

@@ -114,7 +114,7 @@ export const appEnv = (app, env) => {
   const binary = binaryOf(app);
   const forThisBuild = forBuild(binary, env);
   if (basename(binary) !== "Netnyahoo") return forThisBuild;
-  const legacy = Object.fromEntries(Object.entries(forThisBuild).filter(([k]) => k.startsWith("ARDIA_")).map(([k, v]) => [`NETNYAHOO_${k.slice("ARDIA_".length)}`, v]));
+  const legacy = Object.fromEntries(Object.entries(forThisBuild).filter(([k]) => k.startsWith("YUKON_")).map(([k, v]) => [`NETNYAHOO_${k.slice("YUKON_".length)}`, v]));
   return { ...forThisBuild, ...legacy };
 };
 export const onScreenWindows = (pid) => JSON.parse(execFileSync("osascript", ["-l", "JavaScript", "-e",
@@ -368,7 +368,7 @@ export async function launch(app, opts = {}) {
   if (busy.length) throw new Error(`DevTools port ${port} is already in use by pid ${busy.join(", ")}`);
   const switches = [opts.switches].flat().filter(Boolean).join(" ");
   const copy = testCopyLaunch({
-    ARDIA_BACKGROUND: "1", ARDIA_DATA_DIR: data, ARDIA_REMOTE_DEBUGGING_PORT: String(port),
+    YUKON_BACKGROUND: "1", YUKON_DATA_DIR: data, YUKON_REMOTE_DEBUGGING_PORT: String(port),
     ...launchVariables({
       instance: scratchInstance(data, { ...(switches ? { chromiumSwitches: switches } : {}), ...opts.instance }),
       test: opts.test, trace: opts.trace, switchOverrides: opts.switchOverrides,

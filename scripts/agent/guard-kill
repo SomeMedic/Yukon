@@ -17,7 +17,7 @@ except Exception:
 
 
 def agent_guards_enabled(directories):
-    if os.environ.get("ARDIA_AGENT_GUARDS") == "1":
+    if os.environ.get("YUKON_AGENT_GUARDS") == "1":
         return True
     places = []
     for directory in directories:
@@ -26,13 +26,13 @@ def agent_guards_enabled(directories):
             directory = None if parent == directory else parent
         if isinstance(directory, str) and directory and ["-C", directory] not in places:
             places.append(["-C", directory])
-    launched_for = os.environ.get("ARDIA_GUARD_COMMON_DIR")
+    launched_for = os.environ.get("YUKON_GUARD_COMMON_DIR")
     if launched_for:
         places.append(["--git-dir", launched_for])
     for place in places or [[]]:
         try:
             setting = subprocess.run(
-                ["git", *place, "config", "--bool", "--get", "ardia.agentGuards"], capture_output=True, text=True, timeout=10
+                ["git", *place, "config", "--bool", "--get", "yukon.agentGuards"], capture_output=True, text=True, timeout=10
             )
         except Exception:
             continue

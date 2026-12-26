@@ -1,5 +1,5 @@
-import type { KeyPayload, ViewContext } from "ardia/ui";
-import { active } from "ardia/tabs";
+import type { KeyPayload, ViewContext } from "yukon/ui";
+import { active } from "yukon/tabs";
 import { FindBar } from "./components/FindBar.tsx";
 import { EmptyState, PasswordSheet, ProblemPill, SignatureDrawer, StatusPill } from "./components/Overlays.tsx";
 import { DocumentStatus, PageCanvas } from "./components/PageCanvas.tsx";

@@ -6,14 +6,14 @@
 #
 #   mac-arm64    scripts/publish-engine.sh: the engine-<key:12> prerelease, its symbols and source, and the
 #                prebuilt-engines.tsv row
-#   mac-x64      scripts/publish-engine.sh --cpu x64: the same prerelease's ArdiaCore-<key:12>-mac-x64.* assets and the
+#   mac-x64      scripts/publish-engine.sh --cpu x64: the same prerelease's YukonCore-<key:12>-mac-x64.* assets and the
 #                prebuilt-engines-mac-x64.tsv row
 #   linux-x64    scripts/linux/publish-engine.sh --upload: the same prerelease's Linux assets and the
 #                prebuilt-engines-linux.tsv row
-#   linux-arm64  scripts/linux/publish-engine.sh --upload --cpu arm64: its ArdiaCore-<key:12>-linux-arm64.* assets and
+#   linux-arm64  scripts/linux/publish-engine.sh --upload --cpu arm64: its YukonCore-<key:12>-linux-arm64.* assets and
 #                the prebuilt-engines-linux-arm64.tsv row
-#   win-x64    the windows-engine-<key:12> prerelease with ardia-chromium-win-x64.zip and its SHA-256
-#   win-arm64  the same prerelease's ardia-chromium-win-arm64.zip; commit-tables.sh pins prebuilt.json once both are
+#   win-x64    the windows-engine-<key:12> prerelease with yukon-chromium-win-x64.zip and its SHA-256
+#   win-arm64  the same prerelease's yukon-chromium-win-arm64.zip; commit-tables.sh pins prebuilt.json once both are
 #              there
 #
 # A key whose row is already in its table publishes nothing and prints no row. A key whose release already holds its
@@ -48,7 +48,7 @@ if [ "$check" = 0 ]; then
   export AC_CHROMIUM_BUILD=$root CHROMIUM_SRC=$root/chromium_git/chromium/src AC_LOCK_ROOT=$dest/.locks
   mkdir -p "$dest" "$AC_LOCK_ROOT"
 fi
-gh_repo=${GITHUB_REPOSITORY:-ardia-browser/ardia}
+gh_repo=${GITHUB_REPOSITORY:-SomeMedic/Yukon}
 if [ -z "${GH_RETRY_BUDGET_FILE:-}" ]; then
   GH_RETRY_BUDGET_FILE=$(mktemp)
   trap 'rm -f "$GH_RETRY_BUDGET_FILE"' EXIT
@@ -127,30 +127,30 @@ case "$platform" in
   mac-arm64 | mac-x64)
     cpu=${platform#mac-}
     case "$cpu" in
-      arm64) table=$repo/packages/ardiacore/prebuilt-engines.tsv suffix="" ;;
-      x64) table=$repo/packages/ardiacore/prebuilt-engines-mac-x64.tsv suffix=-mac-x64 ;;
+      arm64) table=$repo/packages/yukoncore/prebuilt-engines.tsv suffix="" ;;
+      x64) table=$repo/packages/yukoncore/prebuilt-engines-mac-x64.tsv suffix=-mac-x64 ;;
     esac
     key=$("$repo/engine/engine-key.sh" --platform macos)
     awk -v k="$key" '$1 == k { found = 1 } END { exit !found }' "$table" && exit 0
-    k=${key:0:12} tag=engine-${key:0:12} asset=ArdiaCore-${key:0:12}$suffix.tar.xz
-    companions=("$asset.sha256" "ArdiaCore-$k$suffix-symbols.tar.xz" "ArdiaCore-$k$suffix-uuids.txt" "ArdiaCore-$k$suffix-source.tar.xz")
+    k=${key:0:12} tag=engine-${key:0:12} asset=YukonCore-${key:0:12}$suffix.tar.xz
+    companions=("$asset.sha256" "YukonCore-$k$suffix-symbols.tar.xz" "YukonCore-$k$suffix-uuids.txt" "YukonCore-$k$suffix-source.tar.xz")
     ;;
   linux-x64 | linux-arm64)
     cpu=${platform#linux-}
     case "$cpu" in
-      x64) table=$repo/packages/ardiacore/prebuilt-engines-linux.tsv ;;
-      arm64) table=$repo/packages/ardiacore/prebuilt-engines-linux-arm64.tsv ;;
+      x64) table=$repo/packages/yukoncore/prebuilt-engines-linux.tsv ;;
+      arm64) table=$repo/packages/yukoncore/prebuilt-engines-linux-arm64.tsv ;;
     esac
     key=$("$repo/engine/engine-key.sh" --platform linux)
     awk -v k="$key" '$1 == k { found = 1 } END { exit !found }' "$table" && exit 0
-    k=${key:0:12} tag=engine-${key:0:12} asset=ArdiaCore-${key:0:12}-linux-$cpu.tar.xz
-    companions=("$asset.sha256" "ArdiaCore-$k-linux-$cpu-symbols.tar.xz" "ArdiaCore-$k-linux-$cpu-symbols.tar.xz.sha256")
+    k=${key:0:12} tag=engine-${key:0:12} asset=YukonCore-${key:0:12}-linux-$cpu.tar.xz
+    companions=("$asset.sha256" "YukonCore-$k-linux-$cpu-symbols.tar.xz" "YukonCore-$k-linux-$cpu-symbols.tar.xz.sha256")
     ;;
   win-x64 | win-arm64)
     cpu=${platform#win-}
     key=$("$repo/engine/engine-key.sh" --platform win)
     [ "$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["key"])' "$repo/scripts/windows/engine/prebuilt.json")" != "$key" ] || exit 0
-    tag="windows-engine-${key:0:12}" asset=ardia-chromium-win-$cpu.zip
+    tag="windows-engine-${key:0:12}" asset=yukon-chromium-win-$cpu.zip
     companions=("$asset.sha256")
     ;;
   *) echo "publish: unknown platform $platform" >&2; exit 64 ;;

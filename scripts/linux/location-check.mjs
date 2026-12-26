@@ -6,16 +6,16 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { launchArdia, quitArdia } from "./drm-check.mjs";
+import { launchYukon, quitYukon } from "./drm-check.mjs";
 import { checkLayout, resolveAppLayout, seedSession, unpackPackage } from "./smoke-gpui.mjs";
 
 const USAGE = `usage: node scripts/linux/location-check.mjs (--app DIR | --package FILE) --out DIR [--no-xvfb] [--no-sandbox] [--allow-old-engine]
 
-Proves a packaged Linux GPUI Ardia gives a site the position GeoClue reports (#12417). It starts a system bus of its
-own with fake_geoclue.py on it, launches Ardia against that bus, allows location for one loopback origin and blocks it
+Proves a packaged Linux GPUI Yukon gives a site the position GeoClue reports (#12417). It starts a system bus of its
+own with fake_geoclue.py on it, launches Yukon against that bus, allows location for one loopback origin and blocks it
 for another, and opens a page on each that calls getCurrentPosition. The allowed page must get the fake position for a
-coarse and a precise request, GeoClue must see Ardia ask for city and then exact accuracy, and the blocked page must be
-refused without GeoClue hearing of it. Writes location-check.md, results.json and Ardia's logs to --out.
+coarse and a precise request, GeoClue must see Yukon ask for city and then exact accuracy, and the blocked page must be
+refused without GeoClue hearing of it. Writes location-check.md, results.json and Yukon's logs to --out.
 --allow-old-engine reports one outcome as a known gap, for an engine built before the fix: both requests end with error 2
 and GeoClue was never asked. Any other wrong answer still fails.`;
 
@@ -53,7 +53,7 @@ export function judge({ allowed, blocked, calls }) {
   const problems = [];
   if (allowed.some((answer) => answer !== POSITION)) problems.push(`the allowed page got ${allowed.join(" then ")}, not ${POSITION} twice`);
   if (asked("GetClient").length !== 1) problems.push(`GeoClue was asked for a client ${asked("GetClient").length} times, not once`);
-  if (asked("DesktopId").join() !== "ardia") problems.push(`GeoClue heard the desktop id ${JSON.stringify(asked("DesktopId"))}, not ardia`);
+  if (asked("DesktopId").join() !== "yukon") problems.push(`GeoClue heard the desktop id ${JSON.stringify(asked("DesktopId"))}, not yukon`);
   if (asked("RequestedAccuracyLevel").join() !== "4,8") problems.push(`GeoClue heard the accuracy levels ${JSON.stringify(asked("RequestedAccuracyLevel"))}, not 4 then 8`);
   const missingProvider = !calls.length && allowed.every((answer) => answer === "error 2");
   const refused = blocked.every((answer) => answer === "error 1") ? [] : [`the blocked page got ${blocked.join(" then ")}, not a refusal`];
@@ -109,7 +109,7 @@ export async function startGeoClue(dir, service = ["python3", "-I", FAKE_GEOCLUE
 
 export async function runCheck(options, { geoclue: startService = startGeoClue } = {}) {
   mkdirSync(options.out, { recursive: true });
-  const scratch = mkdtempSync(join(tmpdir(), "ardia-location-"));
+  const scratch = mkdtempSync(join(tmpdir(), "yukon-location-"));
   const dataDir = join(scratch, "data");
   mkdirSync(dataDir);
   const results = [];
@@ -123,7 +123,7 @@ export async function runCheck(options, { geoclue: startService = startGeoClue }
     geoclue = await startService(scratch);
     await new Promise((listening) => server.listen(0, "127.0.0.1", listening));
     const args = ["--no-onboarding", "--ozone-platform=x11", ...(options.noSandbox ? ["--no-sandbox"] : [])];
-    run = await launchArdia({ layout, dataDir, args, xvfb: !options.noXvfb, out: options.out, name: "location", env: { DBUS_SYSTEM_BUS_ADDRESS: geoclue.address } });
+    run = await launchYukon({ layout, dataDir, args, xvfb: !options.noXvfb, out: options.out, name: "location", env: { DBUS_SYSTEM_BUS_ADDRESS: geoclue.address } });
     const answer = async (host, value) => {
       const origin = `http://${host}:${server.address().port}`;
       await run.request("sites.set", { origin, type: "location", value });
@@ -147,7 +147,7 @@ export async function runCheck(options, { geoclue: startService = startGeoClue }
     results.push("PASS  a blocked site was refused, and GeoClue never heard of it");
     if (problems.length && !(options.allowOldEngine && missingProvider)) throw new Error(problems.join("; "));
     results.push(problems.length ? `GAP   ${problems.join("; ")}. This engine was built before #12417 was fixed` : `PASS  an allowed site got ${POSITION} from GeoClue, at city and then exact accuracy`);
-    await quitArdia(run);
+    await quitYukon(run);
     run = null;
     geoclue.alive();
     results.push("PASS  quit -> exited cleanly with code 0");

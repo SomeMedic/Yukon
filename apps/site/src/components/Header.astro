@@ -37,7 +37,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
     <a
       class="mark"
       href={`${home}#top`}
-      aria-label={home ? "Ardia home" : "Ardia, back to top"}
+      aria-label={home ? "Yukon home" : "Yukon, back to top"}
       aria-description="Right-click for the press kit"
       data-press={`${base}/press`}
     >
@@ -45,7 +45,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
         <Image src={paintedWinter} alt="" width={40} height={40} densities={[1, 2]} loading="eager" decoding="sync" fetchpriority="high" />
         {!home && <Image class="nightly-art" src={paintedMidnight} alt="" width={40} height={40} densities={[1, 2]} fetchpriority="low" />}
       </span>
-      <span>Ardia</span>
+      <span>Yukon</span>
     </a>
     <nav class="links" aria-label="Primary">
       {
@@ -187,7 +187,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
     top: 12px;
     left: 12px;
     z-index: 40;
-    padding: 10px var(--ardia-space-page);
+    padding: 10px var(--yukon-space-page);
     border-radius: var(--radius-control);
     background: var(--ink);
     color: var(--ink-on);
@@ -322,7 +322,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
     justify-self: start;
     display: inline-flex;
     align-items: center;
-    gap: var(--ardia-space-tight);
+    gap: var(--yukon-space-tight);
     text-decoration: none;
     color: var(--ink);
     font-family: var(--sans);
@@ -331,7 +331,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
     letter-spacing: -0.022em;
     line-height: 1;
     min-height: var(--control-height);
-    padding-right: var(--ardia-space-hairline);
+    padding-right: var(--yukon-space-hairline);
     border-radius: var(--radius-control);
   }
   .mark-art {
@@ -433,7 +433,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
   .stars {
     display: inline-flex;
     align-items: center;
-    gap: var(--ardia-space-hairline);
+    gap: var(--yukon-space-hairline);
     font-family: var(--sans);
     font-weight: 560;
     line-height: 1;
@@ -451,7 +451,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
     fill: currentColor;
   }
   .bar-cta {
-    --download-padding: var(--ardia-space-page);
+    --download-padding: var(--yukon-space-page);
   }
   @media (min-width: 901px) {
     .actions .social { margin-inline-end: -6px; }
@@ -474,12 +474,12 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
     width: min(440px, calc(100vw - 2 * var(--gutter)));
     max-height: calc(100dvh - var(--navbar-height) - 18px);
     margin: 0;
-    padding: var(--ardia-space-small) var(--ardia-space-medium);
+    padding: var(--yukon-space-small) var(--yukon-space-medium);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
   @media (max-width: 374px) {
-    .donate-pop { padding-inline: var(--ardia-space-small); }
+    .donate-pop { padding-inline: var(--yukon-space-small); }
   }
   @media (max-width: 340px) {
     .donate-pop { --gutter: 8px; }
@@ -581,9 +581,9 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
   }
 
   @media (max-width: 1080px) {
-    .actions { --button-padding: var(--ardia-space-tight); }
+    .actions { --button-padding: var(--yukon-space-tight); }
     .links {
-      gap: var(--ardia-space-micro);
+      gap: var(--yukon-space-micro);
     }
     .links a {
       padding: 0 9px;
@@ -637,7 +637,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
     .actions {
       --button-inset: 0px;
     }
-    .bar-cta { --download-padding: var(--ardia-space-small); }
+    .bar-cta { --download-padding: var(--yukon-space-small); }
     .menu-backdrop:not([hidden]) {
       display: block;
       position: fixed;
@@ -653,8 +653,8 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
       display: block;
       position: absolute;
       top: calc(var(--navbar-height) + 6px);
-      left: var(--ardia-space-tight);
-      right: var(--ardia-space-tight);
+      left: var(--yukon-space-tight);
+      right: var(--yukon-space-tight);
       border-radius: var(--radius-panel);
       overflow: hidden;
       z-index: 2;
@@ -675,7 +675,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
     .menu-pages a {
       display: flex;
       align-items: center;
-      gap: var(--ardia-space-small);
+      gap: var(--yukon-space-small);
       min-height: 48px;
       font-family: var(--sans);
       font-weight: 700;
@@ -705,13 +705,13 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--ardia-space-hairline) var(--ardia-space-medium);
+      gap: var(--yukon-space-hairline) var(--yukon-space-medium);
       margin-top: 18px;
     }
     .menu-social a {
       display: inline-flex;
       align-items: center;
-      gap: var(--ardia-space-tight);
+      gap: var(--yukon-space-tight);
       min-height: var(--control-height);
       font-family: var(--sans);
       font-weight: 580;
@@ -751,9 +751,9 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
     }
     .actions {
       --button-font-size: .78rem;
-      --button-padding: var(--ardia-space-hairline);
+      --button-padding: var(--yukon-space-hairline);
     }
-    .bar-cta { --download-padding: var(--ardia-space-tight); }
+    .bar-cta { --download-padding: var(--yukon-space-tight); }
   }
   @keyframes drop {
     from {

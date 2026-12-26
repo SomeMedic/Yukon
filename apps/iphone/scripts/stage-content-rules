@@ -4,12 +4,12 @@
 #   apps/iphone/scripts/stage-content-rules [--optional] <ContentRules folder>
 #   apps/iphone/scripts/stage-content-rules -h | --help
 #
-# The Ardia target's Stage Content Rules build phase runs this with $TARGET_BUILD_DIR/
+# The Yukon target's Stage Content Rules build phase runs this with $TARGET_BUILD_DIR/
 # $UNLOCALIZED_RESOURCES_FOLDER_PATH/ContentRules. It builds the pinned uBlock Origin Lite rules with
-# crates/ardia-app/resources/ubol-webkit.sh, the converter the Mac app bundles, into UBOL_VENDOR_DIR (default
+# crates/yukon-app/resources/ubol-webkit.sh, the converter the Mac app bundles, into UBOL_VENDOR_DIR (default
 # $CARGO_TARGET_DIR/gpui-ubol-webkit, so a Mac build and a phone build share one download), then copies the
 # <id>.rules file of each list uBlock Origin Lite turns on by default plus annoyances-cookies, which the cookie
-# banner switch needs. The phone loads only the .rules files (crates/ardia-content-rules/src/phone.rs), and every
+# banner switch needs. The phone loads only the .rules files (crates/yukon-content-rules/src/phone.rs), and every
 # list in the folder is selected until the person turns it off, so the regional and annoyance lists stay out.
 # Needs python3, curl, unzip and shasum, which macOS has, and network access the first time.
 #
@@ -32,8 +32,8 @@ dest="${1:-}"
 [ -n "$dest" ] || die "stage-content-rules needs the ContentRules folder to write"
 
 if [ "$optional" = 1 ]; then
-  if [ "${ARDIA_SKIP_CONTENT_RULES:-0}" = 1 ]; then
-    echo "warning: skipping built-in filter lists because ARDIA_SKIP_CONTENT_RULES=1"
+  if [ "${YUKON_SKIP_CONTENT_RULES:-0}" = 1 ]; then
+    echo "warning: skipping built-in filter lists because YUKON_SKIP_CONTENT_RULES=1"
     exit 0
   fi
   if "${BASH_SOURCE[0]}" "$dest" 2>&1 | sed 's/^error: /warning: /'; then
@@ -44,8 +44,8 @@ if [ "$optional" = 1 ]; then
 fi
 
 vendor="${UBOL_VENDOR_DIR:-${CARGO_TARGET_DIR:-$root/target}/gpui-ubol-webkit}"
-UBOL_VENDOR_DIR="$vendor" bash "$root/crates/ardia-app/resources/ubol-webkit.sh" >&2 \
-  || die "the uBlock Origin Lite rules could not be built (crates/ardia-app/resources/ubol-webkit.sh, above)"
+UBOL_VENDOR_DIR="$vendor" bash "$root/crates/yukon-app/resources/ubol-webkit.sh" >&2 \
+  || die "the uBlock Origin Lite rules could not be built (crates/yukon-app/resources/ubol-webkit.sh, above)"
 rules="$vendor/rules"
 [ -s "$rules/rulesets.json" ] || die "$rules/rulesets.json is missing, so the uBlock Origin Lite rules are not built"
 

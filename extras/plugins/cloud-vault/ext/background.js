@@ -1,7 +1,7 @@
 import { createEngine } from "./engine.js";
 import { relay } from "./relay.js";
 
-const bridge = globalThis.ardiaPluginBridge;
+const bridge = globalThis.yukonPluginBridge;
 const run = createEngine(globalThis.crypto);
 const TICK_MS = 15_000;
 const TICK_ALARM = "cloud-vault.tick";

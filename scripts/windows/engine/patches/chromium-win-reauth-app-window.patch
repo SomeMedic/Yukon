@@ -21,22 +21,22 @@
  #include "components/prefs/pref_service.h"
  #include "ui/aura/window.h"
  #include "ui/views/win/hwnd_util.h"
-+#include "ardia/win/hooks.h"  // nogncheck
++#include "yukon/win/hooks.h"  // nogncheck
 +
-+HWND (*g_ardia_win_prompt_window)() = nullptr;
++HWND (*g_yukon_win_prompt_window)() = nullptr;
  
  namespace {
  
-+// Ardia: the app's own timeout for an export is two minutes; a confirmation
++// Yukon: the app's own timeout for an export is two minutes; a confirmation
 +// that arrives after this counts as refused, so nothing is written once the
 +// app has given up.
-+constexpr base::TimeDelta kArdiaConfirmationDeadline = base::Seconds(110);
++constexpr base::TimeDelta kYukonConfirmationDeadline = base::Seconds(110);
 +
-+HWND ArdiaPromptWindow() {
-+  return g_ardia_win_prompt_window ? g_ardia_win_prompt_window() : nullptr;
++HWND YukonPromptWindow() {
++  return g_yukon_win_prompt_window ? g_yukon_win_prompt_window() : nullptr;
 +}
 +
-+void CloseArdiaPrompts(HWND parent) {
++void CloseYukonPrompts(HWND parent) {
 +  HWND prompt = nullptr;
 +  while ((prompt = ::FindWindowExW(nullptr, prompt,
 +                                   L"Credential Dialog Xaml Host", nullptr))) {
@@ -46,27 +46,27 @@
 +  }
 +}
 +
-+using ArdiaAnswer = std::shared_ptr<base::OnceCallback<void(bool)>>;
++using YukonAnswer = std::shared_ptr<base::OnceCallback<void(bool)>>;
 +
-+base::OnceCallback<void(bool)> ArdiaWithDeadline(
++base::OnceCallback<void(bool)> YukonWithDeadline(
 +    base::OnceCallback<void(bool)> done) {
-+  ArdiaAnswer answer =
++  YukonAnswer answer =
 +      std::make_shared<base::OnceCallback<void(bool)>>(std::move(done));
-+  HWND parent = ArdiaPromptWindow();
++  HWND parent = YukonPromptWindow();
 +  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
 +      FROM_HERE,
 +      base::BindOnce(
-+          [](ArdiaAnswer answer, HWND parent) {
++          [](YukonAnswer answer, HWND parent) {
 +            if (!*answer) {
 +              return;
 +            }
 +            std::move(*answer).Run(false);
-+            CloseArdiaPrompts(parent);
++            CloseYukonPrompts(parent);
 +          },
 +          answer, parent),
-+      kArdiaConfirmationDeadline);
++      kYukonConfirmationDeadline);
 +  return base::BindOnce(
-+      [](ArdiaAnswer answer, bool authenticated) {
++      [](YukonAnswer answer, bool authenticated) {
 +        if (*answer) {
 +          std::move(*answer).Run(authenticated);
 +        }
@@ -81,9 +81,9 @@
  
  void AuthenticateWithLegacyApi(const std::u16string& message,
                                 base::OnceCallback<void(bool)> result_callback) {
-+  // Ardia: the password prompt waits on a pool thread, parented to the app
++  // Yukon: the password prompt waits on a pool thread, parented to the app
 +  // window, so the UI thread keeps answering and quitting doesn't wait on it.
-+  if (HWND parent = ArdiaPromptWindow()) {
++  if (HWND parent = YukonPromptWindow()) {
 +    if (std::optional<bool> answer =
 +            password_manager_util_win::AuthenticationAnswerWithoutPrompt(
 +                g_browser_process->local_state())) {
@@ -114,7 +114,7 @@
 -        AuthenticationResultStatusWin::kFailedToFindBrowser);
 -    AuthenticateWithLegacyApi(message, std::move(callback));
 -    return;
-+  HWND hwnd = ArdiaPromptWindow();
++  HWND hwnd = YukonPromptWindow();
 +  if (!hwnd) {
 +    BrowserWindowInterface* browser =
 +        GlobalBrowserCollection::GetInstance()->GetLastActiveBrowser();
@@ -136,14 +136,14 @@
  void AuthenticatorWin::AuthenticateUser(
      const std::u16string& message,
      base::OnceCallback<void(bool)> result_callback) {
-+  if (ArdiaPromptWindow()) {
-+    result_callback = ArdiaWithDeadline(std::move(result_callback));
++  if (YukonPromptWindow()) {
++    result_callback = YukonWithDeadline(std::move(result_callback));
 +  }
    RecordAuthenticationState(AuthenticationStateWin::kStarted);
  
 -  if (base::win::GetVersion() >= base::win::Version::WIN11) {
 +  if (base::win::GetVersion() >= base::win::Version::WIN11 ||
-+      ArdiaPromptWindow()) {
++      YukonPromptWindow()) {
      PerformInteropWindowsHelloAuthenticationAsync(
          std::move(result_callback)
              .Then(base::BindOnce(RecordAuthenticationState,
@@ -226,7 +226,7 @@
                        const std::u16string& password_prompt,
                        PrefService* local_state);
  
-+// Ardia: AuthenticateUser in two parts, so that the prompt can wait on another
++// Yukon: AuthenticateUser in two parts, so that the prompt can wait on another
 +// thread. The answer without a prompt reads prefs and runs on the UI thread.
 +std::optional<bool> AuthenticationAnswerWithoutPrompt(PrefService* local_state);
 +std::u16string CredentialPromptCaption();

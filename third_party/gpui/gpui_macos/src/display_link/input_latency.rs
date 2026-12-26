@@ -17,7 +17,7 @@ use std::{
     time::Duration,
 };
 
-const LATENCY_LOG_ENV: &str = "ARDIA_GPUI_LATENCY_LOG";
+const LATENCY_LOG_ENV: &str = "YUKON_GPUI_LATENCY_LOG";
 const LATE_TOLERANCE_SECONDS: f64 = 0.001;
 const MAX_PENDING_SAMPLES: usize = 256;
 
@@ -280,7 +280,7 @@ pub fn report_presentation(
 }
 
 /// A window's input-to-presentation latency tracking, writing the log named
-/// by `ARDIA_GPUI_LATENCY_LOG=<path>` and feeding a [`LatencySink`], for
+/// by `YUKON_GPUI_LATENCY_LOG=<path>` and feeding a [`LatencySink`], for
 /// whichever are open.
 pub struct InputLatencyLog {
     file: Option<Arc<Mutex<File>>>,

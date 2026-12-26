@@ -9,9 +9,9 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_PUBLIC_KEY, openWindowsEnvelope, parseArguments, rawPublicKey, windowsEnvelope, windowsInstallerName, writeWindowsManifest, writeWindowsSignature } from "./sign-update.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./sign-update.mjs", import.meta.url));
-const RELEASE_WORKFLOW = fileURLToPath(new URL("../../.github/workflows/release.yml", import.meta.url));
+const RELEASE_WORKFLOW = fileURLToPath(new URL("../../.github/workflow-templates/release.yml", import.meta.url));
 const LINUX_KEY = fileURLToPath(new URL("../linux/linux-update.pem", import.meta.url));
-const PUBLISHED = "https://github.com/ardia-browser/ardia/releases/download/";
+const PUBLISHED = "https://github.com/SomeMedic/Yukon/releases/download/";
 
 function scratch(t) {
   const dir = mkdtempSync(join(tmpdir(), "win-sign-update-test-"));
@@ -32,9 +32,9 @@ function writeFeed(dir, build = 60) {
   const feed = { version: "0.2.48-nightly.1", build };
   for (const cpu of ["x64", "arm64"]) {
     const bytes = Buffer.from(`installer-${cpu}-${build}-${"a".repeat(64)}`);
-    writeFileSync(join(dir, `Ardia-Setup-${cpu}.exe`), bytes);
+    writeFileSync(join(dir, `Yukon-Setup-${cpu}.exe`), bytes);
     feed[cpu] = {
-      url: `${PUBLISHED}windows-alpha/Ardia-Setup-${cpu}-${build}.exe`,
+      url: `${PUBLISHED}windows-alpha/Yukon-Setup-${cpu}-${build}.exe`,
       sha256: createHash("sha256").update(bytes).digest("hex"),
       bytes: bytes.length,
     };
@@ -104,7 +104,7 @@ test("argument parsing enforces --manifest and exactly one of --key or --ephemer
 });
 
 function writeRelease(dir, version = "0.2.51-nightly.4", build = 7400, cpus = ["x64", "arm64"]) {
-  writeFileSync(join(dir, "Ardia.build.json"), JSON.stringify({ version, build, cpu: "x64", shell: "gpui" }));
+  writeFileSync(join(dir, "Yukon.build.json"), JSON.stringify({ version, build, cpu: "x64", shell: "gpui" }));
   const installers = {};
   for (const cpu of cpus) {
     const bytes = Buffer.from(`installer-${cpu}-${version}`);
@@ -125,7 +125,7 @@ test("a release folder becomes the manifest installed Windows apps read", async 
   assert.equal(manifest.build, 7400);
   for (const cpu of ["x64", "arm64"]) {
     assert.deepEqual(manifest[cpu], {
-      url: `${PUBLISHED}v0.2.51-nightly.4/Ardia-0.2.51-nightly.4-windows-${cpu}-setup.exe`,
+      url: `${PUBLISHED}v0.2.51-nightly.4/Yukon-0.2.51-nightly.4-windows-${cpu}-setup.exe`,
       sha256: createHash("sha256").update(installers[cpu]).digest("hex"),
       bytes: installers[cpu].length,
     });
@@ -135,11 +135,11 @@ test("a release folder becomes the manifest installed Windows apps read", async 
 test("a release folder that isn't the release is refused", async (t) => {
   const dir = scratch(t);
   writeRelease(dir, "0.2.51-nightly.3");
-  await assert.rejects(writeWindowsManifest({ releaseDir: dir, version: "0.2.51-nightly.4" }), /are Ardia 0.2.51-nightly.3, not 0.2.51-nightly.4/);
-  await assert.rejects(writeWindowsManifest({ releaseDir: dir, version: "latest" }), /not an Ardia version/);
+  await assert.rejects(writeWindowsManifest({ releaseDir: dir, version: "0.2.51-nightly.4" }), /are Yukon 0.2.51-nightly.3, not 0.2.51-nightly.4/);
+  await assert.rejects(writeWindowsManifest({ releaseDir: dir, version: "latest" }), /not an Yukon version/);
   const empty = scratch(t);
   writeRelease(empty, "0.2.51-nightly.4", 7400, []);
-  await assert.rejects(writeWindowsManifest({ releaseDir: empty, version: "0.2.51-nightly.4" }), /has no Ardia-0.2.51-nightly.4-windows-<cpu>-setup.exe/);
+  await assert.rejects(writeWindowsManifest({ releaseDir: empty, version: "0.2.51-nightly.4" }), /has no Yukon-0.2.51-nightly.4-windows-<cpu>-setup.exe/);
   const zero = scratch(t);
   writeRelease(zero, "0.2.51-nightly.4", 0);
   await assert.rejects(writeWindowsManifest({ releaseDir: zero, version: "0.2.51-nightly.4" }), /isn't a whole number above 0/);
@@ -176,13 +176,13 @@ test("a Windows update envelope is the magic line, the 64-byte signature and the
   const manifest = Buffer.from('{"version":"0.2.51","build":7500}');
   const signature = Buffer.alloc(64, 7);
   const envelope = windowsEnvelope(manifest, signature);
-  assert.equal(envelope.subarray(0, 23).toString(), "ardia-windows-update 1\n");
+  assert.equal(envelope.subarray(0, 23).toString(), "yukon-windows-update 1\n");
   assert.deepEqual(openWindowsEnvelope(envelope), { signature, manifest });
   assert.throws(() => windowsEnvelope(manifest, Buffer.alloc(63)), /64 bytes/);
   assert.throws(() => windowsEnvelope(Buffer.alloc(0), signature), /1 to 65536/);
   assert.throws(() => openWindowsEnvelope(manifest), /not a Windows update envelope/);
-  assert.throws(() => openWindowsEnvelope(Buffer.concat([Buffer.from("ardia-windows-update 2\n"), signature, manifest])), /not a Windows update envelope/);
-  assert.throws(() => openWindowsEnvelope(Buffer.concat([Buffer.from("ardia-windows-update 1\n"), signature])), /not a Windows update envelope/);
+  assert.throws(() => openWindowsEnvelope(Buffer.concat([Buffer.from("yukon-windows-update 2\n"), signature, manifest])), /not a Windows update envelope/);
+  assert.throws(() => openWindowsEnvelope(Buffer.concat([Buffer.from("yukon-windows-update 1\n"), signature])), /not a Windows update envelope/);
 });
 
 test("release.yml windows-sign verify snippet accepts dir and version when run via node stdin", (t) => {

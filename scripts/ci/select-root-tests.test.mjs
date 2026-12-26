@@ -15,7 +15,7 @@ const allGlobs = readRootTestGlobs();
 const fullShards = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 test("Checks scopes a local merge and push without a PR files API or a second checkout", (t) => {
-  const changes = YAML.parse(readFileSync(".github/workflows/checks.yml", "utf8")).jobs.changes;
+  const changes = YAML.parse(readFileSync(".github/workflow-templates/checks.yml", "utf8")).jobs.changes;
   const { steps } = changes;
   const [checkout, green, filter, plan] = steps;
   assert.equal(changes.permissions.actions, "read");
@@ -101,7 +101,7 @@ test("Checks scopes a local merge and push without a PR files API or a second ch
   check("pull_request", { pull_request: { head: { sha: base } } }, all);
   check("pull_request", { pull_request: { head: { sha }, changed_files: 3000 } }, all);
   const merge = git("rev-parse", "HEAD");
-  const translate = commit("crates/ardia-app/src/translate/test.js");
+  const translate = commit("crates/yukon-app/src/translate/test.js");
   check("push", { before: merge }, ["repo", "translate"]);
   const manifest = commit("third_party/gpui/Cargo.toml");
   check("push", { before: translate }, ["repo"]);
@@ -118,7 +118,7 @@ test("full runs and unavailable file lists plan ten shards", () => {
   for (const input of [
     { eventName: "push" },
     { eventName: "pull_request", fullCi: "true", changedFiles: ["apps/site/index.ts"] },
-    { eventName: "pull_request", changedFiles: [".github/workflows/checks.yml"] },
+    { eventName: "pull_request", changedFiles: [".github/workflow-templates/checks.yml"] },
     { eventName: "pull_request", changedFiles: null },
   ]) {
     const { full } = selectGlobs({ ...input, allGlobs });
@@ -129,12 +129,12 @@ test("full runs and unavailable file lists plan ten shards", () => {
 });
 
 test("a PR changing any file the pipefail lint scans runs that lint, wherever the file sits", () => {
-  for (const file of ["scripts/engine/ci/commit-tables.sh", "engine/patches/build/env.sh", "scripts/agent/guard-git", "crates/ardia-app/resources/ubo.sh", "scripts/windows/engine/toolchain.bash"]) {
+  for (const file of ["scripts/engine/ci/commit-tables.sh", "engine/patches/build/env.sh", "scripts/agent/guard-git", "crates/yukon-app/resources/ubo.sh", "scripts/windows/engine/toolchain.bash"]) {
     const { full, globs } = selectGlobs({ eventName: "pull_request", allGlobs, changedFiles: [file] });
     assert.equal(full, false, file);
     assert.ok(globs.includes("scripts/lint-pipefail-readers.test.mjs"), file);
   }
-  for (const file of ["scripts/engine/ci/superseded_tables.py", "crates/ardia-app/src/lib.rs", "third_party/gpui/script.sh"]) {
+  for (const file of ["scripts/engine/ci/superseded_tables.py", "crates/yukon-app/src/lib.rs", "third_party/gpui/script.sh"]) {
     const { globs } = selectGlobs({ eventName: "pull_request", allGlobs, changedFiles: [file] });
     assert.ok(!globs.includes("scripts/lint-pipefail-readers.test.mjs"), file);
   }
@@ -223,7 +223,7 @@ test("nested", async (t) => { await t.test("inner", mark("inner")); });
 });
 
 test("Checks forwards every matrix the planner can pick and falls back to ten free runners", () => {
-  const { changes, repo } = YAML.parse(readFileSync(".github/workflows/checks.yml", "utf8")).jobs;
+  const { changes, repo } = YAML.parse(readFileSync(".github/workflow-templates/checks.yml", "utf8")).jobs;
   const [, allowed, fallback] = changes.outputs.repo_shards.match(/^\$\{\{ steps\.shard-plan\.outcome == 'success' && contains\(fromJSON\('(.+?)'\), steps\.shard-plan\.outputs\.repo_shards\) && steps\.shard-plan\.outputs\.repo_shards \|\| '(.+?)' \}\}$/);
   assert.deepEqual(JSON.parse(allowed), fullShards.map((count) => JSON.stringify(fullShards.slice(0, count))));
   assert.deepEqual(JSON.parse(fallback), fullShards);
@@ -243,7 +243,7 @@ const trackedFiles = () => execFileSync("git", ["ls-files", "-z"], { encoding: "
 const CONTRACT_TEST = "scripts/ci/select-root-tests.test.mjs";
 const FIXTURE_NAMES = {
   "engine/engine-key.test.mjs": [".gitignore", "README.md"],
-  "packages/ardiacore/tests/engine-match.test.mjs": [".gitignore"],
+  "packages/yukoncore/tests/engine-match.test.mjs": [".gitignore"],
   "scripts/agent/run.test.mjs": [".gitignore"],
   "scripts/agent/warm-main.test.mjs": [".gitignore"],
   "scripts/ci/linux-fixture-scope.test.mjs": ["spec/control-socket.md"],
@@ -271,7 +271,7 @@ function routing(tests, sources) {
 }
 
 function checksGaps(files) {
-  const { on, jobs } = YAML.parse(readFileSync(".github/workflows/checks.yml", "utf8"));
+  const { on, jobs } = YAML.parse(readFileSync(".github/workflow-templates/checks.yml", "utf8"));
   const triggers = on.pull_request.paths.map(globToRegExp);
   const repo = JSON.parse(jobs.changes.steps.find((step) => step.id === "filter").env.FILTERS).repo.map(globToRegExp);
   return files.flatMap((file) => [
@@ -316,7 +316,7 @@ test("a pull request that changes a file any root test names runs that test", ()
     ["scripts/gpui-invariants.test.mjs", "scripts/gpui-invariants-baseline.json"],
     ["scripts/engine/op-coverage.test.mjs", "spec/engine/desktop-tab-ops.json"],
     ["scripts/release/preflight.test.mjs", "apps/browser/official-plugins.json"],
-    ["scripts/windows/engine/tests/launch_features.test.mjs", "crates/ardia-engine/src/page_script.js"],
+    ["scripts/windows/engine/tests/launch_features.test.mjs", "crates/yukon-engine/src/page_script.js"],
   ]) {
     assert.ok(namedRepoFiles(testFile, sources.get(testFile), tracked).includes(path), `${testFile} still names ${path}`);
   }
@@ -395,19 +395,19 @@ test("a pull request that changes any script the hello scan reads runs it", () =
 
 test("the named-path contract reads literal, relative and folder paths and flags each gap", () => {
   const testFile = "scripts/gpui-invariants.test.mjs";
-  const tracked = ["assets/brand/ardia/source/app-icon.svg", "apps/site/src/assets/app-icon.svg", "scripts/a-baseline.json", "spec/x/one.md", "spec/x/two.md", "spec/y.md", "notes/b.txt", "README.md"];
-  const source = 'read("assets/brand/ardia/source/app-icon.svg"); read(`apps/site/src/assets/app-icon.svg`); import x from "./a-baseline.json"; files(\'spec/x\'); read(`${dir}/y.md`); "spec/*.md"; "README.md"; "notes"';
+  const tracked = ["assets/brand/yukon/source/app-icon.svg", "apps/site/src/assets/app-icon.svg", "scripts/a-baseline.json", "spec/x/one.md", "spec/x/two.md", "spec/y.md", "notes/b.txt", "README.md"];
+  const source = 'read("assets/brand/yukon/source/app-icon.svg"); read(`apps/site/src/assets/app-icon.svg`); import x from "./a-baseline.json"; files(\'spec/x\'); read(`${dir}/y.md`); "spec/*.md"; "README.md"; "notes"';
   assert.deepEqual(namedRepoFiles(testFile, source, tracked), [
-    "README.md", "apps/site/src/assets/app-icon.svg", "assets/brand/ardia/source/app-icon.svg", "scripts/a-baseline.json", "spec/x/one.md", "spec/x/two.md",
+    "README.md", "apps/site/src/assets/app-icon.svg", "assets/brand/yukon/source/app-icon.svg", "scripts/a-baseline.json", "spec/x/one.md", "spec/x/two.md",
   ]);
-  assert.deepEqual(namedPathGaps(testFile, ["assets/brand/ardia/source/app-icon.svg", "apps/site/src/assets/app-icon.svg"]), []);
-  assert.deepEqual(namedPathGaps(testFile, ["apps/iphone/Ardia/App.swift", "notes/b.txt", "README.md"], { fixtures: ["README.md"] }), [
+  assert.deepEqual(namedPathGaps(testFile, ["assets/brand/yukon/source/app-icon.svg", "apps/site/src/assets/app-icon.svg"]), []);
+  assert.deepEqual(namedPathGaps(testFile, ["apps/iphone/Yukon/App.swift", "notes/b.txt", "README.md"], { fixtures: ["README.md"] }), [
     "notes/b.txt never starts Checks",
     "notes/b.txt never starts the repository job",
   ]);
   const opCoverage = "scripts/engine/op-coverage.test.mjs";
-  const sources = new Map([[opCoverage, 'readFileSync("spec/engine/desktop-tab-ops.json"); scan("scripts/windows/engine/src/ardia/win")']]);
-  assert.deepEqual(namedPathGaps(opCoverage, ["spec/engine/desktop-tab-ops.json", "scripts/windows/engine/src/ardia/win/tab.cc"], { sources }), []);
+  const sources = new Map([[opCoverage, 'readFileSync("spec/engine/desktop-tab-ops.json"); scan("scripts/windows/engine/src/yukon/win")']]);
+  assert.deepEqual(namedPathGaps(opCoverage, ["spec/engine/desktop-tab-ops.json", "scripts/windows/engine/src/yukon/win/tab.cc"], { sources }), []);
   assert.deepEqual(namedPathGaps(opCoverage, ["spec/engine/desktop-tab-ops.json"], { sources: new Map([[opCoverage, ""]]) }), [
     `spec/engine/desktop-tab-ops.json leaves ${opCoverage} out of the scoped run`,
   ]);
@@ -423,7 +423,7 @@ test("the gpui-invariants scan contract follows the test's own corpus roots and 
 });
 
 test("Checks plans scoped shards from the same test sources the run reads", () => {
-  const { steps } = YAML.parse(readFileSync(".github/workflows/checks.yml", "utf8")).jobs.changes;
+  const { steps } = YAML.parse(readFileSync(".github/workflow-templates/checks.yml", "utf8")).jobs.changes;
   const sparse = steps[0].with["sparse-checkout"].trim().split("\n");
   for (const glob of allGlobs) assert.ok(sparse.includes(`/${glob}`), `the which-checks-run checkout leaves out ${glob}, so --plan cannot read those tests`);
 });
@@ -441,7 +441,7 @@ test("a check in its own file counts for the test that runs it", () => {
   assert.ok(named.has("scripts/lib/gpui-source.mjs") && !named.has("lib/gpui-source.mjs"), "a path in a check is relative to the check's own folder");
   assert.match(readFileSync("scripts/ci/select-root-tests.mjs", "utf8"), /macSkipLeftOut\(file, testSource\(file\), reason\)/);
   assert.equal(testSource("scripts/gpui-checks.test.mjs"), readFileSync("scripts/gpui-checks.test.mjs", "utf8"));
-  const { steps } = YAML.parse(readFileSync(".github/workflows/checks.yml", "utf8")).jobs.changes;
+  const { steps } = YAML.parse(readFileSync(".github/workflow-templates/checks.yml", "utf8")).jobs.changes;
   assert.ok(steps[0].with["sparse-checkout"].split("\n").includes("/scripts/gpui-invariants/*.mjs"), "the job that plans the shards can't read those checks");
 });
 
@@ -560,18 +560,18 @@ test("ordinary crate edits run the fast embed test without the full workflow-pat
   const tests = rootTests();
   const sources = new Map(tests.map((testFile) => [testFile, readFileSync(testFile, "utf8")]));
   const route = routing(tests, sources);
-  for (const file of ["crates/ardia-ui/src/sidebar/row.rs", "crates/ardia-state/src/tabs.rs", "crates/ardia-omnibox/src/lib.rs"]) {
+  for (const file of ["crates/yukon-ui/src/sidebar/row.rs", "crates/yukon-state/src/tabs.rs", "crates/yukon-omnibox/src/lib.rs"]) {
     const picked = route(file);
     assert.ok(picked.includes("scripts/ci/workflow-embeds.test.mjs"), `${file} runs workflow-embeds.test.mjs`);
     assert.ok(!picked.includes("scripts/ci/workflow-paths.test.mjs"), `${file} skips workflow-paths.test.mjs`);
   }
-  for (const file of ["Cargo.toml", "crates/ardia-ui/Cargo.toml", ".github/workflows/gpui.yml", "scripts/lib/cargo-path.sh", "scripts/linux/build-gpui.sh", "scripts/agent/locked"]) {
+  for (const file of ["Cargo.toml", "crates/yukon-ui/Cargo.toml", ".github/workflow-templates/gpui.yml", "scripts/lib/cargo-path.sh", "scripts/linux/build-gpui.sh", "scripts/agent/locked"]) {
     assert.ok(route(file).includes("scripts/ci/workflow-paths.test.mjs"), `${file} runs workflow-paths.test.mjs`);
   }
 });
 
 test("every root test Checks skips is run unconditionally by Conventions", () => {
-  const conventions = readFileSync(".github/workflows/conventions.yml", "utf8");
+  const conventions = readFileSync(".github/workflow-templates/conventions.yml", "utf8");
   assert.doesNotMatch(conventions, /^\s*paths:/m);
   for (const file of CONVENTIONS_OWNED_TESTS) {
     assert.ok(conventions.includes(file), `${file} is run by conventions.yml`);
@@ -589,10 +589,10 @@ test("a pull request runs the Mac-only tests it changes or whose scripts it chan
   assert.ok(picked(".agents/skills/release/scripts/feed.sh").includes("scripts/release/feed-sh.test.mjs"));
   assert.ok(picked("scripts/dev-hot").includes("scripts/dev-hot.test.mjs"));
   assert.ok(picked("packages/core-rs/scripts/build-xcframework.sh").includes("scripts/lib/cargo-path.test.mjs"), "a file named outside the script folders counts too");
-  assert.ok(picked("packages/ardiacore/prebuilt-engines.tsv").includes("packages/ardiacore/tests/engine-match.test.mjs"));
-  assert.ok(picked("engine/ardiacore/src/ardia/core/ac_video_upscaling.mm").includes("packages/ardiacore/tests/video-upscaling.test.mjs"));
-  for (const file of ["scripts/release/README.md", "crates/ardia-ui/src/lib.rs", "scripts/ci/promises.test.mjs", "scripts/lib/new.test.mjs"]) assert.deepEqual(picked(file), [], file);
-  const all = picked(".github/workflows/macos-scripts.yml");
+  assert.ok(picked("packages/yukoncore/prebuilt-engines.tsv").includes("packages/yukoncore/tests/engine-match.test.mjs"));
+  assert.ok(picked("engine/yukoncore/src/yukon/core/ac_video_upscaling.mm").includes("packages/yukoncore/tests/video-upscaling.test.mjs"));
+  for (const file of ["scripts/release/README.md", "crates/yukon-ui/src/lib.rs", "scripts/ci/promises.test.mjs", "scripts/lib/new.test.mjs"]) assert.deepEqual(picked(file), [], file);
+  const all = picked(".github/workflow-templates/macos-scripts.yml");
   assert.ok(all.length > 25);
   assert.deepEqual(macTestFiles({ changedFiles: null, sources }), all, "an unreadable diff runs them all");
   for (const file of ["quick-gate", "stable-gate"]) assert.ok(all.includes(`scripts/benchmarks/desktop/${file}.test.mjs`), `perf-gate.yml runs ${file} only by hand`);
@@ -603,12 +603,12 @@ test("a Mac-only skip in a file the Mac job can't find fails the Linux run", () 
   assert.equal(macSkipLeftOut("a.test.mjs", found, "needs codesign", "linux"), false);
   assert.equal(macSkipLeftOut("a.test.mjs", 'import { onMac } from "./mac.mjs";', "needs codesign", "linux"), true);
   assert.equal(macSkipLeftOut("scripts/ci/promises.test.mjs", found, "needs codesign", "linux"), true);
-  assert.equal(macSkipLeftOut("a.test.mjs", "", "needs a build Mac, where ARDIA_TEST_REAL_CARGO=1 starts cargo", "linux"), false);
+  assert.equal(macSkipLeftOut("a.test.mjs", "", "needs a build Mac, where YUKON_TEST_REAL_CARGO=1 starts cargo", "linux"), false);
   assert.equal(macSkipLeftOut("a.test.mjs", "", "needs codesign", "darwin"), false);
 });
 
 test("the Mac job starts on every file that selects a test, and plans from the sources Checks plans from", () => {
-  const read = (name) => YAML.parse(readFileSync(`.github/workflows/${name}`, "utf8"));
+  const read = (name) => YAML.parse(readFileSync(`.github/workflow-templates/${name}`, "utf8"));
   const { on, jobs } = read("macos-scripts.yml");
   const triggers = on.pull_request.paths.map(globToRegExp);
   const sources = macSources();

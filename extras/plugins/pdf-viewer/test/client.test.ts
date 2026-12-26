@@ -89,7 +89,7 @@ function client(fake: ReturnType<typeof fakePort>, timers: Timers, extra: Partia
   let now = 0;
   return new DarklineClient({
     port: fake.port,
-    launch: async () => ({ command: "/plugin/bin/ardia-darkline", args: ["--cache-dir", "/storage/tile-cache"] }),
+    launch: async () => ({ command: "/plugin/bin/yukon-darkline", args: ["--cache-dir", "/storage/tile-cache"] }),
     timers,
     now: () => (now += 1000),
     ...extra,
@@ -251,7 +251,7 @@ test("a daemon that keeps crashing stops restarting and says so", async () => {
   let now = 0;
   const engine = new DarklineClient({
     port: fake.port,
-    launch: async () => ({ command: "ardia-darkline", args: [] }),
+    launch: async () => ({ command: "yukon-darkline", args: [] }),
     timers,
     maxRestarts: 2,
     restartWindowMs: 60000,
@@ -293,12 +293,12 @@ test("a launch that can't start reports why and lets the next request try again"
     port: fake.port,
     launch: async () => {
       attempts++;
-      if (attempts === 1) throw new Error("ardia-darkline not found");
-      return { command: "ardia-darkline", args: [] };
+      if (attempts === 1) throw new Error("yukon-darkline not found");
+      return { command: "yukon-darkline", args: [] };
     },
     timers,
   });
-  await assert.rejects(engine.request("ping"), /Couldn't start the PDF engine: ardia-darkline not found/);
+  await assert.rejects(engine.request("ping"), /Couldn't start the PDF engine: yukon-darkline not found/);
   assert.equal(engine.state, "idle");
   void engine.request("ping").catch(() => {});
   await settle();
@@ -306,16 +306,16 @@ test("a launch that can't start reports why and lets the next request try again"
 });
 
 test("the bundled engine is preferred and the cache lives in plugin storage", async () => {
-  const mac = await resolveLaunch({ pluginDir: "/plugins/pdf-viewer", storageDir: "/data/PluginStorage/pdf-viewer" }, async (path) => path === "/plugins/pdf-viewer/bin/ardia-darkline");
-  assert.deepEqual(mac, { command: "/plugins/pdf-viewer/bin/ardia-darkline", args: ["--cache-dir", "/data/PluginStorage/pdf-viewer/tile-cache"] });
+  const mac = await resolveLaunch({ pluginDir: "/plugins/pdf-viewer", storageDir: "/data/PluginStorage/pdf-viewer" }, async (path) => path === "/plugins/pdf-viewer/bin/yukon-darkline");
+  assert.deepEqual(mac, { command: "/plugins/pdf-viewer/bin/yukon-darkline", args: ["--cache-dir", "/data/PluginStorage/pdf-viewer/tile-cache"] });
   const path = await resolveLaunch({ pluginDir: "/plugins/pdf-viewer", storageDir: "/s" }, async () => false);
-  assert.equal(path.command, "ardia-darkline");
-  const windows = await resolveLaunch({ pluginDir: "C:\\Ardia\\Plugins\\pdf-viewer", storageDir: "C:\\Ardia\\Storage" }, async () => true);
-  assert.equal(windows.command, "C:\\Ardia\\Plugins\\pdf-viewer\\bin\\ardia-darkline.exe");
-  assert.equal(windows.args[1], "C:\\Ardia\\Storage\\tile-cache");
+  assert.equal(path.command, "yukon-darkline");
+  const windows = await resolveLaunch({ pluginDir: "C:\\Yukon\\Plugins\\pdf-viewer", storageDir: "C:\\Yukon\\Storage" }, async () => true);
+  assert.equal(windows.command, "C:\\Yukon\\Plugins\\pdf-viewer\\bin\\yukon-darkline.exe");
+  assert.equal(windows.args[1], "C:\\Yukon\\Storage\\tile-cache");
   const broken = await resolveLaunch({ pluginDir: "/p", storageDir: "/s" }, async () => {
     throw new Error("denied");
   });
-  assert.equal(broken.command, "ardia-darkline");
+  assert.equal(broken.command, "yukon-darkline");
   assert.equal(joinPath("/a/", "/b/", "c"), "/a/b/c");
 });

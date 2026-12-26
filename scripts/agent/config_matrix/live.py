@@ -7,7 +7,7 @@ real input in both (cua-driver), and captures each key window over a fixed colou
 (real Liquid Glass). The sidebar is hidden with cmd-S and floated by hovering the window edge. Minimalism's
 cmd-T is also reached the way a person does it: minimalism off, cmd-T, minimalism on (ctrl-cmd-M), cmd-T.
 Checks the command-bar chips at rest against the old app (tint, rim, banding), the sidebar material, anything
-drawn under the command bar, and times the port's folds from its own trace (ARDIA_PROFILE=trace, frame.main).
+drawn under the command bar, and times the port's folds from its own trace (YUKON_PROFILE=trace, frame.main).
 --triage replays the layout-only motion findings with real input in both apps and writes burst sheets.
 --chip-baseline FILE fails on chip rows not in FILE and on rows in FILE that no longer show.
 --write-chip-baseline FILE --build-note TEXT records this run's chip rows with the port binary's sha256; write it
@@ -181,9 +181,9 @@ def session(template, config, now):
 def data_dir(app):
     with open(os.path.join(app, "Contents", "Info.plist"), "rb") as f:
         env = plistlib.load(f).get("LSEnvironment", {})
-    data = env.get("ARDIA_DATA_DIR")
+    data = env.get("YUKON_DATA_DIR")
     if not data:
-        raise SystemExit(f"{app} has no LSEnvironment ARDIA_DATA_DIR; give every test copy its own data dir")
+        raise SystemExit(f"{app} has no LSEnvironment YUKON_DATA_DIR; give every test copy its own data dir")
     return data
 
 
@@ -279,7 +279,7 @@ def stop(pid, graceful=None):
 
 
 def control(data, actions):
-    path = os.path.join(data, "ArdiaControl.sock")
+    path = os.path.join(data, "YukonControl.sock")
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.settimeout(5)
     s.connect(path)
@@ -441,7 +441,7 @@ def time_folds(new_app, template_dir, config, backdrop, folder, geometry):
         result["error"] = problem
         return result
     (ox, oy), (ix, iy) = targets
-    session = Session(new_app, "new", template_dir, config, backdrop, {"ARDIA_PROFILE": "trace"})
+    session = Session(new_app, "new", template_dir, config, backdrop, {"YUKON_PROFILE": "trace"})
     try:
         session.away()
         session.shoot(os.path.join(folder, "folds-rest-new.png"))
@@ -455,7 +455,7 @@ def time_folds(new_app, template_dir, config, backdrop, folder, geometry):
         session.close(graceful=True)
     traces = sorted(glob.glob(os.path.join(session.data, "profile-*.json")))
     if not traces:
-        result["error"] = "the port wrote no trace (ARDIA_PROFILE=trace) on quit"
+        result["error"] = "the port wrote no trace (YUKON_PROFILE=trace) on quit"
         return result
     result["trace"] = traces[-1]
     events = json.load(open(traces[-1]))

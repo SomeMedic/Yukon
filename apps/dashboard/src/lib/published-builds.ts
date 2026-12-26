@@ -1,13 +1,13 @@
 const RELEASE = /^\d+\.\d+\.\d+(-nightly\.\d+)?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const APP_BINARY = "Ardia.app.dSYM/Contents/Resources/DWARF/Ardia";
+const APP_BINARY = "Yukon.app.dSYM/Contents/Resources/DWARF/Yukon";
 
 export type BuildFile = { version: string; tag: string; name: string };
 
 export const isRelease = (version: string) => RELEASE.test(version);
 
 export const buildFiles = (versions: Iterable<string>): BuildFile[] =>
-  [...new Set(versions)].filter(isRelease).flatMap((version) => ["", "-x86_64"].map((suffix) => ({ version, tag: `v${version}`, name: `Ardia-${version}${suffix}-uuids.txt` })));
+  [...new Set(versions)].filter(isRelease).flatMap((version) => ["", "-x86_64"].map((suffix) => ({ version, tag: `v${version}`, name: `Yukon-${version}${suffix}-uuids.txt` })));
 
 export const buildFileUrl = (repo: string, file: BuildFile) => `https://github.com/${repo}/releases/download/${file.tag}/${file.name}`;
 

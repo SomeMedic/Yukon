@@ -1,8 +1,8 @@
 {
   "sources": {
-    "rust": "packages/core-rs/crates/ardia-import-core, the answer under expect",
-    "swift": "run: packages/import/ios/Core/ChromiumBookmarks.swift (ChromiumBookmarks.load, which calls ardia_import_chromium_bookmarks in libardia_apple and maps its tooLarge to the app's unreadable) on macOS 27.2, by tests/import-bookmarks/test_import_bookmarks.py",
-    "linux": "read from engine/ardiacore-linux/src/ardia/linux/ac_linux_import_readers.cc (ReadChromiumBookmarks, base::JSONReader with JSON_PARSE_RFC), not run"
+    "rust": "packages/core-rs/crates/yukon-import-core, the answer under expect",
+    "swift": "run: packages/import/ios/Core/ChromiumBookmarks.swift (ChromiumBookmarks.load, which calls yukon_import_chromium_bookmarks in libyukon_apple and maps its tooLarge to the app's unreadable) on macOS 27.2, by tests/import-bookmarks/test_import_bookmarks.py",
+    "linux": "read from engine/yukoncore-linux/src/yukon/linux/ac_linux_import_readers.cc (ReadChromiumBookmarks, base::JSONReader with JSON_PARSE_RFC), not run"
   },
   "inputs": {
     "json": "the value, serialized compactly as UTF-8",
@@ -38,8 +38,8 @@
                 "children": [
                   {
                     "type": "url",
-                    "name": "Ardia",
-                    "url": "https://ardia.dev/",
+                    "name": "Yukon",
+                    "url": "https://yukon.invalid/",
                     "guid": "0bc5d13f-2cba-5d74-951f-3f233fe6c908",
                     "id": "5",
                     "meta_info": {
@@ -113,8 +113,8 @@
               "children": [
                 {
                   "type": "url",
-                  "title": "Ardia",
-                  "url": "https://ardia.dev/",
+                  "title": "Yukon",
+                  "url": "https://yukon.invalid/",
                   "dateAdded": 1655526400000
                 },
                 {

@@ -48,12 +48,12 @@ function executable(file, text) {
 }
 
 function fakeApp(dir, version, gpui = true) {
-  const contents = join(dir, "Ardia.app", "Contents");
+  const contents = join(dir, "Yukon.app", "Contents");
   mkdirSync(contents, { recursive: true });
   writeFileSync(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>${gpui ? "<key>ArdiaMacApp</key><string>gpui</string>" : ""}<key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>`);
-  return join(dir, "Ardia.app");
+<plist version="1.0"><dict>${gpui ? "<key>YukonMacApp</key><string>gpui</string>" : ""}<key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>`);
+  return join(dir, "Yukon.app");
 }
 
 function withGate({ candidate = ["0.2.51", true], control = ["0.2.50", false], args = () => [], env = {}, locked = true, before = () => {}, first = null, between = () => {} }, inspect) {
@@ -154,7 +154,7 @@ test("a React Native control needs its own bench bundle; a GPUI control takes no
     assert.equal(run.status, 12, log);
     assert.match(run.stdout, /0\.2\.51 \(candidate, gpui\) against 0\.2\.50 \(control, react-native\)/);
     assert.equal(calls.length, 1);
-    assert.match(calls[0], /native-bench\.mjs --port 9388 --template-cache .*\/o\/templates --adhoc --only prepare --app .*\/o\/candidate\/Ardia\.app --control .*\/o\/control\/Ardia\.app --control-bundle (\S+) --label candidate --control-label control --out .*\/o\/prep$/);
+    assert.match(calls[0], /native-bench\.mjs --port 9388 --template-cache .*\/o\/templates --adhoc --only prepare --app .*\/o\/candidate\/Yukon\.app --control .*\/o\/control\/Yukon\.app --control-bundle (\S+) --label candidate --control-label control --out .*\/o\/prep$/);
     assert.equal(calls[0].match(/--control-bundle (\S+)/)[1], bundle);
   });
 });
@@ -165,7 +165,7 @@ test("the rounds run the full launch, session and windows phases, interleaved, a
     assert.equal(run.status, 0, log);
     assert.equal(calls.length, 4, calls.join("\n"));
     for (const [i, call] of calls.slice(1, 3).entries()) {
-      assert.match(call, new RegExp(`--prepared --app .*/o/prep/candidate/app/Ardia\\.app --control .*/o/prep/control/app/Ardia\\.app --only launch,session,windows,energy --launch-runs 6 --runs 2 --label candidate --control-label control --out .*/o/round${i + 1}$`));
+      assert.match(call, new RegExp(`--prepared --app .*/o/prep/candidate/app/Yukon\\.app --control .*/o/prep/control/app/Yukon\\.app --only launch,session,windows,energy --launch-runs 6 --runs 2 --label candidate --control-label control --out .*/o/round${i + 1}$`));
       assert.doesNotMatch(call, /--quick|--control-bundle/);
     }
     assert.match(calls[3], /gate-verdict\.mjs --control control --candidate candidate --launch-runs 6 --runs 2 --json .*\/o\/verdict\.json .*\/o\/round1 .*\/o\/round2$/);
@@ -194,7 +194,7 @@ test("the rounds run the full launch, session and windows phases, interleaved, a
 test("an --out too deep for the control socket is refused before anything is prepared", macOnly, () => {
   withGate({ args: (c) => [c.candidate, "--control", c.control, "--control-bundle", c.bundle, "--out", join(c.scratch, "x".repeat(60))] }, ({ run, calls, log }) => {
     assert.equal(run.status, 64, log);
-    assert.match(run.stderr, /too deep: .*round2\/candidate\/data\/session-9\/ArdiaControl\.sock/);
+    assert.match(run.stderr, /too deep: .*round2\/candidate\/data\/session-9\/YukonControl\.sock/);
     assert.deepEqual(calls, []);
   });
 });
@@ -208,7 +208,7 @@ test("without --control the gate downloads the newest published stable below the
 });
 
 test("the previous stable is the newest published stable with a DMG below the candidate, never a nightly, draft or prerelease", () => {
-  const release = (tag, extra = {}) => ({ tag_name: tag, draft: false, prerelease: false, assets: [{ name: `Ardia-${tag.replace(/^v/, "")}.dmg` }], ...extra });
+  const release = (tag, extra = {}) => ({ tag_name: tag, draft: false, prerelease: false, assets: [{ name: `Yukon-${tag.replace(/^v/, "")}.dmg` }], ...extra });
   const releases = [
     release("v0.2.51-nightly.5", { prerelease: true }),
     release("v0.2.52"),
@@ -243,8 +243,8 @@ test("the gate's phases and flags are ones native-bench runs on the GPUI app and
 
 test("the previous stable is found past whole pages of engine, Windows and Android releases", async () => {
   const filler = (page) => Array.from({ length: PAGE_SIZE }, (_, i) => ({ tag_name: `engine-${page}-${i}`, draft: false, prerelease: true, assets: [] }));
-  const stable = { tag_name: "v0.2.50", draft: false, prerelease: false, assets: [{ name: "Ardia-0.2.50.dmg" }] };
-  const older = { tag_name: "v0.2.49", draft: false, prerelease: false, assets: [{ name: "Ardia-0.2.49.dmg" }] };
+  const stable = { tag_name: "v0.2.50", draft: false, prerelease: false, assets: [{ name: "Yukon-0.2.50.dmg" }] };
+  const older = { tag_name: "v0.2.49", draft: false, prerelease: false, assets: [{ name: "Yukon-0.2.49.dmg" }] };
   const pages = [filler(1), filler(2), [{ tag_name: "android-v1.0.3-nightly.2", prerelease: true, assets: [] }, stable, older, ...filler(3).slice(3)], []];
   const asked = [];
   const found = await findPreviousStable("0.2.51", async (page) => { asked.push(page); return pages[page - 1]; });
@@ -317,7 +317,7 @@ test("--only-prepare makes the copies and stops before any round", macOnly, () =
     assert.match(run.stdout.trim().split("\n").at(-1), /^stable-gate: prepared 0\.2\.53 and 0\.2\.52 in /);
     assert.equal(calls.length, 1, calls.join("\n"));
     assert.match(calls[0], /--only prepare/);
-    assert.ok(existsSync(join(out, "prep/control/app/Ardia.app")));
+    assert.ok(existsSync(join(out, "prep/control/app/Yukon.app")));
   });
 });
 

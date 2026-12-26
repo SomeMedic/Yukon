@@ -1,0 +1,39 @@
+[package]
+name = "yukon-mobile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "yukon_mobile"
+doctest = false
+crate-type = ["staticlib", "lib"]
+
+[dependencies]
+yukon-flight-recorder.workspace = true
+yukon-browsing-core.workspace = true
+yukon-content-rules.workspace = true
+yukon-omnibox.workspace = true
+yukon-theme.workspace = true
+serde_json.workspace = true
+yukon-mobile-store.workspace = true
+yukon-mobile-ux.workspace = true
+yukon-mobile-sync = { path = "../yukon-mobile-sync" }
+yukon-ffi = { path = "../../packages/core-rs/crates/yukon-ffi", default-features = false, features = ["rustcrypto"] }
+yukon-import-ffi = { path = "../../packages/core-rs/crates/yukon-import-ffi" }
+uniffi = { version = "=0.33.0", default-features = false, features = ["macro-scaffolding"] }
+tokio = { version = "1.54", default-features = false, features = ["rt-multi-thread", "sync", "macros"] }
+thiserror.workspace = true
+yukon-sync-core = { workspace = true, features = ["rustcrypto"] }
+zeroize.workspace = true
+parking_lot.workspace = true
+
+[dev-dependencies]
+yukon-mobile-store = { workspace = true, features = ["wait-probe"] }
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
+tempfile = "3"
+tokio = { version = "1.54", default-features = false, features = ["rt-multi-thread", "sync", "macros", "time"] }
+
+[lints]
+workspace = true

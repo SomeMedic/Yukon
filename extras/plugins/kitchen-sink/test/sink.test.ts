@@ -34,7 +34,7 @@ test("the worker streams text a few words at a time", () => {
 
 test("helpers describe messages, hosts and the theme toggle", () => {
   assert.equal(describe({ ...message("pong", null, null), source: "background" }), "extension #3 → pong");
-  assert.equal(hostOf("https://github.com/ardia"), "github.com");
+  assert.equal(hostOf("https://github.com/yukon"), "github.com");
   assert.equal(hostOf("not a url"), "");
   assert.equal(nextTheme(SINK_THEME), null);
   assert.equal(nextTheme(null), SINK_THEME);

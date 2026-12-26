@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-@testable import ArdiaSyncCore
+@testable import YukonSyncCore
 
 struct LegacySwiftSeal {
   enum Failure: Error { case format, authentication }

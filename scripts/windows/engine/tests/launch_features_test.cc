@@ -1,4 +1,4 @@
-#include "ardia/win/launch_features.h"
+#include "yukon/win/launch_features.h"
 
 #include <cassert>
 #include <iostream>
@@ -6,7 +6,7 @@
 
 namespace {
 
-using namespace ardia_win::launch_features;
+using namespace yukon_win::launch_features;
 
 constexpr std::string_view kExpectedV8 =
     "V8ConcurrentSparkplug,V8ConcurrentSparkplugHighPriorityThreads,"
@@ -100,7 +100,7 @@ void TestFrozenTabMemoryPollRespectsExplicitEnableOverrides() {
                 "MemoryMeasurementInFreezingPolicyExtra") ==
          "CalculateNativeWinOcclusion,MemoryMeasurementInFreezingPolicy");
   const std::vector<std::wstring> wide_argv = {
-      L"ardia.exe",
+      L"yukon.exe",
       L"--enable-features=MemoryMeasurementInFreezingPolicy",
       L"/ENABLE-FEATURES=Example",
       L"--",
@@ -111,7 +111,7 @@ void TestFrozenTabMemoryPollRespectsExplicitEnableOverrides() {
          "MemoryMeasurementInFreezingPolicy,Example");
   assert(count == 2);
   const std::vector<std::wstring> non_ascii_argv = {
-      L"ardia.exe",
+      L"yukon.exe",
       L"--disable-features=\u00C9xample",
   };
   assert(AllSwitchValues(non_ascii_argv, kDisableFeatures, "Fallback", &count)

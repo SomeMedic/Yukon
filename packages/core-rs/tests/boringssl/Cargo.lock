@@ -1,7 +1,7 @@
 version = 4
 
 [[package]]
-name = "ardia-crypto-boringssl"
+name = "yukon-crypto-boringssl"
 version = "0.1.0"
 dependencies = [
  "bssl-crypto",
@@ -10,10 +10,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "ardia-update-core-boringssl"
+name = "yukon-update-core-boringssl"
 version = "0.1.0"
 dependencies = [
- "ardia-crypto-boringssl",
+ "yukon-crypto-boringssl",
  "serde_json",
 ]
 

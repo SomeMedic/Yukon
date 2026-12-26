@@ -171,7 +171,7 @@ test("the profraw dir must be new or empty, so no stale or foreign profile is me
 test("an app is instrumented only when a framework carries __llvm_prf_cnts", (t) => {
   assert.equal(hasProfileCounters("  sectname __llvm_prf_cnts\n   segname __DATA\n"), true);
   assert.equal(hasProfileCounters("  sectname __llvm_prf_names\n  sectname __text\n"), false);
-  assert.match(appProblem("/Applications/Ardia.app"), /never a bundle in \/Applications/);
+  assert.match(appProblem("/Applications/Yukon.app"), /never a bundle in \/Applications/);
   const dir = scratch(t);
   assert.match(appProblem(join(dir, "Nope.app")), /not an app bundle/);
   write(join(dir, "Empty.app/Contents/Info.plist"), "<plist/>");
@@ -191,8 +191,8 @@ test("llvm-profdata output: totals from show, the largest counter of the probe f
 test("merge commands: per workload with any failing input fatal, then weighted", () => {
   assert.deepEqual(mergeWorkloadArgs("/p/speedometer.profdata", ["/p/speedometer/a.profraw"]),
     ["merge", "-failure-mode=any", "-output=/p/speedometer.profdata", "/p/speedometer/a.profraw"]);
-  assert.deepEqual(mergeFinalArgs("/o/ardia.profdata", [{ weight: 6, file: "/p/speedometer.profdata" }, { weight: 1, file: "/p/jetstream.profdata" }]),
-    ["merge", "-failure-mode=any", "-output=/o/ardia.profdata", "-weighted-input=6,/p/speedometer.profdata", "-weighted-input=1,/p/jetstream.profdata"]);
+  assert.deepEqual(mergeFinalArgs("/o/yukon.profdata", [{ weight: 6, file: "/p/speedometer.profdata" }, { weight: 1, file: "/p/jetstream.profdata" }]),
+    ["merge", "-failure-mode=any", "-output=/o/yukon.profdata", "-weighted-input=6,/p/speedometer.profdata", "-weighted-input=1,/p/jetstream.profdata"]);
 });
 
 test("every training process gets an absolute LLVM_PROFILE_FILE with online merging and no sandbox", () => {
@@ -200,11 +200,11 @@ test("every training process gets an absolute LLVM_PROFILE_FILE with online merg
   assert.equal(profileEnv("/scratch/raw", "jetstream"), "LLVM_PROFILE_FILE=/scratch/raw/jetstream/default-%2m.profraw");
   assert.ok(TRAINING_ARGS.includes("--no-sandbox"));
   assert.ok(TRAINING_ARGS.some((a) => a.startsWith("--disable-features=") && a.includes("SpareRendererForSitePerProcess")));
-  const argv = speedometerArgv({ suite: "/s", out: "/raw/runs/speedometer", app: "/b/Ardia.app", rounds: 3, profrawDir: "/raw", port: 9481, pagePort: 9482, timeout: 45, drain: 120 });
+  const argv = speedometerArgv({ suite: "/s", out: "/raw/runs/speedometer", app: "/b/Yukon.app", rounds: 3, profrawDir: "/raw", port: 9481, pagePort: 9482, timeout: 45, drain: 120 });
   const pairsOf = (flag) => argv.flatMap((a, i) => (a === flag ? [argv[i + 1]] : []));
   assert.equal(argv[1], "run");
-  assert.deepEqual(pairsOf("--app"), [`${APP_NAME}=/b/Ardia.app`]);
-  assert.ok(APP_NAME.startsWith("ardia"));
+  assert.deepEqual(pairsOf("--app"), [`${APP_NAME}=/b/Yukon.app`]);
+  assert.ok(APP_NAME.startsWith("yukon"));
   assert.deepEqual(pairsOf("--env"), [`${APP_NAME}=LLVM_PROFILE_FILE=/raw/speedometer/default-%2m.profraw`]);
   assert.deepEqual(pairsOf("--args"), TRAINING_ARGS.map((a) => `${APP_NAME}=${a}`));
   assert.deepEqual([pairsOf("--rounds"), pairsOf("--drain"), pairsOf("--suite")], [["3"], ["120"], ["/s"]]);
@@ -297,8 +297,8 @@ test("options refuse what would lose or poison a profile before anything runs", 
   const base = ["run", "--app", join(dir, "A.app"), "--profraw-dir", join(dir, "raw")];
   assert.throws(() => options(["run", "--out", "x.profdata"]), /--profraw-dir is required/);
   assert.throws(() => options([...base]), /--out is required/);
-  assert.throws(() => options([...base, "--out", join(dir, "ardia.profraw")]), /must end in \.profdata/);
-  assert.throws(() => options([...base, "--out", join(dir, "raw/ardia.profdata")]), /outside --profraw-dir/);
+  assert.throws(() => options([...base, "--out", join(dir, "yukon.profraw")]), /must end in \.profdata/);
+  assert.throws(() => options([...base, "--out", join(dir, "raw/yukon.profdata")]), /outside --profraw-dir/);
   assert.throws(() => options(["run", "--profraw-dir", "r", "--out", "o.profdata"]), /--app is required/);
   assert.throws(() => options([...base, "--out", "o.profdata", "--port", "9", "--page-port", "9"]), /must differ/);
   assert.throws(() => options([...base, "--out", "o.profdata", "--drain", "1.5"]), /--drain must be whole seconds/);
@@ -311,7 +311,7 @@ test("options refuse what would lose or poison a profile before anything runs", 
 });
 
 test("the plan names every command and stops on each problem", () => {
-  const opt = { dryRun: true, app: "/b/A.app", profrawDir: "/raw", out: "/o/ardia.profdata", workloads: ["speedometer", "browsing"], repeats: DEFAULT_REPEATS,
+  const opt = { dryRun: true, app: "/b/A.app", profrawDir: "/raw", out: "/o/yukon.profdata", workloads: ["speedometer", "browsing"], repeats: DEFAULT_REPEATS,
     weights: DEFAULT_WEIGHTS, probe: "HTMLDocumentParser", tabs: 4, pages: 12, port: 9481, pagePort: 9482, timeout: 45, drain: 120,
     sources: { speedometer: { kind: "dir", dir: "/s", page: "index.html" }, browsing: { kind: "fixtures" } } };
   const ok = planLines(opt, { llvm: { path: "/l/llvm-profdata", source: "fetch-llvm" } });
@@ -354,7 +354,7 @@ test("a final profile that fails validation is never published, so the merge can
   const dir = scratch(t);
   const profrawDir = join(dir, "raw dir (pgo)");
   write(join(profrawDir, "speedometer/default-1_0.profraw"), raw());
-  const out = join(dir, "out dir (pgo)/ardia.profdata");
+  const out = join(dir, "out dir (pgo)/yukon.profdata");
   const bad = fakeLlvm(join(dir, "bad"), { functions: "0" });
   assert.throws(() => mergeAll({ llvm: bad.path, profrawDir, workloads: ["speedometer"], weights: DEFAULT_WEIGHTS, out, probe: "" }), /holds no functions/);
   assert.equal(existsSync(out), false);
@@ -412,7 +412,7 @@ test("the merge pipeline checks every capture, probes renderers, then merges by 
   write(join(profrawDir, "speedometer/default-1_0.profraw"), raw());
   write(join(profrawDir, "browsing/default-1_0.profraw"), raw());
   write(join(profrawDir, "browsing/default-1_1.profraw"), raw());
-  const out = join(dir, "out/ardia.profdata");
+  const out = join(dir, "out/yukon.profdata");
   const merged = mergeAll({ llvm: llvm.path, profrawDir, workloads: ["speedometer", "browsing"], weights: DEFAULT_WEIGHTS, out, probe: "HTMLDocumentParser" });
   assert.deepEqual(merged.stats, { functions: 1114069, maxFunctionCount: 900, maxBlockCount: 77, totalCount: null, bytes: 12 });
   assert.deepEqual(merged.parts.map((p) => [p.workload, p.profraw, p.probe, p.weight]), [["speedometer", 1, 40, 6], ["browsing", 2, 40, 2]]);
@@ -424,7 +424,7 @@ test("the merge pipeline checks every capture, probes renderers, then merges by 
   assert.equal(dirname(calls[5][1]), dirname(out));
   assert.notEqual(calls[5][1], out);
   assert.equal(readFileSync(out).subarray(0, 8).toString("hex"), INDEXED_MAGIC);
-  assert.deepEqual(readdirSync(dirname(out)), ["ardia.profdata"]);
+  assert.deepEqual(readdirSync(dirname(out)), ["yukon.profdata"]);
 });
 
 test("a workload whose renderers wrote nothing stops the merge (fake llvm-profdata)", (t) => {
@@ -439,7 +439,7 @@ test("a workload whose renderers wrote nothing stops the merge (fake llvm-profda
 test("run --dry-run prints the plan and exits 1 on each problem, launching nothing", (t) => {
   const dir = scratch(t);
   write(join(dir, "raw/stale.profraw"), raw());
-  const r = cli(["run", "--dry-run", "--app", join(dir, "Missing.app"), "--profraw-dir", join(dir, "raw"), "--out", join(dir, "ardia.profdata"),
+  const r = cli(["run", "--dry-run", "--app", join(dir, "Missing.app"), "--profraw-dir", join(dir, "raw"), "--out", join(dir, "yukon.profdata"),
     "--workloads", "speedometer,browsing", "--llvm-profdata", join(dir, "nope")]);
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stdout, /dry run: nothing launched, nothing written/);
@@ -448,7 +448,7 @@ test("run --dry-run prints the plan and exits 1 on each problem, launching nothi
   assert.match(r.stdout, /--llvm-profdata: no such file/);
   assert.match(r.stdout, /needs --speedometer <checkout>/);
   assert.match(r.stdout, /would stop: 4 problems/);
-  assert.equal(existsSync(join(dir, "ardia.profdata")), false);
+  assert.equal(existsSync(join(dir, "yukon.profdata")), false);
   assert.equal(existsSync(join(dir, "raw/runs")), false);
 });
 
@@ -458,7 +458,7 @@ test("the CLI runs through a symlink and refuses a bad command", (t) => {
   symlinkSync(script, link);
   const help = spawnSync(process.execPath, [link, "--help"], { encoding: "utf8" });
   assert.equal(help.status, 0);
-  assert.match(help.stdout, /Trains Ardia's own PGO profile/);
+  assert.match(help.stdout, /Trains Yukon's own PGO profile/);
   assert.equal(cli(["train"]).status, 64);
   const fetch = cli(["fetch-llvm", "--dry-run", "--llvm-dir", join(dir, "src/inside")], { CHROMIUM_SRC: join(dir, "src") });
   assert.equal(fetch.status, 1);
@@ -484,7 +484,7 @@ test("real raw profiles merge into an indexed profile, renderer probe and all (c
   }
   const files = profrawFiles(join(dir, "raw/speedometer"));
   assert.ok(files.length >= 1 && files.length <= 2, files.join());
-  const out = join(dir, "ardia.profdata");
+  const out = join(dir, "yukon.profdata");
   const merged = cli(["merge", "--profraw-dir", join(dir, "raw"), "--out", out, "--llvm-profdata", profdata, "--renderer-probe", "parser_probe", "--weights", "speedometer=6,browsing=2"]);
   assert.equal(merged.status, 0, merged.stderr);
   assert.equal(readFileSync(out).subarray(0, 8).toString("hex"), INDEXED_MAGIC);
@@ -505,7 +505,7 @@ test("real raw profiles merge into an indexed profile, renderer probe and all (c
 
 test("an app bundling an instrumented framework passes the instrumentation check (macOS clang)", { skip: process.platform !== "darwin" || !toolchain ? "needs macOS clang with its profile runtime" : false }, (t) => {
   const dir = scratch(t);
-  write(join(dir, "f.c"), "int ardia_framework_entry(int x) { return x + 1; }\n");
+  write(join(dir, "f.c"), "int yukon_framework_entry(int x) { return x + 1; }\n");
   for (const [app, flags] of [["Instrumented.app", ["-fprofile-generate"]], ["Plain.app", []]]) {
     const binary = join(dir, app, "Contents/Frameworks/Test Framework.framework/Versions/A/Test Framework");
     mkdirSync(dirname(binary), { recursive: true });
@@ -518,7 +518,7 @@ test("an app bundling an instrumented framework passes the instrumentation check
   assert.match(appProblem(join(dir, "Plain.app")), /no framework .* is instrumented/);
 });
 
-test("real LLVM counters reach the final profile at the normalized weights and require a renderer", { skip: !toolchain && !process.env.ARDIA_REQUIRE_PGO_TOOLS && "needs Clang and llvm-profdata" }, (t) => {
+test("real LLVM counters reach the final profile at the normalized weights and require a renderer", { skip: !toolchain && !process.env.YUKON_REQUIRE_PGO_TOOLS && "needs Clang and llvm-profdata" }, (t) => {
   assert.ok(toolchain);
   const dir = scratch(t);
   const llvm = profdata;

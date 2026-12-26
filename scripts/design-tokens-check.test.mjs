@@ -25,9 +25,9 @@ test("each renderer preserves units, names, and the two color modes", () => {
   assert.match(swift, /page: CGFloat = 17\n/);
   assert.ok(swift.includes("formAccent = SchemeColor(light: RGBA(hex: 0xFEE101), dark: RGBA(hex: 0x00ABCD))"));
   assert.match(kotlin, /page = 17\.dp\n/);
-  assert.ok(kotlin.includes("formAccent = adaptive(ardiaColor(0xFEE101), ardiaColor(0x00ABCD))"));
-  assert.ok(css.includes("--ardia-space-page: 17px;"));
-  assert.ok(css.includes("--ardia-form-accent-light: #FEE101;\n  --ardia-form-accent-dark: #00ABCD;"));
+  assert.ok(kotlin.includes("formAccent = adaptive(yukonColor(0xFEE101), yukonColor(0x00ABCD))"));
+  assert.ok(css.includes("--yukon-space-page: 17px;"));
+  assert.ok(css.includes("--yukon-form-accent-light: #FEE101;\n  --yukon-form-accent-dark: #00ABCD;"));
   changed.spacing = Object.fromEntries(Object.entries(changed.spacing).reverse());
   assert.deepEqual(Object.values(render(changed)), [rust, swift, kotlin, css]);
 });
@@ -56,7 +56,7 @@ test("missing, ambiguous and unsafe values are rejected before generation", () =
 });
 
 test("removing or changing any generated platform fails without rewriting the checkout", t => {
-  const directory = mkdtempSync(join(tmpdir(), "ardia-tokens-"));
+  const directory = mkdtempSync(join(tmpdir(), "yukon-tokens-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const write = (path, contents) => {
     const file = join(directory, path);
@@ -83,26 +83,26 @@ test("removing or changing any generated platform fails without rewriting the ch
 });
 
 test("platform defaults consume the generated tokens", () => {
-  const rust = read("crates/ardia-theme/src/tokens.rs");
+  const rust = read("crates/yukon-theme/src/tokens.rs");
   for (const mode of ["LIGHT", "DARK"]) {
     const palette = rust.split(`pub const ${mode}: ColorRoles = ColorRoles {`)[1].split("};")[0];
     assert.ok(palette.includes(`form_accent: shared::FORM_ACCENT_${mode},`));
     assert.ok(palette.includes(`destructive: shared::DESTRUCTIVE_${mode},`));
   }
-  assert.ok(read("crates/ardia-theme/src/tokens/space.rs").includes("pub use super::shared::space::*;"));
-  const swift = read("apps/iphone/ArdiaUI/Sources/ArdiaDesign/Color/ColorRoles.swift");
+  assert.ok(read("crates/yukon-theme/src/tokens/space.rs").includes("pub use super::shared::space::*;"));
+  const swift = read("apps/iphone/YukonUI/Sources/YukonDesign/Color/ColorRoles.swift");
   assert.ok(swift.includes("let formAccent = SharedColors.formAccent"));
   assert.ok(swift.includes("let notSecure = SharedColors.destructive"));
-  const kotlin = read("packages/phone/android/ardia-design/src/main/java/com/ardia/design/Tokens.kt");
+  const kotlin = read("packages/phone/android/yukon-design/src/main/java/com/yukon/design/Tokens.kt");
   assert.ok(kotlin.includes("val formAccent = SharedColors.formAccent"));
   assert.ok(kotlin.includes("val red = SharedColors.destructive"));
   const css = read("apps/site/src/styles/global.css");
   assert.ok(css.includes('@import "./design-tokens.css";'));
-  for (const name of ["content", "gutter", "section", "section-head", "section-stack"]) assert.ok(css.includes(`var(--ardia-layout-${name})`));
+  for (const name of ["content", "gutter", "section", "section-head", "section-stack"]) assert.ok(css.includes(`var(--yukon-layout-${name})`));
 });
 
 test("symlinked commands generate and detect drift in the repository containing the scripts", t => {
-  const directory = mkdtempSync(join(tmpdir(), "ardia-token-cli-"));
+  const directory = mkdtempSync(join(tmpdir(), "yukon-token-cli-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   mkdirSync(join(directory, "scripts"));
   mkdirSync(dirname(join(directory, source)), { recursive: true });

@@ -1,6 +1,6 @@
-import type { ViewContext } from "ardia/ui";
-import { LiquidGlass, TextInput } from "ardia/widgets";
-import { active, activeChanged } from "ardia/tabs";
+import type { ViewContext } from "yukon/ui";
+import { LiquidGlass, TextInput } from "yukon/widgets";
+import { active, activeChanged } from "yukon/tabs";
 import { companionReady, controller, offerFill, startRuntime } from "./runtime.ts";
 import { hostLabel, masked, maskedEdit, syncLabel } from "./mask.ts";
 import { EMPTY_DRAFT, PanelState, draftOf, submitSignIn } from "./editor.ts";

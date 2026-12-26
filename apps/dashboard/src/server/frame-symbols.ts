@@ -9,7 +9,7 @@ export function frameNamesSql(db: string, wanted: { uuid: string; offset: number
   if (!valid.length) return null;
   const uuids = [...new Set(valid.map((w) => `'${w.uuid}'`))].join(", ");
   const offsets = [...new Set(valid.map((w) => w.offset))].join(", ");
-  return `SELECT uuid, offset, symbol, symbol_offset FROM ${db}.ardia_frame_symbols FINAL WHERE symbol != '' AND uuid IN (${uuids}) AND offset IN (${offsets})`;
+  return `SELECT uuid, offset, symbol, symbol_offset FROM ${db}.yukon_frame_symbols FINAL WHERE symbol != '' AND uuid IN (${uuids}) AND offset IN (${offsets})`;
 }
 
 export function frameNameQueries(db: string, wanted: { uuid: string; offset: number }[]): string[] {

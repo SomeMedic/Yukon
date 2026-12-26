@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 export type ThemeChoice = "system" | "light" | "dark";
 
-const STORAGE_KEY = "ardia-dashboard-theme";
+const STORAGE_KEY = "yukon-dashboard-theme";
 
 export const THEME_BOOTSTRAP_SCRIPT = `(() => {
   try {

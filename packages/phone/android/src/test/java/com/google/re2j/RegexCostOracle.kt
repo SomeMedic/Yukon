@@ -2,7 +2,7 @@ package com.google.re2j
 
 internal object RegexCostOracle {
     fun simplifiedDepth(pattern: String): Long? {
-        val simplified = Simplify.simplify(ArdiaRegexCosts.parse(pattern) ?: return null)
+        val simplified = Simplify.simplify(YukonRegexCosts.parse(pattern) ?: return null)
         var deepest = 0L
         val pending = ArrayDeque<Pair<Regexp, Long>>()
         pending.addLast(simplified to 1L)
@@ -15,7 +15,7 @@ internal object RegexCostOracle {
     }
 
     fun simplifiedVisits(pattern: String): Long? {
-        val simplified = Simplify.simplify(ArdiaRegexCosts.parse(pattern) ?: return null)
+        val simplified = Simplify.simplify(YukonRegexCosts.parse(pattern) ?: return null)
         var visits = 0L
         val pending = ArrayDeque<Regexp>()
         pending.addLast(simplified)

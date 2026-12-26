@@ -16,15 +16,15 @@ html:has(> body > .lightbox[open]) {
 }
 
 .lightbox-images {
-  --top: max(var(--ardia-space-page), env(safe-area-inset-top));
-  --bottom: max(var(--ardia-space-page), env(safe-area-inset-bottom));
+  --top: max(var(--yukon-space-page), env(safe-area-inset-top));
+  --bottom: max(var(--yukon-space-page), env(safe-area-inset-bottom));
   min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--ardia-space-large);
-  padding: var(--top) var(--ardia-space-page) var(--bottom);
+  gap: var(--yukon-space-large);
+  padding: var(--top) var(--yukon-space-page) var(--bottom);
 }
 
 .lightbox-images img {

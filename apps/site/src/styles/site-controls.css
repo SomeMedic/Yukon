@@ -14,14 +14,14 @@
   --button-height: 38px;
   --button-inset: calc((var(--control-height) - var(--button-height)) / 2);
   --button-gap: 6px;
-  --button-padding: var(--ardia-space-small);
-  --action-gap: var(--ardia-space-hairline);
+  --button-padding: var(--yukon-space-small);
+  --action-gap: var(--yukon-space-hairline);
   --ghost-hover: .16;
   --ghost-pressed: .23;
-  --control-inset: var(--ardia-space-hairline);
+  --control-inset: var(--yukon-space-hairline);
   --control-height-small: calc(var(--control-height) - 2 * var(--control-inset));
-  --focus-width: var(--ardia-space-micro);
-  --focus-gap: var(--ardia-space-micro);
+  --focus-width: var(--yukon-space-micro);
+  --focus-gap: var(--yukon-space-micro);
   --focus-inset: calc(-1 * var(--focus-width));
   --lavender: #c5bce9;
   --paper-highlight: rgb(255 255 255 / 28%);
@@ -125,7 +125,7 @@
 :root {
   --download-width: 116px;
   --download-height: var(--button-height);
-  --download-pill-padding: var(--ardia-space-medium);
+  --download-pill-padding: var(--yukon-space-medium);
   --download-stable: var(--sun);
   --download-stable-hover: var(--sun-pale);
   --download-nightly: var(--lavender);

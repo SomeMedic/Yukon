@@ -255,7 +255,7 @@ mod tests {
     fn variable_desktop_weights_reach_primary_and_fallback_glyphs() {
         use gpui::{FontFallbacks, FontWeight, PlatformTextSystem, RenderGlyphParams, point, px};
         use std::borrow::Cow;
-        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Ardia Test Primary");
+        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Yukon Test Primary");
         text.add_fonts(vec![
             Cow::Borrowed(include_bytes!("../../tests/fonts/Primary.ttf")),
             Cow::Borrowed(include_bytes!("../../tests/fonts/Fallback.ttf")),
@@ -266,7 +266,7 @@ mod tests {
             font.weight = weight;
             if explicit {
                 font.fallbacks = Some(FontFallbacks::from_fonts(vec![
-                    "Ardia Test Fallback".into(),
+                    "Yukon Test Fallback".into(),
                 ]));
             }
             let font_id = text.font_id(&font).unwrap();
@@ -308,7 +308,7 @@ mod tests {
         for (family, explicit) in [
             (".SystemUIFont", false),
             (".SystemUIFont", true),
-            ("Ardia Test Primary", false),
+            ("Yukon Test Primary", false),
         ] {
             let normal = render(family, FontWeight::NORMAL, explicit);
             let bold = render(family, FontWeight::BOLD, explicit);
@@ -328,16 +328,16 @@ mod tests {
     fn static_and_variable_faces_share_the_weight_of_a_bold_run() {
         use gpui::{FontFallbacks, FontWeight, PlatformTextSystem, px};
         use std::borrow::Cow;
-        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Ardia Test Static");
+        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Yukon Test Static");
         text.add_fonts(vec![
             Cow::Borrowed(include_bytes!("../../tests/fonts/Static.ttf")),
             Cow::Borrowed(include_bytes!("../../tests/fonts/Fallback.ttf")),
         ])
         .unwrap();
         for (family, fallback, sample) in [
-            ("Ardia Test Static", None, "Il"),
-            ("Ardia Test Static", Some("Ardia Test Fallback"), "Ił"),
-            ("Ardia Test Fallback", Some("Ardia Test Static"), "lǀ"),
+            ("Yukon Test Static", None, "Il"),
+            ("Yukon Test Static", Some("Yukon Test Fallback"), "Ił"),
+            ("Yukon Test Fallback", Some("Yukon Test Static"), "lǀ"),
         ] {
             let mut font = gpui::font(family);
             font.weight = FontWeight::BOLD;
@@ -366,7 +366,7 @@ mod tests {
     fn a_variable_primary_keeps_the_preferred_static_family_between_weights() {
         use gpui::{FontFallbacks, FontWeight, PlatformTextSystem, px};
         use std::borrow::Cow;
-        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Ardia Test Primary");
+        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Yukon Test Primary");
         text.add_fonts(vec![
             Cow::Borrowed(include_bytes!("../../tests/fonts/Primary.ttf")),
             Cow::Borrowed(include_bytes!("../../tests/fonts/Fallback.ttf")),
@@ -390,7 +390,7 @@ mod tests {
             ("Iبـب،؛؟", None),
             ("I،ب", None),
             ("I。", None),
-            ("Iα", Some("Ardia Test Static")),
+            ("Iα", Some("Yukon Test Static")),
         ] {
             let mut font = gpui::font(".SystemUIFont");
             font.fallbacks = family.map(|name| FontFallbacks::from_fonts(vec![name.into()]));
@@ -448,7 +448,7 @@ mod tests {
     fn monospace_prefers_the_script_family_before_fixed_width_symbols() {
         use gpui::{FontWeight, PlatformTextSystem, px};
         use std::borrow::Cow;
-        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Ardia Test Mono");
+        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Yukon Test Mono");
         text.add_fonts(vec![
             Cow::Borrowed(include_bytes!("../../tests/fonts/Mono.ttf")),
             Cow::Borrowed(include_bytes!("../../tests/fonts/MonoSymbols.ttf")),
@@ -545,7 +545,7 @@ mod tests {
     fn cjk_punctuation_follows_the_local_script_across_latin_text() {
         use gpui::{FontWeight, PlatformTextSystem, px};
         use std::borrow::Cow;
-        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Ardia Test Primary");
+        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Yukon Test Primary");
         text.add_fonts(vec![
             Cow::Borrowed(include_bytes!("../../tests/fonts/Primary.ttf")),
             Cow::Borrowed(include_bytes!("../../tests/fonts/Han.ttf")),
@@ -582,7 +582,7 @@ mod tests {
     fn adding_a_configured_fallback_refreshes_clamped_variable_fonts() {
         use gpui::{FontFallbacks, FontWeight, PlatformTextSystem, px};
         use std::borrow::Cow;
-        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Ardia Test Primary");
+        let text = crate::linux::CosmicTextSystem::new_without_system_fonts("Yukon Test Primary");
         text.add_fonts(vec![Cow::Borrowed(include_bytes!(
             "../../tests/fonts/Primary.ttf"
         ))])
@@ -594,7 +594,7 @@ mod tests {
         assert_eq!(text.font_id(&font).unwrap(), bold);
         let primary = font.clone();
         font.fallbacks = Some(FontFallbacks::from_fonts(vec![
-            "Ardia Test Fallback".into(),
+            "Yukon Test Fallback".into(),
         ]));
         text.font_id(&font).unwrap();
         text.add_fonts(vec![Cow::Borrowed(include_bytes!(

@@ -12,7 +12,7 @@ export function testFolder(prefix, parent = tmpdir()) {
 }
 
 function removeTestFolders() {
-  if (process.env.ARDIA_KEEP_TEST_FOLDERS) {
+  if (process.env.YUKON_KEEP_TEST_FOLDERS) {
     console.error(`kept for debugging:\n${made.join("\n")}`);
     return;
   }

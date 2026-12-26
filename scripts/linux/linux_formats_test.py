@@ -13,17 +13,17 @@ import linux_formats
 
 class CompressionTest(unittest.TestCase):
     def test_release_packages_keep_full_compression(self):
-        deb = linux_formats.dpkg_deb_command('/tree', '/out/ardia.deb')
-        self.assertEqual(deb, ['dpkg-deb', '--root-owner-group', '-Zxz', '--build', '/tree', '/out/ardia.deb'])
-        squashfs = linux_formats.mksquashfs_command('/tools/mksquashfs', '/AppDir', '/out/Ardia.AppImage', 4096)
-        self.assertEqual(squashfs[1:5], ['/AppDir', '/out/Ardia.AppImage', '-offset', '4096'])
+        deb = linux_formats.dpkg_deb_command('/tree', '/out/yukon.deb')
+        self.assertEqual(deb, ['dpkg-deb', '--root-owner-group', '-Zxz', '--build', '/tree', '/out/yukon.deb'])
+        squashfs = linux_formats.mksquashfs_command('/tools/mksquashfs', '/AppDir', '/out/Yukon.AppImage', 4096)
+        self.assertEqual(squashfs[1:5], ['/AppDir', '/out/Yukon.AppImage', '-offset', '4096'])
         self.assertEqual(squashfs[squashfs.index('-comp'):], ['-comp', 'zstd', '-Xcompression-level', '19', '-b', '1048576'])
         self.assertEqual(linux_formats.RPM_PAYLOAD, 'w9T.zstdio')
 
     def test_fast_packages_compress_at_the_lowest_levels(self):
-        deb = linux_formats.dpkg_deb_command('/tree', '/out/ardia.deb', fast=True)
-        self.assertEqual(deb, ['dpkg-deb', '--root-owner-group', '-Zzstd', '-z1', '--build', '/tree', '/out/ardia.deb'])
-        squashfs = linux_formats.mksquashfs_command('/tools/mksquashfs', '/AppDir', '/out/Ardia.AppImage', 4096, fast=True)
+        deb = linux_formats.dpkg_deb_command('/tree', '/out/yukon.deb', fast=True)
+        self.assertEqual(deb, ['dpkg-deb', '--root-owner-group', '-Zzstd', '-z1', '--build', '/tree', '/out/yukon.deb'])
+        squashfs = linux_formats.mksquashfs_command('/tools/mksquashfs', '/AppDir', '/out/Yukon.AppImage', 4096, fast=True)
         self.assertEqual(squashfs[squashfs.index('-comp'):], ['-comp', 'zstd', '-Xcompression-level', '1', '-b', '1048576'])
         self.assertEqual(linux_formats.RPM_FAST_PAYLOAD, 'w1T.zstdio')
 
@@ -36,7 +36,7 @@ class CompressionTest(unittest.TestCase):
 
 class FlatpakExportTest(unittest.TestCase):
     def build(self, scratch, bundle, builder_fails=False, cpu='x64', fast=False):
-        destination = pathlib.Path(scratch) / ('ardia.flatpak' if bundle else 'out/repo')
+        destination = pathlib.Path(scratch) / ('yukon.flatpak' if bundle else 'out/repo')
 
         def flatpak_builder(command):
             repo = pathlib.Path(next(arg for arg in command if arg.startswith('--repo='))[len('--repo='):])
@@ -46,7 +46,7 @@ class FlatpakExportTest(unittest.TestCase):
             if builder_fails:
                 raise linux_formats.subprocess.CalledProcessError(1, command)
 
-        with mock.patch.dict(linux_formats.os.environ, {'ARDIA_FLATPAK_STATE_DIR': str(pathlib.Path(scratch) / 'state'), 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/bus'}), \
+        with mock.patch.dict(linux_formats.os.environ, {'YUKON_FLATPAK_STATE_DIR': str(pathlib.Path(scratch) / 'state'), 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/bus'}), \
                 mock.patch.object(linux_formats.shutil, 'which', return_value='/usr/bin/tool'), \
                 mock.patch.object(linux_formats, 'run_flatpak_builder', side_effect=flatpak_builder) as builder, \
                 mock.patch.object(linux_formats.subprocess, 'run') as run:
@@ -71,7 +71,7 @@ class FlatpakExportTest(unittest.TestCase):
 
     def test_unverified_parallel_bundle_is_removed_before_stock_retry(self):
         with tempfile.TemporaryDirectory() as scratch:
-            destination = pathlib.Path(scratch) / 'Ardia.flatpak'
+            destination = pathlib.Path(scratch) / 'Yukon.flatpak'
 
             def build(command, **options):
                 if command[:2] == ['flatpak', 'build-bundle']:
@@ -80,7 +80,7 @@ class FlatpakExportTest(unittest.TestCase):
                 else:
                     self.assertNotIn('LD_PRELOAD', options.get('env', {}))
 
-            with mock.patch.dict(linux_formats.os.environ, {'ARDIA_FLATPAK_PARALLEL_XZ': '1'}, clear=True), \
+            with mock.patch.dict(linux_formats.os.environ, {'YUKON_FLATPAK_PARALLEL_XZ': '1'}, clear=True), \
                     mock.patch.object(linux_formats.shutil, 'which', return_value='/usr/bin/tool'), \
                     mock.patch.object(linux_formats.subprocess, 'check_output', side_effect=[b'export', b'other']), \
                     mock.patch.object(linux_formats.subprocess, 'run', side_effect=build):

@@ -3,7 +3,7 @@ import { chmodSync, existsSync, readFileSync, realpathSync, writeFileSync } from
 import { connect } from "node:net";
 import { join } from "node:path";
 
-export const SOCKET = "ArdiaControl.sock";
+export const SOCKET = "YukonControl.sock";
 export const SOCKET_PATH_MAX_BYTES = { darwin: 103, linux: 107 };
 const UNIX_SOCKET_PATH_MAX_BYTES = 103;
 
@@ -11,7 +11,7 @@ export const socketPathLimit = (platform = process.platform) => platform === "wi
 export const PROTOCOL = 4;
 export const NEW_WINDOW_MARK = "bench-window";
 
-const XML_GPUI_MARK = /<key>ArdiaMacApp<\/key>\s*<string>gpui<\/string>/;
+const XML_GPUI_MARK = /<key>YukonMacApp<\/key>\s*<string>gpui<\/string>/;
 
 export function isGpuiApp(app) {
   const plist = join(app, "Contents/Info.plist");
@@ -24,7 +24,7 @@ export function isGpuiApp(app) {
   if (!existsSync(join(app, "Contents/Resources/main.jsbundle"))) return true;
   if (!bytes.subarray(0, 8).equals(Buffer.from("bplist00"))) return XML_GPUI_MARK.test(bytes.toString("utf8"));
   try {
-    return execFileSync("/usr/libexec/PlistBuddy", ["-c", "Print :ArdiaMacApp", plist], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() === "gpui";
+    return execFileSync("/usr/libexec/PlistBuddy", ["-c", "Print :YukonMacApp", plist], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() === "gpui";
   } catch {
     return false;
   }
@@ -45,7 +45,7 @@ export function benchClientKey(executable = process.execPath) {
 }
 
 export function writeGpuiAccess(dataDir, client = benchClientKey()) {
-  const file = join(dataDir, "ArdiaControlApprovals.json");
+  const file = join(dataDir, "YukonControlApprovals.json");
   writeFileSync(file, JSON.stringify([{ key: client.key, name: "native-bench", signedBy: "Not signed by an identified developer", path: client.path, added: Date.now() / 1000 }]));
   chmodSync(file, 0o600);
   const rule = { id: "bench-window", enabled: true, from: null, when: { kind: "contains", text: NEW_WINDOW_MARK }, profileId: "default", open: "window" };

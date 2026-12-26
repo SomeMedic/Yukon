@@ -1,10 +1,10 @@
-import { fetch } from "ardia/net";
-import { get as secretGet, set as secretSet, remove as secretRemove } from "ardia/secrets";
-import { get as storageGet, set as storageSet } from "ardia/storage";
-import { readText, writeText } from "ardia/clipboard";
-import { active } from "ardia/tabs";
-import { message, disconnected, reply, broadcast } from "ardia/extensions";
-import { notify } from "ardia/chrome";
+import { fetch } from "yukon/net";
+import { get as secretGet, set as secretSet, remove as secretRemove } from "yukon/secrets";
+import { get as storageGet, set as storageSet } from "yukon/storage";
+import { readText, writeText } from "yukon/clipboard";
+import { active } from "yukon/tabs";
+import { message, disconnected, reply, broadcast } from "yukon/extensions";
+import { notify } from "yukon/chrome";
 import { rpcBackend } from "./backend.ts";
 import { handleMessage } from "./bridge.ts";
 import type { BridgeMessage } from "./bridge.ts";

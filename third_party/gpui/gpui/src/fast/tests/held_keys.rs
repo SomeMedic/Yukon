@@ -68,7 +68,7 @@ enum System {
 #[derive(Clone, Copy)]
 struct Hold {
     pressed_in: AnyWindowHandle,
-    ardia_knows: bool,
+    yukon_knows: bool,
 }
 
 struct Desk<'a> {
@@ -140,14 +140,14 @@ impl Desk<'_> {
             Step::Press => {
                 self.hold = Some(Hold {
                     pressed_in: front,
-                    ardia_knows: true,
+                    yukon_knows: true,
                 });
                 assert!(self.shortcut_runs(false), "a new press: {steps:?}");
             }
             Step::PlainPress => {
                 self.hold = Some(Hold {
                     pressed_in: front,
-                    ardia_knows: false,
+                    yukon_knows: false,
                 });
                 self.chromium_saw_press = true;
             }
@@ -156,10 +156,10 @@ impl Desk<'_> {
                 let origin = hold.pressed_in;
                 let open = self.windows.iter().any(|(open, _)| *open == origin);
                 let ran = self.shortcut_runs(true);
-                if hold.ardia_knows || open {
+                if hold.yukon_knows || open {
                     assert_eq!(ran, open, "{:?} {steps:?}", self.system);
                     self.hold = Some(Hold {
-                        ardia_knows: true,
+                        yukon_knows: true,
                         ..hold
                     });
                 }

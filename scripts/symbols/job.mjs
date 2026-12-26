@@ -1,7 +1,7 @@
 import { frameKey, IMAGE_ID, wantedFrames } from "./frames.mjs";
 import { lookupFrame } from "./symbol-map.mjs";
 
-export const TABLE = "ardia_frame_symbols";
+export const TABLE = "yukon_frame_symbols";
 export const RETRY_MISSING_MS = 24 * 60 * 60_000;
 export const KNOWN_CHUNK = 4500;
 const RECHECKED = new Set(["none", "outside", "match"]);

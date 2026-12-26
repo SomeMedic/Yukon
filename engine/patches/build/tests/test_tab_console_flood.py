@@ -6,9 +6,9 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[4]
 CHROMIUM = REPO / 'engine/chromium/src'
-TESTS = CHROMIUM / 'chrome/browser/ardia/tests'
+TESTS = CHROMIUM / 'chrome/browser/yukon/tests'
 INCLUDES = [TESTS / 'cli_agentic_track_b/stubs', TESTS / 'cli_fastpaths', CHROMIUM]
-SOURCE = REPO / 'engine/ardiacore/src/ardia/core/ac_tab_diagnostics.cc'
+SOURCE = REPO / 'engine/yukoncore/src/yukon/core/ac_tab_diagnostics.cc'
 
 FIXTURE = r"""
 #include <cassert>
@@ -17,7 +17,7 @@ FIXTURE = r"""
 #include <string>
 #include "base/time/time.h"
 #include "base/values.h"
-#include "chrome/browser/ardia/ac_console_allowance.h"
+#include "chrome/browser/yukon/ac_console_allowance.h"
 
 namespace blink::mojom { enum class ConsoleMessageLevel { kVerbose, kInfo, kWarning, kError }; }
 using Level = blink::mojom::ConsoleMessageLevel;
@@ -71,7 +71,7 @@ int main() {
   say(Level::kError, u"the one that matters", &frame);
   base::ListValue seen = console(0);
   assert(Text(seen, seen.size() - 1) == "the one that matters");
-  assert(Text(seen, seen.size() - 2) == ardia::LeftOutConsoleText(40000));
+  assert(Text(seen, seen.size() - 2) == yukon::LeftOutConsoleText(40000));
   assert(console(0).size() == seen.size());
 
   base::TimeTicks::Advance(base::Seconds(1));
@@ -81,7 +81,7 @@ int main() {
 
   for (int i = 0; i < 11000; ++i) say(Level::kInfo, u"a flood with nothing after it", &frame);
   seen = console(0);
-  assert(Text(seen, seen.size() - 1) == ardia::LeftOutConsoleText(1001));
+  assert(Text(seen, seen.size() - 1) == yukon::LeftOutConsoleText(1001));
 
   base::TimeTicks::Advance(base::Seconds(1));
   full_work = 0;

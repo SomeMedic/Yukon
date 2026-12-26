@@ -1,4 +1,4 @@
-#include "ardia/win/webui/webui_update_policy.h"
+#include "yukon/win/webui/webui_update_policy.h"
 
 #include <cassert>
 #include <cmath>
@@ -12,11 +12,11 @@
 
 namespace {
 
-using namespace ardia_win::webui_update;
+using namespace yukon_win::webui_update;
 
 const std::string kSha(64, 'a');
 const std::string kInstaller =
-    "https://github.com/ardia-browser/ardia/releases/download/windows-alpha/Ardia-Setup-x64.exe";
+    "https://github.com/SomeMedic/Yukon/releases/download/windows-alpha/Yukon-Setup-x64.exe";
 
 const std::vector<std::string> kHostileValues = {
     "",
@@ -29,18 +29,18 @@ const std::vector<std::string> kHostileValues = {
     "\\\\server\\share\\evil.exe",
     "javascript:alert(1)",
     "file:///C:/Windows/System32/cmd.exe",
-    "https://evil.example/Ardia-Setup-x64.exe",
-    "https://github.com.evil.example/ardia-browser/ardia/releases/download/x.exe",
-    "https://github.com/ardia-browser/ardia/releases/download/../../evil.exe",
-    "https://github.com/ardia-browser/ardia/releases/download/a%2f..%2fevil.exe",
-    "https://github.com/ardia-browser/ardia/releases/download/a?b=c.exe",
-    "https://github.com/ardia-browser/ardia/releases/download/a#b.exe",
-    "https://user@github.com/ardia-browser/ardia/releases/download/a.exe",
-    "https://github.com/ardia-browser/ardia/releases/download//a.exe",
-    "https://github.com/ardia-browser/ardia/releases/download/./a.exe",
-    "https://github.com/ardia-browser/ardia/releases/download/a b.exe",
-    "https://github.com/ardia-browser/ardia/releases/download/\"quoted\".exe",
-    "https://github.com/ardia-browser/ardia/releases/download/caf\xc3\xa9.exe",
+    "https://evil.example/Yukon-Setup-x64.exe",
+    "https://github.com.evil.example/SomeMedic/Yukon/releases/download/x.exe",
+    "https://github.com/SomeMedic/Yukon/releases/download/../../evil.exe",
+    "https://github.com/SomeMedic/Yukon/releases/download/a%2f..%2fevil.exe",
+    "https://github.com/SomeMedic/Yukon/releases/download/a?b=c.exe",
+    "https://github.com/SomeMedic/Yukon/releases/download/a#b.exe",
+    "https://user@github.com/SomeMedic/Yukon/releases/download/a.exe",
+    "https://github.com/SomeMedic/Yukon/releases/download//a.exe",
+    "https://github.com/SomeMedic/Yukon/releases/download/./a.exe",
+    "https://github.com/SomeMedic/Yukon/releases/download/a b.exe",
+    "https://github.com/SomeMedic/Yukon/releases/download/\"quoted\".exe",
+    "https://github.com/SomeMedic/Yukon/releases/download/caf\xc3\xa9.exe",
     "__proto__",
     "constructor",
     "1e309",
@@ -106,9 +106,9 @@ void TestFeedsAndUrls() {
   assert(!TestFeed("https://evil.example/feed/windows-update.json?"));
 
   assert(ValidInstallerUrl(kInstaller, kReleasesUnder));
-  assert(ValidInstallerUrl("http://127.0.0.1:8123/feed/Ardia-Setup-arm64.exe", "http://127.0.0.1:8123/feed/"));
+  assert(ValidInstallerUrl("http://127.0.0.1:8123/feed/Yukon-Setup-arm64.exe", "http://127.0.0.1:8123/feed/"));
   assert(!ValidInstallerUrl(kInstaller, "http://127.0.0.1:8123/feed/"));
-  assert(!ValidInstallerUrl(std::string(kReleasesUnder) + "windows-alpha/Ardia-Setup.msi", kReleasesUnder));
+  assert(!ValidInstallerUrl(std::string(kReleasesUnder) + "windows-alpha/Yukon-Setup.msi", kReleasesUnder));
   assert(!ValidInstallerUrl(std::string(kReleasesUnder) + "windows-alpha/.exe", kReleasesUnder));
   assert(!ValidInstallerUrl(std::string(kReleasesUnder) + "windows-alpha/-x.exe", kReleasesUnder));
   for (const std::string& hostile : kHostileValues) {
@@ -185,22 +185,22 @@ void TestVerifierAnswers() {
 }
 
 void TestStagingNames() {
-  assert(InstallerFileName(kSha) == "Ardia-Setup-aaaaaaaaaaaaaaaa.exe");
-  assert(StagingFileName(kSha, 0x0123456789abcdefull) == "Ardia-Setup-aaaaaaaaaaaaaaaa-0123456789abcdef.part");
+  assert(InstallerFileName(kSha) == "Yukon-Setup-aaaaaaaaaaaaaaaa.exe");
+  assert(StagingFileName(kSha, 0x0123456789abcdefull) == "Yukon-Setup-aaaaaaaaaaaaaaaa-0123456789abcdef.part");
   assert(StagingFileName(kSha, 1) != StagingFileName(kSha, 2));
   assert(InstallerFileName("..\\evil").empty());
   assert(StagingFileName("", 1).empty());
   assert(StagingFileName("..\\evil", 1).empty());
-  assert(IsInstallerLeftover("Ardia-Setup-0123456789abcdef.exe"));
+  assert(IsInstallerLeftover("Yukon-Setup-0123456789abcdef.exe"));
   assert(IsInstallerLeftover(StagingFileName(kSha, 42)));
-  assert(!IsInstallerLeftover("Ardia-Setup-0123456789abcdef.exe.part"));
-  assert(!IsInstallerLeftover("Ardia-Setup-0123456789abcdef-0123456789ABCDEF.part"));
-  assert(!IsInstallerLeftover("Ardia-Setup-0123456789abcdef_0123456789abcdef.part"));
-  assert(!IsInstallerLeftover("Ardia-Setup-0123456789abcdef-0123456789abcde.part"));
-  assert(!IsInstallerLeftover("Ardia-Setup-0123456789ABCDEF.exe"));
-  assert(!IsInstallerLeftover("Ardia-Setup-x64.exe"));
+  assert(!IsInstallerLeftover("Yukon-Setup-0123456789abcdef.exe.part"));
+  assert(!IsInstallerLeftover("Yukon-Setup-0123456789abcdef-0123456789ABCDEF.part"));
+  assert(!IsInstallerLeftover("Yukon-Setup-0123456789abcdef_0123456789abcdef.part"));
+  assert(!IsInstallerLeftover("Yukon-Setup-0123456789abcdef-0123456789abcde.part"));
+  assert(!IsInstallerLeftover("Yukon-Setup-0123456789ABCDEF.exe"));
+  assert(!IsInstallerLeftover("Yukon-Setup-x64.exe"));
   assert(!IsInstallerLeftover("session.json"));
-  assert(!IsInstallerLeftover("Ardia-Setup-0123456789abcdef.exe:stream"));
+  assert(!IsInstallerLeftover("Yukon-Setup-0123456789abcdef.exe:stream"));
   assert(IsScratchName(ScratchName(4321, 7)));
   assert(ScratchName(0, 0) == "verify-1-1");
   assert(!IsScratchName("verify-1"));
@@ -209,24 +209,24 @@ void TestStagingNames() {
 }
 
 void TestCommands() {
-  assert(QuoteArgument(L"C:\\Program Files\\Ardia\\x.exe") == L"\"C:\\Program Files\\Ardia\\x.exe\"");
+  assert(QuoteArgument(L"C:\\Program Files\\Yukon\\x.exe") == L"\"C:\\Program Files\\Yukon\\x.exe\"");
   assert(QuoteArgument(L"C:\\dir\\") == L"\"C:\\dir\\\\\"");
   assert(QuoteArgument(L"a\"b") == L"\"a\\\"b\"");
-  const VerifierPaths paths{L"C:\\A\\ardia-update-verify.exe", L"C:\\A\\windows-update.pem",
+  const VerifierPaths paths{L"C:\\A\\yukon-update-verify.exe", L"C:\\A\\windows-update.pem",
                             L"C:\\D\\Updates\\verify-1-1\\windows-update.json",
                             L"C:\\D\\Updates\\verify-1-1\\windows-update.json.sig", L""};
   const std::optional<std::wstring> manifest = VerifierCommand(paths, kReleasesUnder, "x64", 100);
   assert(manifest);
   assert(*manifest ==
-         L"\"C:\\A\\ardia-update-verify.exe\" windows-manifest --key \"C:\\A\\windows-update.pem\" --manifest "
+         L"\"C:\\A\\yukon-update-verify.exe\" windows-manifest --key \"C:\\A\\windows-update.pem\" --manifest "
          L"\"C:\\D\\Updates\\verify-1-1\\windows-update.json\" --signature "
          L"\"C:\\D\\Updates\\verify-1-1\\windows-update.json.sig\" --published-under "
-         L"\"https://github.com/ardia-browser/ardia/releases/download/\" --cpu x64 --current-build 100");
+         L"\"https://github.com/SomeMedic/Yukon/releases/download/\" --cpu x64 --current-build 100");
   VerifierPaths package = paths;
-  package.package = L"C:\\D\\Updates\\Ardia-Setup-aaaaaaaaaaaaaaaa.exe";
+  package.package = L"C:\\D\\Updates\\Yukon-Setup-aaaaaaaaaaaaaaaa.exe";
   const std::optional<std::wstring> packaged = VerifierCommand(package, kReleasesUnder, "arm64", 0);
   assert(packaged && packaged->find(L" windows-package ") != std::wstring::npos &&
-         packaged->ends_with(L" --package \"C:\\D\\Updates\\Ardia-Setup-aaaaaaaaaaaaaaaa.exe\""));
+         packaged->ends_with(L" --package \"C:\\D\\Updates\\Yukon-Setup-aaaaaaaaaaaaaaaa.exe\""));
   assert(!VerifierCommand(paths, kReleasesUnder, "x86", 100));
   assert(!VerifierCommand(paths, "https://evil.example/x", "x64", 100));
   assert(!VerifierCommand(paths, kReleasesUnder, "x64", kLargestBuild + 1));
@@ -236,8 +236,8 @@ void TestCommands() {
   VerifierPaths broken = paths;
   broken.key = L"C:\\D\\a\nb";
   assert(!VerifierCommand(broken, kReleasesUnder, "x64", 100));
-  assert(InstallerCommand(L"C:\\D\\Updates\\Ardia-Setup-aaaaaaaaaaaaaaaa.exe") ==
-         L"\"C:\\D\\Updates\\Ardia-Setup-aaaaaaaaaaaaaaaa.exe\" /SILENT /SUPPRESSMSGBOXES /NORESTART "
+  assert(InstallerCommand(L"C:\\D\\Updates\\Yukon-Setup-aaaaaaaaaaaaaaaa.exe") ==
+         L"\"C:\\D\\Updates\\Yukon-Setup-aaaaaaaaaaaaaaaa.exe\" /SILENT /SUPPRESSMSGBOXES /NORESTART "
          L"/CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS /relaunch=1");
   assert(!InstallerCommand(L""));
   assert(!InstallerCommand(L"C:\\a\"b.exe"));
@@ -246,21 +246,21 @@ void TestCommands() {
 }
 
 void TestDataDirectories() {
-  const std::wstring production = L"C:\\Users\\Ada\\AppData\\Local\\Ardia WebUI";
+  const std::wstring production = L"C:\\Users\\Ada\\AppData\\Local\\Yukon WebUI";
   assert(!ScratchDataDirectory(production, production));
-  assert(!ScratchDataDirectory(L"c:\\users\\ada\\appdata\\local\\ARDIA WEBUI\\", production));
-  assert(!ScratchDataDirectory(L"C:/Users/Ada/AppData/Local/Ardia WebUI", production));
-  assert(!ScratchDataDirectory(L"\\\\?\\C:\\Users\\Ada\\AppData\\Local\\Ardia WebUI", production));
-  assert(!ScratchDataDirectory(L"  C:\\Users\\Ada\\AppData\\Local\\Ardia WebUI  ", production));
-  assert(!ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Ardia WebUI\\.", production));
-  assert(!ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Ardia WebUI\\.\\", production));
-  assert(!ScratchDataDirectory(L"C:\\Users\\Ada\\.\\AppData\\Local\\.\\Ardia WebUI", production));
-  assert(!ScratchDataDirectory(L"C:/Users/Ada/AppData/Local/Ardia WebUI/./", production));
-  assert(ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Ardia WebUI\\..", production));
-  assert(ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Ardia WebUI.", production));
-  assert(ScratchDataDirectory(L"C:\\Temp\\ardia-scratch-41", production));
-  assert(ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Ardia WebUI\\nested", production));
-  assert(ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Ardia", production));
+  assert(!ScratchDataDirectory(L"c:\\users\\ada\\appdata\\local\\YUKON WEBUI\\", production));
+  assert(!ScratchDataDirectory(L"C:/Users/Ada/AppData/Local/Yukon WebUI", production));
+  assert(!ScratchDataDirectory(L"\\\\?\\C:\\Users\\Ada\\AppData\\Local\\Yukon WebUI", production));
+  assert(!ScratchDataDirectory(L"  C:\\Users\\Ada\\AppData\\Local\\Yukon WebUI  ", production));
+  assert(!ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Yukon WebUI\\.", production));
+  assert(!ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Yukon WebUI\\.\\", production));
+  assert(!ScratchDataDirectory(L"C:\\Users\\Ada\\.\\AppData\\Local\\.\\Yukon WebUI", production));
+  assert(!ScratchDataDirectory(L"C:/Users/Ada/AppData/Local/Yukon WebUI/./", production));
+  assert(ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Yukon WebUI\\..", production));
+  assert(ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Yukon WebUI.", production));
+  assert(ScratchDataDirectory(L"C:\\Temp\\yukon-scratch-41", production));
+  assert(ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Yukon WebUI\\nested", production));
+  assert(ScratchDataDirectory(L"C:\\Users\\Ada\\AppData\\Local\\Yukon", production));
   assert(ScratchDataDirectory(L"", production));
   assert(ScratchDataDirectory(production, L""));
   assert(FoldedPath(L"C:\\") == L"c:\\");
@@ -276,8 +276,8 @@ void TestHeldInstallerHandle() {
   assert(!HeldInstallerLetsItRun(kHeldInstallerAccess, kFileShareRead | 0x00000004));
 }
 
-const char* const kUpdateMethods[] = {"ArdiaUpdates.installKind", "ArdiaUpdates.status", "ArdiaUpdates.check",
-                                      "ArdiaUpdates.update", "ArdiaUpdates.claimOutcome", "ArdiaUpdates.restart"};
+const char* const kUpdateMethods[] = {"YukonUpdates.installKind", "YukonUpdates.status", "YukonUpdates.check",
+                                      "YukonUpdates.update", "YukonUpdates.claimOutcome", "YukonUpdates.restart"};
 
 CallCheck Call(std::string_view method, std::vector<CallArgument> args, ArgumentsShape shape = ArgumentsShape::kList) {
   return CheckUpdateCall(method, shape, args);
@@ -290,36 +290,36 @@ void TestUpdateCalls() {
     assert(!Call(method, {}, ArgumentsShape::kNotList).request);
     assert(!Call(method, {build, build}).request);
   }
-  assert(!ParseUpdateCall("ArdiaUpdates.releases"));
-  assert(!ParseUpdateCall("ardiaupdates.check"));
-  assert(Call("ArdiaUpdates.nope", {}).refusal == "Unknown update method");
-  for (const char* method : {"ArdiaUpdates.installKind", "ArdiaUpdates.status", "ArdiaUpdates.check", "ArdiaUpdates.restart"}) {
+  assert(!ParseUpdateCall("YukonUpdates.releases"));
+  assert(!ParseUpdateCall("yukonupdates.check"));
+  assert(Call("YukonUpdates.nope", {}).refusal == "Unknown update method");
+  for (const char* method : {"YukonUpdates.installKind", "YukonUpdates.status", "YukonUpdates.check", "YukonUpdates.restart"}) {
     assert(Call(method, {}).request);
     assert(Call(method, {}, ArgumentsShape::kOmitted).request);
     assert(!Call(method, {build}).request);
     assert(!Call(method, {CallArgument{}}).request);
   }
-  const CallCheck update = Call("ArdiaUpdates.update", {build});
+  const CallCheck update = Call("YukonUpdates.update", {build});
   assert(update.request && update.request->call == UpdateCall::kUpdate && update.request->build == 120);
-  assert(Call("ArdiaUpdates.update", {CallArgument{ArgumentKind::kDouble, 9007199254740991.0}}).request);
-  assert(Call("ArdiaUpdates.claimOutcome", {CallArgument{ArgumentKind::kInt, 3}}).request->run == 3);
-  assert(Call("ArdiaUpdates.claimOutcome", {CallArgument{ArgumentKind::kInt, 0}}).request);
+  assert(Call("YukonUpdates.update", {CallArgument{ArgumentKind::kDouble, 9007199254740991.0}}).request);
+  assert(Call("YukonUpdates.claimOutcome", {CallArgument{ArgumentKind::kInt, 3}}).request->run == 3);
+  assert(Call("YukonUpdates.claimOutcome", {CallArgument{ArgumentKind::kInt, 0}}).request);
   const double infinity = std::numeric_limits<double>::infinity();
   const double refused_numbers[] = {0.0, -1.0, 0.5, 9007199254740993.0, infinity, -infinity};
   for (const double number : refused_numbers) {
-    assert(!Call("ArdiaUpdates.update", {CallArgument{ArgumentKind::kDouble, number}}).request);
+    assert(!Call("YukonUpdates.update", {CallArgument{ArgumentKind::kDouble, number}}).request);
   }
-  assert(!Call("ArdiaUpdates.update", {CallArgument{ArgumentKind::kDouble, std::nan("")}}).request);
+  assert(!Call("YukonUpdates.update", {CallArgument{ArgumentKind::kDouble, std::nan("")}}).request);
   for (const double number : {-1.0, 0.5, 1e10, infinity}) {
-    assert(!Call("ArdiaUpdates.claimOutcome", {CallArgument{ArgumentKind::kDouble, number}}).request);
+    assert(!Call("YukonUpdates.claimOutcome", {CallArgument{ArgumentKind::kDouble, number}}).request);
   }
   for (const ArgumentKind kind : {ArgumentKind::kNull, ArgumentKind::kBool, ArgumentKind::kString, ArgumentKind::kList, ArgumentKind::kDict}) {
-    assert(!Call("ArdiaUpdates.update", {CallArgument{kind, 120}}).request);
-    assert(!Call("ArdiaUpdates.claimOutcome", {CallArgument{kind, 1}}).request);
+    assert(!Call("YukonUpdates.update", {CallArgument{kind, 120}}).request);
+    assert(!Call("YukonUpdates.claimOutcome", {CallArgument{kind, 1}}).request);
   }
-  assert(!Call("ArdiaUpdates.update", {}).request);
-  assert(!Call("ArdiaUpdates.update", {}, ArgumentsShape::kOmitted).request);
-  assert(!Call("ArdiaUpdates.claimOutcome", {}).request);
+  assert(!Call("YukonUpdates.update", {}).request);
+  assert(!Call("YukonUpdates.update", {}, ArgumentsShape::kOmitted).request);
+  assert(!Call("YukonUpdates.claimOutcome", {}).request);
 }
 
 void TestInstallKinds() {
@@ -568,13 +568,13 @@ int RunHostileCorpus(const char* path) {
   Offer reached;
   assert(ReachesDownload(ReadVerifierAnswer(true, 0, control, 100, kReleasesUnder), &reached));
   CheckReachedOffer(reached);
-  assert(ReachesCallSink(CheckUpdateCall("ArdiaUpdates.update", ArgumentsShape::kList,
+  assert(ReachesCallSink(CheckUpdateCall("YukonUpdates.update", ArgumentsShape::kList,
                                          std::vector<CallArgument>{{ArgumentKind::kInt, 120}})));
-  assert(ReachesCallSink(CheckUpdateCall("ArdiaUpdates.claimOutcome", ArgumentsShape::kList,
+  assert(ReachesCallSink(CheckUpdateCall("YukonUpdates.claimOutcome", ArgumentsShape::kList,
                                          std::vector<CallArgument>{{ArgumentKind::kInt, 1}})));
-  assert(ReachesCallSink(CheckUpdateCall("ArdiaUpdates.restart", ArgumentsShape::kList, std::vector<CallArgument>{})));
-  assert(ReachesCallSink(CheckUpdateCall("ArdiaUpdates.restart", ArgumentsShape::kOmitted, std::vector<CallArgument>{})));
-  assert(!CheckUpdateCall("ArdiaUpdates.restart", ArgumentsShape::kList, std::vector<CallArgument>{{ArgumentKind::kInt, 1}}).request);
+  assert(ReachesCallSink(CheckUpdateCall("YukonUpdates.restart", ArgumentsShape::kList, std::vector<CallArgument>{})));
+  assert(ReachesCallSink(CheckUpdateCall("YukonUpdates.restart", ArgumentsShape::kOmitted, std::vector<CallArgument>{})));
+  assert(!CheckUpdateCall("YukonUpdates.restart", ArgumentsShape::kList, std::vector<CallArgument>{{ArgumentKind::kInt, 1}}).request);
   size_t values = 0;
   size_t strings = 0;
   size_t answers = 0;
@@ -616,7 +616,7 @@ int RunHostileCorpus(const char* path) {
     }
     ++strings;
     const std::string& h = *text;
-    assert(!ParseUpdateCall(h) || std::string_view(h).starts_with("ArdiaUpdates."));
+    assert(!ParseUpdateCall(h) || std::string_view(h).starts_with("YukonUpdates."));
     assert(!TestFeed(h) || ValidFeedUrl(h));
     assert(!ValidPublishedUnder(h) || h.starts_with("https://") || h.starts_with("http://"));
     assert(!ValidInstallerUrl(h, kReleasesUnder) || h.starts_with(kReleasesUnder));

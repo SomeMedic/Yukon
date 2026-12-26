@@ -141,7 +141,7 @@ class SharePickerFinishesOnceTests(unittest.TestCase):
         return binary
 
     def test_upstream_picker_traps_on_a_second_terminal_call(self):
-        with tempfile.TemporaryDirectory(prefix='ardia-share-picker-') as directory:
+        with tempfile.TemporaryDirectory(prefix='yukon-share-picker-') as directory:
             binary = self.build(directory, '-')
             for scenario in ('closed-then-shared', 'failed-then-shared', 'shared-twice', 'cancelled-twice'):
                 with self.subTest(scenario=scenario):
@@ -149,7 +149,7 @@ class SharePickerFinishesOnceTests(unittest.TestCase):
                     self.assertLess(ran.returncode, 0, ran.stderr.decode())
 
     def test_patched_picker_runs_the_callback_once_with_the_first_outcome(self):
-        with tempfile.TemporaryDirectory(prefix='ardia-share-picker-') as directory:
+        with tempfile.TemporaryDirectory(prefix='yukon-share-picker-') as directory:
             binary = self.build(directory, '+')
             for scenario in SCENARIOS:
                 with self.subTest(scenario=scenario):

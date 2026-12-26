@@ -5,13 +5,13 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-const source = join(dirname(fileURLToPath(import.meta.url)), "../src/main/java/com/ardia/logins/PageLoginScript.kt");
+const source = join(dirname(fileURLToPath(import.meta.url)), "../src/main/java/com/yukon/logins/PageLoginScript.kt");
 const kotlinSource = readFileSync(source, "utf8");
 const script = kotlinSource
   .split('val script: String = """\n')[1]
   .split('\n""".trim()')[0]
   .replaceAll("${'$'}", "$")
-  .replaceAll("$BRIDGE", "ardiaLogins")
+  .replaceAll("$BRIDGE", "yukonLogins")
   .replaceAll("$SUBMIT", "loginSubmit:")
   .replaceAll("$GONE", "loginSubmitGone:")
   .replaceAll("$HELLO", "loginSaveHello:")
@@ -148,7 +148,7 @@ function page({ protocol = "https:", bridgeIsEventTarget = false, subframe = fal
   Object.assign(window, {
     window,
     top: subframe ? {} : window,
-    ardiaLogins: bridge,
+    yukonLogins: bridge,
     addEventListener: (type, listener) => EventTarget.prototype.addEventListener.call(window, type, listener),
     document,
     Uint8Array,
