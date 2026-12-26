@@ -880,6 +880,7 @@ if (ARGS.includes("--expired")) {
     assert.deepEqual(violationsOf(policy, '    const char* user = getenv("USER");\n'), { env: 1 });
     assert.deepEqual(violationsOf("engine/chromium/src/chrome/browser/yukon/ac_other.cc", '    if (const char* home = getenv("HOME")) {\n'), { env: 1 });
   });
+  const workflowPath = ".github/workflows/hello.yml";
   const house = (path, src) => {
     const found = violationsOf(path, src);
     return { comments: found.comments ?? 0, sleeps: found["bare-sleep"] ?? 0, skips: found["expiring-skip"] ?? 0 };
@@ -938,7 +939,7 @@ if (ARGS.includes("--expired")) {
     assert.equal(folders('cd -P -- "$(umask 077 && mktemp -d)"\n'), 1);
     assert.equal(folders("cd `mktemp -d`\n"), 1);
     assert.equal(folders(`bash -c 'pushd "$(mktemp -d)"'\n`), 1);
-    assert.equal(folders("jobs:\n  a:\n    steps:\n      - run: |\n          cd \"$(mktemp -d)\"\n", ".github/workflow-templates/hello.yml"), 1);
+    assert.equal(folders("jobs:\n  a:\n    steps:\n      - run: |\n          cd \"$(mktemp -d)\"\n", workflowPath), 1);
     assert.equal(folders('made="$(mktemp -d "$TMPDIR/ac-x.XXXXXX")" || exit 1\nwork="$(cd "${made:?}" && pwd -P)" || exit 1\n'), 0);
     assert.equal(folders('cd "$(dirname "$0")"\nwork="$(mktemp -d)"\n'), 0);
     assert.equal(folders('cd "$root" && work=$(mktemp -d)\n'), 0);
@@ -956,7 +957,7 @@ if (ARGS.includes("--expired")) {
     assert.equal(locks('mkdir "$target" && : >"$target/marker" || return 1\nmkdir "$staged" || fail "no"\n'), 0);
     assert.equal(locks(`script='mkdir -p "$1" && touch "$1/a"'\nbash -c "$script" _ "$out"\n`), 0);
     assert.equal(locks(`printf '%s' 'if mkdir x; then :; fi'\nnote='if mkdir y; then :; fi'\n`), 0);
-    assert.equal(locks("jobs:\n  a:\n    steps:\n      - run: |\n          bash -c 'if mkdir \"$L\"; then :; fi'\n", ".github/workflow-templates/hello.yml"), 1);
+    assert.equal(locks("jobs:\n  a:\n    steps:\n      - run: |\n          bash -c 'if mkdir \"$L\"; then :; fi'\n", workflowPath), 1);
   });
   test("bash spawned over a socket stdin with no SHLVL sources ~/.bashrc unless --norc", (t) => {
     const home = mkdtempSync(`${tmpdir()}/bash-rc-`);
@@ -1053,33 +1054,34 @@ if (ARGS.includes("--expired")) {
       "          # plain text, not a comment",
       "",
     ].join("\n");
-    assert.deepEqual(house(".github/workflow-templates/hello.yml", workflow), { comments: 3, sleeps: 1, skips: 0 });
-    assert.equal(house(".github/workflow-templates/hello.yml", 'message: abc:"xyz # actual\nother: x\n').comments, 1);
-    assert.equal(house(".github/workflow-templates/hello.yml", "jobs:\n  a:\n    steps:\n      - run: sleep 1 # why\n").sleeps, 1);
+    assert.deepEqual(house(workflowPath, workflow), { comments: 3, sleeps: 1, skips: 0 });
+    assert.deepEqual(house(".github/workflow-templates/hello.yml", workflow), { comments: 1, sleeps: 0, skips: 0 });
+    assert.equal(house(workflowPath, 'message: abc:"xyz # actual\nother: x\n').comments, 1);
+    assert.equal(house(workflowPath, "jobs:\n  a:\n    steps:\n      - run: sleep 1 # why\n").sleeps, 1);
     const defaults = ["defaults:", "  run:", "    shell: pwsh", "jobs:", "  a:", "    steps:", "      - run: |", '          $x = "a#b"', "          Start-Sleep -Seconds 1", ""].join("\n");
-    assert.deepEqual(house(".github/workflow-templates/hello.yml", defaults), { comments: 0, sleeps: 1, skips: 0 });
+    assert.deepEqual(house(workflowPath, defaults), { comments: 0, sleeps: 1, skips: 0 });
     const later = ["jobs:", "  a:", "    steps:", "      - run: Start-Sleep -Seconds 1", "      - run: \"sleep 1\"", "      - uses: actions/github-script@0000000000000000000000000000000000000000", "        with:", "          script: return 1; // why", "defaults:", "  run:", "    shell: pwsh", ""].join("\n");
-    assert.deepEqual(house(".github/workflow-templates/hello.yml", later), { comments: 1, sleeps: 1, skips: 0 });
+    assert.deepEqual(house(workflowPath, later), { comments: 1, sleeps: 1, skips: 0 });
     assert.equal(house("apps/hello/config.yml", "description: &help |\n  # payload text\nother: !tag >\n  # more payload\n").comments, 0);
-    assert.deepEqual(house(".github/workflow-templates/hello.yml", 'jobs:\n  a:\n    steps:\n      - name: x\n        env:\n          run: sleep 1\n        run: echo hi\nbody: &body "a # literal fragment"\n'), { comments: 0, sleeps: 0, skips: 0 });
-    assert.equal(house(".github/workflow-templates/hello.yml", "jobs:\n  a:\n    steps:\n      - name: x\n        run: sleep 1\n").sleeps, 1);
+    assert.deepEqual(house(workflowPath, 'jobs:\n  a:\n    steps:\n      - name: x\n        env:\n          run: sleep 1\n        run: echo hi\nbody: &body "a # literal fragment"\n'), { comments: 0, sleeps: 0, skips: 0 });
+    assert.equal(house(workflowPath, "jobs:\n  a:\n    steps:\n      - name: x\n        run: sleep 1\n").sleeps, 1);
     assert.deepEqual(house("apps/hello/config.yml", "script: |\n  // a literal\nrun: sleep 1\n"), { comments: 0, sleeps: 0, skips: 0 });
-    assert.equal(house(".github/workflow-templates/hello.yml", "jobs:\n  a:\n    steps:\n      - with:\n          script: |\n            // not github-script\n").comments, 0);
+    assert.equal(house(workflowPath, "jobs:\n  a:\n    steps:\n      - with:\n          script: |\n            // not github-script\n").comments, 0);
     const folded = ["jobs:", "  a:", "    steps:", "      - run: >", "          echo hello", "          sleep 1", ""].join("\n");
-    assert.equal(house(".github/workflow-templates/hello.yml", folded).sleeps, 0);
+    assert.equal(house(workflowPath, folded).sleeps, 0);
     const windows = ["jobs:", "  a:", "    runs-on: windows-latest", "    steps:", "      - run: Start-Sleep -Seconds 1", ""].join("\n");
-    assert.equal(house(".github/workflow-templates/hello.yml", windows).sleeps, 1);
-    assert.equal(house(".github/workflow-templates/hello.yml", windows.replace("runs-on: windows-latest", "runs-on:\n      - windows-latest")).sleeps, 1);
-    assert.equal(house(".github/workflow-templates/hello.yml", windows.replace("runs-on: windows-latest", "runs-on:\n    - windows-latest")).sleeps, 1);
+    assert.equal(house(workflowPath, windows).sleeps, 1);
+    assert.equal(house(workflowPath, windows.replace("runs-on: windows-latest", "runs-on:\n      - windows-latest")).sleeps, 1);
+    assert.equal(house(workflowPath, windows.replace("runs-on: windows-latest", "runs-on:\n    - windows-latest")).sleeps, 1);
     assert.equal(house("tools/tasks.yml", "version: 1\nname: tool\nshell: bash\ntasks:\n  run: echo hi\n").sleeps, 0);
     const wide = ["jobs:", "    a:", "        defaults:", "            run:", "                shell: pwsh", "        steps:", "            - run: Start-Sleep 1", ""].join("\n");
-    assert.equal(house(".github/workflow-templates/hello.yml", wide).sleeps, 1);
-    assert.deepEqual(house(".github/workflow-templates/hello.yml", "jobs:\n# a note\n  a:\n    runs-on: windows-latest\n# another\n    steps:\n      - run: Start-Sleep 1\n"), { comments: 2, sleeps: 1, skips: 0 });
+    assert.equal(house(workflowPath, wide).sleeps, 1);
+    assert.deepEqual(house(workflowPath, "jobs:\n# a note\n  a:\n    runs-on: windows-latest\n# another\n    steps:\n      - run: Start-Sleep 1\n"), { comments: 2, sleeps: 1, skips: 0 });
     const emoji = ["jobs:", "  a:", "    steps:", "      - uses: actions/github-script@0000000000000000000000000000000000000000", "        with:", "          script: \"core.info('😀'); // note\"", ""].join("\n");
-    assert.equal(house(".github/workflow-templates/hello.yml", emoji).comments, 1);
-    assert.equal(house(".github/workflow-templates/hello.yml", 'jobs:\n  a:\n    steps:\n      - run: "echo preparing\\nsleep 1"\n').sleeps, 1);
+    assert.equal(house(workflowPath, emoji).comments, 1);
+    assert.equal(house(workflowPath, 'jobs:\n  a:\n    steps:\n      - run: "echo preparing\\nsleep 1"\n').sleeps, 1);
     const jobs = ["jobs:", "  a:", "    defaults:", "      run:", "        shell: pwsh", "    steps:", "      - run: Start-Sleep 1", "  b:", "    steps:", "      - run: Start-Sleep 1", ""].join("\n");
-    assert.equal(house(".github/workflow-templates/hello.yml", jobs).sleeps, 1);
+    assert.equal(house(workflowPath, jobs).sleeps, 1);
   });
   test("each external Dockerfile base image needs a SHA-256 digest", () => {
     const check = (src) => violationsOf("apps/hello/Dockerfile", src);
