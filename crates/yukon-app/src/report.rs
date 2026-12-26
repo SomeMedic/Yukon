@@ -385,6 +385,7 @@ pub struct ReportHub {
     draft_dir: Mutex<Option<PathBuf>>,
     trace_started: Mutex<Option<Instant>>,
     transport: Option<Arc<dyn Transport>>,
+    endpoint: String,
     store: Option<Arc<BrowserStore>>,
     notify: Mutex<Vec<Arc<dyn Fn() + Send + Sync>>>,
     send_cancelled: Mutex<Arc<AtomicBool>>,
@@ -445,6 +446,16 @@ impl ReportHub {
         data_dir: Option<PathBuf>,
         tracer: Option<Arc<dyn EngineTracer>>,
     ) -> Arc<ReportHub> {
+        Self::with_endpoint(transport, store, data_dir, tracer, endpoint())
+    }
+
+    fn with_endpoint(
+        transport: Option<Arc<dyn Transport>>,
+        store: Option<Arc<BrowserStore>>,
+        data_dir: Option<PathBuf>,
+        tracer: Option<Arc<dyn EngineTracer>>,
+        endpoint: String,
+    ) -> Arc<ReportHub> {
         Arc::new(ReportHub {
             view: Mutex::new(Arc::new(ReportView::default())),
             stop_asker: Mutex::new(None),
@@ -454,6 +465,7 @@ impl ReportHub {
             draft_dir: Mutex::new(None),
             trace_started: Mutex::new(None),
             transport,
+            endpoint,
             store,
             notify: Mutex::new(Vec::new()),
             send_cancelled: Mutex::new(Arc::new(AtomicBool::new(false))),
@@ -1237,7 +1249,7 @@ impl ReportHub {
                 let payload = build_payload(&view.draft, &hub.context(&view, &id, files.clone()));
                 let uploader = Uploader {
                     transport: transport.as_ref(),
-                    endpoint: endpoint(),
+                    endpoint: hub.endpoint.clone(),
                     sleep: &|d| std::thread::sleep(d),
                     cancelled: &is_cancelled,
                     on_state: &|state| {
@@ -1437,7 +1449,7 @@ mod tests {
     fn unconfigured_feedback_never_opens_a_connection() {
         let stub = StubTransport::new(Box::new(|_, _, _| panic!("unexpected upload")));
         let uploader = Uploader {
-            transport: &stub,
+            transport: stub.as_ref(),
             endpoint: FEEDBACK_URL.into(),
             sleep: &|_| panic!("unexpected retry"),
             cancelled: &|| false,
@@ -1835,11 +1847,12 @@ mod tests {
                 reply(200, json!({"id": "FB-31"}))
             }
         }));
-        let hub = ReportHub::new(
+        let hub = ReportHub::with_endpoint(
             Some(stub as Arc<dyn Transport>),
             None,
             Some(started.client.data_dir().to_path_buf()),
             None,
+            "http://stub/api/feedback".into(),
         );
         hub.command(ReportCommand::Open {
             window: WindowId::new("w"),
@@ -1927,7 +1940,13 @@ mod tests {
                     reply(200, json!({}))
                 }
             }));
-            let hub = ReportHub::new(Some(stub.clone() as Arc<dyn Transport>), None, None, None);
+            let hub = ReportHub::with_endpoint(
+                Some(stub.clone() as Arc<dyn Transport>),
+                None,
+                None,
+                None,
+                "http://stub/api/feedback".into(),
+            );
             let torn = Arc::new(AtomicBool::new(false));
             let seen = Arc::clone(&torn);
             let watched = Arc::downgrade(&hub);
