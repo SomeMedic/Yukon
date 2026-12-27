@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use gpui::{App, Window};
 use yukon_state::model::TabLayout;
 use yukon_state::model::TabPin;
 use yukon_state::{Action, BrowserState, GroupId, GroupPatch, TabId, WindowId};
-use gpui::{App, Window};
 
 use crate::host::{TextPrompt, UiHost};
 use crate::msg::{Emit, Msg};
@@ -14,11 +14,11 @@ pub fn edit_pinned_url_prompt(state: &BrowserState, tab: &TabId) -> Option<TextP
         return None;
     }
     Some(TextPrompt {
-        title: "Edit Pinned Page".into(),
+        title: crate::i18n::t("Edit Pinned Page").into(),
         message: String::new(),
         value: t.pin_home().to_owned(),
-        placeholder: "Enter Pinned URL".into(),
-        confirm: "Save".into(),
+        placeholder: crate::i18n::t("Enter Pinned URL").into(),
+        confirm: crate::i18n::t("Save").into(),
     })
 }
 
@@ -36,11 +36,11 @@ pub fn pinned_url_from(typed: &str) -> Option<String> {
 
 pub fn folder_name_prompt(title: &str, value: &str) -> TextPrompt {
     TextPrompt {
-        title: title.into(),
+        title: crate::i18n::tr(title).into(),
         message: String::new(),
         value: value.into(),
-        placeholder: "Folder".into(),
-        confirm: "Update".into(),
+        placeholder: crate::i18n::t("Folder").into(),
+        confirm: crate::i18n::t("Update").into(),
     }
 }
 
@@ -207,11 +207,11 @@ pub fn rename_group_prompt(state: &BrowserState, group: &GroupId) -> Option<Text
         })
         .collect();
     Some(TextPrompt {
-        title: "Rename Group".into(),
+        title: crate::i18n::t("Rename Group").into(),
         message: String::new(),
         value: g.name.clone(),
         placeholder: yukon_state::group_names::group_label("", &members),
-        confirm: "Update".into(),
+        confirm: crate::i18n::t("Update").into(),
     })
 }
 

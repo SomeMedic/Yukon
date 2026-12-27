@@ -490,12 +490,7 @@ pub fn open_links_checked(
     }
     let answer = host.confirm_in_window(
         window.clone(),
-        crate::host::Confirmation {
-            title: format!("Open {} tabs?", urls.len()),
-            message: many.to_owned(),
-            confirm: "Open All".to_owned(),
-            destructive: false,
-        },
+        crate::pages::links::open_tabs_question(urls.len(), many),
     );
     cx.spawn(async move |_: &mut AsyncApp| {
         if answer.await.unwrap_or(false) {

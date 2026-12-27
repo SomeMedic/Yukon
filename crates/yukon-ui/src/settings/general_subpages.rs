@@ -1401,10 +1401,12 @@ pub fn run(
                 window,
                 cx,
                 crate::host::Confirmation {
-                    title: "Turn Off Ad Blocker?".to_owned(),
-                    message: "Yukon's Ad Blocker hides ads so pages load faster and feel cleaner."
-                        .to_owned(),
-                    confirm: "Turn Off".to_owned(),
+                    title: crate::i18n::t("Turn Off Ad Blocker?").to_owned(),
+                    message: crate::i18n::t(
+                        "Yukon's Ad Blocker hides ads so pages load faster and feel cleaner.",
+                    )
+                    .to_owned(),
+                    confirm: crate::i18n::t("Turn Off").to_owned(),
                     destructive: false,
                 },
             );

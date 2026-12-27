@@ -1,9 +1,9 @@
 use std::task::Poll;
 
-use yukon_state::WindowId;
-use yukon_ui::{Confirmation, NativeMenuItem};
 use futures::channel::oneshot;
 use futures::future::{Either, select};
+use yukon_state::WindowId;
+use yukon_ui::{Confirmation, NativeMenuItem};
 
 use crate::coordinator::AppCoordinator;
 
@@ -60,7 +60,7 @@ impl AppCoordinator {
     }
 
     fn test_confirm(&self, question: &Confirmation) -> Option<oneshot::Receiver<bool>> {
-        self.test_confirm_titled(question, "Cancel")
+        self.test_confirm_titled(question, yukon_ui::i18n::t("Cancel"))
     }
 
     pub(crate) fn a_person_can_see_questions(&self) -> bool {
@@ -126,7 +126,7 @@ impl AppCoordinator {
         window: &WindowId,
         question: Confirmation,
     ) -> oneshot::Receiver<bool> {
-        self.ask_in_window_titled(window, question, "Cancel")
+        self.ask_in_window_titled(window, question, yukon_ui::i18n::t("Cancel"))
     }
 
     pub fn ask_in_window_titled(
@@ -169,13 +169,15 @@ impl AppCoordinator {
         question: Confirmation,
     ) -> oneshot::Receiver<Option<bool>> {
         let (mut answer, reply) = oneshot::channel();
-        let given = self.test_confirm_titled(&question, "Cancel").or_else(|| {
-            let mut bridge = self.bridge.lock();
-            let held = bridge.confirm_hold.as_mut()?;
-            let (said, given) = oneshot::channel();
-            held.push(said);
-            Some(given)
-        });
+        let given = self
+            .test_confirm_titled(&question, yukon_ui::i18n::t("Cancel"))
+            .or_else(|| {
+                let mut bridge = self.bridge.lock();
+                let held = bridge.confirm_hold.as_mut()?;
+                let (said, given) = oneshot::channel();
+                held.push(said);
+                Some(given)
+            });
         if let Some(given) = given {
             self.spawn_under(crate::counted::token(), async move {
                 let given = match select(given, answer.cancellation()).await {

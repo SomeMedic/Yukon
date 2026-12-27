@@ -360,9 +360,12 @@ impl Ctx {
         let answer = self.host.confirm_in_window(
             self.window.clone(),
             Confirmation {
-                title: "Remove selected items?".into(),
-                message: "Are you sure you want to delete these pages from your history?".into(),
-                confirm: "Remove".into(),
+                title: crate::i18n::t("Remove selected items?").into(),
+                message: crate::i18n::t(
+                    "Are you sure you want to delete these pages from your history?",
+                )
+                .into(),
+                confirm: crate::i18n::t("Remove").into(),
                 destructive: true,
             },
         );
@@ -390,9 +393,12 @@ impl Ctx {
         let answer = self.host.confirm_in_window(
             self.window.clone(),
             Confirmation {
-                title: "Remove selected items?".into(),
-                message: "Are you sure you want to delete these pages from your history?".into(),
-                confirm: "Remove".into(),
+                title: crate::i18n::t("Remove selected items?").into(),
+                message: crate::i18n::t(
+                    "Are you sure you want to delete these pages from your history?",
+                )
+                .into(),
+                confirm: crate::i18n::t("Remove").into(),
                 destructive: true,
             },
         );

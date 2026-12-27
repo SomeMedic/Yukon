@@ -7,12 +7,12 @@ impl SettingsWindowView {
             return;
         }
         let question = crate::host::Confirmation {
-            title: "Reset all shortcuts?".to_owned(),
+            title: crate::i18n::t("Reset all shortcuts?").to_owned(),
             message: crate::i18n::tf(
                 "This removes all custom keyboard and mouse shortcuts ({count}), including hidden ones.",
                 &[("count", &count.to_string())],
             ),
-            confirm: "Reset all".to_owned(),
+            confirm: crate::i18n::t("Reset all").to_owned(),
             destructive: true,
         };
         let answer = self.host.confirm_attached(window, cx, question);

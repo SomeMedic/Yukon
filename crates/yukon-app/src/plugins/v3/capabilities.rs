@@ -397,9 +397,6 @@ pub(super) fn read_capabilities(value: Option<&Value>, problems: &mut Vec<String
     }
 }
 
-const PROGRAMS_DISCLOSURE: &str =
-    "so terminals, scripts and agents can run it even while Yukon is closed";
-
 pub fn programs_disclosure(programs: &[super::program_decls::ProgramDecl]) -> Option<String> {
     let names: Vec<&str> = programs
         .iter()
@@ -407,12 +404,13 @@ pub fn programs_disclosure(programs: &[super::program_decls::ProgramDecl]) -> Op
         .collect();
     match names.as_slice() {
         [] => None,
-        [one] => Some(format!(
-            "Puts the {one} command on your PATH {PROGRAMS_DISCLOSURE}"
+        [one] => Some(yukon_ui::i18n::tf(
+            "Puts the {name} command on your PATH so terminals, scripts and agents can run it even while Yukon is closed",
+            &[("name", one)],
         )),
-        many => Some(format!(
-            "Puts the {} commands on your PATH {PROGRAMS_DISCLOSURE}",
-            many.join(", ")
+        many => Some(yukon_ui::i18n::tf(
+            "Puts the {names} commands on your PATH so terminals, scripts and agents can run it even while Yukon is closed",
+            &[("names", &many.join(", "))],
         )),
     }
 }

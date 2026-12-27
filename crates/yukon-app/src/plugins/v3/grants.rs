@@ -2,9 +2,10 @@ use std::cell::OnceCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use yukon_ui::host::PluginLine;
-use yukon_ui::plugins::disclosure::{AccessItem, AccessToggle, Blast, ToggleState};
 use serde::{Deserialize, Serialize};
+use yukon_ui::host::PluginLine;
+use yukon_ui::i18n::{self, t, tf};
+use yukon_ui::plugins::disclosure::{AccessItem, AccessToggle, Blast, ToggleState};
 
 use super::capabilities::Capability;
 pub use super::grant_set::{Activation, Grant, GrantSet};
@@ -378,9 +379,9 @@ fn detail_items(blast: Blast, details: Option<&Vec<String>>, fallback: &str) -> 
         }],
         Some(list) => vec![AccessItem {
             blast,
-            detail: format!(
-                "Plugin says it uses: {} (granting allows {fallback})",
-                list.join(", ")
+            detail: tf(
+                "Plugin says it uses: {items} (granting allows {scope})",
+                &[("items", &list.join(", ")), ("scope", fallback)],
             ),
         }],
     }
@@ -392,17 +393,17 @@ pub fn access_items(manifest: &ManifestV3) -> Vec<AccessItem> {
     items.extend(detail_items(
         Blast::Subprocesses,
         caps.process.as_ref(),
-        "any program",
+        t("any program"),
     ));
     items.extend(detail_items(
         Blast::Filesystem,
         caps.fs.as_ref(),
-        "any file",
+        t("any file"),
     ));
     items.extend(detail_items(
         Blast::Network,
         caps.net.as_ref(),
-        "any server",
+        t("any server"),
     ));
     if let Some(detail) = super::capabilities::programs_disclosure(&manifest.contributions.programs)
     {
@@ -411,11 +412,11 @@ pub fn access_items(manifest: &ManifestV3) -> Vec<AccessItem> {
             detail,
         });
     }
-    let mut flagged = |on: bool, blast: Blast, detail: &str| {
+    let mut flagged = |on: bool, blast: Blast, detail: &'static str| {
         if on {
             items.push(AccessItem {
                 blast,
-                detail: detail.to_owned(),
+                detail: t(detail).to_owned(),
             });
         }
     };
@@ -513,6 +514,9 @@ pub const PRIVATE_WINDOWS_LINE: &str =
     "Private Windows: its panels and tab events reach private windows";
 
 fn sentence_start(text: &str) -> String {
+    if i18n::active() == i18n::Locale::Russian {
+        return text.to_owned();
+    }
     let mut chars = text.chars();
     chars
         .next()
@@ -526,12 +530,12 @@ pub fn what_it_gets(manifest: &ManifestV3, controls_yukon: bool) -> Vec<PluginLi
     if controls_yukon {
         lines.push(PluginLine {
             icon: Blast::Subprocesses.symbol().to_owned(),
-            text: CONTROLS_YUKON_LINE.to_owned(),
+            text: t(CONTROLS_YUKON_LINE).to_owned(),
         });
     }
     lines.push(PluginLine {
         icon: Blast::Engine.symbol().to_owned(),
-        text: FULL_ACCESS_LINE.to_owned(),
+        text: t(FULL_ACCESS_LINE).to_owned(),
     });
     for blast in Blast::ALL {
         let details: Vec<String> = items
@@ -542,14 +546,14 @@ pub fn what_it_gets(manifest: &ManifestV3, controls_yukon: bool) -> Vec<PluginLi
         if !details.is_empty() {
             lines.push(PluginLine {
                 icon: blast.symbol().to_owned(),
-                text: format!("{}: {}", blast.title(), details.join("; ")),
+                text: format!("{}: {}", t(blast.title()), details.join("; ")),
             });
         }
     }
     if manifest.capabilities.has(Capability::PrivateWindows) {
         lines.push(PluginLine {
             icon: Blast::BrowserTabs.symbol().to_owned(),
-            text: PRIVATE_WINDOWS_LINE.to_owned(),
+            text: t(PRIVATE_WINDOWS_LINE).to_owned(),
         });
     }
     lines
@@ -559,7 +563,10 @@ fn listed(items: &[String], limit: usize) -> String {
     let shown: Vec<&str> = items.iter().take(limit).map(String::as_str).collect();
     match items.len().saturating_sub(limit) {
         0 => shown.join(", "),
-        more => format!("{} and {more} more", shown.join(", ")),
+        more => tf(
+            "{items} and {count} more",
+            &[("items", &shown.join(", ")), ("count", &more.to_string())],
+        ),
     }
 }
 
@@ -575,11 +582,11 @@ pub fn page_items(manifest: &ManifestV3) -> Vec<AccessItem> {
         items.push(AccessItem {
             blast: Blast::PageScripts,
             detail: if names.is_empty() {
-                "installs its own Chrome extensions in your profiles".to_owned()
+                t("installs its own Chrome extensions in your profiles").to_owned()
             } else {
-                format!(
-                    "installs Chrome extensions in your profiles: {} (removed when turned off; your own extensions are never touched)",
-                    listed(&names, 6)
+                tf(
+                    "installs Chrome extensions in your profiles: {names} (removed when turned off; your own extensions are never touched)",
+                    &[("names", &listed(&names, 6))],
                 )
             },
         });
@@ -600,11 +607,11 @@ pub fn page_items(manifest: &ManifestV3) -> Vec<AccessItem> {
         items.push(AccessItem {
             blast: Blast::PageScripts,
             detail: if declared.is_empty() {
-                "runs scripts and styles on any http(s) site, and talks to them over a private local bridge".to_owned()
+                t("runs scripts and styles on any http(s) site, and talks to them over a private local bridge").to_owned()
             } else {
-                format!(
-                    "runs scripts and styles on {}, and talks to them over a private local bridge",
-                    listed(&sites, 6)
+                tf(
+                    "runs scripts and styles on {sites}, and talks to them over a private local bridge",
+                    &[("sites", &listed(&sites, 6))],
                 )
             },
         });
@@ -614,11 +621,11 @@ pub fn page_items(manifest: &ManifestV3) -> Vec<AccessItem> {
         items.push(AccessItem {
             blast: Blast::ChromeOverrides,
             detail: if sites.is_empty() {
-                "restyles Yukon's colors, glass and corners".to_owned()
+                t("restyles Yukon's colors, glass and corners").to_owned()
             } else {
-                format!(
-                    "restyles Yukon's colors, glass and corners, with its own look on {}",
-                    listed(&sites, 6)
+                tf(
+                    "restyles Yukon's colors, glass and corners, with its own look on {sites}",
+                    &[("sites", &listed(&sites, 6))],
                 )
             },
         });
@@ -709,6 +716,46 @@ mod tests {
             "{lines:?}"
         );
         assert!(!texts(what_it_gets(&declared, false)).contains(&CONTROLS_YUKON_LINE.to_owned()));
+    }
+
+    #[test]
+    fn russian_disclosure_preserves_declared_values_and_authority() {
+        let declared = manifest(
+            r#"{"process":["opencode"],"fs":true,"net":["api.example.com"],"tabs":true,"privateWindows":true,"webview":["https://*.example.com"]}"#,
+        );
+        let hash = declared.capability_hash();
+        let original = what_it_gets(&declared, true);
+        i18n::with_locale(i18n::Locale::Russian, || {
+            let lines = what_it_gets(&declared, true);
+            assert!(
+                original
+                    .iter()
+                    .map(|line| &line.icon)
+                    .eq(lines.iter().map(|line| &line.icon))
+            );
+            assert!(
+                lines
+                    .iter()
+                    .all(|line| line.text.chars().any(|ch| ('а'..='я').contains(&ch)))
+            );
+            let contains = |value: &str| lines.iter().any(|line| line.text.contains(value));
+            for term in [
+                "полный доступ",
+                "приватных окнах",
+                "любые программы",
+                "любые файлы",
+                "любые серверы",
+                "opencode",
+                "api.example.com",
+                "https://*.example.com",
+            ] {
+                assert!(contains(term), "{term}");
+            }
+            assert_eq!(declared.capability_hash(), hash);
+            for blast in Blast::ALL {
+                assert_ne!(t(blast.title()), blast.title());
+            }
+        });
     }
 
     #[test]

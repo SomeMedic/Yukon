@@ -148,12 +148,11 @@ fn removal_question(detail: &PluginDetail) -> Confirmation {
     Confirmation {
         title: crate::i18n::tf("Remove {name}?", &[("name", &detail.title)]),
         message: if detail.official {
-            "Its download and its commands on your PATH are removed. Its data and secrets stay, so installing it again picks up where you left off.".to_owned()
+            crate::i18n::t("Its download and its commands on your PATH are removed. Its data and secrets stay, so installing it again picks up where you left off.").to_owned()
         } else {
-            "It's deleted from Yukon's plugins folder along with the access you gave it. Its data stays."
-                .to_owned()
+            crate::i18n::t("It's deleted from Yukon's plugins folder along with the access you gave it. Its data stays.").to_owned()
         },
-        confirm: "Remove".to_owned(),
+        confirm: crate::i18n::t("Remove").to_owned(),
         destructive: true,
     }
 }

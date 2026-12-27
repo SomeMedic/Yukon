@@ -101,7 +101,7 @@ impl Render for TextPromptView {
         let buttons = [
             (
                 CANCELLED,
-                SharedString::new_static("Cancel"),
+                SharedString::new_static(crate::i18n::t("Cancel")),
                 ButtonKind::Plain,
             ),
             (CONFIRMED, self.confirm.clone(), ButtonKind::Primary),

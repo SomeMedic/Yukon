@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use gpui::{App, AsyncApp, Div, SharedString, Stateful, Styled};
 use yukon_state::splits::SplitSide;
 use yukon_state::windows::WindowKind;
 use yukon_state::{Action, BrowserState, NewTab, ProfileId, TabId, WindowId};
-use gpui::{App, AsyncApp, Div, SharedString, Stateful, Styled};
 
 use crate::host::{Confirmation, UiHost};
 use crate::look::Palette;
@@ -222,6 +222,15 @@ pub fn open_links_now(
     open_in_order(host, &created, rest, active);
 }
 
+pub(crate) fn open_tabs_question(count: usize, message: &'static str) -> Confirmation {
+    Confirmation {
+        title: crate::i18n::tf("Open {count} tabs?", &[("count", &count.to_string())]),
+        message: crate::i18n::t(message).to_owned(),
+        confirm: crate::i18n::t("Open All").to_owned(),
+        destructive: false,
+    }
+}
+
 pub fn open_links(
     host: Arc<dyn UiHost>,
     window: WindowId,
@@ -237,15 +246,8 @@ pub fn open_links(
         open_links_now(&host, &window, &urls, mode);
         return;
     }
-    let answer = host.confirm_in_window(
-        window.clone(),
-        Confirmation {
-            title: format!("Open {} tabs?", urls.len()),
-            message: many_message.to_owned(),
-            confirm: "Open All".to_owned(),
-            destructive: false,
-        },
-    );
+    let answer =
+        host.confirm_in_window(window.clone(), open_tabs_question(urls.len(), many_message));
     cx.spawn(async move |cx: &mut AsyncApp| {
         if answer.await == Ok(true) {
             cx.update(|_| open_links_now(&host, &window, &urls, mode));
@@ -257,6 +259,17 @@ pub fn open_links(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opening_many_pages_uses_the_selected_language() {
+        crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
+            let question = open_tabs_question(21, crate::bookmarks_bar::FOLDER_MANY);
+            assert_eq!(question.title, "Открыть вкладки (21)?");
+            assert_eq!(question.message, "В этой папке много закладок.");
+            assert_eq!(question.confirm, "Открыть все");
+            assert!(!question.destructive);
+        });
+    }
 
     #[test]
     fn modifiers_pick_where_a_link_opens() {

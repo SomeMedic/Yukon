@@ -1,7 +1,7 @@
-use yukon_state::WindowId;
-use yukon_ui::Confirmation;
 use futures::channel::oneshot;
 use futures::future::{Either, select};
+use yukon_state::WindowId;
+use yukon_ui::Confirmation;
 
 use crate::coordinator::AppCoordinator;
 use crate::path_picker::{PathRequest, Picked};
@@ -85,7 +85,8 @@ impl AppCoordinator {
         question: Confirmation,
         mut answer: oneshot::Sender<Option<bool>>,
     ) {
-        let Some(shown) = self.window_prompt(window, question, "Cancel", true) else {
+        let Some(shown) = self.window_prompt(window, question, yukon_ui::i18n::t("Cancel"), true)
+        else {
             let _ = answer.send(None);
             return;
         };

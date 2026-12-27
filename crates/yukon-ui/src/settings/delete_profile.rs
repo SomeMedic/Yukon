@@ -1,4 +1,4 @@
-use yukon_state::platform::{Platform, PlatformProfile};
+use yukon_state::platform::Platform;
 
 const DELETE_PROFILE_WARNING: &str =
     "All data associated with this Profile will be removed. This action cannot be undone.";
@@ -39,21 +39,14 @@ pub fn delete_profile_question(name: &str, deleted: DeletedData) -> crate::host:
 }
 
 pub fn delete_profile_question_on(
-    platform: Platform,
+    _platform: Platform,
     name: &str,
     deleted: DeletedData,
 ) -> crate::host::Confirmation {
     crate::host::Confirmation {
-        title: if PlatformProfile::for_os(platform)
-            .chrome
-            .inline_delete_profile_dialog
-        {
-            crate::i18n::tf("Delete “{name}”?", &[("name", name)])
-        } else {
-            format!("Delete “{name}”?")
-        },
-        message: deleted.warning().to_owned(),
-        confirm: DELETE_PROFILE.to_owned(),
+        title: crate::i18n::tf("Delete “{name}”?", &[("name", name)]),
+        message: crate::i18n::t(deleted.warning()).to_owned(),
+        confirm: crate::i18n::t(DELETE_PROFILE).to_owned(),
         destructive: true,
     }
 }

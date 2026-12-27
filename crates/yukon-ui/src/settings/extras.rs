@@ -1098,7 +1098,7 @@ pub fn plugin_page(view: &SettingsWindowView, name: &str) -> AnyElement {
         blocks.push(section(&p, "What it gets"));
         let fallback = [crate::host::PluginLine {
             icon: NO_ACCESS_SYMBOL.to_owned(),
-            text: NO_ACCESS_LINE.to_owned(),
+            text: crate::i18n::t(NO_ACCESS_LINE).to_owned(),
         }];
         let consent: &[crate::host::PluginLine] = if detail.consent.is_empty() {
             &fallback
@@ -1982,11 +1982,11 @@ pub fn turn_on_question(detail: &PluginDetail) -> crate::host::Confirmation {
     crate::host::Confirmation {
         title: crate::i18n::tf("Turn on {title}?", &[("title", title)]),
         message: if gets.is_empty() {
-            NO_ACCESS_LINE.to_owned()
+            crate::i18n::t(NO_ACCESS_LINE).to_owned()
         } else {
             gets.join("\n")
         },
-        confirm: "Turn On".to_owned(),
+        confirm: crate::i18n::t("Turn On").to_owned(),
         destructive: false,
     }
 }
@@ -1995,6 +1995,20 @@ pub fn turn_on_question(detail: &PluginDetail) -> crate::host::Confirmation {
 mod tests {
     use super::*;
     use crate::platform_copy::Platform;
+
+    #[test]
+    fn russian_consent_keeps_the_plugin_name_and_localizes_the_action() {
+        crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
+            let question = turn_on_question(&PluginDetail {
+                title: "Save".into(),
+                ..Default::default()
+            });
+            assert_eq!(question.title, "Включить «Save»?");
+            assert_eq!(question.confirm, "Включить");
+            assert_eq!(question.message, crate::i18n::t(NO_ACCESS_LINE));
+            assert!(!question.destructive);
+        });
+    }
 
     #[test]
     fn linux_pairs_1password_through_its_allowed_browsers_file() {

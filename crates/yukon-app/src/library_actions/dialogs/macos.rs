@@ -1,7 +1,7 @@
-use yukon_state::WindowId;
-use yukon_ui::Confirmation;
 use futures::channel::oneshot;
 use futures::future::{Either, select};
+use yukon_state::WindowId;
+use yukon_ui::Confirmation;
 
 use crate::coordinator::AppCoordinator;
 use crate::path_picker::{PathRequest, Picked};
@@ -74,13 +74,16 @@ impl AppCoordinator {
     ) -> oneshot::Receiver<Option<String>> {
         let (answer, reply) = oneshot::channel();
         use yukon_engine::macos::dialogs::Alert;
-        let alert = Alert::prompt(
+        let mut alert = Alert::prompt(
             &prompt.title,
             &prompt.message,
             &prompt.value,
             &prompt.placeholder,
             &prompt.confirm,
         );
+        if let Some(index) = alert.cancel {
+            alert.buttons[index] = yukon_ui::i18n::t("Cancel").into();
+        }
         let parent = self
             .config
             .hosts_native_windows
@@ -137,7 +140,7 @@ impl AppCoordinator {
             bridge.webkit.next_confirm += 1;
             format!("withdrawable-question-{}", bridge.webkit.next_confirm)
         };
-        let shown = self.confirm_alert(window, &question, "Cancel", Some(&tag));
+        let shown = self.confirm_alert(window, &question, yukon_ui::i18n::t("Cancel"), Some(&tag));
         let request = shown.request();
         self.spawn_under(crate::counted::token(), async move {
             let given = match select(shown, answer.cancellation()).await {
@@ -172,7 +175,7 @@ impl AppCoordinator {
             &question.title,
             &question.message,
             &question.confirm,
-            "Cancel",
+            yukon_ui::i18n::t("Cancel"),
         );
         if question.destructive {
             alert = alert.destructive();

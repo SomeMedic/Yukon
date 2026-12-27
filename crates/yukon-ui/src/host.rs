@@ -1564,7 +1564,7 @@ pub fn prompt_confirmation(
         question.destructive,
         &question.message,
         &question.confirm,
-        "Cancel",
+        crate::i18n::t("Cancel"),
     );
     let choice = shown.show(window, cx, &question.title);
     let (answer, reply) = oneshot::channel();

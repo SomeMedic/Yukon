@@ -745,8 +745,8 @@ pub fn run(
 pub fn remove_profile_question(name: &str) -> Confirmation {
     Confirmation {
         title: crate::i18n::tf("Remove “{name}” from Sync?", &[("name", name)]),
-        message: "It leaves this list on all your devices. A device that still has this profile keeps it, and it comes back here.".to_owned(),
-        confirm: "Remove".to_owned(),
+        message: crate::i18n::t("It leaves this list on all your devices. A device that still has this profile keeps it, and it comes back here.").to_owned(),
+        confirm: crate::i18n::t("Remove").to_owned(),
         destructive: true,
     }
 }
@@ -754,20 +754,20 @@ pub fn remove_profile_question(name: &str) -> Confirmation {
 pub fn remove_device_question(name: &str) -> Confirmation {
     Confirmation {
         title: crate::i18n::tf("Remove “{name}” from Sync?", &[("name", name)]),
-        message: "It leaves this list on all your devices, with the tabs it shared. Its data stays on it, and if it still syncs, it comes back here.".to_owned(),
-        confirm: "Remove".to_owned(),
+        message: crate::i18n::t("It leaves this list on all your devices, with the tabs it shared. Its data stays on it, and if it still syncs, it comes back here.").to_owned(),
+        confirm: crate::i18n::t("Remove").to_owned(),
         destructive: true,
     }
 }
 
 pub fn recreate_question(label: &str) -> Confirmation {
     Confirmation {
-        title: "Recreate Sync Folder?".to_owned(),
+        title: crate::i18n::t("Recreate Sync Folder?").to_owned(),
         message: tf(
             "Yukon will create a new sync folder at {label} and upload your synced data from this {device}. If the folder is on a disconnected drive or still downloading from another device, reconnect it or wait instead.",
             &[("device", COMPUTER), ("label", label)],
         ),
-        confirm: "Recreate Folder".to_owned(),
+        confirm: crate::i18n::t("Recreate Folder").to_owned(),
         destructive: false,
     }
 }

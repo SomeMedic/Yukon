@@ -1,3 +1,5 @@
+mod builtins;
+use builtins::{base_actions, prepare_builtin};
 pub mod chosen;
 pub mod enter_keys;
 pub mod frame;
@@ -24,7 +26,7 @@ use std::sync::{Arc, OnceLock, Weak};
 
 use gpui::{AppContext, Entity, Pixels, Point, Window};
 use yukon_state::bookmarks::BookmarkTree;
-use yukon_state::commands::{COMMANDS, Command};
+use yukon_state::commands::Command;
 use yukon_state::history::History;
 use yukon_state::omnibox::bar_keywords::keyword_strings;
 use yukon_state::omnibox::engines::SearchEngine;
@@ -351,68 +353,6 @@ fn spec_symbol(command: Command, arg: Option<&str>) -> Option<String> {
         .and_then(|v| v.symbol)
         .or(spec.symbol)
         .map(str::to_owned)
-}
-
-fn needs_a_window(command: Command) -> bool {
-    matches!(
-        command,
-        Command::CloseDuplicateTabs | Command::SortTabs | Command::ToggleMute | Command::TidyPins
-    )
-}
-
-fn prepare_builtin(mut action: CommandAction) -> Arc<PreparedAction> {
-    if let Some(localized) = crate::i18n::lookup(crate::i18n::active(), &action.title) {
-        let english = std::mem::replace(&mut action.title, localized.to_owned());
-        action.keywords.push(english);
-    }
-    PreparedAction::new(action)
-}
-
-fn base_actions(platform: crate::platform::Platform, incognito: bool) -> Vec<CommandAction> {
-    COMMANDS
-        .iter()
-        .filter(|spec| !spec.command.id().starts_with("std:"))
-        .filter(|spec| spec.offered_on(platform) && !needs_a_window(spec.command))
-        .filter(|spec| {
-            !incognito
-                || !matches!(
-                    spec.command,
-                    Command::ToggleAdaptiveDarkModeForSite | Command::TogglePinnedRow
-                )
-        })
-        .filter(|spec| spec.variants.is_empty() || spec.chooses.is_some())
-        .flat_map(|spec| {
-            let base = spec.command.id();
-            let mut rows = Vec::new();
-            if spec.chooses.is_some() {
-                for variant in spec.variants {
-                    let id = format!("{base}:{}", variant.arg);
-                    let mut keywords = vec![spec.title.to_lowercase()];
-                    if let Some(localized) = crate::i18n::lookup(crate::i18n::active(), spec.title)
-                    {
-                        keywords.push(localized.to_owned());
-                    }
-                    keywords.extend(keyword_strings(&id));
-                    rows.push(CommandAction {
-                        title: spec.command_bar_title(Some(variant.arg)),
-                        hint: None,
-                        icon: variant.symbol.or(spec.symbol).map(str::to_owned),
-                        id,
-                        keywords,
-                    });
-                }
-            } else {
-                rows.push(CommandAction {
-                    id: base.to_owned(),
-                    title: spec.command_bar_title(None),
-                    keywords: keyword_strings(base),
-                    hint: None,
-                    icon: spec.symbol.map(str::to_owned),
-                });
-            }
-            rows
-        })
-        .collect()
 }
 
 impl CommandPanel {
@@ -2212,7 +2152,7 @@ mod tests {
     #[test]
     fn every_registered_command_and_variant_has_a_russian_title() {
         let mut missing = std::collections::BTreeSet::new();
-        for spec in COMMANDS {
+        for spec in yukon_state::commands::COMMANDS {
             for arg in std::iter::once(None).chain(spec.variants.iter().map(|v| Some(v.arg))) {
                 for title in [
                     spec.shown_title(arg).to_owned(),
