@@ -134,7 +134,8 @@ string doesn't matter. Afterwards: `kill %1` for the server, quit the app, `rm -
    opens under Full name; with no field focused (click the page background) it opens ⌘, › Autofill instead.
 5. **Passwords unlock** (ledger 27). ⌘, › Passwords › Unlock. Pass: exactly one Touch ID (or password) prompt;
    the login from step 2 shows; opening it and revealing the password within 5 minutes asks nothing more; the
-   toggle reads "Offer to save and fill passwords". (Unlock only prompts when at least one login is saved.)
+   toggle reads "Offer to save and fill passwords". Repeat in a new profile with no saved passwords.
+   Cancel the first prompt and check that the list stays locked. Try again and authenticate to see the empty list.
 6. **Passkeys on Google** (ledger 40). At accounts.google.com, sign in to an account that has a passkey. When it
    says "Complete sign-in using your passkey", pass if Chrome's dialog shows over the page within a second or two:
    with the passkey on your iPhone (iCloud Keychain), "Use your phone or tablet" and a QR code; scanning it with the

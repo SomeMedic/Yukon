@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -35,9 +35,29 @@ export function readResult(raw) {
   }
 }
 
-export async function liveSite(onResult) {
+const buildNumber = /^[1-9][0-9]{0,14}$/;
+
+export function verifiedBuild(receipt, engineKey) {
+  assert.match(engineKey, /^[a-f0-9]{40}$/);
+  assert.equal(receipt.engineKey, engineKey, "Ядро Yukon устарело. Соберите приложение командой make.");
+  assert.match(receipt.build, buildNumber);
+  return receipt.build;
+}
+
+async function digest(path) {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  return hash.digest("hex");
+}
+
+export async function liveSite(onResult, build) {
+  assert.match(build, buildNumber);
   const prefix = "/" + randomUUID() + "/";
-  const pages = new Map([...files].map(([key, [file, mime]]) => [prefix + key, { data: readFileSync(join(site, file)), mime }]));
+  const pages = new Map([...files].map(([key, [file, mime]]) => {
+    const contents = readFileSync(join(site, file), "utf8");
+    const data = file === "index.html" ? contents.replace("{{build}}", build) : contents;
+    return [prefix + key, { data, mime }];
+  }));
   let host;
   const server = createServer((req, res) => {
     res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
@@ -98,7 +118,9 @@ async function run() {
   assert.equal(source, realpathSync(source));
   assert.equal(signatureProblem(signatureOf(source)), null);
   const receipt = JSON.parse(readFileSync(join(source, "../Yukon-build.json"), "utf8"));
-  assert.equal(createHash("sha256").update(readFileSync(join(source, "Contents/MacOS/yukon"))).digest("hex"), receipt.executableSha256);
+  const root = join(import.meta.dirname, "../..");
+  const engineKey = execFileSync("engine/engine-key.sh", ["--platform", "macos", "HEAD"], { cwd: root, encoding: "utf8" });
+  const build = verifiedBuild(receipt, engineKey.trim());
   const data = mkdtempSync(join(realpathSync(homedir()), ".yu-live-"));
   const bundle = join(data, "Yukon.app");
   let test, active = false;
@@ -106,7 +128,10 @@ async function run() {
     assert.equal(statSync(data).mode & 0o777, 0o700);
     cloneTree(source, bundle);
     execFileSync("/usr/bin/codesign", ["--verify", "--deep", "--strict", bundle]);
-    test = await liveSite(row => console.log(JSON.stringify(row)));
+    const core = join(bundle, "Contents/Frameworks/Chromium Framework.framework/Chromium Framework");
+    assert.equal(await digest(join(bundle, "Contents/MacOS/yukon")), receipt.executableSha256);
+    assert.equal(await digest(core), receipt.embeddedEngineSha256);
+    test = await liveSite(row => console.log(JSON.stringify(row)), build);
     const save = (file, value) => writeFileSync(join(data, file), JSON.stringify(value), { flag: "wx", mode: 0o600 });
     save("session.json", liveProfile(test.url));
     save("onboarding.json", { version: 1, completedAt: 1 });

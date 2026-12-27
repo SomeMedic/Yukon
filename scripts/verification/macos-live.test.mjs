@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { request } from "node:http";
 import { test } from "node:test";
 import vm from "node:vm";
-import { launchEnvironment, liveProfile, liveSite, readResult } from "./macos-live.mjs";
+import { launchEnvironment, liveProfile, liveSite, readResult, verifiedBuild } from "./macos-live.mjs";
 
 const checks = {
   owner: ["cancelled", "touch", "password", "missing", "issue"],
@@ -57,9 +57,19 @@ function send(url, path, { method = "GET", headers = {}, body } = {}) {
   });
 }
 
+test("live check refuses a stale core or a malformed build number", () => {
+  const key = "a".repeat(40);
+  const receipt = { build: "12345", engineKey: key };
+  assert.equal(verifiedBuild(receipt, key), "12345");
+  assert.throws(() => verifiedBuild(receipt, "b".repeat(40)));
+  for (const build of ["", "0", null, "<script>", "123.0", "123\n"]) {
+    assert.throws(() => verifiedBuild({ ...receipt, build }, key));
+  }
+});
+
 test("one local origin, a fresh random path and a bounded report with no credentials", async t => {
   const events = [];
-  const site = await liveSite(row => events.push(row));
+  const site = await liveSite(row => events.push(row), "12345");
   t.after(site.close);
   const { url } = site;
   const { origin, pathname } = new URL(url);
@@ -74,6 +84,7 @@ test("one local origin, a fresh random path and a bounded report with no credent
     assert.equal(res.headers["referrer-policy"], "no-referrer");
     assert.equal(res.headers["access-control-allow-origin"], undefined);
     assert.ok(res.text.length > 0);
+    if (file === "") assert.match(res.text, /Yukon №12345/);
   }
   const data = { resource: "screen", result: "denied" };
   const post = { method: "POST", headers: { origin, "Content-Type": "application/json" }, body: JSON.stringify(data) };
