@@ -75,6 +75,10 @@ function parse(text, allowed, app) {
 }
 
 export function snapshot(app, table = processTable, invoke = spawnSync) {
+  return observeTree(app, table, invoke, true);
+}
+
+function observeTree(app, table, invoke, first) {
   if (!app.stillOwned()) return { error: "ownership" };
   const tree = launchedTree(app.pid, app.app, table());
   const pids = tree.map(row => row.pid);
@@ -83,10 +87,19 @@ export function snapshot(app, table = processTable, invoke = spawnSync) {
   const response = invoke("/usr/sbin/lsof", ["-nP", "-a", "-p", pids.join(","), "-i", "-FpfPnT"], {
     encoding: "utf8", timeout: 3000, maxBuffer: 1 << 20,
   });
-  if (response.error || response.status !== 0 || response.stderr) return { error: "lsof" };
-  const after = launchedTree(app.pid, app.app, table());
+  if (response.error || response.stderr || ![0, 1].includes(response.status)) return { error: "lsof" };
+  const current = table();
+  const after = launchedTree(app.pid, app.app, current);
   const verified = survivors(tree, app.app, after);
-  if (!app.stillOwned()) return { error: "ownership" };
+  if (!app.stillOwned() || !verified.some(row => row.pid === app.pid)) return { error: "ownership" };
+  if (response.status === 1) {
+    const missing = pids.filter(pid => !verified.some(row => row.pid === pid));
+    if (!first || !missing.length || current.some(row => missing.includes(row.pid))
+      || !response.stdout || parse(response.stdout, new Set(verified.map(row => row.pid)), app).error) {
+      return { error: "lsof" };
+    }
+    return { ...observeTree(app, table, invoke, false), reobserved: true };
+  }
   const result = parse(response.stdout, new Set(verified.map(row => row.pid)), app);
   return result.error ? result : { ...result, children: verified.length - 1 };
 }
@@ -100,6 +113,7 @@ export async function measure(duration, read, {
     signal?.throwIfAborted();
     const at = now();
     const row = read();
+    if (row.reobserved) stats.reobserved = (stats.reobserved ?? 0) + 1;
     if (row.error) stats.errors[row.error] = (stats.errors[row.error] ?? 0) + 1;
     else {
       stats.samples++;
@@ -128,7 +142,13 @@ export function options(data, url) {
   };
 }
 
-async function run(signal) {
+export function idleDuration(args) {
+  if (args[0] !== "--run") return null;
+  if (args.length === 1) return 30000;
+  return args.length === 2 && args[1] === "--long" ? 300000 : null;
+}
+
+async function run(signal, duration) {
   assert.equal(process.platform, "darwin");
   const bundle = buildPath();
   assert.equal(realpathSync(bundle), bundle);
@@ -156,7 +176,7 @@ async function run(signal) {
     const firstSampleMs = Date.now() - app.launchedAt;
     const read = () => snapshot(app);
     const startup = await measure(5000, read, { signal, ready: () => served });
-    const idle = await measure(30000, read, { signal });
+    const idle = await measure(duration, read, { signal });
     const complete = [startup, idle].every(phase => phase.maxChildren > 0 && !Object.keys(phase.errors).length);
     return { complete, firstSampleMs, startup, idle };
   }, async () => {
@@ -175,14 +195,15 @@ async function run(signal) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  if (process.argv.length !== 3 || process.argv[2] !== "--run") {
-    console.error("node scripts/verification/traffic.mjs --run");
+  const duration = idleDuration(process.argv.slice(2));
+  if (duration === null) {
+    console.error("node scripts/verification/traffic.mjs --run [--long]");
     process.exitCode = 2;
   } else {
     const abort = new AbortController();
     for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => abort.abort());
     try {
-      const report = await run(abort.signal);
+      const report = await run(abort.signal, duration);
       console.log(JSON.stringify(report, null, 2));
       if (!report.complete) process.exitCode = 1;
     } catch {

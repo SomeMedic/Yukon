@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { testCopyArgs } from "../lib/launchEnv.mjs";
-import { measure, options, snapshot } from "./traffic.mjs";
+import { idleDuration, measure, options, snapshot } from "./traffic.mjs";
 
 const app = {
   app: "/build/Yukon.app", binary: "/build/Yukon.app/Contents/MacOS/yukon",
@@ -116,4 +116,33 @@ test("при отмене новый снимок не запрашиваетс�
   let reads = 0;
   await assert.rejects(measure(30000, () => reads++, { signal: controller.signal }), { name: "AbortError" });
   assert.equal(reads, 0);
+});
+
+test("a longer idle audit is explicit and still bounded", () => {
+  assert.equal(idleDuration(["--run"]), 30000);
+  assert.equal(idleDuration(["--run", "--long"]), 300000);
+  for (const invalid of [[], ["--long"], ["--run", "0"], ["--run", "--long", "extra"]]) {
+    assert.equal(idleDuration(invalid), null);
+  }
+});
+
+test("only a confirmed helper exit permits a fresh sample, never partial socket data or PID reuse", () => {
+  const after = rows.filter(row => row.pid !== 302);
+  const failed = response(listener, { status: 1 });
+  const run = (next, first = failed, last = response(listener)) => {
+    let calls = 0;
+    const result = snapshot(app, () => calls ? next : rows, () => calls++ ? last : first);
+    return { calls, result };
+  };
+  const ok = run(after);
+  assert.equal(ok.calls, 2);
+  assert.equal(ok.result.reobserved, true);
+  assert.equal(ok.result.children, 1);
+  assert.equal(ok.result.listen.loopback, 1);
+  for (const invalid of [
+    run(rows), run(rows.map(row => row.pid === 302 ? { ...row, started: 9 } : row)),
+    run(rows.slice(1)), run(after, failed, failed), run(after, response("", { status: 1 })),
+    run(after, { ...failed, stderr: "warning" }), run(after, { ...failed, error: new Error() }),
+    run(after, response(listener + "p399\nf1\nPUDP\nn*:3131\n", { status: 1 })),
+  ]) assert.ok(invalid.result.error && !invalid.result.listen);
 });

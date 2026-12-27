@@ -14,7 +14,11 @@ function cleanHeaders(headers) {
 
 export function listRequest(request) {
   if (request.method !== "GET" || request.hasPostData || request.postData || !cleanHeaders(request.headers)) return false;
-  const [base, token, ...rest] = request.url.split("?");
+  return listSource(request.url);
+}
+
+export function listSource(url) {
+  const [base, token, ...rest] = url.split("?");
   return sources.includes(base) && !rest.length &&
     (token === undefined || (/^_=\d{1,5}$/.test(token) && Number(token.slice(2)) < 86413));
 }
