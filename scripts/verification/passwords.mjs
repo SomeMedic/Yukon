@@ -9,6 +9,7 @@ import { join } from "node:path";
 import {
   commandLineProblem, engineCommandLine, madeUpLogin, saveLogin, signatureOf, signatureProblem,
 } from "../../.agents/skills/release/scripts/lib/saved-login.mjs";
+import { GpuiControl } from "../benchmarks/desktop/gpui-driver.mjs";
 import { until } from "../benchmarks/desktop/vitals/instance.mjs";
 import { launch, session, sleep, withCleanup } from "../lib/instance.mjs";
 import { forgetAppsChecked } from "../lib/launchservices.mjs";
@@ -166,7 +167,35 @@ async function checkForm(app, call, profile, url, state, fill) {
   }
 }
 
-async function runRound(app, data, site, round) {
+export function countDeniedReauth(output) {
+  const events = output.split("\n").filter(line => line.includes("[yukon] OS reauth"));
+  for (const line of events) {
+    assert.ok(/\[yukon\] OS reauth \(.+\) in a hidden test instance, no prompt: denied\s*$/.test(line),
+      "Получен неожиданный результат разблокировки");
+  }
+  return events.length;
+}
+
+async function checkLock(app, data) {
+  const control = await GpuiControl.open(data, { alive: () => !app.exited, timeoutMs: 15000 });
+  const denied = () => countDeniedReauth(app.output());
+  try {
+    assert.equal(denied(), 0);
+    await control.must("open_url", { url: "yukon://settings/passwords" });
+    await sleep(1200);
+    for (const n of [1, 2]) {
+      assert.equal(denied(), n - 1);
+      const unlock = { type: "click", native: true, x: 554, y: 473 };
+      await control.must("input", { window: "settings", actions: [unlock] });
+      await until(() => denied() === n, "отказ разблокировки " + n, 5000, 100);
+      await sleep(400);
+      assert.equal(denied(), n);
+    }
+    console.log("Повторная разблокировка снова потребовала подтверждения. Оба запроса отклонены.");
+  } finally { control.close(); }
+}
+
+async function runRound(app, data, site, round, verifyLock) {
   assertEngine(await engineCommandLine(app), data);
   checkBackend(data);
   const origin = "http://" + site.host;
@@ -195,6 +224,10 @@ async function runRound(app, data, site, round) {
     await checkForm(app, call, "ridge", url, site, false);
     await checkForm(app, call, "default", neighbor, site, false);
     if (round === 1) {
+      if (verifyLock) {
+        await checkLock(app, data);
+        assertMetadata(await list("default"), origin, site.known);
+      }
       const removed = await call("passwords.remove", { profile: "default", origin, username: site.known.username });
       assert.equal(removed.ok, true);
       assert.equal((await list("default")).length, 0);
@@ -202,9 +235,9 @@ async function runRound(app, data, site, round) {
   } finally { client.close(); }
 }
 
-async function run() {
+async function run(verifyLock) {
   assert.equal(process.platform, "darwin");
-  const bundle = buildPath("build");
+  const bundle = buildPath(verifyLock ? undefined : "build");
   const binary = join(bundle, "Contents/MacOS/yukon");
   assert.equal(binary, realpathSync(binary));
   assert.equal(signatureProblem(signatureOf(bundle)), null);
@@ -220,16 +253,18 @@ async function run() {
       site.host = "127.0.0.1:" + server.address().port;
       for (const round of [0, 1, 2]) {
         assert.equal(signatureProblem(signatureOf(bundle)), null);
+        const settings = verifyLock && round === 1;
         app = await launch(bundle, {
-          data, env: { HOME: data, CFFIXED_USER_HOME: data }, test: { keychain: "file" },
+          data, test: { keychain: "file" },
+          env: { HOME: data, CFFIXED_USER_HOME: data, ...(settings ? { YUKON_TEST_INPUT: "1", YUKON_FRAME_TAP: "" } : {}) },
           instance: { syncFolder: join(data, "Sync") },
-          args: ["--disable-background-networking", "--disable-sync", "--use-mock-keychain"],
+          args: ["--disable-background-networking", "--disable-sync", "--use-mock-keychain", ...(settings ? ["--enable-logging=stderr"] : [])],
           ...(round === 0 ? {
             session: profileSeed("http://" + site.host + site.route), onboarded: true,
             files: { "telemetry.json": { sharing: false, installId: null, decidedAt: 1, askDoneAt: 1 } },
           } : {}),
         });
-        await runRound(app, data, site, round);
+        await runRound(app, data, site, round, settings);
         assert.equal((await app.quit()).how, "quit");
         assert.ok(app.exited);
         checkLoginFiles(data, site.known, round === 0 ? 1 : 0);
@@ -254,6 +289,8 @@ async function run() {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  assert.deepEqual(process.argv.slice(2), ["--run"], "node scripts/verification/passwords.mjs --run");
-  await run();
+  const verifyLock = process.argv[3] === "--check-lock";
+  assert.deepEqual(process.argv.slice(2), verifyLock ? ["--run", "--check-lock"] : ["--run"],
+    "node scripts/verification/passwords.mjs --run [--check-lock]");
+  await run(verifyLock);
 }

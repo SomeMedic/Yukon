@@ -155,3 +155,46 @@ fn completion_and_control_cannot_approve_a_risky_download(cx: &mut gpui::TestApp
     assert_eq!(manual.try_recv().unwrap(), Some(false));
     assert_eq!(std::fs::read(row.path).unwrap(), b"local test data");
 }
+
+#[test]
+fn open_warning_names_only_the_safe_basename_and_marks_the_action_destructive() {
+    let path = Path::new("private-parent").join("report\u{202e}fdp\n.app");
+    let warning = question(path.to_str().unwrap());
+    assert!(warning.destructive);
+    assert_eq!(warning.title, t("Open a potentially unsafe file?"));
+    assert_eq!(warning.confirm, t("Open Anyway"));
+    assert!(warning.message.contains("report�fdp�.app"));
+    assert!(!warning.message.contains("private-parent"));
+}
+
+#[gpui::test]
+fn approval_after_the_file_disappears_is_declined(cx: &mut gpui::TestAppContext) {
+    let _threads = crate::test_fixtures::AppThreads::may_wake_windows(cx);
+    let (_dir, mut row) = fixture();
+    let (app, _) = focused_app(&mut row);
+    assert!(app.background_executor.set(cx.executor()).is_ok());
+    app.engine_download_changed(
+        row.profile.clone(),
+        DownloadItem {
+            id: row.id.to_string(),
+            filename: row.filename.clone(),
+            path: row.path.clone(),
+            state: "finished".into(),
+            mime_type: "application/x-executable".into(),
+            ..DownloadItem::default()
+        },
+    );
+    app.hold_confirmations();
+    let mut reply = app.open_download_file(&row.path);
+    cx.run_until_parked();
+    app.poll_parked();
+    assert_eq!(app.held_confirmations(), 1);
+    assert_eq!(reply.try_recv().unwrap(), None);
+    std::fs::remove_file(&row.path).unwrap();
+    app.answer_held_confirmations(true);
+    app.poll_parked();
+    cx.run_until_parked();
+    app.poll_parked();
+    assert_eq!(reply.try_recv().unwrap(), Some(false));
+    assert_eq!(app.held_confirmations(), 0);
+}

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import test from "node:test";
-import { assertEngine, assertMetadata, checkLoginFiles, loginHandler, profileSeed } from "./passwords.mjs";
+import { assertEngine, assertMetadata, countDeniedReauth, checkLoginFiles, loginHandler, profileSeed } from "./passwords.mjs";
 
 const data = "/Users/demo/.yu-logins-abcdef";
 const flags = ["yukon", "--yukon-background", "--use-mock-keychain", "--user-data-dir=" + data + "/Chromium"];
@@ -32,6 +32,17 @@ test("для чистого профиля используется только
   assert.equal(seed.settings.cliPrivateWindows, false);
   assert.deepEqual(Object.values(seed.profiles).map(p => p.passwordManager), ["yukon", "yukon"]);
   assert.equal(seed.tabs.length, 1);
+});
+
+test("каждое нажатие разблокировки требует отдельного отказа без показа системного диалога", () => {
+  const denial = "[engine] [yukon] OS reauth (пароли) in a hidden test instance, no prompt: denied";
+  assert.equal(countDeniedReauth("log"), 0);
+  assert.equal(countDeniedReauth(denial), 1);
+  assert.equal(countDeniedReauth(denial + "\n" + denial), 2);
+  for (const wrong of ["granted", "unknown", "denied-suffix"]) {
+    assert.throws(() => countDeniedReauth(denial + "\n" + denial.replace("denied", wrong)));
+  }
+  assert.throws(() => countDeniedReauth(denial.replace("no prompt", "other mode")));
 });
 
 const known = { username: "demo", password: "only-a-sample" };
