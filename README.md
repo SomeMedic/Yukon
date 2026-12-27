@@ -22,7 +22,7 @@ From the repository root on an Apple Silicon Mac with Xcode, Metal, Python 3, No
 make
 ```
 
-The target builds YukonCore from the pinned sources, compiles Rust and GPUI, embeds the framework and checks the ad hoc signature. The output is `build/Yukon.app`. A subsequent `make` reuses a matching local engine. Use `make check-build` for the preflight or `make YUKON_BUILD_DIR=/Volumes/SSD/Yukon` for a separate build volume. See the [build guide](spec/engine/build.md#one-command-on-apple-silicon) for disk budgets, output checks and the current verification status.
+The target builds YukonCore from the pinned sources, compiles Rust and GPUI, embeds the framework and checks the ad hoc signature. The output is `build/Yukon.app`. A subsequent `make` reuses a matching local engine, including the verified copy saved outside the build cache in `~/Library/Application Support/YukonBuild/YukonCore/`. Use `make check-build` for the preflight or `make YUKON_BUILD_DIR=/Volumes/SSD/Yukon` for a separate build volume. See the [build guide](spec/engine/build.md#one-command-on-apple-silicon) for disk budgets, output checks and the current verification status.
 
 ## Development
 

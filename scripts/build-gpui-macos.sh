@@ -598,6 +598,12 @@ if [[ $skip_build -eq 0 ]]; then
       run bash -c 'cd "$1" && rustup target add "$2"' rustup-target "$repo" "$rust_target"
     fi
   fi
+  if [[ $dry -eq 0 && $release -eq 1 && ${YUKON_LOCKED_BUILD:-0} == 1 ]]; then
+    rust_lib="$(rustc --print sysroot)/lib"
+    if [[ -f "$rust_lib/libLLVM.dylib" ]]; then
+      release_rustflags+=("DYLD_FALLBACK_LIBRARY_PATH=$rust_lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}")
+    fi
+  fi
   slot=()
   [[ -z "${CI:-}" && -x "$repo/scripts/agent/locked" ]] && slot=("$repo/scripts/agent/locked" cargo --wait 1500 --)
   link_fw=""

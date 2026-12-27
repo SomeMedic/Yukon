@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 import plistlib
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -27,6 +28,7 @@ class MacBuild(unittest.TestCase):
         self.version = "0.3.0"
         for p in [
             patch.dict(os.environ),
+            patch.object(yukon, "CORE_STORE", Path(temp.name) / "Saved Cores"),
             patch.object(yukon, "identity", side_effect=lambda: (self.key, self.generation)),
             patch.object(yukon, "free_gib", side_effect=lambda path: self.available),
             patch.object(yukon, "run", side_effect=self.command),
@@ -57,7 +59,8 @@ class MacBuild(unittest.TestCase):
             self.assertIn("--strict-engine", args)
             self.assertNotIn("--no-framework", args)
             self.assertEqual(env["YUKON_LOCKED_BUILD"], "1")
-            self.assertEqual(args[args.index("--framework") + 1], self.core)
+            self.packaged = args[args.index("--framework") + 1]
+            self.assertEqual((self.packaged / yukon.ENGINE).read_text(), self.key)
             contents = Path(args[args.index("--out") + 1]) / "Yukon.app/Contents"
             (contents / "MacOS").mkdir(parents=True)
             (contents / "MacOS/yukon").write_text(self.version)
@@ -109,6 +112,68 @@ class MacBuild(unittest.TestCase):
         self.assertEqual(self.calls, ["scripts/build-gpui-macos.sh", "lipo", "codesign"])
         self.assertEqual(self.receipt()["version"], self.version)
 
+    def test_saved_engine_survives_loss_of_build_cache(self):
+        self.make()
+        original = self.receipt()
+        saved = yukon.saved_path(self.key, self.generation)
+        self.assertFalse((saved / yukon.ENGINE).samefile(self.core / yukon.ENGINE))
+        shutil.rmtree(self.work)
+        self.available = 22
+        self.calls.clear()
+        yukon.build(self.out, self.work, True)
+        self.assertFalse(self.work.exists())
+        self.assertFalse(self.calls)
+        self.make()
+        self.assertEqual(self.packaged, saved)
+        self.assertEqual(self.receipt(), original)
+        self.assertEqual(self.calls, ["scripts/build-gpui-macos.sh", "lipo", "codesign"])
+
+    def test_archive_is_checked_before_use(self):
+        self.make()
+        saved = yukon.saved_path(self.key, self.generation)
+        shutil.rmtree(self.work)
+        (saved / "resource").write_text("unexpected")
+        with self.assertRaisesRegex(RuntimeError, "integrity"):
+            self.make()
+        self.assertFalse(self.calls)
+
+    def test_saved_engine_preserves_framework_links_and_recovers_old_cache(self):
+        self.make()
+        saved = yukon.saved_path(self.key, self.generation)
+        shutil.rmtree(saved.parent)
+        (self.core / "Versions/A").mkdir(parents=True)
+        (self.core / "Versions/Current").symlink_to("A")
+        (self.core / "Versions/A/data").write_text("test")
+        stamp = self.core.parents[5] / ".yukon-core.json"
+        yukon.record(stamp, {"engineKey": self.key, "frameworkSha256": yukon.framework_hash(self.core)})
+        self.make()
+        self.assertTrue((saved / "Versions/Current").is_symlink())
+        shutil.rmtree(self.work)
+        self.assertEqual((saved / "Versions/Current/data").read_text(), "test")
+        self.assertNotIn("scripts/agent/engine-build", self.calls)
+
+    def test_incomplete_or_external_copy_is_never_published(self):
+        self.make()
+        saved = yukon.saved_path(self.key, self.generation)
+        shutil.rmtree(saved.parent)
+        (self.core / "escape").symlink_to(self.out / "Yukon-build.json")
+        stamp = self.core.parents[5] / ".yukon-core.json"
+        yukon.record(stamp, {"engineKey": self.key, "frameworkSha256": yukon.framework_hash(self.core)})
+        with self.assertRaisesRegex(RuntimeError, "Non-portable"):
+            self.make()
+        self.assertFalse(saved.parent.exists())
+        self.assertFalse(self.calls)
+
+    def test_saved_engine_is_complete_before_app_packaging(self):
+        self.fault = "scripts/build-gpui-macos.sh"
+        with self.assertRaisesRegex(RuntimeError, "fixture failure"):
+            self.make()
+        shutil.rmtree(self.work)
+        self.fault = None
+        self.make()
+        self.assertNotIn("seed", self.calls)
+        self.assertEqual(self.packaged, yukon.saved_path(self.key, self.generation))
+
     def test_new_key_updates_warm_tree_and_new_generation_seeds(self):
         self.make()
         self.key = "b" * 40
@@ -159,6 +224,13 @@ class MacBuild(unittest.TestCase):
 
 
 class HostTools(unittest.TestCase):
+    @unittest.skipUnless(yukon.platform.system() == "Darwin" and yukon.platform.machine() == "arm64", "Mac")
+    def test_translation_shim_typechecks_with_installed_sdk(self):
+        sources = sorted((yukon.ROOT / "crates/yukon-app/swift/translate").glob("*.swift"))
+        self.assertTrue(sources)
+        yukon.run("xcrun", "swiftc", "-parse-as-library", "-typecheck", "-module-name", "YukonTranslate",
+                  "-target", "arm64-apple-macos12.0", "-swift-version", "5", *sources)
+
     @unittest.skipUnless(yukon.platform.system() == "Darwin" and yukon.platform.machine() == "arm64", "Mac")
     def test_real_macho_uuid_survives_signing(self):
         with tempfile.TemporaryDirectory() as folder:

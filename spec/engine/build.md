@@ -284,7 +284,9 @@ Removed, all in git history:
 
 ## One command on Apple Silicon
 
-Run `make` at the root of a Git checkout. The first full build is still awaiting a Mac with enough free space. Build orchestration has fixture coverage. The native tool test checks a small Mach-O before and after signing. Neither proves website rendering. Use the [isolated browser scenario](../../scripts/verification/README.md) and the [performance protocol](../../scripts/verification/BASELINE.md) after building.
+Run `make` at the root of a Git checkout. A full Apple Silicon build of Yukon 0.3.0 with Chromium 159.0.8154.112 passed signature verification and the [isolated browser scenario](../../scripts/verification/README.md) for local navigation, history, sign-in and sign-out. Run that scenario on each new build. Use the [performance protocol](../../scripts/verification/BASELINE.md) for timings.
+
+The translation module uses standard text translation with Xcode 26.2. Attributed translation and the low-latency strategy require Swift 6.3 or later, the macOS 26.4 SDK or later and a compatible runtime. `make test-build` checks the module against the installed SDK. It does not download language packs or test translation quality.
 
 | Command | Effect |
 | --- | --- |
@@ -297,7 +299,15 @@ Use the [pinned Rust toolchain](../../rust-toolchain.toml), Xcode with Metal and
 
 The wrapper checks for 80 GiB free before creating a new Chromium generation, 35 GiB for a new key on a warm tree and 20 GiB when reusing the exact engine. These are conservative local budgets for the combined build. Actual space use varies. By default the engine and Cargo target live in a per-checkout folder under `~/Library/Caches/YukonBuild`, outside Git. An external output directory uses its own `.yukon-build` folder. Never put personal files in either cache.
 
-Commit engine edits before building. The key refers to Git inputs and the build rejects uncommitted engine changes. Changes limited to GPUI or the workspace version reuse the matching framework after a SHA-256 check. Changes to engine inputs trigger an incremental build or a new source generation when the Chromium or Helium pins change. The build refuses an altered cache for the same key. For a fresh build choose a new empty `YUKON_BUILD_DIR`. Keep UI-only previews in `build/preview`.
+After compiling the engine and before packaging the app, the builder saves a self-contained copy in
+`~/Library/Application Support/YukonBuild/YukonCore/mac-arm64/<generation>/<engine-key>/`.
+Keep `Chromium Framework.framework` and `YukonCore.json` together. If the build cache is cleared, `make`
+checks this copy against the current platform, generation, engine key and recorded framework SHA-256.
+A matching copy skips the Chromium checkout and compilation. The saved copy is retained across engine
+changes. No saved version is automatically overwritten or deleted. A corrupted copy stops the build.
+Move the affected key directory aside to let a subsequent build save a replacement.
+
+Commit engine edits before building. The key refers to Git inputs and the build rejects uncommitted engine changes. Changes limited to GPUI or the workspace version reuse the matching framework after a SHA-256 check. Changes to engine inputs trigger an incremental build or a new source generation when the Chromium or Helium pins change. The build refuses an altered cache for the same key. An empty `YUKON_BUILD_DIR` bypasses the working cache and still uses a matching saved framework. Keep UI-only previews in `build/preview`.
 
 The bundle version comes from `Cargo.toml` and the build number from the commit count. The build checks the embedded engine's arm64 UUID against the source framework and verifies the bundle signature before replacing the previous managed output. The receipt records the Git commit, Chromium version, generation, full engine key and SHA-256 values for the source engine binary, embedded signed binary and app executable. The two engine hashes can differ after signing. Run `make` twice and compare the key and source checksum, then verify the [actual running browser](../../scripts/verification/README.md) on a disposable profile. Developer ID signing, notarization, DMG creation and updates are separate release tasks.
 

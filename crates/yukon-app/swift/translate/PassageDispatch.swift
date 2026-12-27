@@ -55,7 +55,7 @@ enum PassageDispatch {
         continue
       }
       guard let translated = await plain(String(body)) else { return nil }
-      out += lead + translated + piece.gap
+      out += String(lead) + translated + piece.gap
     }
     return out
   }

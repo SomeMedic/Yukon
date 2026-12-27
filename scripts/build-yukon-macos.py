@@ -18,6 +18,7 @@ FRAMEWORK = "Chromium Framework.framework"
 ENGINE = "Chromium Framework"
 TREE = "scripts/engine/ci/tree.sh"
 GIB = 1024 ** 3
+CORE_STORE = Path.home() / "Library/Application Support/YukonBuild/YukonCore"
 
 
 def output(*args):
@@ -114,6 +115,47 @@ def cached(framework, stamp, key):
             and data.get("frameworkSha256") == framework_hash(framework))
 
 
+def saved_path(key, generation):
+    return CORE_STORE / PLATFORM / generation / key / FRAMEWORK
+
+
+def saved_core(key, generation):
+    framework = saved_path(key, generation)
+    folder = framework.parent
+    if not os.path.lexists(folder):
+        return None
+    stamp = folder / "YukonCore.json"
+    data = read_record(stamp)
+    require(not folder.is_symlink() and not framework.is_symlink() and not stamp.is_symlink()
+            and data.get("generation") == generation and data.get("platform") == PLATFORM
+            and cached(framework, stamp, key), f"Saved YukonCore integrity check failed: {folder}")
+    return framework
+
+
+def preserve_core(framework, stamp, key, generation):
+    folder = saved_path(key, generation).parent
+    if os.path.lexists(folder):
+        saved_core(key, generation)
+        return
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder.parent, prefix=".saving-") as tmp:
+        stage = Path(tmp) / key
+        copy = stage / FRAMEWORK
+        shutil.copytree(framework, copy, symlinks=True)
+        for entry in copy.rglob("*"):
+            if entry.is_symlink():
+                require(not os.path.isabs(os.readlink(entry)) and copy.resolve() in entry.resolve(strict=True).parents,
+                        f"Non-portable link in YukonCore: {entry}")
+        require(cached(copy, stamp, key), "YukonCore changed during backup")
+        record(stage / "YukonCore.json", {**read_record(stamp), "generation": generation, "platform": PLATFORM})
+        try:
+            stage.rename(folder)
+        except OSError:
+            if not saved_core(key, generation):
+                raise
+    print(f"Saved YukonCore: {folder}", flush=True)
+
+
 def build_core(tree, generation, framework, stamp, key):
     src = tree / "chromium_git/chromium/src"
     args = ("--root", tree, "--platform", PLATFORM, "--generation", generation)
@@ -190,10 +232,11 @@ def build(out, work, check):
     reuse = cached(framework, stamp, key)
     require(reuse or read_record(stamp).get("engineKey") != key,
             "YukonCore cache integrity check failed. Select a fresh YUKON_BUILD_DIR.")
+    saved = saved_core(key, generation) if not reuse else None
     warm = (tree / ".yukon-ci-tree.json").is_file()
-    required = 20 if reuse else 35 if warm else 80
+    required = 20 if reuse or saved else 35 if warm else 80
     space = free_gib(work)
-    print(f"YukonCore {key} · {generation} · {'reuse' if reuse else 'incremental' if warm else 'from source'}")
+    print(f"YukonCore {key} · {generation} · {'reuse' if reuse else 'saved core' if saved else 'incremental' if warm else 'from source'}")
     print(f"{work} · {space:.1f} GiB free · {required} GiB minimum\nOutput: {out / 'Yukon.app'}", flush=True)
     require(space >= required and free_gib(out) >= 3,
             "Insufficient space. Use a larger volume, e.g. make YUKON_BUILD_DIR=/Volumes/SSD/Yukon")
@@ -211,11 +254,15 @@ def build(out, work, check):
     work.mkdir(parents=True, exist_ok=True)
     os.environ.update(CARGO_TARGET_DIR=str(work / "cargo"), AC_REPO=str(ROOT), TMPDIR=str(work / "tmp"))
     (work / "tmp").mkdir(exist_ok=True)
-    if not reuse:
+    if saved:
+        framework = saved
+    elif not reuse:
         if not tree.exists():
             tree.mkdir()
             owner.write_text(generation)
         build_core(tree, generation, framework, stamp, key)
+    if not saved:
+        preserve_core(framework, stamp, key, generation)
     with tempfile.TemporaryDirectory(dir=out, prefix=".yukon-") as folder:
         stage = Path(folder)
         package(stage, framework, key, generation)
