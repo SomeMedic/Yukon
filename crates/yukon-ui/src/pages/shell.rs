@@ -154,7 +154,7 @@ pub fn page_header(
     themed: bool,
 ) -> AnyElement {
     if themed {
-        return library_header(title, search, actions, p);
+        return library_header(title, search, actions, None, p);
     }
     div()
         .flex_none()
@@ -254,15 +254,20 @@ pub(crate) fn library_action(
         .into_any_element()
 }
 
-fn library_header(
+pub(super) fn library_header(
     title: &'static str,
     search: Option<gpui::Div>,
     actions: Option<AnyElement>,
+    utility: Option<AnyElement>,
     p: &Palette,
 ) -> AnyElement {
+    use crate::primitives::a11y::{Accessible, Role};
+    use crate::primitives::tracked_text::tracked_text;
     use gpui::FontWeight;
     use yukon_theme::BrowserTheme::*;
+    use yukon_theme::layout::appearance;
     let [offset, size, radius] = library::heading(p.browser_theme);
+    let title_height = if p.browser_theme == Canoe { 48. } else { 43. };
     let weight = if p.browser_theme == Carbon {
         FontWeight::MEDIUM
     } else {
@@ -285,14 +290,29 @@ fn library_header(
                 .child(
                     div()
                         .flex_auto()
-                        .when(p.browser_theme == Canoe, |label| {
-                            label.font_family("Georgia")
-                        })
-                        .text_size(px(size))
-                        .line_height(px(size * 1.15))
-                        .font_weight(weight)
-                        .text_color(p.text)
-                        .child(crate::i18n::t(title)),
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap(px(library::CHIP_SPACE))
+                        .child(
+                            div()
+                                .id(title)
+                                .a11y(Role::Heading, title)
+                                .when(p.browser_theme == Canoe, |label| {
+                                    label.font_family("Georgia")
+                                })
+                                .child(
+                                    tracked_text(
+                                        crate::i18n::t(title),
+                                        size,
+                                        title_height,
+                                        appearance::tracking(p.browser_theme, size),
+                                    )
+                                    .weight(weight)
+                                    .color(p.text),
+                                ),
+                        )
+                        .children(utility),
                 )
                 .when_some(search, |row, field| {
                     row.child(
@@ -301,13 +321,18 @@ fn library_header(
                             .w(px(library::SEARCH_WIDTH))
                             .max_w_full()
                             .h(px(library::SEARCH_HEIGHT))
+                            .px(px(library::CHIP_SPACE))
+                            .gap(px(library::SEARCH_GAP))
                             .rounded(px(radius))
                             .border_color(p.divider)
                             .bg(p.panel)
                             .child(
                                 crate::primitives::controls::KeyCap::hint("⌘ F", p)
                                     .w(px(library::SEARCH_HINT_WIDTH))
-                                    .h(px(crate::primitives::controls::KEY_CAP_HEIGHT))
+                                    .h(px(library::SEARCH_HINT_HEIGHT))
+                                    .rounded(px(library::SEARCH_HINT_RADIUS))
+                                    .text_size(px(library::DETAIL))
+                                    .bg(p.text.opacity(library::SEARCH_HINT_OPACITY))
                                     .flex_none(),
                             ),
                     )

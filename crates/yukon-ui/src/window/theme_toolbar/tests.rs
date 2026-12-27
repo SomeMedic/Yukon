@@ -109,7 +109,19 @@ fn overview_releases_the_address_area_when_closed(cx: &mut TestAppContext) {
         let active = browser.active();
         browser.keys(cx, "cmd-shift-a");
         browser.redraw(cx);
-        browser.drawn(cx, "theme-overview-title");
+        let title = browser.drawn(cx, "theme-overview-title");
+        if theme != "canoe" {
+            let site = browser.drawn(cx, "url-site-controls");
+            let action = browser.drawn(
+                cx,
+                if theme == "carbon" {
+                    "url-bookmark"
+                } else {
+                    "toolbar-reload"
+                },
+            );
+            assert!(site.right() <= title.left() && title.right() <= action.left());
+        }
         assert_eq!(
             browser.bounds(cx, "url-field").is_some(),
             theme == "canoe",

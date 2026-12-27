@@ -746,8 +746,18 @@ fn row_key(at: usize) -> SharedString {
     SharedString::from(format!("row:{at}"))
 }
 
-fn virtual_item(item: &HistoryItem, themed: bool) -> VirtualItem {
-    match item {
+fn row_height(themed: bool, last: bool) -> f32 {
+    if !themed {
+        ROW_HEIGHT
+    } else if last {
+        library::HISTORY_ROW
+    } else {
+        library::HISTORY_ROW + crate::primitives::tokens::THICK_HAIRLINE
+    }
+}
+
+fn virtual_item(layout: &HistoryLayout, index: usize, themed: bool) -> VirtualItem {
+    match &layout.items[index] {
         HistoryItem::Day(day) => VirtualItem::header(
             SharedString::from(format!("day:{day}")),
             if themed {
@@ -756,14 +766,9 @@ fn virtual_item(item: &HistoryItem, themed: bool) -> VirtualItem {
                 DAY_HEADER
             },
         ),
-        HistoryItem::Row(at) => VirtualItem::new(
-            row_key(*at),
-            if themed {
-                library::HISTORY_ROW
-            } else {
-                ROW_HEIGHT
-            },
-        ),
+        HistoryItem::Row(at) => {
+            VirtualItem::new(row_key(*at), row_height(themed, layout.rows[*at].last))
+        }
     }
 }
 
@@ -782,7 +787,7 @@ fn history_list(ctx: &Ctx, state: &HistoryUi) -> AnyElement {
     let now = yukon_state::store::now_ms();
     let rows = virtual_list(state.list_key.clone(), &state.scroll)
         .items_with(state.items_revision, layout.items.len(), move |index| {
-            virtual_item(&item_layout.items[index], themed)
+            virtual_item(&item_layout, index, themed)
         })
         .small_list_rows(0)
         .overscan(if themed {
@@ -807,6 +812,7 @@ fn history_list(ctx: &Ctx, state: &HistoryUi) -> AnyElement {
                         .flex_col()
                         .justify_end()
                         .text_size(px(library::HISTORY_CHECK))
+                        .line_height(px(library::HISTORY_DAY_LINE))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .text_color(ctx.p.text)
                         .child(text)
@@ -927,10 +933,16 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
     let hovered = view.hovered.as_deref() == Some(row.url.as_str());
     let themed = ctx.host.supports_browser_themes();
     let show_controls = themed || view.resting.as_deref() == Some(row.url.as_str());
-    let height = if themed {
-        library::HISTORY_ROW
+    let height = row_height(themed, row.last);
+    let check_palette = if themed {
+        Palette {
+            control: p.panel,
+            control_border: p.text_secondary.opacity(library::HISTORY_CHECK_OPACITY),
+            form_accent: p.accent,
+            ..p
+        }
     } else {
-        ROW_HEIGHT
+        p
     };
     let corner = px(library::tile_radius(p.browser_theme));
     let hover = ctx.clone();
@@ -979,8 +991,14 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                     outer
                         .w_full()
                         .bg(p.panel)
-                        .when(row.first, |outer| outer.rounded_t(corner))
-                        .when(row.last, |outer| outer.rounded_b(corner))
+                        .border_color(p.divider)
+                        .border_l_1()
+                        .border_r_1()
+                        .when(row.first, |outer| outer.rounded_t(corner).border_t_1())
+                        .when(row.last, |outer| outer.rounded_b(corner).border_b_1())
+                        .when(!row.last, |outer| {
+                            outer.pb(px(crate::primitives::tokens::THICK_HAIRLINE))
+                        })
                 })
                 .h(px(height))
                 .relative()
@@ -1006,7 +1024,11 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                         } else {
                             ROW_PAD_X
                         }))
-                        .pr(px(yukon_theme::tokens::centered_inset(height, MENU_SLOT)))
+                        .pr(px(if themed {
+                            library::HISTORY_GAP - (MENU_SLOT - library::HISTORY_CHECK) / 2.
+                        } else {
+                            yukon_theme::tokens::centered_inset(height, MENU_SLOT)
+                        }))
                         .gap(px(if themed {
                             library::HISTORY_GAP
                         } else {
@@ -1014,11 +1036,9 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                         }))
                         .when(themed, |entry| {
                             entry
-                                .border_color(p.divider)
-                                .border_l_1()
-                                .border_r_1()
-                                .when(row.first, |entry| entry.rounded_t(corner).border_t_1())
-                                .when(row.last, |entry| entry.rounded_b(corner).border_b_1())
+                                .when(!selected && !state.hovered, |entry| entry.bg(p.panel))
+                                .when(row.first || selected, |entry| entry.rounded_t(corner))
+                                .when(row.last || selected, |entry| entry.rounded_b(corner))
                         })
                         .on_mouse_down(MouseButton::Right, move |event: &MouseDownEvent, _, cx| {
                             cx.stop_propagation();
@@ -1046,11 +1066,18 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                                 }))
                                 .when(show_controls || selecting, |this| {
                                     this.child(
-                                        Checkbox::new(("history-check", at), selected, "", &p)
-                                            .on_toggle(move |_, window, cx| {
+                                        Checkbox::new(
+                                            ("history-check", at),
+                                            selected,
+                                            "",
+                                            &check_palette,
+                                        )
+                                        .on_toggle(
+                                            move |_, window, cx| {
                                                 let shift = window.modifiers().shift;
                                                 toggle.toggle(&toggle_url, shift, window, cx)
-                                            }),
+                                            },
+                                        ),
                                     )
                                 }),
                         )
@@ -1062,8 +1089,11 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                                 } else {
                                     TIME_WIDTH
                                 }))
-                                .when(themed, |time| time.font_family("Menlo"))
                                 .text_size(px(crate::primitives::tokens::type_size::small()))
+                                .when(themed, |time| {
+                                    time.font_family("Menlo")
+                                        .text_size(px(library::HISTORY_TIME_TEXT))
+                                })
                                 .text_color(p.text_secondary)
                                 .child(if themed {
                                     super::history_model::library_time(row.last_visit)
@@ -1153,6 +1183,11 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                                         IconButton::new(("history-more", at), Icon::Ellipsis, &p)
                                             .size(icon_button::L)
                                             .glyph(crate::primitives::controls::ROW_GLYPH)
+                                            .when(themed, |button| {
+                                                button
+                                                    .glyph(library::HISTORY_CHECK)
+                                                    .color(p.text_secondary)
+                                            })
                                             .tooltip("More actions", &p)
                                             .on_click(move |event: &ClickEvent, window, cx| {
                                                 let at = event
@@ -1182,6 +1217,7 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                                 ROW_INSET_X + ROW_PAD_X
                             },
                         )
+                        .when(themed, |rule| rule.mr_0())
                         .absolute()
                         .left_0()
                         .right_0()

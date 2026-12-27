@@ -62,7 +62,15 @@ pub fn draw_card(c: &Chrome, spec: &CardSpec, window: &mut Window, cx: &mut App)
             } else {
                 c.p.card
             };
-            crate::content::split_view::card_fill(this, c, card, fill)
+            let lagoon = c.layout.browser_theme == Some(yukon_theme::BrowserTheme::Lagoon)
+                && c.layout.page_corner_radius() > 0.
+                && !c.look.high_contrast;
+            crate::content::split_view::card_fill(this, c, card, fill).when(lagoon, |card| {
+                card.shadow(crate::primitives::tokens::shadows(
+                    &yukon_theme::layout::LAGOON_PAGE_SHADOW,
+                    c.p.dark,
+                ))
+            })
         })
         .when(toolbar_row > 0.0 && !spec.collapsed_toolbar, |this| {
             this.child(match c.active {

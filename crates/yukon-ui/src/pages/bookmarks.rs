@@ -839,56 +839,55 @@ fn header(
     listed: &Rc<Vec<BookmarkId>>,
 ) -> AnyElement {
     let p = ctx.p;
-    let actions = if selected_count == 0 {
+    let themed = ctx.host.supports_browser_themes();
+    let organize = (selected_count == 0).then(|| {
         let organize = ctx.clone();
-        let folder = ctx.clone();
         div()
-            .flex()
-            .items_center()
-            .gap(px(space::M))
-            .when(ctx.host.supports_browser_themes(), |row| {
-                row.child(super::shell::library_action(
-                    "bookmarks-new-folder",
-                    "New Folder",
-                    Some(Icon::FolderBadgePlus),
-                    true,
-                    &p,
-                    move |_, _, cx| {
-                        let Some(bar) = folder.bar(cx) else { return };
-                        if let Some(parent) = folder.ui.read(cx).folder.clone() {
-                            crate::bookmarks_bar::dialog::prompt_new_folder(
-                                &bar, parent, None, None, cx,
-                            );
-                        }
-                    },
-                ))
-            })
+            .debug_selector(|| "bookmarks-organize".into())
             .child(
-                div().debug_selector(|| "bookmarks-organize".into()).child(
-                    IconButton::new("bookmarks-organize", Icon::Ellipsis, &p)
-                        .symbol(ctx.host.clone(), "ellipsis.circle")
-                        .tooltip("Organize", &p)
-                        .on_click(move |_, window, cx| {
-                            let at = window.mouse_position();
-                            organize.show_menu(
-                                PageMenu {
-                                    at,
-                                    kind: MenuKind::Organize,
-                                    open_in: false,
-                                },
-                                false,
-                                window,
-                                cx,
-                            );
-                        }),
-                ),
+                IconButton::new("bookmarks-organize", Icon::Ellipsis, &p)
+                    .symbol(ctx.host.clone(), "ellipsis.circle")
+                    .tooltip("Organize", &p)
+                    .on_click(move |_, window, cx| {
+                        let at = window.mouse_position();
+                        organize.show_menu(
+                            PageMenu {
+                                at,
+                                kind: MenuKind::Organize,
+                                open_in: false,
+                            },
+                            false,
+                            window,
+                            cx,
+                        );
+                    }),
             )
             .into_any_element()
+    });
+    let actions = if selected_count == 0 {
+        let folder = ctx.clone();
+        themed.then(|| {
+            super::shell::library_action(
+                "bookmarks-new-folder",
+                "New Folder",
+                Some(Icon::FolderBadgePlus),
+                true,
+                &p,
+                move |_, _, cx| {
+                    let Some(bar) = folder.bar(cx) else { return };
+                    if let Some(parent) = folder.ui.read(cx).folder.clone() {
+                        crate::bookmarks_bar::dialog::prompt_new_folder(
+                            &bar, parent, None, None, cx,
+                        );
+                    }
+                },
+            )
+        })
     } else {
         let listed = Rc::clone(listed);
         let remove = ctx.clone();
         let clear = ctx.ui.clone();
-        super::shell::selection_actions(
+        Some(super::shell::selection_actions(
             selected_count,
             "bookmarks-cancel-selection",
             "bookmarks-delete",
@@ -903,15 +902,14 @@ fn header(
                 let doomed = remove.ui.read(cx).selection.in_order(&listed);
                 remove.remove(doomed, cx)
             },
-        )
+        ))
     };
-    super::shell::page_header(
-        "Bookmarks",
-        Some(crate::primitives::controls::search_field_box(search, &p)),
-        Some(actions),
-        &p,
-        ctx.host.supports_browser_themes(),
-    )
+    let field = Some(crate::primitives::controls::search_field_box(search, &p));
+    if themed {
+        super::shell::library_header("Bookmarks", field, actions, organize, &p)
+    } else {
+        super::shell::page_header("Bookmarks", field, actions.or(organize), &p, false)
+    }
 }
 
 fn folder_tree(
@@ -1468,6 +1466,9 @@ fn bookmark_row(
             .selector(format!("bookmark-more-{index}"))
             .size(more_size)
             .glyph(crate::primitives::controls::ROW_GLYPH)
+            .when(grid, |button| {
+                button.glyph(library::MAIN_TEXT).color(p.text_secondary)
+            })
             .tooltip("More actions", &p)
             .on_click(move |_, window, cx| {
                 let at = window.mouse_position();

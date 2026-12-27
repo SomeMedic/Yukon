@@ -266,6 +266,12 @@ pub(crate) fn internal_title(url: &str) -> Option<&'static str> {
     }
 }
 
+pub(crate) fn is_offline(c: &Chrome, tab: &Tab) -> bool {
+    c.layout.browser_theme.is_some()
+        && c.is_active(&tab.id)
+        && c.host.page_overlay(&tab.id).offline_for(tab)
+}
+
 pub fn display_title(tab: &Tab) -> String {
     if tab.custom_title.is_none()
         && let Some(title) = internal_title(&tab.url)

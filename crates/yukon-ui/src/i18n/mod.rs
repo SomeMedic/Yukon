@@ -178,6 +178,25 @@ pub fn tf(english: &'static str, args: &[(&str, &str)]) -> String {
     fill(t(english), args)
 }
 
+pub(crate) fn tab_count(count: usize) -> String {
+    if active() == Locale::Russian {
+        let noun = match (count % 100, count % 10) {
+            (11..=14, _) => "вкладок",
+            (_, 1) => "вкладка",
+            (_, 2..=4) => "вкладки",
+            _ => "вкладок",
+        };
+        return format!("{count} {noun}");
+    }
+    let number = count.to_string();
+    let args = [("count", number.as_str())];
+    if count == 1 {
+        tf("{count} tab", &args)
+    } else {
+        tf("{count} tabs", &args)
+    }
+}
+
 pub fn both(english: &'static str) -> [&'static str; 2] {
     [
         english,

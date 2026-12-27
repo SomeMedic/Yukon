@@ -307,19 +307,24 @@ pub fn check_row(
     let id: SharedString = id.into();
     let label_selector = format!("{id}-label");
     let themed = c.layout.browser_theme.is_some();
+    let mut check = *p;
+    if themed {
+        check.control = p.control.alpha(0.);
+        check.control_border = p.text_secondary;
+    }
     let toggle = on_change.clone();
     let label: SharedString = label.into();
     crate::primitives::controls::Checkbox::row(ElementId::Name(id.clone()), label.clone(), value)
         .debug_selector(move || id.to_string())
         .flex_row()
         .items_start()
-        .gap(px(space::M))
+        .gap(px(if themed { 10. } else { space::M }))
         .on_click(move |_, window, cx| {
             cx.stop_propagation();
             toggle(!value, window, cx)
         })
         .child(
-            Checkbox::new("check-row-box", value, "", p)
+            Checkbox::new("check-row-box", value, "", &check)
                 .on_toggle(move |next, window, cx| on_change(next, window, cx)),
         )
         .child(

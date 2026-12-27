@@ -13,7 +13,7 @@
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(`
 :host{all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;display:block;color:#fff;font:500 15px/1.25 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color-scheme:dark}
-.hud{--inset:clamp(12px,3vw,31px);position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:11px;padding:var(--inset);background:linear-gradient(#000a,transparent 25%,transparent 67%,#000d);text-shadow:0 1px 5px #0009;transition:opacity 150ms}
+.hud{--inset:clamp(12px,3vw,31px);position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:11px;padding:var(--inset);background:linear-gradient(rgb(0 0 0/.68),transparent 25%,transparent 75%,rgb(0 0 0/.82));text-shadow:0 1px 5px #0009;transition:opacity 150ms}
 .hud.idle:not(:focus-within){opacity:0}
 .hud.idle:not(:focus-within) *{pointer-events:none}
 .top,.bottom,.timeline,.transport{display:flex;align-items:center;min-width:0;gap:16px}
@@ -21,20 +21,30 @@
 .top{height:26px}
 .top strong,.top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top strong{font-size:22px;letter-spacing:-.4px}
-.top span{font-size:17px;border-left:1px solid #ffffff85;padding-left:16px}
+.top span{font-size:17px;line-height:18px;border-left:1px solid #ffffff85;padding-left:16px}
 .grow{flex:1}
-.bottom{flex-direction:column;gap:18px}
+.bottom{flex-direction:column;gap:18.5px}
 .timeline,.transport{width:100%}
-.timeline{font:500 13px/16px ui-monospace,Menlo,monospace;gap:14px}
-.transport{gap:clamp(15px,3vw,27px)}
+.timeline{font:500 13px/16px ui-monospace,Menlo,monospace;letter-spacing:.25px;gap:14px}
+.transport{gap:clamp(15px,3vw,27px);min-height:27px}
 button,select,input{font:inherit;color:inherit;border:0;padding:0;cursor:pointer}
-button,select{appearance:none;background:none;min-width:32px;height:32px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;margin:-5px;border-radius:7px;text-align:center;outline-offset:3px;text-shadow:inherit}
+button,select,.settings{appearance:none;background:none;min-width:32px;height:32px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;margin:-5px;border-radius:7px;text-align:center;outline-offset:3px;text-shadow:inherit}
 button:disabled,input:disabled{cursor:default;opacity:.55}
-button:hover,select:hover,button[aria-pressed=true]{background:#ffffff36}
-button svg{filter:drop-shadow(0 1px 3px #0006);width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff}
+button:enabled:hover,select:hover,button[aria-pressed=true],.settings:hover{background:#ffffff36}
+svg{filter:drop-shadow(0 1px 3px #0006);width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.back{margin-inline:-10px}
+.back svg{stroke-width:2.3}
+.cast,.pip{margin-inline:-1px}
+.cast svg,.pip svg{width:26px;height:26px}
+.play{margin-inline:-6px}
+.play svg{width:22px;height:22px}
+.skip,.captions,.settings{margin-inline:-3.5px}
+.sound,.expand{margin-inline:-3px}
+.settings{position:relative}
+.settings select{position:absolute;inset:0;width:100%;opacity:0;margin:0}
+button:focus-visible,select:focus-visible,input:focus-visible,.settings:has(:focus-visible){outline:2px solid #fff}
 input{appearance:none;margin:0;height:20px;min-width:0;flex:1;background:transparent}
-input::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,white var(--played),#fff9 var(--played),#fff9 var(--loaded),#fff5 var(--loaded));border-radius:9px}
+input::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,white var(--played),#ffffffb8 var(--played),#ffffffb8 var(--loaded),#ffffff59 var(--loaded));border-radius:9px}
 input::-webkit-slider-thumb{appearance:none;background:white;width:12px;height:12px;border-radius:50%;margin-top:-4px}
 .seek::-webkit-slider-runnable-track{height:12px}
 .seek::-webkit-slider-thumb{margin-top:0}
@@ -83,15 +93,22 @@ input::-webkit-slider-thumb{appearance:none;background:white;width:12px;height:1
     back: "M15 4l-8 8 8 8",
     play: "M5 3L21 12 5 21Z",
     pause: "M5 3h5v18H5ZM14 3h5v18h-5Z",
-    skip: "M8 7l4-4-4-2M12 3a9.5 9.5 0 1 0 8.8 6",
-    sound: "M3 9h4l5-5v16l-5-5H3ZM16 9q3 3 0 6M19 6q6 6 0 12",
-    silent: "M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5",
+    skip: "M13 4A9.5 9.5 0 1 0 20.2 8.5",
+    sound: "M16 9q2.5 3 0 6M19.5 6q4 6 0 12",
+    silent: "M16 10l5 5m0-5-5 5",
     expand: "M4 10V4h6M4 4l6 6m4 4 6 6m0-6v6h-6",
     collapse: "M4 4l6 6m-6 0h6V4m4 10 6 6m-6 0v-6h6",
-    pip: "M20 8V6Q20 4 18 4H4Q2 4 2 6V16Q2 18 4 18H8M11 11h11v9H11ZM6 7l2 2",
-    cast: "M7 17H4Q2 17 2 15V6Q2 4 4 4H20Q22 4 22 6V15Q22 17 20 17H17M12 14l6 7H6Z",
-    captions: "M4 4h16q2 0 2 2v10q0 2-2 2h-5l-3 3-3-3H4q-2 0-2-2V6q0-2 2-2ZM6 10h3m3 0h6M6 14h6m3 0h3",
-    native: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.4 2.4m11.2 11.2L20 20M20 4l-2.4 2.4M6.4 17.6 4 20"
+    pip: "M19 10V5Q19 3 17 3H3Q1 3 1 5V14Q1 16 3 16H10M4 6l3 3M5 9h2V7",
+    cast: "M7 16H4Q2 16 2 14V5Q2 3 4 3H20Q22 3 22 5V14Q22 16 20 16H17",
+    captions: "M5 3h14q3 0 3 3v9q0 3-3 3h-8l-4 4v-4H5q-3 0-3-3V6q0-3 3-3ZM6 11h2m3 0h7M6 14h7m3 0h2",
+    settings: "M10 2h4l.7 2.9 1.6.7 2.5-1.5 2.1 2.5-1.3 2.5.7 1.5L23 11v3l-3 .7-.7 1.5 1.4 2.5-2.5 2.3-2.5-1.5-1.5.6-.5 2.4h-3.4l-.6-2.6-1.5-.6-2.6 1.3-2.3-2.5 1.6-2.4-.7-1.6L1 13.5V10l3-.6.7-1.5-1.4-2.5L6 3.1l2.3 1.6 1.3-.5ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"
+  };
+  const speaker = "M2 10Q2 8.5 3.5 8.5H7L11 4Q13 2.5 13 5V19Q13 21.5 11 20L7 15.5H3.5Q2 15.5 2 14Z";
+  const fills = {
+    sound: speaker, silent: speaker,
+    skip: "M10 1Q10 0 11 0.5L16 3.5Q17 4 16 4.5L11 7.5Q10 8 10 7Z",
+    pip: "M12 10h10q2 0 2 2v8q0 2-2 2H12q-2 0-2-2v-8q0-2 2-2Z",
+    cast: "M12 13l6 7H6Z",
   };
   const label = (node, text) => {
     node.setAttribute("aria-label", text);
@@ -108,6 +125,13 @@ input::-webkit-slider-thumb{appearance:none;background:white;width:12px;height:1
     path.setAttribute("d", paths[name]);
     if (name === "play" || name === "pause") path.setAttribute("fill", "currentColor");
     svg.append(path);
+    if (fills[name]) {
+      const fill = document.createElementNS(svg.namespaceURI, "path");
+      fill.setAttribute("d", fills[name]);
+      fill.setAttribute("fill", "currentColor");
+      fill.setAttribute("stroke", "none");
+      svg.append(fill);
+    }
     button.replaceChildren(svg);
   };
   const makeButton = (name, title, action) => {
@@ -122,11 +146,13 @@ input::-webkit-slider-thumb{appearance:none;background:white;width:12px;height:1
     });
     return button;
   };
+  const originalFrame = { width: video.style.width, height: video.style.height, objectFit: video.style.objectFit };
   const restore = () => {
     clearTimeout(fade);
     clearTimeout(notify);
     scope.abort();
     host.remove();
+    Object.assign(video.style, originalFrame);
     video.controls = true;
   };
   const show = () => {
@@ -152,7 +178,7 @@ input::-webkit-slider-thumb{appearance:none;background:white;width:12px;height:1
   const jump = (seconds) => {
     const button = makeButton("skip", seconds < 0 ? t("Back 10 seconds", "Назад на 10 секунд", "后退 10 秒") : t("Forward 10 seconds", "Вперёд на 10 секунд", "前进 10 秒"), () => seek(video.currentTime + seconds));
     const svg = button.firstChild;
-    if (seconds < 0) svg.firstChild.setAttribute("transform", "translate(24 0) scale(-1 1)");
+    if (seconds < 0) for (const path of svg.children) path.setAttribute("transform", "translate(24 0) scale(-1 1)");
     const ten = document.createElementNS(svg.namespaceURI, "text");
     ten.setAttribute("x", "12");
     ten.setAttribute("y", "16");
@@ -198,6 +224,19 @@ input::-webkit-slider-thumb{appearance:none;background:white;width:12px;height:1
   label(rate, t("Playback speed", "Скорость воспроизведения", "播放速度"));
   for (const speed of [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]) rate.add(new Option(speed + "×", String(speed)));
   listen(rate, "change", () => { video.playbackRate = Number(rate.value); });
+  const settings = element("div", "settings");
+  const framing = element("select");
+  const settingsLabel = t("Video settings", "Настройки видео", "视频设置");
+  icon(settings, "settings", settingsLabel);
+  label(framing, settingsLabel);
+  framing.add(new Option(t("Show full frame", "Показать кадр целиком", "显示完整画面"), "fit"));
+  framing.add(new Option(t("Fill window", "Заполнить окно", "填满窗口"), "fill"));
+  framing.add(new Option(t("Restore system controls", "Вернуть системное управление", "恢复系统控件"), "native"));
+  settings.append(framing);
+  listen(framing, "change", () => {
+    if (framing.value === "native") restore();
+    else video.style.objectFit = framing.value === "fill" ? "cover" : "contain";
+  });
   const captions = makeButton("captions", t("Captions", "Субтитры", "字幕"), () => {
     const tracks = [...video.textTracks].filter((track) => ["subtitles", "captions"].includes(track.kind));
     const next = tracks.findIndex((track) => track.mode === "showing") + 1;
@@ -206,13 +245,16 @@ input::-webkit-slider-thumb{appearance:none;background:white;width:12px;height:1
   });
   const tracksChanged = () => {
     const tracks = [...video.textTracks].filter((track) => ["subtitles", "captions"].includes(track.kind));
-    captions.hidden = !tracks.length;
+    captions.disabled = !tracks.length;
+    label(captions, tracks.length ? t("Captions", "Субтитры", "字幕") : t("No captions available", "Субтитры недоступны", "无字幕"));
     captions.setAttribute("aria-pressed", String(tracks.some((track) => track.mode === "showing")));
   };
   for (const name of ["addtrack", "removetrack", "change"]) listen(video.textTracks, name, tracksChanged);
   const expand = makeButton("expand", t("Full screen", "На весь экран", "全屏"), fullscreen);
   expand.hidden = !document.fullscreenEnabled;
-  if (history.length > 1) top.append(makeButton("back", t("Back", "Назад", "返回"), () => history.back()));
+  const previous = makeButton("back", t("Back", "Назад", "返回"), () => history.back());
+  previous.disabled = history.length <= 1;
+  top.append(previous);
   let file = doc.pathname.split("/").pop();
   try { file = decodeURIComponent(file); } catch {}
   const metadata = navigator.mediaSession?.metadata;
@@ -222,8 +264,7 @@ input::-webkit-slider-thumb{appearance:none;background:white;width:12px;height:1
   if (video.remote && !video.disableRemotePlayback) top.append(makeButton("cast", t("Cast", "Трансляция", "投放"), () => video.remote.prompt()));
   if (document.pictureInPictureEnabled && !video.disablePictureInPicture) top.append(makeButton("pip", t("Picture in Picture", "Картинка в картинке", "画中画"), () => document.pictureInPictureElement ? document.exitPictureInPicture() : video.requestPictureInPicture()));
   timeline.append(elapsed, progress, duration);
-  transport.append(play, back, forward, soundControls, element("div", "grow"), rate, captions,
-    makeButton("native", t("Restore system controls", "Вернуть системное управление", "恢复系统控件"), restore), expand);
+  transport.append(play, back, forward, soundControls, element("div", "grow"), rate, captions, settings, expand);
   bottom.append(timeline, transport);
   hud.append(top, status, bottom);
   shadow.append(hud);
@@ -232,7 +273,7 @@ input::-webkit-slider-thumb{appearance:none;background:white;width:12px;height:1
     const current = video.currentTime;
     const seekable = Number.isFinite(length) && length > 0;
     elapsed.textContent = clock(current);
-    duration.textContent = clock(length);
+    duration.textContent = clock(Math.ceil(length));
     progress.disabled = back.disabled = forward.disabled = !seekable;
     progress.max = String(seekable ? length : 1);
     progress.value = String(seekable ? current : 0);
@@ -278,6 +319,7 @@ input::-webkit-slider-thumb{appearance:none;background:white;width:12px;height:1
   updateTimeline();
   updateControls();
   document.body.append(host);
+  Object.assign(video.style, { width: "100%", height: "100%", objectFit: "contain" });
   video.controls = false;
   return true;
 }

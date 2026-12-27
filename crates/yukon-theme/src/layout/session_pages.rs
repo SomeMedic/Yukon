@@ -70,7 +70,7 @@ pub fn private_accent(theme: BrowserTheme, dark: bool) -> RgbaColor {
 
 pub const OFFLINE_ICON: f32 = 46.;
 pub const OFFLINE_TEXT: f32 = 16.;
-pub const OFFLINE_RISE: f32 = 28.;
+pub const OFFLINE_RISE: f32 = 24.;
 pub const ACTION_HEIGHT: f32 = 37.;
 pub const ACTION_INSET: f32 = 16.;
 pub const ACTION_GAP: f32 = 12.;
@@ -83,11 +83,19 @@ pub fn offline_heading(theme: BrowserTheme) -> f32 {
     }
 }
 
-pub fn heading_tracking(theme: BrowserTheme, size: f32) -> f32 {
+pub fn private_tracking(theme: BrowserTheme, size: f32) -> f32 {
     if theme == BrowserTheme::Canoe {
-        -0.047 * size
+        -0.057 * size
     } else {
-        -0.024 * size
+        -0.04 * size
+    }
+}
+
+pub fn offline_tracking(theme: BrowserTheme, size: f32) -> f32 {
+    if theme == BrowserTheme::Canoe {
+        -0.068 * size
+    } else {
+        -0.036 * size
     }
 }
 

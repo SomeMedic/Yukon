@@ -112,7 +112,7 @@ fn folder_button(
                 ctx.host.as_ref(),
                 if active { "folder.fill" } else { "folder" },
                 library::ACTION_ICON,
-                library::ACTION_ICON,
+                library::FOLDER_FRAME,
                 ink,
             ))
     })
@@ -392,7 +392,7 @@ pub(super) fn cover(ctx: &PageCtx, row: &RowData, favicon: Option<&Favicon>) -> 
                 ctx.host.as_ref(),
                 "folder.fill",
                 library::FILE_ICON,
-                library::FILE_ICON,
+                library::FILE_ICON + library::CHIP_SPACE,
                 p.accent,
             ),
         };

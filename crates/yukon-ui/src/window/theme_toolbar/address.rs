@@ -69,7 +69,7 @@ pub(super) fn indicators(c: &Chrome, tab: &Tab, ink: ToolbarInk, width: f32) -> 
     (buttons, compact)
 }
 
-fn site(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk) -> Div {
+fn site(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk, overview: bool) -> Div {
     let warning = matches!(
         tab.live.security,
         SecurityState::Insecure | SecurityState::Dangerous
@@ -134,7 +134,13 @@ fn site(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk) -> Div {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .child(render_favicon(&c.favicon(tab), type_size::title(), c.p)),
+                    .child(if overview {
+                        gpui::img(crate::ntp::yukon_logo())
+                            .size(px(type_size::title()))
+                            .into_any_element()
+                    } else {
+                        render_favicon(&c.favicon(tab), type_size::title(), c.p)
+                    }),
             )
         })
         .child(toolbar_popover_button(
@@ -150,7 +156,7 @@ fn secure(tab: &Tab) -> bool {
     tab.live.security == SecurityState::Secure && tab.url.starts_with("https://")
 }
 
-fn paired_hosts(c: &Chrome, tab: &Tab) -> Option<String> {
+pub(crate) fn paired_hosts(c: &Chrome, tab: &Tab) -> Option<String> {
     let split = c.state.split_of(tab.id.as_str())?;
     let ids = split.tab_ids();
     let [left, right] = ids.as_slice() else {
@@ -250,7 +256,13 @@ pub(super) fn frame(c: &Chrome, header: Header) -> Div {
     }
 }
 
-pub(super) fn render(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk) -> Div {
+pub(super) fn render(
+    c: &Chrome,
+    tab: &Tab,
+    header: Header,
+    ink: ToolbarInk,
+    overview: bool,
+) -> Div {
     let rect = header.field;
     let (indicators, compact) = indicators(c, tab, ink, rect.w);
     frame(c, header)
@@ -279,8 +291,24 @@ pub(super) fn render(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk) -> 
             colors: toolbar::field_load_colors(c),
             radius: header.corner,
         })
-        .child(site(c, tab, header, ink))
-        .child(field(c, tab, header, ink))
+        .child(site(c, tab, header, ink, overview))
+        .child(if overview {
+            div()
+                .debug_selector(|| "theme-overview-title".into())
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .when(header.theme == BrowserTheme::Lagoon, |title| {
+                    title.text_center()
+                })
+                .text_color(ink.text)
+                .text_size(px((type_size::title() + type_size::body()) / 2.))
+                .font_weight(FontWeight::MEDIUM)
+                .child(crate::i18n::t("Tabs"))
+                .into_any_element()
+        } else {
+            field(c, tab, header, ink)
+        })
         .child(indicators)
         .when(!compact, |row| {
             if header.theme == BrowserTheme::Carbon && !header.narrow {

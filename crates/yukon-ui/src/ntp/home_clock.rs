@@ -151,6 +151,7 @@ impl RenderOnce for Clock {
                             .flex_none()
                             .items_center()
                             .w(px(CARBON_TIME_SEPARATOR * scale))
+                            .pt(px(space::XS * scale))
                             .gap(px(CARBON_TIME_DOT_GAP * scale))
                             .child(dot())
                             .child(dot()),

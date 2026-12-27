@@ -5,15 +5,15 @@ use crate::primitives::a11y::Accessible;
 use crate::scale::px;
 use crate::sidebar::motion_clock;
 use crate::window::place_at::PlaceAt;
+use gpui::{
+    AnyElement, ElementId, FontWeight, IntoElement, MouseButton, MouseDownEvent, ParentElement,
+    Pixels, SharedString, div, prelude::*,
+};
 use yukon_state::TabId;
 use yukon_state::splits::SplitView;
 use yukon_state::tabs::Tab;
 use yukon_state::unread::{tab_unread, title_without_unread};
 use yukon_theme::layout::sidebar;
-use gpui::{
-    AnyElement, ElementId, FontWeight, IntoElement, MouseButton, MouseDownEvent, ParentElement,
-    Pixels, SharedString, div, prelude::*,
-};
 
 use crate::msg::{MenuTarget, Msg, RenameTarget};
 use crate::primitives::controls::{IconButton, spinner, tooltip};
@@ -354,6 +354,9 @@ pub fn shown_title(c: &Chrome, tab: &Tab) -> String {
     let title = crate::window::chrome::display_title(tab);
     if tab.custom_title.as_deref().is_some_and(|t| !t.is_empty()) {
         return title;
+    }
+    if crate::window::chrome::is_offline(c, tab) {
+        return crate::i18n::t("Offline").to_owned();
     }
     let unread = tab_unread(&c.state.settings, tab);
     title_without_unread(&title, unread.as_ref()).to_owned()

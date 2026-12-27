@@ -6,7 +6,7 @@ use super::home_clock::Clock;
 use super::{NtpGeometry, extras, home_art, home_links, personalize, yukon_logo};
 use crate::primitives::a11y::{Accessible, Role};
 use crate::primitives::theme_bridge::hsla;
-use crate::primitives::tokens::{self, shadow, space};
+use crate::primitives::tokens::{self, space};
 use crate::scale::px;
 use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
@@ -28,6 +28,25 @@ pub(crate) fn tracked(text: &str, size: f32, tracking: f32, weight: FontWeight) 
         }))
 }
 
+pub(super) fn lagoon_tile(side: f32, dark: bool) -> gpui::Div {
+    div()
+        .size(px(side))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .continuous_corners()
+        .rounded(px(side * LAGOON_CORNER_RATIO))
+        .border(px(0.8))
+        .border_color(hsla(RgbaColor::black(0.055)))
+        .bg(hsla(if dark {
+            LAGOON_DARK_TILE
+        } else {
+            RgbaColor::WHITE
+        }))
+        .shadow(tokens::shadows(&LAGOON_TILE_SHADOW, dark))
+}
+
 fn title(c: &Chrome, frame: Rect) -> AnyElement {
     let theme = c.p.browser_theme;
     let lagoon = theme == BrowserTheme::Lagoon;
@@ -45,7 +64,7 @@ fn title(c: &Chrome, frame: Rect) -> AnyElement {
             CANOE_BADGE,
             CANOE_TITLE,
             CANOE_TRACKING,
-            12.0,
+            14.5,
             FontWeight::BOLD,
         ),
     };
@@ -80,20 +99,11 @@ fn title(c: &Chrome, frame: Rect) -> AnyElement {
         .when(theme == BrowserTheme::Canoe, |row| {
             row.font_family("Georgia")
         })
-        .child(
-            div()
-                .flex_none()
-                .size(px(side))
-                .flex()
-                .items_center()
-                .justify_center()
-                .when(lagoon, |tile| {
-                    tile.bg(hsla(RgbaColor::WHITE))
-                        .rounded(px(side * LAGOON_CORNER_RATIO))
-                        .shadow(tokens::shadows(&shadow::CONTACT, c.p.dark))
-                })
-                .child(logo),
-        )
+        .child(if lagoon {
+            lagoon_tile(side, false).child(logo).into_any_element()
+        } else {
+            logo.flex_none().into_any_element()
+        })
         .child(tracked("Yukon", size * scale, tracking * scale, weight))
         .into_any_element()
 }

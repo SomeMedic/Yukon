@@ -1,5 +1,6 @@
 use super::chrome::Chrome;
 use super::layout::Rect;
+use super::place_at::PlaceAt;
 use crate::primitives::theme_bridge::hsla;
 use crate::scale::px;
 use gpui::{AnyElement, App, Window, div, prelude::*};
@@ -51,9 +52,17 @@ pub(super) fn backdrop(c: &Chrome, theme: BrowserTheme, home: bool) -> AnyElemen
             (tab.url.starts_with("https://") || tab.url.starts_with("http://"))
                 && !crate::sidebar::search_tabs::is_open(c.window.id.as_str())
         });
-        let tint = web
-            .and_then(|tab| tab.live.theme_color)
-            .unwrap_or_else(|| yukon_theme::RgbaColor::hex(0x392F23));
+        let background = match web {
+            Some(tab) => {
+                let [top, bottom] = yukon_theme::lagoon_page_tint(tab.live.theme_color).map(hsla);
+                gpui::linear_gradient(
+                    162.,
+                    gpui::linear_color_stop(top, 0.),
+                    gpui::linear_color_stop(bottom, 1.),
+                )
+            }
+            None => gpui::Background::from(hsla(colors.chrome)),
+        };
         let wash = match (web.is_some(), dark) {
             (true, false) => 0.61,
             (true, true) => 0.68,
@@ -63,11 +72,7 @@ pub(super) fn backdrop(c: &Chrome, theme: BrowserTheme, home: bool) -> AnyElemen
         return div()
             .absolute()
             .inset_0()
-            .bg(hsla(if web.is_some() {
-                tint.with_alpha(1.)
-            } else {
-                colors.chrome
-            }))
+            .bg(background)
             .when(web.is_none(), |root| {
                 root.child(
                     canvas(
@@ -146,6 +151,20 @@ pub(super) fn navigation(
     div()
         .absolute()
         .inset_0()
+        .when(theme == BrowserTheme::Canoe && !home, |root| {
+            let color = theme
+                .colors(c.p.dark)
+                .text
+                .with_alpha(yukon_theme::layout::CANOE_PAGE_EDGE_ALPHA);
+            root.child(
+                div()
+                    .place_at(c.layout.page())
+                    .rounded(px(c.layout.page_corner_radius()))
+                    .continuous_corners()
+                    .border_1()
+                    .border_color(hsla(color)),
+            )
+        })
         .child(super::theme_toolbar::render(c, home, window, cx))
         .children(rail)
         .into_any_element()

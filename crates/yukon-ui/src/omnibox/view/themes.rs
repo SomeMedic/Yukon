@@ -36,7 +36,21 @@ fn local_group(items: &[Suggestion]) -> Option<usize> {
         .iter()
         .rposition(|item| !local(item))
         .map_or(1, |index| index + 1);
-    (first < items.len()).then_some(first)
+    if first < items.len() {
+        return Some(first);
+    }
+    let boundary = items.iter().rposition(|item| {
+        !matches!(
+            item,
+            Suggestion::Action { .. }
+                | Suggestion::Extension { .. }
+                | Suggestion::Page {
+                    tab_id: Some(_),
+                    ..
+                }
+        ) && !local(item)
+    })? + 1;
+    (boundary < items.len()).then_some(boundary)
 }
 
 pub(super) fn geometry(c: &Chrome, panel: &CommandPanel) -> SearchFrame {
@@ -52,7 +66,7 @@ pub(super) fn geometry(c: &Chrome, panel: &CommandPanel) -> SearchFrame {
         c.layout.width,
         c.layout.height,
         panel.result.items.len(),
-        group(c, panel).is_some(),
+        group(c, panel).is_some_and(|index| index < search::VISIBLE_ROWS),
         panel.compact_at_start(&c.state.settings),
     )
 }
@@ -127,7 +141,19 @@ pub(super) fn shell(c: &Chrome, id: &'static str, home: bool) -> PagePanel {
         return p
             .passive_command_panel(id, radius)
             .shadow(shadows)
-            .shadow_outside_only();
+            .shadow_outside_only()
+            .when(
+                !c.look.high_contrast && p.browser_surface_fill.is_some(),
+                |shell| {
+                    shell.child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .rounded(px(radius))
+                            .bg(hsla(search::lagoon_glass_tint(p.dark))),
+                    )
+                },
+            );
     }
     let base = div().id(id).relative().rounded(px(radius));
     let plate = if home && c.private_home() {
@@ -287,6 +313,24 @@ fn search_actions(c: &Chrome) -> gpui::Stateful<gpui::Div> {
     .min_w_0()
 }
 
+fn shortcut(p: &crate::look::Palette, label: &'static str, high_contrast: bool) -> gpui::Div {
+    let base = if p.dark {
+        RgbaColor::WHITE
+    } else {
+        RgbaColor::BLACK
+    };
+    KeyCap::hint(label, p)
+        .flex_none()
+        .w_auto()
+        .h(px(search::KEY_HEIGHT))
+        .px(px(search::KEY_INSET))
+        .rounded(px(search::KEY_RADIUS))
+        .text_size(px(type_size::body()))
+        .when(!high_contrast, |key| {
+            key.bg(hsla(base).opacity(search::KEY_ALPHA))
+        })
+}
+
 fn field(
     c: &Chrome,
     panel: Option<&CommandPanel>,
@@ -325,19 +369,13 @@ fn field(
         20.
     };
     let scope = panel.and_then(|panel| panel.scope.as_ref());
+    let key = |label| shortcut(p, label, c.look.high_contrast).into_any_element();
     let end = match (t, home) {
         (Canoe, _) => submit(c, home, panel.is_some_and(CommandPanel::go_enabled)),
         (Lagoon, true) => mic(c, home, ink, panel.is_none()),
-        (Carbon, true) => KeyCap::new(
-            if cfg!(target_os = "macos") {
-                "⌘ L"
-            } else {
-                "Ctrl L"
-            },
-            p,
-        )
-        .into_any_element(),
-        _ => KeyCap::new("esc", p).into_any_element(),
+        (Carbon, true) if cfg!(target_os = "macos") => key("⌘ L"),
+        (Carbon, true) => key("Ctrl L"),
+        _ => key("esc"),
     };
     div()
         .h(px(height))
@@ -443,7 +481,7 @@ fn footer(c: &Chrome, panel: &CommandPanel) -> gpui::Div {
                     .gap(px(DROPDOWN_RIGHT))
                     .cursor_pointer()
                     .child(crate::i18n::t("Go"))
-                    .child(KeyCap::new("↵", p)),
+                    .child(shortcut(p, "↵", c.look.high_contrast)),
             );
     } else {
         let engine = c.state.default_search_engine();
@@ -543,6 +581,18 @@ mod tests {
             Some(2)
         );
         assert_eq!(local_group(&[web(), bookmark()]), Some(1));
+        let command = || Suggestion::Action {
+            id: "downloads".into(),
+            title: "Downloads".into(),
+            hint: None,
+            icon: None,
+        };
+        assert_eq!(
+            local_group(&[bookmark(), web(), command(), command()]),
+            Some(2)
+        );
+        assert_eq!(local_group(&[web(), command(), bookmark()]), Some(2));
+        assert_eq!(local_group(&[command(), command()]), None);
         assert_eq!(local_group(&[bookmark(), web()]), None);
         assert_eq!(local_group(&[bookmark()]), None);
         assert_eq!(local_group(&[]), None);

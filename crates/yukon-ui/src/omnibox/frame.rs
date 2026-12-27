@@ -243,7 +243,7 @@ impl SearchFrame {
         group: bool,
         compact: bool,
     ) -> Self {
-        use yukon_theme::BrowserTheme::{Carbon, Canoe, Lagoon};
+        use yukon_theme::BrowserTheme::{Canoe, Carbon, Lagoon};
         use yukon_theme::layout::search::{self, FIELD_HEIGHT, FOOTER_HEIGHT, SearchLayout};
         let metrics = SearchLayout::of(theme);
         let pad = WINDOW_MARGIN
@@ -275,7 +275,9 @@ impl SearchFrame {
             pad
         };
         let room = (height - start - end).max(0.);
-        let list = metrics.list_height(rows, group).min((room - base).max(0.));
+        let list = metrics
+            .list_height(rows.min(search::VISIBLE_ROWS), group)
+            .min((room - base).max(0.));
         let panel_h = (base + list).min(room);
         let top = match theme {
             Lagoon => start,
@@ -293,7 +295,7 @@ impl SearchFrame {
 #[cfg(test)]
 mod theme_tests {
     use super::*;
-    use yukon_theme::BrowserTheme::{self, Carbon, Canoe, Lagoon};
+    use yukon_theme::BrowserTheme::{self, Canoe, Carbon, Lagoon};
 
     #[test]
     fn popup_matches_the_desktop_reference() {
@@ -302,6 +304,16 @@ mod theme_tests {
         assert_eq!(popup(Carbon).rect, Rect::new(390., 173., 638., 400.));
         assert_eq!(popup(Canoe).rect, Rect::new(328., 494., 704., 344.));
         assert!(!popup(Canoe).footer);
+    }
+
+    #[test]
+    fn extra_results_scroll_without_moving_the_field() {
+        for theme in BrowserTheme::ALL {
+            let panel = |count| SearchFrame::fit(theme, 1360., 852., count, theme == Carbon, false);
+            assert_eq!(panel(5), panel(6));
+            assert_eq!(panel(5), panel(50));
+            assert!(panel(4).list < panel(5).list);
+        }
     }
 
     #[test]

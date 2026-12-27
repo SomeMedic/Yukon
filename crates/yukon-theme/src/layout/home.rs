@@ -1,4 +1,4 @@
-use crate::BrowserTheme;
+use crate::{BrowserTheme, RgbaColor, tokens::ShadowLevel};
 
 pub const LAGOON_BADGE: f32 = 62.0;
 pub const LAGOON_TITLE: f32 = 64.0;
@@ -23,17 +23,24 @@ pub const CARBON_TITLE: f32 = 18.0;
 pub const CARBON_INSET: f32 = 28.0;
 pub const CANOE_BADGE: f32 = 67.0;
 pub const CANOE_TITLE: f32 = 77.0;
-pub const CANOE_TRACKING: f32 = -0.047 * CANOE_TITLE - 1.;
+pub const CANOE_TRACKING: f32 = -0.047 * CANOE_TITLE - 1.625;
 pub const CANOE_FAVORITES_TOP: f32 = 23.0;
 pub const CANOE_ADD: f32 = 25.0;
 
 pub const LAGOON_CORNER_RATIO: f32 = 0.225;
+pub const LAGOON_DARK_TILE: RgbaColor = RgbaColor::hex(0x17171a);
+pub const LAGOON_TILE_SHADOW: ShadowLevel = ShadowLevel {
+    opacity_dark: 0.20,
+    opacity_light: 0.20,
+    radius: 6.,
+    offset: [0., 4.],
+};
 pub const LAGOON_CUSTOMIZE: f32 = 42.;
 pub const LAGOON_CUSTOMIZE_INSETS: [f32; 2] = [12., 9.];
 pub const LAGOON_CENTER_SHIFT: f32 = 7.5;
 pub const LAGOON_RAIL_BREAKPOINT: f32 = 900.;
 pub const CARBON_BADGE: f32 = 26.;
-pub const CARBON_RECENT_TOP: f32 = 41.;
+pub const CARBON_RECENT_TOP: f32 = 39.;
 pub const CARBON_RECENT_WIDTH: f32 = 550.;
 pub const CARBON_RECENT_ICON: f32 = 19.;
 pub const CANOE_LINK_ICON: f32 = 18.;

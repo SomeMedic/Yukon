@@ -1,9 +1,12 @@
 use super::*;
 use crate::i18n::t;
+use crate::icon_picker::symbols::SymbolWeight;
 use crate::keybindings::hint;
-use crate::primitives::controls::{IconButton, KeyCap, TabControl};
+use crate::look::Palette;
+use crate::primitives::controls::{IconButton, TabControl};
 use crate::primitives::theme_bridge::hsla;
 use crate::primitives::tokens::{self, radius, shadow, type_size};
+use crate::primitives::tracked_text::tracked_text;
 use gpui::{Div, FontWeight, ObjectFit, img};
 use yukon_theme::BrowserTheme;
 use yukon_theme::layout::tabs::{self, Overview};
@@ -112,16 +115,27 @@ fn switch_view(c: &Chrome, list: bool, selected: bool) -> IconButton {
     } else {
         ("tabs-grid", Icon::Grid, "Grid")
     };
-    IconButton::new(id, glyph, c.p)
+    let button = IconButton::new(id, glyph, c.p);
+    let button = if !list && selected {
+        button.symbol_name("square.grid.2x2.fill")
+    } else {
+        button
+    };
+    button
         .selector(id)
         .square(space::HUGE, radius::toolbar())
-        .glyph(16.)
+        .glyph(if list || selected { 15. } else { 16. })
+        .weight(if list && selected {
+            SymbolWeight::Semibold
+        } else {
+            SymbolWeight::Medium
+        })
         .color(if selected {
             c.p.text
         } else {
             c.p.text_secondary
         })
-        .toggled((selected && c.p.browser_theme == BrowserTheme::Carbon).then_some(c.p.hairline))
+        .toggled((selected && c.p.browser_theme == BrowserTheme::Carbon).then_some(c.p.divider))
         .label(t(title))
         .tooltip(t(title), c.p)
         .on_click(move |_, window, cx| {
@@ -147,6 +161,31 @@ fn open_new(c: &Chrome) -> impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + '
     }
 }
 
+fn shortcut_label(chord: String) -> String {
+    let key = chord.trim_start_matches(['⌃', '⌥', '⇧', '⌘', '🌐']);
+    if key.is_empty() || key.len() == chord.len() || key.starts_with(' ') {
+        chord
+    } else {
+        format!("{} {key}", &chord[..chord.len() - key.len()])
+    }
+}
+
+fn shortcut_hint(chord: String, p: &Palette) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .h(px(tabs::SHORTCUT_HEIGHT))
+        .px(px(tabs::SHORTCUT_PADDING))
+        .rounded(px(tabs::SHORTCUT_RADIUS))
+        .bg(p.text.opacity(0.065))
+        .text_size(px(tabs::SHORTCUT_LABEL))
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(p.text_secondary)
+        .child(shortcut_label(chord))
+}
+
 fn add_tile(c: &Chrome, m: Overview) -> AnyElement {
     let p = c.p;
     let title = t(if m.list { "New Tab" } else { "Open Tab" });
@@ -162,13 +201,13 @@ fn add_tile(c: &Chrome, m: Overview) -> AnyElement {
     .flex_none()
     .text_color(p.text_secondary)
     .font_weight(FontWeight::MEDIUM)
-    .gap(px(space::M))
+    .gap(px(if m.list { space::L } else { 11. }))
     .when(!m.list, |tile| {
         tile.flex_col()
             .justify_center()
-            .border_1()
+            .border(px(tabs::GRID_DASH))
             .border_dashed()
-            .border_color(p.hairline)
+            .border_color(p.divider)
     })
     .when(m.list, |tile| tile.px(px(space::XL)))
     .child(icon(
@@ -188,7 +227,7 @@ fn add_tile(c: &Chrome, m: Overview) -> AnyElement {
     .when(m.list, |tile| {
         tile.child(div().flex_1())
             .when_some(hint(c.state, "newTab"), |tile, k| {
-                tile.child(KeyCap::new(k, p))
+                tile.child(shortcut_hint(k, p))
             })
     });
     TabControl::interactive(tile, p)
@@ -200,27 +239,41 @@ fn header(c: &Chrome, m: Overview, count: usize, input: Entity<TextInput>) -> Di
     let p = c.p;
     let carbon = p.browser_theme == BrowserTheme::Carbon;
     let gap = if m.list { 24. } else { 18. };
+    let height = m.heading_height;
     let heading = div()
         .flex_none()
         .flex()
         .items_center()
-        .gap(px(space::XL))
+        .gap(px(if m.list { space::XL } else { space::M }))
         .w_full()
-        .when(p.browser_theme == BrowserTheme::Canoe, |h| {
-            h.font_family("Georgia")
-        })
-        .text_size(px(m.heading))
-        .line_height(px(m.heading * 1.2))
-        .font_weight(if carbon {
-            FontWeight::MEDIUM
-        } else {
-            FontWeight::BOLD
-        })
-        .text_color(p.text)
-        .child(t("Tabs"))
+        .h(px(height))
+        .child(
+            div()
+                .min_w_0()
+                .overflow_hidden()
+                .when(p.browser_theme == BrowserTheme::Canoe, |h| {
+                    h.font_family("Georgia")
+                })
+                .child(
+                    tracked_text(
+                        t("Tabs"),
+                        m.heading,
+                        height,
+                        yukon_theme::layout::appearance::tracking(p.browser_theme, m.heading),
+                    )
+                    .weight(if carbon {
+                        FontWeight::MEDIUM
+                    } else {
+                        FontWeight::BOLD
+                    })
+                    .color(p.text),
+                ),
+        )
         .when(m.list, |h| {
             h.child(
                 div()
+                    .font_family(crate::look::mono_font())
+                    .font_weight(FontWeight::MEDIUM)
                     .text_size(px(type_size::small()))
                     .text_color(p.text_secondary)
                     .child(format!("{count:02}")),
@@ -233,42 +286,52 @@ fn header(c: &Chrome, m: Overview, count: usize, input: Entity<TextInput>) -> Di
                 .items_center()
                 .gap(px(space::S))
                 .when(!carbon, |box_| {
-                    box_.px(px(space::XS))
-                        .rounded(px(radius::toolbar()))
-                        .bg(p.hairline.opacity(0.52))
+                    box_.px(px(5.))
+                        .h(px(34.))
+                        .rounded(px(tabs::LIST_RADIUS))
+                        .bg(p.divider.opacity(0.52))
                 })
                 .child(switch_view(c, false, !m.list))
                 .child(switch_view(c, true, m.list)),
         )
         .when(!m.list, |h| {
             h.child(
-                IconButton::new("tabs-new", Icon::Plus, p)
-                    .selector("tabs-new")
-                    .square(space::HUGE, radius::toolbar())
-                    .glyph(17.)
-                    .color(p.accent)
-                    .label(t("New Tab"))
-                    .tooltip(t("New Tab"), p)
-                    .on_click(open_new(c)),
+                div().mr(px(-space::M)).child(
+                    IconButton::new("tabs-new", Icon::Plus, p)
+                        .selector("tabs-new")
+                        .square(space::HUGE, radius::toolbar())
+                        .glyph(17.)
+                        .color(p.accent)
+                        .label(t("New Tab"))
+                        .tooltip(t("New Tab"), p)
+                        .on_click(open_new(c)),
+                ),
             )
         });
     let field = div()
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(space::M))
+        .gap(px(if m.list { space::L } else { 9. }))
         .w_full()
         .h(px(m.search))
         .mt(px(gap))
-        .px(px(14.))
+        .px(px(if m.list { space::XL } else { 14. }))
         .rounded(px(m.search_corner))
         .bg(p.panel)
         .border_1()
-        .border_color(p.hairline)
-        .child(icon(Icon::Search, tabs::SEARCH_LABEL, p.text_secondary))
+        .border_color(p.divider)
+        .child(
+            icon(
+                Icon::Search,
+                if m.list { 16. } else { tabs::SEARCH_LABEL },
+                p.text_secondary,
+            )
+            .weight(SymbolWeight::Medium),
+        )
         .child(div().flex_1().min_w_0().child(input))
         .when_some(hint(c.state, "findInPage"), |field, k| {
-            field.child(KeyCap::new(k, p))
+            field.child(shortcut_hint(k, p))
         });
     div()
         .flex()
@@ -455,7 +518,7 @@ fn preview(
                 .inset_0()
                 .rounded(px(m.corner))
                 .border_1()
-                .border_color(p.hairline),
+                .border_color(p.divider),
         );
     outer
         .when(!m.list && (active || selected), |card| {
@@ -492,7 +555,7 @@ fn close_button(c: &Chrome, tab: &Tab, index: usize) -> IconButton {
         })
 }
 
-fn shortcuts(c: &Chrome) -> HashMap<TabId, String> {
+pub(crate) fn shortcuts(c: &Chrome) -> HashMap<TabId, String> {
     let tabs = c.state.view_tabs(c.window.id.as_str(), None);
     let groups = yukon_state::groups::group_index_arc(&c.state.groups);
     if tabs.iter().any(|t| {
@@ -553,7 +616,7 @@ fn card(
         } else {
             m.preview[1] + tabs::TITLE_GAP + tabs::LABEL
         },
-        m.corner,
+        if m.list { tabs::LIST_RADIUS } else { m.corner },
     )
     .debug_selector(move || format!("search-row:{index}"))
     .w(px(if m.list { m.width } else { m.preview[0] }))
@@ -566,7 +629,7 @@ fn card(
             TabControl::backing(
                 tile,
                 if active {
-                    Some(p.row_selected)
+                    Some(p.text.opacity(if p.surface_dark { 0.075 } else { 0.046 }))
                 } else {
                     selected.then_some(p.tab_hover)
                 },
@@ -614,8 +677,9 @@ fn card(
                     .child(label),
             )
             .when(m.list && !narrow, |line| {
-                let controls =
-                    4. * space::XL + 54. + tabs::LABEL + if audible { 13. + space::XL } else { 0. };
+                let controls = 4. * space::XL + 54. + tabs::LABEL + tabs::LIST_CLOSE_GAP
+                    - tabs::LIST_CLOSE_INSET
+                    + if audible { 13. + space::XL } else { 0. };
                 line.child(
                     div()
                         .w(px((m.width - tabs::LIST_COLUMN - controls).max(60.)))
@@ -639,10 +703,20 @@ fn card(
             .when(m.list && m.width >= 420., |line| {
                 line.child(div().flex_none().w(px(54.)).flex().justify_end().when_some(
                     tab.and_then(|tab| keys.get(&tab.id).cloned()),
-                    |keycap, k| keycap.child(KeyCap::new(k, p)),
+                    |keycap, k| keycap.child(shortcut_hint(k, p)),
                 ))
             })
-            .when_some(tab, |line, tab| line.child(close_button(c, tab, index)))
+            .when_some(tab, |line, tab| {
+                line.child(
+                    div()
+                        .flex_none()
+                        .when(m.list, |box_| {
+                            box_.ml(px(tabs::LIST_CLOSE_GAP))
+                                .mr(px(-tabs::LIST_CLOSE_INSET))
+                        })
+                        .child(close_button(c, tab, index)),
+                )
+            })
             .when(tab.is_none(), |line| {
                 line.child(
                     div()
@@ -678,10 +752,10 @@ fn columns(c: &Chrome) -> AnyElement {
         .text_color(c.p.text_secondary)
         .font_weight(FontWeight::MEDIUM)
         .border_b_1()
-        .border_color(c.p.hairline)
+        .border_color(c.p.divider)
         .child(div().w(px(tabs::LIST_COLUMN)).child(t("Tab")))
         .child(div().flex_1().child(t("Site")))
-        .child(div().mr(px(46.)).child(t("Shortcut")))
+        .child(div().mr(px(46.)).child(t("Tab shortcut")))
         .into_any_element()
 }
 
@@ -770,7 +844,7 @@ pub(super) fn render(
                         .items_start()
                         .gap(px(tabs::GRID_GAP))
                         .when(m.list && !rows[idx].selected(selected), |line| {
-                            line.border_b_1().border_color(p.hairline)
+                            line.border_b_1().border_color(p.divider)
                         })
                         .children(cells.iter().enumerate().map(|(j, row)| {
                             card(c, m, row, first + j, selected == first + j, &keys)
@@ -855,6 +929,20 @@ pub(super) fn render(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shortcut_chip_keeps_named_keys_and_non_mac_bindings_intact() {
+        for (binding, display) in [
+            ("⌘1", "⌘ 1"),
+            ("⌃⇧⌘F", "⌃⇧⌘ F"),
+            ("⌥Return", "⌥ Return"),
+            ("⌘ +", "⌘ +"),
+            ("Ctrl+Shift+1", "Ctrl+Shift+1"),
+            ("F12", "F12"),
+        ] {
+            assert_eq!(shortcut_label(binding.to_owned()), display);
+        }
+    }
 
     fn row(n: usize) -> Row {
         Row {

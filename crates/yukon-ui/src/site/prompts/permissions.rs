@@ -1,6 +1,6 @@
 use super::{
-    Chrome, Msg, PermissionAsk, PermissionResult, Rc, Showing, SiteMsg, SiteUi, check_row, model,
-    permission_key, sym,
+    Chrome, Msg, PermissionAsk, PermissionResult, Rc, Showing, SiteMsg, SiteUi, SymbolWeight,
+    check_row, model, permission_key, sym_weight,
 };
 use crate::i18n::t;
 use crate::primitives::sheets::access::{AccessPrompt, LEADING};
@@ -57,7 +57,14 @@ pub(super) fn access_prompt(
         .size(px(LEADING))
         .rounded_full()
         .bg(p.row_selected)
-        .child(sym(c, glyph, 23., LEADING, p.accent));
+        .child(sym_weight(
+            c,
+            glyph,
+            23.,
+            LEADING,
+            SymbolWeight::Medium,
+            p.accent,
+        ));
     let detail = temporary(ask).then(|| {
         let request = ask.clone();
         let emit = c.emit.clone();
@@ -100,11 +107,7 @@ pub(super) fn access_prompt(
         question: title.into(),
         description: description.into(),
         detail,
-        decline: (
-            "prompt-block",
-            "Don't Allow",
-            resolve(PermissionResult::Deny),
-        ),
+        decline: ("prompt-block", "Deny", resolve(PermissionResult::Deny)),
         accept: ("prompt-allow", "Allow", resolve(PermissionResult::Accept)),
         dismiss: resolve(PermissionResult::Dismiss),
     };

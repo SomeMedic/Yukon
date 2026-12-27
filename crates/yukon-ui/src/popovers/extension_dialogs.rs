@@ -4,9 +4,11 @@ use gpui::{
 use yukon_theme::tokens::{TypeSize, space};
 
 use crate::host_data::{ExtensionInstallView, ExtensionList};
+use crate::icon_picker::symbols::SymbolWeight;
 use crate::msg::Msg;
 use crate::primitives::a11y::{Accessible, Role};
 use crate::primitives::controls::{ButtonKind, Checkbox, PushButton};
+use crate::primitives::icons::{Icon, icon};
 use crate::primitives::list::ListRow;
 use crate::primitives::sheets::{Dialog, dialog_actions, dialog_title};
 use crate::primitives::tokens::SheetSize;
@@ -109,6 +111,16 @@ pub fn install_dialog(c: &Chrome, install: &ExtensionInstallView) -> AnyElement 
         .into_any_element()
 }
 
+fn warning_glyph(warning: &str) -> Icon {
+    let warning = warning.to_lowercase();
+    let bookmarks = crate::i18n::t("Bookmarks").to_lowercase();
+    if warning.contains(&bookmarks) || warning.contains("bookmarks") {
+        Icon::Bookmark
+    } else {
+        Icon::DocText
+    }
+}
+
 fn themed_install_dialog(
     c: &Chrome,
     install: &ExtensionInstallView,
@@ -116,14 +128,15 @@ fn themed_install_dialog(
     accept: Msg,
 ) -> AnyElement {
     use crate::primitives::sheets::access::{AccessPrompt, LEADING};
-    use crate::site::parts::sym;
     let p = c.p;
+    let radius = px(LEADING * 0.225);
     let glyph = install
         .icon
         .as_ref()
         .map(|image| {
             img(image.clone())
                 .size(px(LEADING))
+                .rounded(radius)
                 .flex_none()
                 .object_fit(ObjectFit::Contain)
                 .into_any_element()
@@ -132,9 +145,15 @@ fn themed_install_dialog(
             div()
                 .flex_none()
                 .size(px(LEADING))
-                .rounded_full()
-                .bg(p.tab_selected)
-                .child(sym(c, "puzzlepiece.extension", 23., LEADING, p.accent))
+                .rounded(radius)
+                .bg(p.accent)
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(
+                    icon(Icon::PuzzleExtension, LEADING * 0.5, p.on_accent)
+                        .weight(SymbolWeight::Semibold),
+                )
                 .into_any_element()
         });
     let detail = (!install.permissions.is_empty()).then(|| {
@@ -155,8 +174,16 @@ fn themed_install_dialog(
                     .flex()
                     .gap(px(12.))
                     .text_size(px(size))
+                    .line_height(px(18.))
                     .font_weight(gpui::FontWeight::MEDIUM)
-                    .child(sym(c, "checklist", 15., 19., p.text))
+                    .child(
+                        div()
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .h(px(18.))
+                            .child(icon(warning_glyph(warning), 15., p.text)),
+                    )
                     .child(
                         div()
                             .flex_1()
@@ -183,6 +210,10 @@ fn themed_install_dialog(
         "permissions" => crate::i18n::tf("“{name}” needs new permissions", args),
         _ => crate::i18n::tf("Add “{name}”?", args),
     };
+    let decline = match install.kind.as_str() {
+        "permissions" | "re-enable" => "Cancel",
+        _ => "Cancel installation",
+    };
     AccessPrompt {
         id: "extension-install",
         close_id: "extension-install-close",
@@ -191,7 +222,7 @@ fn themed_install_dialog(
         question: question.into(),
         description: crate::i18n::t(message).into(),
         detail,
-        decline: ("install-cancel", "Cancel", cancel.clone()),
+        decline: ("install-cancel", decline, cancel.clone()),
         accept: ("install-accept", install.action(), accept),
         dismiss: cancel,
     }
@@ -317,6 +348,21 @@ pub fn pin_dialog(c: &Chrome, list: &ExtensionList) -> AnyElement {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extension_warnings_use_bundled_glyphs_independent_of_list_order() {
+        use crate::i18n::{Locale, with_locale};
+        for (locale, warning) in [
+            (Locale::English, "Read and change your bookmarks"),
+            (Locale::Russian, "Просматривать и менять закладки"),
+        ] {
+            with_locale(locale, || {
+                assert_eq!(warning_glyph("Read page content"), Icon::DocText);
+                assert_eq!(warning_glyph(warning), Icon::Bookmark);
+                assert_eq!(warning_glyph("Unknown permission"), Icon::DocText);
+            });
+        }
+    }
 
     #[gpui::test]
     fn extension_dialogs_own_keys_until_dismissed_in_either_opening_order(

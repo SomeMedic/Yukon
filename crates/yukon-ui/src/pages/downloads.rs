@@ -268,7 +268,12 @@ pub fn download_menu(
     items
 }
 
+#[cfg(unix)]
+mod thumbnail;
+
 pub struct DownloadsUi {
+    #[cfg(unix)]
+    thumbnails: thumbnail::Cache,
     pub search: Entity<TextInput>,
     pub menu: Option<(String, Point<Pixels>)>,
     filtered: Option<Filtered>,
@@ -393,6 +398,8 @@ impl DownloadsUi {
             f.source_revision != shown.revision || f.query != query || f.themed != themed
         });
         if stale {
+            #[cfg(unix)]
+            self.thumbnails.prune(&shown.items);
             let rows: Rc<[FileRow]> = file_rows(&shown.items, query, themed).into();
             let items = rows
                 .iter()
@@ -544,6 +551,8 @@ impl RenderOnce for DownloadsPage {
                 })
                 .detach();
                 DownloadsUi {
+                    #[cfg(unix)]
+                    thumbnails: Default::default(),
                     search,
                     menu: None,
                     filtered: None,
@@ -587,18 +596,18 @@ impl RenderOnce for DownloadsPage {
                 )
                 .into_any_element()
         });
-        let action = if themed {
-            downloads_actions(&ctx, &self.folder_profile, action)
+        let field = Some(search_field_box(&search, &p));
+        let header = if themed {
+            super::shell::library_header(
+                "Downloads",
+                field,
+                downloads_folder_action(&ctx, &self.folder_profile),
+                action,
+                &p,
+            )
         } else {
-            action
+            page_header("Downloads", field, action, &p, false)
         };
-        let header = page_header(
-            "Downloads",
-            Some(search_field_box(&search, &p)),
-            action,
-            &p,
-            ctx.host.supports_browser_themes(),
-        );
         let body = if files.is_empty() {
             list::empty_state(
                 Icon::ArrowDownCircle,
@@ -661,21 +670,14 @@ impl RenderOnce for DownloadsPage {
     }
 }
 
-fn downloads_actions(
-    ctx: &Ctx,
-    profile: &yukon_state::ProfileId,
-    clear: Option<AnyElement>,
-) -> Option<AnyElement> {
-    let Some(folder) = ctx
+fn downloads_folder_action(ctx: &Ctx, profile: &yukon_state::ProfileId) -> Option<AnyElement> {
+    let folder = ctx
         .host
         .download_settings(profile)
         .map(|settings| settings.folder)
-        .filter(|path| std::path::Path::new(path).is_absolute())
-    else {
-        return clear;
-    };
+        .filter(|path| std::path::Path::new(path).is_absolute())?;
     let opener = ctx.host.clone();
-    let folder = super::library_action(
+    Some(super::library_action(
         "downloads-folder",
         "Open Folder",
         Some(Icon::Folder),
@@ -684,16 +686,7 @@ fn downloads_actions(
         move |_, _, _| {
             opener.send(HostCommand::OpenPath(folder.clone()));
         },
-    );
-    Some(
-        div()
-            .flex()
-            .items_center()
-            .gap(px(library::CHIP_SPACE))
-            .child(folder)
-            .children(clear)
-            .into_any_element(),
-    )
+    ))
 }
 
 fn library_file(
@@ -726,6 +719,7 @@ fn library_file(
                     .justify_end()
                     .font_weight(gpui::FontWeight::SEMIBOLD)
                     .text_size(px(library::MAIN_TEXT))
+                    .line_height(px(library::FILE_SECTION - library::FILE_FOOTER))
                     .text_color(p.text)
                     .pb(px(library::FILE_FOOTER))
                     .child(group.label(yukon_state::store::now_ms())),
@@ -748,6 +742,7 @@ fn library_file(
                 .when(!bottom, |frame| {
                     frame.child(
                         list::divider(p, true, library::FILE_RULE)
+                            .mr_0()
                             .absolute()
                             .left_0()
                             .right_0()
@@ -847,26 +842,33 @@ fn file_badge(ctx: &Ctx, download: &Download) -> Option<AnyElement> {
         "mov" | "mp4" | "m4v" | "avi" | "mkv" | "webm" => ("film", p.accent),
         "zip" | "gz" | "tgz" | "7z" | "rar" | "tar" => ("doc.zipper", p.text_secondary),
         "pdf" => ("doc.richtext", p.destructive),
+        "jpg" | "jpeg" | "png" | "webp" | "gif" | "heic" | "avif" => ("photo", p.accent),
         "gpx" | "kml" | "kmz" => ("map", p.success),
         _ => return None,
     };
-    Some(
-        div()
-            .size(px(library::FILE_ICON))
-            .rounded(px(library::FILE_BADGE_RADIUS))
-            .bg(color.opacity(library::FILE_BADGE_OPACITY))
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(crate::bookmarks_bar::sf(
-                ctx.host.as_ref(),
-                symbol,
-                library::FILE_GLYPH,
-                library::FILE_GLYPH,
-                color,
-            ))
-            .into_any_element(),
-    )
+    let badge = div()
+        .size(px(library::FILE_ICON))
+        .rounded(px(library::FILE_BADGE_RADIUS))
+        .bg(color.opacity(library::FILE_BADGE_OPACITY))
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(crate::icon_picker::symbols::symbol(
+            ctx.host.as_ref(),
+            symbol,
+            library::FILE_GLYPH,
+            library::FILE_ICON,
+            crate::icon_picker::symbols::SymbolWeight::Medium,
+            color,
+        ))
+        .into_any_element();
+    #[cfg(unix)]
+    if matches!(extension.as_str(), "jpg" | "jpeg" | "png" | "webp")
+        && let Some(preview) = thumbnail::Preview::new(ctx, download)
+    {
+        return Some(preview.or_badge(badge));
+    }
+    Some(badge)
 }
 
 fn download_button(
@@ -875,22 +877,31 @@ fn download_button(
     glyph: Icon,
     toggle: bool,
     themed: bool,
-    p: &Palette,
+    ctx: &Ctx,
     handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
+    let p = &ctx.p;
     if !themed {
         return PushButton::new(id, title, p)
             .on_click(handler)
             .into_any_element();
     }
+    let (symbol, points) = match glyph {
+        Icon::Play => ("play.fill", library::ACTION_ICON),
+        Icon::Pause => ("pause.fill", library::ACTION_ICON),
+        Icon::XMark => ("xmark", library::ACTION_ICON),
+        _ => ("magnifyingglass", library::MAIN_TEXT),
+    };
+    let side = if toggle {
+        library::FILE_BUTTON
+    } else {
+        icon_button::L.box_size
+    };
     IconButton::new(id.clone(), glyph, p)
         .selector(id)
-        .square(library::FILE_BUTTON, library::FILE_BUTTON / 2.)
-        .glyph(if toggle {
-            library::ACTION_ICON
-        } else {
-            library::MAIN_TEXT
-        })
+        .square(side, side / 2.)
+        .symbol(ctx.host.clone(), symbol)
+        .glyph(points)
         .color(if toggle { p.accent } else { p.text_secondary })
         .toggled(toggle.then_some(p.row_selected))
         .tooltip(crate::i18n::text(&title), p)
@@ -997,7 +1008,7 @@ fn download_card(ctx: &Ctx, download: &Download, themed: bool) -> AnyElement {
             if paused { Icon::Play } else { Icon::Pause },
             true,
             themed,
-            &p,
+            ctx,
             move |_, _, _| {
                 toggle.command(
                     &toggle_id,
@@ -1015,7 +1026,7 @@ fn download_card(ctx: &Ctx, download: &Download, themed: bool) -> AnyElement {
             Icon::XMark,
             false,
             themed,
-            &p,
+            ctx,
             move |_, _, _| cancel.command(&cancel_id, DownloadCommand::Cancel),
         ));
     } else if done {
@@ -1027,7 +1038,7 @@ fn download_card(ctx: &Ctx, download: &Download, themed: bool) -> AnyElement {
             Icon::Search,
             false,
             themed,
-            &p,
+            ctx,
             move |_, _, _| {
                 reveal
                     .host
@@ -1058,10 +1069,22 @@ fn download_card(ctx: &Ctx, download: &Download, themed: bool) -> AnyElement {
     } else {
         div().id(name_id).child(name.clone())
     };
-    let bar_fill = if download.paused {
+    let bar_fill = if themed && download.paused {
+        p.text_secondary
+    } else if download.paused {
         p.text_tertiary
     } else {
         p.accent
+    };
+    let bar_track = if themed {
+        p.text.opacity(if p.dark {
+            library::FILE_PROGRESS_DARK
+        } else {
+            library::FILE_PROGRESS_LIGHT
+        })
+    } else {
+        p.progress_track
+            .opacity(yukon_theme::tokens::opacity::DIMMED)
     };
     let status_ink = if blocked {
         p.destructive
@@ -1102,7 +1125,11 @@ fn download_card(ctx: &Ctx, download: &Download, themed: bool) -> AnyElement {
     let row = ListRow::new(SharedString::from(format!("download-card:{id}")), &p)
         .interactive(false)
         .when(!themed, |row| row.padding(CARD_PAD, CARD_PAD))
-        .when(themed, |row| row.padding(library::FILE_PAD, 0.).w_full())
+        .when(themed, |row| {
+            row.padding(library::FILE_PAD, 0.)
+                .pr(px(library::FILE_TRAILING_PAD))
+                .w_full()
+        })
         .corner(yukon_theme::tokens::radius::card())
         .a11y(crate::primitives::a11y::Role::Group, name)
         .debug_selector(|| "download-card".into())
@@ -1156,55 +1183,70 @@ fn download_card(ctx: &Ctx, download: &Download, themed: bool) -> AnyElement {
                     this.child(
                         div()
                             .when(!themed, |meter| meter.mt(px(PROGRESS_TOP)))
+                            .when(themed, |meter| meter.mr(px(library::FILE_PROGRESS_INSET)))
                             .h(px(track))
                             .child(
-                                progress_bar(
-                                    progress as f32,
-                                    p.progress_track
-                                        .opacity(yukon_theme::tokens::opacity::DIMMED),
-                                    bar_fill,
-                                )
-                                .height(track)
-                                .fill_selector(format!("download-progress-{id}")),
+                                progress_bar(progress as f32, bar_track, bar_fill)
+                                    .height(track)
+                                    .fill_selector(format!("download-progress-{id}")),
                             ),
                     )
                 })
                 .child(details),
-        )
-        .children(buttons)
+        );
+    let more = div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .gap(px(yukon_theme::tokens::space::XS))
         .child(
+            div()
+                .debug_selector({
+                    let id = id.clone();
+                    move || format!("download-more-{id}")
+                })
+                .child(
+                    IconButton::new(
+                        SharedString::from(format!("download-more:{id}")),
+                        Icon::Ellipsis,
+                        &p,
+                    )
+                    .size(icon_button::L)
+                    .glyph(crate::primitives::controls::ROW_GLYPH)
+                    .when(themed, |button| {
+                        button
+                            .glyph(library::FILE_TITLE)
+                            .color(p.text_secondary)
+                            .weight(crate::icon_picker::symbols::SymbolWeight::Semibold)
+                    })
+                    .tooltip("More actions", &p)
+                    .on_click(move |event: &ClickEvent, window, cx| {
+                        let at = event
+                            .mouse_position()
+                            .unwrap_or_else(|| window.mouse_position());
+                        open_download_menu(&menu, &menu_download, at, cx);
+                    }),
+                ),
+        )
+        .children(remove)
+        .into_any_element();
+    let row = if themed {
+        if downloading && !blocked {
+            buttons.insert(0, more);
+        } else {
+            buttons.push(more);
+        }
+        row.child(
             div()
                 .flex_none()
                 .flex()
                 .items_center()
-                .gap(px(yukon_theme::tokens::space::XS))
-                .child(
-                    div()
-                        .debug_selector({
-                            let id = id.clone();
-                            move || format!("download-more-{id}")
-                        })
-                        .child(
-                            IconButton::new(
-                                SharedString::from(format!("download-more:{id}")),
-                                Icon::Ellipsis,
-                                &p,
-                            )
-                            .size(icon_button::L)
-                            .glyph(crate::primitives::controls::ROW_GLYPH)
-                            .tooltip("More actions", &p)
-                            .on_click(
-                                move |event: &ClickEvent, window, cx| {
-                                    let at = event
-                                        .mouse_position()
-                                        .unwrap_or_else(|| window.mouse_position());
-                                    open_download_menu(&menu, &menu_download, at, cx);
-                                },
-                            ),
-                        ),
-                )
-                .children(remove),
-        );
+                .gap(px(library::FILE_ACTION_GAP))
+                .children(buttons),
+        )
+    } else {
+        row.children(buttons).child(more)
+    };
     if themed {
         return row.into_any_element();
     }
@@ -1490,6 +1532,8 @@ mod tests {
     ) {
         let browser = crate::tests::support::Browser::open(cx);
         let ui = cx.new(|cx| DownloadsUi {
+            #[cfg(unix)]
+            thumbnails: Default::default(),
             search: cx.new(|cx| TextInput::new("Search downloads", cx)),
             menu: None,
             filtered: None,

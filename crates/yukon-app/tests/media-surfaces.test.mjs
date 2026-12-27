@@ -88,7 +88,7 @@ test("the video document player leaves site players, frames, audio, duplicate in
   }
 });
 
-test("a standalone video tracks playback, seeks, and returns to native controls on failure", () => {
+function standalonePlayer() {
   class Element extends EventTarget {
     children = [];
     classList = { add() {}, remove() {} };
@@ -107,6 +107,7 @@ test("a standalone video tracks playback, seeks, and returns to native controls 
   class HTMLVideoElement extends Element {}
   const video = Object.assign(new HTMLVideoElement(), {
     controls: true, volume: 0.8, duration: 1831, paused: true, currentTime: 758,
+    videoWidth: 1920, videoHeight: 1080,
     textTracks: Object.assign([], { addEventListener() {} }),
     buffered: { length: 1, start: () => 0, end: () => 1200 },
   });
@@ -127,7 +128,12 @@ test("a standalone video tracks playback, seeks, and returns to native controls 
   assert.equal(install("ru"), true);
   assert.equal(video.controls, false);
   const host = document.body.children.at(-1);
-  const timeline = host.shadow.firstChild.children.at(-1).firstChild;
+  const [timeline, transport] = host.shadow.firstChild.children.at(-1).children;
+  return { host, timeline, transport, video };
+}
+
+test("a standalone video tracks playback, seeks, and returns to native controls on failure", () => {
+  const { host, video, timeline } = standalonePlayer();
   const seek = timeline.children[1];
   assert.equal(timeline.firstChild.textContent, "12:38");
   assert.equal(timeline.children.at(-1).textContent, "30:31");
@@ -141,4 +147,25 @@ test("a standalone video tracks playback, seeks, and returns to native controls 
   video.dispatchEvent(new Event("error"));
   assert.equal(video.controls, true);
   assert.ok(host.removed);
+});
+
+test("video framing is uncropped by default and filling the window leaves playback untouched", () => {
+  const { video, transport, host } = standalonePlayer();
+  const settings = transport.children.find((node) => node.className === "settings").children.at(-1);
+  assert.equal(video.style.objectFit, "contain");
+  settings.value = "fill";
+  settings.dispatchEvent(new Event("change"));
+  assert.equal(video.style.objectFit, "cover");
+  assert.equal(video.currentTime, 758);
+  assert.equal(video.paused, true);
+  settings.value = "fit";
+  settings.dispatchEvent(new Event("change"));
+  assert.equal(video.style.objectFit, "contain");
+  settings.value = "native";
+  settings.dispatchEvent(new Event("change"));
+  assert.equal(video.controls, true);
+  assert.ok(host.removed);
+  assert.equal(video.style.objectFit, undefined);
+  assert.equal(video.currentTime, 758);
+  assert.equal(video.paused, true);
 });

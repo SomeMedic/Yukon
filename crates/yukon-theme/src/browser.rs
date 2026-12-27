@@ -102,6 +102,18 @@ impl BrowserTheme {
     }
 }
 
+pub fn lagoon_page_tint(reported: Option<RgbaColor>) -> [RgbaColor; 2] {
+    let neutral = RgbaColor::hex(0x392F23);
+    let color = reported.map_or(neutral, |color| {
+        let weight = ((color.luminance() - 0.12) / 0.74).clamp(0., 1.);
+        color.with_alpha(1.).mix(neutral, weight)
+    });
+    [
+        color.mix(RgbaColor::white(1.), 0.09),
+        color.mix(RgbaColor::black(1.), 0.28),
+    ]
+}
+
 pub fn water_glass_colors(dark: bool, sidebar: bool) -> [RgbaColor; 4] {
     let shade = RgbaColor::hex(0x02213A);
     let depth = if dark {
@@ -122,6 +134,16 @@ pub fn water_glass_colors(dark: bool, sidebar: bool) -> [RgbaColor; 4] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn light_page_headers_keep_the_lagoon_backdrop_visible() {
+        let fallback = lagoon_page_tint(None);
+        assert_eq!(lagoon_page_tint(Some(RgbaColor::white(1.))), fallback);
+        assert_eq!(lagoon_page_tint(Some(RgbaColor::hex(0xfaf9f4))), fallback);
+        let blue = lagoon_page_tint(Some(RgbaColor::hex(0x032452)));
+        assert_ne!(blue, fallback);
+        assert!(blue[0].luminance() > blue[1].luminance());
+    }
 
     #[test]
     fn themes_round_trip_by_name_without_binding_the_color_scheme() {

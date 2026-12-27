@@ -44,7 +44,7 @@ impl RenderOnce for Disclosure {
         .debug_selector(move || id.into())
         .flex()
         .items_center()
-        .gap(px(8.))
+        .gap(px(if self.info { 8. } else { 7. }))
         .text_color(ink)
         .text_size(px(LINK))
         .font_weight(FontWeight::MEDIUM)
@@ -132,7 +132,7 @@ pub(super) fn offline(c: &Chrome, page: Rect, tab: &TabId, url: &str) -> AnyElem
         crate::ntp::tracked(
             heading,
             heading_size,
-            heading_tracking(theme, heading_size),
+            offline_tracking(theme, heading_size),
             weight,
         )
     } else {
@@ -144,7 +144,7 @@ pub(super) fn offline(c: &Chrome, page: Rect, tab: &TabId, url: &str) -> AnyElem
             .child(heading)
     };
     let controls = div()
-        .mt(px(30.))
+        .mt(px(27.))
         .flex()
         .flex_wrap()
         .justify_center()
@@ -187,21 +187,21 @@ pub(super) fn offline(c: &Chrome, page: Rect, tab: &TabId, url: &str) -> AnyElem
             div()
                 .id("offline-heading")
                 .a11y(Role::Heading, heading)
-                .mt(px(23.))
+                .mt(px(29.))
                 .when(theme == BrowserTheme::Canoe, |d| d.font_family("Georgia"))
                 .text_color(p.text)
                 .child(title),
         )
         .child(
             div()
-                .mt(px(13.))
+                .mt(px(10.))
                 .max_w_full()
                 .text_color(p.text_secondary)
                 .text_size(px(OFFLINE_TEXT))
                 .child(text),
         )
         .child(controls)
-        .child(div().mt(px(26.)).w_full().child(Disclosure {
+        .child(div().mt(px(23.)).w_full().child(Disclosure {
             id: "offline-details",
             tab: tab.clone(),
             label: "Details",
@@ -218,6 +218,16 @@ pub(super) fn offline(c: &Chrome, page: Rect, tab: &TabId, url: &str) -> AnyElem
         c,
     )
     .debug_selector(|| "offline-page".into())
+    .when(theme == BrowserTheme::Canoe, |frame| {
+        frame.child(pane_corners(
+            div()
+                .absolute()
+                .inset_0()
+                .border_1()
+                .border_color(p.text.opacity(0.38)),
+            c,
+        ))
+    })
     .child(
         div()
             .id(SharedString::from(format!("offline-scroll:{tab}")))
@@ -228,6 +238,56 @@ pub(super) fn offline(c: &Chrome, page: Rect, tab: &TabId, url: &str) -> AnyElem
     );
     crate::content::web_slot::page_hole_shell(frame, c.layout.page_corner_radius())
         .into_any_element()
+}
+
+#[cfg(test)]
+#[test]
+fn offline_title_requires_the_matching_failure_and_no_superseding_overlay() {
+    use super::{OfflineDocument, PageGone, PageOverlay};
+    use yukon_state::{ProfileId, WindowId, tabs::Tab};
+    let tab = Tab::new(
+        TabId::new("tab"),
+        WindowId::new("window"),
+        ProfileId::default_profile(),
+        "https://example.org/page",
+        0,
+    );
+    let failure = |url: &str| PageOverlay {
+        offline: Some(OfflineDocument {
+            engine: 1,
+            url: url.into(),
+        }),
+        ..Default::default()
+    };
+    let overlay = failure(&tab.url);
+    assert!(overlay.offline_for(&tab));
+    assert!(!failure("https://example.org/other").offline_for(&tab));
+    assert!(
+        !PageOverlay {
+            gone: Some(PageGone::Crashed),
+            ..overlay.clone()
+        }
+        .offline_for(&tab)
+    );
+    assert!(
+        !PageOverlay {
+            unresponsive: true,
+            ..overlay.clone()
+        }
+        .offline_for(&tab)
+    );
+    assert!(
+        !PageOverlay {
+            handoff: Some(Default::default()),
+            ..overlay
+        }
+        .offline_for(&tab)
+    );
+    let blank = Tab {
+        url: String::new(),
+        ..tab
+    };
+    assert!(!failure("").offline_for(&blank));
 }
 
 #[cfg(all(test, target_os = "macos"))]

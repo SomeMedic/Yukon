@@ -4,6 +4,11 @@ use crate::{BrowserTheme, RgbaColor};
 pub const FIELD_HEIGHT: f32 = 66.;
 pub const FOOTER_HEIGHT: f32 = 49.;
 pub const LIST_INSET: f32 = 10.;
+pub const VISIBLE_ROWS: usize = 5;
+pub const KEY_HEIGHT: f32 = 24.;
+pub const KEY_RADIUS: f32 = 5.;
+pub const KEY_INSET: f32 = 7.;
+pub const KEY_ALPHA: f32 = 0.065;
 pub const ROW_GAP: f32 = 2.;
 pub const GROUP_HEIGHT: f32 = 32.;
 pub const ROW_PAD: f32 = 14.;
@@ -21,6 +26,10 @@ pub const HERO_BUTTON: f32 = 40.;
 pub const CANOE_ACTION: RgbaColor = RgbaColor::hex(0xE73E19);
 pub const CANOE_FIELD: RgbaColor = RgbaColor::hex(0xFFFBF0);
 pub const CANOE_PANEL: RgbaColor = RgbaColor::hex(0xFFFAED);
+
+pub const fn lagoon_glass_tint(dark: bool) -> RgbaColor {
+    RgbaColor::rgba8(0, 0, 0, if dark { 0.42 } else { 0.09 })
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SearchLayout {

@@ -2,7 +2,8 @@ use super::{
     Chrome, MenuCtx, MenuEntry, MenuItem, Msg, hover_closes, hovers_and_moves, seeds_keyboard,
     shown_item,
 };
-use crate::i18n::{t, tf};
+use crate::i18n::{t, tab_count};
+use crate::icon_picker::symbols::SymbolWeight;
 use crate::primitives::controls::PushButton;
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::sheets::access::{self, DETAIL, LABEL};
@@ -33,14 +34,6 @@ pub(super) struct ProfilePanel {
     pub(super) at: Point<Pixels>,
     width: f32,
     identities: Vec<Option<Identity>>,
-}
-
-fn count_title(count: usize) -> String {
-    if count == 1 {
-        t("1 tab").to_owned()
-    } else {
-        tf("{count} tabs", &[("count", &count.to_string())])
-    }
 }
 
 fn anchor(theme: BrowserTheme, width: f32, height: f32, profiles: usize) -> Point<Pixels> {
@@ -95,7 +88,7 @@ impl ProfilePanel {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .bg(c.p.control)
+                            .bg(c.p.text.opacity(if c.p.dark { 0.075 } else { 0.046 }))
                             .rounded_full()
                             .child(icon(Icon::Incognito, 17., c.p.text_secondary))
                             .into_any_element(),
@@ -106,7 +99,7 @@ impl ProfilePanel {
                 let profile = c.state.profile(profile_id)?;
                 Some(Identity {
                     badge: crate::profiles::profile_badge(c.host.as_ref(), profile, AVATAR),
-                    detail: count_title(counts.get(profile_id).copied().unwrap_or_default()),
+                    detail: tab_count(counts.get(profile_id).copied().unwrap_or_default()),
                 })
             })
             .collect();
@@ -137,11 +130,13 @@ impl ProfilePanel {
                             .flex()
                             .flex_col()
                             .justify_center()
-                            .child(crate::primitives::list::divider(p, false, 0.))
+                            .child(access::divider(p))
                             .into_any_element();
                     };
                     let item = shown_item(primary, ctx.alternates);
-                    let label = if item.verbatim {
+                    let label = if item.key.as_ref() == "new" {
+                        t("Add Profile").into()
+                    } else if item.verbatim {
                         item.title.clone()
                     } else {
                         crate::i18n::shared(item.title.clone())
@@ -189,6 +184,7 @@ impl ProfilePanel {
                                         div()
                                             .truncate()
                                             .text_size(px(LABEL))
+                                            .line_height(px(18.))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .child(label),
                                     )
@@ -196,25 +192,34 @@ impl ProfilePanel {
                                         div()
                                             .truncate()
                                             .text_size(px(DETAIL))
+                                            .line_height(px(16.))
                                             .text_color(p.text_secondary)
                                             .child(identity.detail),
                                     ),
                             )
                             .when(item.checked, |row| {
-                                row.child(icon(Icon::Check, 15., p.accent))
+                                row.child(
+                                    icon(Icon::Check, 15., p.accent).weight(SymbolWeight::Bold),
+                                )
                             }),
                         None if primary.key.as_ref() == "edit" => row
                             .h(px(TITLE_HEIGHT))
-                            .pb(px(12.))
+                            .px(px(10.))
+                            .pb(px(18.))
                             .justify_between()
                             .child(access::title(p.browser_theme, t("Profiles"), HEADING))
-                            .child(icon(Icon::Gear, 16., p.text_secondary)),
+                            .child(
+                                icon(Icon::Gear, 16., p.text_secondary)
+                                    .weight(SymbolWeight::Medium),
+                            ),
                         None => row
                             .h(px(FOOTER_HEIGHT))
+                            .px(px(12.))
+                            .gap(px(13.))
                             .text_color(p.accent)
                             .text_size(px(LABEL))
                             .font_weight(FontWeight::MEDIUM)
-                            .child(icon(Icon::Plus, 16., p.accent))
+                            .child(icon(Icon::Plus, 16., p.accent).weight(SymbolWeight::Medium))
                             .child(div().truncate().child(label)),
                     };
                     hovers_and_moves(

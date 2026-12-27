@@ -1,5 +1,12 @@
 use serde::{Deserialize, Serialize};
 
+pub const LAGOON_PAGE_SHADOW: crate::tokens::ShadowLevel = crate::tokens::ShadowLevel {
+    opacity_dark: 0.09,
+    opacity_light: 0.09,
+    radius: 12.,
+    offset: [0., 3.],
+};
+pub const CANOE_PAGE_EDGE_ALPHA: f32 = 0.38;
 pub const CARD_INSET: f32 = 9.0;
 pub const DEFAULT_WINDOW_CORNER_RADIUS: f32 = 16.0;
 pub const PAGE_FRAME_MIN: u8 = 0;
@@ -599,7 +606,12 @@ pub mod library {
     pub const CONTENT_GAP: f32 = 32.;
     pub const SEARCH_WIDTH: f32 = 244.;
     pub const SEARCH_HEIGHT: f32 = 37.;
-    pub const SEARCH_HINT_WIDTH: f32 = 34.;
+    pub const SEARCH_HINT_WIDTH: f32 = 36.;
+    pub const SEARCH_HINT_HEIGHT: f32 = 24.;
+    pub const SEARCH_HINT_RADIUS: f32 = 5.;
+    pub const SEARCH_HINT_OPACITY: f32 = 0.065;
+    pub const SEARCH_GAP: f32 = 10.;
+    pub const FOLDER_FRAME: f32 = 19.;
     pub const BOARD_INSET: f32 = 70. / 1072.;
     pub const CHIP_HEIGHT: f32 = 33.;
     pub const CHIP_SPACE: f32 = 12.;
@@ -619,13 +631,16 @@ pub mod library {
     pub const ACTION_PAD: f32 = 16.;
     pub const ACTION_ICON: f32 = 14.;
     pub const HISTORY_BAR: f32 = 45.;
-    pub const HISTORY_DAY: f32 = 52.;
+    pub const HISTORY_DAY: f32 = 53.;
+    pub const HISTORY_DAY_LINE: f32 = 19.;
+    pub const HISTORY_CHECK_OPACITY: f32 = 0.67;
+    pub const HISTORY_TIME_TEXT: f32 = 12.;
     pub const HISTORY_ROW: f32 = 49.;
     pub const HISTORY_GAP: f32 = 18.;
     pub const HISTORY_ICON: f32 = 17.;
     pub const HISTORY_TITLE: f32 = 14.5;
     pub const HISTORY_CHECK: f32 = 15.;
-    pub const HISTORY_TIME: f32 = 40.;
+    pub const HISTORY_TIME: f32 = 39.;
     pub const HISTORY_RULE: f32 = 50.;
     pub const FILE_ROW: f32 = 77.;
     pub const FILE_ACTIVE: f32 = 101.;
@@ -638,6 +653,11 @@ pub mod library {
     pub const FILE_PAD: f32 = 24.;
     pub const FILE_SPACE: f32 = 19.;
     pub const FILE_BUTTON: f32 = 34.;
+    pub const FILE_ACTION_GAP: f32 = 12.;
+    pub const FILE_TRAILING_PAD: f32 = 18.;
+    pub const FILE_PROGRESS_INSET: f32 = 44.;
+    pub const FILE_PROGRESS_DARK: f32 = 0.075;
+    pub const FILE_PROGRESS_LIGHT: f32 = 0.046;
     pub const FILE_SECTION: f32 = 33.;
     pub const FILE_GROUP_SPACE: f32 = 30.;
     pub const FILE_RULE: f32 = 80.;

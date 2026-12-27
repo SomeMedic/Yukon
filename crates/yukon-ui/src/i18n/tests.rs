@@ -1,6 +1,32 @@
 use super::*;
 
 #[test]
+fn profile_tab_counts_follow_the_active_locale() {
+    with_locale(Locale::Russian, || {
+        for (count, noun) in [
+            (0, "вкладок"),
+            (1, "вкладка"),
+            (4, "вкладки"),
+            (5, "вкладок"),
+            (11, "вкладок"),
+            (14, "вкладок"),
+            (21, "вкладка"),
+            (102, "вкладки"),
+            (111, "вкладок"),
+        ] {
+            assert_eq!(tab_count(count), format!("{count} {noun}"));
+        }
+    });
+    with_locale(Locale::English, || {
+        assert_eq!(tab_count(1), "1 tab");
+        assert_eq!(tab_count(3), "3 tabs");
+    });
+    with_locale(Locale::SimplifiedChinese, || {
+        assert_eq!(tab_count(1), "1 个标签页")
+    });
+}
+
+#[test]
 fn simplified_chinese_tags_pick_simplified_chinese() {
     for tag in [
         "zh-Hans",

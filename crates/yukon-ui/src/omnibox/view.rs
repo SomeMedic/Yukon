@@ -11,6 +11,10 @@ pub use layout::{field_height, list_room};
 use std::time::Duration;
 
 use crate::scale::px;
+use gpui::{
+    Animation, AnimationExt, AnyElement, FontWeight, Hsla, IntoElement, KeyDownEvent, MouseButton,
+    ParentElement, SharedString, Styled, div, prelude::*,
+};
 use yukon_state::model::EffectiveLayout;
 use yukon_state::omnibox::site_search::SearchScope;
 use yukon_state::omnibox::suggest::Suggestion;
@@ -19,15 +23,13 @@ use yukon_state::windows::WindowKind;
 use yukon_theme::FieldSurface;
 use yukon_theme::layout::{sidebar, toolbar};
 use yukon_theme::tokens::{icon_button, pill_height};
-use gpui::{
-    Animation, AnimationExt, AnyElement, FontWeight, Hsla, IntoElement, KeyDownEvent, MouseButton,
-    ParentElement, SharedString, Styled, div, prelude::*,
-};
 
 use crate::look::Look;
 use crate::msg::Msg;
-use crate::omnibox::frame::{Frame, UrlAnchor, Variant, centred_frame, dropdown_frame, field_frame_for};
-use crate::omnibox::labels::{destination_label, removable_url, row_hint, suggestion_labels};
+use crate::omnibox::frame::{
+    Frame, UrlAnchor, Variant, centred_frame, dropdown_frame, field_frame_for,
+};
+use crate::omnibox::labels::destination_label;
 use crate::omnibox::pulse::{
     FILL_DARK, FILL_LIGHT, REST, RING_DARK, RING_LIGHT, RING_WIDTH, RISE_MS, SETTLE_MS, pulse_ink,
     scope_brand_color,
@@ -420,147 +422,6 @@ fn static_field(c: &Chrome, variant: Variant) -> AnyElement {
             None,
             incognito(c),
         )))
-        .into_any_element()
-}
-
-fn suggestion_row(
-    c: &Chrome,
-    index: usize,
-    s: &Suggestion,
-    selected: bool,
-    trailing: Option<String>,
-    live: bool,
-) -> AnyElement {
-    let themed = themes::enabled(c);
-    let switch = themed
-        && matches!(
-            s,
-            Suggestion::Page {
-                tab_id: Some(_),
-                ..
-            }
-        );
-    let hint = trailing
-        .or_else(|| row_hint(s))
-        .or_else(|| switch.then(|| crate::i18n::t("Switch to Tab").to_owned()));
-    let mut palette = *c.p;
-    if selected
-        && themed
-        && palette.browser_surface_fill.is_some()
-        && palette.browser_theme == yukon_theme::BrowserTheme::Lagoon
-        && !c.look.high_contrast
-    {
-        palette.text = hsla(yukon_theme::RgbaColor::WHITE);
-        palette.text_secondary = palette.text.opacity(0.86);
-        palette.text_tertiary = palette.text_secondary;
-        palette.icon = palette.text;
-    } else if switch {
-        palette.text_tertiary = palette.accent;
-    }
-    let p = &palette;
-    let removable = live && removable_url(Some(s)).is_some();
-    let group = SharedString::from(format!("suggestion-row-{index}"));
-    let pick = c.emit.clone();
-    let remove = c.emit.clone();
-    let remove_shown = removable;
-    let (title, detail) = suggestion_labels(s);
-    let detail = match s {
-        Suggestion::Page { url, .. } if switch => {
-            let host = yukon_state::omnibox::url::host_of(url);
-            (!host.is_empty()).then_some(host)
-        }
-        Suggestion::Search {
-            engine,
-            bang: false,
-            ..
-        } if themed => Some(crate::i18n::tf(
-            "Search with {engine}",
-            &[("engine", engine.as_str())],
-        )),
-        _ => detail,
-    };
-    let spoken = suggestion::spoken(&title, detail.as_deref());
-    let parsed_hint = hint.map(|hint| {
-        match hint
-            .strip_suffix("  \u{21e5}")
-            .or_else(|| hint.strip_suffix('\u{21e5}'))
-        {
-            Some(prefix) => (prefix.trim_end().to_owned(), true),
-            None => (hint, false),
-        }
-    });
-    let spoken = match &parsed_hint {
-        Some((label, true)) => format!("{spoken} \u{2014} {label}, Press Tab"),
-        Some((label, false)) => format!("{spoken} \u{2014} {label}"),
-        None => spoken,
-    };
-    let spoken = crate::i18n::shared(spoken.into());
-    let row = if themed {
-        suggestion::browser_option(("suggestion", index), spoken, selected, c.look)
-    } else {
-        suggestion::option(("suggestion", index), spoken, selected, c.look)
-    };
-    row.debug_selector(move || format!("suggestion-{index}"))
-        .group(group.clone())
-        .when(live, |this| {
-            this.on_click(move |_, window, cx| {
-                pick.send(Msg::Panel(PanelMsg::Pick(index)), window, cx)
-            })
-        })
-        .child(
-            div()
-                .flex_none()
-                .debug_selector(move || format!("suggestion-icon-{index}"))
-                .child(if themed {
-                    suggestion::browser_icon(
-                        c.host.as_ref(),
-                        &c.window.id,
-                        &c.window.profile_id,
-                        p,
-                        s,
-                    )
-                    .into_any_element()
-                } else {
-                    suggestion_icon(c, s, p.text_secondary)
-                }),
-        )
-        .child(
-            (if themed {
-                suggestion::browser_title(p, title, detail)
-            } else {
-                suggestion::title(p, title, detail, None)
-            })
-            .debug_selector(move || format!("suggestion-title-{index}")),
-        )
-        .child(div().flex_1())
-        .when_some(parsed_hint, |this, (label, has_tab)| {
-            this.child(
-                suggestion::hint(p, label, has_tab)
-                    .debug_selector(move || format!("suggestion-hint-{index}")),
-            )
-        })
-        .when(themed && selected && index == 0 && !removable, |this| {
-            this.child(icon(Icon::Return, font_title(), p.text_secondary))
-        })
-        .when(remove_shown, |this| {
-            this.child(
-                div()
-                    .debug_selector(move || format!("suggestion-remove-{index}"))
-                    .flex_none()
-                    .when(!selected, |this| {
-                        this.opacity(0.)
-                            .group_hover(group.clone(), |style| style.opacity(1.))
-                    })
-                    .child(
-                        IconButton::new(("suggestion-remove", index), Icon::XMark, p)
-                            .size(icon_button::S)
-                            .tooltip("Remove from History", c.p)
-                            .on_click(move |_, window, cx| {
-                                remove.send(Msg::Panel(PanelMsg::Remove(index)), window, cx);
-                            }),
-                    ),
-            )
-        })
         .into_any_element()
 }
 

@@ -4,11 +4,12 @@ use super::{
     render_favicon, site_sound,
 };
 use crate::i18n::t;
-use crate::primitives::controls::{PushButton, Toggle};
+use crate::icon_picker::symbols::SymbolWeight;
+use crate::primitives::controls::{PushButton, Toggle, ToggleLook};
 use crate::primitives::sheets::access::{self, DETAIL, LABEL};
 use crate::scale::px;
 use crate::site::menus::SiteMenu;
-use crate::site::parts::sym;
+use crate::site::parts::{sym, sym_weight};
 use crate::window::layout::Rect;
 use gpui::{
     AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*,
@@ -80,7 +81,14 @@ fn header(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
         .items_center()
         .gap(px(14.))
         .pb(px(20.))
-        .child(render_favicon(&c.favicon(tab), BADGE, p))
+        .child(
+            div()
+                .flex_none()
+                .size(px(BADGE))
+                .rounded(px(BADGE * 0.22))
+                .overflow_hidden()
+                .child(render_favicon(&c.favicon(tab), BADGE, p)),
+        )
         .child(
             PushButton::surface(
                 "site-connection",
@@ -92,7 +100,7 @@ fn header(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
             .min_w_0()
             .flex()
             .flex_col()
-            .gap(px(4.))
+            .gap(px(6.))
             .cursor_pointer()
             .child(
                 div()
@@ -120,10 +128,8 @@ fn header(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
                     ),
             ),
         )
-        .child(access::close(
-            "site-summary-close",
-            p,
-            c.emit.click(Msg::CloseOverlays),
+        .child(div().mr(px(-5.)).child(
+            access::close("site-summary-close", p, c.emit.click(Msg::CloseOverlays)).glyph(13.),
         ))
         .into_any_element()
 }
@@ -147,7 +153,14 @@ fn permission(
         .gap(px(12.))
         .flex_1()
         .min_w_0()
-        .child(sym(c, permission.icon, 16., 21., p.text))
+        .child(sym_weight(
+            c,
+            permission.icon,
+            16.,
+            21.,
+            SymbolWeight::Medium,
+            p.text,
+        ))
         .child(div().truncate().text_size(px(LABEL)).child(name));
     let id = SharedString::from(format!("site-permission:{kind}"));
     let selector = id.clone();
@@ -163,7 +176,7 @@ fn permission(
             .child(label)
             .child(
                 Toggle::new(id, on, p)
-                    .panel()
+                    .look(ToggleLook::Appearance)
                     .label(name)
                     .on_toggle(move |on, window, cx| {
                         emit.send(
@@ -218,11 +231,12 @@ fn permission(
             .text_color(ink)
             .child(title),
     )
-    .child(sym(
+    .child(sym_weight(
         c,
         "chevron.up.chevron.down",
         12.,
         14.,
+        SymbolWeight::Medium,
         p.text_secondary,
     ))
     .into_any_element()
@@ -261,12 +275,19 @@ pub(super) fn details_link(c: &Chrome, expand: bool) -> AnyElement {
     .font_weight(FontWeight::MEDIUM)
     .text_color(p.accent)
     .child(label)
-    .child(sym(c, glyph, 14., 16., p.accent))
+    .child(sym_weight(
+        c,
+        glyph,
+        14.,
+        16.,
+        SymbolWeight::Medium,
+        p.accent,
+    ))
     .into_any_element()
 }
 
 pub(super) fn content(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
-    let divider = || crate::primitives::list::divider(c.p, false, 0.);
+    let divider = || access::divider(c.p);
     div()
         .flex()
         .flex_col()

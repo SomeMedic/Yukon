@@ -24,6 +24,8 @@ use crate::window::chrome::Chrome;
 
 mod overview;
 
+pub(crate) use overview::shortcuts;
+
 pub const WIDTH: f32 = 560.0;
 pub const TOP: f32 = 56.0;
 pub const EDGE: f32 = space::L;
@@ -698,7 +700,11 @@ pub fn open(view: &BrowserWindowView, window: &mut Window, cx: &mut Context<Brow
         input.set_style(
             InputStyle {
                 text: look.text,
-                placeholder: look.placeholder,
+                placeholder: if themed {
+                    look.text_secondary
+                } else {
+                    look.placeholder
+                },
                 caret: look.text,
                 font_size: if themed {
                     yukon_theme::layout::tabs::SEARCH_LABEL

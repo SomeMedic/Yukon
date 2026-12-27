@@ -19,6 +19,14 @@ pub const ADD: f32 = 60.;
 pub const CELL_INSET: f32 = 5.;
 pub const SELECTED: f32 = 2.;
 pub const SELECTED_OFFSET: f32 = 3.;
+pub const SHORTCUT_HEIGHT: f32 = 24.;
+pub const SHORTCUT_PADDING: f32 = 7.;
+pub const SHORTCUT_RADIUS: f32 = 5.;
+pub const SHORTCUT_LABEL: f32 = 13.;
+pub const LIST_RADIUS: f32 = 11.;
+pub const GRID_DASH: f32 = 1.2;
+pub const LIST_CLOSE_GAP: f32 = 10.;
+pub const LIST_CLOSE_INSET: f32 = 5.;
 
 pub fn header_height(height: f32) -> f32 {
     if height >= HEADER + MIN_BODY {
@@ -42,6 +50,7 @@ pub struct Overview {
     pub columns: usize,
     pub preview: [f32; 2],
     pub heading: f32,
+    pub heading_height: f32,
     pub top: f32,
     pub search: f32,
     pub search_corner: f32,
@@ -74,7 +83,8 @@ impl Overview {
         } else {
             [cell, cell * if paper { 0.53 } else { 0.565 }]
         };
-        let content = 42. + 2. * 24. + 48. + 26. + LIST_ROW * tabs as f32 + ADD;
+        let (heading, heading_height) = if paper { (41., 47.) } else { (35., 42.) };
+        let content = heading_height + 2. * 24. + 48. + 26. + LIST_ROW * tabs as f32 + ADD;
         Self {
             width,
             columns,
@@ -87,7 +97,8 @@ impl Overview {
             } else {
                 32.
             },
-            heading: if paper { 41. } else { 35. },
+            heading,
+            heading_height,
             search: if list { 48. } else { 42. },
             search_corner: if theme == BrowserTheme::Lagoon {
                 22.
@@ -118,11 +129,13 @@ mod tests {
         let lagoon = Overview::fit(BrowserTheme::Lagoon, 1072., 769., false, 5);
         assert_eq!(lagoon.width, 967.);
         assert_eq!(lagoon.columns, 3);
+        assert_eq!(lagoon.heading_height, 42.);
         let carbon = Overview::fit(BrowserTheme::Carbon, 1284., 784., true, 5);
         assert_eq!(carbon.preview, [96., 55.]);
         assert_eq!(carbon.row_height(), 83.);
         let canoe = Overview::fit(BrowserTheme::Canoe, 1336., 719., false, 5);
         assert_eq!(canoe.preview[0], 344.);
+        assert_eq!(canoe.heading_height, 47.);
         for theme in BrowserTheme::ALL {
             for width in 250..2200 {
                 let m = Overview::fit(theme, width as f32, 700., false, 4);

@@ -1,5 +1,6 @@
 use super::{ThemePicker, a, rows, scheme_row, section_title, set};
 use crate::i18n::t;
+use crate::icon_picker::symbols::SymbolWeight;
 use crate::look::Palette;
 use crate::msg::{Emit, Msg};
 use crate::primitives::a11y::{Accessible, Role};
@@ -116,14 +117,9 @@ fn navigation(
                                 .gap(px(a::NAV_INSET))
                                 .selected(selected)
                                 .on_click(emit.click(Msg::SettingsTo(target)))
-                                .child(
-                                    div()
-                                        .w(px(20.))
-                                        .flex_none()
-                                        .flex()
-                                        .justify_center()
-                                        .child(icon(glyph, a::NAV_ICON, ink)),
-                                )
+                                .child(div().w(px(20.)).flex_none().flex().justify_center().child(
+                                    icon(glyph, a::NAV_ICON, ink).weight(SymbolWeight::Medium),
+                                ))
                                 .when(full, |row| {
                                     row.child(
                                         div()
@@ -261,7 +257,12 @@ fn toggle(
 fn tab_bar(c: &Chrome) -> gpui::Div {
     let p = c.p;
     let settings = &c.state.settings;
-    let rule = || div().ml(px(a::ROW_RULE)).h(px(0.5)).bg(p.divider);
+    let rule = || {
+        div()
+            .ml(px(a::ROW_RULE))
+            .h(px(a::RULE_HEIGHT))
+            .bg(p.divider)
+    };
     let position = Position {
         p: *p,
         emit: c.emit.clone(),
@@ -277,10 +278,19 @@ fn tab_bar(c: &Chrome) -> gpui::Div {
     let collapse = "Shrink toolbar while scrolling";
     div()
         .debug_selector(|| "appearance-tab-bar".into())
+        .relative()
         .rounded(px(a::panel(p.browser_theme)))
+        .continuous_corners()
         .bg(p.panel)
-        .border(px(0.5))
-        .border_color(p.divider)
+        .child(
+            div()
+                .absolute()
+                .inset_0()
+                .rounded(px(a::panel(p.browser_theme)))
+                .continuous_corners()
+                .border_1()
+                .border_color(p.divider),
+        )
         .child(setting(p, glyph, "Position", position))
         .child(rule())
         .child(setting(

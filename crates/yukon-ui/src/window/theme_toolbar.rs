@@ -22,6 +22,7 @@ use crate::window::layout::Rect;
 use crate::window::page_overlays::HistoryDirection;
 
 mod address;
+pub(crate) use address::paired_hosts;
 mod geometry;
 mod private;
 pub(super) use private::private_header;
@@ -332,7 +333,8 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
     if theme != BrowserTheme::Canoe {
         row = row.child(navigation(c, header, home, ink));
     }
-    if crate::sidebar::search_tabs::is_open(c.window.id.as_str()) {
+    let overview = crate::sidebar::search_tabs::is_open(c.window.id.as_str());
+    if overview && (theme == BrowserTheme::Canoe || c.active.is_none()) {
         let frame = if theme == BrowserTheme::Canoe {
             at(header.field)
         } else {
@@ -352,7 +354,9 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
                 .font_weight(FontWeight::MEDIUM)
                 .child(t("Tabs")),
         );
-    } else if !home && let Some(tab) = c.active {
+    } else if (!home || overview)
+        && let Some(tab) = c.active
+    {
         row = if theme == BrowserTheme::Canoe {
             row.child(
                 at(header.field)
@@ -365,6 +369,8 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
                     .child(div().min_w_0().truncate().child(
                         if c.state.split_of(tab.id.as_str()).is_some() {
                             gpui::SharedString::new_static(t("Comparison"))
+                        } else if crate::window::chrome::is_offline(c, tab) {
+                            gpui::SharedString::new_static(t("Offline"))
                         } else {
                             tab_title(tab)
                         },
@@ -372,7 +378,7 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
                     .child(address::indicators(c, tab, ink, header.field.w).0),
             )
         } else {
-            row.child(address::render(c, tab, header, ink))
+            row.child(address::render(c, tab, header, ink, overview))
         };
     }
     row.child(actions(c, header, home, ink)).into_any_element()

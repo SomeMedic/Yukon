@@ -4,17 +4,17 @@ pub(crate) use native_geometry::GeometryCache;
 
 use std::sync::Arc;
 
+use objc2::rc::Retained;
+use objc2::runtime::{AnyClass, AnyObject, Bool};
+use objc2::{class, msg_send, sel};
+use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize};
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use yukon_platform::{
     CallerApp, FrameOpError, HostCapabilities, HostWindowHandle, LogicalRect, OsKind,
     WindowGeometry, WindowRole, WindowStateFlag, WindowStateFlags,
 };
 use yukon_state::WindowId;
 use yukon_ui::host::UtilityWindowKind;
-use objc2::rc::Retained;
-use objc2::runtime::{AnyClass, AnyObject, Bool};
-use objc2::{class, msg_send, sel};
-use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 use crate::coordinator::AppCoordinator;
 use crate::host_window::{CornerSample, KeyWindowOcclusion, MAX_FRAME_COORDINATE};
@@ -149,6 +149,24 @@ unsafe fn screen_holding(frame: LogicalRect) -> Option<*mut AnyObject> {
     }
 }
 
+fn capture_size(width: f64, height: f64, background: bool, synthetic: bool, tap: bool) -> bool {
+    background && synthetic && tap && width <= 2048. && height <= 1280.
+}
+
+#[cfg(test)]
+#[test]
+fn only_bounded_background_visual_tests_can_exceed_the_visible_screen() {
+    for flags in 0..8 {
+        assert_eq!(
+            capture_size(1680., 936., flags & 1 != 0, flags & 2 != 0, flags & 4 != 0),
+            flags == 7
+        );
+    }
+    assert!(capture_size(724., 916., true, true, true));
+    assert!(!capture_size(2049., 936., true, true, true));
+    assert!(!capture_size(724., 1281., true, true, true));
+}
+
 unsafe fn ns_place(window: *mut AnyObject, wanted: LogicalRect) -> bool {
     unsafe {
         let Some(screen) = screen_holding(wanted) else {
@@ -156,18 +174,24 @@ unsafe fn ns_place(window: *mut AnyObject, wanted: LogicalRect) -> bool {
         };
         let room: NSRect = msg_send![screen, visibleFrame];
         let min: NSSize = msg_send![window, minSize];
-        let size = NSSize::new(
-            wanted
-                .width
-                .max(min.width)
-                .min(room.size.width.max(min.width)),
-            wanted
-                .height
-                .max(min.height)
-                .min(room.size.height.max(min.height)),
+        let capture = capture_size(
+            wanted.width,
+            wanted.height,
+            crate::screen_capture::background(),
+            crate::synthetic_input::enabled(),
+            std::env::var_os("YUKON_FRAME_TAP").is_some(),
         );
+        let mut size = NSSize::new(wanted.width.max(min.width), wanted.height.max(min.height));
+        if !capture {
+            size.width = size.width.min(room.size.width.max(min.width));
+            size.height = size.height.min(room.size.height.max(min.height));
+        }
         let rect = NSRect::new(NSPoint::new(wanted.x, wanted.y), size);
-        let fitted: NSRect = msg_send![window, constrainFrameRect: rect, toScreen: screen];
+        let fitted: NSRect = if capture {
+            rect
+        } else {
+            msg_send![window, constrainFrameRect: rect, toScreen: screen]
+        };
         let visible: bool = msg_send![window, isVisible];
         let _: () = msg_send![window, setFrame: fitted, display: visible];
         true

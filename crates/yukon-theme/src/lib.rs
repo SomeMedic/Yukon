@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod browser;
-pub use browser::{BrowserColors, BrowserTheme, water_glass_colors};
+pub use browser::{BrowserColors, BrowserTheme, lagoon_page_tint, water_glass_colors};
 
 pub mod color;
 pub mod dev_tokens;

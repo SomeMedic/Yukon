@@ -13,13 +13,98 @@ use crate::i18n::t;
 use crate::msg::Msg;
 use crate::pages::{history_model::host_label, links};
 use crate::primitives::controls::{PushButton, tooltip};
-use crate::primitives::favicon::{Favicon, letter_tile, render_favicon};
+use crate::primitives::favicon::{
+    Favicon, FaviconInker, favicon_tone, letter_tile, render_favicon, white_glyph,
+};
 use crate::primitives::icons::{Icon, icon};
+use crate::primitives::site_icons::SiteIcon;
 use crate::primitives::theme_bridge::hsla;
-use crate::primitives::tokens::{self, shadow, space, typography::TextRole};
+use crate::primitives::tokens::{self, space, typography::TextRole};
 use crate::scale::px;
 use crate::window::{chrome::Chrome, layout::Rect};
 use yukon_theme::layout::home::*;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Mark {
+    Standard,
+    Silhouette,
+    Tall,
+    Vivid,
+}
+
+impl Mark {
+    fn for_icon(icon: &Favicon) -> Self {
+        match icon {
+            Favicon::Site(SiteIcon::Github) => Self::Silhouette,
+            Favicon::Site(SiteIcon::Figma | SiteIcon::Linear) => Self::Tall,
+            Favicon::Site(SiteIcon::Spotify) => Self::Vivid,
+            Favicon::Template {
+                inker: FaviconInker::DarkClassic(_),
+                ..
+            } => Self::Silhouette,
+            Favicon::Template {
+                inker: FaviconInker::Light(_),
+                ..
+            } => Self::Vivid,
+            Favicon::Image(image) => Self::from_raster(image).unwrap_or(Self::Standard),
+            _ => Self::Standard,
+        }
+    }
+
+    fn from_raster(image: &gpui::RenderImage) -> Option<Self> {
+        if image.is_half_float() {
+            return None;
+        }
+        let pixels = image.as_bytes(0)?;
+        let size = image.size(0);
+        let (w, h) = (size.width.0 as usize, size.height.0 as usize);
+        if w == 0 || h == 0 || pixels.get(3).is_none_or(|a| *a >= 128) {
+            return None;
+        }
+        let tone = favicon_tone(image)?;
+        if tone.bright.contrast_ratio(RgbaColor::BLACK) < 2.5
+            && tone.bright.distance(tone.deep) < 0.18
+        {
+            return Some(Self::Silhouette);
+        }
+        if tone.deep.contrast_ratio(RgbaColor::WHITE) < 1.5 {
+            return Some(Self::Vivid);
+        }
+        if tone.bright.contrast_ratio(RgbaColor::WHITE) >= 3. {
+            return None;
+        }
+
+        let (mut left, mut right, mut top, mut bottom) = (w, 0, h, 0);
+        for y in (0..h).step_by(h.div_ceil(16)) {
+            for x in (0..w).step_by(w.div_ceil(16)) {
+                if pixels[(y * w + x) * 4 + 3] >= 128 {
+                    left = left.min(x);
+                    right = right.max(x + 1);
+                    top = top.min(y);
+                    bottom = bottom.max(y + 1);
+                }
+            }
+        }
+        let width = right.checked_sub(left)? as f32;
+        let height = bottom.checked_sub(top)? as f32;
+        if width < 0.8 * height {
+            Some(Self::Tall)
+        } else if height >= 0.85 * width && tone.bright.luminance() < 0.85 {
+            Some(Self::Vivid)
+        } else {
+            None
+        }
+    }
+
+    fn tile_ratio(self) -> f32 {
+        match self {
+            Self::Standard => 0.64,
+            Self::Silhouette => 0.68,
+            Self::Tall => 0.88,
+            Self::Vivid => 0.74,
+        }
+    }
+}
 
 #[derive(Clone, Copy)]
 struct Link<'a> {
@@ -61,15 +146,62 @@ impl Link<'_> {
         .hover(move |style| style.bg(p.row_hover))
     }
 
-    fn glyph(self, c: &Chrome, tab: &Tab, side: f32) -> AnyElement {
-        let resolved = crate::bookmarks_bar::bookmark_favicon(
+    fn resolve(self, c: &Chrome, tab: &Tab) -> Favicon {
+        crate::bookmarks_bar::bookmark_favicon(
             c.host.as_ref(),
             &tab.profile_id,
             self.url,
             self.icon,
             self.title,
-        );
-        let initial = match &resolved {
+        )
+    }
+
+    fn tile(self, c: &Chrome, tab: &Tab) -> AnyElement {
+        let resolved = self.resolve(c, tab);
+        let mark = Mark::for_icon(&resolved);
+        let dark = mark != Mark::Standard;
+        let side = LAGOON_FAVORITE * mark.tile_ratio();
+        super::home::lagoon_tile(LAGOON_FAVORITE, dark)
+            .child(self.draw(c, &resolved, mark, side, dark))
+            .into_any_element()
+    }
+
+    fn glyph(self, c: &Chrome, tab: &Tab, side: f32) -> AnyElement {
+        let resolved = self.resolve(c, tab);
+        let mark = if c.p.dark {
+            Mark::for_icon(&resolved)
+        } else {
+            Mark::Standard
+        };
+        if mark == Mark::Tall {
+            return div()
+                .size(px(side))
+                .flex_none()
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(hsla(RgbaColor::WHITE))
+                .rounded(px(side * LAGOON_CORNER_RATIO))
+                .child(self.draw(c, &resolved, mark, side * 0.94, false))
+                .into_any_element();
+        }
+        self.draw(c, &resolved, mark, side, c.p.dark)
+    }
+
+    fn draw(self, c: &Chrome, resolved: &Favicon, mark: Mark, side: f32, dark: bool) -> AnyElement {
+        if dark && mark == Mark::Silhouette {
+            if let Favicon::Template {
+                inker: FaviconInker::DarkClassic(image),
+                ..
+            } = resolved
+            {
+                return render_favicon(&Favicon::Image(Arc::clone(image)), side, c.p);
+            }
+            if let Some(glyph) = white_glyph(resolved, side) {
+                return glyph;
+            }
+        }
+        let initial = match resolved {
             Favicon::Glyph(Icon::Globe) => self
                 .title
                 .chars()
@@ -90,7 +222,9 @@ impl Link<'_> {
             });
             return letter_tile(initial, side, &palette);
         }
-        render_favicon(&resolved, side, c.p)
+        let mut palette = *c.p;
+        palette.dark = dark;
+        render_favicon(resolved, side, &palette)
     }
 }
 
@@ -211,7 +345,8 @@ fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> Stateful<Div> {
     .when(lagoon, |button| {
         button
             .bg(white)
-            .shadow(tokens::shadows(&shadow::CONTACT, p.dark))
+            .continuous_corners()
+            .shadow(tokens::shadows(&LAGOON_TILE_SHADOW, p.dark))
     })
     .when(!lagoon, |button| {
         button.border_1().border_color(p.text.opacity(0.5))
@@ -244,17 +379,7 @@ fn lagoon(c: &Chrome, tab: &Tab, bar: Rect) -> AnyElement {
                 .flex_col()
                 .gap(px(space::ML))
                 .rounded(px(LAGOON_FAVORITE * LAGOON_CORNER_RATIO))
-                .child(
-                    div()
-                        .size(px(LAGOON_FAVORITE))
-                        .rounded(px(LAGOON_FAVORITE * LAGOON_CORNER_RATIO))
-                        .bg(white)
-                        .shadow(tokens::shadows(&shadow::CONTACT, c.p.dark))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(link.glyph(c, tab, 34.0)),
-                )
+                .child(link.tile(c, tab))
                 .child(
                     TextRole::Label
                         .apply(div())
@@ -343,6 +468,7 @@ fn carbon(c: &Chrome, tab: &Tab, bar: Rect, below: f32) -> AnyElement {
         .filter_map(|slot| history.entry_at(slot));
     let p = *c.p;
     let label = p.text.opacity(0.60);
+    let shortcuts = crate::sidebar::search_tabs::shortcuts(c);
     div()
         .absolute()
         .left(px(bar.x))
@@ -380,6 +506,13 @@ fn carbon(c: &Chrome, tab: &Tab, bar: Rect, below: f32) -> AnyElement {
             };
             let domain = host_label(&entry.url);
             let title = link.label();
+            let shortcut = shortcuts
+                .iter()
+                .filter_map(|(id, key)| {
+                    let open = c.state.tab(id.as_str())?;
+                    (open.profile_id == tab.profile_id && open.url == entry.url).then_some(key)
+                })
+                .min();
             link.button(index, c, tab)
                 .w_full()
                 .h(px(CARBON_ROW))
@@ -403,6 +536,17 @@ fn carbon(c: &Chrome, tab: &Tab, bar: Rect, below: f32) -> AnyElement {
                             .child(SharedString::from(domain)),
                     )
                 })
+                .when_some(shortcut, |row, key| {
+                    row.child(
+                        div()
+                            .ml_auto()
+                            .flex_none()
+                            .font_family("Menlo")
+                            .text_size(px(12.))
+                            .text_color(p.text_secondary)
+                            .child(SharedString::from(key.replace('⌘', "⌘ "))),
+                    )
+                })
         }))
         .into_any_element()
 }
@@ -421,6 +565,34 @@ pub(super) fn render(c: &Chrome, tab: &Tab, bar: Rect, below: f32) -> AnyElement
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bookmark_bitmaps_and_bundled_marks_use_the_same_tile_treatment() {
+        use crate::primitives::{favicon::favicon_from_rgba, web_image};
+        for site in [
+            SiteIcon::Github,
+            SiteIcon::Figma,
+            SiteIcon::Spotify,
+            SiteIcon::Youtube,
+            SiteIcon::Gmail,
+            SiteIcon::Notion,
+        ] {
+            let pixels = web_image::thumbnail(site.bytes(false), 64).unwrap();
+            let bitmap = Favicon::Image(favicon_from_rgba(pixels));
+            assert_eq!(
+                Mark::for_icon(&bitmap),
+                Mark::for_icon(&Favicon::Site(site)),
+                "{site:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn solid_favicons_keep_their_original_details() {
+        let pixels = image::RgbaImage::from_pixel(16, 16, image::Rgba([8, 9, 12, 255]));
+        let bitmap = crate::primitives::favicon::favicon_from_rgba(pixels);
+        assert_eq!(Mark::for_icon(&Favicon::Image(bitmap)), Mark::Standard);
+    }
 
     #[test]
     fn recent_links_follow_history_edits_and_never_cross_profiles() {

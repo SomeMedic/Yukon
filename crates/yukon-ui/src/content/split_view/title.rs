@@ -17,7 +17,18 @@ pub(crate) fn pane_body(layout: &ChromeLayout, rect: Rect) -> Rect {
         return rect;
     }
     let header = tabs::header_height(rect.h);
-    Rect::new(rect.x, rect.y + header, rect.w, (rect.h - header).max(0.))
+    if header == 0. {
+        return rect;
+    }
+    let rim = FOCUS_RING_WIDTH
+        .min(rect.w.max(0.) / 2.)
+        .min((rect.h - header - tabs::MIN_BODY).max(0.));
+    Rect::new(
+        rect.x + rim,
+        rect.y + header,
+        (rect.w - 2. * rim).max(0.),
+        rect.h - header - rim,
+    )
 }
 
 pub(super) fn frame(
@@ -28,7 +39,8 @@ pub(super) fn frame(
     content: AnyElement,
 ) -> AnyElement {
     let body = pane_body(c.layout, rect);
-    let title_h = rect.h - body.h;
+    let title_h = body.y - rect.y;
+    let rim = body.x - rect.x;
     if title_h <= 0. {
         return content;
     }
@@ -131,9 +143,9 @@ pub(super) fn frame(
         .child(
             div()
                 .absolute()
-                .left_0()
-                .right_0()
-                .bottom_0()
+                .left(px(rim))
+                .right(px(rim))
+                .bottom(px(rim))
                 .top(px(title_h))
                 .debug_selector(move || format!("split-body:{body_id}"))
                 .child(content),
@@ -147,7 +159,7 @@ pub(super) fn frame(
                     .rounded(px(radius))
                     .continuous_corners()
                     .border_1()
-                    .border_color(p.hairline),
+                    .border_color(p.divider),
             )
         })
         .into_any_element()
@@ -174,11 +186,16 @@ mod tests {
             for height in 0..940 {
                 let pane = Rect::new(200., 85., 513., height as f32);
                 let body = pane_body(&layout, pane);
+                let rim = match height {
+                    0..=109 => 0.,
+                    110 => 1.,
+                    _ => FOCUS_RING_WIDTH,
+                };
                 assert_eq!(
-                    (body.x, body.w, body.bottom()),
-                    (pane.x, pane.w, pane.bottom())
+                    (body.x, body.right(), body.bottom()),
+                    (pane.x + rim, pane.right() - rim, pane.bottom() - rim)
                 );
-                assert!(body.h >= 0.);
+                assert!(body.h >= tabs::MIN_BODY.min(pane.h));
                 assert_eq!(body.y - pane.y, if height >= 109 { 45. } else { 0. });
             }
         }
@@ -209,6 +226,8 @@ mod tests {
                 let body = browser.drawn(cx, tab_selector("split-body", id));
                 assert_eq!(title.size.height, px(tabs::HEADER));
                 assert_eq!(body.top(), title.bottom());
+                assert_eq!(body.left(), title.left() + px(FOCUS_RING_WIDTH));
+                assert_eq!(body.right(), title.right() - px(FOCUS_RING_WIDTH));
                 browser.click(cx, tab_selector("split-title", id));
                 assert_eq!(browser.active(), *id);
             }

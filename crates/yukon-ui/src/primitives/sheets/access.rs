@@ -1,5 +1,6 @@
 use super::{Dialog, SheetSize};
 use crate::i18n::t;
+use crate::icon_picker::symbols::SymbolWeight;
 use crate::look::Palette;
 use crate::primitives::controls::IconButton;
 use crate::primitives::icons::Icon;
@@ -16,13 +17,25 @@ pub(crate) const LABEL: f32 = 15.;
 pub(crate) const DETAIL: f32 = 13.;
 
 pub(crate) fn panel_fill(p: &Palette) -> Option<gpui::Div> {
-    (!p.glass && p.browser_surface_fill.is_some()).then(|| {
+    p.browser_surface_fill.map(|_| {
+        let fill = if p.glass {
+            p.panel.alpha(if p.dark { 0.27 } else { 0.40 })
+        } else {
+            p.panel
+        };
         div()
             .absolute()
             .inset_0()
-            .rounded(px(corner(p.browser_theme) - 1.))
-            .bg(p.panel)
+            .rounded(px(corner(p.browser_theme)))
+            .bg(fill)
+            .when(p.browser_theme == BrowserTheme::Canoe, |layer| {
+                layer.border(px(0.8)).border_color(p.text.opacity(0.38))
+            })
     })
+}
+
+pub(crate) fn divider(p: &Palette) -> gpui::Div {
+    crate::primitives::list::divider(p, false, 0.).h(px(0.8))
 }
 
 pub(crate) fn dim_popover(p: &Palette, progress: f32, panel: AnyElement) -> AnyElement {
@@ -76,6 +89,9 @@ pub(crate) fn close(
     click: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
 ) -> IconButton {
     IconButton::new(id, Icon::XMark, p)
+        .glyph(14.)
+        .weight(SymbolWeight::Medium)
+        .color(p.text_secondary)
         .selector(id)
         .label(t("Close"))
         .tooltip("Close", p)
@@ -133,7 +149,11 @@ impl AccessPrompt {
                                     .text_color(p.text_secondary)
                                     .child(self.source),
                             )
-                            .child(close(self.close_id, p, c.emit.click(self.dismiss))),
+                            .child(div().mr(px(-5.)).child(close(
+                                self.close_id,
+                                p,
+                                c.emit.click(self.dismiss),
+                            ))),
                     )
                     .child(title(theme, self.question, TITLE_SIZE).whitespace_normal())
                     .child(

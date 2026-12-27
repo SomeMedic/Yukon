@@ -1,13 +1,14 @@
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Page {
     Web,
+    Internal,
     Home,
     PrivateHome,
 }
 
 #[derive(Clone, Copy)]
 pub(super) struct Shelf {
-    pub private_home: bool,
+    page: Page,
     pub overview: bool,
     pub narrow: bool,
     pub small: bool,
@@ -24,15 +25,25 @@ pub(super) struct Shelf {
     pub row: f32,
     pub side: f32,
     pub gutter: f32,
-    pub reload: bool,
     pub visible: f32,
 }
 
 impl Shelf {
+    pub fn private_home(self) -> bool {
+        self.page == Page::PrivateHome
+    }
+    pub fn reload(self) -> bool {
+        !self.narrow && matches!(self.page, Page::Web | Page::Internal)
+    }
+    pub fn centered(self) -> bool {
+        !self.narrow && matches!(self.page, Page::Home | Page::Internal)
+    }
+
     pub fn fit(width: f32, narrow: bool, page: Page, count: usize) -> Self {
         let private_home = page == Page::PrivateHome;
         let overview = !private_home || count > 1;
-        let home = page != Page::Web;
+        let home = matches!(page, Page::Home | Page::PrivateHome);
+        let centered = !narrow && matches!(page, Page::Home | Page::Internal);
         let small = width < 420.;
         let controls = if small { 30. } else { 40. };
         let side = if small {
@@ -60,7 +71,7 @@ impl Shelf {
             yukon_theme::layout::session_pages::PRIVATE_TAB_WIDTH
         } else if narrow {
             237.
-        } else if home {
+        } else if centered {
             225.
         } else {
             366.
@@ -76,8 +87,8 @@ impl Shelf {
         let visible = (address + others * (inactive + spacing)).min(room);
         let shelf = framing + visible;
         Self {
+            page,
             narrow,
-            private_home,
             overview,
             small,
             width: shelf,
@@ -113,7 +124,6 @@ impl Shelf {
             inactive,
             side,
             gutter,
-            reload,
             visible,
         }
     }
@@ -133,10 +143,15 @@ pub(super) struct Rail {
     pub tools: f32,
     pub avatar: f32,
     pub bottom: f32,
+    pub actions: RailActions,
+    pub list_height: f32,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct RailActions {
     pub history: bool,
     pub settings: bool,
     pub bookmarks: bool,
-    pub list_height: f32,
 }
 
 impl Rail {
@@ -184,9 +199,11 @@ impl Rail {
             tools,
             avatar,
             bottom,
-            history,
-            settings,
-            bookmarks,
+            actions: RailActions {
+                history,
+                settings,
+                bookmarks,
+            },
             list_height: content.min((height - overhead).max(0.)),
         }
     }
@@ -212,13 +229,25 @@ mod tests {
     }
 
     #[test]
+    fn internal_pages_keep_reload_and_center_the_short_address() {
+        let shelf = Shelf::fit(1360., false, Page::Internal, 5);
+        assert!(shelf.reload() && shelf.centered());
+        assert_eq!(shelf.address, 225.);
+        assert_eq!(shelf.width, 679.);
+        assert_eq!(shelf.bottom, 11.);
+        let narrow = Shelf::fit(724., true, Page::Internal, 5);
+        assert!(!narrow.centered());
+        assert_eq!(narrow.address, 237.);
+    }
+
+    #[test]
     fn private_shelf_expands_for_more_tabs() {
         let single = Shelf::fit(1360., false, Page::PrivateHome, 1);
-        assert!(!single.overview && !single.reload);
+        assert!(!single.overview && !single.reload());
         assert_eq!(single.visible, single.address);
         assert_eq!(single.width, 448.);
         let many = Shelf::fit(1360., false, Page::PrivateHome, 9);
-        assert!(many.overview && !many.reload);
+        assert!(many.overview && !many.reload());
         assert!(many.visible > single.visible);
         assert_eq!(many.bottom, 25.);
         assert_eq!(many.height, 55.);
@@ -227,7 +256,7 @@ mod tests {
     #[test]
     fn large_sessions_leave_controls_accessible() {
         for width in [320., 414., 724., 900., 1360., 1680.] {
-            for page in [Page::Web, Page::Home, Page::PrivateHome] {
+            for page in [Page::Web, Page::Internal, Page::Home, Page::PrivateHome] {
                 let shelf = Shelf::fit(width, width < 900., page, 100);
                 assert!(shelf.left >= 4. && shelf.width <= width - 8.);
                 assert!(shelf.address >= 130. && shelf.address <= shelf.visible);

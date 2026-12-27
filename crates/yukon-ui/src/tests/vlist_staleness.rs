@@ -345,6 +345,15 @@ fn themed_bookmarks_switch_between_saved_cards_and_folder_tree(cx: &mut TestAppC
     browser.new_tab(cx, "yukon://bookmarks");
     browser.redraw(cx);
     let cover = browser.drawn(cx, "bookmark-cover-0");
+    let search = browser.drawn(cx, "page-search");
+    let organize = browser.drawn(cx, "bookmarks-organize");
+    let create = browser.drawn(cx, "bookmarks-new-folder");
+    assert_eq!(
+        search.size.width,
+        px(yukon_theme::layout::library::SEARCH_WIDTH)
+    );
+    assert!(organize.right() <= search.left());
+    assert!(search.right() <= create.left());
     assert_eq!(
         cover.size.height,
         px(yukon_theme::layout::library::COVER_HEIGHT)
@@ -383,7 +392,10 @@ fn themed_history_reflows_when_two_rows_are_selected_and_cleared(cx: &mut TestAp
     browser.redraw(cx);
     browser.drawn(cx, "history-delete-selection");
     let selected = browser.drawn(cx, "history-check-1");
-    assert!(selected.origin.y > before.origin.y);
+    assert_eq!(
+        selected.origin.y - before.origin.y,
+        px(yukon_theme::layout::library::HISTORY_BAR)
+    );
     browser.click(cx, "history-cancel-selection");
     browser.redraw(cx);
     assert!(browser.bounds(cx, "history-selection-bar").is_none());
@@ -409,9 +421,18 @@ fn themed_downloads_lay_out_active_progress_and_move_finished_items(cx: &mut Tes
     let key = format!("downloads-page:{}:{tab}", browser.window);
     let keys = virtual_list::item_keys(&key);
     assert_eq!(keys[0].as_ref(), "a");
-    browser.drawn(cx, "download-toggle:a");
-    browser.drawn(cx, "download-cancel:a");
-    browser.drawn(cx, "download-progress-a");
+    let toggle = browser.drawn(cx, "download-toggle:a");
+    let cancel = browser.drawn(cx, "download-cancel:a");
+    let more = browser.drawn(cx, "download-more-a");
+    let progress = browser.drawn(cx, "download-progress-a");
+    assert!(progress.right() <= more.left());
+    assert!(more.right() <= toggle.left());
+    assert!(toggle.right() <= cancel.left());
+    assert_eq!(
+        progress.size.height,
+        px(yukon_theme::layout::library::PROGRESS)
+    );
+    browser.drawn(cx, "downloads-clear-all");
     let height = virtual_list::item_heights(&key).iter().sum::<f32>();
     browser.upsert_download(
         cx,

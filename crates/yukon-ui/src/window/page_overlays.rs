@@ -54,6 +54,18 @@ pub struct OfflineDocument {
     pub url: Arc<str>,
 }
 
+impl PageOverlay {
+    pub(crate) fn offline_for(&self, tab: &yukon_state::tabs::Tab) -> bool {
+        self.offline
+            .as_ref()
+            .is_some_and(|failed| failed.url.as_ref() == tab.url.as_str())
+            && !tab.shows_new_tab()
+            && self.gone.is_none()
+            && !self.unresponsive
+            && self.handoff.is_none()
+    }
+}
+
 pub const RESTART_YUKON: &str = "restartYukon";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1550,15 +1562,11 @@ fn pane_marks(
     stage: &crate::window::overlay_stage::OverlayStage,
 ) -> Vec<AnyElement> {
     let mut out = Vec::new();
-    if let Some(failed) = &overlay.offline
+    if overlay.offline.is_some()
         && c.layout.browser_theme.is_some()
         && !crate::sidebar::search_tabs::is_open(c.window.id.as_str())
-        && overlay.gone.is_none()
-        && !overlay.unresponsive
-        && overlay.handoff.is_none()
         && let Some(target) = c.state.tab(tab.as_str())
-        && !target.shows_new_tab()
-        && target.url.as_str() == failed.url.as_ref()
+        && overlay.offline_for(target)
     {
         out.push(session::offline(c, page, tab, &target.url));
     }

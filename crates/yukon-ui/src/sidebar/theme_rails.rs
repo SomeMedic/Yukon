@@ -1,3 +1,4 @@
+mod canoe;
 mod geometry;
 
 #[cfg(all(test, target_os = "macos"))]
@@ -18,7 +19,7 @@ use crate::primitives::icons::{Icon, icon};
 use crate::primitives::theme_bridge::hsla as ink;
 use crate::primitives::tokens::{self, ShadowLevel, radius, typography::TextRole};
 use crate::scale::px;
-use crate::sidebar::tab_row;
+use crate::sidebar::{row_look, tab_row};
 use crate::window::chrome::{Chrome, TabDrag, TabDragGhost, tab_title};
 use geometry::{Page, Rail, Shelf};
 use gpui::{
@@ -34,16 +35,10 @@ use yukon_state::{
 use yukon_theme::layout::session_pages::{PRIVATE_TAB_ICON, PRIVATE_TAB_LABEL};
 use yukon_theme::{BrowserTheme, RgbaColor};
 
-const SHELF_SHADOW: ShadowLevel = ShadowLevel {
-    opacity_dark: 0.20,
-    opacity_light: 0.20,
-    radius: 12.,
-    offset: [0., 5.],
-};
-
 const ACTIVE_CARBON: RgbaColor = RgbaColor::WHITE;
 const ACTIVE_INK: RgbaColor = RgbaColor::BLACK;
-const DAY_PAPER: RgbaColor = RgbaColor::hex(0xfff9ec);
+const PROFILE_START: RgbaColor = RgbaColor::hex(0x86b9ff);
+const PROFILE_END: RgbaColor = RgbaColor::hex(0x4275da);
 
 pub(crate) fn render(c: &Chrome<'_>, home: bool, window: &mut Window, cx: &mut App) -> AnyElement {
     let theme = c.p.browser_theme;
@@ -56,9 +51,9 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, window: &mut Window, cx: &mut A
     }
     let narrow = theme.narrow(c.layout.width);
     let selected = tabs.iter().position(|id| c.is_active(id));
-    let scroll = reveal_selected(c, selected, tabs.len(), window, cx);
     match theme {
         BrowserTheme::Carbon => {
+            let scroll = reveal_selected(c, selected, tabs.len(), Page::Web, window, cx);
             let [width, top, _, _] = theme.insets(c.layout.width);
             let rail = Rail::fit(width, top, c.layout.height, narrow, tabs.len());
             carbon(c, rail, &tabs, scroll, window, cx)
@@ -71,13 +66,21 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, window: &mut Window, cx: &mut A
                         && c.state.split_of(tab.id.as_str()).is_none()
                 }) {
                 Page::PrivateHome
+            } else if crate::sidebar::search_tabs::is_open(c.window.id.as_str())
+                || (!c.state.settings.show_full_url
+                    && c.active.is_some_and(|tab| {
+                        crate::window::chrome::internal_title(&tab.url).is_some()
+                    }))
+            {
+                Page::Internal
             } else if home {
                 Page::Home
             } else {
                 Page::Web
             };
             let shelf = Shelf::fit(c.layout.width, narrow, page, tabs.len());
-            canoe(c, shelf, &tabs, scroll, window, cx)
+            let scroll = reveal_selected(c, selected, tabs.len(), page, window, cx);
+            canoe::render(c, shelf, &tabs, scroll, window, cx)
         }
         BrowserTheme::Lagoon => div().into_any_element(),
     }
@@ -87,12 +90,13 @@ fn reveal_selected(
     c: &Chrome,
     selected: Option<usize>,
     count: usize,
+    page: Page,
     window: &mut Window,
     cx: &mut App,
 ) -> ScrollHandle {
     let key = (
         c.p.browser_theme,
-        c.active.is_some_and(|tab| tab.shows_new_tab()),
+        page,
         c.layout.width,
         c.layout.height,
         selected,
@@ -194,9 +198,11 @@ fn private(c: &Chrome) -> bool {
     c.window.profile_id.is_incognito() || c.window.kind == WindowKind::Incognito
 }
 
-fn profile(c: &Chrome, side: f32, window: &mut Window, cx: &mut App) -> AnyElement {
+fn profile(c: &Chrome, rail: Rail, window: &mut Window, cx: &mut App) -> AnyElement {
     let p = c.p;
+    let side = rail.avatar;
     let private = private(c);
+    let portrait = rail.narrow && !private && !c.look.high_contrast;
     let title = if private {
         "Incognito"
     } else {
@@ -218,7 +224,17 @@ fn profile(c: &Chrome, side: f32, window: &mut Window, cx: &mut App) -> AnyEleme
         .w(px(side))
         .justify_center()
         .flex_none()
-        .map(|button| TabControl::backing(button, p.row_selected))
+        .map(|button| {
+            if portrait {
+                button.bg(gpui::linear_gradient(
+                    135.,
+                    gpui::linear_color_stop(ink(PROFILE_START), 0.),
+                    gpui::linear_color_stop(ink(PROFILE_END), 1.),
+                ))
+            } else {
+                TabControl::backing(button, p.row_selected)
+            }
+        })
         .tooltip(tooltip(title.into(), p));
     if private {
         return avatar
@@ -233,7 +249,17 @@ fn profile(c: &Chrome, side: f32, window: &mut Window, cx: &mut App) -> AnyEleme
         .child(
             TextRole::Label
                 .apply(div())
-                .text_color(p.text)
+                .font_weight(if portrait {
+                    gpui::FontWeight::MEDIUM
+                } else {
+                    gpui::FontWeight::SEMIBOLD
+                })
+                .text_size(px(if portrait { side * 0.49 } else { 14. }))
+                .text_color(if portrait {
+                    ink(RgbaColor::WHITE)
+                } else {
+                    p.text
+                })
                 .child(initial),
         )
         .on_click(move |event, window, cx| {
@@ -383,7 +409,11 @@ fn favicon(c: &Chrome, tab: &Tab, side: f32, white_tile: bool, address: bool) ->
             if matches!(face, crate::primitives::favicon::Favicon::NewTab) {
                 wrap.child(gpui::img(crate::ntp::yukon_logo()).size(px(side)))
             } else {
-                wrap.child(render_favicon(&face, side, &p))
+                wrap.when(!white_tile && p.dark, |wrap| {
+                    let lift = row_look::favicon_lift(c.look, &face);
+                    wrap.children(row_look::favicon_chip(&lift, side))
+                })
+                .child(render_favicon(&face, side, &p))
             }
         })
         .when(controls, |wrap| {
@@ -536,7 +566,7 @@ fn carbon(
         .child(list)
         .child(plus(c, rail.plus))
         .child(div().flex_1())
-        .when(rail.bookmarks, |column| {
+        .when(rail.actions.bookmarks, |column| {
             column.child(action(
                 c,
                 "rail-bookmarks",
@@ -546,7 +576,7 @@ fn carbon(
                 Command::ManageBookmarks,
             ))
         })
-        .when(rail.history, |column| {
+        .when(rail.actions.history, |column| {
             column.child(action(
                 c,
                 "rail-history",
@@ -556,7 +586,7 @@ fn carbon(
                 Command::ShowHistory,
             ))
         })
-        .when(rail.settings, |column| {
+        .when(rail.actions.settings, |column| {
             column.child(action(
                 c,
                 "rail-settings",
@@ -566,224 +596,6 @@ fn carbon(
                 Command::OpenSettings,
             ))
         })
-        .child(profile(c, rail.avatar, window, cx))
-        .into_any_element()
-}
-
-fn history(c: &Chrome, shelf: Shelf, back: bool) -> IconButton {
-    let (id, arrow, glyph, title) = if back {
-        ("rail-back", "arrow.left", Icon::ChevronLeft, "Back")
-    } else {
-        ("rail-forward", "arrow.right", Icon::ArrowRight, "Forward")
-    };
-    let button = IconButton::new(id, glyph, c.p)
-        .symbol_name(arrow)
-        .square(shelf.controls, radius::toolbar())
-        .glyph(if shelf.narrow { 16. } else { 17. })
-        .weight(SymbolWeight::Medium)
-        .color(c.p.text)
-        .disabled_color(c.p.text.opacity(0.47))
-        .tooltip(title, c.p);
-    let Some(tab) = c.active else {
-        return button.disabled(true);
-    };
-    let state = nav_buttons::history_of(c.state, tab, c.host.as_ref());
-    if back {
-        let commands = nav_buttons::back_msgs(c.state, tab, c.host.back_to_new_tab(&tab.id));
-        button
-            .disabled(!state.back)
-            .on_click(toolbar::send_all(c.emit, commands))
-    } else {
-        button
-            .disabled(!state.forward)
-            .on_click(c.emit.click(Msg::Forward(tab.id.clone())))
-    }
-}
-
-fn reload(c: &Chrome, tab: &Tab, compact: bool) -> IconButton {
-    let (glyph, title, message) = if tab.live.loading {
-        (Icon::XMark, "Stop", Msg::Stop(tab.id.clone()))
-    } else {
-        (
-            Icon::Reload,
-            "Reload",
-            Msg::Reload {
-                tab: tab.id.clone(),
-                hard: false,
-            },
-        )
-    };
-    let emit = c.emit.clone();
-    let id = tab.id.clone();
-    IconButton::new("rail-reload", glyph, c.p)
-        .square(if compact { 24. } else { 40. }, radius::toolbar())
-        .glyph(if compact { 14. } else { 16. })
-        .weight(SymbolWeight::Medium)
-        .color(c.p.text)
-        .disabled(!toolbar::reload_enabled(tab))
-        .tooltip(title, c.p)
-        .on_click(c.emit.click(message))
-        .on_context_menu(move |event, window, cx| {
-            emit.send(
-                Msg::Menu(Some((MenuTarget::Reload(id.clone()), event.position()))),
-                window,
-                cx,
-            );
-        })
-}
-
-fn address(c: &Chrome, tab: &Tab, shelf: Shelf, window: &mut Window, cx: &mut App) -> AnyElement {
-    let p = c.p;
-    let mut label = toolbar::page_host_label(&tab.url);
-    if crate::sidebar::search_tabs::is_open(c.window.id.as_str()) {
-        label = crate::i18n::t("Tabs").to_owned();
-    } else if shelf.private_home {
-        label = crate::i18n::tr("Private Tab").to_owned();
-    } else if !c.state.settings.show_full_url
-        && let Some(title) = crate::window::chrome::internal_title(&tab.url)
-    {
-        label = title.to_owned();
-    } else if tab.shows_new_tab() || c.host.new_tab_shown(&tab.id) || label.is_empty() {
-        label = tab_row::shown_title(c, tab);
-    } else if c.state.settings.show_full_url {
-        label.push_str(&toolbar::url_trail(&tab.url, &tab.title, false, true));
-    }
-    let emit = c.emit.clone();
-    let id = tab.id.clone();
-    let text = TextRole::Title
-        .apply(div())
-        .flex_1()
-        .min_w_0()
-        .truncate()
-        .text_color(p.text)
-        .when(shelf.private_home, |label| {
-            label
-                .text_size(px(PRIVATE_TAB_LABEL))
-                .font_weight(gpui::FontWeight::MEDIUM)
-        })
-        .child(SharedString::from(label));
-    tab_target(c, tab, shelf.row, shelf.row / 2., true, window, cx)
-        .w(px(shelf.address))
-        .px(px(if shelf.small { 7. } else { 11. }))
-        .gap(px(if shelf.private_home && !shelf.narrow {
-            19.
-        } else {
-            8.
-        }))
-        .when(!shelf.private_home, |row| {
-            TabControl::backing(row, p.row_selected).child(favicon(c, tab, shelf.icon, false, true))
-        })
-        .when(shelf.private_home, |row| {
-            row.child(crate::primitives::icons::symbol_icon(
-                "theatermasks.fill",
-                Icon::Incognito,
-                PRIVATE_TAB_ICON,
-                p.form_accent,
-            ))
-        })
-        .child(
-            div()
-                .id("rail-url")
-                .debug_selector(|| "url-field".into())
-                .child(crate::window::hover_hold::toolbar_field_probe(
-                    c.window.id.as_str().to_owned(),
-                    tab.id.clone(),
-                ))
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .items_center()
-                .h_full()
-                .on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                    cx.stop_propagation();
-                    emit.open_url_bar_menu(id.clone(), event.position, window, cx);
-                })
-                .child(text),
-        )
-        .when(shelf.narrow && toolbar::reload_enabled(tab), |row| {
-            row.child(reload(c, tab, true))
-        })
-        .when(!shelf.narrow || !toolbar::reload_enabled(tab), |row| {
-            row.child(tab_row::close_button(c, tab))
-        })
-        .into_any_element()
-}
-
-fn divider(p: &Palette) -> Div {
-    div().flex_none().w(px(1.)).h(px(22.)).bg(p.divider)
-}
-
-fn canoe(
-    c: &Chrome,
-    shelf: Shelf,
-    tabs: &[TabId],
-    scroll: ScrollHandle,
-    window: &mut Window,
-    cx: &mut App,
-) -> AnyElement {
-    let p = c.p;
-    let cells = tabs
-        .iter()
-        .filter_map(|id| c.state.tab(id.as_str()))
-        .map(|tab| {
-            if c.is_active(&tab.id) {
-                return address(c, tab, shelf, window, cx);
-            }
-            tab_target(c, tab, shelf.row, shelf.row / 2., false, window, cx)
-                .w(px(shelf.inactive))
-                .justify_center()
-                .map(|row| {
-                    TabControl::backing(row, c.is_selected(&tab.id).then_some(p.row_selected))
-                })
-                .child(favicon(c, tab, shelf.icon, false, false))
-                .into_any_element()
-        });
-    let tabs = div()
-        .id("canoe-tabs")
-        .role(Role::TabList)
-        .debug_selector(|| "rail-tabs".into())
-        .flex_none()
-        .w(px(shelf.visible))
-        .h(px(shelf.row))
-        .flex()
-        .items_center()
-        .gap(px(shelf.spacing))
-        .overflow_x_scroll()
-        .track_scroll(&scroll)
-        .children(cells);
-    let paper = if p.dark || shelf.narrow || shelf.private_home {
-        p.panel
-    } else {
-        ink(DAY_PAPER)
-    };
-    div()
-        .id("canoe-shelf")
-        .absolute()
-        .left(px(shelf.left))
-        .bottom(px(shelf.bottom))
-        .w(px(shelf.width))
-        .h(px(shelf.height))
-        .flex()
-        .items_center()
-        .px(px(shelf.side))
-        .rounded(px(shelf.corner))
-        .bg(paper)
-        .border_1()
-        .border_color(p.text.opacity(0.38))
-        .shadow(tokens::shadows(&SHELF_SHADOW, p.dark))
-        .child(history(c, shelf, true))
-        .child(history(c, shelf, false))
-        .when(shelf.reload, |bar| {
-            if let Some(tab) = c.active {
-                bar.child(reload(c, tab, false))
-            } else {
-                bar.child(div().w(px(shelf.controls)))
-            }
-        })
-        .when(!shelf.narrow, |bar| bar.child(divider(p).ml(px(8.))))
-        .child(div().flex_none().mx(px(shelf.gutter)).child(tabs))
-        .when(!shelf.narrow, |bar| bar.child(divider(p).mr(px(8.))))
-        .child(plus(c, shelf.controls))
-        .when(shelf.overview, |bar| bar.child(all_tabs(c, shelf.controls)))
+        .child(profile(c, rail, window, cx))
         .into_any_element()
 }

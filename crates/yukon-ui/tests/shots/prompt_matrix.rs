@@ -10,6 +10,85 @@ use yukon_ui::site::model::PermissionAsk;
 const EXTENSION_REQUEST: &str = "mock-extension-install";
 const LOCATION_REQUEST: &str = "mock-geolocation";
 
+fn shelf_icon() -> Arc<gpui::Image> {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="98" height="98" viewBox="0 0 49 49">
+        <rect width="49" height="49" rx="11" fill="#356152"/>
+        <g fill="white">
+            <rect x="9" y="14" width="6" height="24" rx="1.5"/>
+            <rect x="16.5" y="17" width="7" height="21" rx="1.5"/>
+            <rect x="25" y="11" width="6" height="27" rx="1.5"/>
+            <rect x="32" y="14" width="5.5" height="24" rx="1.5" transform="rotate(-8 32 14)"/>
+        </g>
+        <path d="M18 21h4M18 34h4" stroke="#356152" stroke-width="1.5"/>
+    </svg>"##;
+    Arc::new(gpui::Image::from_bytes(
+        gpui::ImageFormat::Svg,
+        svg.as_bytes().to_vec(),
+    ))
+}
+
+fn extension_collection(host: &MockUiHost, window: &WindowId) {
+    let state = host.store().snapshot();
+    let first = state.active_tab(window.as_str()).expect("starter tab");
+    let profile = first.profile_id.clone();
+    host.dispatch(Action::UpdateProfile {
+        profile: profile.clone(),
+        patch: yukon_state::ProfilePatch {
+            name: Some("Личное".into()),
+            ..Default::default()
+        },
+    });
+    let folder = edits::add_folder_to_bar(host.store(), &profile, "Расширения").unwrap();
+    for (title, path) in [
+        ("Полка", "shelf"),
+        ("Сохранить статью", "shelf/save"),
+        ("Выделить цитату", "shelf/highlight"),
+        ("Для чтения", "reading"),
+        ("Заметки", "notes"),
+        ("Моя библиотека", "library"),
+    ] {
+        let url = format!("https://addons.example/{path}");
+        edits::add_url(host.store(), &profile, &folder, None, title, &url).unwrap();
+    }
+    host.dispatch(Action::UpdatePage {
+        tab: first.id.clone(),
+        update: yukon_state::actions::PageUpdate {
+            url: Some("https://github.com/SomeMedic/Yukon".into()),
+            title: Some("SomeMedic / Yukon".into()),
+            ..Default::default()
+        },
+    });
+    for (title, url) in [
+        ("Yukon в Figma", "https://www.figma.com/"),
+        ("Daily Mix 01", "https://open.spotify.com/"),
+    ] {
+        let tab = host
+            .store()
+            .dispatch(Action::NewTab {
+                window: window.clone(),
+                tab: NewTab {
+                    url: Some(url.into()),
+                    ..Default::default()
+                },
+            })
+            .unwrap()
+            .tab
+            .unwrap();
+        host.dispatch(Action::UpdatePage {
+            tab,
+            update: yukon_state::actions::PageUpdate {
+                title: Some(title.into()),
+                audible: Some(url == "https://open.spotify.com/"),
+                ..Default::default()
+            },
+        });
+    }
+    host.dispatch(Action::NewTab {
+        window: window.clone(),
+        tab: NewTab::default(),
+    });
+}
+
 pub(super) fn shoot(dir: PathBuf) {
     assert!(
         dir.is_absolute(),
@@ -40,12 +119,14 @@ fn review(dir: &Path, theme: &str, appearance: &str, location: bool) {
         let url = if location {
             "https://maps.example/"
         } else {
-            "https://addons.example/"
+            extension_collection(host, window);
+            "yukon://bookmarks"
         };
         host.dispatch(Action::NewTab {
             window: window.clone(),
             tab: NewTab {
                 url: Some(url.into()),
+                index: Some(0),
                 ..Default::default()
             },
         });
@@ -75,7 +156,7 @@ fn review(dir: &Path, theme: &str, appearance: &str, location: bool) {
                     request_id: EXTENSION_REQUEST.into(),
                     name: "Полка".into(),
                     kind: "install".into(),
-                    icon: None,
+                    icon: Some(shelf_icon()),
                     permissions: vec![
                         "Просматривать и менять закладки".into(),
                         "Читать открытую страницу по нажатию".into(),
@@ -111,6 +192,12 @@ fn review(dir: &Path, theme: &str, appearance: &str, location: bool) {
     };
     let name = format!("{theme}-{appearance}-{scene}");
     assert_eq!(i18n::active(), Locale::Russian);
+    if !location {
+        assert!(
+            drawn_now(&mut shot, "bookmark-cover-0").is_some(),
+            "{name} must include the bookmarks collection"
+        );
+    }
     assert!(
         drawn_now(&mut shot, detail).is_some(),
         "{name} must show the requested access"

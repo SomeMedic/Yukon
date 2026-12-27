@@ -147,11 +147,26 @@ impl RenderOnce for ThemePicker {
                                     .flex()
                                     .items_center()
                                     .gap(px(a::CHECK_GAP))
-                                    .child(if selected {
-                                        icon(Icon::CheckCircleFill, a::SECTION_TITLE, p.form_accent)
-                                    } else {
-                                        icon(Icon::Circle, a::SECTION_TITLE, p.text_secondary)
-                                    })
+                                    .child(
+                                        div()
+                                            .flex_none()
+                                            .flex()
+                                            .justify_center()
+                                            .w(px(a::CHECK_WIDTH))
+                                            .child(if selected {
+                                                icon(
+                                                    Icon::CheckCircleFill,
+                                                    a::SECTION_TITLE,
+                                                    p.form_accent,
+                                                )
+                                            } else {
+                                                icon(
+                                                    Icon::Circle,
+                                                    a::SECTION_TITLE,
+                                                    p.text_secondary,
+                                                )
+                                            }),
+                                    )
                                     .child(
                                         div()
                                             .min_w_0()

@@ -1,4 +1,9 @@
 {
+ "Offline": "离线",
+ "Tab shortcut": "快捷键",
+ "Cancel installation": "取消安装",
+ "{count} tab": "{count} 个标签页",
+ "{count} tabs": "{count} 个标签页",
  "Add “{name}”?": "要添加“{name}”吗？",
  "Turn “{name}” back on?": "要重新启用“{name}”吗？",
  "“{name}” needs new permissions": "“{name}”需要新的权限",

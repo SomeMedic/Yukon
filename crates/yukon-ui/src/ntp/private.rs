@@ -123,7 +123,7 @@ pub(super) fn page(
         .left(px(bar.x)).top(px(geometry.mark.y - page.y))
         .w(px(bar.w)).h(px(height))
         .overflow_hidden().flex().flex_col().justify_end()
-        .pb(px(if show_blurb { if glass { 27. } else { 25. } } else { 12. }))
+        .pb(px(if show_blurb { if glass { 26. } else { 24. } } else { 12. }))
         .text_color(color)
         .when(glass, |d| d.items_center().text_center())
         .when(!glass, |d| d.items_start())
@@ -133,7 +133,7 @@ pub(super) fn page(
                 .flex_none()
                 .flex()
                 .items_center().justify_center()
-                .mb(px(20.))
+                .mb(px(22.))
                 .child(symbol_icon("theatermasks", Icon::Incognito, metrics.symbol, accent)
                     .weight(SymbolWeight::Medium))
         ))
@@ -144,13 +144,13 @@ pub(super) fn page(
                 .flex_none()
                 .when(paper, |d| d.font_family("Georgia"))
                 .child(home::tracked(
-                    headline, title_size, if paper { heading_tracking(theme, title_size) } else { -2.26 * title_size / metrics.heading },
+                    headline, title_size, private_tracking(theme, title_size),
                     if paper { FontWeight::BOLD } else if glass { FontWeight::SEMIBOLD } else { FontWeight::MEDIUM },
                 ))
         )
         .when(show_blurb, |d| d.child(
             div().debug_selector(|| "ntp-incognito-blurb".into())
-                .mt(px(16.)).w(px(bar.w.min(SUMMARY_WIDTH)))
+                .mt(px(14.)).w(px(bar.w.min(SUMMARY_WIDTH)))
                 .flex_none().text_size(px(HINT)).line_height(px(25.)).text_color(color.opacity(0.90))
                 .child(t("Yukon clears your browsing history and site data when you close all private windows. Bookmarks and downloaded files stay on this device."))
         ));

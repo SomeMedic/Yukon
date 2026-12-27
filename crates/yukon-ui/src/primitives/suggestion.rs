@@ -7,11 +7,11 @@ use super::tokens::{line_height, radius, space, type_size};
 use crate::host::UiHost;
 use crate::look::{Look, Palette};
 use crate::scale::px;
-use yukon_state::{ProfileId, WindowId, omnibox::suggest::Suggestion};
 use gpui::{
     AnyElement, App, ClickEvent, Div, ElementId, Hsla, SharedString, Stateful, Window, div,
     prelude::*,
 };
+use yukon_state::{ProfileId, WindowId, omnibox::suggest::Suggestion};
 
 pub const ROW_HEIGHT: f32 = 36.0;
 pub const ROW_GAP_Y: f32 = space::XXS;
@@ -206,7 +206,7 @@ pub(crate) fn browser_option(
     selected: bool,
     look: &Look,
 ) -> Stateful<Div> {
-    use yukon_theme::layout::search::{SearchLayout, ROW_PAD, ICON_GAP};
+    use yukon_theme::layout::search::{ICON_GAP, ROW_PAD, SearchLayout};
     let theme = look.p.browser_theme;
     let metrics = SearchLayout::of(theme);
     let fill = if look.p.browser_surface_fill.is_none() {
@@ -262,6 +262,7 @@ pub(crate) fn browser_icon(
     host: &dyn UiHost,
     window: &WindowId,
     profile: &ProfileId,
+    look: &Look,
     p: &Palette,
     s: &Suggestion,
 ) -> Div {
@@ -286,12 +287,20 @@ pub(crate) fn browser_icon(
             favicon,
             ..
         } => {
+            use crate::sidebar::row_look;
+
             let shown = favicon_of(url, favicon.as_deref(), None, title);
-            render_favicon(
-                &resolve_page_favicon(shown, url, host, profile),
-                RESULT_FAVICON,
-                p,
-            )
+            let face = resolve_page_favicon(shown, url, host, profile);
+            div()
+                .relative()
+                .size(px(RESULT_FAVICON))
+                .when(p.dark, |wrap| {
+                    let surfaces = row_look::surfaces_under(look, &[p.panel]);
+                    let lift = row_look::favicon_lift_on(look, &face, surfaces);
+                    wrap.children(row_look::favicon_chip(&lift, RESULT_FAVICON))
+                })
+                .child(render_favicon(&face, RESULT_FAVICON, p))
+                .into_any_element()
         }
         _ => leading(host, window, profile, p, s, p.text_secondary),
     };

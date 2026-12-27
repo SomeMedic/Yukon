@@ -39,12 +39,12 @@ pub(crate) fn private_header(c: &Chrome) -> AnyElement {
         .text_color(accent)
         .font_weight(FontWeight::SEMIBOLD)
         .text_size(px(LINK))
-        .gap(px(9.))
+        .gap(px(11.))
         .h(px(35.))
         .px(px(if wide { 15. } else { 8. }))
         .rounded(px(PrivateLayout::of(theme).badge))
         .bg(shade)
-        .child(div().w(px(27.)).flex().justify_center().child(symbol_icon(
+        .child(div().w(px(28.)).flex().justify_center().child(symbol_icon(
             "theatermasks.fill",
             Icon::Incognito,
             16.,
@@ -92,8 +92,8 @@ pub(crate) fn private_header(c: &Chrome) -> AnyElement {
                 .h_full()
                 .flex()
                 .items_center()
-                .gap(px(if wide { 10. } else { 3. }))
-                .child(badge)
+                .gap(px(if wide { 11. } else { 3. }))
+                .child(badge.when(wide, |d| d.mr(px(4.))))
                 .child(button(
                     c,
                     colors,
