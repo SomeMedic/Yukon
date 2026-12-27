@@ -232,13 +232,45 @@ export function checkIdle(row) {
   }
 }
 
+const cycleCount = 3;
+
+export function checkCycles(rows, target) {
+  assert.equal(rows.length, cycleCount * 2 + 1);
+  for (const [index, row] of rows.entries()) {
+    checkIdle(row);
+    assert.equal(row.cycle, Math.ceil(index / 2));
+    assert.equal(row.afterClose, index > 0 && index % 2 === 0);
+    assert.equal(row.count, index % 2 ? target : 1);
+    assert.equal(row.live, row.count);
+    assert.equal(row.draft, true);
+    assert.ok(Number.isSafeInteger(row.processes) && row.processes > 0);
+    if (row.afterClose) assert.equal(row.processes, rows[0].processes, "Extra processes after closing tabs");
+    const kinds = row.memoryMiBByKind;
+    for (const kind of ["browser", "renderer", "extension", "gpu-process"]) assert.ok(kinds[kind] > 0);
+    const values = Object.values(kinds);
+    assert.ok(values.every(value => Number.isFinite(value) && value >= 0));
+    assert.ok(Number.isFinite(row.memoryMiB) && Math.abs(values.reduce((a, b) => a + b) - row.memoryMiB) < 0.01);
+  }
+}
+
 async function loadTabs(ctx, quick) {
+  const content = ctx.mode === "tabs-content";
+  const cycles = content || ctx.mode === "tabs-cycles";
+  const extra = content ? `<ol></ol><script>
+    window.payload = new Uint8Array(512 * 1024).fill(23);
+    const list = document.querySelector("ol");
+    for (let i = 1; i <= 250; i++) {
+      const item = document.createElement("li");
+      item.textContent = document.title + " — " + i;
+      list.appendChild(item);
+    }
+  </script>` : "";
   const server = createServer((req, res) => {
     const id = /^\/tab\/(\d+)$/.exec(req.url)?.[1];
     if (!id) return res.writeHead(404).end();
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
-    res.end('<!doctype html><title>Yukon ' + id + '</title><h1>Вкладка ' + id + '</h1><input id="draft">');
+    res.end('<!doctype html><title>Yukon ' + id + '</title><h1>Вкладка ' + id + '</h1><input id="draft">' + extra);
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -253,50 +285,63 @@ async function loadTabs(ctx, quick) {
         checkIdle(row);
         return row;
       };
-      const first = async () => {
-        const t = (await browser.targets()).find((t) => t.url === url(1));
-        assert.ok(t, "First page is no longer available");
-        return browser.page((entry) => entry.id === t.id);
+      const checkDraft = async () => {
+        assert.equal((await ctl.must("windows.get", { window: "w1" })).activeTab, "seed");
+        const page = await browser.page(t => t.url === url(1));
+        try { assert.equal(await page.eval("document.querySelector('#draft').value"), "Yukon draft"); }
+        finally { page.close(); }
+      };
+      const checkContent = async page => {
+        if (content) assert.equal(await page.eval("payload.length === 524288 && payload.at(-1) === 23 && document.querySelectorAll('li').length === 250"), true);
       };
       const seed = await browser.page((t) => t.url === url(1));
       try {
         await until(() => seed.eval("document.readyState === 'complete' && !!document.querySelector('#draft')"), "first form");
+        await checkContent(seed);
         assert.equal(await seed.eval("document.querySelector('#draft').value = 'Yukon draft'"), "Yukon draft");
       } finally { seed.close(); }
-      let count = 1;
-      for (const target of quick ? [3] : [3, 30, 100]) {
-        for (; count < target; count++) {
-          await ctl.must("new_tab", { url: url(count + 1) });
-          const page = await browser.page((t) => t.url === url(count + 1));
-          try {
-            await until(() => page.eval("document.readyState === 'complete' && !!document.querySelector('#draft')"), "form on tab " + (count + 1));
-            assert.equal(await page.eval("document.title"), "Yukon " + (count + 1));
-          } finally { page.close(); }
+      const single = async cycle => {
+        await sleep(quick ? 1000 : cycle ? 15000 : 5000);
+        const repeats = ctx.sampler && !quick && !cycles ? 4 : 1;
+        for (let n = 0; n < repeats; n++) {
+          if (n) await sleep(6000);
+          const remaining = await ctl.must("tabs.list");
+          assert.deepEqual(remaining.map(tab => tab.url), [url(1)]);
+          const stats = await sample(quick ? 2 : 8);
+          await checkDraft();
+          const live = (await browser.targets()).filter(t => t.url.startsWith(url(""))).length;
+          assert.equal(live, 1);
+          ctx.record({ count: 1, live, draft: true, afterClose: cycle > 0, ...(cycles ? { cycle } : {}), ...stats });
         }
-        await sleep(3000);
-        const tabs = await ctl.must("tabs.list");
-        assert.equal(tabs.length, target);
-        const addresses = new Set(tabs.map((t) => t.url));
-        for (let i = 1; i <= target; i++) assert.ok(addresses.has(url(i)), "Lost tab " + i);
-        const stats = await sample(quick ? 2 : 12);
-        const live = (await browser.targets()).filter((t) => addresses.has(t.url)).length;
-        await ctl.must("activate_tab", { tab: "seed" });
-        assert.equal((await ctl.must("windows.get", { window: "w1" })).activeTab, "seed");
-        const page = await first();
-        try { assert.equal(await page.eval("document.querySelector('#draft').value"), "Yukon draft"); }
-        finally { page.close(); }
-        ctx.record({ count: target, live, draft: true, ...stats });
-      }
-      for (const t of await ctl.must("tabs.list")) if (t.id !== "seed") await ctl.must("close_tab", { tab: t.id });
-      assert.equal((await ctl.must("tabs.list")).length, 1);
-      await sleep(quick ? 1000 : 15000);
-      const repeats = ctx.sampler && !quick ? 4 : 1;
-      for (let n = 0; n < repeats; n++) {
-        if (n) await sleep(6000);
-        const remaining = await ctl.must("tabs.list");
-        assert.deepEqual(remaining.map(tab => tab.url), [url(1)]);
-        ctx.record({ count: 1, afterClose: true, ...await sample(quick ? 2 : 8) });
-      }
+      };
+      const run = async cycle => {
+        let count = 1;
+        for (const target of quick ? [3] : cycles ? [100] : [3, 30, 100]) {
+          for (; count < target; count++) {
+            await ctl.must("new_tab", { url: url(count + 1) });
+            const page = await browser.page((t) => t.url === url(count + 1));
+            try {
+              await until(() => page.eval("document.readyState === 'complete' && !!document.querySelector('#draft')"), "form on tab " + (count + 1));
+              await checkContent(page);
+              assert.equal(await page.eval("document.title"), "Yukon " + (count + 1));
+            } finally { page.close(); }
+          }
+          await sleep(3000);
+          const tabs = await ctl.must("tabs.list");
+          assert.equal(tabs.length, target);
+          const addresses = new Set(tabs.map((t) => t.url));
+          for (let i = 1; i <= target; i++) assert.ok(addresses.has(url(i)), "Lost tab " + i);
+          const stats = await sample(quick ? 2 : 12);
+          const live = (await browser.targets()).filter((t) => addresses.has(t.url)).length;
+          await ctl.must("activate_tab", { tab: "seed" });
+          await checkDraft();
+          ctx.record({ count: target, live, draft: true, ...(cycles ? { cycle, afterClose: false } : {}), ...stats });
+        }
+        for (const t of await ctl.must("tabs.list")) if (t.id !== "seed") await ctl.must("close_tab", { tab: t.id });
+        await single(cycle);
+      };
+      if (cycles) await single(0);
+      for (let i = 1; i <= (cycles ? cycleCount : 1); i++) await run(i);
     });
   } finally {
     server.close();
@@ -306,7 +351,7 @@ async function loadTabs(ctx, quick) {
 
 async function main(mode, output, flag) {
   assert.equal(process.platform, "darwin");
-  assert.ok(["tabs", "tabs-idle", "wallpapers", "decoder"].includes(mode) && output && (!flag || flag === "--quick"));
+  assert.ok(["tabs", "tabs-idle", "tabs-cycles", "tabs-content", "wallpapers", "decoder"].includes(mode) && output && (!flag || flag === "--quick"));
   const source = buildPath();
   assert.equal(realpathSync(source), source);
   const build = JSON.parse(readFileSync(join(source, "../Yukon-build.json"), "utf8"));
@@ -325,11 +370,12 @@ async function main(mode, output, flag) {
     execFileSync("swiftc", ["-O", join(root, "scripts/benchmarks/desktop/acperf.swift"), "-o", acperf]);
     const snapshot = processProbe({ acperf: (...args) => execFileSync(acperf, args, { encoding: "utf8", timeout: 10000 }) });
     const record = (row) => { report.samples.push(row); save(); console.log(JSON.stringify(row)); };
-    const sampler = decoder || mode === "tabs-idle" ? join(dir, "wallpaper-sampler") : null;
+    const sampler = decoder || mode.startsWith("tabs-") ? join(dir, "wallpaper-sampler") : null;
     if (sampler) {
       execFileSync("clang", ["-O2", join(import.meta.dirname, "wallpaper-sampler.c"), "-o", sampler]);
     }
-    await (mode === "tabs" || mode === "tabs-idle" ? loadTabs : wallpapers)({ dir, app, snapshot, record, sampler }, !!flag);
+    await (mode.startsWith("tabs") ? loadTabs : wallpapers)({ dir, app, snapshot, record, sampler, mode }, !!flag);
+    if (mode === "tabs-cycles" || mode === "tabs-content") checkCycles(report.samples, flag ? 3 : 100);
     report.complete = true;
     save();
   } finally {

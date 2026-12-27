@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { accelerator, checkIdle, decodeActivity, firstFrame, matrix, movement, readings, stableInterval, measuredWindow } from "./stability.mjs";
+import { checkCycles, accelerator, checkIdle, decodeActivity, firstFrame, matrix, movement, readings, stableInterval, measuredWindow } from "./stability.mjs";
 
 test("three rounds rotate six scenes and reverse the order of a pair", () => {
   const runs = matrix(3);
@@ -116,6 +116,27 @@ test("retained memory requires a stable process set and no wallpaper worker", ()
   for (const key of ["before", "after"]) {
     for (const observation of [null, {}, { ...idle, worker: true }, { ...idle, playbackTicks: 1 }]) {
       assert.throws(() => checkIdle({ ...sample, [key]: observation }));
+    }
+  }
+});
+
+test("memory regressions require repeated loads on a single session, a surviving draft and complete accounting", () => {
+  const snapshot = (cycle, count) => ({
+    cycle, count, draft: true, live: count, stable: true, processes: count + 6,
+    before: { worker: false, changed: false, playbackTicks: 0 },
+    after: { worker: false, changed: false, playbackTicks: 0 },
+    memoryMiB: 18 + count, memoryMiBByKind: { browser: 12, extension: 2, renderer: count, "gpu-process": 4 },
+    afterClose: cycle > 0 && count === 1,
+  });
+  const rows = [snapshot(0, 1), ...[1, 2, 3].flatMap(n => [snapshot(n, 100), snapshot(n, 1)])];
+  checkCycles(rows, 100);
+  assert.throws(() => checkCycles(rows, 3));
+  assert.throws(() => checkCycles(rows.with(4, { ...rows[4], processes: 8 }), 100));
+  for (let i = 0; i < rows.length; i++) {
+    assert.throws(() => checkCycles(rows.toSpliced(i, 1), 100));
+    for (const patch of [{ draft: false }, { cycle: -1 }, { live: 0 }, { processes: 0 }, { memoryMiB: null },
+      { afterClose: !rows[i].afterClose }, { memoryMiBByKind: { browser: 1 } }, { stable: false }]) {
+      assert.throws(() => checkCycles(rows.with(i, { ...rows[i], ...patch }), 100));
     }
   }
 });
