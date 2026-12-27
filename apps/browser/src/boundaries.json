@@ -37,6 +37,16 @@
   },
   "rows": [
     {
+      "id": "page:macos-consent-report",
+      "source": "page",
+      "guard": "The opt-in macOS verification server only accepts small JSON reports on a fresh loopback path from its own origin and host. It rejects credentials and limits output to known resource and result pairs. A report never authorizes an action or proves biometric success.",
+      "checks": [
+        "scripts/verification/macos-live.mjs#function liveSite(",
+        "scripts/verification/macos-live.mjs#function readResult("
+      ],
+      "detected": false
+    },
+    {
       "id": "page:desktop-download-open",
       "source": "page",
       "guard": "Yukon checks the completed path, suggested name, MIME type, executable mode and engine verdict before launching a download. Held or replaced files are refused. A risky file needs fresh confirmation in the matching profile, including Open When Done. A control client cannot approve it. The record and regular file identity are checked again after confirmation.",
