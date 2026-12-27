@@ -7,9 +7,7 @@ use yukon_state::clean_up::{
     DAILY_CLEAN_UP_MINUTES, UPSELL_MIN, clean_up_candidates, inactive_after_ms, upsell_wanted,
 };
 use yukon_state::settings::SettingsPatch;
-use gpui::{
-    AnyElement, IntoElement, MouseButton, ParentElement, SharedString, Styled, div, prelude::*,
-};
+use gpui::{AnyElement, IntoElement, MouseButton, ParentElement, SharedString, Styled, div, prelude::*};
 
 use crate::msg::{Emit, Msg};
 use crate::primitives::controls::{ButtonKind, CloseButton, PushButton};
@@ -45,9 +43,9 @@ pub const UNDO_PREFIX: &str = "undoCleanUp:";
 
 pub fn cleaned_message(count: usize) -> String {
     if count == 1 {
-        "Cleaned Up 1 Tab".to_owned()
+        crate::i18n::t("Cleaned Up 1 Tab").to_owned()
     } else {
-        format!("Cleaned Up {count} Tabs")
+        crate::i18n::tf("Cleaned Up {count} Tabs", &[("count", &count.to_string())])
     }
 }
 
@@ -238,7 +236,10 @@ pub fn upsell(c: &Chrome) -> Option<AnyElement> {
                             .flex_1()
                             .min_w_0()
                             .text_color(p.text)
-                            .child(SharedString::from(format!("{count} unused tabs"))),
+                            .child(SharedString::from(crate::i18n::tf(
+                                "{count} unused tabs",
+                                &[("count", &count.to_string())],
+                            ))),
                     )
                     .child(
                         div().my(px(-space::XS)).mr(px(-space::XS)).child(
@@ -255,7 +256,7 @@ pub fn upsell(c: &Chrome) -> Option<AnyElement> {
                 div()
                     .text_size(px(crate::primitives::tokens::type_size::small()))
                     .text_color(p.text_secondary)
-                    .child(SharedString::new_static(
+                    .child(crate::i18n::text(
                         "Auto Clean Up clears any tab unused for a day.",
                     )),
             )

@@ -1,14 +1,60 @@
 use super::split_view::{Divider, DividerKind, HANDLE_LENGTH, HANDLE_THICKNESS};
 use super::web_slot::page_hole_cover;
 use crate::chrome_slots::{self, SlotId};
+use crate::primitives::hover_fill::{bounds_probe, press_state, resolve_interaction, track_press};
+use crate::primitives::theme_bridge::{hsla, theme_color};
 use crate::scale::px;
 use crate::window::chrome::Chrome;
-use crate::window::page_overlays::{
-    HudShape, STATUS_HEIGHT, hud_plate, status_display, window_colors,
+use crate::window::page_overlays::{HudShape, STATUS_HEIGHT, hud_plate, status_display, window_colors};
+use gpui::{
+    AnyElement, App, ElementId, Hsla, IntoElement, RenderOnce, SharedString, Window, div,
+    prelude::*,
 };
-use gpui::{AnyElement, Hsla, SharedString, div, prelude::*};
 use yukon_state::{SplitId, TabId};
 use yukon_theme::tokens::space;
+
+#[derive(IntoElement)]
+struct Grip {
+    key: usize,
+    vertical: bool,
+    ink: Hsla,
+    accent: Hsla,
+}
+
+impl RenderOnce for Grip {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::from(("split-handle-mark", self.key));
+        let state = press_state(&id, window, cx);
+        let shown = resolve_interaction(
+            &state,
+            None,
+            |over, down| over || down,
+            !window.is_visible(),
+            window,
+            cx,
+        );
+        let dot = if shown.fill <= 0. {
+            self.ink
+        } else {
+            hsla(theme_color(self.ink).mix(theme_color(self.accent), shown.fill))
+        };
+        let spacing = 3.;
+        track_press(div().id(id), &state)
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(bounds_probe(&state))
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .gap(px(spacing))
+                    .when(self.vertical, |line| line.flex_col())
+                    .children((0..3).map(|_| div().size(px(spacing)).rounded_full().bg(dot))),
+            )
+    }
+}
 
 pub(super) fn divider_mark(
     c: &Chrome,
@@ -20,22 +66,13 @@ pub(super) fn divider_mark(
 ) -> AnyElement {
     let stock = || {
         if c.layout.browser_theme.is_some() {
-            let spacing = 3.;
-            let ink = c.p.text_secondary;
-            let hover = c.p.accent;
-            return div()
-                .id(("split-handle-mark", key))
-                .flex()
-                .gap(px(spacing))
-                .when(divider.vertical, |line| line.flex_col())
-                .children((0..3).map(|_| {
-                    div()
-                        .size(px(spacing))
-                        .rounded_full()
-                        .bg(ink)
-                        .group_hover(group.clone(), move |style| style.bg(hover))
-                }))
-                .into_any_element();
+            return Grip {
+                key,
+                vertical: divider.vertical,
+                ink: c.p.text_secondary,
+                accent: c.p.accent,
+            }
+            .into_any_element();
         }
         let (w, h) = if divider.vertical {
             (HANDLE_THICKNESS, HANDLE_LENGTH)

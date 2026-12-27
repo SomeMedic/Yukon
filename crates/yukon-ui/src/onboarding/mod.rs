@@ -1211,7 +1211,7 @@ impl OnboardingWindowView {
                     .text_size(px(crate::primitives::tokens::type_size::large() * scale))
                     .font_weight(FontWeight::LIGHT)
                     .text_color(ink.subtitle)
-                    .child(intro::TAGLINE),
+                    .child(crate::i18n::t(intro::TAGLINE)),
             )
             .child(
                 div()

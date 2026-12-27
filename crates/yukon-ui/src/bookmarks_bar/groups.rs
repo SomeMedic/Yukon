@@ -7,9 +7,7 @@ use yukon_state::duplicate_tabs::{PageKey, same_page_key as page_key};
 use yukon_state::groups::FolderLook;
 use yukon_state::tabs::TabSnapshot;
 use yukon_state::windows::WindowKind;
-use yukon_state::{
-    Action, BookmarkId, BrowserState, GroupPatch, NewTab, ProfileId, TabId, WindowId,
-};
+use yukon_state::{Action, BookmarkId, BrowserState, GroupPatch, NewTab, ProfileId, TabId, WindowId};
 
 use crate::host::UiHost;
 use crate::pages::bookmarks::edits;
@@ -322,12 +320,15 @@ pub fn note_left_out(host: &Arc<dyn UiHost>, made: &Made) {
 }
 
 pub fn left_out_message(skipped: usize) -> String {
-    let links = if skipped == 1 {
-        "1 link".to_owned()
+    let message = if skipped == 1 {
+        crate::i18n::t("1 link left out").to_owned()
     } else {
-        format!("{skipped} links")
+        crate::i18n::tf("{count} links left out", &[("count", &skipped.to_string())])
     };
-    format!("{links} left out\nA folder brings up to 5,000 links.")
+    format!(
+        "{message}\n{}",
+        crate::i18n::t("A folder brings up to 5,000 links.")
+    )
 }
 
 pub fn carried_over(

@@ -178,6 +178,9 @@ fn water_texture(
     window: &mut Window,
     cx: &mut App,
 ) -> Option<Arc<RenderImage>> {
+    if !diffuse && let Some(image) = crate::wallpaper::lagoon_glass(dark, cx) {
+        return Some(image);
+    }
     static LAYERS: [OnceLock<Arc<RenderImage>>; 4] = [const { OnceLock::new() }; 4];
     let slot = &LAYERS[usize::from(dark) + 2 * usize::from(diffuse)];
     if let Some(image) = slot.get() {

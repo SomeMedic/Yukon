@@ -51,13 +51,14 @@ pub use crate::popovers::downloads::{
 };
 
 pub(crate) fn format_duration(seconds: f64) -> String {
-    if seconds < 60.0 {
-        format!("{} sec left", seconds.round().max(1.0))
-    } else if seconds < 3600.0 {
-        format!("{} min left", (seconds / 60.0).round())
+    let (template, n) = if seconds < 60. {
+        ("{n} sec left", seconds.round().max(1.))
+    } else if seconds < 3600. {
+        ("{n} min left", (seconds / 60.).round())
     } else {
-        format!("{} hr left", (seconds / 3600.0).round())
-    }
+        ("{n} hr left", (seconds / 3600.).round())
+    };
+    crate::i18n::tf(template, &[("n", &n.to_string())])
 }
 
 pub fn danger_warning(download: &Download) -> &'static str {
@@ -755,29 +756,10 @@ fn library_file(
         .into_any_element()
 }
 
-fn library_bytes(bytes: f64) -> (String, &'static str) {
-    let label = format_bytes(bytes);
-    let Some((value, unit)) = label.split_once(' ') else {
-        return (label, "");
-    };
-    let unit = match unit {
-        "B" => crate::i18n::t("B"),
-        "KB" => crate::i18n::t("KB"),
-        "MB" => crate::i18n::t("MB"),
-        "GB" => crate::i18n::t("GB"),
-        "TB" => crate::i18n::t("TB"),
-        _ => return (label, ""),
-    };
-    let value = if crate::i18n::active() == crate::i18n::Locale::Russian {
-        value.replace('.', ",")
-    } else {
-        value.to_owned()
-    };
-    (value, unit)
-}
+use crate::popovers::downloads::byte_parts as library_bytes;
 
 fn library_status(download: &Download, exists: bool) -> String {
-    use crate::i18n::{t, text, tf};
+    use crate::i18n::{t, tf};
     if download.state == DownloadState::Finished && exists {
         let (value, unit) = library_bytes(if download.total > 0. {
             download.total
@@ -794,7 +776,7 @@ fn library_status(download: &Download, exists: bool) -> String {
         return status;
     }
     if download.state != DownloadState::Downloading || awaits_keep(download) {
-        return text(&download_status(download, exists)).to_string();
+        return download_status(download, exists);
     }
     let (received, unit) = library_bytes(download.received);
     let progress = if download.total > 0. {
@@ -819,17 +801,7 @@ fn library_status(download: &Download, exists: bool) -> String {
     }
     if download.speed > 0. && download.total > download.received {
         let seconds = (download.total - download.received) / download.speed;
-        let (template, n) = if seconds < 60. {
-            ("{n} sec left", seconds.round().max(1.))
-        } else if seconds < 3600. {
-            ("{n} min left", (seconds / 60.).round())
-        } else {
-            ("{n} hr left", (seconds / 3600.).round())
-        };
-        return format!(
-            "{progress}   ·   {}",
-            tf(template, &[("n", &n.to_string())])
-        );
+        return format!("{progress}   ·   {}", format_duration(seconds));
     }
     progress
 }

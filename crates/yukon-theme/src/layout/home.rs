@@ -1,5 +1,18 @@
 use crate::{BrowserTheme, RgbaColor, tokens::ShadowLevel};
 
+pub const CUSTOM_GLASS_BRIGHTNESS: f32 = 0.58;
+
+pub fn custom_wallpaper_wash(theme: BrowserTheme, dark: bool) -> (f32, RgbaColor, RgbaColor) {
+    if theme == BrowserTheme::Lagoon {
+        return (180., RgbaColor::black(0.38), RgbaColor::black(0.04));
+    }
+    let surface = theme.colors(dark).surface;
+    (
+        90.,
+        surface.with_alpha(if dark { 0.55 } else { 0.64 }),
+        surface.with_alpha(0.03),
+    )
+}
 pub const LAGOON_BADGE: f32 = 62.0;
 pub const LAGOON_TITLE: f32 = 64.0;
 pub const LAGOON_TRACKING: f32 = -4.7;

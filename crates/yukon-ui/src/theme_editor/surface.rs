@@ -148,8 +148,11 @@ impl ThemeEditor {
                 let secondary = edit.clone();
                 let dot = circle
                     .id(id.clone())
-                    .a11y(Role::Slider, format!("Color {}", index + 1))
-                    .aria_description(description)
+                    .a11y(
+                        Role::Slider,
+                        crate::i18n::tf("Color {index}", &[("index", &(index + 1).to_string())]),
+                    )
+                    .aria_description(crate::i18n::t(description))
                     .on_key_down(move |e, window, cx| {
                         if e.keystroke.key == "enter" {
                             keyboard(window, cx);
@@ -165,7 +168,7 @@ impl ThemeEditor {
                     })
                     .when(!dragging && gesture.tool == Tool::Picker, |this| {
                         this.tooltip(crate::primitives::controls::tooltip(
-                            "Double-click to edit color".into(),
+                            crate::i18n::t("Double-click to edit color").into(),
                             &p,
                         ))
                     })

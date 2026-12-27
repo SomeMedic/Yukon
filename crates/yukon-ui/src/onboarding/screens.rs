@@ -1,3 +1,5 @@
+mod summary;
+
 use crate::primitives::controls::flow_buttons;
 use std::collections::HashSet;
 
@@ -415,9 +417,12 @@ impl OnboardingWindowView {
                 let body =
                     vec![self.radios(id, "ctrltab", &copy::CTRL_TAB_CHOICES, answer, fcx, cx)];
                 section_layout(
-                    &format!(
-                        "What does {} do?",
-                        crate::settings::rows::shown_keys(copy::SWITCH_TABS_KEY)
+                    &crate::i18n::tf(
+                        "What does {keys} do?",
+                        &[(
+                            "keys",
+                            &crate::settings::rows::shown_keys(copy::SWITCH_TABS_KEY),
+                        )],
                     ),
                     None,
                     body,
@@ -551,7 +556,10 @@ impl OnboardingWindowView {
                             "onboarding-frame-thickness",
                             "Thickness",
                             (frame / copy::FRAME_MAX) as f32,
-                            Some(format!("{frame} pt")),
+                            Some(crate::i18n::tf(
+                                "{frame} pt",
+                                &[("frame", &frame.to_string())],
+                            )),
                             cx,
                             |fraction| {
                                 flow::patch(&[
@@ -676,7 +684,7 @@ impl OnboardingWindowView {
                     .justify_between()
                     .text_size(px(crate::primitives::tokens::type_size::small()))
                     .text_color(ink.subtitle)
-                    .child(SharedString::from(label.to_owned()))
+                    .child(crate::i18n::text(label))
                     .children(trailing.map(|text| {
                         div()
                             .w(px(40.))
@@ -1091,7 +1099,7 @@ impl OnboardingWindowView {
                         div()
                             .text_size(px(crate::primitives::tokens::type_size::body()))
                             .text_color(ink.subtitle)
-                            .child(label),
+                            .child(crate::i18n::t(label)),
                     )
             }))
             .into_any_element();
@@ -1140,12 +1148,14 @@ impl OnboardingWindowView {
                 let picked = if source == Source::Fresh {
                     vec!["Starting fresh".to_owned()]
                 } else {
-                    vec![format!(
-                        "Coming from {}",
-                        self.tiles
-                            .iter()
-                            .find(|t| t.source == source)
-                            .map_or(source.name(), |t| t.name.as_str())
+                    let browser = self
+                        .tiles
+                        .iter()
+                        .find(|t| t.source == source)
+                        .map_or(source.name(), |t| t.name.as_str());
+                    vec![crate::i18n::tf(
+                        "Coming from {browser}",
+                        &[("browser", browser)],
                     )]
                 };
                 (flow.source_patch(&fcx), picked)
@@ -1170,13 +1180,7 @@ impl OnboardingWindowView {
                     .state
                     .profile(profile.as_str())
                     .map(|p| (p.color.preset().spec().name, p.theme.is_some()))
-                    .map(|(name, edited)| {
-                        if edited {
-                            vec![format!("{name} theme, edited")]
-                        } else {
-                            vec![format!("{name} theme")]
-                        }
-                    })
+                    .map(|(name, edited)| summary::theme(name, edited))
                     .unwrap_or_default();
                 (Map::new(), picked)
             }
@@ -1195,7 +1199,10 @@ impl OnboardingWindowView {
                 let picked = if classic {
                     vec!["Classic style".to_owned()]
                 } else if tint {
-                    vec![format!("Glass tinted {} %", (amount * 100.0).round())]
+                    vec![crate::i18n::tf(
+                        "Glass tinted {amount} %",
+                        &[("amount", &(amount * 100.0).round().to_string())],
+                    )]
                 } else {
                     Vec::new()
                 };
@@ -1255,19 +1262,7 @@ impl OnboardingWindowView {
                 Vec::new(),
             ),
             QuestionId::CtrlTab => {
-                let picked = match ctrl_tab_answer(&s("tabSwitcherOrder"), &s("tabSwitcherView")) {
-                    Some("step") => {
-                        vec![format!(
-                            "{} steps through your tabs",
-                            crate::settings::rows::shown_keys(copy::SWITCH_TABS_KEY)
-                        )]
-                    }
-                    Some(_) => vec![format!(
-                        "{} opens the recent tabs switcher",
-                        crate::settings::rows::shown_keys(copy::SWITCH_TABS_KEY)
-                    )],
-                    None => Vec::new(),
-                };
+                let picked = summary::ctrl_tab(&s("tabSwitcherOrder"), &s("tabSwitcherView"));
                 (
                     flow::pick(flow, &["tabSwitcherOrder", "tabSwitcherView"], &fcx),
                     picked,
@@ -1277,9 +1272,9 @@ impl OnboardingWindowView {
                 let tidy = flow.resolve_f64("cleanUpInactiveTabsAfterMinutes", &fcx);
                 let picked = match tidy {
                     None => "Old tabs stay until you close them".to_owned(),
-                    Some(minutes) => format!(
-                        "Old tabs tidy up after {}",
-                        tidy_label(minutes, copy::duration_title(minutes).as_str())
+                    Some(minutes) => crate::i18n::tf(
+                        "Old tabs tidy up after {duration}",
+                        &[("duration", &copy::duration_title(minutes))],
                     ),
                 };
                 (
@@ -1318,7 +1313,7 @@ impl OnboardingWindowView {
                 };
                 (
                     flow::pick(flow, &["appearance"], &fcx),
-                    vec![format!("Appearance {label}")],
+                    vec![crate::i18n::tr(&format!("Appearance {label}")).to_owned()],
                 )
             }
             QuestionId::Frame => (
@@ -1345,10 +1340,10 @@ impl OnboardingWindowView {
                     .search_engines()
                     .into_iter()
                     .find(|e| e.id == current)
-                    .map_or_else(|| "your engine".to_owned(), |e| e.name);
+                    .map_or_else(|| crate::i18n::t("your engine").to_owned(), |e| e.name);
                 (
                     flow::pick(flow, &["searchEngine"], &fcx),
-                    vec![format!("Search with {name}")],
+                    vec![crate::i18n::tf("Search with {name}", &[("name", &name)])],
                 )
             }
             QuestionId::Pins => {
@@ -1362,11 +1357,7 @@ impl OnboardingWindowView {
                     return;
                 }
                 self.pin_error = None;
-                let picked = match pins.len() {
-                    0 => Vec::new(),
-                    1 => vec!["1 app pinned".to_owned()],
-                    n => vec![format!("{n} apps pinned")],
-                };
+                let picked = summary::pins(pins.len());
                 self.flow.extras.pins = Some(pins);
                 (Map::new(), picked)
             }
@@ -1422,7 +1413,7 @@ impl OnboardingWindowView {
             QuestionId::Pins => match self.chosen_pins().len() {
                 0 => "Continue".to_owned(),
                 1 => "Pin 1 Tab".to_owned(),
-                n => format!("Pin {n} Tabs"),
+                n => crate::i18n::tf("Pin {count} Tabs", &[("count", &n.to_string())]),
             },
             QuestionId::Plugins => {
                 crate::i18n::t(self.plugins_step.primary_title(&self.official_plugins())).to_owned()
@@ -1500,7 +1491,7 @@ pub fn tidy_label(minutes: f64, fallback: &str) -> String {
     if minutes != copy::TIDY_AFTER[0].0
         && let Some((_, title)) = copy::TIDY_AFTER.iter().find(|(value, _)| *value == minutes)
     {
-        return (*title).to_owned();
+        return crate::i18n::t(title).to_owned();
     }
     let _ = fallback;
     copy::duration_title(minutes)

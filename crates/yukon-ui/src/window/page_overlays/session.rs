@@ -1,12 +1,18 @@
-use super::{
-    Chrome, Icon, Msg, PlaceAt, PushButton, Rect, SymbolWeight, TabId, icon, pane_corners, px,
-};
+use super::{Chrome, Icon, Msg, PlaceAt, PushButton, Rect, SymbolWeight, TabId, icon, pane_corners, px};
 use crate::i18n::{t, tf};
 use crate::primitives::a11y::{Accessible, Role};
 use crate::primitives::icons::symbol_icon;
+use crate::primitives::presence::{self, Presence};
+use crate::primitives::tokens::{opacity, space};
+use crate::sidebar::motion_clock;
 use gpui::{AnyElement, App, FontWeight, Hsla, SharedString, Window, div, prelude::*};
 use yukon_theme::BrowserTheme;
+use yukon_theme::layout::CANOE_PAGE_EDGE_ALPHA;
 use yukon_theme::layout::session_pages::*;
+
+const HEADING_GAP: f32 = 29.;
+const CONTROLS_GAP: f32 = 27.;
+const DETAILS_GAP: f32 = 23.;
 
 #[derive(IntoElement)]
 pub(crate) struct Disclosure {
@@ -25,9 +31,16 @@ impl RenderOnce for Disclosure {
         let expanded = window.use_keyed_state(
             SharedString::from(format!("{}:{}", id, self.tab)),
             cx,
-            |_, _| false,
+            |_, _| (false, Presence::<()>::default()),
         );
-        let open = *expanded.read(cx);
+        let now = motion_clock::now();
+        let still = cx.reduce_motion() || !window.is_visible();
+        let (open, shown, moving) = expanded.update(cx, |(open, track), _| {
+            (*open, track.amount(*open, now, still), track.running(now))
+        });
+        if moving {
+            window.request_animation_frame();
+        }
         let glyph = if open {
             Icon::ChevronDown
         } else if self.info {
@@ -38,20 +51,24 @@ impl RenderOnce for Disclosure {
         let label = t(self.label);
         let ink = self.color;
         let button = PushButton::surface(id, label, move |_, window, cx| {
-            expanded.update(cx, |value, _| *value = !*value);
+            expanded.update(cx, |(value, _), _| *value = !*value);
             window.refresh();
         })
         .debug_selector(move || id.into())
         .flex()
         .items_center()
-        .gap(px(if self.info { 8. } else { 7. }))
+        .gap(px(if self.info {
+            space::M
+        } else {
+            (space::M + space::S) / 2.
+        }))
         .text_color(ink)
         .text_size(px(LINK))
         .font_weight(FontWeight::MEDIUM)
         .cursor_pointer()
-        .hover(move |style| style.text_color(ink.opacity(0.78)))
         .child(icon(glyph, if self.info { 15. } else { 11. }, ink))
-        .child(label);
+        .child(label)
+        .map(|button| PushButton::label_feedback(button, ink, ink.opacity(opacity::STRONG)));
         div()
             .flex()
             .flex_col()
@@ -59,15 +76,22 @@ impl RenderOnce for Disclosure {
             .when(self.center, |d| d.items_center().text_center())
             .when(!self.center, |d| d.items_start())
             .child(button)
-            .when(open, |d| {
-                d.child(
-                    div()
-                        .debug_selector(move || format!("{id}-body"))
-                        .mt(px(10.))
-                        .text_size(px(LINK))
-                        .text_color(ink)
-                        .child(t(self.content)),
-                )
+            .when(open || moving, |d| {
+                let copy = div()
+                    .mt(px(space::ML * shown))
+                    .opacity(shown)
+                    .text_size(px(LINK))
+                    .text_color(ink)
+                    .child(t(self.content));
+                if open {
+                    d.child(
+                        div()
+                            .debug_selector(move || format!("{id}-body"))
+                            .child(copy),
+                    )
+                } else {
+                    d.child(presence::inert(copy))
+                }
             })
     }
 }
@@ -92,26 +116,26 @@ fn action(
         .rounded(px(radius))
         .flex()
         .items_center()
-        .gap(px(8.))
+        .gap(px(space::M))
         .cursor_pointer()
         .text_size(px(LINK))
         .font_weight(FontWeight::MEDIUM)
-        .bg(fill)
         .text_color(ink)
-        .when(!primary, |button| {
-            button
-                .border_1()
-                .border_color(if p.browser_theme == BrowserTheme::Canoe {
-                    p.text.opacity(0.38)
-                } else {
-                    p.divider
-                })
-        })
-        .hover(move |style| style.bg(fill.blend(ink.opacity(0.08))))
-        .active(move |style| style.bg(fill.blend(ink.opacity(0.16))))
         .child(icon(glyph, LINK, ink).weight(SymbolWeight::Semibold))
         .child(label)
-        .into_any_element()
+        .map(|target| {
+            PushButton::plate_feedback(
+                target,
+                fill,
+                fill.blend(ink.opacity(opacity::WASH)),
+                fill.blend(ink.opacity(opacity::TINT_WASH)),
+                (!primary).then_some(if p.browser_theme == BrowserTheme::Canoe {
+                    p.text.opacity(CANOE_PAGE_EDGE_ALPHA)
+                } else {
+                    p.divider
+                }),
+            )
+        })
 }
 
 pub(super) fn offline(c: &Chrome, page: Rect, tab: &TabId, url: &str) -> AnyElement {
@@ -144,7 +168,7 @@ pub(super) fn offline(c: &Chrome, page: Rect, tab: &TabId, url: &str) -> AnyElem
             .child(heading)
     };
     let controls = div()
-        .mt(px(27.))
+        .mt(px(CONTROLS_GAP))
         .flex()
         .flex_wrap()
         .justify_center()
@@ -176,9 +200,9 @@ pub(super) fn offline(c: &Chrome, page: Rect, tab: &TabId, url: &str) -> AnyElem
         .items_center()
         .justify_center()
         .text_center()
-        .pt(px(16.))
-        .pb(px(16. + 2. * OFFLINE_RISE))
-        .px(px(20.))
+        .pt(px(space::XL))
+        .pb(px(space::XL + 2. * OFFLINE_RISE))
+        .px(px(space::XXL))
         .child(
             symbol_icon("wifi.slash", Icon::IcloudSlash, OFFLINE_ICON, p.accent)
                 .weight(SymbolWeight::Medium),
@@ -187,21 +211,21 @@ pub(super) fn offline(c: &Chrome, page: Rect, tab: &TabId, url: &str) -> AnyElem
             div()
                 .id("offline-heading")
                 .a11y(Role::Heading, heading)
-                .mt(px(29.))
+                .mt(px(HEADING_GAP))
                 .when(theme == BrowserTheme::Canoe, |d| d.font_family("Georgia"))
                 .text_color(p.text)
                 .child(title),
         )
         .child(
             div()
-                .mt(px(10.))
+                .mt(px(space::ML))
                 .max_w_full()
                 .text_color(p.text_secondary)
                 .text_size(px(OFFLINE_TEXT))
                 .child(text),
         )
         .child(controls)
-        .child(div().mt(px(23.)).w_full().child(Disclosure {
+        .child(div().mt(px(DETAILS_GAP)).w_full().child(Disclosure {
             id: "offline-details",
             tab: tab.clone(),
             label: "Details",
@@ -224,7 +248,7 @@ pub(super) fn offline(c: &Chrome, page: Rect, tab: &TabId, url: &str) -> AnyElem
                 .absolute()
                 .inset_0()
                 .border_1()
-                .border_color(p.text.opacity(0.38)),
+                .border_color(p.text.opacity(CANOE_PAGE_EDGE_ALPHA)),
             c,
         ))
     })

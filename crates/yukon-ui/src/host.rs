@@ -1702,13 +1702,20 @@ pub enum OfficialInstallPhase {
 impl OfficialInstallPhase {
     pub fn status(&self) -> Option<String> {
         match self {
-            OfficialInstallPhase::Downloading { received, total } if *total > 0 => Some(format!(
-                "Downloading\u{2026} {}%",
-                (received.saturating_mul(100) / total).min(100)
-            )),
-            OfficialInstallPhase::Downloading { .. } => Some("Downloading\u{2026}".to_owned()),
+            OfficialInstallPhase::Downloading { received, total } if *total > 0 => {
+                Some(crate::i18n::tf(
+                    "Downloading… {percent}%",
+                    &[(
+                        "percent",
+                        &(received.saturating_mul(100) / total).min(100).to_string(),
+                    )],
+                ))
+            }
+            OfficialInstallPhase::Downloading { .. } => {
+                Some(crate::i18n::t("Downloading…").to_owned())
+            }
             OfficialInstallPhase::Asking => None,
-            OfficialInstallPhase::Installing => Some("Installing\u{2026}".to_owned()),
+            OfficialInstallPhase::Installing => Some(crate::i18n::t("Installing…").to_owned()),
         }
     }
 }
@@ -1796,7 +1803,7 @@ impl ReplaceNote {
     pub fn of(field: bool, count: u32, all: bool, at_ms: i64) -> Option<ReplaceNote> {
         if !field {
             return Some(ReplaceNote {
-                text: "Not in a text field".to_owned(),
+                text: crate::i18n::t("Not in a text field").to_owned(),
                 error: true,
                 at_ms,
             });
@@ -1806,9 +1813,9 @@ impl ReplaceNote {
         }
         Some(ReplaceNote {
             text: if count > 0 {
-                format!("{count} replaced")
+                crate::i18n::tf("{count} replaced", &[("count", &count.to_string())])
             } else {
-                "No matches".to_owned()
+                crate::i18n::t("No matches").to_owned()
             },
             error: count == 0,
             at_ms,
@@ -1831,9 +1838,7 @@ pub struct PinnedBackdrop {
     pub scale: f32,
 }
 
-pub use crate::updater_types::{
-    PendingUpdate, SwitchPhase, UpdateChannel, UpdateStage, UpdaterReport,
-};
+pub use crate::updater_types::{PendingUpdate, SwitchPhase, UpdateChannel, UpdateStage, UpdaterReport};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct UpdaterState {

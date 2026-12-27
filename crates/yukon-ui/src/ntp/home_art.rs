@@ -1,6 +1,6 @@
 mod motion;
 
-pub(super) use motion::wallpaper_motion;
+pub(crate) use motion::wallpaper_motion;
 
 use std::sync::{Arc, OnceLock};
 
@@ -71,7 +71,7 @@ pub fn home_backdrop(theme: BrowserTheme, dark: bool) -> AnyElement {
                 .object_fit(ObjectFit::Cover)
                 .when(carbon, |art| art.rounded(px(CARBON_RADIUS))),
         )
-        .child(wallpaper_motion(theme, dark, 0.))
+        .child(crate::wallpaper::layer(theme, dark, 0., false))
         .when(theme == BrowserTheme::Lagoon, |layer| {
             layer
                 .child(shade(

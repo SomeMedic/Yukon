@@ -120,10 +120,12 @@ pub fn step_title(title: &str, ink: &Ink) -> AnyElement {
 pub fn tag(title: impl Into<SharedString>, ink: &Ink) -> AnyElement {
     div()
         .flex()
-        .child(Badge::new(title, &ink.p).tone(BadgeTone::Custom {
-            fill: ink.actions.button,
-            ink: ink.title,
-        }))
+        .child(
+            Badge::new(crate::i18n::shared(title.into()), &ink.p).tone(BadgeTone::Custom {
+                fill: ink.actions.button,
+                ink: ink.title,
+            }),
+        )
         .into_any_element()
 }
 
@@ -134,7 +136,7 @@ pub fn section_label(title: impl Into<SharedString>, ink: &Ink) -> AnyElement {
         .flex()
         .items_center()
         .text_color(ink.subtitle)
-        .child(title.into())
+        .child(crate::i18n::shared(title.into()))
         .into_any_element()
 }
 
@@ -432,7 +434,7 @@ pub fn option_row(
         .fold(
             Segmented::new(SharedString::from(format!("{id}:choices")), selected, p)
                 .selector(id.to_owned())
-                .label(title.to_owned())
+                .label(crate::i18n::text(title))
                 .horizontal_keys()
                 .wrap(stacked),
             |control, segment| match segment.image {
@@ -465,7 +467,7 @@ pub fn option_row(
                 .debug_selector(move || heading)
                 .when(!stacked, |this| this.flex_1().min_w_0())
                 .text_color(ink.title)
-                .child(SharedString::from(title.to_owned())),
+                .child(crate::i18n::text(title)),
         )
         .child(control)
         .into_any_element()

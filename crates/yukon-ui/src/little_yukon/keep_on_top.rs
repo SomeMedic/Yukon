@@ -33,9 +33,9 @@ pub fn keep_on_top_button(kept_on_top: bool) -> SmallButton {
             Icon::Pin
         },
         tooltip: if kept_on_top {
-            "Stop Keeping Window on Top".into()
+            crate::i18n::t("Stop Keeping Window on Top").into()
         } else {
-            "Keep Window on Top".into()
+            crate::i18n::t("Keep Window on Top").into()
         },
         disabled: false,
         msg: Msg::Command(SharedString::new_static(KEEP_ON_TOP_COMMAND)),

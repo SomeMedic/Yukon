@@ -1,14 +1,13 @@
 use std::rc::Rc;
 
-use gpui::{
-    AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*,
-};
+use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
 use yukon_engine::{AutofillPromptAction, PasswordPromptAction, PermissionResult};
 use yukon_state::TabId;
 use yukon_state::tabs::Tab;
 use yukon_theme::layout::panel;
 use yukon_theme::tokens::{popover_width, space};
 
+use crate::i18n::{t, tf};
 use crate::icon_picker::symbols::SymbolWeight;
 use crate::msg::Msg;
 use crate::primitives::a11y::{Accessible, Role};
@@ -141,7 +140,7 @@ pub fn permission_prompt(
             icons: copy.icons,
             image: None,
             title: copy.question.into(),
-            message: Some("Click the lock to change this any time".into()),
+            message: Some(t("Click the lock to change this any time").into()),
             detail: Vec::new(),
             buttons: vec![
                 pill(
@@ -218,7 +217,7 @@ pub fn password_prompt(
                     PanelRow::new(
                         format!("password-choice:{index}"),
                         if name.is_empty() {
-                            "No username".to_owned()
+                            t("No username").to_owned()
                         } else {
                             name.clone()
                         },
@@ -406,8 +405,8 @@ pub fn autofill_prompt(
         PromptBody {
             icons: vec![model::autofill_icon(ask)],
             image: None,
-            title: ask.title.clone().into(),
-            message: (!ask.message.is_empty()).then(|| ask.message.clone().into()),
+            title: crate::i18n::text(&ask.title),
+            message: (!ask.message.is_empty()).then(|| crate::i18n::text(&ask.message)),
             detail,
             buttons: vec![
                 pill(
@@ -617,7 +616,7 @@ pub fn engine_offer_prompt(
                 c,
                 "engine-offer-remember",
                 remember,
-                "Don't ask again for this site",
+                t("Don't ask again for this site"),
                 Rc::new(move |on, window, cx| {
                     emit.send(Msg::Site(SiteMsg::OfferRemember(on)), window, cx)
                 }),
@@ -630,9 +629,10 @@ pub fn engine_offer_prompt(
         PromptBody {
             icons: vec!["play.circle.fill", "safari"],
             image: None,
-            title: format!("Play {} in WebKit?", offer.host).into(),
+            title: tf("Play {site} in WebKit?", &[("site", &offer.host)]).into(),
             message: Some(
-                "This site's protected video doesn't play in Chromium. It plays in WebKit.".into(),
+                t("This site's protected video doesn't play in Chromium. It plays in WebKit.")
+                    .into(),
             ),
             detail,
             buttons: vec![
@@ -718,10 +718,11 @@ pub fn blocked_popups_prompt(
         PromptBody {
             icons: vec!["macwindow.badge.plus"],
             image: None,
-            title: format!("Always allow pop-ups from {site}?").into(),
+            title: tf("Always allow pop-ups from {site}?", &[("site", &site)]).into(),
             message: Some(
-                format!(
-                    "Allow {site} to always open pop-up windows, choose every time, or always deny pop-ups."
+                tf(
+                    "Allow {site} to always open pop-up windows, choose every time, or always deny pop-ups.",
+                    &[("site", &site)],
                 )
                 .into(),
             ),
@@ -752,7 +753,10 @@ pub fn blocked_popups_prompt(
             .pl(px(panel::TEXT_COLUMN))
             .pt(px(space::XXS))
             .text_color(p.text_secondary)
-            .child(format!("and {} more", popups.len() - 5))
+            .child(tf(
+                "and {count} more",
+                &[("count", &(popups.len() - 5).to_string())],
+            ))
             .into_any_element()
     });
     let content = div()
@@ -820,7 +824,7 @@ fn notice(
                     TextRole::Supporting
                         .apply(div())
                         .text_color(p.text_secondary)
-                        .child(text),
+                        .child(t(text)),
                 )
                 .when_some(link, |this, (title, msg)| {
                     this.child(
@@ -898,9 +902,9 @@ pub fn device_chooser(
             .map(|(index, option)| {
                 let is_selected = selected == Some(index);
                 let detail = if option.connected {
-                    Some("Connected")
+                    Some(t("Connected"))
                 } else if option.paired {
-                    Some("Paired")
+                    Some(t("Paired"))
                 } else {
                     None
                 };

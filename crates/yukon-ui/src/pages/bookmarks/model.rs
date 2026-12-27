@@ -279,7 +279,9 @@ pub fn drop_index(ids: &[BookmarkId], moving: &[BookmarkId], index: usize) -> us
 }
 
 pub fn plural(count: usize, noun: &str) -> String {
-    if count == 1 {
+    if noun == "item" {
+        crate::i18n::item_count(count)
+    } else if count == 1 {
         format!("1 {noun}")
     } else {
         format!("{count} {noun}s")

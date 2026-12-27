@@ -1,4 +1,5 @@
 mod gesture;
+mod labels;
 mod live;
 pub(crate) use live::LiveTheme;
 pub mod hex;
@@ -12,6 +13,7 @@ mod texture_picker;
 use texture_picker::TexturePicker;
 
 use gesture::{Gesture, Part, adjustable};
+use labels::label;
 use surface::diameter;
 pub use surface::{pad_image, pad_pixels};
 
@@ -215,15 +217,6 @@ pub struct ThemeEditor {
     pub native_form: bool,
 }
 
-fn label(text: &'static str, p: &Palette) -> AnyElement {
-    div()
-        .text_size(px(crate::primitives::tokens::type_size::small()))
-        .text_color(p.text)
-        .whitespace_nowrap()
-        .child(text)
-        .into_any_element()
-}
-
 fn amount_bar(value: f32, p: &Palette) -> AnyElement {
     div()
         .relative()
@@ -256,7 +249,7 @@ impl ThemeEditor {
         let slider = div()
             .id(id.clone())
             .debug_selector(move || id.to_string())
-            .a11y(Role::Slider, title)
+            .a11y(Role::Slider, crate::i18n::t(title))
             .rounded(px(yukon_theme::tokens::radius::control()))
             .relative();
         gesture.bind(adjustable(slider, part, self, gesture), part, self, None)
@@ -273,8 +266,13 @@ impl ThemeEditor {
     ) -> AnyElement {
         let value = part.value(&self.theme.look) as f32;
         let id = SharedString::from(format!("{}-{key}", self.id));
-        let track = Slider::inset_track(id.clone(), title, format!("{:.0}%", value * 100.), THUMB)
-            .debug_selector(move || id.to_string());
+        let track = Slider::inset_track(
+            id.clone(),
+            crate::i18n::t(title),
+            format!("{:.0}%", value * 100.),
+            THUMB,
+        )
+        .debug_selector(move || id.to_string());
         gesture
             .bind(adjustable(track, part, self, gesture), part, self, None)
             .child(
@@ -300,17 +298,6 @@ impl ThemeEditor {
                             }),
                     ),
             )
-            .into_any_element()
-    }
-
-    fn row(&self, title: &'static str, control: AnyElement) -> AnyElement {
-        div()
-            .flex()
-            .min_h(px(DIAL))
-            .items_center()
-            .gap(px(space::ML))
-            .child(div().w(px(LABEL)).child(label(title, &self.p)))
-            .child(div().flex_1().child(control))
             .into_any_element()
     }
 
@@ -415,8 +402,8 @@ impl ThemeEditor {
                     &self.p,
                 )
                 .size(icon_button::TOOLBAR)
-                .label(title)
-                .tooltip(title, &self.p)
+                .label(crate::i18n::t(title))
+                .tooltip(crate::i18n::t(title), &self.p)
                 .disabled(!enabled)
                 .on_click(move |_, window, cx| run(window, cx))
             };
@@ -606,7 +593,7 @@ impl ThemeEditor {
                                 !gesture.independent,
                                 &self.p,
                             )
-                            .label("Link colors")
+                            .label(crate::i18n::t("Link colors"))
                             .native(self.native_form)
                             .on_toggle(move |linked, window, cx| {
                                 options.update(cx, |o, _| o.independent = !linked);
@@ -628,8 +615,8 @@ impl ThemeEditor {
             )
             .selector(selector)
             .size(icon_button::TOOLBAR)
-            .label(title)
-            .tooltip(title, &self.p)
+            .label(crate::i18n::t(title))
+            .tooltip(crate::i18n::t(title), &self.p)
             .toggled((current == tool).then_some(self.p.row_hover))
             .on_click(move |_, window, cx| Options::show(&state, tool, window, cx))
         };

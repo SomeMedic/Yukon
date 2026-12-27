@@ -94,7 +94,7 @@
   "tabs.cleanUp": ["archive", "auto close", "inactive tabs", "duplicates", "custom", "minutes", "clean up tabs i haven't used in"],
   "tabs.suggestCleanUp": ["upsell", "tidy", "suggestion", "don't show again", "card", "inactive tabs", "suggest cleaning up when tabs pile up"],
   "tabs.tidyTabs": ["tidy", "broom", "organize tabs", "group by site", "clean up", "arc max"],
-  "appearance.browserTheme": ["browser theme", "appearance", "design", "lagoon", "carbon", "canoe", "layout"],
+  "appearance.browserTheme": ["browser theme", "appearance", "design", "lagoon", "carbon", "canoe", "layout", "wallpaper", "background", "gif", "mp4", "фон", "обои", "видео"],
   "appearance.theme": ["appearance", "theme", "color scheme", "dark mode", "light mode", "dark", "light", "automatic", "night", "system"],
   "appearance.tabPosition": ["tab bar", "position", "left", "compact", "bottom", "sidebar", "rail"],
   "appearance.showTabAudioIcon": ["tab audio", "speaker", "sound", "mute", "playing"],

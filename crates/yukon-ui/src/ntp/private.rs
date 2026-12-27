@@ -64,7 +64,7 @@ fn background(theme: BrowserTheme, dark: bool, page: Rect) -> AnyElement {
                 .h(px((page.h - y).max(0.)))
                 .object_fit(ObjectFit::Cover),
         )
-        .child(super::home_art::wallpaper_motion(theme, dark, y))
+        .child(crate::wallpaper::layer(theme, dark, y, true))
         .when(theme == BrowserTheme::Lagoon, |d| {
             d.child(
                 div()

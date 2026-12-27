@@ -344,14 +344,21 @@ pub fn pane_controls(
     let (glyph, title, color): (_, SharedString, _) = match look.overflow.folded {
         Some(capture) if capture.any() => (
             capture_icon(capture.camera, capture.screen),
-            format!(
-                "Pane Actions ({})",
-                capture_tooltip(capture.camera, capture.microphone, capture.screen)
+            crate::i18n::tf(
+                "Pane Actions ({detail})",
+                &[(
+                    "detail",
+                    &capture_tooltip(capture.camera, capture.microphone, capture.screen),
+                )],
             )
             .into(),
             c.p.destructive,
         ),
-        Some(_) => (Icon::Ellipsis, "Pane Actions".into(), ink.icon),
+        Some(_) => (
+            Icon::Ellipsis,
+            crate::i18n::t("Pane Actions").into(),
+            ink.icon,
+        ),
         None if expand => (Icon::Expand, "Remove from Split View".into(), ink.icon),
         None if vertical => (Icon::SplitVertical, "Split View".into(), ink.icon),
         None => (Icon::Split, "Split View".into(), ink.icon),

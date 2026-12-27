@@ -1,3 +1,5 @@
+mod connection;
+pub use connection::{certificate_date, certificate_rows, connection_copy};
 pub(crate) mod summary;
 
 use std::rc::Rc;
@@ -16,9 +18,7 @@ use crate::primitives::icons::Icon;
 use crate::primitives::tokens::type_size;
 use crate::scale::px;
 use crate::settings::SettingsDestination;
-use crate::site::model::{
-    self, CertificateView, SecurityLevel, SecurityView, SiteAnswer, SitePanel, SiteSound,
-};
+use crate::site::model::{self, SecurityLevel, SiteAnswer, SitePanel, SiteSound};
 use crate::site::parts::{
     Chip, Click, ExtensionCell, HIDDEN_ELEMENTS_WIDTH, PanelRow, SECTION_GAP, SECTION_TOP,
     SETTING_BADGE, SETTING_HEIGHT, SITE_PANEL_WIDTH, ZOOM_BAR, ZOOM_WIDTH, action_tile, caution,
@@ -61,91 +61,6 @@ pub fn connection_look(level: SecurityLevel, destructive: Hsla) -> ConnectionLoo
             color: Some(destructive),
         },
     }
-}
-
-pub fn connection_copy(security: Option<&SecurityView>) -> (&'static str, Option<String>) {
-    let level = security.map_or(SecurityLevel::None, |s| s.level);
-    let secure = level == SecurityLevel::Secure;
-    let local = matches!(level, SecurityLevel::Local | SecurityLevel::None);
-    let title = if secure {
-        "Connection is secure"
-    } else if local {
-        "This is a local or internal page"
-    } else {
-        "Connection is not secure"
-    };
-    let detail = match level {
-        SecurityLevel::CertificateError => Some(
-            "The site's certificate isn't valid. Don't enter passwords or payment details."
-                .to_owned(),
-        ),
-        SecurityLevel::Mixed => {
-            Some("Parts of this page aren't secure (such as images).".to_owned())
-        }
-        SecurityLevel::Insecure => {
-            Some("Don't enter sensitive information on this site.".to_owned())
-        }
-        SecurityLevel::Secure => security.and_then(|s| s.certificate.as_ref()).map(|cert| {
-            format!(
-                "Certificate issued by {}",
-                cert.issuer_organizations
-                    .first()
-                    .filter(|o| !o.is_empty())
-                    .cloned()
-                    .unwrap_or_else(|| cert.issuer_common_name.clone())
-            )
-        }),
-        _ => None,
-    };
-    (title, detail)
-}
-
-pub fn certificate_date(ms: f64) -> String {
-    use chrono::{DateTime, Local};
-    let Some(at) = DateTime::from_timestamp_millis(ms as i64) else {
-        return "—".to_owned();
-    };
-    at.with_timezone(&Local).format("%b %-d, %Y").to_string()
-}
-
-pub fn certificate_rows(
-    cert: &CertificateView,
-    protocol: Option<&str>,
-) -> Vec<(&'static str, String)> {
-    let first = |a: &str, b: &str| {
-        if a.is_empty() {
-            b.to_owned()
-        } else {
-            a.to_owned()
-        }
-    };
-    let mut rows = vec![
-        (
-            "Issued to",
-            first(&cert.subject_common_name, &cert.subject_display_name),
-        ),
-        (
-            "Organization",
-            if cert.subject_organizations.is_empty() {
-                "—".to_owned()
-            } else {
-                cert.subject_organizations.join(", ")
-            },
-        ),
-        (
-            "Issued by",
-            first(&cert.issuer_common_name, &cert.issuer_display_name),
-        ),
-        ("Valid from", certificate_date(cert.valid_from)),
-        ("Expires", certificate_date(cert.valid_until)),
-    ];
-    if let Some(protocol) = protocol.filter(|p| !p.is_empty()) {
-        rows.push(("Protocol", protocol.to_owned()));
-    }
-    if let Some(sha) = cert.sha256.as_deref().filter(|s| !s.is_empty()) {
-        rows.push(("SHA-256", model::certificate_fingerprint(sha)));
-    }
-    rows
 }
 
 fn close_then(c: &Chrome, msgs: Vec<Msg>) -> Click {
@@ -210,10 +125,8 @@ pub fn menu_featured_permissions(c: &Chrome, tab: &Tab, data: &SitePanel) -> Vec
 pub fn zoom_stepper(c: &Chrome, tab: &Tab) -> AnyElement {
     let p = c.p;
     let hint = |command: &str| crate::keybindings::hint(c.state, command);
-    let with_hint = |title: &str, command: &str| match hint(command) {
-        Some(keys) => format!("{title} ({keys})"),
-        None => title.to_owned(),
-    };
+    let with_hint =
+        |title: &str, command: &str| crate::content::find_bar::with_shortcut(title, hint(command));
     let step = |step: i32| {
         c.emit.click(Msg::Zoom {
             tab: tab.id.clone(),
@@ -355,7 +268,7 @@ pub fn site_controls_panel(
                 c,
                 action.id,
                 action.symbol,
-                action.title,
+                crate::i18n::t(action.title),
                 action.on,
                 emit_click(c, action.msgs.clone()),
             )
@@ -395,8 +308,8 @@ pub fn site_controls_panel(
                 c,
                 row.id.clone(),
                 row.symbol,
-                row.title.clone(),
-                row.value.clone(),
+                crate::i18n::text(&row.title),
+                crate::i18n::text(&row.value),
                 row.on,
                 row.run.as_ref().map(|run| run_click(c, run)),
             )
@@ -426,7 +339,7 @@ pub fn site_controls_panel(
                 Chip {
                     id: "site-connection",
                     icon: look.icon,
-                    title: look.chip.into(),
+                    title: crate::i18n::t(look.chip).into(),
                     color: look.color,
                     open: false,
                     tooltip: Some("Connection Details".into()),
@@ -501,7 +414,10 @@ pub fn zoom_panel(c: &Chrome, ui: &SiteUi, tab: &Tab, place: PanelPlace) -> AnyE
                 .min_w_0()
                 .text_size(px(type_size::body()))
                 .text_color(p.text)
-                .child(format!("Zoom: {}", model::zoom_percent(tab.zoom))),
+                .child(crate::i18n::tf(
+                    "Zoom: {zoom}",
+                    &[("zoom", &model::zoom_percent(tab.zoom))],
+                )),
         )
         .child(zoom_stepper(c, tab))
         .child(
@@ -580,9 +496,9 @@ pub fn hidden_elements_panel(
             c,
             render_favicon(&c.favicon(tab), panel::ICON_SLOT, p),
             if host.is_empty() {
-                "Hidden Elements".to_owned()
+                crate::i18n::t("Hidden Elements").to_owned()
             } else {
-                format!("Hidden on {}", display_host(&host))
+                crate::i18n::tf("Hidden on {site}", &[("site", &display_host(&host))])
             },
             Some(model::hidden_subtitle(list).into()),
         ))

@@ -159,7 +159,11 @@ fn replace_button(c: &Chrome, width: f32, live: bool, has_query: bool, all: bool
     crate::primitives::controls::compact_action(
         id,
         title,
-        if all { "Replace All" } else { title },
+        if all {
+            crate::i18n::t("Replace All")
+        } else {
+            title
+        },
         padding,
         enabled,
         p,

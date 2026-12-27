@@ -336,7 +336,8 @@ pub(crate) fn page(c: &Chrome, tab: &Tab) -> AnyElement {
         })
         .child(scheme_row(p, &c.state.settings, c.emit, rows::MODES).my(px(a::SEGMENT_MARGIN)))
         .child(section_title("Tab bar").mb(px(a::PANEL_GAP)))
-        .child(tab_bar(c));
+        .child(tab_bar(c))
+        .child(crate::wallpaper::Picker(*p));
     let id = SharedString::from(format!("appearance-page:{}", tab.id.as_str()));
     let p = *p;
     let emit = c.emit.clone();

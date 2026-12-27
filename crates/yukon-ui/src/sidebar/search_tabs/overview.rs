@@ -455,12 +455,11 @@ fn preview(
         && !tab.profile_id.is_incognito()
     {
         body = body
-            .child(
-                img(crate::ntp::wallpaper(p.browser_theme, p.dark))
-                    .size_full()
-                    .rounded(px(m.corner))
-                    .object_fit(ObjectFit::Cover),
-            )
+            .child(crate::wallpaper::Poster {
+                theme: p.browser_theme,
+                dark: p.dark,
+                radius: m.corner,
+            })
             .child(home_preview(c, tab, w, h));
     } else if let Some(tab) = tab
         && let Some(picture) = c.host.tab_picture(&tab.id)

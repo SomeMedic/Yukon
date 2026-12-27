@@ -317,9 +317,9 @@ fn recalled(id: u64) -> Option<Sorted> {
 
 fn sorted_message(tabs: usize) -> String {
     if tabs == 1 {
-        "Sorted 1 Tab".to_owned()
+        crate::i18n::t("Sorted 1 Tab").to_owned()
     } else {
-        format!("Sorted {tabs} Tabs")
+        crate::i18n::tf("Sorted {count} Tabs", &[("count", &tabs.to_string())])
     }
 }
 

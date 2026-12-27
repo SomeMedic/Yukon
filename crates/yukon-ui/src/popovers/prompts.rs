@@ -17,9 +17,13 @@ pub fn request_id(tab: &Tab, index: usize) -> String {
 
 pub fn downloads_running(count: usize) -> SharedString {
     if count == 1 {
-        SharedString::new_static("A download is still in progress")
+        crate::i18n::text("A download is still in progress")
     } else {
-        format!("{count} downloads are still in progress").into()
+        crate::i18n::tf(
+            "{count} downloads are still in progress",
+            &[("count", &count.to_string())],
+        )
+        .into()
     }
 }
 
@@ -30,7 +34,7 @@ pub fn close_with_downloads(c: &Chrome, page: Rect, count: usize) -> AnyElement 
             icons: vec!["arrow.down.circle"],
             image: None,
             title: downloads_running(count),
-            message: Some("Closing this window cancels them.".into()),
+            message: Some(crate::i18n::text("Closing this window cancels them.")),
             detail: Vec::new(),
             buttons: vec![
                 pill(

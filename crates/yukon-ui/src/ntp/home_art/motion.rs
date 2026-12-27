@@ -14,7 +14,7 @@ const ART_WIDTH: f32 = 640.;
 const ART_HEIGHT: f32 = 400.;
 const MAX_FPS: f32 = 24.;
 
-pub(in crate::ntp) fn wallpaper_motion(theme: BrowserTheme, dark: bool, top: f32) -> AnyElement {
+pub(crate) fn wallpaper_motion(theme: BrowserTheme, dark: bool, top: f32) -> AnyElement {
     let source = super::wallpaper(theme, dark);
     div()
         .absolute()

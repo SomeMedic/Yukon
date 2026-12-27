@@ -156,6 +156,13 @@ impl ToggleMotion {
         }
     }
 
+    fn frame(&mut self, now: Instant, still: bool) -> (f32, bool) {
+        if still {
+            self.jump(self.target);
+        }
+        (self.progress.value(now), self.progress.running(now))
+    }
+
     pub fn press(&mut self, now: Instant, asks_first: bool) -> bool {
         let next = !self.target;
         self.pressed_at = Some(now);
@@ -249,9 +256,10 @@ impl RenderOnce for Toggle {
         let m = look.metrics();
         let (off_color, on_color, knob_border) = look.colors(&self.p);
         let state = window.use_keyed_state(self.id.clone(), cx, |_, _| ToggleMotion::new(on));
+        let still = cx.reduce_motion();
         let (progress, running) = state.update(cx, |motion, _| {
             motion.sync(on, now, look.animates_external_changes());
-            (motion.progress.value(now), motion.progress.running(now))
+            motion.frame(now, still)
         });
         if running {
             window.request_animation_frame();
@@ -314,8 +322,8 @@ impl RenderOnce for Toggle {
                                     .left(px(m.inset + m.travel() * progress))
                                     .size(px(m.knob))
                                     .rounded(px(capsule(m.knob)))
-                                    .bg(if look == ToggleLook::Appearance && on {
-                                        self.p.on_accent
+                                    .bg(if look == ToggleLook::Appearance {
+                                        tint(self.p.knob, self.p.on_accent, progress)
                                     } else {
                                         self.p.knob
                                     })
@@ -464,8 +472,17 @@ impl RenderOnce for Slider {
         let ring = focus.as_ref().is_some_and(|focus| focus.is_focused(window));
         let accent = self.p.form_accent;
         let keyboard = focus.is_some();
-        div()
-            .id(self.id)
+        let position = feedback::slider_position(&self.id, value, ring, window, cx);
+        let (track_target, shown) = pressing(
+            div().id(self.id.clone()),
+            press_key(&self.id, "slider"),
+            None,
+            self.on_change.is_some(),
+            window,
+            cx,
+        );
+        let knob_edge = tint(self.p.knob_border, accent, shown.fill);
+        track_target
             .when_some(self.keyboard, |this, (label, shown)| {
                 let nudge = |by: i32| {
                     let handler = keyed.clone();
@@ -530,20 +547,20 @@ impl RenderOnce for Slider {
                             .absolute()
                             .left_0()
                             .h(px(4.))
-                            .w(relative(self.value))
+                            .w(relative(position))
                             .rounded_full()
                             .bg(self.p.form_accent),
                     )
                     .child(
                         div()
                             .absolute()
-                            .left(relative(self.value))
+                            .left(relative(position))
                             .ml(px(-knob / 2.))
                             .size(px(knob))
                             .rounded_full()
                             .bg(self.p.knob)
                             .border(px(0.5))
-                            .border_color(self.p.knob_border)
+                            .border_color(knob_edge)
                             .shadow(vec![shadow(self.p.shadow.opacity(0.6), 1., 2.5)]),
                     ),
             )
@@ -700,41 +717,15 @@ pub fn mark_points(mark: Mark, glyph: f32) -> SmallVec<[(f32, f32); 3]> {
     points.iter().map(|(x, y)| (x * unit, y * unit)).collect()
 }
 
-pub fn mark(mark: Mark, glyph: f32, side: f32, color: Hsla) -> impl IntoElement {
-    canvas(
-        |_, _, _| {},
-        move |bounds, _, window, _| {
-            let center = bounds.center();
-            let options = gpui::StrokeOptions {
-                line_width: glyph * MARK_STROKE_PER_POINT * crate::scale::current(),
-                line_cap: gpui::LineCap::Round,
-                line_join: gpui::LineJoin::Round,
-                ..Default::default()
-            };
-            let mut builder =
-                gpui::PathBuilder::stroke(px(0.)).with_style(gpui::PathStyle::Stroke(options));
-            for (index, (x, y)) in mark_points(mark, glyph).into_iter().enumerate() {
-                let at = gpui::point(center.x + px(x), center.y + px(y));
-                if index == 0 {
-                    builder.move_to(at);
-                } else {
-                    builder.line_to(at);
-                }
-            }
-            if let Ok(path) = builder.build() {
-                window.paint_path(path, color);
-            }
-        },
-    )
-    .flex_none()
-    .size(px(side))
-}
+mod feedback;
+pub use feedback::mark;
+pub(super) use feedback::{pressing, tint};
 
 impl RenderOnce for Checkbox {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = self.p;
         let checked = self.checked;
-        let on = checked || self.mixed;
+        let glyph = check_glyph(checked, self.mixed);
         let interactive = self.on_toggle.is_some() && !self.disabled;
         let focus = keyboard_focus(&self.id, interactive, window, cx);
         let ring = interactive && focus.is_focused(window);
@@ -742,27 +733,13 @@ impl RenderOnce for Checkbox {
             div().id(self.id.clone()),
             press_key(&self.id, "check"),
             interactive.then_some(press_scale::ICON),
+            interactive && glyph.is_none(),
             window,
             cx,
         );
         let row = keyboard_only(row, &focus);
         let corner = badge_corner(CHECK_BOX);
-        let face = div()
-            .flex_none()
-            .size(px(CHECK_BOX))
-            .rounded(px(corner))
-            .flex()
-            .items_center()
-            .justify_center()
-            .when(on, |this| this.bg(p.form_accent))
-            .when(!on, |this| {
-                this.bg(p.control)
-                    .border(px(THICK_HAIRLINE))
-                    .border_color(p.control_border)
-            })
-            .when_some(check_glyph(checked, self.mixed), |this, glyph| {
-                this.child(mark(glyph, CHECK_GLYPH, CHECK_BOX, p.on_accent))
-            });
+        let face = feedback::check_face(&self.id, glyph, pressed.fill, &p, window, cx);
         let label = self.label;
         let face = press_scaled(
             div().flex_none().relative().child(face).when(ring, |this| {
@@ -1020,7 +997,15 @@ impl RenderOnce for PopUp {
         }
         let focus = keyboard_focus(&self.id, enabled && self.on_click.is_some(), window, cx);
         let ring = enabled && self.on_click.is_some() && focus.is_focused(window);
-        let base = keyboard_only(div().id(self.id), &focus)
+        let (trigger, shown) = pressing(
+            div().id(self.id.clone()),
+            press_key(&self.id, "pop-up"),
+            None,
+            enabled,
+            window,
+            cx,
+        );
+        let base = keyboard_only(trigger, &focus)
             .relative()
             .a11y_maybe(Role::Button, self.label)
             .aria_disabled(self.disabled)
@@ -1038,9 +1023,11 @@ impl RenderOnce for PopUp {
                     .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
                     .on_mouse_down(MouseButton::Middle, |_, _, cx| cx.stop_propagation())
             })
-            .when(enabled, |this| {
-                this.hover(move |style| style.bg(p.prompt_fill_hover))
-                    .active(move |style| style.bg(p.prompt_fill_pressed))
+            .when(enabled && shown.fill > 0., |this| {
+                this.bg(p.prompt_fill_hover.opacity(shown.fill))
+            })
+            .when(enabled && shown.pressed, |this| {
+                this.bg(p.prompt_fill_pressed)
             })
             .when_some(self.popup_bounds, |this, bounds| {
                 this.child(
@@ -1097,13 +1084,14 @@ impl PopUp {
                 .aria_value(self.title.clone()),
             key,
             enabled.then_some(press_scale::CONTROL),
+            enabled,
             window,
             cx,
         );
-        let fill = match (enabled && shown.pressed, enabled && shown.hovered) {
-            (true, _) => p.prompt_fill_pressed,
-            (false, true) => p.prompt_fill_hover,
-            _ => p.prompt_fill,
+        let fill = if enabled && shown.pressed {
+            p.prompt_fill_pressed
+        } else {
+            tint(p.prompt_fill, p.prompt_fill_hover, shown.fill)
         };
         let body = div()
             .h(px(m::HEIGHT))
@@ -1160,18 +1148,6 @@ impl PopUp {
 
 fn press_key(id: &ElementId, part: impl Into<SharedString>) -> ElementId {
     ElementId::NamedChild(std::sync::Arc::new(id.clone()), part.into())
-}
-
-fn pressing(
-    element: gpui::Stateful<gpui::Div>,
-    key: ElementId,
-    scale: Option<f32>,
-    window: &mut Window,
-    cx: &mut App,
-) -> (gpui::Stateful<gpui::Div>, Interaction) {
-    let state = press_state(&key, window, cx);
-    let shown = resolve_interaction(&state, scale, |_, _| false, true, window, cx);
-    (track_press(element, &state), shown)
 }
 
 mod fields;

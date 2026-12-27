@@ -58,9 +58,9 @@ pub fn fitted_list_height(count: usize, window_height: f32, margin: f32) -> f32 
 pub fn empty_line(query: &str) -> String {
     let q = query.trim();
     if q.is_empty() {
-        "No tabs".to_owned()
+        crate::i18n::t("No tabs").to_owned()
     } else {
-        format!("No tabs match \u{201C}{q}\u{201D}")
+        crate::i18n::tf("No tabs match “{query}”", &[("query", q)])
     }
 }
 

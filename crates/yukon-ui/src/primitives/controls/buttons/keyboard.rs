@@ -21,6 +21,26 @@ pub fn presses_focused_button(keystroke: &gpui::Keystroke) -> bool {
     matches!(keystroke.key.as_str(), "space" | "enter") && !keystroke.modifiers.modified()
 }
 
+pub(super) fn button(
+    id: ElementId,
+    focus: &gpui::FocusHandle,
+    state: gpui::Entity<crate::primitives::hover_fill::PressState>,
+    focused: bool,
+) -> Stateful<Div> {
+    keyboard_only(track_press(div().id(id), &state), focus)
+        .child(crate::primitives::hover_fill::bounds_probe(&state))
+        .when(focused, |button| {
+            button.on_click(move |event, _, cx| {
+                if matches!(event, ClickEvent::Keyboard(_)) && !cx.reduce_motion() {
+                    state.update(cx, |state, cx| {
+                        state.keyboard_tap(crate::sidebar::motion_clock::now());
+                        cx.notify();
+                    });
+                }
+            })
+        })
+}
+
 pub(crate) fn keyboard_only(element: Stateful<Div>, focus: &gpui::FocusHandle) -> Stateful<Div> {
     element
         .track_focus(focus)

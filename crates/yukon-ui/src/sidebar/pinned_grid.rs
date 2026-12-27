@@ -325,7 +325,7 @@ fn status(
             .inset_0()
             .when(pip_frame.visible(), |this| {
                 let selector = row_key("tile-pip", tab.id.as_str());
-                let title = "Show Picture in Picture";
+                let title = crate::i18n::t("Show Picture in Picture");
                 let badge = TabControl::action(
                     selector.clone(),
                     title,

@@ -7,9 +7,7 @@ use yukon_state::windows::Popover;
 
 use crate::HostCommand;
 use crate::scale::px;
-use crate::site::controls::{
-    hidden_elements_panel, site_button_place, site_controls_panel, zoom_panel,
-};
+use crate::site::controls::{hidden_elements_panel, site_button_place, site_controls_panel, zoom_panel};
 use crate::site::model::SitePage;
 use crate::site::parts::{
     BLOCKED_POPUPS_WIDTH, HIDDEN_ELEMENTS_WIDTH, SETTING_HEIGHT, SITE_PANEL_WIDTH, ZOOM_BAR,
@@ -341,6 +339,7 @@ pub fn popover_layer(
                     c.layout.width,
                     c.layout.height,
                     column.pane(),
+                    crate::window::caption_buttons::page_corner_plate(c.layout),
                     ui.show_site_details.get()
                         || crate::site::model::site_origin(&tab.url).is_none(),
                 );

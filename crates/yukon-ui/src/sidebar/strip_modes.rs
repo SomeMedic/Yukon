@@ -577,9 +577,12 @@ pub fn cancel_snap(window: &WindowId) {
 
 fn count_tip(left: usize, right: usize) -> String {
     match (left, right) {
-        (l, r) if l > 0 && r > 0 => format!("{l} to the left, {r} to the right"),
-        (l, _) if l > 0 => format!("{l} to the left"),
-        (_, r) => format!("{r} to the right"),
+        (l, r) if l > 0 && r > 0 => crate::i18n::tf(
+            "{left} to the left, {right} to the right",
+            &[("left", &l.to_string()), ("right", &r.to_string())],
+        ),
+        (l, _) if l > 0 => crate::i18n::tf("{left} to the left", &[("left", &l.to_string())]),
+        (_, r) => crate::i18n::tf("{right} to the right", &[("right", &r.to_string())]),
     }
 }
 
@@ -596,12 +599,18 @@ pub fn strip_count(c: &Chrome, left: usize, right: usize) -> AnyElement {
     let hidden = left + right;
     let hint = crate::keybindings::hint(c.state, "searchTabs");
     let tip = crate::content::find_bar::with_shortcut(
-        &format!("{}. Show every tab", count_tip(left, right)),
+        &crate::i18n::tf(
+            "{position}. Show every tab",
+            &[("position", &count_tip(left, right))],
+        ),
         hint,
     );
     let emit = c.emit.clone();
     let radius = strip_control_radius(COUNT_HEIGHT);
-    let label = format!("{hidden} tabs out of view");
+    let label = crate::i18n::tf(
+        "{count} tabs out of view",
+        &[("count", &hidden.to_string())],
+    );
     TabControl::action("strip-tab-count", label, ITEM_HEIGHT, 0.)
         .debug_selector(|| "strip-tab-count".into())
         .flex_none()
@@ -634,7 +643,7 @@ pub fn edge_playing(c: &Chrome, tab: &TabId, side: Side) -> AnyElement {
     let tip = c
         .state
         .tab(tab.as_str())
-        .map(|t| format!("Playing: {}", tab_title(t)))
+        .map(|t| crate::i18n::tf("Playing: {title}", &[("title", &tab_title(t))]))
         .unwrap_or_default();
     let emit = c.emit.clone();
     let target = tab.clone();

@@ -6,8 +6,8 @@ use yukon_state::settings::SettingsPatch;
 use yukon_theme::ProfileColor;
 use yukon_theme::tokens::{radius, space};
 use gpui::{
-    AnyElement, Context, Entity, IntoElement, ParentElement, SharedString, Styled, Subscription,
-    Window, div, img, prelude::*,
+    AnyElement, Context, Entity, IntoElement, ParentElement, Styled, Subscription, Window, div,
+    img, prelude::*,
 };
 
 use super::OnboardingWindowView;
@@ -188,7 +188,7 @@ impl OnboardingWindowView {
                         div()
                             .text_size(px(crate::primitives::tokens::type_size::small()))
                             .text_color(ink.title)
-                            .child(SharedString::from(error))
+                            .child(crate::i18n::text(error))
                             .into_any_element(),
                     );
                 }
@@ -293,7 +293,7 @@ impl OnboardingWindowView {
                         TextRole::Caption
                             .apply(div())
                             .text_color(ink.subtitle)
-                            .child(SharedString::from(heading.to_owned())),
+                            .child(crate::i18n::text(heading)),
                     )
                     .children(lines.iter().map(|line| {
                         div()

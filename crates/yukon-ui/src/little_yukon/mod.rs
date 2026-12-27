@@ -1842,7 +1842,7 @@ fn little_bar(
                     this.child(
                         crate::primitives::controls::IconButton::toolbar_surface(
                             "little-profile",
-                            format!("Profile: {}", profile.name),
+                            crate::i18n::tf("Profile: {name}", &[("name", &profile.name)]),
                             SMALL_BAR_BUTTON,
                             yukon_theme::tokens::radius::toolbar(),
                             false,
@@ -1850,7 +1850,10 @@ fn little_bar(
                         )
                         .debug_selector(|| "little-profile".into())
                         .tooltip(crate::primitives::controls::tooltip(
-                            SharedString::from(format!("Profile: {}", profile.name)),
+                            SharedString::from(crate::i18n::tf(
+                                "Profile: {name}",
+                                &[("name", &profile.name)],
+                            )),
                             &p,
                         ))
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

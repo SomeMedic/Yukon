@@ -221,7 +221,8 @@ pub(super) fn picker(view: &SettingsWindowView, row: &'static Row) -> AnyElement
                 p: view.look.p,
                 selected: view.state.settings.browser_theme,
                 emit: view.emit.clone(),
-            }),
+            })
+            .child(crate::wallpaper::Picker(view.look.p)),
     )
 }
 

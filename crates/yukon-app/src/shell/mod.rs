@@ -464,6 +464,7 @@ pub fn install(
     });
     prewarm_ui_fonts(cx, &coordinator);
     if let Some(dir) = coordinator.config().data_dir.as_deref() {
+        yukon_ui::wallpaper::install(cx, dir);
         crate::symbols::warm_from_last_launch(dir);
     }
     coordinator.after_first_windows(|_| crate::symbols::first_windows_shown());

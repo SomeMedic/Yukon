@@ -7,9 +7,7 @@ use yukon_state::tabs::Tab;
 use yukon_state::{Action, BrowserState, TabId};
 use std::rc::Rc;
 
-use gpui::{
-    AnyElement, App, IntoElement, ParentElement, PinchEvent, Styled, Window, div, prelude::*,
-};
+use gpui::{AnyElement, App, IntoElement, ParentElement, PinchEvent, Styled, Window, div, prelude::*};
 
 use crate::content::peek_card::{
     CardLook, ChromeSnapshot, ShotSink, SideLook, card_chrome, side_buttons,
@@ -81,9 +79,9 @@ pub fn peek_geometry(
 pub fn peek_label(tab: &Tab) -> String {
     let host = crate::content::toolbar::page_host_label(&tab.url);
     if tab.url.is_empty() || host.is_empty() {
-        "Peek".to_owned()
+        crate::i18n::t("Peek").to_owned()
     } else {
-        format!("Peek: {host}")
+        crate::i18n::tf("Peek: {host}", &[("host", &host)])
     }
 }
 

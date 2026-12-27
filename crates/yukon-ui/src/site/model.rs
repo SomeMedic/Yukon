@@ -1,8 +1,15 @@
 use std::sync::Arc;
 
+use crate::i18n::{t, tf, tr};
+
+use gpui::Image;
 use yukon_state::omnibox::url::{display_host, host_of};
 use yukon_state::tabs::{AutofillKind, PermissionKind, SitePrompt, Tab};
-use gpui::Image;
+
+mod password_copy;
+pub use password_copy::{
+    password_choices, password_dots, password_message, password_title, password_username_line,
+};
 
 pub use super::origin::{covers_host, hiding_host, parse_hiding_filter, site_origin};
 
@@ -856,10 +863,13 @@ impl AutoPip {
 pub fn blocker_label(blocker: Option<SiteBlocker>, blocked: u32) -> String {
     match blocker {
         None => "…".to_owned(),
-        Some(b) if !b.enabled => "Off in Settings".to_owned(),
-        Some(b) if b.allowed => "Off for this site".to_owned(),
-        Some(_) if blocked > 0 => format!("On · {blocked} blocked on this page"),
-        Some(_) => "On".to_owned(),
+        Some(b) if !b.enabled => t("Off in Settings").to_owned(),
+        Some(b) if b.allowed => t("Off for this site").to_owned(),
+        Some(_) if blocked > 0 => tf(
+            "On · {count} blocked on this page",
+            &[("count", &blocked.to_string())],
+        ),
+        Some(_) => t("On").to_owned(),
     }
 }
 
@@ -905,24 +915,35 @@ fn describe(kind: &str) -> Option<Describe> {
         "microphone" => noun("mic", "microphone"),
         "cameraPanTiltZoom" => noun("video", "camera's pan, tilt and zoom"),
         "screen" => ask("rectangle.on.rectangle", |s| {
-            format!("Allow {s} to share your screen?")
+            tf("Allow {site} to share your screen?", &[("site", s)])
         }),
-        "location" => noun("location", "location"),
-        "notifications" => ask("bell", |s| format!("Allow {s} to send you notifications?")),
+        "location" | "geolocation" => noun("location", "location"),
+        "notifications" => ask("bell", |s| {
+            tf("Allow {site} to send you notifications?", &[("site", s)])
+        }),
         "clipboard" => noun("doc.on.clipboard", "clipboard"),
         "midi" => noun("pianokeys", "MIDI devices"),
         "multipleDownloads" => ask("arrow.down.circle", |s| {
-            format!("Allow {s} to download multiple files?")
+            tf("Allow {site} to download multiple files?", &[("site", s)])
         }),
         "localFonts" => noun("textformat", "fonts"),
         "idleDetection" => ask("person.crop.circle.badge.clock", |s| {
-            format!("Allow {s} to know when you're actively using this device?")
+            tf(
+                "Allow {site} to know when you're actively using this device?",
+                &[("site", s)],
+            )
         }),
         "storageAccess" => ask("externaldrive", |s| {
-            format!("Allow {s} to use cookies and site data while embedded?")
+            tf(
+                "Allow {site} to use cookies and site data while embedded?",
+                &[("site", s)],
+            )
         }),
         "diskQuota" => ask("internaldrive", |s| {
-            format!("Allow {s} to store files on your device?")
+            tf(
+                "Allow {site} to store files on your device?",
+                &[("site", s)],
+            )
         }),
         "windowManagement" => noun(
             "macwindow.on.rectangle",
@@ -932,20 +953,30 @@ fn describe(kind: &str) -> Option<Describe> {
         "keyboardLock" => noun("keyboard", "keyboard"),
         "pointerLock" => noun("cursorarrow", "mouse pointer"),
         "protectedMedia" => ask("lock.shield", |s| {
-            format!("Allow {s} to play protected content?")
+            tf("Allow {site} to play protected content?", &[("site", s)])
         }),
-        "protocolHandler" => ask("envelope", |s| format!("Make {s} your default mail app?")),
+        "protocolHandler" => ask("envelope", |s| {
+            tf("Make {site} your default mail app?", &[("site", s)])
+        }),
         "sensors" => noun("gyroscope", "motion sensors"),
         "localNetwork" => noun("network", "devices on your local network"),
         "vr" => noun("visionpro", "virtual reality devices"),
         "ar" => noun("visionpro", "augmented reality data"),
         "handTracking" => noun("hand.raised", "hand tracking"),
         "identityProvider" => ask("person.badge.key", |s| {
-            format!("Allow {s} to sign you in with an identity provider?")
+            tf(
+                "Allow {site} to sign you in with an identity provider?",
+                &[("site", s)],
+            )
         }),
-        "webAppInstallation" => ask("app.badge", |s| format!("Allow {s} to install web apps?")),
+        "webAppInstallation" => ask("app.badge", |s| {
+            tf("Allow {site} to install web apps?", &[("site", s)])
+        }),
         "capturedSurfaceControl" => ask("rectangle.on.rectangle", |s| {
-            format!("Allow {s} to scroll and zoom the tab you share?")
+            tf(
+                "Allow {site} to scroll and zoom the tab you share?",
+                &[("site", s)],
+            )
         }),
         _ => return None,
     })
@@ -955,7 +986,10 @@ fn word_list(words: &[&str]) -> String {
     match words {
         [] => String::new(),
         [one] => (*one).to_owned(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+        [rest @ .., last] => tf(
+            "{items} and {last}",
+            &[("items", &rest.join(", ")), ("last", last)],
+        ),
     }
 }
 
@@ -994,68 +1028,48 @@ pub fn describe_permission(request: &PermissionAsk) -> PermissionCopy {
             question: question(&site),
         };
     }
+    let resource = |noun: &'static str| match noun {
+        "MIDI devices" if crate::i18n::active() == crate::i18n::Locale::Russian => {
+            "MIDI-устройствам"
+        }
+        _ => t(noun),
+    };
     let nouns: Vec<&str> = kinds
         .iter()
         .map(|(kind, described)| match described {
             Some(Describe {
                 noun: Some(noun), ..
-            }) => Some(*noun),
+            }) => Some(resource(noun)),
             Some(_) => None,
-            None => Some(*kind),
+            None => Some(tr(kind)),
         })
         .collect::<Option<Vec<_>>>()
         .unwrap_or_default();
     if !nouns.is_empty() && nouns.len() == kinds.len() {
         return PermissionCopy {
             icons,
-            question: format!("Allow {site} to access your {}?", word_list(&nouns)),
+            question: tf(
+                "Allow {site} to access your {permissions}?",
+                &[("site", &site), ("permissions", &word_list(&nouns))],
+            ),
         };
     }
     let uses: Vec<&str> = kinds
         .iter()
-        .map(|(kind, described)| described.as_ref().and_then(|d| d.noun).unwrap_or(kind))
+        .map(|(kind, described)| {
+            described
+                .as_ref()
+                .and_then(|d| d.noun)
+                .map(resource)
+                .unwrap_or_else(|| tr(kind))
+        })
         .collect();
     PermissionCopy {
         icons,
-        question: format!("Allow {site} to use {}?", word_list(&uses)),
-    }
-}
-
-pub fn password_title(ask: &PasswordAsk) -> String {
-    if ask.update {
-        "Update saved password?".to_owned()
-    } else {
-        format!("Save password for {}?", host_or_origin(&ask.origin))
-    }
-}
-
-pub fn password_message(ask: &PasswordAsk) -> String {
-    if ask.update {
-        format!("It will be auto-filled on {}", host_or_origin(&ask.origin))
-    } else {
-        "That way, it'll be auto-filled next time".to_owned()
-    }
-}
-
-pub fn password_username_line(ask: &PasswordAsk, username: &str) -> String {
-    if !username.is_empty() {
-        return username.to_owned();
-    }
-    match &ask.federation {
-        Some(federation) => format!("Signed in with {}", host_or_origin(federation)),
-        None => "No username".to_owned(),
-    }
-}
-
-pub fn password_dots(length: u32) -> String {
-    "•".repeat(length.min(16) as usize)
-}
-
-pub fn password_choices(ask: &PasswordAsk) -> &[String] {
-    if ask.update && ask.usernames.len() > 1 {
-        &ask.usernames
-    } else {
-        &[]
+        question: tf(
+            "Allow {site} to use {permissions}?",
+            &[("site", &site), ("permissions", &word_list(&uses))],
+        ),
     }
 }
 
@@ -1118,11 +1132,14 @@ pub fn verification_copy(app: &str, host: &str) -> (String, String) {
     let lead = if host.is_empty() {
         String::new()
     } else {
-        format!("{} shows a two-factor setup code. ", clipped(host, 64))
+        tf(
+            "{host} shows a two-factor setup code. ",
+            &[("host", &clipped(host, 64))],
+        )
     };
     (
-        format!("Set Up Verification Code in {name}?"),
-        format!("{lead}{name} fills its codes from now on."),
+        tf("Set Up Verification Code in {name}?", &[("name", &name)]),
+        lead + &tf("{name} fills its codes from now on.", &[("name", &name)]),
     )
 }
 
@@ -1168,13 +1185,17 @@ pub fn hidden_element_title(selector: &str) -> String {
 pub fn hidden_subtitle(list: Option<&HiddenList>) -> String {
     match list {
         None => "…".to_owned(),
-        Some(list) if list.elements.is_empty() => "Nothing hidden on this site".to_owned(),
+        Some(list) if list.elements.is_empty() => t("Nothing hidden on this site").to_owned(),
         Some(list) => {
             let count = list.elements.len();
-            format!(
-                "{count} element{} hidden on every visit",
-                if count == 1 { "" } else { "s" }
-            )
+            if count == 1 {
+                t("1 element hidden on every visit").to_owned()
+            } else {
+                tf(
+                    "{count} elements hidden on every visit",
+                    &[("count", &count.to_string())],
+                )
+            }
         }
     }
 }
@@ -1290,6 +1311,50 @@ mod tests {
             origin: "https://meet.example".into(),
             permissions: kinds.iter().map(|k| (*k).to_owned()).collect(),
         }
+    }
+
+    #[test]
+    fn permission_questions_localize_the_action_and_keep_the_site() {
+        crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
+            for (kinds, expected) in [
+                (
+                    &["camera", "microphone"][..],
+                    "Предоставить сайту meet.example доступ к камере и микрофону?",
+                ),
+                (
+                    &["notifications"][..],
+                    "Разрешить сайту meet.example отправлять уведомления?",
+                ),
+                (
+                    &["notifications", "camera"][..],
+                    "Предоставить сайту meet.example доступ к уведомлениям и камере?",
+                ),
+                (
+                    &["geolocation"][..],
+                    "Предоставить сайту meet.example доступ к геопозиции?",
+                ),
+                (
+                    &["usb"][..],
+                    "Предоставить сайту meet.example доступ к USB-устройствам?",
+                ),
+            ] {
+                assert_eq!(describe_permission(&ask(kinds)).question, expected);
+            }
+            let mut credentials = PasswordAsk {
+                origin: "https://meet.example".into(),
+                ..Default::default()
+            };
+            assert_eq!(
+                password_title(&credentials),
+                "Сохранить пароль для meet.example?"
+            );
+            assert_eq!(password_username_line(&credentials, "New Tab"), "New Tab");
+            credentials.update = true;
+            assert_eq!(
+                password_message(&credentials),
+                "Пароль будет автоматически подставляться на сайте meet.example"
+            );
+        });
     }
 
     #[test]

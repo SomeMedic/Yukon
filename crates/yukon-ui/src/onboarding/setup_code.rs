@@ -296,14 +296,17 @@ pub fn describe(choices: &SetupChoices) -> Vec<String> {
         if let Some(first) = name.get_mut(0..1) {
             first.make_ascii_uppercase();
         }
-        lines.push(format!("{name} theme"));
+        lines.push(crate::i18n::tf(
+            "{name} theme",
+            &[("name", crate::i18n::tr(&name))],
+        ));
     }
     if let Some(pins) = choices.pins.as_ref().filter(|p| !p.is_empty()) {
-        lines.push(format!(
-            "{} {} pinned",
-            pins.len(),
-            if pins.len() == 1 { "app" } else { "apps" }
-        ));
+        lines.push(if pins.len() == 1 {
+            crate::i18n::t("1 app pinned").to_owned()
+        } else {
+            crate::i18n::tf("{count} apps pinned", &[("count", &pins.len().to_string())])
+        });
     }
     lines
 }

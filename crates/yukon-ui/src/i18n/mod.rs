@@ -178,15 +178,27 @@ pub fn tf(english: &'static str, args: &[(&str, &str)]) -> String {
     fill(t(english), args)
 }
 
+pub(crate) fn russian_count(count: usize, [one, few, many]: [&str; 3]) -> String {
+    let noun = match (count % 100, count % 10) {
+        (11..=14, _) => many,
+        (_, 1) => one,
+        (_, 2..=4) => few,
+        _ => many,
+    };
+    format!("{count} {noun}")
+}
+
+pub(crate) fn item_count(count: usize) -> String {
+    match active() {
+        Locale::Russian => russian_count(count, ["объект", "объекта", "объектов"]),
+        _ if count == 1 => t("1 item").to_owned(),
+        _ => tf("{count} items", &[("count", &count.to_string())]),
+    }
+}
+
 pub(crate) fn tab_count(count: usize) -> String {
     if active() == Locale::Russian {
-        let noun = match (count % 100, count % 10) {
-            (11..=14, _) => "вкладок",
-            (_, 1) => "вкладка",
-            (_, 2..=4) => "вкладки",
-            _ => "вкладок",
-        };
-        return format!("{count} {noun}");
+        return russian_count(count, ["вкладка", "вкладки", "вкладок"]);
     }
     let number = count.to_string();
     let args = [("count", number.as_str())];

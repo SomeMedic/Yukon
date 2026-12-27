@@ -1,3 +1,6 @@
+mod relative_time;
+pub use relative_time::ago;
+
 use std::collections::BTreeMap;
 use std::ops::{BitOr, BitOrAssign};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -381,9 +384,12 @@ pub fn cast_routes_tooltip(routes: &[CastRouteInfo]) -> String {
         .iter()
         .map(|route| {
             if route.description.is_empty() {
-                format!("Casting to {}", route.sink)
+                crate::i18n::tf("Casting to {device}", &[("device", &route.sink)])
             } else {
-                format!("{} on {}", route.description, route.sink)
+                crate::i18n::tf(
+                    "{description} on {device}",
+                    &[("description", &route.description), ("device", &route.sink)],
+                )
             }
         })
         .collect::<Vec<_>>()
@@ -721,17 +727,22 @@ impl ImportStage {
 
     pub fn summary(&self) -> String {
         match &self.state {
-            StageState::Waiting => "Waiting".to_owned(),
+            StageState::Waiting => crate::i18n::t("Waiting").to_owned(),
             StageState::Running => match self.total {
-                Some(total) => format!("{} of {}", self.done.min(total), total),
-                None if self.done > 0 => format!("{} found", self.done),
-                None => "Reading…".to_owned(),
+                Some(total) => crate::i18n::tf(
+                    "{current} of {total}",
+                    &[
+                        ("current", &self.done.min(total).to_string()),
+                        ("total", &total.to_string()),
+                    ],
+                ),
+                None if self.done > 0 => {
+                    crate::i18n::tf("{count} found", &[("count", &self.done.to_string())])
+                }
+                None => crate::i18n::t("Reading…").to_owned(),
             },
-            StageState::Done => match self.done {
-                1 => "1 item".to_owned(),
-                count => format!("{count} items"),
-            },
-            StageState::Failed(reason) => reason.clone(),
+            StageState::Done => crate::i18n::item_count(self.done),
+            StageState::Failed(reason) => crate::i18n::tr(reason).to_owned(),
         }
     }
 }
@@ -947,49 +958,22 @@ impl SyncStatus {
     pub fn status_line(&self, now: Millis) -> String {
         let since = self.last_synced_at.map(|at| ago(now, at));
         if self.joining {
-            return "Updating".to_owned();
+            return crate::i18n::t("Updating").to_owned();
         }
         if !self.errors.is_empty() {
             return match since {
-                Some(since) => format!("Not syncing · last synced {since}"),
-                None => "Not syncing".to_owned(),
+                Some(since) => {
+                    crate::i18n::tf("Not syncing · last synced {since}", &[("since", &since)])
+                }
+                None => crate::i18n::t("Not syncing").to_owned(),
             };
         }
         match since {
-            Some(since) if since != "just now" => format!("Updated {since}"),
-            _ => "Updated just now".to_owned(),
+            Some(since) if since != crate::i18n::t("just now") => {
+                crate::i18n::tf("Updated {since}", &[("since", &since)])
+            }
+            _ => crate::i18n::t("Updated just now").to_owned(),
         }
-    }
-}
-
-fn units(count: Millis, unit: &str) -> String {
-    if count == 1 {
-        format!("1 {unit} ago")
-    } else {
-        format!("{count} {unit}s ago")
-    }
-}
-
-pub fn ago(now: Millis, then: Millis) -> String {
-    let seconds = (now - then).max(0) as f64 / 1000.0;
-    if seconds < 60.0 {
-        return "just now".to_owned();
-    }
-    let minutes = (seconds / 60.0).floor() as Millis;
-    if minutes < 60 {
-        return units(minutes, "minute");
-    }
-    let hours = minutes / 60;
-    if hours < 24 {
-        return units(hours, "hour");
-    }
-    let days = hours / 24;
-    match days {
-        1 => "yesterday".to_owned(),
-        2..=6 => format!("{days} days ago"),
-        7..=29 => units(days / 7, "week"),
-        30..=364 => units(days / 30, "month"),
-        _ => units(days / 365, "year"),
     }
 }
 
@@ -1133,6 +1117,31 @@ mod tests {
         );
         assert_eq!(progress.imported(), 20);
         assert!(progress.finished && !progress.succeeded());
+    }
+
+    #[test]
+    fn russian_ages_and_import_counts_have_natural_endings() {
+        crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
+            for (minutes, expected) in [
+                (0, "только что"),
+                (1, "1 минуту назад"),
+                (3, "3 минуты назад"),
+                (11, "11 минут назад"),
+                (21, "21 минуту назад"),
+                (60, "1 час назад"),
+                (1440, "вчера"),
+                (4320, "3 дня назад"),
+            ] {
+                assert_eq!(ago(minutes * 60_000, 0), expected);
+            }
+            let mut stage = ImportStage::new("history", "History");
+            stage.state = StageState::Done;
+            for (n, expected) in [(1, "1 объект"), (14, "14 объектов"), (22, "22 объекта")]
+            {
+                stage.done = n;
+                assert_eq!(stage.summary(), expected);
+            }
+        });
     }
 
     #[test]

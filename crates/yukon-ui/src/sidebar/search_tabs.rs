@@ -88,10 +88,11 @@ fn snapshot_title(title: &str, custom: Option<&str>, url: &str) -> String {
     custom
         .filter(|t| !t.is_empty())
         .map(str::to_owned)
+        .or_else(|| crate::window::chrome::internal_title(url).map(str::to_owned))
         .or_else(|| (!title.is_empty()).then(|| title.to_owned()))
         .unwrap_or_else(|| {
             if url.is_empty() {
-                "New Tab".to_owned()
+                crate::i18n::t("New Tab").to_owned()
             } else {
                 url.to_owned()
             }
@@ -126,14 +127,14 @@ pub fn candidates(state: &BrowserState, window: &str) -> (Vec<Row>, Vec<Row>) {
                         .iter()
                         .position(|id| **id == t.window_id)
                         .map_or(0, |i| i + 1);
-                    format!("Window {n}")
+                    crate::i18n::tf("Window {n}", &[("n", &n.to_string())])
                 }),
                 current: state
                     .window(t.window_id.as_str())
                     .and_then(|w| w.active_tab_ids.get(&profile))
                     == Some(&t.id),
             },
-            title: t.display_title(),
+            title: crate::window::chrome::display_title(t),
             url: t.url.clone(),
             favicon: t.favicon.clone(),
             icon: t.custom_icon.clone(),
@@ -168,11 +169,10 @@ pub fn candidates(state: &BrowserState, window: &str) -> (Vec<Row>, Vec<Row>) {
             Row {
                 kind: RowKind::Closed {
                     id: g.id.clone(),
-                    detail: if g.tabs.len() == 1 {
-                        "Group · 1 tab".to_owned()
-                    } else {
-                        format!("Group · {} tabs", g.tabs.len())
-                    },
+                    detail: crate::i18n::tf(
+                        "Group · {tabs}",
+                        &[("tabs", &crate::i18n::tab_count(g.tabs.len()))],
+                    ),
                     group: Some(g.group.color),
                 },
                 title: g.group.name.clone(),
@@ -1017,9 +1017,9 @@ pub fn panel(c: &Chrome) -> Option<AnyElement> {
                 .p(px(NO_MATCH_PAD))
                 .text_size(px(crate::primitives::tokens::type_size::body()))
                 .text_color(p.text_tertiary)
-                .child(SharedString::from(format!(
-                    "No tabs match “{}”",
-                    query.trim()
+                .child(SharedString::from(crate::i18n::tf(
+                    "No tabs match “{query}”",
+                    &[("query", query.trim())],
                 )))
                 .into_any_element()
         })

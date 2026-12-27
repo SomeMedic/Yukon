@@ -3,14 +3,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::scale::px;
-use yukon_theme::tokens::{
-    DISABLED_OPACITY, IconButtonSize, TypeSize, bar_button, capsule, hairline, icon_button,
-    pill_height, push_button, radius, space,
-};
 use gpui::{
     AnyElement, App, ClickEvent, Div, ElementId, FontWeight, Hsla, IntoElement, MouseButton,
     ParentElement, RenderOnce, SharedString, Stateful, Styled, TimedTransformation, Transformation,
     Window, canvas, div, point, prelude::*, svg,
+};
+use yukon_theme::tokens::{
+    DISABLED_OPACITY, IconButtonSize, TypeSize, bar_button, capsule, hairline, icon_button,
+    pill_height, push_button, radius, space,
 };
 
 use crate::icon_picker::symbols::SymbolWeight;
@@ -19,9 +19,7 @@ use crate::primitives::a11y::{Accessible, Role};
 use crate::primitives::glass_states::GLASS_CONTROL_GROUP;
 use crate::primitives::hover_fill::{Interaction, press_state, resolve_interaction, track_press};
 use crate::primitives::icons::{Icon, icon};
-use crate::primitives::tokens::press_scale::{
-    CONTROL as CONTROL_PRESS_SCALE, ICON as ICON_PRESS_SCALE,
-};
+use crate::primitives::tokens::press_scale::{CONTROL as CONTROL_PRESS_SCALE, ICON as ICON_PRESS_SCALE};
 
 use super::*;
 
@@ -111,8 +109,7 @@ fn interactive(
     let focused = activatable && focus.is_focused(window);
     let state = press_state(&id, window, cx);
     let shown = resolve_interaction(&state, press_scale, shown, instant, window, cx);
-    let element = keyboard_only(track_press(div().id(id), &state), &focus)
-        .child(crate::primitives::hover_fill::bounds_probe(&state));
+    let element = keyboard::button(id, &focus, state, focused);
     Pressable {
         element,
         shown,
@@ -221,7 +218,7 @@ impl IconButton {
             window,
             cx,
             |hovered, pressed| enabled && (hovered || pressed),
-            true,
+            !enabled,
         );
         element
             .a11y_button(label)

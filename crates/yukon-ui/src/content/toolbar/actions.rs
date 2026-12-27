@@ -42,9 +42,12 @@ pub(crate) fn toolbar_popover_button(
 
 pub fn translate_tooltip(view: &crate::site::model::TranslateView) -> String {
     if view.translated {
-        format!("Show Original ({})", view.source_name)
+        crate::i18n::tf(
+            "Show Original ({language})",
+            &[("language", &view.source_name)],
+        )
     } else {
-        "Translate this page".to_owned()
+        crate::i18n::t("Translate this page").to_owned()
     }
 }
 

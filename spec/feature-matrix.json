@@ -157,6 +157,15 @@
       "iphone": "implemented",
       "android": "implemented"
     },
+    "new-tab-backgrounds": {
+      "title": "New tab GIF backgrounds and local file selection (also MP4 on macOS)",
+      "core": "yukon-ui",
+      "macos": "implemented",
+      "windows": "implemented",
+      "linux": "implemented",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "omnibox": {
       "title": "Omnibox URL safety, ranking, and inline completion",
       "core": "yukon-omnibox",

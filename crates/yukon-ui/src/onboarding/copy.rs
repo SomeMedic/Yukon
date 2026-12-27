@@ -136,29 +136,41 @@ pub fn duration_title(minutes: f64) -> String {
         .skip(1)
         .find(|(value, _)| *value == minutes)
     {
-        return (*title).to_owned();
+        return crate::i18n::t(title).to_owned();
     }
     let minutes = minutes.max(0.0).round() as u64;
     if minutes >= 1440 && minutes.is_multiple_of(1440) {
         let days = minutes / 1440;
         return if days == 1 {
-            "1 day".to_owned()
+            crate::i18n::t("1 day").to_owned()
         } else {
-            format!("{days} days")
+            if crate::i18n::active() == crate::i18n::Locale::Russian {
+                crate::i18n::russian_count(days as usize, ["день", "дня", "дней"])
+            } else {
+                crate::i18n::tf("{count} days", &[("count", &days.to_string())])
+            }
         };
     }
     if minutes >= 60 && minutes.is_multiple_of(60) {
         let hours = minutes / 60;
         return if hours == 1 {
-            "1 hour".to_owned()
+            crate::i18n::t("1 hour").to_owned()
         } else {
-            format!("{hours} hours")
+            if crate::i18n::active() == crate::i18n::Locale::Russian {
+                crate::i18n::russian_count(hours as usize, ["час", "часа", "часов"])
+            } else {
+                crate::i18n::tf("{count} hours", &[("count", &hours.to_string())])
+            }
         };
     }
     if minutes == 1 {
-        "1 minute".to_owned()
+        crate::i18n::t("1 minute").to_owned()
     } else {
-        format!("{minutes} minutes")
+        if crate::i18n::active() == crate::i18n::Locale::Russian {
+            crate::i18n::russian_count(minutes as usize, ["минута", "минуты", "минут"])
+        } else {
+            crate::i18n::tf("{count} minutes", &[("count", &minutes.to_string())])
+        }
     }
 }
 
@@ -168,6 +180,9 @@ pub fn frame_picked(frame: f64) -> Vec<String> {
     } else if frame == 0.0 {
         vec!["Edge-to-edge page".to_owned()]
     } else {
-        vec![format!("Page frame {frame} pt")]
+        vec![crate::i18n::tf(
+            "Page frame {frame} pt",
+            &[("frame", &frame.to_string())],
+        )]
     }
 }

@@ -17,8 +17,15 @@ struct Fields {
     notes: Option<Entity<TextInput>>,
 }
 
+const SWITCHES: &[(&str, ToggleLook)] = &[
+    ("Standard", ToggleLook::Form),
+    ("Compact", ToggleLook::NativeForm),
+    ("Panel", ToggleLook::Panel),
+    ("Appearance", ToggleLook::Appearance),
+];
+
 pub(super) struct FormState {
-    toggles: [[bool; 2]; 3],
+    toggles: [[bool; 2]; SWITCHES.len()],
     checks: [bool; 2],
     choices: [usize; 2],
     segments: [usize; 3],
@@ -30,7 +37,7 @@ pub(super) struct FormState {
 impl Default for FormState {
     fn default() -> Self {
         Self {
-            toggles: [[false, true]; 3],
+            toggles: [[false, true]; SWITCHES.len()],
             checks: [true, false],
             choices: [0, 1],
             segments: [0, 1, 1],
@@ -64,13 +71,9 @@ impl Gallery {
 
     fn switches(&self, p: &Palette, cx: &Context<Self>) -> Div {
         let native = crate::platform::Platform::current().is_mac() && p.glass;
-        let switches = [
-            ("Standard", ToggleLook::Form),
-            ("Compact", ToggleLook::NativeForm),
-            ("Panel", ToggleLook::Panel),
-        ];
-        let examples = switches
-            .into_iter()
+        let examples = SWITCHES
+            .iter()
+            .copied()
             .enumerate()
             .filter(|(_, (_, look))| !native || *look != ToggleLook::Panel)
             .map(|(index, (label, look))| {

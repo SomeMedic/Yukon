@@ -122,7 +122,7 @@ pub fn text_action(id: &'static str, label: &'static str, ink: Hsla) -> gpui::St
         label.into(),
     )
     .cursor_pointer()
-    .child(label)
+    .child(crate::i18n::t(label))
 }
 
 pub fn text_link(
@@ -196,7 +196,7 @@ pub fn primary_button(
         })
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(label)
-        .child(title)
+        .child(crate::i18n::shared(title))
         .when(arrow, |this| this.child(icon(Icon::ArrowRight, 11., label)))
         .into_any_element()
 }
@@ -239,7 +239,7 @@ pub fn secondary_button_face(title: SharedString, filled: bool, ink: &Colors) ->
     } else {
         ink.no_thanks_text
     })
-    .child(title)
+    .child(crate::i18n::shared(title))
 }
 
 pub fn back_button(

@@ -5,9 +5,7 @@ use std::time::{Duration, Instant};
 use crate::scale::px;
 use crate::sidebar::motion_clock;
 use yukon_theme::layout::sidebar;
-use gpui::{
-    AnyElement, App, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*,
-};
+use gpui::{AnyElement, App, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*};
 
 use crate::icon_picker::symbols::SymbolWeight;
 use crate::primitives::fade_label::fade_label;
@@ -177,7 +175,10 @@ pub fn footer(
                             .ml(px(crate::sidebar::live_folders::TEXT_GAP))
                             .text_size(px(c.points(type_size::small())))
                             .text_color(p.text_secondary)
-                            .child(SharedString::from(format!("{} Completed", rows.len()))),
+                            .child(SharedString::from(crate::i18n::tf(
+                                "{count} Completed",
+                                &[("count", &rows.len().to_string())],
+                            ))),
                     ),
             )
             .child(CompletedFold {

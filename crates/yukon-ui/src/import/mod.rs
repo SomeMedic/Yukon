@@ -1,10 +1,12 @@
 pub mod engine_offer;
 mod quiet;
+mod results;
 pub mod steps;
 mod window_events;
 
 pub use engine_offer::{OfferedEngine, offered_engine};
 pub use quiet::{QuietPart, quiet_note};
+pub use results::{failures, plural, summary};
 
 use crate::primitives::tokens::typography::TextRole;
 use std::sync::Arc;
@@ -979,7 +981,7 @@ fn choose_body(view: &ImportWindowView) -> gpui::AnyElement {
                 .text_center()
                 .text_size(px(TypeSize::Body.points()))
                 .text_color(p.text_secondary)
-                .child(no_browsers_note())
+                .child(crate::i18n::t(no_browsers_note()))
                 .into_any_element()
         } else {
             div()
@@ -1014,7 +1016,7 @@ fn choose_body(view: &ImportWindowView) -> gpui::AnyElement {
                                         Checkbox::new(
                                             SharedString::from(format!("import-data:{kind}")),
                                             on,
-                                            kind_title(browser, kind),
+                                            crate::i18n::t(kind_title(browser, kind)),
                                             &p,
                                         )
                                         .on_toggle(
@@ -1051,12 +1053,20 @@ pub fn dia_tabs_note(browser: &ImportBrowser) -> Option<String> {
         return None;
     }
     Some(if files == 0 {
-        format!("{DIA_ASKED} {DIA_NOT_SHARED}")
+        format!(
+            "{} {}",
+            crate::i18n::t(DIA_ASKED),
+            crate::i18n::t(DIA_NOT_SHARED)
+        )
     } else if files == browser.profiles.len() {
-        DIA_READ.to_owned()
+        crate::i18n::t(DIA_READ).to_owned()
     } else {
         format!(
-            "{DIA_READ} For a profile last opened in an older Dia, Yukon asks Dia for its open and pinned tabs instead."
+            "{} {}",
+            crate::i18n::t(DIA_READ),
+            crate::i18n::t(
+                "For a profile last opened in an older Dia, Yukon asks Dia for its open and pinned tabs instead."
+            )
         )
     })
 }
@@ -1082,17 +1092,20 @@ pub const SPACES_TITLE: &str = "Select spaces to import";
 const FIRST_SPACE_NOTE: &str = "The first space goes into your selected profile and the others become new profiles. If Personal is your only profile and you haven't changed it, it takes the first space's name, emoji and color instead.";
 
 pub fn spaces_note(name: &str, zen: bool) -> String {
-    if zen {
-        format!(
-            "Customize which spaces to bring over to {}. {FIRST_SPACE_NOTE} The spaces of one {name} profile share its logins, cookies and history, and a space tied to a container gets a profile of its own with that container's Essentials.",
-            steps::APP
-        )
+    let start = crate::i18n::tf(
+        "Customize which spaces to bring over to {app}.",
+        &[("app", steps::APP)],
+    );
+    let details = if zen {
+        "The spaces of one {browser} profile share its logins, cookies and history, and a space tied to a container gets a profile of its own with that container's Essentials."
     } else {
-        format!(
-            "Customize which spaces to bring over to {}. {FIRST_SPACE_NOTE} The spaces of one {name} profile share its logins, cookies, extensions and history, as in {name}.",
-            steps::APP
-        )
-    }
+        "The spaces of one {browser} profile share its logins, cookies, extensions and history, as in {browser}."
+    };
+    format!(
+        "{start} {} {}",
+        crate::i18n::t(FIRST_SPACE_NOTE),
+        crate::i18n::tf(details, &[("browser", name)])
+    )
 }
 
 pub fn space_subtitle(
@@ -1113,7 +1126,7 @@ pub fn space_subtitle(
         space
             .container_name
             .as_ref()
-            .map(|c| format!("{c} container")),
+            .map(|c| crate::i18n::tf("{name} container", &[("name", c)])),
     ]
     .into_iter()
     .flatten()
@@ -1235,10 +1248,9 @@ fn profiles_body(view: &ImportWindowView) -> gpui::AnyElement {
             .child(title_block(
                 SPACES_TITLE.to_owned(),
                 Some(
-                    format!(
-                        "We'll import your {} spaces, tabs, and folders to {}.",
-                        browser.name,
-                        steps::APP
+                    crate::i18n::tf(
+                        "We'll import your {browser} spaces, tabs, and folders to {app}.",
+                        &[("browser", &browser.name), ("app", steps::APP)],
                     )
                     .as_str(),
                 ),
@@ -1267,7 +1279,7 @@ fn profiles_body(view: &ImportWindowView) -> gpui::AnyElement {
                 .mb(px(space::ML))
                 .text_size(px(TypeSize::Small.points()))
                 .text_color(p.text_secondary)
-                .child(PROFILES_NOTE),
+                .child(crate::i18n::t(PROFILES_NOTE)),
         )
         .child(crate::primitives::list::group(
             &p,
@@ -1381,58 +1393,6 @@ pub fn kind_look(key: &str) -> (&'static str, Icon) {
     }
 }
 
-pub fn plural(n: usize, word: &str) -> String {
-    format!("{n} {word}{}", if n == 1 { "" } else { "s" })
-}
-
-pub fn summary(progress: &ImportProgress) -> Vec<String> {
-    let counted = |key: &str, word: &str| {
-        progress
-            .stage(key)
-            .filter(|stage| stage.state != StageState::Waiting && stage.done > 0)
-            .map(|stage| plural(stage.done, word))
-    };
-    let autofill = progress.stage("autofill").map_or(0, |stage| stage.done);
-    let addresses = progress.addresses.min(autofill);
-    let cards = autofill - addresses
-        + progress
-            .stage("cards")
-            .filter(|stage| stage.state != StageState::Waiting)
-            .map_or(0, |stage| stage.done);
-    [
-        counted("bookmarks", "bookmark"),
-        counted("history", "history item"),
-        counted("passwords", "password"),
-        counted("cookies", "cookie"),
-        (addresses > 0).then(|| {
-            format!(
-                "{addresses} {}",
-                if addresses == 1 {
-                    "address"
-                } else {
-                    "addresses"
-                }
-            )
-        }),
-        (cards > 0).then(|| plural(cards, "card")),
-        counted("tabs", "tab"),
-        counted("linkRules", "Air Traffic Control rule"),
-        counted("archive", "archived tab"),
-    ]
-    .into_iter()
-    .flatten()
-    .collect()
-}
-
-pub fn failures(progress: &ImportProgress) -> Vec<String> {
-    progress
-        .stages
-        .iter()
-        .filter(|stage| matches!(stage.state, StageState::Failed(_)))
-        .map(|stage| format!("{} import failed", kind_look(&stage.key).0))
-        .collect()
-}
-
 fn window_fill(dark: bool) -> gpui::Hsla {
     if dark {
         crate::primitives::theme_bridge::hsla(yukon_theme::tokens::system::WINDOW_GROUND_DARK)
@@ -1453,7 +1413,7 @@ pub(crate) fn title_block(
             TextRole::Display
                 .apply(div())
                 .debug_selector(|| "import-title".into())
-                .child(SharedString::from(title)),
+                .child(crate::i18n::text(&title)),
         )
         .when_some(subtitle, |this, subtitle| {
             this.child(
@@ -1469,7 +1429,7 @@ pub(crate) fn title_block(
                             .min_w_0()
                             .text_size(px(TypeSize::Body.points()))
                             .text_color(p.text_secondary)
-                            .child(SharedString::from(subtitle.to_owned())),
+                            .child(crate::i18n::text(subtitle)),
                     ),
             )
         })
@@ -1504,7 +1464,7 @@ fn category_row(stage: &ImportStage, p: &crate::look::Palette) -> gpui::AnyEleme
                 .flex_1()
                 .text_size(px(TypeSize::Body.points()))
                 .text_color(if pending { p.text_secondary } else { p.text })
-                .child(title),
+                .child(crate::i18n::t(title)),
         )
         .child(match &stage.state {
             StageState::Running => spinner(16., p.text_secondary).into_any_element(),
@@ -1539,7 +1499,7 @@ fn progress_body(
         .unwrap_or_default();
     div()
         .child(title_block(
-            format!("Importing from {source}"),
+            crate::i18n::tf("Importing from {source}", &[("source", source)]),
             Some(if view.progress.as_ref().is_some_and(|p| p.preparing > 1) {
                 "Preparing several profiles"
             } else {
@@ -1568,26 +1528,29 @@ fn progress_body(
 pub fn engine_line(progress: &ImportProgress) -> Option<String> {
     let notice = progress.search_engine.as_ref()?;
     let from = if progress.source.is_empty() {
-        "Your other browser"
+        crate::i18n::t("Your other browser")
     } else {
         progress.source.as_str()
     };
+    let args = [
+        ("app", steps::APP),
+        ("engine", notice.name.as_str()),
+        ("browser", from),
+    ];
     Some(if let Some(reason) = &notice.failure {
-        format!(
-            "{} couldn't switch to {}. {reason} Check Settings › Profiles.",
-            steps::APP,
-            notice.name
+        crate::i18n::tf(
+            "{app} couldn't switch to {engine}. {reason} Check Settings › Profiles.",
+            &[args[0], args[1], ("reason", crate::i18n::tr(reason))],
         )
     } else if notice.offered {
-        format!(
-            "{from} searches with {}. {} kept the search engine you chose.",
-            notice.name,
-            steps::APP
+        crate::i18n::tf(
+            "{browser} searches with {engine}. {app} kept the search engine you chose.",
+            &args,
         )
     } else {
-        format!(
-            "Search uses {} now, as in {from}. You can change it in Settings › Profiles.",
-            notice.name
+        crate::i18n::tf(
+            "Search uses {engine} now, as in {browser}. You can change it in Settings › Profiles.",
+            &args,
         )
     })
 }
@@ -1603,7 +1566,7 @@ fn engine_block(
         .search_engine
         .as_ref()
         .filter(|n| n.offered)
-        .map(|n| format!("Use {} for Search", n.name));
+        .map(|n| crate::i18n::tf("Use {name} for Search", &[("name", &n.name)]));
     Some(
         div()
             .debug_selector(|| "import-engine".into())
@@ -1673,7 +1636,10 @@ fn done_body(
                         .mt(px(space::L))
                         .text_size(px(TypeSize::Small.points()))
                         .text_color(p.text_secondary)
-                        .child(format!("Imported {}.", summary.join(", "))),
+                        .child(crate::i18n::tf(
+                            "Imported {items}.",
+                            &[("items", &summary.join(", "))],
+                        )),
                 )
             })
             .children(engine_block(view, progress, true, p))
@@ -1724,9 +1690,9 @@ fn done_body(
                 .text_color(p.text_secondary)
                 .text_center()
                 .child(if summary.is_empty() {
-                    "There was nothing new to import.".to_owned()
+                    crate::i18n::t("There was nothing new to import.").to_owned()
                 } else {
-                    format!("Imported {}.", summary.join(", "))
+                    crate::i18n::tf("Imported {items}.", &[("items", &summary.join(", "))])
                 }),
         )
         .children(engine_block(view, progress, false, p))
@@ -1976,6 +1942,16 @@ impl Render for ImportWindowView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn russian_import_counts_keep_the_noun_and_inflection() {
+        crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
+            assert_eq!(plural(21, "bookmark"), "21 закладка");
+            assert_eq!(plural(22, "pinned tab"), "22 закреплённые вкладки");
+            assert_eq!(plural(14, "address"), "14 адресов");
+            assert_eq!(plural(1, "cookie"), "1 файл cookie");
+        });
+    }
 
     #[test]
     fn the_done_step_reads_like_the_old_one() {

@@ -372,10 +372,10 @@ fn dock_panel_button(bar: &Bar, edge: DockEdge) -> AnyElement {
     let private = c.window.kind == WindowKind::Incognito;
     let title = crate::window::dock_rails::primary_panel_title(&c.window.docks, edge, private);
     let label = match (open, title) {
-        (true, Some(name)) => format!("Hide {name}"),
-        (false, Some(name)) => format!("Show {name}"),
-        (true, None) => "Hide Side Panel".to_owned(),
-        (false, None) => "Show Side Panel".to_owned(),
+        (true, Some(name)) => crate::i18n::tf("Hide {name}", &[("name", &name)]),
+        (false, Some(name)) => crate::i18n::tf("Show {name}", &[("name", &name)]),
+        (true, None) => crate::i18n::t("Hide Side Panel").to_owned(),
+        (false, None) => crate::i18n::t("Show Side Panel").to_owned(),
     };
     let tip = crate::content::find_bar::with_shortcut(
         &label,

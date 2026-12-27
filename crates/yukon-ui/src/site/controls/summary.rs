@@ -7,13 +7,12 @@ use crate::i18n::t;
 use crate::icon_picker::symbols::SymbolWeight;
 use crate::primitives::controls::{PushButton, Toggle, ToggleLook};
 use crate::primitives::sheets::access::{self, DETAIL, LABEL};
+use crate::primitives::tokens::space;
 use crate::scale::px;
 use crate::site::menus::SiteMenu;
 use crate::site::parts::{sym, sym_weight};
 use crate::window::layout::Rect;
-use gpui::{
-    AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*,
-};
+use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
 use yukon_theme::BrowserTheme;
 
 pub(super) const WIDTH: f32 = 385.;
@@ -30,6 +29,7 @@ pub(crate) fn seat(
     width: f32,
     height: f32,
     pane: Rect,
+    plate: Option<Rect>,
     expanded: bool,
 ) -> Rect {
     let pane = if pane.w < WIDTH + 16. {
@@ -50,7 +50,8 @@ pub(crate) fn seat(
     };
     let x = desired_x.clamp(pane.x + 8., (pane.right() - 8. - w).max(pane.x + 8.));
     let bottom = (height - 8.).min(pane.bottom() - 8.);
-    let top = (pane.y + 8.).min(bottom);
+    let edge = crate::window::caption_buttons::top_below_corner_plate(plate, x, w, pane.y);
+    let top = (edge + space::M).min(bottom);
     let y = if expanded {
         top
     } else if theme == BrowserTheme::Canoe {
@@ -79,8 +80,8 @@ fn header(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
     div()
         .flex()
         .items_center()
-        .gap(px(14.))
-        .pb(px(20.))
+        .gap(px(space::L + space::XXS))
+        .pb(px(space::XXL))
         .child(
             div()
                 .flex_none()
@@ -100,7 +101,7 @@ fn header(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
             .min_w_0()
             .flex()
             .flex_col()
-            .gap(px(6.))
+            .gap(px(space::S))
             .cursor_pointer()
             .child(
                 div()
@@ -113,7 +114,7 @@ fn header(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
             .child(
                 div()
                     .flex()
-                    .gap(px(6.))
+                    .gap(px(space::S))
                     .items_center()
                     .child(sym(c, look.icon, 11., 13., ink))
                     .child(
@@ -126,9 +127,10 @@ fn header(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
                             .whitespace_normal()
                             .child(label),
                     ),
-            ),
+            )
+            .map(|button| PushButton::row_feedback(button, p)),
         )
-        .child(div().mr(px(-5.)).child(
+        .child(div().mr(px(-space::ML / 2.)).child(
             access::close("site-summary-close", p, c.emit.click(Msg::CloseOverlays)).glyph(13.),
         ))
         .into_any_element()
@@ -150,7 +152,7 @@ fn permission(
     let label = div()
         .flex()
         .items_center()
-        .gap(px(12.))
+        .gap(px(space::L))
         .flex_1()
         .min_w_0()
         .child(sym_weight(
@@ -218,11 +220,7 @@ fn permission(
     .flex()
     .cursor_pointer()
     .items_center()
-    .gap(px(12.))
-    .hover({
-        let hover = p.row_hover;
-        move |row| row.bg(hover)
-    })
+    .gap(px(space::L))
     .child(label)
     .child(
         div()
@@ -239,7 +237,7 @@ fn permission(
         SymbolWeight::Medium,
         p.text_secondary,
     ))
-    .into_any_element()
+    .map(|button| PushButton::row_feedback(button, p))
 }
 
 pub(super) fn details_link(c: &Chrome, expand: bool) -> AnyElement {
@@ -283,7 +281,7 @@ pub(super) fn details_link(c: &Chrome, expand: bool) -> AnyElement {
         SymbolWeight::Medium,
         p.accent,
     ))
-    .into_any_element()
+    .map(|button| PushButton::label_feedback(button, p.accent, p.form_accent_pressed))
 }
 
 pub(super) fn content(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
@@ -301,7 +299,7 @@ pub(super) fn content(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
                 .map(|item| permission(c, tab, data, item)),
         )
         .child(divider())
-        .child(div().pt(px(19.)).child(details_link(c, true)))
+        .child(div().pt(px(INSET - space::XS)).child(details_link(c, true)))
         .into_any_element()
 }
 
@@ -361,13 +359,23 @@ mod tests {
     }
 
     #[test]
+    fn expanded_summary_moves_below_the_corner_only_if_the_window_buttons_overlap() {
+        let pane = Rect::new(0., 0., 440., 700.);
+        let plate = Rect::new(0., 0., 84., 30.);
+        let shown = |plate| seat(BrowserTheme::Carbon, pane.w, pane.h, pane, plate, true);
+        assert_eq!(shown(None).y, space::M);
+        assert_eq!(shown(Some(plate)).y, plate.bottom() + space::M);
+        assert_eq!(shown(Some(Rect::new(0., 0., 10., 30.))).y, space::M);
+    }
+
+    #[test]
     fn site_details_are_within_the_current_page_and_above_canoe() {
         for theme in BrowserTheme::ALL {
             for width in [320., 640., 724., 900., 1360.] {
                 let [left, top, right, bottom] = theme.insets(width);
                 let pane = Rect::new(left, top, width - left - right, 852. - top - bottom);
                 for expanded in [false, true] {
-                    let rect = seat(theme, width, 852., pane, expanded);
+                    let rect = seat(theme, width, 852., pane, None, expanded);
                     assert!(
                         rect.x >= 0.
                             && rect.right() <= width

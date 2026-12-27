@@ -175,7 +175,7 @@ impl PluginsStep {
         plugins
             .iter()
             .filter(|p| self.installed.contains(&p.name))
-            .map(|p| format!("{} installed", p.title))
+            .map(|p| crate::i18n::tf("{name} installed", &[("name", &p.title)]))
             .collect()
     }
 

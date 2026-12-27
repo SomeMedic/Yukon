@@ -347,6 +347,7 @@ impl RenderOnce for Segmented {
                     div().id(("segment", index)),
                     press_key(&self.id, format!("segment-{index}")),
                     press,
+                    !disabled && index != selected,
                     window,
                     cx,
                 )
@@ -404,8 +405,8 @@ impl RenderOnce for Segmented {
                         this.bg(fill_color)
                             .when(!themed, |this| this.border(px(seg::TRACK_BORDER)).border_color(p.control_border))
                     })
-                    .when(!on && !disabled, |this| {
-                        this.hover(move |s| s.bg(p.row_hover))
+                    .when(pressed.fill > 0., |this| {
+                        this.bg(p.row_hover.opacity(pressed.fill))
                     })
                     .flex()
                     .items_center()

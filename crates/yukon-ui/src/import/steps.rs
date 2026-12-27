@@ -74,7 +74,7 @@ fn section(text: &str, p: &crate::look::Palette) -> gpui::AnyElement {
         .mt(px(space::XL))
         .mb(px(space::M))
         .text_color(p.text_secondary)
-        .child(SharedString::from(text.to_owned()))
+        .child(crate::i18n::text(text))
         .into_any_element()
 }
 
@@ -93,10 +93,11 @@ pub fn access_body(view: &ImportWindowView, name: &str) -> gpui::AnyElement {
     div()
         .debug_selector(|| "import-access".into())
         .child(title_block(
-            format!("Give {APP} access to {name}"),
+            crate::i18n::tf("Give {app} access to {name}", &[("app", APP), ("name", name)]),
             Some(
-                format!(
-                    "macOS protects {name}'s data from other apps. To import your bookmarks, history, tabs, passwords and cookies, {APP} needs Full Disk Access."
+                crate::i18n::tf(
+                    "macOS protects {name}'s data from other apps. To import your bookmarks, history, tabs, passwords and cookies, {app} needs Full Disk Access.",
+                    &[("app", APP), ("name", name)],
                 )
                 .as_str(),
             ),
@@ -122,7 +123,11 @@ fn access_steps(view: &ImportWindowView) -> gpui::AnyElement {
                         .items_center()
                         .gap(px(space::ML))
                         .child(step_badge(i + 1, &p))
-                        .child(div().text_size(px(TypeSize::Body.points())).child(*text))
+                        .child(
+                            div()
+                                .text_size(px(TypeSize::Body.points()))
+                                .child(crate::i18n::t(text)),
+                        )
                 })),
         )
         .child(
@@ -208,7 +213,7 @@ fn error_text(error: Option<&str>, p: &crate::look::Palette) -> Option<gpui::Any
             .mt(px(space::L))
             .text_size(px(TypeSize::Caption.points()))
             .text_color(p.destructive)
-            .child(SharedString::from(text.to_owned()))
+            .child(crate::i18n::text(text))
             .into_any_element()
     })
 }
@@ -314,7 +319,7 @@ pub fn safari_body(view: &ImportWindowView, access: bool, error: Option<&str>) -
                     div()
                         .text_size(px(TypeSize::Small.points()))
                         .text_color(p.text_secondary)
-                        .child(SharedString::from(format!("{}. {text}", i + 1)))
+                        .child(SharedString::from(format!("{}. {}", i + 1, crate::i18n::t(text))))
                 })),
         )
         .child(file_drop(view))
@@ -430,13 +435,12 @@ pub fn listing_body(view: &ImportWindowView, listing: &ExtensionListing) -> gpui
         .gap(px(space::M))
         .when(total > 0, |this| {
             let one = total == 1;
-            this.child(small_centered(format!(
-                "{source} has {} from the Chrome Web Store, named as {source} lists {}. Add the ones you want from {} store {}:",
-                super::plural(total, "extension"),
-                if one { "it" } else { "them" },
-                if one { "its" } else { "their" },
-                if one { "page" } else { "pages" },
-            )))
+            let notice = if one {
+                "{source} has 1 extension from the Chrome Web Store, named as {source} lists it. Add the ones you want from its store page:"
+            } else {
+                "{source} has {count} extensions from the Chrome Web Store, named as {source} lists them. Add the ones you want from their store pages:"
+            };
+            this.child(small_centered(crate::i18n::tf(notice, &[("source", source), ("count", &total.to_string())])))
             .children(listing.targets.iter().map(|target| {
                 let profile = target.profile_id.clone();
                 div()
@@ -446,9 +450,9 @@ pub fn listing_body(view: &ImportWindowView, listing: &ExtensionListing) -> gpui
                     .child(
                         TextRole::SupportingStrong
                             .apply(div())
-                            .child(SharedString::from(format!(
-                                "For {}:",
-                                if target.profile_name.is_empty() { "this profile" } else { target.profile_name.as_str() }
+                            .child(SharedString::from(crate::i18n::tf(
+                                "For {profile}:",
+                                &[("profile", if target.profile_name.is_empty() { crate::i18n::t("this profile") } else { target.profile_name.as_str() })],
                             ))),
                     )
                     .children(target.extensions.iter().map(|extension| {
@@ -496,9 +500,9 @@ pub fn listing_body(view: &ImportWindowView, listing: &ExtensionListing) -> gpui
                     }))
             }))
             .child(if listing.store_opened {
-                small_centered(format!(
-                    "{} open in your sidebar. Click Add to {APP} on each one you want.",
-                    if one { "Its page is" } else { "Their pages are" }
+                small_centered(crate::i18n::tf(
+                    if one { "Its page is open in your sidebar. Click Add to {app} on each one you want." } else { "Their pages are open in your sidebar. Click Add to {app} on each one you want." },
+                    &[("app", APP)],
                 ))
                 .into_any_element()
             } else {
@@ -515,7 +519,7 @@ pub fn listing_body(view: &ImportWindowView, listing: &ExtensionListing) -> gpui
                         div().debug_selector(|| "import-open-store".into()).child(
                             PushButton::new(
                                 "import-open-store",
-                                if one { "Open in Chrome Web Store".to_owned() } else { format!("Open {total} in Chrome Web Store") },
+                                if one { "Open in Chrome Web Store".to_owned() } else { crate::i18n::tf("Open {count} in Chrome Web Store", &[("count", &total.to_string())]) },
                                 &p,
                             )
                             .on_click(move |_, _, _| {
@@ -537,12 +541,12 @@ pub fn listing_body(view: &ImportWindowView, listing: &ExtensionListing) -> gpui
             })
         })
         .when(!already.is_empty(), |this| {
-            this.child(caption_centered(format!("Already in {APP}: {}.", already.join(", "))))
+            this.child(caption_centered(crate::i18n::tf("Already in {app}: {items}.", &[("app", APP), ("items", &already.join(", "))])))
         })
         .when(!skipped.is_empty(), |this| {
-            this.child(caption_centered(format!(
-                "Can't be added from the Chrome Web Store: {}.",
-                skipped.join(", ")
+            this.child(caption_centered(crate::i18n::tf(
+                "Can't be added from the Chrome Web Store: {items}.",
+                &[("items", &skipped.join(", "))],
             )))
         })
         .into_any_element()

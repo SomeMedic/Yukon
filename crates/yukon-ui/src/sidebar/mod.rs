@@ -628,7 +628,7 @@ fn field_actions_container(
                     "field-actions-hint",
                     Icon::Ellipsis,
                     false,
-                    "Address Bar Actions".into(),
+                    crate::i18n::t("Address Bar Actions").into(),
                 )
                 .on_click(c.emit.click(Msg::UrlButtonsHover(true))),
             )

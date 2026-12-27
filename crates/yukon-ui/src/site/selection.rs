@@ -143,7 +143,10 @@ pub fn selection_popover(
     let search = div().debug_selector(|| "selection-search".into()).child(
         PushButton::new("selection-search", "Search", c.p)
             .icon(Icon::Search)
-            .tooltip(format!("Search {engine} for “{quoted}”"))
+            .tooltip(crate::i18n::tf(
+                "Search {engine} for “{quoted}”",
+                &[("engine", &engine), ("quoted", &quoted)],
+            ))
             .on_click(click),
     );
     let body =

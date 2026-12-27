@@ -116,16 +116,8 @@ pub fn card_chrome(c: &Chrome, tab: &Tab, card: Rect, look: CardLook) -> gpui::S
                             div()
                                 .id("peek-label")
                                 .when(look.live, |this| {
-                                    this.a11y(crate::primitives::a11y::Role::Group, {
-                                        let host =
-                                            crate::content::toolbar::page_host_label(&tab.url);
-                                        if host.is_empty() {
-                                            "Peek".to_owned()
-                                        } else {
-                                            format!("Peek: {host}")
-                                        }
-                                    })
-                                    .tooltip(crate::primitives::controls::tooltip(label, p))
+                                    this.a11y(crate::primitives::a11y::Role::Group, label.clone())
+                                        .tooltip(crate::primitives::controls::tooltip(label, p))
                                 })
                                 .absolute()
                                 .left(px(SMALL_INSET))

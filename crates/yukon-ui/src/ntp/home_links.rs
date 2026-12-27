@@ -20,7 +20,7 @@ use crate::primitives::favicon::{
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::site_icons::SiteIcon;
 use crate::primitives::theme_bridge::hsla;
-use crate::primitives::tokens::{self, space, typography::TextRole};
+use crate::primitives::tokens::{self, opacity, space, typography::TextRole};
 use crate::scale::px;
 use crate::window::{chrome::Chrome, layout::Rect};
 use yukon_theme::layout::home::*;
@@ -170,7 +170,6 @@ impl Link<'_> {
         .cursor_pointer()
         .flex()
         .items_center()
-        .hover(move |style| style.bg(p.row_hover))
     }
 
     fn resolve(self, host: &dyn UiHost, profile: &ProfileId) -> Favicon {
@@ -332,19 +331,14 @@ fn favorite_context(c: &Chrome, tab: &Tab) -> impl Fn(&mut App) -> Option<BarCtx
     }
 }
 
-fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> Stateful<Div> {
+fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> AnyElement {
     let context = favorite_context(c, tab);
     let p = *c.p;
     let tile = hsla(FAVORITE_LIGHT_TILE);
-    let hover = if lagoon {
-        tile.opacity(0.9)
+    let (hover, ink) = if lagoon {
+        (tile.opacity(opacity::NEAR_OPAQUE), hsla(RgbaColor::BLACK))
     } else {
-        p.control_hover
-    };
-    let ink = if lagoon {
-        hsla(RgbaColor::BLACK)
-    } else {
-        p.text.opacity(0.9)
+        (p.control_hover, p.text.opacity(opacity::NEAR_OPAQUE))
     };
     let side = if lagoon { LAGOON_FAVORITE } else { CANOE_ADD };
     PushButton::surface("ntp-add-favorite", "Add Bookmark", move |_, window, cx| {
@@ -364,18 +358,24 @@ fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> Stateful<Div> {
     } else {
         side / 2.0
     }))
-    .when(lagoon, |button| {
-        button
-            .bg(tile)
-            .continuous_corners()
-            .shadow(tokens::shadows(&LAGOON_TILE_SHADOW, p.dark))
-    })
-    .when(!lagoon, |button| {
-        button.border_1().border_color(p.text.opacity(0.5))
-    })
     .cursor_pointer()
-    .hover(move |style| style.bg(hover))
     .child(icon(Icon::Plus, if lagoon { 22.0 } else { 15.0 }, ink))
+    .map(|target| {
+        if lagoon {
+            let target = target
+                .continuous_corners()
+                .shadow(tokens::shadows(&LAGOON_TILE_SHADOW, p.dark));
+            PushButton::plate_feedback(target, tile, hover, tile.opacity(opacity::STRONG), None)
+        } else {
+            PushButton::plate_feedback(
+                target,
+                hover.opacity(0.),
+                hover,
+                p.control_pressed,
+                Some(p.text.opacity(opacity::HALF)),
+            )
+        }
+    })
 }
 
 fn lagoon(c: &Chrome, tab: &Tab, bar: Rect) -> AnyElement {
@@ -407,6 +407,7 @@ fn lagoon(c: &Chrome, tab: &Tab, bar: Rect) -> AnyElement {
                         .text_color(white)
                         .child(SharedString::from(link.label())),
                 )
+                .map(|button| PushButton::row_feedback(button, c.p))
         }))
         .when(room, |row| row.child(add(c, tab, true)))
         .into_any_element()
@@ -434,7 +435,7 @@ fn compact_favorites(c: &Chrome, tab: &Tab, bar: Rect, top: f32) -> AnyElement {
             link.button(index, c, tab)
                 .max_w(px(max_width))
                 .h(px(CANOE_ADD))
-                .gap(px(7.0))
+                .gap(px((space::M + space::S) / 2.))
                 .child(link.glyph(c, tab, CANOE_LINK_ICON))
                 .child(
                     TextRole::TitleEmphasis
@@ -444,6 +445,7 @@ fn compact_favorites(c: &Chrome, tab: &Tab, bar: Rect, top: f32) -> AnyElement {
                         .text_color(c.p.text)
                         .child(SharedString::from(link.label())),
                 )
+                .map(|button| PushButton::row_feedback(button, c.p))
         }))
         .child(add(c, tab, false))
         .into_any_element()
@@ -517,7 +519,7 @@ fn recents(
         .take(max_rows)
         .filter_map(|slot| history.entry_at(slot));
     let p = *c.p;
-    let label = p.text.opacity(0.60);
+    let label = p.text.opacity(opacity::SLEEPING_TITLE_OPACITY);
     let shortcuts = crate::sidebar::search_tabs::shortcuts(c);
     div()
         .absolute()
@@ -538,15 +540,14 @@ fn recents(
             .h(px(19.0))
             .mb(px(space::ML))
             .cursor_pointer()
-            .text_color(label)
-            .hover(move |style| style.text_color(p.text))
             .child(
                 TextRole::BodyEmphasis
                     .apply(div())
                     .text_size(px(CARBON_LABEL))
                     .child(t("Recent")),
             )
-            .child(icon(Icon::ChevronDown, 10.0, label)),
+            .child(icon(Icon::ChevronDown, 10.0, label))
+            .map(|button| PushButton::label_feedback(button, label, p.text)),
         )
         .children(rows.enumerate().map(|(index, entry)| {
             let link = Link {
@@ -598,6 +599,7 @@ fn recents(
                             .child(SharedString::from(key.replace('⌘', "⌘ "))),
                     )
                 })
+                .map(|button| PushButton::row_feedback(button, &p))
         }))
         .into_any_element()
 }

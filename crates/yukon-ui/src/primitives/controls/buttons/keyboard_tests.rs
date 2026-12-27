@@ -12,6 +12,7 @@ struct Probe {
     p: Palette,
     root: FocusHandle,
     presses: Presses,
+    disable_icon: bool,
 }
 
 fn logs(
@@ -35,6 +36,7 @@ impl Render for Probe {
             .child(
                 IconButton::new("icon", Icon::Plus, p)
                     .selector("probe-icon")
+                    .disabled(self.disable_icon)
                     .label("Add")
                     .on_click(logs(&self.presses, "icon")),
             )
@@ -83,6 +85,7 @@ fn open(cx: &mut TestAppContext) -> (VisualTestContext, Presses) {
         p,
         root: cx.focus_handle(),
         presses: shared,
+        disable_icon: false,
     });
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     visual.run_until_parked();
@@ -160,6 +163,32 @@ fn tab_reaches_every_shared_button_and_enter_or_space_presses_it(cx: &mut TestAp
             .any(|name| ["off", "off-pill"].contains(name)),
         "disabled buttons are never tab stops"
     );
+}
+
+#[gpui::test]
+fn disabling_a_focused_button_suppresses_keyboard_actions_and_feedback(cx: &mut TestAppContext) {
+    let _clock = crate::tests::support::SteppedClock::start();
+    let (mut visual, presses) = open(cx);
+    tab(&mut visual);
+    assert!(visual.debug_bounds("focus-ring").is_some());
+    visual.update(|window, cx| {
+        let probe = window.root::<Probe>().flatten().expect("button host");
+        probe.update(cx, |probe, cx| {
+            probe.disable_icon = true;
+            cx.notify();
+        });
+    });
+    visual.run_until_parked();
+    assert!(visual.debug_bounds("focus-ring").is_none());
+    for key in ["enter", "space"] {
+        press(&mut visual, key);
+        assert!(presses.borrow().is_empty());
+        visual.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+            assert_eq!(window.pending_frame_demand().next_frame_callbacks, 0);
+        });
+    }
 }
 
 #[gpui::test]

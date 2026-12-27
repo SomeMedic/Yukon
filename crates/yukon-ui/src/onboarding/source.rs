@@ -747,7 +747,7 @@ impl OnboardingWindowView {
             .map(|t| t.source)
             .or(source)
             .unwrap_or(Source::Dia);
-        let tag = format!("Starts out {}-style", preset.name());
+        let tag = crate::i18n::tf("Starts out {name}-style", &[("name", preset.name())]);
         let caption = match (&tile, fresh) {
             (Some(t), _) if can_import => Some(Caption::Import {
                 busy: running,
@@ -816,11 +816,11 @@ impl OnboardingWindowView {
         }) = &caption
         {
             let title = if *done {
-                format!("Imported from {from}")
+                crate::i18n::tf("Imported from {name}", &[("name", from)])
             } else if *busy {
-                format!("Importing from {name}…")
+                crate::i18n::tf("Importing from {name}…", &[("name", name)])
             } else {
-                format!("Bring your stuff from {name}")
+                crate::i18n::tf("Bring your stuff from {name}", &[("name", name)])
             };
             motion
                 .titles
@@ -830,7 +830,9 @@ impl OnboardingWindowView {
             } else {
                 "Bookmarks, history, passwords and tabs."
             };
-            motion.texts.show(Some((text.into(), text.into())), now);
+            motion
+                .texts
+                .show(Some((text.into(), crate::i18n::t(text).into())), now);
             motion
                 .buttons
                 .show((!busy).then(|| (name.clone(), name.clone())), now);
@@ -1024,7 +1026,10 @@ impl OnboardingWindowView {
                         });
                         let has_button = buttons.iter().any(|(_, _, live)| *live);
                         let buttons_el = buttons.iter().map(|(name, opacity, button_live)| {
-                            let title = SharedString::from(format!("Import from {name}"));
+                            let title = SharedString::from(crate::i18n::tf(
+                                "Import from {name}",
+                                &[("name", name)],
+                            ));
                             let button = if live
                                 && *button_live
                                 && interactive

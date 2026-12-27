@@ -33,6 +33,9 @@ use crate::sidebar::list_motion;
 use crate::sidebar::row_look::{self, RowFill};
 use crate::window::chrome::{Chrome, TabDrag, tab_title};
 
+mod tooltips;
+pub use tooltips::{CloseControl, close_control};
+
 pub const ROW_GROUP: &str = "tab-row";
 pub const TITLE_GAP: f32 = 7.0;
 pub const STATUS_GAP: f32 = yukon_theme::tokens::space::S;
@@ -474,10 +477,7 @@ fn icon_face(
         c.p.text_tab
     };
     let group = row_key("reset", tab.id.as_str());
-    let tip = match crate::keybindings::hint(c.state, "returnToPinnedUrl") {
-        Some(keys) => format!("Back to Pinned URL {keys}"),
-        None => "Back to Pinned URL".to_owned(),
-    };
+    let tip = tooltips::pinned_url_tooltip(c);
     TabControl::icon(group.clone(), "Back to Pinned URL", size)
         .group(group.clone())
         .tooltip(tooltip(tip.into(), c.p))
@@ -702,35 +702,6 @@ fn speaker(c: &Chrome, tab: &Tab) -> Option<AnyElement> {
             .when(frame.moving, |this| this.child(frame_pump()))
             .into_any_element(),
     )
-}
-
-pub struct CloseControl {
-    pub glyph: Icon,
-    pub tooltip: String,
-}
-
-pub fn close_control(c: &Chrome, tab: &Tab) -> CloseControl {
-    let shortcut = |title: &str| match crate::keybindings::hint(c.state, "closeTab") {
-        Some(keys) => format!("{title} {keys}"),
-        None => title.to_owned(),
-    };
-    if !c.state.in_pinned_container(tab.id.as_str()) {
-        return CloseControl {
-            glyph: Icon::XMark,
-            tooltip: shortcut("Close Tab"),
-        };
-    }
-    if !tab.page.has_page() {
-        CloseControl {
-            glyph: Icon::XMark,
-            tooltip: "Remove Pinned Tab".to_owned(),
-        }
-    } else {
-        CloseControl {
-            glyph: Icon::Minus,
-            tooltip: shortcut("Unload Tab"),
-        }
-    }
 }
 
 pub fn close_button(c: &Chrome, tab: &Tab) -> IconButton {
@@ -1985,17 +1956,6 @@ fn split_row_preview(
         .into_any_element()
 }
 
-fn new_tab_tooltip(c: &Chrome) -> String {
-    let title = match crate::keybindings::hint(c.state, "newTab") {
-        Some(keys) => format!("New Tab {keys}"),
-        None => "New Tab".to_owned(),
-    };
-    format!(
-        "{title} — {}-click to open in Split View",
-        crate::platform_copy::ALT_KEY_LABEL
-    )
-}
-
 pub fn set_new_tab_floor(page: &str, floor: Option<gpui::Pixels>) {
     NEW_TAB_FLOORS.with(|floors| {
         let mut floors = floors.borrow_mut();
@@ -2236,7 +2196,7 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
                         })
                         .gap(px(TITLE_GAP))
                         .map(|row| paint_row(row, fill, Vec::new(), true, Some(row_hovered)))
-                        .tooltip(tooltip(new_tab_tooltip(c).into(), c.p))
+                        .tooltip(tooltip(tooltips::new_tab_tooltip(c).into(), c.p))
                         .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                             hover_card::dismiss(&new_tab_key, window, cx)
                         })

@@ -1,10 +1,10 @@
 use crate::scale::px;
-use yukon_theme::layout::{panel, toolbar};
 use gpui::{
     App, ClickEvent, ElementId, Hsla, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
     Window, div, prelude::*,
 };
 use std::sync::Arc;
+use yukon_theme::layout::{panel, toolbar};
 
 use crate::look::Palette;
 use crate::primitives::a11y::{Accessible, Role};
@@ -221,9 +221,26 @@ impl RenderOnce for MenuRow {
         } else {
             panel::ROW_INSET
         };
+        let row = keyboard_only(div().id(self.id.clone()), &focus)
+            .when(self.selected, |row| row.bg(p.row_selected))
+            .when(focused, |row| row.bg(p.menu_hover));
+        let row = if compact || self.disabled {
+            row
+        } else {
+            let (row, state) = forms::pressing(row, self.id, None, true, window, cx);
+            row.cursor_pointer()
+                .when(!focused && state.fill > 0., |row| {
+                    let fill = if self.selected {
+                        forms::tint(p.row_selected, p.menu_hover, state.fill)
+                    } else {
+                        p.menu_hover.opacity(state.fill)
+                    };
+                    row.bg(fill)
+                })
+                .when(state.pressed, |row| row.bg(p.popover_row_pressed))
+        };
         div().px(px(inset)).child(
-            keyboard_only(div().id(self.id), &focus)
-                .debug_selector(move || selector.to_string())
+            row.debug_selector(move || selector.to_string())
                 .a11y_raw(Role::MenuItem, title)
                 .when_some(self.choice, |row, checked| row.aria_selected(checked))
                 .aria_disabled(self.disabled)
@@ -231,8 +248,6 @@ impl RenderOnce for MenuRow {
                 .when(self.disabled, |this| {
                     this.opacity(MENU_ROW_DISABLED_OPACITY)
                 })
-                .when(self.selected, |this| this.bg(p.row_selected))
-                .when(focused, |this| this.bg(p.menu_hover))
                 .px(px(panel::ROW_PADDING))
                 .rounded(px(panel::row_radius()))
                 .flex()
@@ -247,11 +262,6 @@ impl RenderOnce for MenuRow {
                         .gap(px(spacing(space::S)))
                         .rounded(px(concentric(radius::card(), inset)))
                         .when(highlighted, |this| this.bg(p.form_accent))
-                        .cursor_pointer()
-                })
-                .when(!compact && !self.disabled, |this| {
-                    this.hover(move |style| style.bg(p.menu_hover))
-                        .active(move |style| style.bg(p.popover_row_pressed))
                         .cursor_pointer()
                 })
                 .when_some(self.tooltip, |row, text| {

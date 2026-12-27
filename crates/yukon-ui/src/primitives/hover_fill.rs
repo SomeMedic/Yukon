@@ -249,6 +249,20 @@ impl PressState {
         }
     }
 
+    pub(crate) fn keyboard_tap(&mut self, now: Instant) {
+        if self.pressed {
+            return;
+        }
+        if self.shown == Some((false, false)) {
+            self.fill.jump(1.0);
+            hover_fill_tween(&mut self.fill, false, false, now);
+        }
+        if self.press_scale.is_some() {
+            self.set_pressed(true, now);
+            self.set_pressed(false, now);
+        }
+    }
+
     pub fn set_pressed(&mut self, pressed: bool, now: Instant) {
         self.pressed = pressed;
         self.release_at = None;
@@ -376,7 +390,7 @@ pub fn resolve_interaction(
             .bounds
             .is_some_and(|bounds| bounds.contains(&window.mouse_position()));
     let shown = shown(prior.hovered() || reconcile, prior.pressed());
-    let instant = instant || quiet;
+    let instant = instant || quiet || prior.pressed();
     if prior.reconciled_epoch == epoch
         && prior.motion == motion
         && prior.press_scale == press_scale
@@ -463,6 +477,37 @@ mod tests {
     use super::*;
     use crate::primitives::tokens::press_scale;
     use std::time::Duration;
+
+    #[test]
+    fn keyboard_activation_pulses_once_without_faking_a_pointer_press() {
+        let start = Instant::now();
+        for scale in [None, Some(press_scale::ICON), Some(press_scale::CONTROL)] {
+            let mut state = PressState::default();
+            state.set_press_scale(scale);
+            state.resolve(false, false, start);
+            state.keyboard_tap(start);
+            let active = state.resolve(false, false, start);
+            assert!(!active.pressed && !active.hovered);
+            assert_eq!(active.scale, scale.unwrap_or(1.));
+            assert_eq!(active.fill, 1.);
+            let mid = state.resolve(false, false, start + Duration::from_millis(40));
+            assert!(mid.fill > 0. && mid.fill < 1.);
+            let end = state.resolve(false, false, start + Duration::from_secs(1));
+            assert_eq!((end.scale, end.fill, end.moving), (1., 0., false));
+        }
+    }
+
+    #[test]
+    fn keyboard_activation_cannot_release_a_held_pointer_or_override_static_fills() {
+        let start = Instant::now();
+        let mut state = PressState::default();
+        state.resolve(false, true, start);
+        state.keyboard_tap(start);
+        assert!(!state.resolve(false, true, start).moving);
+        state.set_pressed(true, start);
+        state.keyboard_tap(start);
+        assert!(state.resolve(true, true, start).pressed);
+    }
 
     #[test]
     fn hover_fill_fades_in_in_fifty_ms_and_out_in_two_hundred() {

@@ -390,7 +390,10 @@ pub struct CardPage<'a> {
 }
 
 fn pinned_line(url: &str) -> String {
-    format!("Pinned: {}", yukon_state::omnibox::url::display_url(url))
+    crate::i18n::tf(
+        "Pinned: {url}",
+        &[("url", &yukon_state::omnibox::url::display_url(url))],
+    )
 }
 
 impl TabHoverCard {

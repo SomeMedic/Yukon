@@ -148,11 +148,15 @@ pub fn letters_hint(draft: &str, site_letter: &str) -> String {
         .then(|| clean_tile_letters(draft))
         .flatten()
     {
-        Some(shown) => format!("The tile shows “{shown}”."),
-        None if site_letter.is_empty() => {
-            format!("Up to {MAX}. Leave it empty for the site’s letter.")
-        }
-        None => format!("Up to {MAX}. Leave it empty for the site’s letter, “{site_letter}”."),
+        Some(shown) => crate::i18n::tf("The tile shows “{shown}”.", &[("shown", &shown)]),
+        None if site_letter.is_empty() => crate::i18n::tf(
+            "Up to {max}. Leave it empty for the site’s letter.",
+            &[("max", &MAX.to_string())],
+        ),
+        None => crate::i18n::tf(
+            "Up to {max}. Leave it empty for the site’s letter, “{letter}”.",
+            &[("max", &MAX.to_string()), ("letter", site_letter)],
+        ),
     }
 }
 

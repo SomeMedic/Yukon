@@ -1,3 +1,8 @@
+mod status;
+
+pub(crate) use status::byte_parts;
+pub use status::{awaits_keep, danger_warning, human_bytes, status_line};
+
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Instant;
@@ -98,97 +103,6 @@ fn closes_on_press_away(
             cx,
         );
     })
-}
-
-pub fn human_bytes(bytes: f64) -> String {
-    if !bytes.is_finite() || bytes < 0.0 {
-        return String::new();
-    }
-    let units = ["B", "KB", "MB", "GB", "TB"];
-    let mut value = bytes;
-    let mut unit = 0;
-    while value >= 1000.0 && unit + 1 < units.len() {
-        value /= 1000.0;
-        unit += 1;
-    }
-    if value < 10.0 && unit > 0 {
-        format!("{value:.1} {}", units[unit])
-    } else {
-        format!("{} {}", value.round(), units[unit])
-    }
-}
-
-pub fn awaits_keep(download: &Download) -> bool {
-    download.state == DownloadState::Downloading && download.dangerous == Some(true)
-}
-
-pub fn danger_warning(download: &Download, short: bool) -> &'static str {
-    match (download.url.starts_with("http:"), short) {
-        (true, true) => "Blocked: not secure",
-        (true, false) => "Insecure download blocked",
-        (false, true) => "Blocked: unsafe file type",
-        (false, false) => "This type of file can harm your computer",
-    }
-}
-
-pub fn status_line(download: &Download, exists: bool) -> String {
-    match download.state {
-        DownloadState::Finished if exists => human_bytes(if download.total > 0.0 {
-            download.total
-        } else {
-            download.received
-        }),
-        DownloadState::Finished => "Deleted".to_owned(),
-        DownloadState::Failed => {
-            use DownloadFailureReason::*;
-            match download.failure_reason {
-                Some(AccessDenied) => "Failed — Permission denied",
-                Some(DiskFull) => "Failed — Disk full",
-                Some(PathTooLong) => "Failed — Path too long",
-                Some(InvalidPath) => "Failed — Invalid path",
-                Some(FileTooLarge) => "Failed — File too large",
-                Some(File) => "Failed — File error",
-                Some(Blocked) => "Failed — Blocked",
-                Some(Network) => "Failed — Network error",
-                Some(Server) => "Failed — Server error",
-                Some(Transient) => "Failed — Try again",
-                None => "Failed to Download",
-            }
-            .to_owned()
-        }
-        DownloadState::Cancelled => "Canceled".to_owned(),
-        DownloadState::Downloading if awaits_keep(download) => {
-            danger_warning(download, false).to_owned()
-        }
-        DownloadState::Downloading => {
-            let progress = if download.total > 0.0 {
-                format!(
-                    "{} of {}",
-                    human_bytes(download.received),
-                    human_bytes(download.total)
-                )
-            } else {
-                human_bytes(download.received)
-            };
-            if download.paused {
-                return format!("{progress} — Paused");
-            }
-            if download.speed <= 0.0 {
-                return progress;
-            }
-            let with_speed = format!("{progress}, {}/s", human_bytes(download.speed));
-            if download.total > 0.0 {
-                format!(
-                    "{with_speed} — {}",
-                    crate::pages::downloads::format_duration(
-                        (download.total - download.received) / download.speed
-                    )
-                )
-            } else {
-                with_speed
-            }
-        }
-    }
 }
 
 use crate::pages::downloads::file_exists;
@@ -1292,6 +1206,38 @@ mod tests {
             d.failure_reason = Some(reason);
             assert_eq!(status_line(&d, false), label);
         }
+    }
+
+    #[test]
+    fn russian_download_popovers_localize_progress_and_each_failure() {
+        crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
+            let mut d = download(DownloadState::Downloading);
+            d.speed = 500_000.0;
+            assert_eq!(
+                status_line(&d, true),
+                "1,5 МБ из 3,0 МБ, 500 КБ/с — Осталось 3 с"
+            );
+            d.paused = true;
+            assert_eq!(status_line(&d, true), "1,5 МБ из 3,0 МБ — На паузе");
+            d.state = DownloadState::Failed;
+            use DownloadFailureReason::*;
+            for reason in [
+                AccessDenied,
+                DiskFull,
+                PathTooLong,
+                InvalidPath,
+                FileTooLarge,
+                File,
+                Blocked,
+                Network,
+                Server,
+                Transient,
+            ] {
+                d.failure_reason = Some(reason);
+                let label = status_line(&d, false);
+                assert!(!label.chars().any(|ch| ch.is_ascii_alphabetic()), "{label}");
+            }
+        });
     }
 
     #[test]

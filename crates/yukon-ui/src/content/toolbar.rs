@@ -591,9 +591,13 @@ fn capture_what(camera: bool, microphone: bool, screen: bool) -> String {
         (screen, "screen"),
     ]
     .into_iter()
-    .filter_map(|(on, name)| on.then_some(name))
+    .filter_map(|(on, name)| on.then_some(crate::i18n::t(name)))
     .collect();
-    parts.join(" and ")
+    parts.join(match crate::i18n::active() {
+        crate::i18n::Locale::Russian => " и ",
+        crate::i18n::Locale::SimplifiedChinese => "和",
+        crate::i18n::Locale::English => " and ",
+    })
 }
 
 pub const DARK_SITE_GLASS_FILL: f32 = 0.135;
@@ -636,9 +640,9 @@ pub fn glass_rest(ink: &ToolbarInk) -> Hsla {
 }
 
 pub fn capture_tooltip(camera: bool, microphone: bool, screen: bool) -> String {
-    format!(
-        "This page is using your {}",
-        capture_what(camera, microphone, screen)
+    crate::i18n::tf(
+        "This page is using your {devices}",
+        &[("devices", &capture_what(camera, microphone, screen))],
     )
 }
 
@@ -812,7 +816,10 @@ fn address(
                         } else {
                             Icon::ZoomOut
                         },
-                        format!("Zoom: {:.0}%", tab.zoom * 100.0),
+                        crate::i18n::tf(
+                            "Zoom: {zoom}",
+                            &[("zoom", &format!("{:.0}%", tab.zoom * 100.0))],
+                        ),
                         inputs.zoom_open,
                     ),
                 ))
@@ -2308,9 +2315,7 @@ mod tests {
 
     #[test]
     fn narrow_toolbars_keep_pinned_extensions_reachable() {
-        use yukon_theme::layout::{
-            DEFAULT_SIDEBAR_WIDTH, MIN_WINDOW_WIDTH, PAGE_FRAME_MAX, PageFrame,
-        };
+        use yukon_theme::layout::{DEFAULT_SIDEBAR_WIDTH, MIN_WINDOW_WIDTH, PAGE_FRAME_MAX, PageFrame};
         let frame = PageFrame::default_window(f32::from(PAGE_FRAME_MAX));
         let narrowest =
             MIN_WINDOW_WIDTH - frame.docked_card_left(DEFAULT_SIDEBAR_WIDTH) - frame.inset;
@@ -2339,9 +2344,7 @@ mod tests {
     #[test]
     fn new_tab_menus_take_free_slots_and_keep_a_pinned_extension_in_a_narrow_toolbar() {
         use crate::sidebar::EmptyFieldButtons;
-        use yukon_theme::layout::{
-            DEFAULT_SIDEBAR_WIDTH, MIN_WINDOW_WIDTH, PAGE_FRAME_MAX, PageFrame,
-        };
+        use yukon_theme::layout::{DEFAULT_SIDEBAR_WIDTH, MIN_WINDOW_WIDTH, PAGE_FRAME_MAX, PageFrame};
         let frame = PageFrame::default_window(f32::from(PAGE_FRAME_MAX));
         let narrowest =
             MIN_WINDOW_WIDTH - frame.docked_card_left(DEFAULT_SIDEBAR_WIDTH) - frame.inset;
