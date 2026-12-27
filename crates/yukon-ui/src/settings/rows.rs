@@ -86,25 +86,12 @@ impl Pane {
         crate::i18n::t(self.title())
     }
 
-    pub(super) const fn tile_svg(self) -> &'static [u8] {
-        match self {
-            Pane::General => include_bytes!("../../assets/settings/general.svg"),
-            Pane::Profiles => include_bytes!("../../assets/settings/profiles.svg"),
-            Pane::Tabs => include_bytes!("../../assets/settings/tabs.svg"),
-            Pane::Appearance => include_bytes!("../../assets/settings/appearance.svg"),
-            Pane::Automations => include_bytes!("../../assets/settings/automations.svg"),
-            Pane::Plugins => include_bytes!("../../assets/settings/plugins.svg"),
-            Pane::Shortcuts => include_bytes!("../../assets/settings/shortcuts.svg"),
-            Pane::Advanced => include_bytes!("../../assets/settings/advanced.svg"),
-        }
-    }
-
     pub const fn icon(self) -> Icon {
         match self {
             Pane::General => Icon::Gear,
             Pane::Profiles => Icon::PersonPair,
             Pane::Tabs => Icon::Tabs,
-            Pane::Appearance => Icon::HalfCircle,
+            Pane::Appearance => Icon::PaintpaletteFill,
             Pane::Automations => Icon::Wand,
             Pane::Plugins => Icon::Puzzle,
             Pane::Shortcuts => Icon::Keyboard,
@@ -230,6 +217,9 @@ impl Row {
     }
 
     pub fn standalone(&self) -> bool {
+        if self.id == "appearance.theme" {
+            return true;
+        }
         matches!(
             self.control,
             Control::Cards(..)
@@ -511,10 +501,16 @@ pub const CLEAN_UP: Options = &[
     ("10080", "7 days"),
     ("43200", "30 days"),
 ];
-const MODES: Cards = &[
-    ("auto", "Automatic", ""),
-    ("light", "Light", ""),
-    ("dark", "Dark", ""),
+const BROWSER_THEMES: Cards = &[
+    ("lagoon", "Lagoon", ""),
+    ("carbon", "Carbon", ""),
+    ("canoe", "Canoe", ""),
+];
+const MODES: Options = &[("auto", "System"), ("light", "Light"), ("dark", "Dark")];
+const TAB_POSITIONS: Options = &[
+    ("lagoon", "Left"),
+    ("carbon", "Left, compact"),
+    ("canoe", "Bottom"),
 ];
 const STYLES: Cards = &[("glass", "Glass", ""), ("classic", "Classic", "")];
 const GLOWS: Options = &[("full", "Full"), ("soft", "Soft"), ("off", "Off")];
@@ -973,9 +969,19 @@ pub const ROWS: &[Row] = &[
         .explains("Groups tabs by site once you have more than six.")
         .keys("tidy broom organize tabs group by site clean up arc max")
         .when(When::Sidebar, ""),
-    row("appearance.theme", Appearance, "Look", "Theme", CardChoice("appearance", MODES))
-        .says("Incognito windows are always dark.")
-        .keys("appearance dark mode light mode dark light automatic night system"),
+    row("appearance.browserTheme", Appearance, "Browser theme", "Browser theme", CardChoice("browserTheme", BROWSER_THEMES))
+        .keys("theme browser design appearance lagoon carbon canoe style layout"),
+    row("appearance.theme", Appearance, "Browser theme", "Color scheme", Segmented("appearance", MODES))
+        .keys("theme appearance dark mode light mode dark light automatic night system scheme"),
+    row("appearance.tabPosition", Appearance, "Tab bar", "Position", Popup("browserTheme", TAB_POSITIONS))
+        .explains("Changing position also changes the browser theme.")
+        .keys("tabs position location left compact bottom sidebar rail"),
+    row("appearance.showTabAudioIcon", Appearance, "Tab bar", "Show audio icon", Toggle("showTabAudioIcon"))
+        .keys("tab audio speaker sound mute playing"),
+    row("appearance.hideToolbarWhileScrolling", Appearance, "Tab bar", "Shrink toolbar while scrolling", Toggle("hideToolbarWhileScrolling"))
+        .says("Scrolling down shrinks the toolbar to a thin strip.")
+        .keys("hide toolbar auto hide toolbar toolbar hides address bar hides collapse compact scroll shrink shrinking")
+        .when(When::StandardLayout, "Turn off Minimalism mode to use this"),
     row("appearance.adaptiveDarkMode", Appearance, "Look", "Adaptive Dark Mode", Toggle("adaptiveDarkMode"))
         .explains("Darkens light sites when Yukon is dark. Sites with their own color preferences stay unchanged.")
         .keys("adaptive dark mode dark websites dark pages force dark dark reader night mode invert darken web content safari color scheme"),
@@ -1041,10 +1047,6 @@ pub const ROWS: &[Row] = &[
         .says("A shorter toolbar, so pages get more room.")
         .keys("toolbar height smaller toolbar thin toolbar slim dense helium video 16:9 black bars url bar")
         .when(When::ToolbarAddress, "Put the address in the toolbar and turn off Minimalism mode"),
-    row("appearance.hideToolbarWhileScrolling", Appearance, "Toolbar", "Shrink toolbar while scrolling", Toggle("hideToolbarWhileScrolling"))
-        .says("Scrolling down shrinks the toolbar to a thin strip.")
-        .keys("hide toolbar auto hide toolbar toolbar hides address bar hides collapse compact scroll shrink shrinking")
-        .when(When::StandardLayout, "Turn off Minimalism mode to use this"),
     row("appearance.showFullUrl", Appearance, "Toolbar", "Show full address", Toggle("showFullUrl"))
         .says("Shows the path as well as the site. Point at the address to see it any time.")
         .keys("address url https full url address bar path query")
@@ -1678,6 +1680,9 @@ mod tests {
             ("right drag", "shortcuts.mouseGestures"),
             ("edge", "shortcuts.mouseGestures"),
             ("dark", "appearance.theme"),
+            ("canoe", "appearance.browserTheme"),
+            ("carbon", "appearance.browserTheme"),
+            ("lagoon", "appearance.browserTheme"),
             ("borderless", "appearance.pageFrame"),
         ] {
             assert!(has_hit(query, &settings, id), "{query}");
@@ -2279,7 +2284,10 @@ mod tests {
         );
     }
 
-    const SHOWN_AS_IS: [&str; 8] = [
+    const SHOWN_AS_IS: [&str; 11] = [
+        "Lagoon",
+        "Carbon",
+        "Canoe",
         "English",
         "简体中文",
         "AI",

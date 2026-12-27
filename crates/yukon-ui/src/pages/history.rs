@@ -611,6 +611,7 @@ impl RenderOnce for HistoryPage {
             )),
             Some(actions),
             &p,
+            ctx.host.supports_browser_themes(),
         );
         let body = if state.layout.rows.is_empty() {
             list::empty_state(

@@ -32,6 +32,7 @@ use crate::settings::rows::{self, Act, Control, Custom, Pane, Row, rows_for};
 use crate::settings::shortcut_rows::{command_rows, expanded_rows, menu_anchor};
 
 mod app_icon;
+mod browser_theme;
 #[cfg_attr(target_os = "macos", path = "panes/macos.rs")]
 mod platform;
 mod shortcut_names;
@@ -45,6 +46,7 @@ pub const ROW_PAD_X: f32 = space::L;
 pub const ROW_PAD_Y: f32 = space::M;
 pub const SECTION_TOP: f32 = space::XXXL;
 pub const COLUMN_MAX_WIDTH: f32 = 696.;
+pub(super) const APPEARANCE_MAX_WIDTH: f32 = 816. + 2. * COLUMN_PAD_X;
 pub const COLUMN_PAD_X: f32 = space::XXXL;
 pub const PANE_BOTTOM: f32 = 40.;
 pub const PICTURE_LARGE: f32 = 104.0;
@@ -725,7 +727,19 @@ fn row_shell(
     let id = SharedString::from(format!("setting:{}", row.id));
     let description = description(view, row);
     let detail = description.is_some() || below.is_some();
+    let tab_icon = match row.id {
+        "appearance.tabPosition" if p.browser_theme == yukon_theme::BrowserTheme::Canoe => {
+            Some(Icon::HalfBottom)
+        }
+        "appearance.tabPosition" => Some(Icon::SidebarLeft),
+        "appearance.showTabAudioIcon" => Some(Icon::Speaker),
+        "appearance.hideToolbarWhileScrolling" => Some(Icon::ChevronUpDown),
+        _ => None,
+    };
     let body = FormRow::new(id, &p)
+        .when_some(tab_icon, |this, glyph| {
+            this.icon(icon(glyph, space::XL, p.text))
+        })
         .title(title_of(view, row))
         .reveal(view.flash_glow(row.id))
         .when_some(link, |this, msg| this.on_click(view.emit.click(msg)))
@@ -1347,24 +1361,6 @@ fn card_picture(
     let settings = &view.state.settings;
     match id {
         "tabs.layout" => mw::tab_layout(p, value == "top", right),
-        "appearance.theme" => match value {
-            "auto" => div()
-                .size_full()
-                .flex()
-                .child(div().flex_1().h_full().child(mw::mode(
-                    &view.look.theme_in(false),
-                    (mw::CARD_INNER_RADIUS, 0.),
-                )))
-                .child(div().flex_1().h_full().child(mw::mode(
-                    &view.look.theme_in(true),
-                    (0., mw::CARD_INNER_RADIUS),
-                )))
-                .into_any_element(),
-            other => mw::mode(
-                &view.look.theme_in(other == "dark"),
-                (mw::CARD_INNER_RADIUS, mw::CARD_INNER_RADIUS),
-            ),
-        },
         "appearance.interfaceStyle" => mw::style(&view.look, value == "glass"),
         "tabs.ctrlTab" => mw::switcher_order(p, value),
         "tabs.tabSwitcherView" => mw::switcher_view(p, value),
@@ -1392,7 +1388,7 @@ fn cards(
     pick: impl Fn(&str) -> Msg,
 ) -> AnyElement {
     let settings = &view.state.settings;
-    let height = if matches!(row.id, "appearance.theme" | "appearance.interfaceStyle") {
+    let height = if row.id == "appearance.interfaceStyle" {
         PICTURE_MEDIUM
     } else {
         PICTURE_LARGE
@@ -3337,6 +3333,8 @@ fn inline_row(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
 fn standalone(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
     let settings = &view.state.settings;
     match row.control {
+        Control::Cards("browserTheme", _) => browser_theme::picker(view, row),
+        Control::Segmented("appearance", options) => browser_theme::scheme(view, row, options),
         Control::Cards(key, options) => {
             let current = match settings.get(key) {
                 Some(Value::Bool(on)) => on.to_string(),
@@ -3472,6 +3470,9 @@ pub enum Planned {
 }
 
 fn draws_own_header(row: &Row) -> bool {
+    if row.id == "appearance.browserTheme" {
+        return true;
+    }
     matches!(
         row.control,
         Control::Custom(
@@ -3556,7 +3557,13 @@ fn page_plan(
     }
     flush(&mut pending, &mut out, &mut after_header);
     if !links.is_empty() {
-        out.insert(0, Planned::Links(links));
+        let position = out
+            .iter()
+            .position(|block| {
+                matches!(block, Planned::Group(rows, _) if rows.iter().any(|row| row.id == "appearance.tabPosition"))
+            })
+            .map_or(0, |index| index + 1);
+        out.insert(position, Planned::Links(links));
     }
     out
 }

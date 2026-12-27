@@ -1,14 +1,14 @@
 mod layout;
 
 use crate::scale::px;
-use yukon_state::model::{SidebarSide, TabLayout};
-use yukon_state::{Action, ProfileId, ProfilePatch, WindowId};
-use yukon_theme::ProfileColor;
-use yukon_theme::tokens::{bar_button, capsule, icon_button, radius};
 use gpui::{
     AnyElement, App, ElementId, IntoElement, MouseButton, ParentElement, RenderOnce, SharedString,
     Styled, Window, div, prelude::*,
 };
+use yukon_state::model::{SidebarSide, TabLayout};
+use yukon_state::{Action, ProfileId, ProfilePatch, WindowId};
+use yukon_theme::tokens::{bar_button, capsule, icon_button, radius};
+use yukon_theme::{BrowserTheme, ProfileColor, RgbaColor};
 
 use crate::look::Palette;
 use crate::msg::{Emit, Msg};
@@ -53,11 +53,31 @@ pub struct PersonalizeCorner {
     arrangement: Arrangement,
     app_dark: bool,
     follows_app: bool,
+    theme: Option<BrowserTheme>,
+    glass: Option<AnyElement>,
     p: Palette,
     emit: Emit,
 }
 
 impl PersonalizeCorner {
+    fn button_bounds(theme: Option<BrowserTheme>) -> (f32, f32, f32) {
+        use yukon_theme::layout::home::{
+            CARBON_BADGE, CARBON_INSET, LAGOON_CUSTOMIZE, LAGOON_CUSTOMIZE_INSETS,
+        };
+        match theme {
+            Some(BrowserTheme::Lagoon) => {
+                let [right, bottom] = LAGOON_CUSTOMIZE_INSETS;
+                (LAGOON_CUSTOMIZE, right, bottom)
+            }
+            Some(BrowserTheme::Carbon) => (
+                BUTTON,
+                CARBON_INSET + 9. - BUTTON * 0.5,
+                CARBON_INSET + (CARBON_BADGE - BUTTON) * 0.5,
+            ),
+            Some(BrowserTheme::Canoe) | None => (BUTTON, INSET, INSET - GLYPH_DROP),
+        }
+    }
+
     pub fn new(c: &Chrome, page_width: f32) -> Self {
         let profile = c.window.profile_id.clone();
         let shown = c.state.profile(profile.as_str());
@@ -67,7 +87,22 @@ impl PersonalizeCorner {
             .state
             .profile(profile.as_str())
             .map(|shown| shown.color.preset());
+        let theme = c.layout.browser_theme;
+        let glass =
+            (theme == Some(BrowserTheme::Lagoon) && c.p.glass && c.wallpaper_home()).then(|| {
+                let (side, right, bottom) = Self::button_bounds(theme);
+                let page = c.layout.page();
+                let rect = crate::window::layout::Rect::new(
+                    page.right() - right - side,
+                    page.bottom() - bottom - side,
+                    side,
+                    side,
+                );
+                crate::window::browser_surface::water_glass(c, rect, capsule(side))
+            });
         PersonalizeCorner {
+            theme,
+            glass,
             window: c.window.id.clone(),
             profile: c.state.profile(profile.as_str()).map(|_| profile),
             chosen,
@@ -136,8 +171,8 @@ fn theme_editor(
     use crate::theme_editor::{
         ThemeEditor, is_untouched, preset_starting_theme, should_write_theme, with_texture,
     };
-    use yukon_theme::profile_theme::LookSource;
     use std::rc::Rc;
+    use yukon_theme::profile_theme::LookSource;
     let original = preset_starting_theme(corner.swatch);
     let source = if corner.follows_app {
         LookSource::App
@@ -270,6 +305,12 @@ fn panel(
     close: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AnyElement {
     let p = &corner.p;
+    let (side, _, bottom) = PersonalizeCorner::button_bounds(corner.theme);
+    let bottom = if corner.theme.is_none() {
+        INSET
+    } else {
+        bottom
+    };
     let catcher = crate::primitives::controls::PushButton::press_target(
         "personalize-catcher",
         "Close Personalize",
@@ -286,7 +327,7 @@ fn panel(
         .debug_selector(|| "personalize-panel".into())
         .absolute()
         .right(px(INSET))
-        .bottom(px(INSET + BUTTON + PANEL_GAP_ABOVE_BUTTON))
+        .bottom(px(bottom + side + PANEL_GAP_ABOVE_BUTTON))
         .occlude()
         .track_focus(&focus)
         .on_mouse_down(MouseButton::Left, move |_, window, cx| {
@@ -298,7 +339,7 @@ fn panel(
         .child(
             div()
                 .id("personalize-scroll")
-                .max_h(height - px(INSET * 2. + BUTTON + PANEL_GAP_ABOVE_BUTTON))
+                .max_h(height - px(INSET + bottom + side + PANEL_GAP_ABOVE_BUTTON))
                 .overflow_y_scroll()
                 .child(
                     div()
@@ -340,7 +381,23 @@ impl RenderOnce for PersonalizeCorner {
         let p = self.p;
         let toggle = state.clone();
         let close = state;
-        let glyph = if open { p.icon } else { p.text_tertiary };
+        let (side, right, bottom) = Self::button_bounds(self.theme);
+        let lagoon = self.theme == Some(BrowserTheme::Lagoon);
+        let symbol = if self.theme.is_some() {
+            Icon::Sliders
+        } else {
+            Icon::Palette
+        };
+        let solid = lagoon && self.glass.is_none();
+        let glyph = if self.glass.is_some() {
+            crate::primitives::theme_bridge::hsla(RgbaColor::WHITE)
+        } else if open {
+            p.icon
+        } else if self.theme.is_none() {
+            p.text_tertiary
+        } else {
+            p.text.opacity(0.75)
+        };
         div()
             .absolute()
             .inset_0()
@@ -366,16 +423,20 @@ impl RenderOnce for PersonalizeCorner {
                 IconButton::toolbar_surface(
                     "ntp-customize",
                     "Personalize",
-                    BUTTON,
-                    capsule(BUTTON),
+                    side,
+                    capsule(side),
                     open,
                     &p,
                 )
                 .aria_expanded(open)
                 .debug_selector(|| "ntp-customize".into())
                 .absolute()
-                .right(px(INSET))
-                .bottom(px(INSET - GLYPH_DROP))
+                .right(px(right))
+                .bottom(px(bottom))
+                .children(self.glass)
+                .when(solid, |button| {
+                    button.bg(p.panel).border_1().border_color(p.hairline)
+                })
                 .cursor_pointer()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(move |_, _, cx| {
@@ -386,7 +447,7 @@ impl RenderOnce for PersonalizeCorner {
                     })
                 })
                 .tooltip(tooltip("Personalize".into(), &p))
-                .child(icon(Icon::Palette, GLYPH, glyph)),
+                .child(icon(symbol, GLYPH, glyph)),
             )
             .into_any_element()
     }

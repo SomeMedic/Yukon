@@ -199,3 +199,107 @@ pub fn hint(p: &Palette, label: String, has_tab: bool) -> Div {
             )
         })
 }
+
+pub(crate) fn browser_option(
+    id: impl Into<ElementId>,
+    label: SharedString,
+    selected: bool,
+    look: &Look,
+) -> Stateful<Div> {
+    use yukon_theme::layout::search::{SearchLayout, ROW_PAD, ICON_GAP};
+    let theme = look.p.browser_theme;
+    let metrics = SearchLayout::of(theme);
+    let fill = if look.p.browser_surface_fill.is_none() {
+        hsla(look.theme.command_bar_selected())
+    } else if theme == yukon_theme::BrowserTheme::Lagoon && !look.high_contrast {
+        hsla(theme.colors(false).accent)
+    } else {
+        look.p.row_selected
+    };
+    let hover = if selected { fill } else { look.p.command_hover };
+    ListRow::option_surface(id, label, selected, fill, hover)
+        .rounded(px(metrics.row_radius))
+        .px(px(ROW_PAD))
+        .gap(px(ICON_GAP))
+        .cursor_pointer()
+        .h(px(metrics.row))
+}
+
+pub(crate) fn browser_title(p: &Palette, title: String, detail: Option<String>) -> Div {
+    div()
+        .flex_shrink(1.)
+        .min_w_0()
+        .overflow_hidden()
+        .flex()
+        .items_center()
+        .gap(px(yukon_theme::layout::search::ICON_GAP))
+        .line_height(px(line_height::title()))
+        .whitespace_nowrap()
+        .child(
+            div()
+                .flex_shrink(0.)
+                .max_w_full()
+                .truncate()
+                .text_size(px(type_size::title()))
+                .font_weight(gpui::FontWeight::MEDIUM)
+                .text_color(p.text)
+                .child(SharedString::from(title)),
+        )
+        .when_some(detail, |this, detail| {
+            this.child(
+                div()
+                    .flex_shrink(1.)
+                    .min_w_0()
+                    .truncate()
+                    .text_size(px(type_size::body()))
+                    .text_color(p.text_secondary)
+                    .child(SharedString::from(detail)),
+            )
+        })
+}
+
+pub(crate) fn browser_icon(
+    host: &dyn UiHost,
+    window: &WindowId,
+    profile: &ProfileId,
+    p: &Palette,
+    s: &Suggestion,
+) -> Div {
+    use yukon_theme::layout::search::{ICON_BOX, RESULT_FAVICON};
+    let mark = match s {
+        Suggestion::Search { .. } => {
+            icon(Icon::Search, type_size::large(), p.text).into_any_element()
+        }
+        Suggestion::Page {
+            tab_id: None,
+            bookmarked: true,
+            ..
+        } => icon(Icon::Bookmark, type_size::large(), p.text_secondary).into_any_element(),
+        Suggestion::Page {
+            tab_id: None,
+            visited: true,
+            ..
+        } => icon(Icon::Clock, type_size::large(), p.text_secondary).into_any_element(),
+        Suggestion::Page {
+            url,
+            title,
+            favicon,
+            ..
+        } => {
+            let shown = favicon_of(url, favicon.as_deref(), None, title);
+            render_favicon(
+                &resolve_page_favicon(shown, url, host, profile),
+                RESULT_FAVICON,
+                p,
+            )
+        }
+        _ => leading(host, window, profile, p, s, p.text_secondary),
+    };
+    div()
+        .flex_none()
+        .size(px(ICON_BOX))
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(mark)
+}

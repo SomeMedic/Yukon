@@ -57,6 +57,7 @@ pub use segmented_metrics::Size as SegmentedSize;
 pub enum SegmentFace {
     Text,
     Glyph(Icon),
+    Labeled(Icon),
     Image(std::sync::Arc<gpui::Image>),
 }
 
@@ -105,6 +106,22 @@ impl Segmented {
         let face = glyph.map_or(SegmentFace::Text, SegmentFace::Glyph);
         self.options.push((crate::i18n::shared(label.into()), face));
         self
+    }
+
+    pub fn labeled_option(mut self, label: impl Into<SharedString>, glyph: Icon) -> Self {
+        self.options.push((
+            crate::i18n::shared(label.into()),
+            SegmentFace::Labeled(glyph),
+        ));
+        self
+    }
+
+    pub(crate) fn selection_for_key(
+        key: &gpui::Keystroke,
+        selected: usize,
+        count: usize,
+    ) -> Option<usize> {
+        keyboard_selection(key, selected, count)
     }
 
     pub fn image_option(
@@ -331,7 +348,7 @@ impl RenderOnce for Segmented {
                 let on = index == selected;
                 let handler = handler.clone();
                 let ink = if on { p.text } else { p.text_secondary };
-                let square = !matches!(face, SegmentFace::Text);
+                let square = matches!(face, SegmentFace::Glyph(_) | SegmentFace::Image(_));
                 segment
                     .when(on && enabled, |button| {
                         let select = handler.clone();
@@ -406,6 +423,21 @@ impl RenderOnce for Segmented {
                                 pressed.scale,
                             ))
                         }
+                        SegmentFace::Labeled(glyph) => this.px(px(space::L)).child(press_scaled(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(space::S))
+                                .child(icon(glyph, seg::GLYPH_BOX, ink))
+                                .child(
+                                    crate::primitives::tokens::typography::TextRole::BodyEmphasis
+                                        .apply(div())
+                                        .text_color(ink)
+                                        .whitespace_nowrap()
+                                        .child(label),
+                                ),
+                            pressed.scale,
+                        )),
                         SegmentFace::Text => this
                             .text_size(px(match size {
                                 SegmentedSize::Regular => type_size::small(),

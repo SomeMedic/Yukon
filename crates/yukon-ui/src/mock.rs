@@ -347,6 +347,7 @@ pub struct Staged {
 
 #[derive(Default)]
 struct Recorded {
+    browser_themes: bool,
     tracks_page_slots: bool,
     page_views_never_attach: bool,
     window_corner: Option<crate::host::WindowCorner>,
@@ -517,6 +518,10 @@ impl MockUiHost {
     ) -> bool {
         let sink = self.recorded.lock().sidebar_edges.get(window).cloned();
         sink.map(|sink| sink(event)).is_some()
+    }
+
+    pub fn enable_browser_themes(&self) {
+        self.recorded.lock().browser_themes = true;
     }
 
     pub fn enable_page_slots(&self) {
@@ -1285,6 +1290,10 @@ impl MockUiHost {
 }
 
 impl UiHost for MockUiHost {
+    fn supports_browser_themes(&self) -> bool {
+        self.recorded.lock().browser_themes
+    }
+
     fn watch_sidebar_edge(
         &self,
         _window: &gpui::Window,

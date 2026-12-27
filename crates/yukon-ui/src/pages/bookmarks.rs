@@ -811,25 +811,54 @@ fn header(
     let p = ctx.p;
     let actions = if selected_count == 0 {
         let organize = ctx.clone();
+        let folder = ctx.clone();
         div()
-            .debug_selector(|| "bookmarks-organize".into())
+            .flex()
+            .items_center()
+            .gap(px(space::M))
+            .when(ctx.host.supports_browser_themes(), |row| {
+                row.child(
+                    PushButton::new("bookmarks-new-folder", "New Folder", &p)
+                        .selector("bookmarks-new-folder")
+                        .kind(crate::primitives::controls::ButtonKind::Primary)
+                        .on_click(move |_, _, cx| {
+                            let Some(bar) = crate::bookmarks_bar::BarCtx::for_window(
+                                &folder.host,
+                                &folder.emit,
+                                &folder.window,
+                                &folder.p,
+                                folder.glass,
+                                cx,
+                            ) else {
+                                return;
+                            };
+                            if let Some(parent) = folder.ui.read(cx).folder.clone() {
+                                crate::bookmarks_bar::dialog::prompt_new_folder(
+                                    &bar, parent, None, None, cx,
+                                );
+                            }
+                        }),
+                )
+            })
             .child(
-                IconButton::new("bookmarks-organize", Icon::Ellipsis, &p)
-                    .symbol(ctx.host.clone(), "ellipsis.circle")
-                    .tooltip("Organize", &p)
-                    .on_click(move |_, window, cx| {
-                        let at = window.mouse_position();
-                        organize.show_menu(
-                            PageMenu {
-                                at,
-                                kind: MenuKind::Organize,
-                                open_in: false,
-                            },
-                            false,
-                            window,
-                            cx,
-                        );
-                    }),
+                div().debug_selector(|| "bookmarks-organize".into()).child(
+                    IconButton::new("bookmarks-organize", Icon::Ellipsis, &p)
+                        .symbol(ctx.host.clone(), "ellipsis.circle")
+                        .tooltip("Organize", &p)
+                        .on_click(move |_, window, cx| {
+                            let at = window.mouse_position();
+                            organize.show_menu(
+                                PageMenu {
+                                    at,
+                                    kind: MenuKind::Organize,
+                                    open_in: false,
+                                },
+                                false,
+                                window,
+                                cx,
+                            );
+                        }),
+                ),
             )
             .into_any_element()
     } else {
@@ -858,6 +887,7 @@ fn header(
         Some(crate::primitives::controls::search_field_box(search, &p)),
         Some(actions),
         &p,
+        ctx.host.supports_browser_themes(),
     )
 }
 

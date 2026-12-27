@@ -1,0 +1,80 @@
+use crate::BrowserTheme;
+
+pub const LAGOON_BADGE: f32 = 62.0;
+pub const LAGOON_TITLE: f32 = 64.0;
+pub const LAGOON_TRACKING: f32 = -4.7;
+pub const LAGOON_TITLE_NUDGE: f32 = 2.;
+pub const LAGOON_FAVORITE: f32 = 55.0;
+pub const LAGOON_TILE: f32 = 74.0;
+pub const LAGOON_GAP: f32 = 18.0;
+pub const LAGOON_LABEL: f32 = 13.5;
+pub const LAGOON_FAVORITES_TOP: f32 = 35.0;
+pub const CARBON_RADIUS: f32 = 14.0;
+pub const CARBON_CLOCK: f32 = 86.0;
+pub const CARBON_TRACKING: f32 = -4.0;
+pub const CARBON_TIME_SEPARATOR: f32 = 12.;
+pub const CARBON_TIME_DOT: f32 = 8.;
+pub const CARBON_TIME_DOT_GAP: f32 = 26.;
+pub const CARBON_DAY: f32 = 17.0;
+pub const CARBON_DATE: f32 = 16.0;
+pub const CARBON_ROW: f32 = 43.0;
+pub const CARBON_LABEL: f32 = 14.0;
+pub const CARBON_TITLE: f32 = 18.0;
+pub const CARBON_INSET: f32 = 28.0;
+pub const CANOE_BADGE: f32 = 67.0;
+pub const CANOE_TITLE: f32 = 77.0;
+pub const CANOE_TRACKING: f32 = -0.047 * CANOE_TITLE - 1.;
+pub const CANOE_FAVORITES_TOP: f32 = 23.0;
+pub const CANOE_ADD: f32 = 25.0;
+
+pub const LAGOON_CORNER_RATIO: f32 = 0.225;
+pub const LAGOON_CUSTOMIZE: f32 = 42.;
+pub const LAGOON_CUSTOMIZE_INSETS: [f32; 2] = [12., 9.];
+pub const LAGOON_CENTER_SHIFT: f32 = 7.5;
+pub const LAGOON_RAIL_BREAKPOINT: f32 = 900.;
+pub const CARBON_BADGE: f32 = 26.;
+pub const CARBON_RECENT_TOP: f32 = 41.;
+pub const CARBON_RECENT_WIDTH: f32 = 550.;
+pub const CARBON_RECENT_ICON: f32 = 19.;
+pub const CANOE_LINK_ICON: f32 = 18.;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HomeLayout {
+    pub width: f32,
+    pub height: f32,
+    pub leading: Option<f32>,
+    pub top: f32,
+    pub heading: f32,
+    pub heading_gap: f32,
+}
+
+impl HomeLayout {
+    pub const fn of(theme: BrowserTheme) -> Self {
+        match theme {
+            BrowserTheme::Lagoon => Self {
+                width: 614.,
+                height: 62.,
+                leading: None,
+                top: 281.,
+                heading: 76.,
+                heading_gap: 32.,
+            },
+            BrowserTheme::Carbon => Self {
+                width: 564.,
+                height: 57.,
+                leading: Some(154.),
+                top: 263.,
+                heading: 101.,
+                heading_gap: 25.,
+            },
+            BrowserTheme::Canoe => Self {
+                width: 540.,
+                height: 60.,
+                leading: Some(100.),
+                top: 176.,
+                heading: 88.,
+                heading_gap: 19.,
+            },
+        }
+    }
+}

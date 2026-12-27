@@ -6,7 +6,7 @@ use crate::omnibox::engines::{CustomSearchEngine, ExtensionSearchEngine, custom_
 use crate::omnibox::site_search::{
     CustomSiteSearch, custom_site_searches_from, without_engine_shortcuts,
 };
-use yukon_theme::SidebarTextSize;
+use yukon_theme::{BrowserTheme, SidebarTextSize};
 use yukon_theme::layout::{
     DEFAULT_SIDEBAR_WIDTH, FrameRules, PAGE_FRAME_DEFAULT, PAGE_FRAME_MAX, PAGE_FRAME_MIN,
 };
@@ -473,6 +473,8 @@ settings! {
     bookmarks_bar: "bookmarksBar" => BookmarksBar = BookmarksBar::Never, any, true;
     bookmarks_import_dismissed: "bookmarksImportDismissed" => bool = false, any, false;
     copy_url_hints_shown: "copyUrlHintsShown" => u32 = 0, any, false;
+    show_tab_audio_icon: "showTabAudioIcon" => bool = true, any, false;
+    browser_theme: "browserTheme" => BrowserTheme = BrowserTheme::Lagoon, any, false;
     appearance: "appearance" => Appearance = Appearance::Auto, any, true;
     adaptive_dark_mode: "adaptiveDarkMode" => bool = false, any, true;
     adaptive_dark_mode_sites: "adaptiveDarkModeSites" => IndexMap<String, bool> = IndexMap::new(), any, true;
@@ -842,8 +844,60 @@ mod tests {
         keys.dedup();
         assert_eq!(keys.len(), SETTINGS.len());
         assert_eq!(Settings::from_value(Some(&Value::Object(fields))), defaults);
-        assert_eq!(SETTINGS.len(), 165);
+        assert_eq!(SETTINGS.len(), 167);
         assert_eq!(SETTINGS.iter().filter(|s| !s.config_file).count(), 19);
+    }
+
+    #[test]
+    fn browser_theme_preserves_the_scheme_and_legacy_preferences() {
+        let mut settings = Settings::from_value(Some(&json!({
+            "appearance": "dark", "interfaceStyle": "classic", "tabLayout": "top"
+        })));
+        assert_eq!(settings.browser_theme, BrowserTheme::Lagoon);
+        let legacy = settings.clone();
+        for (name, theme) in [
+            ("canoe", BrowserTheme::Canoe),
+            ("carbon", BrowserTheme::Carbon),
+            ("lagoon", BrowserTheme::Lagoon),
+        ] {
+            settings.set("browserTheme", &json!(name)).unwrap();
+            assert_eq!(settings.browser_theme, theme);
+            assert_eq!(settings.get("browserTheme"), Some(json!(name)));
+            assert_eq!(
+                settings,
+                Settings {
+                    browser_theme: theme,
+                    ..legacy.clone()
+                }
+            );
+            assert_eq!(Settings::from_value(Some(&settings.to_value())), settings);
+        }
+        let info = Settings::info("browserTheme").unwrap();
+        assert!(info.config_file);
+        assert!(!info.synced);
+    }
+
+    #[test]
+    fn unknown_browser_themes_leave_a_valid_choice_intact() {
+        let mut settings = Settings {
+            browser_theme: BrowserTheme::Canoe,
+            ..Settings::default()
+        };
+        for invalid in [
+            json!("unsupported"),
+            json!("Dark"),
+            json!(false),
+            json!(null),
+        ] {
+            assert_eq!(
+                settings.set("browserTheme", &invalid),
+                Err(SettingError::Invalid("browserTheme".to_owned()))
+            );
+            assert_eq!(settings.browser_theme, BrowserTheme::Canoe);
+            let loaded = Settings::from_value(Some(&json!({"browserTheme": invalid})));
+            assert_eq!(loaded.browser_theme, BrowserTheme::Lagoon);
+            assert!(!loaded.extra.contains_key("browserTheme"));
+        }
     }
 
     #[test]

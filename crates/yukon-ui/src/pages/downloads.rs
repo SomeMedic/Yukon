@@ -476,7 +476,13 @@ impl RenderOnce for DownloadsPage {
                 )
                 .into_any_element()
         });
-        let header = page_header("Downloads", Some(search_field_box(&search, &p)), action, &p);
+        let header = page_header(
+            "Downloads",
+            Some(search_field_box(&search, &p)),
+            action,
+            &p,
+            ctx.host.supports_browser_themes(),
+        );
         let body = if indices.is_empty() {
             list::empty_state(
                 Icon::ArrowDownCircle,

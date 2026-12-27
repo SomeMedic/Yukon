@@ -2,6 +2,11 @@ use yukon_state::Action;
 use yukon_state::settings::SettingsPatch;
 use gpui::{Bounds, Pixels, TestAppContext};
 
+use yukon_theme::BrowserTheme::{self, Carbon, Canoe, Lagoon};
+use yukon_theme::layout::search::{self, SearchLayout};
+use crate::scale::px;
+use crate::popovers::context_menu::MenuEntry;
+
 use super::support::{Browser, settle};
 use crate::host::UiHost as _;
 
@@ -174,5 +179,165 @@ fn compact_new_tab_tracks_the_page_with_either_sidebar_side(cx: &mut TestAppCont
         let searching = browser.drawn(cx, "command-panel");
         assert_eq!(searching.origin, compact.origin);
         browser.keys(cx, "escape");
+    }
+}
+
+fn open_theme(cx: &mut TestAppContext, theme: BrowserTheme) -> Browser {
+    let browser = Browser::open_themed(cx);
+    browser.patch(
+        cx,
+        SettingsPatch::new().set("browserTheme", theme.name().to_ascii_lowercase()),
+    );
+    cx.simulate_window_resize(
+        browser.handle.into(),
+        gpui::size(gpui::px(1360.), gpui::px(852.)),
+    );
+    browser.redraw(cx);
+    browser
+}
+
+#[gpui::test]
+fn themed_search_preserves_new_tab_and_address_bar_actions(cx: &mut TestAppContext) {
+    let _platform = super::support::DrawnPlatform::on(cx, yukon_state::platform::Platform::Mac);
+    for theme in BrowserTheme::ALL {
+        let browser = open_theme(cx, theme);
+        show_new_tab_bar(&browser, cx);
+        let home = browser.drawn(cx, "command-panel");
+        let field = browser.drawn(cx, "command-field");
+        assert!(home.contains(&field.center()));
+        assert_eq!(browser.bounds(cx, "ntp-mic").is_some(), theme == Lagoon);
+        assert_eq!(browser.bounds(cx, "command-go").is_some(), theme == Canoe);
+        assert!(browser.bounds(cx, "command-suggestions-viewport").is_none());
+
+        show_command_panel(&browser, cx);
+        browser.typed(cx, "yukon search");
+        settle(&browser, cx);
+        let bar = browser.drawn(cx, "command-panel");
+        assert_eq!(bar.size.width, px(SearchLayout::of(theme).width));
+        let field = browser.drawn(cx, "command-field");
+        let rows = browser.drawn(cx, "command-suggestions-viewport");
+        let primary = browser.drawn(cx, "suggestion-0");
+        let leading = browser.drawn(cx, "command-leading-icon");
+        let icon = browser.drawn(cx, "suggestion-icon-0");
+        let title = browser.drawn(cx, "suggestion-title-0");
+        assert_eq!(primary.size.height, px(SearchLayout::of(theme).row));
+        assert!((icon.center().x - leading.center().x - px(4.)).abs() <= px(1.));
+        assert!((title.left() - field.left() - px(5.)).abs() <= px(1.));
+        let actions = browser.drawn(cx, "command-add");
+        assert!(bar.contains(&actions.center()));
+        assert!(rows.contains(&primary.center()));
+        assert_eq!(field.center().y > rows.center().y, theme == Canoe);
+        assert_eq!(browser.bounds(cx, "command-mic").is_some(), theme == Lagoon);
+        assert_eq!(browser.bounds(cx, "command-go").is_some(), theme != Lagoon);
+        match theme {
+            Lagoon => {
+                let microphone = browser.drawn(cx, "command-mic");
+                assert!((actions.center().y - microphone.center().y).abs() <= px(1.));
+                assert!(actions.center().y > rows.bottom());
+            }
+            Carbon => assert!(browser.drawn(cx, "command-go").center().y > rows.bottom()),
+            Canoe => {
+                let go = browser.drawn(cx, "command-go");
+                assert_eq!(go.size.width, px(search::BUTTON));
+                assert!((go.center().y - field.center().y).abs() <= px(1.));
+            }
+        }
+        let entries = crate::omnibox::view::add_menu_entries(&browser.state(), &browser.window);
+        for key in ["files", "dictation", "search-engine"] {
+            assert!(
+                entries.iter().any(
+                    |entry| matches!(entry, MenuEntry::Item(item) if item.key.as_ref() == key)
+                )
+            );
+        }
+        assert!(
+            entries.iter().any(
+                |entry| matches!(entry, MenuEntry::Item(item) if item.key.starts_with("tab:"))
+            )
+        );
+        browser.keys(cx, "enter");
+        assert!(!browser.view(cx, |view| view.panel.is_open()));
+    }
+}
+
+#[gpui::test]
+fn compact_search_stays_anchored_when_results_arrive(cx: &mut TestAppContext) {
+    let _platform = super::support::DrawnPlatform::on(cx, yukon_state::platform::Platform::Mac);
+    for theme in BrowserTheme::ALL {
+        let browser = open_theme(cx, theme);
+        browser.new_tab(cx, "https://active.example");
+        for (side, width) in [("left", 1360.), ("right", 724.)] {
+            cx.simulate_window_resize(
+                browser.handle.into(),
+                gpui::size(gpui::px(width), gpui::px(852.)),
+            );
+            browser.patch(
+                cx,
+                SettingsPatch::new()
+                    .set("newTabOpens", "commandBar")
+                    .set("newTabCommandBar", "compact")
+                    .set("sidebarSide", side),
+            );
+            browser.keys(cx, "cmd-t");
+            let compact = browser.drawn(cx, "command-panel");
+            browser.typed(cx, "example");
+            settle(&browser, cx);
+            let searching = browser.drawn(cx, "command-panel");
+            assert_eq!(searching.left(), compact.left());
+            assert_eq!(searching.size.width, compact.size.width);
+            assert!(searching.size.height > compact.size.height);
+            match theme {
+                Lagoon => assert_eq!(searching.top(), compact.top()),
+                Carbon => assert!((searching.center().y - compact.center().y).abs() <= px(1.)),
+                Canoe => assert_eq!(searching.bottom(), compact.bottom()),
+            }
+            browser.keys(cx, "escape");
+        }
+    }
+}
+
+#[gpui::test]
+fn canoe_keyboard_navigation_follows_visual_order_in_short_windows(cx: &mut TestAppContext) {
+    let _platform = super::support::DrawnPlatform::on(cx, yukon_state::platform::Platform::Mac);
+    let browser = open_theme(cx, Canoe);
+    for index in 0..10 {
+        browser.new_tab(cx, &format!("https://sample-{index}.example/"));
+    }
+    cx.simulate_window_resize(
+        browser.handle.into(),
+        gpui::size(gpui::px(724.), gpui::px(330.)),
+    );
+    browser.keys(cx, "cmd-l");
+    browser.typed(cx, "sample");
+    settle(&browser, cx);
+    let count = browser.view(cx, |view| view.panel.result.items.len());
+    assert!(count >= 5);
+    let anchor = browser.drawn(cx, "command-panel").bottom();
+    for (key, expected) in [
+        ("", 0),
+        ("up", count - 1),
+        ("pageup", 1),
+        ("down", 2),
+        ("pagedown", 0),
+    ] {
+        if !key.is_empty() {
+            browser.keys(cx, key);
+        }
+        browser.redraw(cx);
+        assert_eq!(browser.drawn(cx, "command-panel").bottom(), anchor);
+        assert_eq!(
+            browser.view(cx, |view| view.panel.selected_index()),
+            expected
+        );
+        let rows = browser.drawn(cx, "command-suggestions-viewport");
+        let row = browser.update(cx, |_, window, _| {
+            window
+                .debug_bounds(&format!("suggestion-{expected}"))
+                .expect("selected row")
+        });
+        assert!(
+            rows.contains(&row.center()),
+            "key={key:?}, rows={rows:?}, row={row:?}"
+        );
     }
 }

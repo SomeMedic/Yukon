@@ -79,7 +79,11 @@ pub fn page_header(
     search: Option<gpui::Div>,
     actions: Option<AnyElement>,
     p: &Palette,
+    themed: bool,
 ) -> AnyElement {
+    if themed {
+        return library_header(title, search, actions, p);
+    }
     div()
         .flex_none()
         .min_h(px(PAGE_TOOLBAR_HEIGHT))
@@ -125,6 +129,66 @@ pub fn page_header(
                 .justify_end()
                 .items_center()
                 .gap(px(space::M))
+                .children(actions),
+        )
+        .into_any_element()
+}
+
+fn library_header(
+    title: &'static str,
+    search: Option<gpui::Div>,
+    actions: Option<AnyElement>,
+    p: &Palette,
+) -> AnyElement {
+    use gpui::FontWeight;
+    use yukon_theme::BrowserTheme::*;
+    use yukon_theme::layout::library;
+    let [offset, size, radius] = library::heading(p.browser_theme);
+    let weight = if p.browser_theme == Carbon {
+        FontWeight::MEDIUM
+    } else {
+        FontWeight::BOLD
+    };
+    div()
+        .flex_none()
+        .w_full()
+        .px(px(PAGE_TOOLBAR_PAD_X))
+        .pt(px(offset))
+        .pb(px(library::CONTENT_GAP))
+        .flex()
+        .justify_center()
+        .child(
+            div()
+                .w_full()
+                .max_w(px(library::MAX_WIDTH))
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(library::HEADING_GAP))
+                .child(
+                    div()
+                        .flex_auto()
+                        .when(p.browser_theme == Canoe, |label| {
+                            label.font_family("Georgia")
+                        })
+                        .text_size(px(size))
+                        .line_height(px(size * 1.15))
+                        .font_weight(weight)
+                        .text_color(p.text)
+                        .child(crate::i18n::t(title)),
+                )
+                .when_some(search, |row, field| {
+                    row.child(
+                        field
+                            .debug_selector(|| "page-search".into())
+                            .w(px(library::SEARCH_WIDTH))
+                            .max_w_full()
+                            .h(px(library::SEARCH_HEIGHT))
+                            .rounded(px(radius))
+                            .border_color(p.divider)
+                            .bg(p.panel),
+                    )
+                })
                 .children(actions),
         )
         .into_any_element()

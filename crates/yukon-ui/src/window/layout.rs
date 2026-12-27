@@ -1,4 +1,5 @@
 mod address;
+mod browser;
 mod corners;
 mod docked_sidebar;
 mod traffic_lights;
@@ -70,6 +71,7 @@ pub struct LayoutInput {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ChromeLayout {
+    pub browser_theme: Option<yukon_theme::BrowserTheme>,
     pub layout: EffectiveLayout,
     pub width: f32,
     pub height: f32,
@@ -422,6 +424,7 @@ fn docked_layout(input: LayoutInput, morph: FloatMorph) -> ChromeLayout {
             ]
         });
         return ChromeLayout {
+            browser_theme: None,
             layout: input.layout,
             width,
             height,
@@ -531,6 +534,7 @@ fn docked_layout(input: LayoutInput, morph: FloatMorph) -> ChromeLayout {
         )
     });
     ChromeLayout {
+        browser_theme: None,
         layout: input.layout,
         width,
         height,

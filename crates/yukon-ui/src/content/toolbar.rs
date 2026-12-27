@@ -35,7 +35,7 @@ mod new_tab;
 mod pane;
 mod trailing;
 
-use actions::toolbar_popover_button;
+pub(crate) use actions::toolbar_popover_button;
 pub use actions::{PageAction, page_action, send_all, translate_tooltip};
 
 use crate::chrome_slots::{self, SlotId};

@@ -400,7 +400,7 @@ pub(crate) fn panel_layer_with_owner(
     panel: &CommandPanel,
     owner: Option<gpui::WeakEntity<()>>,
     window: &mut Window,
-    _cx: &mut App,
+    cx: &mut App,
 ) -> Option<AnyElement> {
     let open = panel.is_open();
     let key = c.window.id.as_str();
@@ -409,7 +409,16 @@ pub(crate) fn panel_layer_with_owner(
     } else {
         PANELS.with(|p| p.borrow().get(key).map(|m| m.variant))?
     };
-    let spec = if motion_clock::still() {
+    let themed = view::themes::enabled(c);
+    if themed && open {
+        let style = view::themes::style(c, view::themes::home(panel));
+        if *panel.input.read(cx).style() != style {
+            panel
+                .input
+                .update(cx, |input, cx| input.set_style(style, cx));
+        }
+    }
+    let spec = if themed || motion_clock::still() {
         CURRENT
     } else {
         spec_of(variant)

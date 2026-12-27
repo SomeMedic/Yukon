@@ -140,6 +140,8 @@ pub const DESCRIBED: &[(&str, &str)] = &[
     ("bookmarksBar", "must be always, newTab or never"),
     ("bookmarksImportDismissed", "must be true or false"),
     ("copyUrlHintsShown", "must be a whole number"),
+    ("showTabAudioIcon", "must be true or false"),
+    ("browserTheme", "must be lagoon, carbon or canoe"),
     ("appearance", "must be auto, light or dark"),
     ("adaptiveDarkMode", "must be true or false"),
     ("adaptiveDarkModeSites", "must be an object"),

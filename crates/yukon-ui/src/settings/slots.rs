@@ -90,15 +90,26 @@ impl SettingsWindowView {
                     div().into_any_element()
                 })
             });
+        let mut title = self.show_appearance_heading().then(|| {
+            self.heading(self.title())
+                .debug_selector(|| "settings-title".into())
+                .mb(px(crate::primitives::tokens::space::XXXL))
+        });
+        let width = if self.show_appearance_heading() {
+            panes::APPEARANCE_MAX_WIDTH
+        } else {
+            panes::COLUMN_MAX_WIDTH
+        };
         panes::content(self)
             .into_iter()
             .map(|block| block.element)
             .chain(section)
-            .map(|element| {
+            .map(move |element| {
                 div()
                     .w_full()
-                    .max_w(px(panes::COLUMN_MAX_WIDTH))
+                    .max_w(px(width))
                     .px(px(panes::COLUMN_PAD_X))
+                    .children(title.take())
                     .child(element)
                     .into_any_element()
             })
@@ -121,7 +132,7 @@ impl SettingsWindowView {
                 &self.scroll,
                 px(top),
                 px(panes::PANE_BOTTOM),
-                self.look.p.canvas(),
+                self.look.p.browser_surface(),
                 self.look.high_contrast,
             )
             .into_any_element()

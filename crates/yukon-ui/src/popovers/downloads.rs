@@ -555,16 +555,20 @@ pub enum ButtonSpot {
     Strip,
     Header,
     Footer,
+    Lagoon,
+    Carbon,
 }
 
 impl ButtonSpot {
-    pub fn of(layout: &crate::window::layout::ChromeLayout, footer: bool) -> ButtonSpot {
-        if layout.strip.is_some() || layout.strip_hidden() {
-            ButtonSpot::Strip
-        } else if footer {
-            ButtonSpot::Footer
-        } else {
-            ButtonSpot::Header
+    fn of(layout: &crate::window::layout::ChromeLayout, footer: bool) -> Option<Self> {
+        use yukon_theme::BrowserTheme;
+        match layout.browser_theme {
+            Some(BrowserTheme::Lagoon) if layout.sidebar.is_some() => Some(Self::Lagoon),
+            Some(theme @ BrowserTheme::Carbon) if !theme.narrow(layout.width) => Some(Self::Carbon),
+            Some(_) => None,
+            None if layout.strip.is_some() || layout.strip_hidden() => Some(Self::Strip),
+            None if footer => Some(Self::Footer),
+            None => Some(Self::Header),
         }
     }
 
@@ -573,15 +577,21 @@ impl ButtonSpot {
             ButtonSpot::Strip => "downloads-button:strip",
             ButtonSpot::Header => "downloads-button:header",
             ButtonSpot::Footer => "downloads-button:footer",
+            ButtonSpot::Lagoon => "downloads-button:lagoon",
+            ButtonSpot::Carbon => "downloads-button:carbon",
         }
     }
 }
 
 pub(super) fn button_rect(c: &Chrome) -> Option<Rect> {
     let footer = crate::sidebar::header::downloads_in_footer(c);
+    let spot = ButtonSpot::of(c.layout, footer)?;
+    let drawn = super::drawn_anchor::rect(&c.window.id, spot.anchor());
+    if c.layout.browser_theme.is_some() {
+        return drawn;
+    }
     let laid_out = button_rect_in(c.layout, footer, c.state.settings.compact_toolbar)?;
-    let spot = ButtonSpot::of(c.layout, footer);
-    Some(super::drawn_anchor::rect(&c.window.id, spot.anchor()).unwrap_or(laid_out))
+    Some(drawn.unwrap_or(laid_out))
 }
 
 pub(crate) fn button_rect_in(
@@ -653,12 +663,14 @@ fn centered_pointer(target: f32, width: f32) -> Option<f32> {
 }
 
 pub fn placement_for(c: &Chrome) -> Placement {
+    let themed = c.layout.browser_theme.is_some();
+    let top = c.layout.strip.is_some() || (themed && c.layout.sidebar.is_none());
     let placed = place(
         (c.layout.width, c.layout.height),
         button_rect(c),
-        c.layout.strip.is_some(),
+        top,
         c.state.sidebar_side(c.window.id.as_str()) == yukon_state::model::SidebarSide::Right,
-        c.layout.strip.is_none() && crate::sidebar::header::downloads_in_footer(c),
+        !top && (themed || crate::sidebar::header::downloads_in_footer(c)),
     );
     clear_of_corner_plate(
         placed,
@@ -1430,6 +1442,26 @@ mod tests {
             window_radius: crate::window::layout::WINDOW_CORNER_RADIUS,
             window_edge_radius: crate::window::layout::WINDOW_CORNER_RADIUS,
         })
+    }
+
+    #[test]
+    fn downloads_follow_only_visible_theme_buttons() {
+        use yukon_state::model::EffectiveLayout;
+        use yukon_theme::BrowserTheme;
+        for (theme, width, sidebar, spot) in [
+            (BrowserTheme::Carbon, 1360., false, Some(ButtonSpot::Carbon)),
+            (BrowserTheme::Carbon, 724., false, None),
+            (BrowserTheme::Lagoon, 1360., true, Some(ButtonSpot::Lagoon)),
+            (BrowserTheme::Lagoon, 1360., false, None),
+            (BrowserTheme::Lagoon, 724., true, None),
+            (BrowserTheme::Canoe, 1360., false, None),
+        ] {
+            let mut layout = floating(EffectiveLayout::Sidebar);
+            layout.width = width;
+            layout.apply_browser_theme(theme, sidebar, false, false);
+            assert_eq!(ButtonSpot::of(&layout, false), spot);
+            assert_eq!(ButtonSpot::of(&layout, true), spot);
+        }
     }
 
     #[test]

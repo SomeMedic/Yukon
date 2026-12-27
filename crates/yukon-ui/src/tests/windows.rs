@@ -581,11 +581,60 @@ fn shortcut_conflict_notes_keep_profile_names_verbatim_in_simplified_chinese(
 }
 
 #[gpui::test]
+fn browser_theme_changes_keep_the_color_scheme_and_tab_preferences(cx: &mut TestAppContext) {
+    use yukon_theme::BrowserTheme;
+    let mut s = Win::settings(cx);
+    s.click("settings-pane:Appearance");
+    let initial = s.cfg();
+    assert_eq!(initial.browser_theme, BrowserTheme::Lagoon);
+    assert!(initial.show_tab_audio_icon);
+    for theme in BrowserTheme::ALL {
+        let id = format!("preview:browserTheme:{}", theme.name());
+        let preview = s.bounds(id.leak()).expect("theme preview");
+        assert!(preview.size.width > px(90.));
+        let ratio = f32::from(preview.size.width) / f32::from(preview.size.height);
+        assert!((ratio - 502. / 303.).abs() < 0.025, "{theme:?} {preview:?}");
+    }
+    let tab_bar = s.bounds("setting:appearance.showTabAudioIcon").unwrap();
+    let advanced = s.bounds("settings-open:toolbar").unwrap();
+    assert!(advanced.top() > tab_bar.bottom());
+    s.click("card:appearance.theme:2");
+    for (choice, expected) in [
+        ("card:appearance.browserTheme:carbon", BrowserTheme::Carbon),
+        ("card:appearance.browserTheme:canoe", BrowserTheme::Canoe),
+        ("card:appearance.browserTheme:lagoon", BrowserTheme::Lagoon),
+    ] {
+        s.click(choice);
+        assert_eq!(s.cfg().browser_theme, expected);
+        assert_eq!(s.read(|view| view.look.p.browser_theme), expected);
+        assert!(s.read(|view| view.look.p.surface_dark));
+        assert_eq!(s.cfg().appearance, Appearance::Dark);
+        assert_eq!(s.cfg().tab_layout, initial.tab_layout);
+        assert_eq!(s.cfg().interface_style, initial.interface_style);
+    }
+    s.click("card:appearance.theme:1");
+    assert_eq!(s.cfg().appearance, Appearance::Light);
+    assert!(!s.read(|view| view.look.p.surface_dark));
+    s.click("card:appearance.theme:0");
+    assert_eq!(s.cfg().appearance, Appearance::Auto);
+    s.reveal("appearance.tabPosition");
+    s.host.set_menu_pick(Some(Some("canoe".into())));
+    s.click("popup:appearance.tabPosition");
+    assert_eq!(s.cfg().browser_theme, BrowserTheme::Canoe);
+    assert_eq!(s.cfg().appearance, Appearance::Auto);
+    assert_eq!(s.cfg().tab_layout, initial.tab_layout);
+    s.reveal("appearance.showTabAudioIcon");
+    s.click("toggle:showTabAudioIcon");
+    assert!(!s.cfg().show_tab_audio_icon);
+}
+
+#[gpui::test]
 fn settings_panes_controls_popups_and_history_work_end_to_end(cx: &mut TestAppContext) {
     let mut s = Win::settings(cx);
     assert_eq!(s.pane(), Pane::General);
     s.click("settings-pane:Appearance");
     assert!(s.pane() == Pane::Appearance && s.cfg().element_outlines);
+    s.reveal("appearance.elementOutlines");
     s.click("toggle:elementOutlines");
     assert!(!s.cfg().element_outlines && !s.cfg().borderless_mode);
     s.reveal("appearance.pageFrame");
@@ -593,7 +642,7 @@ fn settings_panes_controls_popups_and_history_work_end_to_end(cx: &mut TestAppCo
     s.click_at(point(slider.left() + px(8.), slider.center().y));
     assert!(s.cfg().borderless_mode);
     s.reveal("appearance.theme");
-    s.click("card:appearance.theme:dark");
+    s.click("card:appearance.theme:2");
     assert_eq!(s.cfg().appearance, Appearance::Dark);
     s.click("settings-pane:Profiles");
     s.reveal("profiles.themeColor");

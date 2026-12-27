@@ -17,6 +17,9 @@ impl ChromeLayout {
     pub(crate) fn page_corner_radius(&self) -> f32 {
         const CONTINUOUS_INSET_CORRECTION: f32 = 0.04;
         let radius = self.frame.radius;
+        if self.browser_theme.is_some() {
+            return radius;
+        }
         if gpui::BorderStyle::CONTINUOUS_EXTENT > 1.0
             && self.window_edge_radius > 0.0
             && radius > 0.0

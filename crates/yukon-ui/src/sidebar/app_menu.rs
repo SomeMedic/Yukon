@@ -25,6 +25,7 @@ pub fn button(
 ) -> IconButton {
     let emit = emit.clone();
     IconButton::new("app-menu-button", glyph_icon, p)
+        .selector("app-menu-button")
         .square(size, radius)
         .glyph(glyph)
         .tooltip("Menu", p)
@@ -44,6 +45,38 @@ fn item(state: &BrowserState, command: Command, symbol: &'static str) -> MenuEnt
         .shortcut(hint(state, id))
         .msg(Msg::command(id))
         .entry()
+}
+
+pub fn for_window(c: &crate::window::chrome::Chrome) -> Vec<MenuEntry> {
+    let mut entries = app_menu(c.state, c.window);
+    if c.layout.browser_theme.is_none() {
+        return entries;
+    }
+    let tab = c.active;
+    let loaded = tab.is_some_and(|tab| !tab.url.is_empty());
+    let share = tab.is_some_and(|tab| crate::content::toolbar_menus::shareable(&tab.url));
+    let refresh = if tab.is_some_and(|tab| tab.live.loading) {
+        item(c.state, Command::Stop, "xmark")
+    } else {
+        item(c.state, Command::Reload, "arrow.clockwise").enabled(loaded)
+    };
+    let slot = entries
+        .iter()
+        .position(|entry| matches!(entry, MenuEntry::Separator))
+        .map_or(0, |index| index + 1);
+    entries.splice(
+        slot..slot,
+        [
+            item(c.state, Command::Forward, "chevron.right")
+                .enabled(tab.is_some_and(|tab| tab.live.can_go_forward)),
+            refresh,
+            item(c.state, Command::BookmarkPage, "bookmark").enabled(loaded),
+            item(c.state, Command::Share, "square.and.arrow.up").enabled(share),
+            item(c.state, Command::SearchTabs, "square.on.square"),
+            MenuEntry::Separator,
+        ],
+    );
+    entries
 }
 
 pub fn app_menu(state: &BrowserState, window: &BrowserWindow) -> Vec<MenuEntry> {

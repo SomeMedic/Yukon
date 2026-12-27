@@ -227,6 +227,9 @@ pub type ConditionalDispatch =
     Box<dyn FnOnce(Action, Box<dyn FnOnce(&yukon_state::BrowserState) -> bool>) -> bool>;
 
 pub trait UiHost: crate::primitives::favicon::SiteIcons + Send + Sync + 'static {
+    fn supports_browser_themes(&self) -> bool {
+        cfg!(target_os = "macos")
+    }
     fn store(&self) -> &Arc<BrowserStore>;
     fn dispatch(&self, action: Action);
     fn dispatch_batch(&self, actions: Vec<Action>) {

@@ -426,6 +426,13 @@
       "iphone": "desktop-only:desktop-windowing",
       "android": "desktop-only:desktop-windowing"
     },
+    "browserTheme": {
+      "macos": "implemented",
+      "windows": "implemented",
+      "linux": "implemented",
+      "iphone": "desktop-only:desktop-sidebar-and-toolbar-layout",
+      "android": "desktop-only:desktop-sidebar-and-toolbar-layout"
+    },
     "busyTabWarnings": {
       "macos": "implemented",
       "windows": "implemented",
@@ -1229,6 +1236,13 @@
       "android": "tracked:#11986"
     },
     "showSidebarButton": {
+      "macos": "implemented",
+      "windows": "implemented",
+      "linux": "implemented",
+      "iphone": "desktop-only:desktop-sidebar-and-toolbar-layout",
+      "android": "desktop-only:desktop-sidebar-and-toolbar-layout"
+    },
+    "showTabAudioIcon": {
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",

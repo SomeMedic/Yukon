@@ -586,6 +586,27 @@ pub mod panel {
     pub const NATIVE_POINTER_CLEARANCE: f32 = 48.0;
 }
 
+pub mod home;
+
+pub mod library {
+    use crate::BrowserTheme;
+
+    pub const MAX_WIDTH: f32 = 970.;
+    pub const HEADING_GAP: f32 = 18.;
+    pub const CONTENT_GAP: f32 = 32.;
+    pub const SEARCH_WIDTH: f32 = 244.;
+    pub const SEARCH_HEIGHT: f32 = 37.;
+
+    pub fn heading(theme: BrowserTheme) -> [f32; 3] {
+        match theme {
+            BrowserTheme::Lagoon => [52., 36., 14.],
+            BrowserTheme::Carbon => [57., 36., 7.],
+            BrowserTheme::Canoe => [57., 42., 11.],
+        }
+    }
+}
+pub mod search;
+
 pub mod command_bar {
     pub const FOOTER_EDGE: f32 = 14.0;
     pub const NTP_RADIUS: f32 =

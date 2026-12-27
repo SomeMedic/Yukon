@@ -1,5 +1,6 @@
 use std::{rc::Rc, sync::Arc};
 
+use gpui::{BackdropLayerSpec, Hsla, WindowAppearance};
 use yukon_state::settings::{Appearance, Settings};
 use yukon_state::{BrowserState, ProfileId, profiles::Profile};
 use yukon_theme::tokens::{self, DiaTokens};
@@ -7,7 +8,6 @@ use yukon_theme::{
     ColorRoles, FieldSurface, RgbaColor, SidebarTextSize, Theme, WindowTreatment,
     profile_name_color,
 };
-use gpui::{BackdropLayerSpec, Hsla, WindowAppearance};
 
 use crate::primitives::glass::{GlassLook, panel_glass_tint};
 use crate::primitives::theme_bridge::{backdrop_spec, backdrop_spec_sized, hsla};
@@ -84,6 +84,8 @@ pub const CARD_SHADOW_SHARE: f32 = 0.8;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
+    pub browser_theme: yukon_theme::BrowserTheme,
+    pub browser_surface_fill: Option<Hsla>,
     pub text: Hsla,
     pub text_tab: Hsla,
     pub text_selected: Hsla,
@@ -190,6 +192,48 @@ pub struct Palette {
 }
 
 impl Palette {
+    fn apply_browser_theme(&mut self, theme: yukon_theme::BrowserTheme, keep_custom: bool) {
+        self.browser_theme = theme;
+        if keep_custom {
+            return;
+        }
+        let colors = theme.colors(self.dark);
+        self.browser_surface_fill = Some(hsla(colors.surface));
+        let accent = hsla(colors.accent);
+        let selected = hsla(colors.selected);
+        let text = hsla(colors.text);
+        self.text = text;
+        self.text_tab = text;
+        self.text_secondary = hsla(colors.secondary);
+        self.text_selected = text;
+        self.tab_selected_text = text;
+        self.icon = text;
+        self.divider = hsla(colors.divider);
+        self.panel = hsla(colors.panel);
+        self.theme_panel = self.panel;
+        self.popover_fill = self.panel;
+        self.group_fill = self.panel;
+        self.field = self.panel;
+        self.url_pill = self.panel;
+        self.go = accent;
+        self.go_hover = accent.opacity(0.90);
+        self.go_pressed = accent.opacity(0.78);
+        self.accent = accent;
+        self.form_accent = accent;
+        self.form_accent_pressed = self.go_pressed;
+        self.caret = accent;
+        self.on_accent = hsla(colors.on_accent);
+        self.on_go = self.on_accent;
+        self.row_selected = selected;
+        self.command_selected = selected;
+        self.destructive = hsla(colors.error);
+        self.success = hsla(colors.success);
+    }
+
+    pub fn browser_surface(&self) -> Hsla {
+        self.browser_surface_fill.unwrap_or_else(|| self.canvas())
+    }
+
     pub fn canvas(&self) -> Hsla {
         if self.dark {
             self.panel.blend(hsla(tokens::DESIGN_CANVAS_SHADE))
@@ -213,6 +257,8 @@ impl Palette {
         };
         let theme_panel = crate::primitives::controls::theme_panel_fill(treatment);
         Palette {
+            browser_theme: Default::default(),
+            browser_surface_fill: None,
             text: c(roles.text_primary),
             text_tab: c(roles.text_tab),
             text_selected: c(theme.row_selected_text),
@@ -527,11 +573,18 @@ impl Look {
             }
         });
         let mut p = Palette::new(&theme, &treatment, name);
+        let browser_theme = state.settings.browser_theme;
+        let keep_custom = theme.high_contrast_text
+            || theme.custom.is_some()
+            || key.incognito
+            || yukon_theme::theme_file::base_roles(dark) != *tokens::roles(dark);
+        p.apply_browser_theme(browser_theme, keep_custom);
         if !state.settings.element_outlines {
             p.pinned_resting_stroke = gpui::transparent_black();
         }
         let glass_tint = GlassLook::of(&state.settings).tint;
-        let glass = glass_shown(&state.settings, liquid_glass_available());
+        let glass = browser_theme == yukon_theme::BrowserTheme::Lagoon
+            && glass_shown(&state.settings, liquid_glass_available());
         p.glass_panel_tint = hsla(panel_glass_tint(&theme, theme.roles.panel, glass_tint));
         p.glass = glass;
         Look {

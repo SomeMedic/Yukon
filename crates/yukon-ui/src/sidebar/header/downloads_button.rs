@@ -18,6 +18,11 @@ pub fn downloads_button(c: &Chrome, spot: ButtonSpot) -> AnyElement {
     let open = c.window.chrome.downloads_open
         || matches!(c.window.chrome.popover, Some(Popover::Downloads));
     let tip = with_shortcut("Downloads", hint(c.state, "downloads"));
+    let (glyph, size, tint) = match spot {
+        ButtonSpot::Carbon => (Icon::ArrowDown, yukon_theme::tokens::space::XL, p.text),
+        ButtonSpot::Lagoon => (Icon::ArrowDownCircle, 18., p.text),
+        _ => (Icon::ArrowDownCircle, DOWNLOADS_GLYPH, p.downloads_tint),
+    };
     let mut corner = yukon_theme::tokens::radius::toolbar();
     if spot == ButtonSpot::Footer {
         let themed = corner != yukon_theme::tokens::radius::TOOLBAR;
@@ -87,11 +92,7 @@ pub fn downloads_button(c: &Chrome, spot: ButtonSpot) -> AnyElement {
         }
     })
     .child(drawn_anchor::probe(&c.window.id, spot.anchor(), open))
-    .child(icon(
-        Icon::ArrowDownCircle,
-        DOWNLOADS_GLYPH,
-        p.downloads_tint,
-    ))
+    .child(icon(glyph, size, tint))
     .when_some(progress, |this, fraction| {
         let track = p.downloads_tint.opacity(TINT_BLEND);
         let ring = progress_ring(19., fraction as f32, track, p.form_accent);

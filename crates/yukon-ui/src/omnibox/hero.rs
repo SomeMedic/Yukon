@@ -223,14 +223,20 @@ impl BrowserWindowView {
         if self.queue_panel_key(&msg, submitted, window) {
             return;
         }
-        let last = self.panel.result.items.len().saturating_sub(1);
+        let count = self.panel.result.items.len();
+        let order = super::selection::RowOrder::new(
+            count,
+            self.chrome_layout().and_then(|layout| layout.browser_theme)
+                == Some(yukon_theme::BrowserTheme::Canoe)
+                && !self.panel.incognito,
+        );
         let outcome = match msg {
             PanelMsg::Key(PanelKey::PageUp) => {
-                self.panel.page_to(0, cx);
+                self.panel.page_to(order.item(0), cx);
                 Outcome::Stay
             }
             PanelMsg::Key(PanelKey::PageDown) => {
-                self.panel.page_to(last, cx);
+                self.panel.page_to(order.item(count.saturating_sub(1)), cx);
                 Outcome::Stay
             }
             PanelMsg::Key(PanelKey::Previous) => {

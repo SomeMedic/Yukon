@@ -632,6 +632,9 @@ pub fn animated_speaker_glyph(
 }
 
 fn speaker(c: &Chrome, tab: &Tab) -> Option<AnyElement> {
+    if !c.state.settings.show_tab_audio_icon {
+        return None;
+    }
     let mute = yukon_state::mute::mute_state(c.state, tab);
     let shown = tab.live.audible || mute.is_some();
     let frame = crate::sidebar::tab_badge_motion::speaker(
@@ -1020,6 +1023,15 @@ pub fn row_in_motion(c: &Chrome, key: &TabId) -> bool {
 }
 
 pub fn tab_row(c: &Chrome, tab: &Arc<Tab>, depth: usize) -> AnyElement {
+    tab_row_with(c, tab, depth, None)
+}
+
+pub(super) fn tab_row_with(
+    c: &Chrome,
+    tab: &Arc<Tab>,
+    depth: usize,
+    lagoon: Option<super::lagoon::TabStyle>,
+) -> AnyElement {
     note_row_built();
     let active = c.is_active(&tab.id);
     let selected = !active && c.is_selected(&tab.id);
@@ -1044,7 +1056,6 @@ pub fn tab_row(c: &Chrome, tab: &Arc<Tab>, depth: usize) -> AnyElement {
         .group(ROW_GROUP)
         .relative()
         .flex_none()
-        .map(crate::sidebar::row_hit::row_height)
         .when(active, |row| {
             row.child(crate::onboarding::tour::probe(
                 c.window.id.clone(),
@@ -1062,17 +1073,25 @@ pub fn tab_row(c: &Chrome, tab: &Arc<Tab>, depth: usize) -> AnyElement {
                     .is_some_and(|room| room.hidden),
             }
         }))
-        .pl(px(sidebar::ROW_CONTENT_LEFT + indent))
-        .pr(px(row_look::close_inset()))
-        .rounded(px(row_look::chrome_radius()))
         .flex()
         .items_center()
-        .gap(px(TITLE_GAP));
+        .map(|row| match lagoon {
+            Some(style) => style.frame(row, indent),
+            None => crate::sidebar::row_hit::row_height(row)
+                .pl(px(sidebar::ROW_CONTENT_LEFT + indent))
+                .pr(px(row_look::close_inset()))
+                .rounded(px(row_look::chrome_radius()))
+                .gap(px(TITLE_GAP)),
+        });
     let defer_pick = c.layout.peek.is_some()
         || holds_selection(c, &tab.id)
         || crate::window::active_switch::picks_on_release(c, &tab.id);
-    let mut fill = row_look::row_fill(c, active, selected);
+    let mut fill = match lagoon {
+        Some(style) => style.fill(c.p, active, selected),
+        None => row_look::row_fill(c, active, selected),
+    };
     if active
+        && lagoon.is_none()
         && crate::sidebar::active_indicator::vertical_gliding_to(
             c.window.id.as_str(),
             c.sections
@@ -1120,14 +1139,26 @@ pub fn tab_row(c: &Chrome, tab: &Arc<Tab>, depth: usize) -> AnyElement {
         row.child(group_drop_ring(c, shown))
             .when(moving, |d| d.child(frame_pump()))
     });
-    let row = hover_card::attach(row, c, tab).map(|this| match split_half {
-        None => this
+    let row = hover_card::attach(row, c, tab).map(|this| match (split_half, lagoon) {
+        (None, Some(style)) if !renaming => this
+            .child(style.favicon(c, tab, &favicon))
+            .child(style.title(c, title.clone(), active))
+            .children(pip_button(c, tab))
+            .children(speaker(c, tab))
+            .map(|row| {
+                if active && !tab.live.loading {
+                    row.child(style.close(c, tab))
+                } else {
+                    row.child(close_slot(c, tab, active, renaming, hovered))
+                }
+            }),
+        (None, _) => this
             .child(icon_slot(c, tab, active, &favicon, marks, lift))
             .children(pip_button(c, tab))
             .children(speaker(c, tab))
             .child(title_element_with(c, tab, active, title.clone(), marks))
             .child(close_slot(c, tab, active, renaming, hovered)),
-        Some(look) => this
+        (Some(look), _) => this
             .child(
                 div()
                     .flex_1()

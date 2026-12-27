@@ -56,7 +56,14 @@ pub fn draw_card(c: &Chrome, spec: &CardSpec, window: &mut Window, cx: &mut App)
         .debug_selector(|| "content-card".into())
         .place_at(card)
         .rounded(px(c.layout.page_corner_radius()))
-        .map(|this| crate::content::split_view::card_fill(this, c, card, c.p.card))
+        .when(!c.wallpaper_home(), |this| {
+            let fill = if c.layout.browser_theme.is_some() {
+                c.p.browser_surface()
+            } else {
+                c.p.card
+            };
+            crate::content::split_view::card_fill(this, c, card, fill)
+        })
         .when(toolbar_row > 0.0 && !spec.collapsed_toolbar, |this| {
             this.child(match c.active {
                 Some(tab) if spec.developer_bar => {

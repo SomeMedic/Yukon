@@ -1,6 +1,6 @@
+use gpui::TestAppContext;
 use yukon_state::Action;
 use yukon_state::settings::SettingsPatch;
-use gpui::TestAppContext;
 
 use super::support::{Browser, settle};
 use crate::host::UiHost as _;
@@ -51,6 +51,115 @@ fn the_new_tab_hero_sits_where_the_old_app_puts_it_with_and_without_a_toolbar(
         assert!(
             (shown - expected).abs() <= 0.5,
             "{label}: the hero box sits {shown} pt into the page, the old app {expected}"
+        );
+    }
+}
+
+#[gpui::test]
+fn the_new_tab_hero_tracks_the_selected_theme_with_and_without_a_toolbar(cx: &mut TestAppContext) {
+    for (theme, y, width, height) in [
+        ("lagoon", 281.0, 614.0, 62.0),
+        ("carbon", 263.0, 564.0, 57.0),
+        ("canoe", 176.0, 540.0, 60.0),
+    ] {
+        for sidebar in [false, true] {
+            let mut settings = SettingsPatch::new().set("browserTheme", theme);
+            if sidebar {
+                settings = settings.set("addressBar", "sidebar");
+            }
+            let browser = Browser::open_themed(cx);
+            browser.patch(cx, settings);
+            cx.simulate_window_resize(
+                browser.handle.into(),
+                gpui::size(gpui::px(1360.), gpui::px(852.)),
+            );
+            let outcome = browser
+                .host
+                .store()
+                .dispatch(Action::NewTab {
+                    window: browser.window.clone(),
+                    tab: yukon_state::NewTab::default(),
+                })
+                .expect("a blank tab");
+            cx.run_until_parked();
+            browser.activate_tab(cx, &outcome.tab.expect("a tab id"));
+            settle(&browser, cx);
+            let page = browser
+                .bounds(cx, "new-tab-page")
+                .expect("the new tab page");
+            let hero = browser.bounds(cx, "ntp-bar").expect("the hero box");
+            let offset = f32::from(hero.origin.y - page.origin.y);
+            assert!(
+                (offset - y).abs() <= 0.5,
+                "{theme} sidebar={sidebar}: {offset} expected {y}"
+            );
+            assert_eq!(
+                hero.size.width,
+                gpui::px(width),
+                "{theme} sidebar={sidebar}"
+            );
+            assert_eq!(
+                hero.size.height,
+                gpui::px(height),
+                "{theme} sidebar={sidebar}"
+            );
+            assert!(browser.bounds(cx, "ntp-mark").is_some());
+            assert_eq!(browser.bounds(cx, "ntp-clock").is_some(), theme == "carbon");
+        }
+    }
+}
+
+#[gpui::test]
+fn home_links_use_the_current_profile_and_respect_its_visibility_settings(cx: &mut TestAppContext) {
+    use crate::mock::HostCall;
+    for theme in ["lagoon", "carbon", "canoe"] {
+        let browser = Browser::open_themed(cx);
+        browser.patch(cx, SettingsPatch::new().set("browserTheme", theme));
+        cx.simulate_window_resize(
+            browser.handle.into(),
+            gpui::size(gpui::px(1360.), gpui::px(852.)),
+        );
+        let profile = browser.profile();
+        let home = browser.new_tab(cx, "");
+        browser.activate_tab(cx, &home);
+        browser.act(
+            cx,
+            Action::AddBookmarkAt {
+                profile: profile.clone(),
+                parent: None,
+                index: Some(0),
+                title: "Example".into(),
+                url: "https://favorite.example/".into(),
+            },
+        );
+        browser.act(
+            cx,
+            Action::RecordVisit {
+                profile,
+                title: "News".into(),
+                url: "https://news.example/".into(),
+                favicon: None,
+            },
+        );
+        let (setting, expected) = if theme == "carbon" {
+            ("commandBarHistory", "https://news.example/")
+        } else {
+            ("showBookmarks", "https://favorite.example/")
+        };
+        browser.patch(cx, SettingsPatch::new().set(setting, false));
+        browser.redraw(cx);
+        assert!(
+            browser.bounds(cx, "ntp-link-0").is_none(),
+            "{theme} hides links"
+        );
+        browser.patch(cx, SettingsPatch::new().set(setting, true));
+        settle(&browser, cx);
+        browser.click(cx, "ntp-link-0");
+        assert!(
+            browser.host.calls().iter().any(|call| matches!(
+                call, HostCall::Navigate { tab, input, .. } if *tab == home && input == expected
+            )),
+            "{theme} opens the selected link in this tab"
         );
     }
 }

@@ -35,7 +35,7 @@ pub mod updates;
 
 const RESULTS_LIST: &str = "settings:results";
 
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use crate::scale::px;
 use crate::sidebar::motion_clock;
@@ -2257,12 +2257,22 @@ impl SettingsWindowView {
         }
     }
 
-    fn pane_list(&self, cx: &App) -> AnyElement {
-        static TILES: OnceLock<[Option<Arc<gpui::RenderImage>>; Pane::ALL.len()]> = OnceLock::new();
-        let tiles = TILES.get_or_init(|| {
-            let renderer = cx.svg_renderer();
-            Pane::ALL.map(|pane| renderer.render_single_frame(pane.tile_svg(), 1.).ok())
-        });
+    fn heading(&self, title: impl Into<SharedString>) -> gpui::Div {
+        use yukon_theme::BrowserTheme;
+        TextRole::Hero
+            .apply(div())
+            .when(self.look.p.browser_theme == BrowserTheme::Canoe, |this| {
+                this.font_family("Georgia")
+            })
+            .when(self.look.p.browser_theme == BrowserTheme::Carbon, |this| {
+                this.font_weight(gpui::FontWeight::MEDIUM)
+            })
+            .text_color(self.look.p.text)
+            .truncate()
+            .child(title.into())
+    }
+
+    fn pane_list(&self) -> AnyElement {
         let p = self.look.p;
         div()
             .id("settings-panes")
@@ -2274,32 +2284,33 @@ impl SettingsWindowView {
             .flex()
             .flex_col()
             .gap(px(space::XS))
-            .text_size(px(type_size::body()))
-            .text_color(p.text)
             .children(Pane::ALL.iter().enumerate().map(|(index, pane)| {
                 let selected = *pane == self.pane;
+                let ink = if selected { p.form_accent } else { p.text };
                 div()
                     .debug_selector(move || format!("settings-pane:{}", pane.title()))
                     .block_mouse_except_scroll()
                     .flex_none()
-                    .when(matches!(pane, Pane::Automations | Pane::Advanced), |row| {
-                        row.mt(px(space::L))
-                    })
-                    .when(selected, |row| row.font_weight(gpui::FontWeight::SEMIBOLD))
                     .child(
                         ListRow::new(("settings-pane", index), &p)
                             .label(pane.label())
-                            .height(PANE_ROW_HEIGHT)
+                            .height(space::XXL * 2.)
                             .selected(selected)
                             .on_press_in(self.emit.on(Msg::SettingsPane(index)))
-                            .child(match &tiles[index] {
-                                Some(tile) => gpui::img(Arc::clone(tile))
-                                    .flex_none()
-                                    .size(px(PANE_TILE))
-                                    .into_any_element(),
-                                None => icon(pane.icon(), PANE_TILE, p.text).into_any_element(),
-                            })
-                            .child(pane.label()),
+                            .child(div().flex().justify_center().w(px(PANE_TILE)).child(icon(
+                                pane.icon(),
+                                space::XL,
+                                ink,
+                            )))
+                            .child(
+                                TextRole::TitleEmphasis
+                                    .apply(div())
+                                    .when(selected, |row| {
+                                        row.font_weight(gpui::FontWeight::SEMIBOLD)
+                                    })
+                                    .text_color(ink)
+                                    .child(pane.label()),
+                            ),
                     )
             }))
             .into_any_element()
@@ -2550,15 +2561,23 @@ impl SettingsWindowView {
 
     fn nav(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
         let searching = !self.query.trim().is_empty();
+        let nav_top = search_field::nav_top(window);
         crate::sidebar::header::window_drag(div())
             .id("settings-nav")
-            .bg(self.look.p.canvas().blend(self.look.p.group_fill))
+            .bg(self.look.p.browser_surface())
             .flex_none()
             .w(px(NAV_WIDTH))
             .h_full()
-            .pt(px(search_field::nav_top(window)))
+            .pt(px(nav_top))
             .flex()
             .flex_col()
+            .when(nav_top >= TITLEBAR, |this| {
+                this.child(
+                    self.heading(crate::i18n::t("Settings"))
+                        .px(px(space::XXL))
+                        .mb(px(space::XL)),
+                )
+            })
             .child(
                 div()
                     .px(px(space::M))
@@ -2570,9 +2589,13 @@ impl SettingsWindowView {
             } else {
                 crate::primitives::virtual_list::scroll_handle(RESULTS_LIST)
                     .set_offset(gpui::point(px(0.), px(0.)));
-                self.pane_list(cx)
+                self.pane_list()
             })
             .into_any_element()
+    }
+
+    fn show_appearance_heading(&self) -> bool {
+        self.pane == Pane::Appearance && self.detail().is_none()
     }
 
     fn toolbar(&self) -> AnyElement {
@@ -2611,20 +2634,22 @@ impl SettingsWindowView {
                     }
                 }),
             })
-            .child(
-                TextRole::TitleEmphasis
-                    .apply(div())
-                    .debug_selector(|| "settings-title".into())
-                    .absolute()
-                    .left(px(TITLEBAR * 2.))
-                    .right(px(TITLEBAR * 2.))
-                    .h_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .truncate()
-                    .child(self.title()),
-            )
+            .when(!self.show_appearance_heading(), |this| {
+                this.child(
+                    TextRole::TitleEmphasis
+                        .apply(div())
+                        .debug_selector(|| "settings-title".into())
+                        .absolute()
+                        .left(px(TITLEBAR * 2.))
+                        .right(px(TITLEBAR * 2.))
+                        .h_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .truncate()
+                        .child(self.title()),
+                )
+            })
             .into_any_element()
     }
 
@@ -2718,7 +2743,6 @@ impl SettingsWindowView {
                 ))
             })
             .child(self.nav(window, cx))
-            .child(crate::primitives::shapes::Divider::vertical(&p).thick())
             .child(
                 div()
                     .id("settings-card")
@@ -2728,7 +2752,7 @@ impl SettingsWindowView {
                     .h_full()
                     .flex()
                     .flex_col()
-                    .bg(p.canvas())
+                    .bg(p.browser_surface())
                     .relative()
                     .child(self.rebuilt_pane(cx))
                     .child(self.toolbar()),

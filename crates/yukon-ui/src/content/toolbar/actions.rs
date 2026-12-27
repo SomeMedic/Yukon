@@ -8,7 +8,7 @@ use crate::primitives::controls::IconButton;
 use crate::primitives::icons::Icon;
 use crate::window::chrome::Chrome;
 
-pub(super) fn toolbar_popover_button(
+pub(crate) fn toolbar_popover_button(
     c: &Chrome,
     tab: &TabId,
     popover: Popover,

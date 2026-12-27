@@ -5556,7 +5556,7 @@ pub(super) mod tests {
                 "ftp://x.test/".into(),
                 "https:///nohost".into(),
             ],
-            text: Some("yukon.invalid".into()),
+            text: Some("yukon.example.com".into()),
         });
         assert_eq!(urls, vec!["https://example.com/a".to_owned()]);
         assert_eq!(
@@ -5586,10 +5586,10 @@ pub(super) mod tests {
         let text_only = dropped_item_urls(&gpui::ExternalItems {
             paths: Vec::new(),
             urls: Vec::new(),
-            text: Some("yukon.invalid".into()),
+            text: Some("yukon.example.com".into()),
         });
         assert_eq!(text_only.len(), 1);
-        assert!(text_only[0].contains("yukon.invalid"));
+        assert!(text_only[0].contains("yukon.example.com"));
         assert_eq!(
             distinct_urls(vec!["a".into(), "b".into(), "a".into()]),
             vec!["a".to_owned(), "b".to_owned()]

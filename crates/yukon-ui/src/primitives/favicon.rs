@@ -1316,7 +1316,7 @@ mod tests {
         let (own_row, own_icon) = (remote.clone(), Favicon::Image(Arc::clone(&downloaded)));
         assert_eq!(
             resolve_tab_favicon(remote.clone(), page, false, host.as_ref(), &profile),
-            Favicon::Letter('A')
+            Favicon::Letter('Y')
         );
         host.set_page_favicon(page, Arc::clone(&stored));
         host.set_favicon_image(src, Arc::clone(&downloaded));

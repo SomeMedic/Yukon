@@ -1299,6 +1299,29 @@
   "synced": false
  },
  {
+  "key": "showTabAudioIcon",
+  "schema": {
+   "type": "boolean"
+  },
+  "default": true,
+  "writable": true,
+  "synced": false
+ },
+ {
+  "key": "browserTheme",
+  "schema": {
+   "type": "string",
+   "enum": [
+    "lagoon",
+    "carbon",
+    "canoe"
+   ]
+  },
+  "default": "lagoon",
+  "writable": true,
+  "synced": false
+ },
+ {
   "key": "appearance",
   "schema": {
    "type": "string",

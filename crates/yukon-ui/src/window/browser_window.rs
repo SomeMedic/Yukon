@@ -8,6 +8,11 @@ pub(super) use super::card_change::{shown_page_ids_in, shown_pages_unchanged};
 use crate::scale::px;
 use crate::sidebar::motion_clock;
 use crate::window::place_at::PlaceAt;
+use gpui::{
+    AnyElement, App, Context, Entity, FocusHandle, Focusable, IntoElement, NativeView,
+    ParentElement, Render, SharedString, Styled, Subscription, Task, Window, deferred, div,
+    prelude::*,
+};
 use yukon_state::model::{EffectiveLayout, SidebarSide};
 use yukon_state::omnibox::url::resolve_input;
 use yukon_state::tabs::{FindState, Tab};
@@ -16,11 +21,6 @@ use yukon_state::{
     Action, BrowserState, GroupId, Interest, NewTab, ProfileId, TabId, Topics, WindowId,
 };
 use yukon_theme::FieldSurface;
-use gpui::{
-    AnyElement, App, Context, Entity, FocusHandle, Focusable, IntoElement, NativeView,
-    ParentElement, Render, SharedString, Styled, Subscription, Task, Window, deferred, div,
-    prelude::*,
-};
 
 use crate::chrome_slots::{Portal, SlotId};
 use crate::content::held_viewport::{
@@ -4326,7 +4326,7 @@ impl BrowserWindowView {
             float: self.float_morph.value(now),
             peek: self.float_peek.value(now),
         };
-        let computed = chrome_layout_morphing(
+        let mut computed = chrome_layout_morphing(
             LayoutInput {
                 width,
                 height,
@@ -4357,6 +4357,32 @@ impl BrowserWindowView {
             },
             morph,
         );
+        if self.host.supports_browser_themes()
+            && crate::window::caption_buttons::platform().is_mac()
+            && self
+                .state
+                .window(id)
+                .is_some_and(|w| w.kind.shows_sidebar())
+            && !self.state.minimalism_in(id)
+            && !crate::chrome_slots::replaced(SlotId::WindowRoot)
+            && !crate::content::developer_bar::shows(
+                &self.state,
+                &self.window_id,
+                &computed,
+                computed.page_full_screen,
+            )
+        {
+            let home = self
+                .state
+                .active_tab(id)
+                .is_some_and(|tab| tab.shows_new_tab());
+            computed.apply_browser_theme(
+                self.state.settings.browser_theme,
+                self.state.sidebar_shown(id),
+                self.window_full_screen(window),
+                home,
+            );
+        }
         self.layout = Some(computed);
         computed
     }
@@ -5409,18 +5435,19 @@ impl BrowserWindowView {
         let developer_bar =
             crate::content::developer_bar::shows(&state, &self.window_id, &layout, page_full);
         let full_toolbar_row = layout.toolbar;
-        let toolbar_height = (!page_full && !developer_bar).then(|| {
-            crate::content::auto_hide::toolbar_height(
-                &state,
-                &self.host,
-                &self.window_id,
-                &layout,
-                now,
-                (crate::content::auto_hide::with_motion(&self.window_id, |motion| motion.peek)
-                    && !window.pointer_exited())
-                .then(|| crate::scale::logical_point(window.mouse_position())),
-            )
-        });
+        let toolbar_height =
+            (!page_full && !developer_bar && layout.browser_theme.is_none()).then(|| {
+                crate::content::auto_hide::toolbar_height(
+                    &state,
+                    &self.host,
+                    &self.window_id,
+                    &layout,
+                    now,
+                    (crate::content::auto_hide::with_motion(&self.window_id, |motion| motion.peek)
+                        && !window.pointer_exited())
+                    .then(|| crate::scale::logical_point(window.mouse_position())),
+                )
+            });
         let toolbar_moving = toolbar_height.as_ref().is_some_and(|height| height.moving);
         let page_glide = self.page_glide(toolbar_height.as_ref(), &layout, now);
         let collapsed_toolbar = toolbar_height.and_then(|height| height.collapsed);
@@ -5513,6 +5540,10 @@ impl BrowserWindowView {
             .unwrap_or_default();
         let pill_room =
             crate::window::page_overlays::loading_glow_room(&layout, collapsed_toolbar.is_some())
+                && !matches!(
+                    layout.browser_theme,
+                    Some(yukon_theme::BrowserTheme::Lagoon | yukon_theme::BrowserTheme::Carbon)
+                )
                 && browser.kind != yukon_state::windows::WindowKind::LittleYukon;
         let active_tab = state.active_tab(self.window_id.as_str());
         let overlay_motion = self.overlays.sync(
@@ -5741,7 +5772,12 @@ impl BrowserWindowView {
             || matches!(popover, Some(Popover::Downloads));
         let sidebar_address_visible =
             layout.sidebar_shows_address() && (layout.sidebar.is_some() || layout.peek.is_some());
-        let toolbar_address_visible = !layout.sidebar_shows_address() && layout.toolbar > 0.0;
+        let toolbar_address_visible = if let Some(theme) = layout.browser_theme {
+            theme == yukon_theme::BrowserTheme::Canoe
+                || !active_tab.is_some_and(|tab| tab.shows_new_tab())
+        } else {
+            !layout.sidebar_shows_address() && layout.toolbar > 0.0
+        };
         let shown_tabs = self.shown_split_panes();
         let shown_toolbar_tab =
             |tab: &TabId| active.as_ref().is_some_and(|a| &a.id == tab) || shown_tabs.contains(tab);
@@ -5865,7 +5901,9 @@ impl BrowserWindowView {
         {
             slide.finish();
         }
-        let sidebar_toggle = layout.layout != EffectiveLayout::TopStrip && self.has_sidebar();
+        let sidebar_toggle = layout.browser_theme.is_none()
+            && layout.layout != EffectiveLayout::TopStrip
+            && self.has_sidebar();
         let page_slots = PageSlots::collect(&self.host, &self.window_id, window, cx);
         let peek_scrim = crate::content::peek_overlay::PeekScrim::over_pages(
             page_slots.is_some(),
@@ -6038,16 +6076,19 @@ impl BrowserWindowView {
             self.sidebar_pane
                 .place_sidebar(&sidebar_chrome, &SidebarSpec { rect }, stationary, cx)
         };
-        let sidebar_view = layout.sidebar.map(|rect| {
-            let clip = layout.sidebar_clip.unwrap_or(rect);
-            let view = place_sidebar(rect);
-            div()
-                .id(crate::sidebar::SIDEBAR_HOST)
-                .debug_selector(|| "sidebar-clip".into())
-                .when(!stationary, |this| this.overflow_hidden())
-                .window_slice(clip, layout.width, layout.height, view)
-                .into_any_element()
-        });
+        let sidebar_view = layout
+            .sidebar
+            .filter(|_| layout.browser_theme.is_none())
+            .map(|rect| {
+                let clip = layout.sidebar_clip.unwrap_or(rect);
+                let view = place_sidebar(rect);
+                div()
+                    .id(crate::sidebar::SIDEBAR_HOST)
+                    .debug_selector(|| "sidebar-clip".into())
+                    .when(!stationary, |this| this.overflow_hidden())
+                    .window_slice(clip, layout.width, layout.height, view)
+                    .into_any_element()
+            });
         let floating_body = layout
             .peek
             .filter(|_| !root_replaced && layout.sidebar.is_none())
@@ -6163,9 +6204,26 @@ impl BrowserWindowView {
                     .into_any_element()
             })
             .collect();
+        let themed = layout.browser_theme.filter(|_| stock_shown);
+        let wallpaper = chrome.wallpaper_home();
+        let chrome_backdrop =
+            themed.map(|theme| crate::window::browser_surface::backdrop(&chrome, theme, wallpaper));
+        let panel_shown =
+            self.panel.is_open() && (!self.panel.is_hero() || self.panel.list_shown());
+        let navigation = themed.map(|theme| {
+            crate::window::browser_surface::navigation(
+                &chrome,
+                theme,
+                wallpaper,
+                panel_shown,
+                window,
+                cx,
+            )
+        });
         let stock_chrome = div()
             .absolute()
             .inset_0()
+            .children(chrome_backdrop)
             .children(sidebar_view)
             .children(embedded)
             .children(strip_under)
@@ -6233,6 +6291,7 @@ impl BrowserWindowView {
                     marked(over(under.child(page_layer)))
                 }
             })
+            .children(navigation)
             .into_any_element();
         let chrome_root = if root_layered {
             let mut portal = Portal::new(crate::chrome_slots::compose(

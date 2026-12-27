@@ -104,6 +104,8 @@ pub const CONFIG_SETTING_KEYS: &[&str] = &[
     "bookmarksBar",
     "bookmarksImportDismissed",
     "copyUrlHintsShown",
+    "showTabAudioIcon",
+    "browserTheme",
     "appearance",
     "adaptiveDarkMode",
     "adaptiveDarkModeSites",

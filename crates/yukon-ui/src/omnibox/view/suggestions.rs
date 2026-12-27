@@ -1,12 +1,16 @@
 use super::{
     Chrome, CommandPanel, DROPDOWN_LIST_X, LIST_X, Variant, list_below, list_height, list_room,
-    suggestion_row,
+    suggestion_row, themes,
 };
 use crate::chrome_slots::{self, SlotId};
+use crate::omnibox::selection::RowOrder;
 use crate::primitives::a11y::Role;
 use crate::primitives::suggestion::row_slot;
+use crate::primitives::tokens::type_size;
 use crate::scale::px;
-use gpui::{AnyElement, div, prelude::*};
+use gpui::{AnyElement, FontWeight, div, prelude::*};
+use yukon_theme::BrowserTheme;
+use yukon_theme::layout::search::{self, SearchLayout};
 
 pub(super) fn suggestion_list(
     c: &Chrome,
@@ -17,27 +21,38 @@ pub(super) fn suggestion_list(
     if !panel.list_shown() && look.as_ref().is_none_or(|l| l.height <= 0.0) {
         return None;
     }
+    let themed = themes::enabled(c);
     let dropdown = variant == Variant::Dropdown;
     let selected = panel.selected_index();
     let trailing = panel.tab_scope_hint();
     let live = crate::omnibox::motion::live();
     let shown = panel.result.items.len();
+    let order = RowOrder::new(shown, themed && c.p.browser_theme == BrowserTheme::Canoe);
+    let metrics = SearchLayout::of(c.p.browser_theme);
+    let group = themes::group(c, panel).filter(|_| themed);
     let window = c.window.id.as_str();
     let custom = chrome_slots::shown_in(SlotId::OmniboxResultRow, window)
         || chrome_slots::inspection::inspecting(SlotId::OmniboxResultRow);
     let rows_in = look.as_ref().and_then(|l| l.rows_in);
-    let height = look.as_ref().map_or_else(
-        || {
-            let room = list_room(c, variant, panel.compact_at_start(&c.state.settings));
-            list_height(c, variant, shown).min(room)
-        },
-        |look| look.height,
-    );
+    let height = if themed {
+        themes::geometry(c, panel).list
+    } else {
+        look.as_ref().map_or_else(
+            || {
+                let room = list_room(c, variant, panel.compact_at_start(&c.state.settings));
+                list_height(c, variant, shown).min(room)
+            },
+            |look| look.height,
+        )
+    };
     if super::snap(c, height) <= 0.0 {
         return None;
     }
-    if live && (panel.scroll.bounds().size.height - px(height)).abs() > gpui::px(0.01) {
-        panel.scroll.scroll_to_item(selected);
+    if live
+        && (panel.visible_order.replace(Some(order)) != Some(order)
+            || (panel.scroll.bounds().size.height - px(height)).abs() > gpui::px(0.01))
+    {
+        panel.scroll.scroll_to_item(order.row(selected));
     }
     let list = div()
         .id("command-suggestions")
@@ -50,17 +65,24 @@ pub(super) fn suggestion_list(
         .overflow_hidden()
         .when(live, |this| this.overflow_y_scroll())
         .track_scroll(&panel.scroll)
-        .px(px(if dropdown { DROPDOWN_LIST_X } else { LIST_X }))
-        .pb(px(yukon_theme::fit::fit_inset(
-            height,
-            list_below(variant),
-            1,
-        )))
-        .children(panel.result.items.iter().enumerate().map(|(index, s)| {
+        .map(|this| {
+            if themed {
+                this.p(px(search::LIST_INSET)).gap(px(search::ROW_GAP))
+            } else {
+                this.px(px(if dropdown { DROPDOWN_LIST_X } else { LIST_X }))
+                    .pb(px(yukon_theme::fit::fit_inset(
+                        height,
+                        list_below(variant),
+                        1,
+                    )))
+            }
+        })
+        .children((0..shown).map(|display| {
+            let index = order.item(display);
             let row = suggestion_row(
                 c,
                 index,
-                s,
+                &panel.result.items[index],
                 index == selected,
                 (index == 0).then(|| trailing.clone()).flatten(),
                 live,
@@ -75,6 +97,26 @@ pub(super) fn suggestion_list(
             } else {
                 row
             };
+            if themed {
+                let heading = group == Some(index);
+                let height = metrics.row + if heading { search::GROUP_HEIGHT } else { 0. };
+                return div()
+                    .flex_none()
+                    .h(px(height))
+                    .when(heading, |this| {
+                        this.child(
+                            div()
+                                .h(px(search::GROUP_HEIGHT))
+                                .pl(px(search::ROW_PAD))
+                                .pt(px(search::ICON_GAP))
+                                .text_size(px(type_size::small()))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(c.p.text_secondary)
+                                .child(crate::i18n::t("In the browser")),
+                        )
+                    })
+                    .child(row);
+            }
             match rows_in {
                 Some((from, alpha)) if index >= from => row_slot(row).opacity(alpha),
                 _ => row_slot(row),

@@ -51,7 +51,21 @@ fn the_three_new_settings_take_mains_defaults_values_and_sync_rules() {
     assert_eq!(odd.sleep_unused_tabs_after, SleepUnusedTabsAfter::FourHours);
     assert_eq!(odd.page_scroll_bars, PageScrollBars::Thin);
     assert!(odd.pinned_tabs_reopen_at_pinned_url);
-    assert_eq!(SETTINGS.len(), 165);
+    assert_eq!(SETTINGS.len(), 167);
+}
+
+#[test]
+fn browser_theme_and_scheme_survive_session_reload_independently() {
+    let mut world = World::new();
+    world.open();
+    world.set_setting("appearance", "dark");
+    for theme in ["carbon", "canoe", "lagoon"] {
+        world.set_setting("browserTheme", theme);
+        let loaded = reloaded(&world.state, world.now);
+        assert_eq!(loaded.settings.get("browserTheme"), Some(json!(theme)));
+        assert_eq!(loaded.settings.get("appearance"), Some(json!("dark")));
+        assert!(loaded.settings_meta.chosen_here("browserTheme"));
+    }
 }
 
 #[test]

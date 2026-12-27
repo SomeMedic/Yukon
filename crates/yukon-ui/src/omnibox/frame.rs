@@ -226,3 +226,98 @@ mod tests {
         assert_eq!(right.width, 357.0);
     }
 }
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct SearchFrame {
+    pub rect: Rect,
+    pub list: f32,
+    pub footer: bool,
+}
+
+impl SearchFrame {
+    pub(crate) fn fit(
+        theme: yukon_theme::BrowserTheme,
+        width: f32,
+        height: f32,
+        rows: usize,
+        group: bool,
+        compact: bool,
+    ) -> Self {
+        use yukon_theme::BrowserTheme::{Carbon, Canoe, Lagoon};
+        use yukon_theme::layout::search::{self, FIELD_HEIGHT, FOOTER_HEIGHT, SearchLayout};
+        let metrics = SearchLayout::of(theme);
+        let pad = WINDOW_MARGIN
+            .min(width.max(0.) / 2.)
+            .min(height.max(0.) / 2.);
+        let panel_w = metrics.width.min((width - pad * 2.).max(0.));
+        let shift = match theme {
+            Lagoon if !theme.narrow(width) => search::LAGOON_RAIL / 2.,
+            Carbon => search::CARBON_RAIL / 2.,
+            _ => 0.,
+        };
+        let left = ((width - panel_w) / 2. + shift).clamp(pad, (width - pad - panel_w).max(pad));
+        let footer =
+            !compact && theme != Canoe && height >= FIELD_HEIGHT + FOOTER_HEIGHT + metrics.row * 2.;
+        let base = FIELD_HEIGHT + if footer { FOOTER_HEIGHT } else { 0. };
+        let minimum = base
+            + if rows > 0 {
+                metrics.list_height(1, false)
+            } else {
+                0.
+            };
+        let start = match theme {
+            Lagoon => search::LAGOON_TOP.min(height - pad - minimum).max(pad),
+            _ => pad,
+        };
+        let end = if theme == Canoe {
+            search::CANOE_BOTTOM
+        } else {
+            pad
+        };
+        let room = (height - start - end).max(0.);
+        let list = metrics.list_height(rows, group).min((room - base).max(0.));
+        let panel_h = (base + list).min(room);
+        let top = match theme {
+            Lagoon => start,
+            Carbon => ((height - panel_h) / 2. - search::CARBON_LIFT).max(start),
+            Canoe => (height - end - panel_h).max(start),
+        };
+        Self {
+            rect: Rect::new(left, top, panel_w, panel_h),
+            list,
+            footer,
+        }
+    }
+}
+
+#[cfg(test)]
+mod theme_tests {
+    use super::*;
+    use yukon_theme::BrowserTheme::{self, Carbon, Canoe, Lagoon};
+
+    #[test]
+    fn popup_matches_the_desktop_reference() {
+        let popup = |t| SearchFrame::fit(t, 1360., 852., 5, t == Carbon, false);
+        assert_eq!(popup(Lagoon).rect, Rect::new(468., 88., 684., 393.));
+        assert_eq!(popup(Carbon).rect, Rect::new(390., 173., 638., 400.));
+        assert_eq!(popup(Canoe).rect, Rect::new(328., 494., 704., 344.));
+        assert!(!popup(Canoe).footer);
+    }
+
+    #[test]
+    fn popup_remains_inside_compact_windows_while_results_change() {
+        for (width, height) in [(724., 916.), (460., 310.), (320., 158.), (218., 113.)] {
+            for theme in BrowserTheme::ALL {
+                for count in [0, 1, 8, 50] {
+                    let panel = SearchFrame::fit(theme, width, height, count, false, false);
+                    assert!(panel.rect.x >= 0. && panel.rect.right() <= width);
+                    assert!(panel.rect.y >= 0. && panel.rect.bottom() <= height);
+                    assert!(panel.list >= 0. && panel.list <= panel.rect.h);
+                    if theme == Canoe {
+                        assert_eq!(panel.rect.bottom(), height - 14.);
+                    }
+                }
+            }
+        }
+    }
+}

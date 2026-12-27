@@ -306,6 +306,10 @@ type Surface = (String, Option<[[f32; 2]; 3]>, [f32; 4]);
 
 fn downloads_surfaces(cx: &mut TestAppContext, glass: bool) -> Vec<Surface> {
     let browser = Browser::open(cx);
+    downloads_surfaces_for(cx, browser, glass)
+}
+
+fn downloads_surfaces_for(cx: &mut TestAppContext, browser: Browser, glass: bool) -> Vec<Surface> {
     let mut visual = browser.visual(cx);
     visual.set_composites_visual_effects(true);
     visual.composite_mac_glass(glass);
@@ -741,6 +745,39 @@ fn open_downloads_with(
     crate::sidebar::motion_clock::advance(std::time::Duration::from_millis(150));
     browser.redraw(cx);
     assert_the_arrow_touches_the_button(&browser, cx, case);
+}
+
+#[cfg(target_os = "macos")]
+#[gpui::test]
+fn themed_downloads_arrows_follow_the_visible_buttons(cx: &mut TestAppContext) {
+    for theme in ["lagoon", "carbon"] {
+        let browser = Browser::open_themed(cx);
+        browser.patch(
+            cx,
+            yukon_state::settings::SettingsPatch::new().set("browserTheme", theme),
+        );
+        browser.redraw(cx);
+        let mut visual = browser.visual(cx);
+        visual.set_composites_visual_effects(true);
+        crate::look::note_liquid_glass_available(false);
+        let _clock = SteppedClock::start();
+        open_downloads_as_a_download_does(&browser, cx);
+        crate::sidebar::motion_clock::advance(std::time::Duration::from_millis(150));
+        browser.redraw(cx);
+        assert_the_arrow_touches_the_button(&browser, cx, theme);
+        assert_the_arrow_points_at_the_button_clear_of_the_corners(&browser, cx);
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[gpui::test]
+fn lagoon_downloads_pointer_uses_the_panels_glass(cx: &mut TestAppContext) {
+    let browser = Browser::open_themed(cx);
+    let mut surfaces = downloads_surfaces_for(cx, browser, true);
+    surfaces.retain(|(_, triangle, [_, _, width, _])| {
+        triangle.is_some() || (*width - crate::popovers::downloads::WIDTH).abs() <= 1.
+    });
+    assert_the_arrow_matches_the_panel(&surfaces, "glass");
 }
 
 #[gpui::test]

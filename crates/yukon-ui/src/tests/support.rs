@@ -195,6 +195,10 @@ pub struct Browser {
 }
 
 impl Browser {
+    pub fn open_themed(cx: &mut TestAppContext) -> Browser {
+        Self::open_with(cx, MockUiHost::enable_browser_themes)
+    }
+
     pub fn open(cx: &mut TestAppContext) -> Browser {
         Self::open_with(cx, |_| {})
     }

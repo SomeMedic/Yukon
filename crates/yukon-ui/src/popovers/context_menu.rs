@@ -431,7 +431,7 @@ pub fn menu_entries(c: &Chrome, target: &MenuTarget) -> Option<Vec<MenuEntry>> {
         }
         MenuTarget::Profile => menu_items::profile_menu(state, window),
         MenuTarget::LittleProfile => menu_items::profile_switch_items(state, window, false),
-        MenuTarget::App => crate::sidebar::app_menu::app_menu(state, window),
+        MenuTarget::App => crate::sidebar::app_menu::for_window(c),
         MenuTarget::TileFolder(folder) => tile_folder_menu(c, folder),
         MenuTarget::StripFolder(group) => strip_folder_menu(state, window.id.as_str(), group),
         MenuTarget::TileFolderActions(folder) => tile_folder_actions(c, folder),

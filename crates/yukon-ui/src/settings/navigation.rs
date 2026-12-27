@@ -153,15 +153,20 @@ mod tests {
             minimalism_mode: true,
             ..Default::default()
         };
+        let moved = crate::settings::rows::find("tabs.hideToolbarWhileScrolling").unwrap();
+        assert_eq!(moved.pane, Pane::Appearance);
+        assert_eq!(moved.section, "Tab bar");
+        assert_eq!(Preferences::for_row(moved), None);
+        let system = super::super::rows::System::default();
+        assert!(moved.searchable_in(&settings, &system));
+        assert!(!moved.shown_in(&settings, &system));
         for (legacy, page) in [
             ("profiles.siteSearch", Preferences::Search),
             ("profiles.searchEngine", Preferences::Search),
-            ("tabs.hideToolbarWhileScrolling", Preferences::Toolbar),
             ("advanced.showFullUrl", Preferences::Toolbar),
         ] {
             let row = crate::settings::rows::find(legacy).unwrap();
             assert_eq!(Preferences::for_row(row), Some(page));
-            let system = super::super::rows::System::default();
             assert!(row.searchable_in(&settings, &system));
             assert_eq!(
                 row.shown_in(&settings, &system),

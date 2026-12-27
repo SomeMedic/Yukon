@@ -229,6 +229,7 @@ pub struct CommandPanel {
     pub result: SuggestionResult,
     pub selected: Option<usize>,
     pub(crate) scroll: gpui::ScrollHandle,
+    visible_order: std::cell::Cell<Option<selection::RowOrder>>,
     pub new_tab: Option<NewTabTarget>,
     pub placement: CommandBarPlacementState,
     pub variant: Variant,
@@ -497,6 +498,7 @@ impl CommandPanel {
             result: SuggestionResult::default(),
             selected: None,
             scroll: gpui::ScrollHandle::new(),
+            visible_order: std::cell::Cell::new(None),
             new_tab: None,
             placement: CommandBarPlacementState::Field,
             variant: Variant::Panel,
@@ -647,6 +649,7 @@ impl CommandPanel {
         self.scope_from.clear();
         self.selected = None;
         self.scroll = gpui::ScrollHandle::new();
+        self.visible_order.set(None);
         self.add_menu = None;
         self.result = SuggestionResult::default();
         self.remote.clear();

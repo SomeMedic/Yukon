@@ -1,4 +1,10 @@
 pub mod extras;
+mod home;
+mod home_art;
+mod home_clock;
+mod home_layout;
+mod home_links;
+pub use home_art::{home_backdrop, wallpaper, yukon_logo};
 pub mod motion;
 pub mod personalize;
 pub mod power_up;
@@ -10,6 +16,10 @@ use crate::omnibox::CommandPanel;
 use crate::primitives::a11y::Accessible;
 use crate::scale::px;
 use crate::sidebar::motion_clock;
+use gpui::{
+    AnyElement, Image, ImageFormat, IntoElement, ParentElement, RenderOnce, Styled, div, img,
+    prelude::*,
+};
 use yukon_state::TabId;
 use yukon_state::tabs::Tab;
 use yukon_state::windows::WindowKind;
@@ -18,10 +28,6 @@ use yukon_theme::motion::{Spring, SpringCurve};
 use yukon_theme::profile_theme::ThemeFamily;
 use yukon_theme::winter_icon::{WinterIconThemeKey, WinterMarkLayer};
 use yukon_theme::{ProfileColor, RgbaColor};
-use gpui::{
-    AnyElement, Image, ImageFormat, IntoElement, ParentElement, RenderOnce, Styled, div, img,
-    prelude::*,
-};
 
 use crate::primitives::icons::{Icon, icon};
 use crate::window::chrome::Chrome;
@@ -133,6 +139,12 @@ pub fn hero_geometry(c: &Chrome, page: Rect, has_results: bool) -> NtpGeometry {
     use crate::omnibox::view::{list_height, panel_height};
 
     let incognito = c.window.kind == WindowKind::Incognito;
+    if let Some(theme) = c.layout.browser_theme
+        && !incognito
+        && !c.window.profile_id.is_incognito()
+    {
+        return home_layout::geometry(theme, page);
+    }
     let mut geometry = geometry_with_heading(page, incognito, missing_toolbar(c.layout));
     let room = if incognito {
         c.layout.height - c.layout.page().y
@@ -478,6 +490,13 @@ fn stock_new_tab_page(
     let incognito = c.window.kind == WindowKind::Incognito;
     let hero = panel.filter(|p| p.is_hero() && p.hero_tab.as_ref() == Some(&tab.id));
     let geometry = hero_geometry(c, page, hero.is_some_and(CommandPanel::list_shown));
+    if c.layout.browser_theme.is_some()
+        && !incognito
+        && !c.window.profile_id.is_incognito()
+        && !tab.profile_id.is_incognito()
+    {
+        return home::page(c, page, tab, geometry, hero.is_some());
+    }
     let bar = geometry.bar;
     let local = Rect::new(bar.x - page.x, bar.y - page.y, bar.w, bar.h);
     let show_heading = incognito && local.y >= HEADING_ICON_HEIGHT;

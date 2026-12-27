@@ -1,8 +1,8 @@
 # Config files
 
 Configure Yukon with plain files or a compatible [`yukon` command](cli.md).
-This page describes the settings and theme files the browser reads today. Lagoon, Carbon and Canoe
-are [approved designs](design-system/README.md). They are not bundled theme presets yet.
+This page describes desktop settings, the [Lagoon, Carbon and Canoe designs](design-system/README.md)
+and optional color overrides.
 
 ## Where
 
@@ -44,15 +44,24 @@ Yukon never creates the folder. `yukon config init` does, or the user does.
   "$schema": "./config.schema.json",
   "theme": "nord",
   "settings": {
-    "tabLayout": "top",
+    "browserTheme": "lagoon",
+    "appearance": "auto",
     "selectedTabGlow": "soft",
     "shortcuts": { "newTab": "cmd+shift+n", "reopenClosedTab": "" }
   }
 }
 ```
 
-- `settings` takes the keys on the config allowlist, a list next to `SETTING_SPECS`
-  (`apps/browser/src/state/settings/settings.ts`). A test makes every setting either allowlisted or deliberately
+- `settings.browserTheme` selects the local macOS browser layout. Choose `lagoon` for the full sidebar,
+  `carbon` for the compact rail or `canoe` for the bottom tab bar in **Settings › Appearance › Browser theme**.
+  Older sessions without a selection start with Lagoon. The choice is saved locally and leaves profile colors,
+  the optional top-level `theme` file and the `interfaceStyle` preference intact.
+- `settings.showTabAudioIcon` shows the audio indicator on desktop tabs by default. Turning it off
+  leaves playback and mute commands available.
+- `settings.appearance` selects the color scheme independently. Use `auto` to follow the system or
+  `light` or `dark` to keep that scheme when switching designs.
+- `settings` takes the keys on the [desktop config allowlist](../crates/yukon-app/src/plugins/defaults.rs).
+  A test makes every setting either allowlisted or deliberately
   left out, so a new setting never becomes file-writable by accident. Left out, because they grant control, send
   data somewhere or change which engine handles a site: `cliControl`, `showCliPill`, `allowJavaScriptFromAppleEvents`,
   `extensionSearchEngines`, `defaultProfileId`, `customSearchUrl`, `newTabUrl`, `customSearchEngines`, `engineMode`, `pageEngine`,

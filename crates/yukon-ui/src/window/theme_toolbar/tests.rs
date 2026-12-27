@@ -1,0 +1,97 @@
+use gpui::TestAppContext;
+use yukon_state::settings::SettingsPatch;
+use yukon_state::windows::Popover;
+
+use crate::tests::support::{Browser, popover};
+
+#[gpui::test]
+fn compact_menus_keep_page_actions_reachable(cx: &mut TestAppContext) {
+    for theme in ["lagoon", "carbon", "canoe"] {
+        let browser = Browser::open_themed(cx);
+        browser.patch(
+            cx,
+            SettingsPatch::new()
+                .set("browserTheme", theme)
+                .set("interfaceScale", 1.5),
+        );
+        cx.simulate_window_resize(
+            browser.handle.into(),
+            gpui::size(gpui::px(520.), gpui::px(700.)),
+        );
+        browser.redraw(cx);
+        assert!(browser.bounds(cx, "downloads-button").is_none());
+        let menu = browser.drawn(cx, "app-menu-button");
+        assert!(menu.right() <= gpui::px(520.));
+        if theme != "canoe" {
+            let field = browser.drawn(cx, "url-field");
+            assert!(field.size.width > gpui::px(24.), "{theme} {field:?}");
+            assert!(field.right() <= menu.left());
+            if theme == "lagoon" {
+                let tabs = browser.drawn(cx, "toolbar-sidebar");
+                assert!(tabs.right() <= field.left());
+                let tab = browser.active();
+                browser.host.set_media_access(
+                    &tab,
+                    crate::host_data::MediaCapture {
+                        camera: true,
+                        microphone: false,
+                        screen: false,
+                    },
+                );
+                browser.host.set_site_page(
+                    tab,
+                    Some(crate::site::SitePage {
+                        popups: vec![crate::site::model::BlockedPopupItem {
+                            id: "blocked".into(),
+                            url: "https://example.org/popup".into(),
+                            origin: "https://example.org".into(),
+                        }],
+                        ..Default::default()
+                    }),
+                );
+                browser.redraw(cx);
+                let field = browser.drawn(cx, "url-field");
+                let capture = browser.drawn(cx, "url-capture");
+                let blocked = browser.drawn(cx, "url-popups");
+                assert!(field.size.width > gpui::px(24.));
+                assert!(field.right() <= capture.left() && capture.right() <= blocked.left());
+                assert!(blocked.right() <= menu.left());
+            }
+        }
+        let entries = browser.pick_from_menu(cx, "app-menu-button", Some("downloads"));
+        for command in ["downloads", "newTab", "share", "bookmarkPage", "searchTabs"] {
+            assert!(
+                entries
+                    .iter()
+                    .any(|item| item.id == command && item.enabled),
+                "{theme} {command}"
+            );
+        }
+        assert_eq!(popover(&browser), Some(Popover::Downloads));
+    }
+}
+
+#[gpui::test]
+fn site_and_tab_controls_keep_their_own_hit_targets(cx: &mut TestAppContext) {
+    for theme in ["lagoon", "carbon", "canoe"] {
+        let browser = Browser::open_themed(cx);
+        browser.patch(cx, SettingsPatch::new().set("browserTheme", theme));
+        cx.simulate_window_resize(
+            browser.handle.into(),
+            gpui::size(gpui::px(1360.), gpui::px(852.)),
+        );
+        browser.redraw(cx);
+        if theme == "canoe" {
+            let tabs = browser.drawn(cx, "toolbar-sidebar");
+            let bookmark = browser.drawn(cx, "url-bookmark");
+            let menu = browser.drawn(cx, "app-menu-button");
+            assert!(tabs.right() < bookmark.left() && bookmark.right() < menu.left());
+        } else {
+            let site = browser.drawn(cx, "url-site-controls");
+            let address = browser.drawn(cx, "url-field");
+            assert!(site.right() <= address.left());
+            browser.click(cx, "url-site-controls");
+            assert_eq!(popover(&browser), Some(Popover::SiteControls));
+        }
+    }
+}

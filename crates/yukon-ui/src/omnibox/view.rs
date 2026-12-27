@@ -1,6 +1,7 @@
 mod layout;
 mod slots;
 mod suggestions;
+pub(super) mod themes;
 
 use crate::chrome_slots;
 use suggestions::suggestion_list;
@@ -25,9 +26,7 @@ use gpui::{
 
 use crate::look::Look;
 use crate::msg::Msg;
-use crate::omnibox::frame::{
-    Frame, UrlAnchor, Variant, centred_frame, dropdown_frame, field_frame_for,
-};
+use crate::omnibox::frame::{Frame, UrlAnchor, Variant, centred_frame, dropdown_frame, field_frame_for};
 use crate::omnibox::labels::{destination_label, removable_url, row_hint, suggestion_labels};
 use crate::omnibox::pulse::{
     FILL_DARK, FILL_LIGHT, REST, RING_DARK, RING_LIGHT, RING_WIDTH, RISE_MS, SETTLE_MS, pulse_ink,
@@ -432,13 +431,54 @@ fn suggestion_row(
     trailing: Option<String>,
     live: bool,
 ) -> AnyElement {
-    let hint = trailing.or_else(|| row_hint(s));
+    let themed = themes::enabled(c);
+    let switch = themed
+        && matches!(
+            s,
+            Suggestion::Page {
+                tab_id: Some(_),
+                ..
+            }
+        );
+    let hint = trailing
+        .or_else(|| row_hint(s))
+        .or_else(|| switch.then(|| crate::i18n::t("Switch to Tab").to_owned()));
+    let mut palette = *c.p;
+    if selected
+        && themed
+        && palette.browser_surface_fill.is_some()
+        && palette.browser_theme == yukon_theme::BrowserTheme::Lagoon
+        && !c.look.high_contrast
+    {
+        palette.text = hsla(yukon_theme::RgbaColor::WHITE);
+        palette.text_secondary = palette.text.opacity(0.86);
+        palette.text_tertiary = palette.text_secondary;
+        palette.icon = palette.text;
+    } else if switch {
+        palette.text_tertiary = palette.accent;
+    }
+    let p = &palette;
     let removable = live && removable_url(Some(s)).is_some();
     let group = SharedString::from(format!("suggestion-row-{index}"));
     let pick = c.emit.clone();
     let remove = c.emit.clone();
     let remove_shown = removable;
     let (title, detail) = suggestion_labels(s);
+    let detail = match s {
+        Suggestion::Page { url, .. } if switch => {
+            let host = yukon_state::omnibox::url::host_of(url);
+            (!host.is_empty()).then_some(host)
+        }
+        Suggestion::Search {
+            engine,
+            bang: false,
+            ..
+        } if themed => Some(crate::i18n::tf(
+            "Search with {engine}",
+            &[("engine", engine.as_str())],
+        )),
+        _ => detail,
+    };
     let spoken = suggestion::spoken(&title, detail.as_deref());
     let parsed_hint = hint.map(|hint| {
         match hint
@@ -454,54 +494,74 @@ fn suggestion_row(
         Some((label, false)) => format!("{spoken} \u{2014} {label}"),
         None => spoken,
     };
-    suggestion::option(
-        ("suggestion", index),
-        crate::i18n::shared(spoken.into()),
-        selected,
-        c.look,
-    )
-    .debug_selector(move || format!("suggestion-{index}"))
-    .group(group.clone())
-    .when(live, |this| {
-        this.on_click(move |_, window, cx| pick.send(Msg::Panel(PanelMsg::Pick(index)), window, cx))
-    })
-    .child(
-        div()
-            .flex_none()
-            .debug_selector(move || format!("suggestion-icon-{index}"))
-            .child(suggestion_icon(c, s, c.p.text_secondary)),
-    )
-    .child(
-        suggestion::title(c.p, title, detail, None)
-            .debug_selector(move || format!("suggestion-title-{index}")),
-    )
-    .child(div().flex_1())
-    .when_some(parsed_hint, |this, (label, has_tab)| {
-        this.child(
-            suggestion::hint(c.p, label, has_tab)
-                .debug_selector(move || format!("suggestion-hint-{index}")),
-        )
-    })
-    .when(remove_shown, |this| {
-        this.child(
+    let spoken = crate::i18n::shared(spoken.into());
+    let row = if themed {
+        suggestion::browser_option(("suggestion", index), spoken, selected, c.look)
+    } else {
+        suggestion::option(("suggestion", index), spoken, selected, c.look)
+    };
+    row.debug_selector(move || format!("suggestion-{index}"))
+        .group(group.clone())
+        .when(live, |this| {
+            this.on_click(move |_, window, cx| {
+                pick.send(Msg::Panel(PanelMsg::Pick(index)), window, cx)
+            })
+        })
+        .child(
             div()
-                .debug_selector(move || format!("suggestion-remove-{index}"))
                 .flex_none()
-                .when(!selected, |this| {
-                    this.opacity(0.)
-                        .group_hover(group.clone(), |style| style.opacity(1.))
-                })
-                .child(
-                    IconButton::new(("suggestion-remove", index), Icon::XMark, c.p)
-                        .size(icon_button::S)
-                        .tooltip("Remove from History", c.p)
-                        .on_click(move |_, window, cx| {
-                            remove.send(Msg::Panel(PanelMsg::Remove(index)), window, cx);
-                        }),
-                ),
+                .debug_selector(move || format!("suggestion-icon-{index}"))
+                .child(if themed {
+                    suggestion::browser_icon(
+                        c.host.as_ref(),
+                        &c.window.id,
+                        &c.window.profile_id,
+                        p,
+                        s,
+                    )
+                    .into_any_element()
+                } else {
+                    suggestion_icon(c, s, p.text_secondary)
+                }),
         )
-    })
-    .into_any_element()
+        .child(
+            (if themed {
+                suggestion::browser_title(p, title, detail)
+            } else {
+                suggestion::title(p, title, detail, None)
+            })
+            .debug_selector(move || format!("suggestion-title-{index}")),
+        )
+        .child(div().flex_1())
+        .when_some(parsed_hint, |this, (label, has_tab)| {
+            this.child(
+                suggestion::hint(p, label, has_tab)
+                    .debug_selector(move || format!("suggestion-hint-{index}")),
+            )
+        })
+        .when(themed && selected && index == 0 && !removable, |this| {
+            this.child(icon(Icon::Return, font_title(), p.text_secondary))
+        })
+        .when(remove_shown, |this| {
+            this.child(
+                div()
+                    .debug_selector(move || format!("suggestion-remove-{index}"))
+                    .flex_none()
+                    .when(!selected, |this| {
+                        this.opacity(0.)
+                            .group_hover(group.clone(), |style| style.opacity(1.))
+                    })
+                    .child(
+                        IconButton::new(("suggestion-remove", index), Icon::XMark, p)
+                            .size(icon_button::S)
+                            .tooltip("Remove from History", c.p)
+                            .on_click(move |_, window, cx| {
+                                remove.send(Msg::Panel(PanelMsg::Remove(index)), window, cx);
+                            }),
+                    ),
+            )
+        })
+        .into_any_element()
 }
 
 pub fn list_below(variant: Variant) -> f32 {
@@ -613,6 +673,11 @@ fn body(
     command: Option<(&CommandPanel, AnyElement)>,
     width: f32,
 ) -> gpui::Div {
+    if themes::enabled(c)
+        && let Some((panel, input)) = command
+    {
+        return themes::content(c, panel, input);
+    }
     let panel = command.as_ref().map(|(panel, _)| *panel);
     let hero = variant.hero();
     let dropdown = variant == Variant::Dropdown;
@@ -700,6 +765,9 @@ fn surface(c: &Chrome, variant: Variant, radius: f32) -> gpui::Div {
 }
 
 pub fn hero_bar(c: &Chrome, bar: Rect, covered: bool) -> AnyElement {
+    if !covered && themes::enabled(c) {
+        return themes::resting(c, bar);
+    }
     let shell = if covered {
         div().h(px(bar.h))
     } else {
@@ -749,7 +817,16 @@ fn dropped_files_land(
 
 pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
     let variant = panel.variant;
-    let frame = if variant == Variant::Floating && panel.compact_mode(&c.state.settings) {
+    let themed = themes::enabled(c);
+    let home = themes::home(panel);
+    let frame = if themed {
+        let rect = themes::geometry(c, panel).rect;
+        Frame {
+            left: rect.x,
+            top: rect.y,
+            width: rect.w,
+        }
+    } else if variant == Variant::Floating && panel.compact_mode(&c.state.settings) {
         let frame = centred_frame(c.layout.card, 0.0);
         Frame {
             left: snap(c, frame.left),
@@ -758,7 +835,11 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
     } else {
         panel_frame(c, variant, panel.list_shown())
     };
-    let radius = panel_radius(variant);
+    let radius = if themed {
+        themes::radius(c, home)
+    } else {
+        panel_radius(variant)
+    };
     let keys = c.emit.clone();
     let tab_emit = c.emit.clone();
     let leave_emit = c.emit.clone();
@@ -780,7 +861,9 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
     let clip = pose.as_ref().and_then(|pose| pose.clip);
     let outline = pose.as_ref().map_or(radius, |pose| pose.radius);
     let inset = layout::panel_inset(c, variant.hero());
-    let shell = if c.p.glass {
+    let shell = if themed {
+        themes::shell(c, "command-panel", home)
+    } else if c.p.glass {
         c.p.passive_command_panel("command-panel", outline)
             .p(px(inset))
     } else {
@@ -789,7 +872,7 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
             outline,
         )
     };
-    shell
+    let element = shell
         .debug_selector(|| "command-panel".into())
         .opacity_group()
         .absolute()
@@ -858,7 +941,12 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
                 .child(slots::popup(c, variant, panel, frame.width, live)),
         )
         .children(menu)
-        .into_any_element()
+        .into_any_element();
+    if themed && !home {
+        themes::dim(c, element)
+    } else {
+        element
+    }
 }
 
 pub fn panel_key(event: &KeyDownEvent, platform: crate::platform::Platform) -> Option<PanelKey> {
@@ -898,7 +986,24 @@ pub fn add_menu_entries(
             .msg(Msg::Panel(PanelMsg::OpenFile))
             .entry(),
     ];
-    sections(vec![tabs, files])
+    let mut actions = Vec::new();
+    if let Some(destination) = crate::settings::SettingsDestination::from_section("search", None) {
+        actions.push(
+            MenuItem::new("search-engine", "Search engine")
+                .symbol("magnifyingglass")
+                .msg(Msg::Panel(PanelMsg::AddMenu(None)))
+                .msg(Msg::SettingsTo(destination))
+                .entry(),
+        );
+    }
+    actions.push(
+        MenuItem::new("dictation", "Dictate")
+            .symbol("mic")
+            .msg(Msg::Panel(PanelMsg::AddMenu(None)))
+            .msg(Msg::Panel(PanelMsg::Dictate))
+            .entry(),
+    );
+    sections(vec![actions, tabs, files])
 }
 
 fn add_menu(c: &Chrome, at: gpui::Point<gpui::Pixels>) -> AnyElement {
