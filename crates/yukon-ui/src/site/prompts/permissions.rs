@@ -4,6 +4,7 @@ use super::{
 };
 use crate::i18n::t;
 use crate::primitives::sheets::access::{AccessPrompt, LEADING};
+use crate::primitives::tokens::space;
 use crate::scale::px;
 use gpui::{AnyElement, InteractiveElement, IntoElement, ParentElement, Styled, div};
 
@@ -70,7 +71,7 @@ pub(super) fn access_prompt(
         let emit = c.emit.clone();
         let on = ui.permission_remember.as_ref() == Some(ask);
         div()
-            .pt(px(6.))
+            .pt(px(space::S))
             .child(check_row(
                 c,
                 "permission-remember",

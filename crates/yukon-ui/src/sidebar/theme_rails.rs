@@ -566,8 +566,8 @@ fn carbon(
                 div()
                     .flex_none()
                     .w(px(25.))
-                    .h(px(1.))
-                    .mb(px(1.))
+                    .h(px(tokens::THICK_HAIRLINE))
+                    .mb(px(tokens::THICK_HAIRLINE))
                     .bg(c.p.divider),
             )
         })

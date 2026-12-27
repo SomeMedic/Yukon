@@ -97,14 +97,8 @@ pub(crate) fn style(c: &Chrome, home: bool) -> InputStyle {
     };
     InputStyle {
         text: ink,
-        placeholder: if glass {
-            ink.opacity(0.94)
-        } else if home && !c.look.high_contrast {
-            ink.opacity(if p.browser_theme == Carbon {
-                0.73
-            } else {
-                0.72
-            })
+        placeholder: if glass || (home && !c.look.high_contrast) {
+            ink.opacity(search::placeholder_alpha(p.browser_theme, glass))
         } else {
             p.text_secondary
         },
@@ -161,12 +155,14 @@ pub(super) fn shell(c: &Chrome, id: &'static str, home: bool) -> PagePanel {
         let fill = if t == Lagoon && private.glass && !c.look.high_contrast {
             private
                 .panel
-                .opacity(if private.dark { 0.82 } else { 0.80 })
+                .opacity(search::private_glass_alpha(private.dark))
         } else {
             private.panel
         };
         let edge = if t == Canoe {
-            private.text.opacity(0.38)
+            private
+                .text
+                .opacity(yukon_theme::layout::CANOE_PAGE_EDGE_ALPHA)
         } else {
             private.divider
         };
@@ -186,20 +182,19 @@ pub(super) fn shell(c: &Chrome, id: &'static str, home: bool) -> PagePanel {
             _ if p.browser_surface_fill.is_none() => p.ntp_bar,
             (Canoe, true, false) => hsla(search::CANOE_FIELD),
             (Canoe, false, false) => hsla(search::CANOE_PANEL),
-            (Carbon, true, _) if crate::look::glass_permitted() => p.panel.opacity(0.95),
+            (Carbon, true, _) if crate::look::glass_permitted() => {
+                p.panel.opacity(search::CARBON_HOME_FILL_ALPHA)
+            }
             _ => p.panel,
         };
-        let (ink, thickness) = match (t, home) {
-            (Canoe, true) => (p.text.opacity(0.88), 1.3),
-            (Canoe, false) => (p.text.opacity(0.38), 1.2),
-            (Carbon, true) => (p.text.opacity(0.18), 1.),
-            _ => (p.divider, HAIRLINE),
-        };
+        let (ink, thickness) = search::field_outline(t, home)
+            .map(|(alpha, thickness)| (p.text.opacity(alpha), thickness))
+            .unwrap_or((p.divider, HAIRLINE));
         base.bg(fill)
             .when(!home, |this| this.shadow(shadows))
             .when(home && t == Canoe, |this| {
                 this.shadow(vec![crate::primitives::controls::shadow(
-                    p.text.opacity(0.14),
+                    p.text.opacity(search::CANOE_HOME_SHADOW_ALPHA),
                     3.,
                     0.,
                 )])
@@ -243,7 +238,10 @@ fn submit(c: &Chrome, home: bool, can_go: bool) -> AnyElement {
         .glyph(side / 2.)
         .color(hsla(RgbaColor::WHITE))
         .toggled(Some(fill))
-        .fills(fill.opacity(0.93), fill.opacity(0.82))
+        .fills(
+            fill.opacity(search::CANOE_HOVER_ALPHA),
+            fill.opacity(search::CANOE_PRESSED_ALPHA),
+        )
         .tooltip("Go", c.p)
         .on_click(move |_, window, cx| {
             let msg = if can_go {

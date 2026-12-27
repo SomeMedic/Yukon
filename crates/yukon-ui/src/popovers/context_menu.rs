@@ -776,6 +776,8 @@ pub fn entries_menu_with(
 
 mod profile_panel;
 mod slots;
+mod sync;
+use sync::{SyncInput, shared_folder_menu, sync_input};
 pub(crate) use slots::customized;
 use slots::placed_menu;
 
@@ -816,39 +818,6 @@ fn host_input(c: &Chrome, target: &MenuTarget) -> Option<HostInput> {
             c, tab,
         ))),
         MenuTarget::Download(id) => Some(HostInput::Download(c.host.opens_when_done(id))),
-        _ => None,
-    }
-}
-
-#[derive(Clone, PartialEq)]
-enum SyncInput {
-    SendTargets(Vec<crate::sync_api::SendTarget>),
-    RemoteTabs(Vec<crate::sync_api::RemoteTabs>),
-}
-
-fn sync_input(c: &Chrome, target: &MenuTarget) -> Option<SyncInput> {
-    match target {
-        MenuTarget::Tab(tab) => {
-            let profile = c.state.tab(tab.as_str())?.profile_id.clone();
-            Some(SyncInput::SendTargets(
-                c.host
-                    .sync_status()
-                    .engine
-                    .send_targets
-                    .get(&profile)
-                    .cloned()
-                    .unwrap_or_default(),
-            ))
-        }
-        MenuTarget::SidebarOverflow | MenuTarget::StripOverflow => Some(SyncInput::RemoteTabs(
-            c.host
-                .sync_status()
-                .engine
-                .remote_tabs
-                .get(&c.window.profile_id)
-                .cloned()
-                .unwrap_or_default(),
-        )),
         _ => None,
     }
 }
@@ -2266,40 +2235,6 @@ fn submenu_row(
                 },
             )),
     )
-}
-
-fn shared_folder_menu(
-    c: &Chrome,
-    state: &yukon_state::BrowserState,
-    group: &yukon_state::GroupId,
-) -> menu_items::SharedFolderMenu {
-    let Some(g) = state.group(group.as_str()) else {
-        return menu_items::SharedFolderMenu::Unavailable;
-    };
-    if !yukon_state::platform::PlatformProfile::current()
-        .capabilities
-        .shared_folder_menus()
-        || !g.pinned
-        || g.parent_id.is_some()
-        || g.profile_id.is_incognito()
-    {
-        return menu_items::SharedFolderMenu::Unavailable;
-    }
-    let status = c.host.sync_status();
-    match status
-        .shared_folders
-        .iter()
-        .find(|f| f.profile_id == g.profile_id && f.group_key == g.pin_key())
-    {
-        Some(folder) => menu_items::SharedFolderMenu::Shared {
-            status: if folder.status_text.is_empty() {
-                "Syncing…".to_owned()
-            } else {
-                folder.status_text.clone()
-            },
-        },
-        None => menu_items::SharedFolderMenu::Share,
-    }
 }
 
 #[cfg(test)]

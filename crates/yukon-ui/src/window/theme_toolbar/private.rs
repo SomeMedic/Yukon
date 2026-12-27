@@ -1,12 +1,14 @@
 use super::{
-    AnyElement, Chrome, Command, FontWeight, Icon, Rect, app_menu, at, button, div, hsla, ink,
-    point, px, radius, space, t, window_menu,
+    AnyElement, Chrome, Command, Icon, Rect, app_menu, at, button, div, hsla, ink, point, px,
+    radius, space, t, window_menu,
 };
 use crate::primitives::a11y::{Accessible, Role};
 use crate::primitives::icons::symbol_icon;
-use gpui::prelude::*;
+use gpui::{FontWeight, prelude::*};
 use yukon_theme::BrowserTheme;
+use yukon_theme::layout::navigation::toolbar as metrics;
 use yukon_theme::layout::session_pages::{LINK, PRIVATE_HEADER, PrivateLayout, private_accent};
+use yukon_theme::tokens::opacity;
 
 pub(crate) fn private_header(c: &Chrome) -> AnyElement {
     let p = c.p;
@@ -16,8 +18,8 @@ pub(crate) fn private_header(c: &Chrome) -> AnyElement {
     let mut colors = ink(c, false);
     if glass {
         colors.icon = hsla(yukon_theme::RgbaColor::WHITE);
-        colors.hover = colors.icon.opacity(0.14);
-        colors.pressed = colors.icon.opacity(0.22);
+        colors.hover = colors.icon.opacity(opacity::CONTAINER_TINT_ALPHA);
+        colors.pressed = colors.icon.opacity(opacity::TINT_BLEND);
     }
     let accent = if c.look.high_contrast {
         colors.icon
@@ -25,7 +27,7 @@ pub(crate) fn private_header(c: &Chrome) -> AnyElement {
         hsla(private_accent(theme, p.dark))
     };
     let shade = if glass {
-        colors.icon.opacity(0.15)
+        colors.icon.opacity(metrics::PRIVATE_BADGE_FILL)
     } else {
         p.row_selected
     };
@@ -39,7 +41,7 @@ pub(crate) fn private_header(c: &Chrome) -> AnyElement {
         .text_color(accent)
         .font_weight(FontWeight::SEMIBOLD)
         .text_size(px(LINK))
-        .gap(px(11.))
+        .gap(px(metrics::PRIVATE_GAP))
         .h(px(35.))
         .px(px(if wide { 15. } else { 8. }))
         .rounded(px(PrivateLayout::of(theme).badge))
@@ -92,8 +94,12 @@ pub(crate) fn private_header(c: &Chrome) -> AnyElement {
                 .h_full()
                 .flex()
                 .items_center()
-                .gap(px(if wide { 11. } else { 3. }))
-                .child(badge.when(wide, |d| d.mr(px(4.))))
+                .gap(px(if wide {
+                    metrics::PRIVATE_GAP
+                } else {
+                    metrics::PRIVATE_COMPACT_GAP
+                }))
+                .child(badge.when(wide, |d| d.mr(px(space::XS))))
                 .child(button(
                     c,
                     colors,

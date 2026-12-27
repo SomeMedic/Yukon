@@ -263,8 +263,12 @@ impl ListRow {
         }
     }
 
-    pub fn padding(mut self, horizontal: f32, vertical: f32) -> Self {
-        self.root = self.root.px(px(horizontal)).py(px(vertical));
+    pub fn padding(self, horizontal: f32, vertical: f32) -> Self {
+        self.padding_edges(horizontal, horizontal, vertical)
+    }
+
+    pub(crate) fn padding_edges(mut self, leading: f32, trailing: f32, vertical: f32) -> Self {
+        self.root = self.root.pl(px(leading)).pr(px(trailing)).py(px(vertical));
         self
     }
 

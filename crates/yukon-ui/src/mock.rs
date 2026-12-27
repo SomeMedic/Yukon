@@ -1,3 +1,4 @@
+mod display;
 mod extensions;
 pub(crate) mod keyboard;
 mod menus;
@@ -7,6 +8,8 @@ use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 use std::sync::Arc;
 
+use gpui::{AnyWindowHandle, Image};
+use parking_lot::Mutex;
 use yukon_engine::{
     AutofillPromptAction, DownloadCommand, NativeViewHandle, PasswordPromptAction, PermissionResult,
 };
@@ -16,8 +19,6 @@ use yukon_state::persistence::session::{LoadOptions, SessionData};
 use yukon_state::windows::WindowKind;
 use yukon_state::{Action, BrowserState, BrowserStore, PageUpdate, ProfileId, TabId, WindowId};
 use yukon_theme::IconTheme;
-use gpui::{AnyWindowHandle, Image};
-use parking_lot::Mutex;
 
 use crate::host::{
     CastCommand, ClearBrowsingData, Confirmation, HostCommand, HostTabView, ImportCommand,
@@ -475,9 +476,7 @@ struct Recorded {
     capture_shown: Option<crate::window::capture::CaptureShown>,
     #[cfg(test)]
     scrolled_down: std::collections::HashSet<TabId>,
-    native_display_picker: bool,
-    display_sources_calls: usize,
-    display_thumbnails_calls: usize,
+    picker: display::DisplayPicker,
 }
 
 pub struct MockUiHost {
@@ -766,24 +765,6 @@ impl MockUiHost {
 
     pub fn refuse_unlock(&self, refused: bool) {
         *self.unlock_refused.lock() = refused;
-    }
-
-    pub fn set_display_request(&self, tab: &TabId, request: crate::media::share::DisplayRequest) {
-        self.display.lock().insert(tab.clone(), request);
-        self.signal.emit(crate::host_data::HostTopics::PAGE);
-    }
-
-    pub fn set_native_display_picker(&self, enabled: bool) {
-        self.recorded.lock().native_display_picker = enabled;
-        self.signal.emit(crate::host_data::HostTopics::PAGE);
-    }
-
-    pub fn display_sources_calls(&self) -> usize {
-        self.recorded.lock().display_sources_calls
-    }
-
-    pub fn display_thumbnails_calls(&self) -> usize {
-        self.recorded.lock().display_thumbnails_calls
     }
 
     pub fn set_share_bar(
@@ -1667,11 +1648,11 @@ impl UiHost for MockUiHost {
     }
 
     fn native_display_picker(&self, _tab_id: &TabId) -> bool {
-        self.recorded.lock().native_display_picker
+        self.recorded.lock().picker.native
     }
 
     fn display_sources(&self) -> Vec<crate::media::share::DisplaySource> {
-        self.recorded.lock().display_sources_calls += 1;
+        self.recorded.lock().picker.sources_calls += 1;
         Vec::new()
     }
 
@@ -1681,7 +1662,7 @@ impl UiHost for MockUiHost {
         _width: f64,
         _picker: &str,
     ) -> HashMap<String, Arc<gpui::Image>> {
-        self.recorded.lock().display_thumbnails_calls += 1;
+        self.recorded.lock().picker.thumbnails_calls += 1;
         HashMap::new()
     }
 

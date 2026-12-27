@@ -8,6 +8,9 @@ pub const PRIVATE_TAB_ICON: f32 = 19.;
 pub const HINT: f32 = 17.;
 pub const FIELD_HEIGHT: f32 = 56.;
 pub const SUMMARY_WIDTH: f32 = 552.;
+pub const PRIVATE_SYMBOL_GAP: f32 = 22.;
+pub const PRIVATE_SUMMARY_GAP: f32 = 14.;
+pub const PRIVATE_SUMMARY_LINE: f32 = 25.;
 pub const PRIVATE_WASH: [RgbaColor; 3] = [
     RgbaColor::hex(0x261144).with_alpha(0.58),
     RgbaColor::hex(0x112348).with_alpha(0.61),

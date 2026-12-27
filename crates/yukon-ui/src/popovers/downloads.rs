@@ -917,7 +917,7 @@ pub fn downloads(c: &Chrome, appear: f32, closes_on_outside_press: bool, open: b
             .w(px(placed.width))
             .h(px(height))
             .rounded(px(yukon_theme::tokens::radius::card()))
-            .bg(p.panel.opacity(0.55));
+            .bg(p.panel.opacity(opacity::MUTED));
         return placed.position(shell, height, appear).into_any_element();
     }
     let panel = closes_on_press_away(

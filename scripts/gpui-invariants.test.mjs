@@ -14,7 +14,7 @@ import "./lib/scratch-git.mjs";
 import {
   app, attributesBefore, block, counted, engine, files, functionBody, maskLiterals, matches, production, quoted,
   read, readCache, root, rust, rustFnQualifiers, rustFns, state, sync, telemetry, testModule, ui, wallClock, webkit,
-  withoutComments,
+  withoutComments, workflowFiles,
 } from "./lib/gpui-source.mjs";
 
 const checks = new URL("./gpui-invariants/", import.meta.url);
@@ -1164,7 +1164,7 @@ test("dialogs, empty states and page rows draw through their shared primitives",
   for (const path of ["pages/history", "report/sheet", "profiles/layer", "bookmarks_bar/dialog", "shell_widgets"]) {
     assert.doesNotMatch(source(path), /Dialog::layer\(/, `${path} builds its own scrim instead of using Dialog`);
   }
-  requireCalls("pages/downloads", "download_card", "ListRow::new", "group_frame(");
+  requireCalls("pages/downloads/card", "download_card", "ListRow::new", "group_frame(");
   requireCalls("settings/mod", "results", "list::empty_state(");
   requireCalls("settings/panes", "shortcut_list", "list::empty_state(");
   requireCalls("settings/subpages", "passwords_page", "list::empty_state(");
@@ -3527,7 +3527,7 @@ test("the floating card rule rejects the drift it targets", () => {
 const releaseSmoke = ".claude/skills/release/scripts";
 const shell = (line) => line.replace(/(?:^|\s)#.*$/, "");
 const scriptFiles = () => [
-  ...files(".github/workflows", (path) => /\.ya?ml$/.test(path)),
+  ...workflowFiles(),
   ...files(releaseSmoke, (path) => /(?:smoke|check)\.(?:mjs|sh)$/.test(path)),
   ...files("scripts", (path) => /(?:smoke|ux-invariants)(?:\.[^.]+)*\.(?:sh|mjs|py)$/.test(path) && !path.includes(".test.")),
 ];
@@ -3573,7 +3573,7 @@ test("smoke scripts never launch in the foreground or touch live profiles or the
 });
 
 function localPaths(source, path) {
-  const repo = /(?:^|[\s"'=`(])((?:\.\/)?(?:scripts|\.github\/(?:workflows|release|actions)|\.claude\/skills)\/[\w./-]+\.(?:mjs|cjs|js|sh|ps1|py|swift|ya?ml|json|plist|html|png|svg|icns))(?=[\s"'\x60;),:|]|$)/gm;
+  const repo = /(?:^|[\s"'=`(])((?:\.\/)?(?:scripts|\.github\/(?:workflows|workflow-templates|release|actions)|\.claude\/skills)\/[\w./-]+\.(?:mjs|cjs|js|sh|ps1|py|swift|ya?ml|json|plist|html|png|svg|icns))(?=[\s"'\x60;),:|]|$)/gm;
   const paths = matches(source, repo);
   for (const action of matches(source, /\buses:\s*\.\/([^\s#"']+)/g)) {
     if (!action.endsWith(".yml") && !action.endsWith(".yaml")) {

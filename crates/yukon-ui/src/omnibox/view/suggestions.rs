@@ -9,12 +9,13 @@ use crate::omnibox::selection::RowOrder;
 use crate::primitives::a11y::Role;
 use crate::primitives::hover_fill::{bounds_probe, press_state, resolve_interaction, track_press};
 use crate::primitives::suggestion::{self, row_slot};
-use crate::primitives::tokens::{Curve, duration, type_size};
+use crate::primitives::tokens::typography::TextRole;
+use crate::primitives::tokens::{Curve, duration};
 use crate::scale::px;
 use crate::sidebar::motion_clock;
 use gpui::{
-    Animation, AnimationExt, AnyElement, App, Div, FontWeight, Hsla, IntoElement, RenderOnce,
-    SharedString, Stateful, Window, div, prelude::*,
+    Animation, AnimationExt, AnyElement, App, Div, Hsla, IntoElement, RenderOnce, SharedString,
+    Stateful, Window, div, prelude::*,
 };
 use yukon_theme::BrowserTheme;
 use yukon_theme::layout::search::{self, SearchLayout};
@@ -112,12 +113,11 @@ pub(super) fn suggestion_list(
                     .h(px(height))
                     .when(heading, |this| {
                         this.child(
-                            div()
+                            TextRole::SupportingEmphasis
+                                .apply(div())
                                 .h(px(search::GROUP_HEIGHT))
                                 .pl(px(search::ROW_PAD))
                                 .pt(px(search::ICON_GAP))
-                                .text_size(px(type_size::small()))
-                                .font_weight(FontWeight::MEDIUM)
                                 .text_color(c.p.text_secondary)
                                 .child(crate::i18n::t("In the browser")),
                         )
@@ -189,7 +189,7 @@ fn suggestion_row(
         && !c.look.high_contrast
     {
         palette.text = hsla(yukon_theme::RgbaColor::WHITE);
-        palette.text_secondary = palette.text.opacity(0.86);
+        palette.text_secondary = palette.text.opacity(search::SELECTED_DETAIL_ALPHA);
         palette.text_tertiary = palette.text_secondary;
         palette.icon = palette.text;
     } else if switch {

@@ -1,4 +1,6 @@
+mod library;
 mod motion;
+mod profile;
 
 use super::*;
 use crate::primitives::glass_states::{GlassBacking, GlassStates, stateful_glass};

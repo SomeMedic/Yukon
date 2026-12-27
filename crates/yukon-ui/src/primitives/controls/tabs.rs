@@ -93,6 +93,10 @@ impl TabControl {
         element.border(px(width)).border_color(stroke)
     }
 
+    pub(crate) fn dashed_outline<E: Styled>(element: E, width: f32, stroke: Hsla) -> E {
+        Self::outline(element, width, stroke).border_dashed()
+    }
+
     pub(crate) fn backing<E: Styled>(element: E, fill: impl Into<Option<Hsla>>) -> E {
         match fill.into() {
             Some(fill) => element.bg(fill),
@@ -163,6 +167,14 @@ mod tests {
         assert_eq!(style.border_widths.left, Some(px(0.5).into()));
         assert_eq!(style.border_widths.bottom, Some(px(0.5).into()));
         assert_eq!(style.border_color, Some(p.pinned_resting_stroke));
+        assert_eq!(style.background, None);
+        assert_eq!(style.border_style, None);
+        let mut dashed = TabControl::dashed_outline(div(), 1.2, p.divider);
+        let style = dashed.style();
+        assert_eq!(style.border_widths.left, Some(px(1.2).into()));
+        assert_eq!(style.border_widths.bottom, Some(px(1.2).into()));
+        assert_eq!(style.border_style, Some(gpui::BorderStyle::Dashed));
+        assert_eq!(style.border_color, Some(p.divider));
         assert_eq!(style.background, None);
     }
 

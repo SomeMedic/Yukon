@@ -67,7 +67,7 @@ fn folder_button(
 ) -> AnyElement {
     let p = ctx.p;
     let open = ctx.clone();
-    let ink = if active { p.accent } else { p.text_secondary };
+    let ink = PushButton::library_chip_ink(active, &p);
     let key = SharedString::from(format!(
         "bookmarks-folder:{}",
         id.as_ref().map_or("all", |id| id.as_str())
@@ -75,7 +75,7 @@ fn folder_button(
     let folder = id.clone();
     let shown = label.clone();
     let probe = CoverProbe::default();
-    PushButton::surface(key, label.clone(), move |_, _, cx| {
+    PushButton::library_chip(key, label.clone(), active, &p, move |_, _, cx| {
         if let Some(id) = &folder {
             open.open_folder(id.clone(), cx);
         } else {
@@ -91,20 +91,6 @@ fn folder_button(
         }
     })
     .debug_selector(move || format!("bookmarks-folder:{shown}"))
-    .flex_none()
-    .relative()
-    .h(px(library::CHIP_HEIGHT))
-    .flex()
-    .items_center()
-    .gap(px(library::CHIP_GAP))
-    .px(px(library::CHIP_PADDING))
-    .rounded(px(library::chip_radius(p.browser_theme)))
-    .when(active, |button| button.bg(p.row_selected))
-    .text_size(px(library::ACTION_TEXT))
-    .font_weight(FontWeight::MEDIUM)
-    .text_color(ink)
-    .cursor_pointer()
-    .hover(|style| style.opacity(0.8))
     .when_some(id, |button, id| {
         aims_drops(button, ctx, Target::Folder(id), &probe)
             .child(probe.marker())

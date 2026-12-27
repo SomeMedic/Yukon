@@ -2,14 +2,12 @@ use gpui::{
     AnyElement, App, FontWeight, IntoElement, MouseButton, ParentElement, SharedString, Styled,
     Window, div, point, prelude::*,
 };
-use yukon_state::BookmarkId;
-use yukon_state::bookmarks::BookmarkTree;
 use yukon_state::commands::Command;
 use yukon_state::windows::WindowKind;
-use yukon_theme::layout::sidebar;
-use yukon_theme::tokens::{radius, space, system};
+use yukon_theme::layout::{navigation::lagoon::*, sidebar};
+use yukon_theme::tokens::{opacity, radius, space, system};
 
-use crate::bookmarks_bar::{self, BarCtx, Panel};
+use crate::bookmarks_bar::BarCtx;
 use crate::chrome_slots::{self, SlotId};
 use crate::i18n::t;
 use crate::look::Palette;
@@ -20,34 +18,13 @@ use crate::primitives::glass;
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::theme_bridge::hsla;
 use crate::primitives::virtual_list::{VirtualItem, virtual_list};
-use crate::scale::{points, px};
+use crate::scale::px;
 use crate::window::chrome::Chrome;
 
 use super::model::Entry;
 use super::{app_menu, drag, group_list, header, list_motion, live_folders, scroll_edge, tab_row};
 
-const EDGE: f32 = 15.;
-const WIDTH: f32 = 244.;
-const CORNER: f32 = 28.;
-const INSET: f32 = 11.;
-const INNER: f32 = WIDTH - 2. * INSET;
-const HEADER_HEIGHT: f32 = 52.;
-const FOOTER_HEIGHT: f32 = 49.;
-const PROFILE_SIZE: f32 = 30.;
-const PROFILE_TEXT: f32 = 16.;
-const SECTION_TEXT: f32 = 13.;
-const SECTION_HEIGHT: f32 = 19.;
-const SECTION_GAP: f32 = 7.5;
-const TABS_MARGIN: f32 = 24.5;
-const TOGGLE_INSET: f32 = 10.5;
-const FOLDER_HEIGHT: f32 = 40.;
-const ROW_TEXT: f32 = 14.5;
-const ROW_HEIGHT: f32 = 42.;
-const ROW_CORNER: f32 = 14.;
-const ROW_ICON_BOX: f32 = 22.;
-const ROW_ICON: f32 = 18.;
-const ROW_CLOSE_INSET: f32 = 7.;
-const ROW_CLOSE_ICON: f32 = 11.5;
+mod collections;
 
 #[derive(Clone, Copy)]
 pub(super) struct TabStyle {
@@ -74,9 +51,9 @@ impl TabStyle {
         selected: bool,
     ) -> super::row_look::RowFill {
         let wash = if self.clear {
-            p.text.opacity(0.23)
+            p.text.opacity(WATER_SELECTED)
         } else {
-            p.accent.opacity(0.14)
+            p.accent.opacity(opacity::CONTAINER_TINT_ALPHA)
         };
         super::row_look::RowFill {
             rest: (active || selected).then_some(wash),
@@ -149,12 +126,12 @@ fn sidebar_palette(p: &Palette, clear: bool) -> Palette {
         colors.text = white;
         colors.text_tab = white;
         colors.text_selected = white;
-        colors.text_secondary = white.opacity(0.78);
+        colors.text_secondary = white.opacity(WATER_SECONDARY);
         colors.icon = white;
         colors.downloads_tint = white;
-        colors.tab_hover = white.opacity(0.12);
-        colors.tab_pressed = white.opacity(0.18);
-        colors.tab_selected = white.opacity(0.23);
+        colors.tab_hover = white.opacity(WATER_HOVER);
+        colors.tab_pressed = white.opacity(WATER_PRESSED);
+        colors.tab_selected = white.opacity(WATER_SELECTED);
         colors.toolbar_hover = colors.tab_hover;
         colors.toolbar_pressed = colors.tab_pressed;
     } else {
@@ -163,7 +140,7 @@ fn sidebar_palette(p: &Palette, clear: bool) -> Palette {
         colors.text_secondary = if crate::look::system_increase_contrast() {
             p.text
         } else {
-            p.text.opacity(0.62)
+            p.text.opacity(PAGE_SECONDARY)
         };
         colors.downloads_tint = p.text;
     }
@@ -246,7 +223,7 @@ fn profile(c: &Chrome) -> AnyElement {
         .pl(px(space::ML))
         .pr(px(space::XS))
         .mt(px(EDGE))
-        .mb(px(25.))
+        .mb(px(PROFILE_GAP))
         .child(button)
         .child(app_menu::button(
             c.emit,
@@ -283,133 +260,6 @@ fn heading(c: &Chrome, label: &'static str, button: IconButton) -> gpui::Div {
                 .square(space::XXXL, radius::control())
                 .color(c.p.text_secondary),
         )
-}
-
-fn collection_ids(tree: &BookmarkTree) -> Vec<BookmarkId> {
-    let roots = [tree.bar(), tree.other()];
-    let mut folders = roots
-        .iter()
-        .flat_map(|root| tree.children(root.as_str()))
-        .filter(|id| tree.is_folder(id.as_str()))
-        .take(2)
-        .cloned()
-        .collect::<Vec<_>>();
-    let missing = 2 - folders.len();
-    folders.extend(roots.into_iter().take(missing));
-    folders
-}
-
-fn collection_row(
-    c: &Chrome,
-    bar: &BarCtx,
-    tree: &BookmarkTree,
-    parent: BookmarkId,
-    index: usize,
-) -> Option<AnyElement> {
-    let folder = tree.get(parent.as_str())?;
-    let title = if parent == tree.bar() {
-        t("Bookmarks Bar")
-    } else if parent == tree.other() {
-        t("Other Bookmarks")
-    } else {
-        folder.label()
-    }
-    .to_owned();
-    let count = tree.children(parent.as_str()).len().to_string();
-    let glyph = if index == 0 {
-        Icon::Folder
-    } else {
-        Icon::Bookmark
-    };
-    let ui = bar.ui.clone();
-    let key = bookmarks_bar::panel_key(&parent, 0);
-    let row = TabControl::action(
-        tab_row::row_id("lagoon-bookmark-folder", parent.as_str()),
-        title.clone(),
-        FOLDER_HEIGHT,
-        ROW_CORNER,
-    );
-    Some(
-        TabControl::interactive(row, c.p)
-            .flex_none()
-            .px(px(INSET))
-            .gap(px(space::ML))
-            .child(
-                div()
-                    .flex_none()
-                    .w(px(ROW_ICON_BOX))
-                    .flex()
-                    .justify_center()
-                    .child(icon(glyph, space::XL, c.p.text)),
-            )
-            .child(
-                div()
-                    .min_w_0()
-                    .flex_1()
-                    .truncate()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_size(px(c.points(ROW_TEXT)))
-                    .child(SharedString::from(title)),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .text_size(px(c.points(SECTION_TEXT)))
-                    .text_color(c.p.text_secondary)
-                    .child(count),
-            )
-            .on_click(move |event, _, cx| {
-                let anchor = bookmarks_bar::fit::Rect {
-                    x: EDGE + INSET,
-                    y: points(event.position().y),
-                    w: INNER,
-                    h: 0.,
-                };
-                ui.update(cx, |ui, cx| {
-                    ui.toggle_panel(Panel {
-                        key: key.clone(),
-                        parent: parent.clone(),
-                        from: 0,
-                        anchor,
-                        level: 0,
-                    });
-                    cx.notify();
-                });
-            })
-            .into_any_element(),
-    )
-}
-
-fn collections(c: &Chrome, bar: &BarCtx) -> AnyElement {
-    let tree = c.state.bookmarks_of(&bar.profile);
-    let opener = bar.clone();
-    let button = IconButton::new("lagoon-new-folder", Icon::FolderBadgePlus, c.p)
-        .glyph(15.)
-        .label(t("New Folder"))
-        .tooltip(t("New Folder"), c.p)
-        .on_click(move |_, window, cx| {
-            if let Some(tree) = opener.tree() {
-                bookmarks_bar::dialog::prompt_new_folder(&opener, tree.bar(), None, None, cx);
-            } else {
-                opener
-                    .emit
-                    .send(Msg::command(Command::ManageBookmarks.id()), window, cx);
-            }
-        });
-    div()
-        .flex_none()
-        .flex()
-        .flex_col()
-        .child(heading(c, "Collections", button).mb(px(SECTION_GAP)))
-        .when_some(tree, |el, tree| {
-            el.children(
-                collection_ids(tree)
-                    .into_iter()
-                    .enumerate()
-                    .filter_map(|(index, id)| collection_row(c, bar, tree, id, index)),
-            )
-        })
-        .into_any_element()
 }
 
 fn tabs(c: &Chrome, clear: bool, key: &str, handle: &gpui::ScrollHandle) -> AnyElement {
@@ -477,7 +327,7 @@ fn list(c: &Chrome, clear: bool, bar: &BarCtx) -> AnyElement {
             c.window.id.as_str(),
             profile.as_str(),
         ))
-        .child(collections(c, bar))
+        .child(collections::render(c, bar))
         .children(drag::pin_slot_gap(c))
         .when(!c.sections.tiles.is_empty(), |el| {
             el.child(super::tile_grid(
@@ -596,7 +446,7 @@ pub(crate) fn render(
                     .absolute()
                     .size_full()
                     .rounded(px(CORNER))
-                    .bg(c.p.panel.opacity(if c.p.dark { 0.38 } else { 0.58 })),
+                    .bg(c.p.panel.opacity(panel_wash(c.p.dark))),
             )
         });
     let toggle = action(
@@ -638,7 +488,6 @@ mod tests {
     use super::*;
     use crate::tests::support::{Browser, leak, tab_row, tab_row_selector};
     use gpui::TestAppContext;
-    use yukon_state::ids::IdGen;
     use yukon_state::model::TabPin;
     use yukon_state::persistence::session::{LoadOptions, SessionData};
     use yukon_state::settings::SettingsPatch;
@@ -797,22 +646,6 @@ mod tests {
             browser.click(cx, tab_row_selector(&member));
             assert_eq!(browser.active(), member);
         }
-    }
-
-    #[test]
-    fn collections_use_roots_until_user_folders_are_available() {
-        let ids = IdGen::new(0);
-        let mut tree = BookmarkTree::new("personal", 0);
-        let (bar, other) = (tree.bar(), tree.other());
-        tree.add_url(&ids, &bar, None, "Example", "https://example.org", 0)
-            .unwrap();
-        assert_eq!(collection_ids(&tree), [bar.clone(), other.clone()]);
-        let first = tree.add_folder(&ids, &bar, None, "Projects", 0).unwrap();
-        tree.add_folder(&ids, &first, None, "Nested", 0).unwrap();
-        assert_eq!(collection_ids(&tree), [first.clone(), bar.clone()]);
-        let second = tree.add_folder(&ids, &other, None, "Reading", 0).unwrap();
-        tree.add_folder(&ids, &other, None, "Archive", 0).unwrap();
-        assert_eq!(collection_ids(&tree), [first, second]);
     }
 
     #[test]

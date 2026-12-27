@@ -42,7 +42,7 @@ use crate::primitives::icons::Icon;
 use crate::primitives::list::{self, ListRowState, Row, group};
 use crate::primitives::sheets::{dialog_actions, dialog_title};
 use crate::primitives::text_input::{InputEvent, InputStyle, TextInput};
-use crate::primitives::tokens::{SheetSize, space};
+use crate::primitives::tokens::{SheetSize, opacity, space};
 use crate::primitives::virtual_list::{self, VirtualItem, virtual_list};
 use crate::window::chrome::Chrome;
 
@@ -727,13 +727,13 @@ fn selection_bar(ctx: &Ctx, count: usize) -> AnyElement {
                     .debug_selector(|| "history-cancel-selection".into())
                     .cursor_pointer()
                     .whitespace_nowrap()
-                    .active(|style| style.opacity(0.68))
+                    .active(|style| style.opacity(library::HISTORY_ACTION_PRESS_OPACITY))
                     .child(label),
                 )
                 .child(
                     crate::primitives::shapes::Divider::vertical(&p)
                         .length(library::MAIN_TEXT)
-                        .color(p.accent.opacity(0.25)),
+                        .color(p.accent.opacity(opacity::MARKER)),
                 )
                 .child(
                     PushButton::surface("history-delete-selection", remove, move |_, _, cx| {
@@ -744,7 +744,7 @@ fn selection_bar(ctx: &Ctx, count: usize) -> AnyElement {
                     .items_center()
                     .gap(px(library::HISTORY_CHECK))
                     .cursor_pointer()
-                    .active(|style| style.opacity(0.68))
+                    .active(|style| style.opacity(library::HISTORY_ACTION_PRESS_OPACITY))
                     .child(icon(Icon::Trash, library::ACTION_ICON, p.accent))
                     .child(remove),
                 ),

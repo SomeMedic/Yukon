@@ -14,16 +14,10 @@ use gpui::{
 };
 use std::rc::Rc;
 use yukon_theme::BrowserTheme;
-
-const WIDTH: f32 = 320.;
-const AVATAR: f32 = 39.;
-const INSET: f32 = 14.;
-const PAD: f32 = 21.;
-const ROW: f32 = 64.;
-const HEADING: f32 = 22.;
-const TITLE_HEIGHT: f32 = 45.;
-const FOOTER_HEIGHT: f32 = 29.;
-const GAP: f32 = 25.;
+use yukon_theme::layout::access::profiles::{
+    self, AVATAR, FOOTER_HEIGHT, GAP, HEADING, INSET, PAD, ROW, TITLE_HEIGHT, WIDTH,
+};
+use yukon_theme::tokens::space;
 
 struct Identity {
     badge: AnyElement,
@@ -88,7 +82,7 @@ impl ProfilePanel {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .bg(c.p.text.opacity(if c.p.dark { 0.075 } else { 0.046 }))
+                            .bg(c.p.text.opacity(profiles::private_avatar_opacity(c.p.dark)))
                             .rounded_full()
                             .child(icon(Icon::Incognito, 17., c.p.text_secondary))
                             .into_any_element(),
@@ -112,11 +106,6 @@ impl ProfilePanel {
 
     pub(super) fn render(self, ctx: &MenuCtx, entries: &[MenuEntry]) -> AnyElement {
         let p = &ctx.p;
-        let radius = match p.browser_theme {
-            BrowserTheme::Lagoon => 14.,
-            BrowserTheme::Carbon => 7.,
-            BrowserTheme::Canoe => 11.,
-        };
         let rows =
             entries
                 .iter()
@@ -151,24 +140,21 @@ impl ProfilePanel {
                         || label.to_string(),
                         |identity| format!("{}, {}", label, identity.detail),
                     );
-                    let row = PushButton::surface(key, name, move |_, window, cx| {
-                        crate::press_telemetry::note_menu_pick(&picked);
-                        emit.send(Msg::Menu(None), window, cx);
-                        for msg in msgs.iter().cloned() {
-                            emit.send(msg, window, cx);
-                        }
-                    })
-                    .debug_selector(move || selector.to_string())
-                    .flex_none()
-                    .w_full()
-                    .flex()
-                    .items_center()
-                    .gap(px(14.))
-                    .px(px(11.))
-                    .rounded(px(radius))
-                    .cursor_pointer()
-                    .when(item.checked, |row| row.bg(p.row_selected))
-                    .when(selected, |row| row.bg(p.row_hover));
+                    let row = PushButton::profile_choice(
+                        key,
+                        name,
+                        item.checked,
+                        selected,
+                        p,
+                        move |_, window, cx| {
+                            crate::press_telemetry::note_menu_pick(&picked);
+                            emit.send(Msg::Menu(None), window, cx);
+                            for msg in msgs.iter().cloned() {
+                                emit.send(msg, window, cx);
+                            }
+                        },
+                    )
+                    .debug_selector(move || selector.to_string());
                     let row = match identity {
                         Some(identity) => row
                             .h(px(ROW))
@@ -179,7 +165,7 @@ impl ProfilePanel {
                                     .min_w_0()
                                     .flex()
                                     .flex_col()
-                                    .gap(px(3.))
+                                    .gap(px(profiles::DETAIL_GAP))
                                     .child(
                                         div()
                                             .truncate()
@@ -204,8 +190,8 @@ impl ProfilePanel {
                             }),
                         None if primary.key.as_ref() == "edit" => row
                             .h(px(TITLE_HEIGHT))
-                            .px(px(10.))
-                            .pb(px(18.))
+                            .px(px(space::ML))
+                            .pb(px(profiles::TITLE_BOTTOM))
                             .justify_between()
                             .child(access::title(p.browser_theme, t("Profiles"), HEADING))
                             .child(
@@ -214,8 +200,8 @@ impl ProfilePanel {
                             ),
                         None => row
                             .h(px(FOOTER_HEIGHT))
-                            .px(px(12.))
-                            .gap(px(13.))
+                            .px(px(space::L))
+                            .gap(px(profiles::FOOTER_GAP))
                             .text_color(p.accent)
                             .text_size(px(LABEL))
                             .font_weight(FontWeight::MEDIUM)

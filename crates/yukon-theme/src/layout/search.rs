@@ -23,9 +23,36 @@ pub const CANOE_BOTTOM: f32 = 14.;
 pub const FIELD_PAD: f32 = 21.;
 pub const BUTTON: f32 = 36.;
 pub const HERO_BUTTON: f32 = 40.;
+pub const SELECTED_DETAIL_ALPHA: f32 = 0.86;
+pub const ACCENT_PRESSED_ALPHA: f32 = 0.78;
+pub const CANOE_HOVER_ALPHA: f32 = 0.93;
+pub const CANOE_PRESSED_ALPHA: f32 = 0.82;
+pub const CANOE_HOME_SHADOW_ALPHA: f32 = 0.14;
+pub const CARBON_HOME_FILL_ALPHA: f32 = 0.95;
 pub const CANOE_ACTION: RgbaColor = RgbaColor::hex(0xE73E19);
 pub const CANOE_FIELD: RgbaColor = RgbaColor::hex(0xFFFBF0);
 pub const CANOE_PANEL: RgbaColor = RgbaColor::hex(0xFFFAED);
+
+pub const fn placeholder_alpha(theme: BrowserTheme, glass: bool) -> f32 {
+    match (theme, glass) {
+        (BrowserTheme::Lagoon, true) => 0.94,
+        (BrowserTheme::Carbon, _) => 0.73,
+        _ => 0.72,
+    }
+}
+
+pub const fn private_glass_alpha(dark: bool) -> f32 {
+    if dark { 0.82 } else { 0.80 }
+}
+
+pub const fn field_outline(theme: BrowserTheme, home: bool) -> Option<(f32, f32)> {
+    match (theme, home) {
+        (BrowserTheme::Canoe, true) => Some((0.88, 1.3)),
+        (BrowserTheme::Canoe, false) => Some((super::CANOE_PAGE_EDGE_ALPHA, 1.2)),
+        (BrowserTheme::Carbon, true) => Some((0.18, 1.)),
+        _ => None,
+    }
+}
 
 pub const fn lagoon_glass_tint(dark: bool) -> RgbaColor {
     RgbaColor::rgba8(0, 0, 0, if dark { 0.42 } else { 0.09 })

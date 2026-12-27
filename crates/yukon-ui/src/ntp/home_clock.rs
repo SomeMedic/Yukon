@@ -12,7 +12,7 @@ use crate::primitives::tokens::space;
 use crate::scale::px;
 use crate::window::layout::Rect;
 use yukon_theme::layout::home::{
-    CARBON_CLOCK, CARBON_DATE, CARBON_DAY, CARBON_TIME_DOT, CARBON_TIME_DOT_GAP,
+    CARBON_CLOCK, CARBON_DATE, CARBON_DATE_TOP, CARBON_DAY, CARBON_TIME_DOT, CARBON_TIME_DOT_GAP,
     CARBON_TIME_SEPARATOR, CARBON_TRACKING,
 };
 
@@ -164,7 +164,7 @@ impl RenderOnce for Clock {
                         .flex()
                         .flex_col()
                         .gap(px(space::XS))
-                        .pt(px(11.0))
+                        .pt(px(CARBON_DATE_TOP))
                         .child(
                             div()
                                 .text_size(px(CARBON_DAY))

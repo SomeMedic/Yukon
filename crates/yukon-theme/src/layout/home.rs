@@ -30,6 +30,9 @@ pub const CARBON_TIME_DOT: f32 = 8.;
 pub const CARBON_TIME_DOT_GAP: f32 = 26.;
 pub const CARBON_DAY: f32 = 17.0;
 pub const CARBON_DATE: f32 = 16.0;
+pub const CARBON_DATE_TOP: f32 = 11.;
+pub const CARBON_MARK_ALPHA: f32 = 0.80;
+pub const CARBON_EDGE_ALPHA: f32 = 0.07;
 pub const CARBON_ROW: f32 = 43.0;
 pub const CARBON_LABEL: f32 = 14.0;
 pub const CARBON_TITLE: f32 = 18.0;
@@ -42,6 +45,7 @@ pub const CANOE_ADD: f32 = 25.0;
 
 pub const LAGOON_CORNER_RATIO: f32 = 0.225;
 pub const FAVORITE_LIGHT_TILE: RgbaColor = RgbaColor::WHITE;
+pub const LAGOON_TILE_EDGE: RgbaColor = RgbaColor::black(0.055);
 pub const LAGOON_DARK_TILE: RgbaColor = RgbaColor::hex(0x17171a);
 pub const LAGOON_TILE_SHADOW: ShadowLevel = ShadowLevel {
     opacity_dark: 0.20,

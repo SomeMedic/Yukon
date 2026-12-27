@@ -4,6 +4,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use parking_lot::Mutex;
+use serde_json::{Map, Value, json};
 use yukon_state::{Action, BrowserStore, NewTab, WindowId};
 use yukon_ui::report::identity::anonymous_identity;
 use yukon_ui::report::state::{
@@ -16,13 +18,14 @@ use yukon_ui::report::{
     PayloadContext, ReportFile, ReportKind, TRACE_MAX_SECONDS, build_payload, clamp_contact,
     clamp_description, clamp_title, draft_problems, watch_days, watch_end_date,
 };
-use parking_lot::Mutex;
-use serde_json::{Map, Value, json};
 
 use crate::live::now_ms;
 use crate::net::{NetError, Reply, Transport};
 
+mod tracing;
 mod window;
+
+pub use tracing::{EngineTracer, MainThreadTracer, TraceBegun, TraceEnded, gzip_file};
 
 pub const ENDPOINT_ENV: &str = "YUKON_FEEDBACK_URL";
 
@@ -315,56 +318,6 @@ pub type StopDone = Box<dyn FnOnce(Option<Finished>) + Send>;
 pub trait RecorderBackend: Send + Sync {
     fn stop(&self, done: StopDone);
     fn cancel(&self);
-}
-
-pub type TraceBegun = Box<dyn FnOnce(bool) + Send>;
-pub type TraceEnded = Box<dyn FnOnce(Option<String>) + Send>;
-
-pub trait EngineTracer: Send + Sync {
-    fn begin(&self, done: TraceBegun);
-    fn end(&self, keep: bool, done: TraceEnded);
-}
-
-pub struct MainThreadTracer {
-    pub coordinator: std::sync::Weak<crate::coordinator::AppCoordinator>,
-}
-
-impl EngineTracer for MainThreadTracer {
-    fn begin(&self, done: TraceBegun) {
-        let Some(coordinator) = self.coordinator.upgrade() else {
-            return done(false);
-        };
-        coordinator.post(move |c| match c.engine() {
-            None => done(false),
-            Some(engine) => {
-                let reply = engine.begin_tracing();
-                c.spawn(async move { done(reply.await.unwrap_or(false)) });
-            }
-        });
-    }
-
-    fn end(&self, keep: bool, done: TraceEnded) {
-        let Some(coordinator) = self.coordinator.upgrade() else {
-            return done(None);
-        };
-        coordinator.post(move |c| match c.engine() {
-            None => done(None),
-            Some(engine) => {
-                let reply = engine.end_tracing(keep);
-                c.spawn(async move { done(reply.await.ok().flatten()) });
-            }
-        });
-    }
-}
-
-pub fn gzip_file(source: &std::path::Path, destination: &std::path::Path) -> std::io::Result<u64> {
-    use std::io::Write;
-    let raw = std::fs::read(source)?;
-    let file = std::fs::File::create(destination)?;
-    let mut encoder = flate2::write::GzEncoder::new(file, flate2::Compression::default());
-    encoder.write_all(&raw)?;
-    encoder.finish()?.sync_all()?;
-    Ok(std::fs::metadata(destination)?.len())
 }
 
 pub type StopSendingAnswer = Box<dyn FnOnce(bool) + Send>;
@@ -1427,10 +1380,10 @@ impl crate::coordinator::AppCoordinator {
 mod tests {
     use super::*;
     use crate::net::stub::{StubTransport, json as reply};
+    use std::cell::RefCell;
     use yukon_engine::BrowserEngine;
     use yukon_state::windows::WindowKind;
     use yukon_ui::report::state::ReportSource;
-    use std::cell::RefCell;
 
     fn send_with(stub: &StubTransport, files: &[ReportFile]) -> (UploadState, Vec<UploadState>) {
         let states = RefCell::new(Vec::new());

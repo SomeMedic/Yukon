@@ -1,6 +1,7 @@
 use gpui::{
     AnyElement, IntoElement, ObjectFit, ParentElement, SharedString, Styled, div, img, prelude::*,
 };
+use yukon_theme::layout::access::permissions;
 use yukon_theme::tokens::{TypeSize, space};
 
 use crate::host_data::{ExtensionInstallView, ExtensionList};
@@ -157,7 +158,6 @@ fn themed_install_dialog(
                 .into_any_element()
         });
     let detail = (!install.permissions.is_empty()).then(|| {
-        let size = 14.5;
         div()
             .id("install-permissions")
             .debug_selector(|| "install-permissions".into())
@@ -166,23 +166,23 @@ fn themed_install_dialog(
             .overflow_y_scroll()
             .flex()
             .flex_col()
-            .pt(px(7.))
-            .gap(px(14.))
+            .pt(px(permissions::TOP))
+            .gap(px(permissions::ROW_GAP))
             .children(install.permissions.iter().map(|warning| {
                 div()
                     .flex_none()
                     .flex()
-                    .gap(px(12.))
-                    .text_size(px(size))
-                    .line_height(px(18.))
+                    .gap(px(space::L))
+                    .text_size(px(permissions::LABEL))
+                    .line_height(px(permissions::LINE))
                     .font_weight(gpui::FontWeight::MEDIUM)
                     .child(
                         div()
                             .flex_none()
                             .flex()
                             .items_center()
-                            .h(px(18.))
-                            .child(icon(warning_glyph(warning), 15., p.text)),
+                            .h(px(permissions::LINE))
+                            .child(icon(warning_glyph(warning), permissions::ICON, p.text)),
                     )
                     .child(
                         div()

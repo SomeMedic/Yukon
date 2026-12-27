@@ -38,7 +38,7 @@ pub(super) fn lagoon_tile(side: f32, dark: bool) -> gpui::Div {
         .continuous_corners()
         .rounded(px(side * LAGOON_CORNER_RATIO))
         .border(px(0.8))
-        .border_color(hsla(RgbaColor::black(0.055)))
+        .border_color(hsla(LAGOON_TILE_EDGE))
         .bg(hsla(if dark {
             LAGOON_DARK_TILE
         } else {
@@ -76,7 +76,7 @@ fn title(c: &Chrome, frame: Rect) -> AnyElement {
     let ink = if lagoon {
         hsla(RgbaColor::WHITE)
     } else if carbon {
-        c.p.text.opacity(0.8)
+        c.p.text.opacity(CARBON_MARK_ALPHA)
     } else {
         c.p.text
     };
@@ -148,7 +148,7 @@ pub(super) fn page(
                     .inset_0()
                     .rounded(px(CARBON_RADIUS))
                     .border_1()
-                    .border_color(c.p.text.opacity(0.07)),
+                    .border_color(c.p.text.opacity(CARBON_EDGE_ALPHA)),
             )
             .when(head.h > space::XL, |body| {
                 body.child(Clock {

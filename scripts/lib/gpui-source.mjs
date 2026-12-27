@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { globSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,6 +25,11 @@ export const withoutComments = (text) => {
   }
   return clean;
 };
+export const workflowFiles = (base = root) => [
+  ...globSync(".github/workflow-templates/**/*.{yml,yaml}", { cwd: base }),
+  ...globSync(".github/workflows/**/*.{yml,yaml}", { cwd: base }),
+].sort();
+
 export function files(dir, filter) {
   return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
     const path = `${dir}/${entry.name}`;

@@ -7,7 +7,7 @@ use gpui::{
 
 use crate::look::Palette;
 use crate::primitives::controls::{ButtonKind, PushButton};
-use crate::primitives::icons::{Icon, icon};
+use crate::primitives::icons::Icon;
 use crate::primitives::text_input::{InputStyle, TextInput};
 use crate::primitives::tokens::space;
 use yukon_theme::layout::library;
@@ -226,31 +226,7 @@ pub(crate) fn library_action(
     p: &Palette,
     handler: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
-    let ink = if primary { p.on_accent } else { p.text };
-    let title = crate::i18n::t(label);
-    PushButton::surface(id, title, handler)
-        .debug_selector(move || id.into())
-        .h(px(library::SEARCH_HEIGHT))
-        .rounded(px(library::chip_radius(p.browser_theme)))
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .gap(px(space::M))
-        .px(px(library::ACTION_PAD))
-        .bg(if primary { p.accent } else { p.panel })
-        .when(!primary, |button| button.border_1().border_color(p.divider))
-        .text_color(ink)
-        .font_weight(gpui::FontWeight::MEDIUM)
-        .text_size(px(library::ACTION_TEXT))
-        .cursor_pointer()
-        .whitespace_nowrap()
-        .hover(|style| style.opacity(0.88))
-        .active(|style| style.opacity(0.72))
-        .when_some(glyph, |button, glyph| {
-            button.child(icon(glyph, library::ACTION_ICON, ink))
-        })
-        .child(title)
+    PushButton::library_action(id, crate::i18n::t(label), glyph, primary, p, handler)
         .into_any_element()
 }
 

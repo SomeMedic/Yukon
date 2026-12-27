@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
-use gpui::{AnyElement, App, Div, FontWeight, Window, div, point, prelude::*};
+use gpui::{AnyElement, App, Div, Window, div, point, prelude::*};
 use yukon_state::commands::Command;
 use yukon_theme::BrowserTheme;
+use yukon_theme::layout::navigation::toolbar as metrics;
+use yukon_theme::tokens::opacity;
 
 use crate::content::find_bar::with_shortcut;
 use crate::content::nav_buttons::{HistoryButton, NavPlace, ReloadButton, back_msgs, history_of};
@@ -14,7 +16,7 @@ use crate::primitives::controls::IconButton;
 use crate::primitives::glass;
 use crate::primitives::icons::Icon;
 use crate::primitives::theme_bridge::{hsla, neutral_ink};
-use crate::primitives::tokens::{capsule, radius, space, type_size};
+use crate::primitives::tokens::{capsule, radius, space, type_size, typography::TextRole};
 use crate::scale::px;
 use crate::sidebar::{app_menu, header::window_menu};
 use crate::window::chrome::{Chrome, tab_title};
@@ -65,15 +67,15 @@ fn ink(c: &Chrome, home: bool) -> ToolbarInk {
     ink.icon = if light {
         neutral_ink(true)
     } else if c.p.browser_theme == BrowserTheme::Carbon && !c.look.high_contrast {
-        c.p.text.opacity(0.82)
+        c.p.text.opacity(metrics::CARBON_ICON)
     } else {
         c.p.text
     };
     if light {
-        ink.hover = ink.icon.opacity(0.16);
-        ink.pressed = ink.icon.opacity(0.26);
+        ink.hover = ink.icon.opacity(opacity::TINT_WASH);
+        ink.pressed = ink.icon.opacity(opacity::CONTAINER_GLOSS_ALPHA);
     }
-    ink.icon_disabled = ink.icon.opacity(0.48);
+    ink.icon_disabled = ink.icon.opacity(metrics::DISABLED_ICON);
     ink
 }
 
@@ -209,7 +211,8 @@ fn actions(c: &Chrome, header: Header, home: bool, ink: ToolbarInk) -> Div {
         (BrowserTheme::Lagoon, false) => plate(c, "theme-actions", bounds, home).px(px(space::M)),
         (BrowserTheme::Canoe, false) => at(bounds).px(px(space::S)).when(home, |row| {
             let fill = hsla(header.theme.colors(c.p.dark).chrome);
-            row.rounded(px(capsule(bounds.h))).bg(fill.opacity(0.94))
+            row.rounded(px(capsule(bounds.h)))
+                .bg(fill.opacity(metrics::CANOE_HOME_FILL))
         }),
         _ => at(bounds),
     }
@@ -328,7 +331,9 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
         );
     }
     if theme == BrowserTheme::Carbon && !header.narrow {
-        row = row.child(at(Rect::new(96., 21., 1., space::XL)).bg(c.p.text.opacity(0.18)));
+        row = row.child(
+            at(Rect::new(96., 21., 1., space::XL)).bg(c.p.text.opacity(metrics::CARBON_DIVIDER)),
+        );
     }
     if theme != BrowserTheme::Canoe {
         row = row.child(navigation(c, header, home, ink));
@@ -341,7 +346,8 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
             address::frame(c, header)
         };
         row = row.child(
-            frame
+            TextRole::TitleEmphasis
+                .apply(frame)
                 .debug_selector(|| "theme-overview-title".into())
                 .flex()
                 .items_center()
@@ -350,8 +356,6 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
                     label.justify_center()
                 })
                 .text_color(c.p.text)
-                .text_size(px(type_size::title()))
-                .font_weight(FontWeight::MEDIUM)
                 .child(t("Tabs")),
         );
     } else if (!home || overview)
@@ -359,13 +363,12 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
     {
         row = if theme == BrowserTheme::Canoe {
             row.child(
-                at(header.field)
+                TextRole::Title
+                    .apply(at(header.field))
                     .flex()
                     .items_center()
                     .justify_center()
                     .text_color(c.p.text)
-                    .text_size(px(type_size::title()))
-                    .font_weight(FontWeight::SEMIBOLD)
                     .child(div().min_w_0().truncate().child(
                         if c.state.split_of(tab.id.as_str()).is_some() {
                             gpui::SharedString::new_static(t("Comparison"))

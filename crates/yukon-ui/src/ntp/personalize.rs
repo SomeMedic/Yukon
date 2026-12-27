@@ -14,7 +14,7 @@ use crate::look::Palette;
 use crate::msg::{Emit, Msg};
 use crate::primitives::controls::{IconButton, tooltip};
 use crate::primitives::icons::{Icon, icon};
-use crate::primitives::tokens::space;
+use crate::primitives::tokens::{opacity, space};
 use crate::window::chrome::Chrome;
 use layout::{Arrangement, tab_position};
 
@@ -443,7 +443,7 @@ impl RenderOnce for PersonalizeCorner {
         } else if self.theme.is_none() {
             p.text_tertiary
         } else {
-            p.text.opacity(0.75)
+            p.text.opacity(opacity::STRONG)
         };
         div()
             .absolute()
@@ -467,12 +467,12 @@ impl RenderOnce for PersonalizeCorner {
                 )
             })
             .child(
-                IconButton::toolbar_surface(
+                IconButton::floating_toolbar_surface(
                     "ntp-customize",
                     "Personalize",
                     side,
-                    capsule(side),
                     open,
+                    solid,
                     &p,
                 )
                 .aria_expanded(open)
@@ -481,9 +481,6 @@ impl RenderOnce for PersonalizeCorner {
                 .right(px(right))
                 .bottom(px(bottom))
                 .children(self.glass)
-                .when(solid, |button| {
-                    button.bg(p.panel).border_1().border_color(p.hairline)
-                })
                 .cursor_pointer()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(move |_, _, cx| {

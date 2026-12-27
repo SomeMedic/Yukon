@@ -2,6 +2,7 @@ use gpui::{AnyElement, Div, ElementId, FontWeight, MouseButton, SharedString, di
 use yukon_state::tabs::{SecurityState, Tab};
 use yukon_state::windows::Popover;
 use yukon_theme::BrowserTheme;
+use yukon_theme::layout::navigation::toolbar as metrics;
 
 use super::{Header, at, bookmark, plate, reload};
 use crate::content::load_fill::{FieldLoadFill, Pace};
@@ -214,7 +215,7 @@ fn field(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk) -> AnyElement {
             row.child(div().mr(px(space::L)).flex_none().child(icon(
                 Icon::LockFill,
                 icon_size::M,
-                ink.text.opacity(0.58),
+                ink.text.opacity(metrics::SECURITY_ICON),
             )))
         })
         .child(
@@ -246,12 +247,12 @@ pub(super) fn frame(c: &Chrome, header: Header) -> Div {
     } else {
         at(rect)
             .rounded(px(header.corner))
-            .bg(c.p.text.opacity(if header.narrow { 0.065 } else { 0.046 }))
+            .bg(c.p.text.opacity(metrics::address_fill(header.narrow)))
             .border_1()
             .border_color(if c.look.high_contrast {
                 c.p.divider
             } else {
-                c.p.text.opacity(0.06)
+                c.p.text.opacity(metrics::ADDRESS_EDGE)
             })
     }
 }

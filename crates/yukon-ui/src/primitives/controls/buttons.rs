@@ -261,6 +261,19 @@ impl IconButton {
         )
     }
 
+    pub(crate) fn floating_toolbar_surface(
+        id: impl Into<ElementId>,
+        label: impl Into<SharedString>,
+        side: f32,
+        open: bool,
+        solid: bool,
+        p: &Palette,
+    ) -> Stateful<Div> {
+        Self::toolbar_surface(id, label, side, capsule(side), open, p).when(solid, |button| {
+            button.bg(p.panel).border_1().border_color(p.hairline)
+        })
+    }
+
     pub(crate) fn toolbar_surface_on(
         base: Div,
         id: impl Into<ElementId>,

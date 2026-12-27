@@ -1,4 +1,5 @@
 use super::*;
+use yukon_theme::layout::{CANOE_PAGE_EDGE_ALPHA, navigation::toolbar::CANOE_DISABLED_HISTORY};
 
 const SHELF_SHADOW: ShadowLevel = ShadowLevel {
     opacity_dark: 0.20,
@@ -21,7 +22,7 @@ fn history(c: &Chrome, shelf: Shelf, back: bool) -> IconButton {
         .glyph(if shelf.narrow { 16. } else { 17. })
         .weight(SymbolWeight::Medium)
         .color(c.p.text)
-        .disabled_color(c.p.text.opacity(0.47))
+        .disabled_color(c.p.text.opacity(CANOE_DISABLED_HISTORY))
         .tooltip(title, c.p);
     let Some(tab) = c.active else {
         return button.disabled(true);
@@ -213,7 +214,7 @@ pub(super) fn render(
         .rounded(px(shelf.corner))
         .bg(paper)
         .border_1()
-        .border_color(p.text.opacity(0.38))
+        .border_color(p.text.opacity(CANOE_PAGE_EDGE_ALPHA))
         .when(!shelf.narrow && !shelf.private_home(), |bar| {
             bar.shadow(tokens::shadows(&SHELF_SHADOW, p.dark))
         })
@@ -226,9 +227,13 @@ pub(super) fn render(
                 bar.child(div().w(px(shelf.controls)))
             }
         })
-        .when(!shelf.narrow, |bar| bar.child(divider(p).ml(px(8.))))
+        .when(!shelf.narrow, |bar| {
+            bar.child(divider(p).ml(px(tokens::space::M)))
+        })
         .child(div().flex_none().mx(px(shelf.gutter)).child(tabs))
-        .when(!shelf.narrow, |bar| bar.child(divider(p).mr(px(8.))))
+        .when(!shelf.narrow, |bar| {
+            bar.child(divider(p).mr(px(tokens::space::M)))
+        })
         .child(plus(c, shelf.controls))
         .when(shelf.overview, |bar| bar.child(all_tabs(c, shelf.controls)))
         .into_any_element()

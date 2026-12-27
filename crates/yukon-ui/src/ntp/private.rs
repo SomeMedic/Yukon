@@ -4,6 +4,7 @@ use crate::icon_picker::symbols::SymbolWeight;
 use crate::primitives::a11y::{Accessible, Role};
 use crate::primitives::icons::{Icon, symbol_icon};
 use crate::primitives::theme_bridge::hsla;
+use crate::primitives::tokens::opacity;
 use crate::scale::px;
 use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
@@ -134,7 +135,7 @@ pub(super) fn page(
                 .flex_none()
                 .flex()
                 .items_center().justify_center()
-                .mb(px(22.))
+                .mb(px(PRIVATE_SYMBOL_GAP))
                 .child(symbol_icon("theatermasks", Icon::Incognito, metrics.symbol, accent)
                     .weight(SymbolWeight::Medium))
         ))
@@ -151,8 +152,8 @@ pub(super) fn page(
         )
         .when(show_blurb, |d| d.child(
             div().debug_selector(|| "ntp-incognito-blurb".into())
-                .mt(px(14.)).w(px(bar.w.min(SUMMARY_WIDTH)))
-                .flex_none().text_size(px(HINT)).line_height(px(25.)).text_color(color.opacity(0.90))
+                .mt(px(PRIVATE_SUMMARY_GAP)).w(px(bar.w.min(SUMMARY_WIDTH)))
+                .flex_none().text_size(px(HINT)).line_height(px(PRIVATE_SUMMARY_LINE)).text_color(color.opacity(opacity::NEAR_OPAQUE))
                 .child(t("Yukon clears your browsing history and site data when you close all private windows. Bookmarks and downloaded files stay on this device."))
         ));
     div()
