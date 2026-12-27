@@ -49,7 +49,7 @@ pub fn install_dialog(c: &Chrome, install: &ExtensionInstallView) -> AnyElement 
                 .mt(px(space::XL))
                 .text_size(px(TypeSize::Body.points()))
                 .text_color(p.text_secondary)
-                .child(NO_PERMISSIONS)
+                .child(crate::i18n::t(NO_PERMISSIONS))
                 .into_any_element(),
         );
     } else {
@@ -83,7 +83,7 @@ pub fn install_dialog(c: &Chrome, install: &ExtensionInstallView) -> AnyElement 
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .child(SharedString::from(warning.clone())),
+                                .child(crate::i18n::extension_permission(warning)),
                         )
                 }))
                 .into_any_element(),
@@ -198,7 +198,7 @@ fn themed_install_dialog(
                             .flex_1()
                             .min_w_0()
                             .whitespace_normal()
-                            .child(SharedString::from(warning.clone())),
+                            .child(crate::i18n::extension_permission(warning)),
                     )
             }))
             .into_any_element()
@@ -207,17 +207,6 @@ fn themed_install_dialog(
         NO_PERMISSIONS
     } else {
         "This extension will be able to:"
-    };
-    let name = if install.name.is_empty() {
-        crate::i18n::t("Extension")
-    } else {
-        &install.name
-    };
-    let args = &[("name", name)];
-    let question = match install.kind.as_str() {
-        "re-enable" => crate::i18n::tf("Turn “{name}” back on?", args),
-        "permissions" => crate::i18n::tf("“{name}” needs new permissions", args),
-        _ => crate::i18n::tf("Add “{name}”?", args),
     };
     let decline = match install.kind.as_str() {
         "permissions" | "re-enable" => "Cancel",
@@ -228,7 +217,7 @@ fn themed_install_dialog(
         close_id: "extension-install-close",
         glyph,
         source: crate::i18n::t("Browser extension").into(),
-        question: question.into(),
+        question: install.title().into(),
         description: crate::i18n::t(message).into(),
         detail,
         decline: ("install-cancel", decline, cancel.clone()),

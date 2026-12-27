@@ -6,13 +6,13 @@ use std::ops::{BitOr, BitOrAssign};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
 
-use yukon_engine::NativeViewHandle;
-use yukon_state::model::Millis;
-use yukon_state::{ProfileId, TabId};
 use futures::StreamExt as _;
 use futures::channel::mpsc;
 use gpui::{Context, Image, Task, Window};
 use parking_lot::Mutex;
+use yukon_engine::NativeViewHandle;
+use yukon_state::model::Millis;
+use yukon_state::{ProfileId, TabId};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct HostTopics(u16);
@@ -507,14 +507,15 @@ pub struct ExtensionInstallView {
 impl ExtensionInstallView {
     pub fn title(&self) -> String {
         let name = if self.name.is_empty() {
-            "Extension"
+            crate::i18n::t("Extension")
         } else {
             &self.name
         };
+        let args = &[("name", name)];
         match self.kind.as_str() {
-            "re-enable" => format!("Turn “{name}” back on?"),
-            "permissions" => format!("“{name}” needs new permissions"),
-            _ => format!("Add “{name}”?"),
+            "re-enable" => crate::i18n::tf("Turn “{name}” back on?", args),
+            "permissions" => crate::i18n::tf("“{name}” needs new permissions", args),
+            _ => crate::i18n::tf("Add “{name}”?", args),
         }
     }
 

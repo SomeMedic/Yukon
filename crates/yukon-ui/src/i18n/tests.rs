@@ -329,3 +329,92 @@ fn russian_chrome_respects_the_explicit_language_and_leaves_real_titles_alone() 
         );
     }
 }
+
+#[test]
+fn russian_extension_permissions_keep_origins_and_pass_through_unknown_warnings() {
+    use yukon_state::extension_rules::permission_warnings;
+    let permissions = [
+        "bookmarks",
+        "clipboardRead",
+        "clipboardWrite",
+        "contentSettings",
+        "desktopCapture",
+        "downloads",
+        "downloads.open",
+        "geolocation",
+        "management",
+        "nativeMessaging",
+        "notifications",
+        "privacy",
+        "readingList",
+        "sessions",
+        "system.storage",
+        "tabGroups",
+        "topSites",
+        "ttsEngine",
+        "webAuthenticationProxy",
+        "declarativeNetRequest",
+        "history",
+        "tabs",
+    ];
+    with_locale(Locale::Russian, || {
+        for permission in permissions {
+            let warnings = permission_warnings(&[permission.to_owned()], &[]);
+            assert!(!warnings.is_empty());
+            for warning in warnings {
+                assert_ne!(
+                    extension_permission(&warning).as_ref(),
+                    warning,
+                    "{permission}"
+                );
+            }
+        }
+        let hosts = [
+            "https://a.test/*",
+            "https://*.b.test/*",
+            "https://c.test:443/*",
+        ]
+        .map(String::from);
+        let warnings = permission_warnings(&[], &hosts);
+        assert_eq!(
+            extension_permission(&warnings[0]).as_ref(),
+            "Читать и изменять ваши данные на сайтах a.test, b.test со всеми поддоменами и c.test:443"
+        );
+        assert_eq!(
+            extension_permission("Read and change your bookmarks").as_ref(),
+            "Просматривать и изменять закладки"
+        );
+        for text in [
+            "site.example",
+            "Cancel",
+            "Read and change your data on {origin}",
+            "Доступ к сайтам",
+        ] {
+            assert_eq!(extension_permission(text).as_ref(), text);
+        }
+    });
+    with_locale(Locale::English, || {
+        let warning = "Read and change your bookmarks";
+        assert_eq!(extension_permission(warning).as_ref(), warning);
+    });
+}
+
+#[test]
+fn russian_password_manager_notes_cover_each_platform_and_location() {
+    use crate::platform_copy::Platform;
+    use crate::settings::subpages::password_manager_apps_note;
+    with_locale(Locale::Russian, || {
+        for (platform, installed) in [
+            (Platform::Linux, false),
+            (Platform::Windows, false),
+            (Platform::Mac, false),
+            (Platform::Mac, true),
+        ] {
+            let note = password_manager_apps_note(platform, installed);
+            assert!(t(note).contains("Расширения"));
+            for product in ["1Password", "Bitwarden", "KeePassXC", "Proton Pass"] {
+                assert!(t(note).contains(product));
+            }
+        }
+    });
+}

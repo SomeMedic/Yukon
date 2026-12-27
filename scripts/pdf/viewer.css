@@ -1,34 +1,40 @@
 html:not([is-print-preview]) body {
-  background-color: #e9edf2;
+  background-color: #eeeff1;
 }
 
 pdf-viewer#viewer {
   --viewer-pdf-sidenav-min-width: 173px;
-  --viewer-pdf-toolbar-background-color: #47586c;
-  --viewer-side-background-color: #3a495d;
-  --viewer-border-color: rgb(255 255 255 / 21%);
-  --viewer-icon-focus-outline-color: #b6ddff;
+  --viewer-pdf-toolbar-background-color: #fff;
+  --yukon-pdf-text: #20232a;
+  --yukon-pdf-accent: #0961c9;
+  --yukon-pdf-line: rgb(20 28 40 / 12%);
+  --yukon-pdf-field: rgb(20 28 40 / 5%);
+  --yukon-pdf-hover: rgb(20 28 40 / 8%);
+  --yukon-pdf-active: rgb(20 28 40 / 15%);
+  --viewer-text-input-selection-color: rgb(34 117 234 / 26%);
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([is-print-preview]) body {
-    background-color: #131b27;
+    background-color: #242c37;
   }
 
   pdf-viewer#viewer {
     --viewer-pdf-toolbar-background-color: #232e3c;
-    --viewer-side-background-color: #232e3c;
-    --viewer-border-color: rgb(255 255 255 / 14%);
-    --viewer-icon-focus-outline-color: #74bfff;
+    --yukon-pdf-text: #f7f9fc;
+    --yukon-pdf-accent: #83c5ff;
+    --yukon-pdf-line: rgb(255 255 255 / 14%);
+    --yukon-pdf-field: rgb(255 255 255 / 7%);
+    --yukon-pdf-hover: rgb(255 255 255 / 10%);
+    --yukon-pdf-active: rgb(255 255 255 / 20%);
+    --viewer-text-input-selection-color: rgb(102 169 255 / 35%);
   }
 }
 
 @media (prefers-contrast: more) {
   pdf-viewer#viewer {
-    --viewer-pdf-toolbar-background-color: #1b1b1e;
-    --viewer-side-background-color: #1b1b1e;
-    --viewer-border-color: #adb3bf;
-    --viewer-icon-focus-outline-color: white;
+    --yukon-pdf-line: var(--yukon-pdf-text);
+    --yukon-pdf-accent: var(--yukon-pdf-text);
   }
 }

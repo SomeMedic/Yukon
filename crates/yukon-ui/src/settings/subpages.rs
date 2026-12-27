@@ -1483,7 +1483,7 @@ fn extension_page(view: &SettingsWindowView, profile: &ProfileId, id: &str) -> A
             .iter()
             .map(|permission| {
                 row(format!("ext-permission:{permission}"), &p)
-                    .title_line(permission.clone())
+                    .title_line(crate::i18n::extension_permission(permission))
                     .into_any_element()
             })
             .collect()

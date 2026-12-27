@@ -147,6 +147,50 @@ pub fn shared(english: SharedString) -> SharedString {
     }
 }
 
+pub(crate) fn extension_permission(warning: &str) -> SharedString {
+    if active() == Locale::Russian {
+        if let Some(label) = lookup(Locale::Russian, &format!("Extension permission: {warning}")) {
+            return SharedString::new_static(label);
+        }
+        if let Some(sites) = warning.strip_prefix("Read and change your data on ")
+            && let Some(label) = permission_sites(sites)
+        {
+            return label.into();
+        }
+    }
+    warning.to_owned().into()
+}
+
+fn permission_sites(sites: &str) -> Option<String> {
+    let site = |name: &str| {
+        let wildcard = name
+            .strip_prefix("all ")
+            .and_then(|s| s.strip_suffix(" sites"));
+        let host = wildcard.unwrap_or(name);
+        if host.is_empty()
+            || !host
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c))
+        {
+            return None;
+        }
+        Some(if wildcard.is_some() {
+            format!("{host} со всеми поддоменами")
+        } else {
+            host.to_owned()
+        })
+    };
+    let label = if let Some((first, last)) = sites.split_once(", and ") {
+        let (a, b) = first.split_once(", ")?;
+        format!("на сайтах {}, {} и {}", site(a)?, site(b)?, site(last)?)
+    } else if let Some((a, b)) = sites.split_once(" and ") {
+        format!("на сайтах {} и {}", site(a)?, site(b)?)
+    } else {
+        format!("на сайте {}", site(sites)?)
+    };
+    Some(format!("Читать и изменять ваши данные {label}"))
+}
+
 pub fn fill(template: &str, args: &[(&str, &str)]) -> String {
     let mut out = String::with_capacity(template.len());
     let mut rest = template;
