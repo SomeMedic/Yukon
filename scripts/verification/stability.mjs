@@ -1,0 +1,249 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { GpuiControl, writeGpuiAccess } from "../benchmarks/desktop/gpui-driver.mjs";
+import { until } from "../benchmarks/desktop/vitals/instance.mjs";
+import { medianOrNull } from "../benchmarks/desktop/median.mjs";
+import { cloneTree } from "../benchmarks/desktop/template-cache.mjs";
+import { footprint, processProbe, usageDelta } from "../benchmarks/desktop/vitals/probes/process.mjs";
+import { launch, session, sleep } from "../lib/instance.mjs";
+import { forgetApps } from "../lib/launchservices.mjs";
+import { buildPath } from "./scenario.mjs";
+
+const root = resolve(import.meta.dirname, "../..");
+const themes = { lagoon: ["tide", "twilight"], carbon: ["silk", "ink"], canoe: ["paddle", "nocturne"] };
+const scenes = Object.entries(themes).flatMap(([browserTheme, names]) =>
+  names.map((name, i) => ({ name, browserTheme, appearance: i ? "dark" : "light" })));
+
+export function firstFrame(data) {
+  assert.ok(data.length > 13 && /^GIF8[79]a$/.test(data.toString("ascii", 0, 6)));
+  const table = (flags) => (flags & 128) ? 6 << (flags & 7) : 0;
+  let i = 13 + table(data[10]);
+  while (i < data.length) {
+    const block = data[i++];
+    if (block === 0x21) i++;
+    else if (block === 0x2c) i += 10 + table(data[i + 8]);
+    else throw new Error("Expected a GIF extension or image");
+    while (i < data.length && data[i]) i += data[i] + 1;
+    assert.equal(data[i++], 0, "Truncated GIF");
+    if (block === 0x2c) return Buffer.concat([data.subarray(0, i), Buffer.from([0x3b])]);
+  }
+  throw new Error("Missing first frame");
+}
+
+export function matrix(rounds) {
+  return Array.from({ length: rounds }, (_, i) => {
+    const order = [...scenes.slice(i * 2), ...scenes.slice(0, i * 2)];
+    return (i % 2 ? [true, false] : [false, true]).map((moving) => ({ round: i + 1, moving, order }));
+  }).flat();
+}
+
+export function accelerator(text) {
+  const found = [...text.matchAll(/"Device Utilization %"\s*=\s*(\d+)/g)];
+  return found.length === 1 && +found[0][1] <= 100 ? +found[0][1] : null;
+}
+
+function deviceGpu() {
+  try {
+    return accelerator(execFileSync("/usr/sbin/ioreg", ["-r", "-c", "AGXAccelerator", "-d", "1"], {
+      encoding: "utf8", timeout: 3000, maxBuffer: 8 << 20,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+export function readings(start, end, gpu) {
+  const { total, kinds, matched } = usageDelta(start, end);
+  const stable = matched === start.length && matched === end.length;
+  const samples = gpu.filter(Number.isFinite);
+  return {
+    stable, processes: end.length, memoryMiB: footprint(end).totalMB,
+    cpuPct: stable ? total.cpu : null, wakeupsPerSecond: stable ? total.wakeups : null,
+    powerMw: stable ? total.milliwatts ?? null : null,
+    gpuProcessCpuPct: stable ? kinds["gpu-process"]?.cpu ?? null : null,
+    deviceGpuMedianPct: medianOrNull(samples), deviceGpuSamples: samples.length,
+  };
+}
+
+async function measure(probe, seconds) {
+  const gpu = [];
+  const first = probe();
+  const start = performance.now();
+  for (let n = 1; n <= seconds; n++) {
+    await sleep(Math.max(0, start + 1000 * n - performance.now()));
+    gpu.push(deviceGpu());
+  }
+  return { seconds: (performance.now() - start) / 1000, ...readings(first, probe(), gpu) };
+}
+
+async function withProfile(ctx, tabs, prepare, run) {
+  const { app, dir, snapshot } = ctx;
+  const data = mkdtempSync(join(dir, "p-"));
+  const settings = {
+    restoreSession: true, cliControl: true, searchSuggestions: false, browserTheme: "lagoon", appearance: "light",
+    language: "ru", newTabOpens: "page", warnBeforeQuitting: false,
+  };
+  writeGpuiAccess(data);
+  prepare(data);
+  const browser = await launch(app, {
+    data, env: { HOME: data, CFFIXED_USER_HOME: data, YUKON_FRAME_TAP: "", ...ctx.render },
+    test: { keychain: "file" }, instance: { syncFolder: join(data, "Sync") },
+    session: session({ tabs, settings, windows: [{ frame: [20, 40, 1360, 852] }] }), onboarded: true,
+    files: { "telemetry.json": { sharing: false, installId: null, decidedAt: 1, askDoneAt: 1 } },
+    args: ["--disable-background-networking", "--disable-sync", "--use-mock-keychain"],
+  });
+  let ctl;
+  try {
+    ctl = await GpuiControl.open(data, { alive: () => !browser.exited, timeoutMs: 15000 });
+    await ctl.must("windows.setFrame", { window: "w1", frame: [20, 40, 1360, 852] });
+    await run({ ctl, browser, probe: () => snapshot(browser.pid, app) });
+  } finally {
+    ctl?.close();
+    const result = await browser.quit();
+    assert.equal(result.how, "quit", "Unexpected exit or forced shutdown");
+    rmSync(data, { recursive: true });
+  }
+}
+
+function region(browser, dir) {
+  const windows = browser.windows();
+  assert.equal(windows.length, 1);
+  const id = windows[0];
+  assert.ok(Number.isSafeInteger(id) && id > 0);
+  const path = join(dir, "scene.png"), crop = join(dir, "scene.bmp");
+  execFileSync("/usr/sbin/screencapture", ["-x", "-o", "-l" + id, path], { timeout: 8000 });
+  const png = readFileSync(path);
+  const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+  const x = Math.floor(w * 0.25), y = Math.floor(h * 0.11);
+  const width = Math.floor(w * 0.7), height = Math.floor(h * 0.77);
+  execFileSync("/usr/bin/sips", ["-c", String(height), String(width), "--cropOffset", String(y), String(x),
+    "-s", "format", "bmp", path, "--out", crop], { timeout: 8000 });
+  const data = readFileSync(crop);
+  assert.ok(data.length >= height * width * 3);
+  return data.subarray(data.readUInt32LE(10));
+}
+
+async function wallpapers(ctx, quick) {
+  for (const { moving, round, order } of matrix(quick ? 1 : 3)) {
+    await withProfile({ ...ctx, render: { YUKON_TEST_RENDER_HIDDEN: "1" } }, [{ id: "home" }], (data) => {
+      const folder = join(data, "Wallpapers");
+      mkdirSync(folder);
+      for (const { name } of scenes) {
+        const gif = readFileSync(join(root, "crates/yukon-ui/assets/themes", name + ".gif"));
+        writeFileSync(join(folder, name + ".media"), moving ? gif : firstFrame(gif));
+      }
+    }, async ({ ctl, browser, probe }) => {
+      for (const { name, browserTheme, appearance } of quick ? order.slice(0, 1) : order) {
+        await ctl.must("settings.set", { values: { browserTheme, appearance } });
+        await sleep(2500);
+        const settings = await ctl.must("settings.get", { keys: ["browserTheme", "appearance"] });
+        assert.equal(settings.browserTheme, browserTheme);
+        assert.equal(settings.appearance, appearance);
+        const stats = await measure(probe, quick ? 2 : 8);
+        const a = region(browser, ctx.dir);
+        await sleep(440);
+        const b = region(browser, ctx.dir);
+        assert.equal(a.length, b.length);
+        let differentBytes = 0;
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differentBytes++;
+        const changed = differentBytes > 1000;
+        ctx.record({ name, browserTheme, appearance, moving, changed, differentBytes, round, ...stats });
+        assert.equal(changed, moving, "Unexpected motion in " + name);
+      }
+    });
+  }
+}
+
+async function loadTabs(ctx, quick) {
+  const server = createServer((req, res) => {
+    const id = /^\/tab\/(\d+)$/.exec(req.url)?.[1];
+    if (!id) return res.writeHead(404).end();
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.end('<!doctype html><title>Yukon ' + id + '</title><h1>Вкладка ' + id + '</h1><input id="draft">');
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const url = (n) => "http://127.0.0.1:" + server.address().port + "/tab/" + n;
+  try {
+    await withProfile(ctx, [{ id: "seed", url: url(1) }], () => {}, async ({ browser, ctl, probe }) => {
+      const first = async () => {
+        const t = (await browser.targets()).find((t) => t.url === url(1));
+        assert.ok(t, "First page is no longer available");
+        return browser.page((entry) => entry.id === t.id);
+      };
+      const seed = await browser.page((t) => t.url === url(1));
+      try {
+        await until(() => seed.eval("document.readyState === 'complete' && !!document.querySelector('#draft')"), "first form");
+        assert.equal(await seed.eval("document.querySelector('#draft').value = 'Yukon draft'"), "Yukon draft");
+      } finally { seed.close(); }
+      let count = 1;
+      for (const target of quick ? [3] : [3, 30, 100]) {
+        for (; count < target; count++) {
+          await ctl.must("new_tab", { url: url(count + 1) });
+          const page = await browser.page((t) => t.url === url(count + 1));
+          try {
+            await until(() => page.eval("document.readyState === 'complete' && !!document.querySelector('#draft')"), "form on tab " + (count + 1));
+            assert.equal(await page.eval("document.title"), "Yukon " + (count + 1));
+          } finally { page.close(); }
+        }
+        await sleep(3000);
+        const tabs = await ctl.must("tabs.list");
+        assert.equal(tabs.length, target);
+        const addresses = new Set(tabs.map((t) => t.url));
+        for (let i = 1; i <= target; i++) assert.ok(addresses.has(url(i)), "Lost tab " + i);
+        const stats = await measure(probe, quick ? 2 : 12);
+        const live = (await browser.targets()).filter((t) => addresses.has(t.url)).length;
+        await ctl.must("activate_tab", { tab: "seed" });
+        assert.equal((await ctl.must("windows.get", { window: "w1" })).activeTab, "seed");
+        const page = await first();
+        try { assert.equal(await page.eval("document.querySelector('#draft').value"), "Yukon draft"); }
+        finally { page.close(); }
+        ctx.record({ count: target, live, draft: true, ...stats });
+      }
+      for (const t of await ctl.must("tabs.list")) if (t.id !== "seed") await ctl.must("close_tab", { tab: t.id });
+      assert.equal((await ctl.must("tabs.list")).length, 1);
+      await sleep(quick ? 1000 : 15000);
+      ctx.record({ count: 1, afterClose: true, ...await measure(probe, quick ? 2 : 8) });
+    });
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+}
+
+async function main(mode, output, flag) {
+  assert.equal(process.platform, "darwin");
+  assert.ok(["tabs", "wallpapers"].includes(mode) && output && (!flag || flag === "--quick"));
+  const source = buildPath();
+  assert.equal(realpathSync(source), source);
+  const build = JSON.parse(readFileSync(join(source, "../Yukon-build.json"), "utf8"));
+  assert.equal(createHash("sha256").update(readFileSync(join(source, "Contents/MacOS/yukon"))).digest("hex"), build.executableSha256);
+  assert.ok(!existsSync(output), "Use a new report filename");
+  const report = { mode, quick: !!flag, build, samples: [], complete: false };
+  const save = () => writeFileSync(output, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
+  save();
+  const dir = mkdtempSync(join(homedir(), ".ys-"));
+  const app = join(dir, "Yukon.app");
+  const acperf = join(dir, "acperf");
+  try {
+    cloneTree(source, app);
+    execFileSync("swiftc", ["-O", join(root, "scripts/benchmarks/desktop/acperf.swift"), "-o", acperf]);
+    const snapshot = processProbe({ acperf: (...args) => execFileSync(acperf, args, { encoding: "utf8", timeout: 10000 }) });
+    const record = (row) => { report.samples.push(row); save(); console.log(JSON.stringify(row)); };
+    await (mode === "tabs" ? loadTabs : wallpapers)({ dir, app, snapshot, record }, !!flag);
+    report.complete = true;
+    save();
+  } finally {
+    if (existsSync(app)) forgetApps([app]);
+    if (!readdirSync(dir).some((p) => existsSync(join(dir, p, "YukonControl.sock")))) rmSync(dir, { recursive: true });
+  }
+}
+
+if (process.argv[1] === import.meta.filename) await main(...process.argv.slice(2));

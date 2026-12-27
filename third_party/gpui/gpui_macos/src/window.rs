@@ -1977,7 +1977,7 @@ impl MacWindow {
             let native_view: *mut AnyObject = msg_send![native_view, initWithFrame: content_bounds];
             assert!(!native_view.is_null());
 
-            let films_while_hidden = gpui::frame_tap::films_hidden_windows();
+            let films_while_hidden = render_while_hidden();
             let metal_frames =
                 paces_with_metal_frames(MetalFrameSource::is_available(), films_while_hidden)
                     .then(|| Rc::new(MetalFrames::from_env()));
@@ -3957,7 +3957,7 @@ impl PlatformWindow for MacWindow {
     }
 
     fn films_while_hidden(&self) -> bool {
-        gpui::frame_tap::films_hidden_windows()
+        render_while_hidden()
     }
 
     fn begin_material_motion(&self) {
@@ -7399,6 +7399,23 @@ where
     }
 }
 
+fn hidden_benchmark(background: Option<&str>, render: Option<&str>) -> bool {
+    background == Some("1") && render == Some("1")
+}
+
+fn render_while_hidden() -> bool {
+    static RENDER: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *RENDER.get_or_init(|| {
+        gpui::frame_tap::films_hidden_windows()
+            || hidden_benchmark(
+                std::env::var(gpui::frame_tap::BACKGROUND_ENV)
+                    .ok()
+                    .as_deref(),
+                std::env::var("YUKON_TEST_RENDER_HIDDEN").ok().as_deref(),
+            )
+    })
+}
+
 fn counts_as_occlusion_visible(occlusion_visible: bool, films_while_hidden: bool) -> bool {
     occlusion_visible || films_while_hidden
 }
@@ -7625,6 +7642,19 @@ mod tests {
         assert!(mode.wants_link());
         assert!(!watches_metal_link(&mode, &source));
         assert!(frames.demand.take());
+    }
+
+    #[test]
+    fn rendering_hidden_benchmarks_requires_both_explicit_switches() {
+        let states = [None, Some(""), Some("0"), Some("false"), Some("1")];
+        for background in states {
+            for render in states {
+                assert_eq!(
+                    hidden_benchmark(background, render),
+                    matches!((background, render), (Some("1"), Some("1")))
+                );
+            }
+        }
     }
 
     #[test]

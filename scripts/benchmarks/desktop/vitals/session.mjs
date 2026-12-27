@@ -20,14 +20,18 @@ export function paint(app, url, id) {
   return visit(app, url, id, async (page, target) => {
     const state = await until(() => page.evaluate(`document.readyState === "complete" && window.vitals?.fcp && !document.hidden && ({
       fcp: vitals.fcp, ad: !!window.adSlots, tracker: !!window.trackerEvents, viewport: [innerWidth, innerHeight]
-    })`), "visible fixture paint");
+    })`), "visible fixture paint").catch(async (error) => {
+      const details = await page.evaluate("({ready:document.readyState, hidden:document.hidden, painted:!!window.vitals?.fcp})")
+        .catch(() => null);
+      throw new Error(`${error.message} for target ${target.id} ${JSON.stringify(details)}`, { cause: error });
+    });
     return { id: target.id, url, ...state };
   });
 }
 
 async function open(app, url, newWindow = false) {
   const start = Date.now();
-  const { targetId } = await app.root.send("Target.createTarget", { url, newWindow });
+  const { targetId } = await app.root.send("Target.createTarget", { url, newWindow, background: false });
   const tab = await paint(app, url, targetId);
   return { ...tab, elapsed: tab.fcp - start };
 }
@@ -42,7 +46,7 @@ async function switchTo(app, tab) {
   });
 }
 
-async function commandBar(app, page) {
+export async function commandBar(app, page) {
   if (app.acperfBin && !JSON.parse(execFileSync(app.acperfBin, ["canpost"])).allowed) throw new Error("macOS event posting unavailable");
   const ready = await page.evaluate(`(() => {
     if (!document.hasFocus()) return false;
@@ -69,6 +73,7 @@ async function commandBar(app, page) {
     return shown - start;
   } finally {
     await key("esc");
+    await until(() => page.evaluate("document.hasFocus() && !document.hidden"), "focus after closing command bar", 3000);
   }
 }
 
