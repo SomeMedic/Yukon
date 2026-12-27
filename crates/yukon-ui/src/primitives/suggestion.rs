@@ -206,6 +206,7 @@ pub(crate) fn browser_option(
     selected: bool,
     look: &Look,
 ) -> Stateful<Div> {
+    use super::a11y::{Accessible, Role};
     use yukon_theme::layout::search::{ICON_GAP, ROW_PAD, SearchLayout};
     let theme = look.p.browser_theme;
     let metrics = SearchLayout::of(theme);
@@ -216,8 +217,14 @@ pub(crate) fn browser_option(
     } else {
         look.p.row_selected
     };
-    let hover = if selected { fill } else { look.p.command_hover };
-    ListRow::option_surface(id, label, selected, fill, hover)
+    div()
+        .id(id)
+        .a11y_raw(Role::ListBoxOption, label)
+        .aria_selected(selected)
+        .relative()
+        .flex()
+        .items_center()
+        .when(selected, |row| row.bg(fill))
         .rounded(px(metrics.row_radius))
         .px(px(ROW_PAD))
         .gap(px(ICON_GAP))

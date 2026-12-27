@@ -2,13 +2,13 @@ use crate::primitives::tokens::typography::TextRole;
 use std::collections::HashMap;
 
 use crate::scale::px;
-use yukon_state::tabs::Tab;
-pub use yukon_state::tile_letters::{MAX, MAX_LENGTH, clean_tile_letters};
-use yukon_state::{BrowserState, TabId};
 use gpui::{
     AnchoredPositionMode, AnyElement, App, Bounds, Context, Entity, IntoElement, ParentElement,
     Pixels, Render, RenderOnce, Styled, Window, anchored, canvas, deferred, div, point, prelude::*,
 };
+use yukon_state::tabs::Tab;
+pub use yukon_state::tile_letters::{MAX, MAX_LENGTH, clean_tile_letters};
+use yukon_state::{BrowserState, TabId};
 
 use crate::look::Palette;
 use crate::msg::{Emit, Msg};
@@ -251,6 +251,7 @@ impl Render for LettersView {
         let p = self.p;
         let draft = self.input.read(cx).text().to_owned();
         p.popover_panel("tile-letters", RADIUS)
+            .animated_panel(p.panel)
             .debug_selector(|| "tile-letters".into())
             .w(px(WIDTH))
             .p(px(PAD))

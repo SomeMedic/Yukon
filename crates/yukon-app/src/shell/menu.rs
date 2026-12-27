@@ -360,6 +360,22 @@ impl Shell {
         localize_menus(&mut bar.menus);
         let mut dock = yukon_engine::macos::dock_menu::dock_menu(&context);
         localize_menus(std::slice::from_mut(&mut dock));
+        // The Dock shows a full sentence only for two profiles. Never pass a
+        // profile's name through the message catalogue as a standalone key.
+        if context.profiles.len() == 2 {
+            for item in &mut dock.items {
+                if let yukon_engine::macos::menu::MenuItem::Command(command) = item
+                    && command.command == "newWindow"
+                    && let Some(profile) = context
+                        .profiles
+                        .iter()
+                        .find(|p| Some(p.id.as_str()) == command.arg.as_deref())
+                {
+                    command.title =
+                        yukon_ui::i18n::tf("New {profile} Window", &[("profile", &profile.title)]);
+                }
+            }
+        }
         match self.mode {
             ShellMode::Hosted => {
                 if !install(&bar, &dock, shortcuts_changed, coordinator) {

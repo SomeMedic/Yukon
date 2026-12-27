@@ -263,7 +263,10 @@ pub fn more_menu(c: &Chrome, tab: &Tab) -> Vec<MenuEntry> {
         page.push(with(
             MenuItem::new(
                 "site-other-engine",
-                format!("Open Page in {}", engines::engine_name(other)),
+                crate::i18n::tf(
+                    "Open Page in {engine}",
+                    &[("engine", engines::engine_name(other))],
+                ),
             )
             .symbol(engines::engine_symbol(other)),
             close_then(vec![Msg::Site(SiteMsg::TogglePageEngine(tab.id.clone()))]),
@@ -412,10 +415,16 @@ pub fn translate_menu_entries(
             .msg(answer(SiteAnswer::ShowOriginal))
             .entry()
     } else {
-        MenuItem::new("translate", format!("Translate to {}", view.target_name))
-            .icon(Icon::Globe)
-            .msg(answer(SiteAnswer::Translate))
-            .entry()
+        MenuItem::new(
+            "translate",
+            crate::i18n::tf(
+                "Translate to {language}",
+                &[("language", &view.target_name)],
+            ),
+        )
+        .icon(Icon::Globe)
+        .msg(answer(SiteAnswer::Translate))
+        .entry()
     };
     let languages = language_items(tab, languages);
     let mut lead = vec![first];
@@ -462,9 +471,9 @@ impl EngineChoice {
     pub fn recommended_title(&self) -> String {
         let name = yukon_state::engines::engine_name(self.recommended);
         if self.streaming {
-            format!("Recommended ({name})")
+            crate::i18n::tf("Recommended ({name})", &[("name", name)])
         } else {
-            format!("Default ({name})")
+            crate::i18n::tf("Default ({name})", &[("name", name)])
         }
     }
 

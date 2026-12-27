@@ -146,7 +146,7 @@ fn unsay(notes: &mut HashMap<String, String>, name: &str, text: &str) {
 
 fn removal_question(detail: &PluginDetail) -> Confirmation {
     Confirmation {
-        title: format!("Remove {}?", detail.title),
+        title: crate::i18n::tf("Remove {name}?", &[("name", &detail.title)]),
         message: if detail.official {
             "Its download and its commands on your PATH are removed. Its data and secrets stay, so installing it again picks up where you left off.".to_owned()
         } else {

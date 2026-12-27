@@ -319,7 +319,7 @@ pub fn popover_layer(
             placed.from_right,
         )
     };
-    let corner = match popover {
+    let mut corner = match popover {
         Popover::SiteControls => Some(origin(SITE_PANEL_WIDTH)),
         Popover::Zoom => Some(origin(ZOOM_WIDTH)),
         Popover::Custom(name) if name == HIDDEN_ELEMENTS_POPOVER => {
@@ -327,6 +327,7 @@ pub fn popover_layer(
         }
         _ => None,
     };
+    let mut upward = false;
     let element = match popover {
         Popover::SiteControls => {
             if open && ui.note_panel_open(&tab.id) {
@@ -343,6 +344,12 @@ pub fn popover_layer(
                     ui.show_site_details.get()
                         || crate::site::model::site_origin(&tab.url).is_none(),
                 );
+                upward = theme == yukon_theme::BrowserTheme::Canoe;
+                corner = Some((
+                    seat.x + seat.w * 0.5,
+                    if upward { seat.bottom() } else { seat.y },
+                    false,
+                ));
                 div()
                     .absolute()
                     .left(px(seat.x))
@@ -380,7 +387,7 @@ pub fn popover_layer(
         _ => return None,
     };
     let element = match corner {
-        Some((x, y, from_right)) => panel_pose(c, element, (x, y), from_right, exit),
+        Some((x, y, from_right)) => panel_pose(c, element, (x, y), from_right, upward, exit),
         None => element,
     };
     let element = if *popover == Popover::SiteControls && c.layout.browser_theme.is_some() {
@@ -415,6 +422,7 @@ fn panel_pose(
     element: AnyElement,
     corner: (f32, f32),
     from_right: bool,
+    upward: bool,
     progress: f32,
 ) -> AnyElement {
     let origin_x = if from_right {
@@ -423,7 +431,7 @@ fn panel_pose(
         crate::primitives::appear::OriginX::Left
     };
     let pose = crate::primitives::appear::pose(
-        crate::primitives::appear::Rise::popover(origin_x, false),
+        crate::primitives::appear::Rise::popover(origin_x, upward),
         progress,
         None,
     );

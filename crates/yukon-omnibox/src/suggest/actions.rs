@@ -32,7 +32,7 @@ fn action_names(action: &CommandAction) -> Vec<ActionName> {
             let mut plain = String::with_capacity(lower.len());
             let mut words = Vec::new();
             for word in lower
-                .split(|c: char| !c.is_ascii_alphanumeric())
+                .split(|c: char| !c.is_alphanumeric())
                 .filter(|word| !word.is_empty())
             {
                 let start = plain.len();
@@ -59,15 +59,16 @@ fn fuzzy_score(q: &str, tokens: &[&str], name: &ActionName) -> f64 {
     }
     let mut score = if t.starts_with(q) { 200.0 } else { 0.0 };
     for token in tokens {
+        let length = token.chars().count();
         if let Some(i) = words.iter().position(|w| {
             plain
                 .get(w.clone())
                 .is_some_and(|word| word.starts_with(token))
         }) {
-            score += 60.0 + token.len() as f64 * 4.0 - i as f64 * 2.0;
-        } else if token.len() >= 3 && t.contains(token) {
-            score += 25.0 + token.len() as f64;
-        } else if token.len() >= 2 && is_subsequence(token, plain) {
+            score += 60.0 + length as f64 * 4.0 - i as f64 * 2.0;
+        } else if length >= 3 && t.contains(token) {
+            score += 25.0 + length as f64;
+        } else if length >= 2 && is_subsequence(token, plain) {
             score += 8.0;
         } else {
             return 0.0;
@@ -100,7 +101,7 @@ pub(super) fn match_command_actions<'a>(
         return Vec::new();
     }
     let tokens: Vec<&str> = q
-        .split(|c: char| !c.is_ascii_alphanumeric())
+        .split(|c: char| !c.is_alphanumeric())
         .filter(|w| !w.is_empty())
         .collect();
     let hits = actions

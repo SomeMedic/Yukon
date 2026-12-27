@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use yukon_state::profiles::{ColorChoice, Container};
-use yukon_state::{Action, ProfileId};
-use yukon_theme::ProfileColor;
 use gpui::{
     AnyElement, Context, Entity, IntoElement, MouseButton, ParentElement, SharedString, Styled,
     Subscription, Window, div, prelude::*,
 };
+use yukon_state::profiles::{ColorChoice, Container};
+use yukon_state::{Action, ProfileId};
+use yukon_theme::ProfileColor;
 
 use crate::host::UiHost;
 use crate::icon_picker::symbols::{SymbolWeight, icon_symbol, symbol};
@@ -136,7 +136,12 @@ fn container_row(view: &SettingsWindowView, container: &Container) -> AnyElement
         )
         .child(row_button(
             format!("container-clear:{id}"),
-            PushButton::new(format!("container-clear:{id}"), "Clear Data\u{2026}", &p).on_click(
+            PushButton::new(
+                format!("container-clear:{id}"),
+                crate::i18n::t("Clear Data…"),
+                &p,
+            )
+            .on_click(
                 view.emit
                     .click(Msg::Command(SharedString::from(format!("{CLEAR}{id}")))),
             ),
@@ -239,7 +244,7 @@ pub fn sheet(view: &SettingsWindowView) -> Vec<AnyElement> {
         .child(
             div()
                 .id("container-colors")
-                .a11y(Role::RadioGroup, "Container color")
+                .a11y(Role::RadioGroup, crate::i18n::t("Container color"))
                 .flex()
                 .flex_wrap()
                 .gap(px(space::XS))
@@ -397,12 +402,9 @@ impl SettingsWindowView {
             let shown = cx.update(|window, cx| {
                 window.prompt(
                     gpui::PromptLevel::Critical,
-                    &format!(
-                        "\u{201c}{}\u{201d} couldn\u{2019}t be cleared",
-                        container.name
-                    ),
-                    Some("Its site data is unchanged."),
-                    &["OK"],
+                    &crate::i18n::tf("“{name}” couldn’t be cleared", &[("name", &container.name)]),
+                    Some(crate::i18n::t("Its site data is unchanged.")),
+                    &[crate::i18n::t("OK")],
                     cx,
                 )
             });
@@ -581,18 +583,18 @@ impl SettingsWindowView {
 
 pub fn clear_container_question(name: &str) -> crate::host::Confirmation {
     crate::host::Confirmation {
-        title: format!("Clear data for \u{201c}{name}\u{201d}?"),
-        message: "Sites in this container will forget their cookies, storage, and cached files. Its tabs and your other containers stay as they are.".to_owned(),
-        confirm: "Clear Data".to_owned(),
+        title: crate::i18n::tf("Clear data for “{name}”?", &[("name", name)]),
+        message: crate::i18n::t("Sites in this container will forget their cookies, storage, and cached files. Its tabs and your other containers stay as they are.").to_owned(),
+        confirm: crate::i18n::t("Clear Data").to_owned(),
         destructive: true,
     }
 }
 
 pub fn remove_container_question(name: &str) -> crate::host::Confirmation {
     crate::host::Confirmation {
-        title: format!("Remove \u{201c}{name}\u{201d}?"),
-        message: "Its cookies, storage, and cached files are deleted. Its open tabs stay open with the profile\u{2019}s regular data.".to_owned(),
-        confirm: "Remove Container".to_owned(),
+        title: crate::i18n::tf("Remove “{name}”?", &[("name", name)]),
+        message: crate::i18n::t("Its cookies, storage, and cached files are deleted. Its open tabs stay open with the profile\u{2019}s regular data.").to_owned(),
+        confirm: crate::i18n::t("Remove Container").to_owned(),
         destructive: true,
     }
 }

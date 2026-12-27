@@ -159,6 +159,7 @@ impl RenderOnce for Select {
         let leave = state.clone();
         let panel = p
             .popover_panel("select-panel", radius)
+            .animated_panel(p.panel)
             .w(px(pop_up_metrics::PLAIN_MAX_WIDTH))
             .flex()
             .flex_col()

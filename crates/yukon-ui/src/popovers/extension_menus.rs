@@ -1,7 +1,7 @@
+use gpui::{App, Window};
 use yukon_state::docks::{DockEdge, DockOp};
 use yukon_state::windows::WindowKind;
 use yukon_state::{Action, NewTab, TabId};
-use gpui::{App, Window};
 
 use crate::host_data::ExtensionItem;
 use crate::msg::{Emit, Msg};
@@ -84,7 +84,17 @@ pub(super) fn overflow_entries_at(
                 let title =
                     crate::window::dock_rails::primary_panel_title(&c.window.docks, edge, private)
                         .map_or_else(
-                            || format!("Side Panel ({})", edge.as_str()),
+                            || {
+                                let side = match edge {
+                                    DockEdge::Left => "Left",
+                                    DockEdge::Right => "Right",
+                                    DockEdge::Top => "Top",
+                                    DockEdge::Bottom => "Bottom",
+                                };
+                                let side = crate::i18n::lookup(crate::i18n::active(), side)
+                                    .unwrap_or_else(|| edge.as_str());
+                                crate::i18n::tf("Side Panel ({edge})", &[("edge", side)])
+                            },
                             |name| name.to_string(),
                         );
                 let icon = match edge {
@@ -128,7 +138,7 @@ pub fn cast_routes_entries(c: &Chrome) -> Vec<MenuEntry> {
         .map(|route| {
             MenuItem::new(
                 format!("stop:{}", route.id),
-                format!("Stop Casting to {}", route.sink),
+                crate::i18n::tf("Stop Casting to {device}", &[("device", &route.sink)]),
             )
             .symbol("stop.circle")
             .msg(Msg::Cast(crate::host::CastCommand::StopRoute(route.id)))
@@ -249,9 +259,9 @@ pub fn ask_remove_extension(
 
 pub fn removal_question(item: &ExtensionItem) -> crate::host::Confirmation {
     crate::host::Confirmation {
-        title: format!("Remove “{}”?", item.name),
-        message: removal_message(item).to_owned(),
-        confirm: "Remove".to_owned(),
+        title: crate::i18n::tf("Remove “{name}”?", &[("name", &item.name)]),
+        message: crate::i18n::t(removal_message(item)).to_owned(),
+        confirm: crate::i18n::t("Remove").to_owned(),
         destructive: true,
     }
 }

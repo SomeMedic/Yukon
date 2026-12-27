@@ -39,13 +39,13 @@ use std::sync::Arc;
 
 use crate::scale::px;
 use crate::sidebar::motion_clock;
-use yukon_state::shortcuts::{Key, Modifiers, Platform, Shortcut};
-use yukon_state::{Action, BrowserState, Interest, Topics};
-use yukon_theme::layout::lights;
 use gpui::{
     AnyElement, App, Context, Entity, FocusHandle, Focusable, Keystroke, MouseButton, SharedString,
     Subscription, Window, div, prelude::*,
 };
+use yukon_state::shortcuts::{Key, Modifiers, Platform, Shortcut};
+use yukon_state::{Action, BrowserState, Interest, Topics};
+use yukon_theme::layout::lights;
 
 use crate::host::UiHost;
 use crate::host_data::{HostLink, HostTopics, SyncStatus};
@@ -2781,6 +2781,7 @@ impl SettingsWindowView {
             .children(sync_sheets::sheet(self, cx))
             .child(self.people.clone())
             .child(self.popup.clone())
+            .child(crate::primitives::sheets::motion::exits(window, cx))
             .map(|root| crate::window::client_frame::decorate(root, window))
     }
 }

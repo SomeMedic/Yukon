@@ -346,8 +346,7 @@ fn folder_entries(
 
 fn group_label(g: &yukon_state::groups::TabGroup) -> String {
     if g.name.is_empty() {
-        let n = g.tab_ids.len();
-        format!("{n} {}", if n == 1 { "Tab" } else { "Tabs" })
+        crate::sidebar::overflow_menu::closed_tab_count(g.tab_ids.len())
     } else {
         g.name.clone()
     }
@@ -380,7 +379,11 @@ pub fn tile_folder_actions(c: &Chrome, folder: &str) -> Vec<MenuEntry> {
         MenuEntry::Separator,
         MenuItem::new(
             "tile-folder-unpin",
-            format!("Unpin {count} {}", if count == 1 { "Tab" } else { "Tabs" }),
+            if count == 1 {
+                crate::i18n::t("Unpin 1 Tab").to_owned()
+            } else {
+                crate::i18n::tf("Unpin {count} Tabs", &[("count", &count.to_string())])
+            },
         )
         .symbol("pin.slash")
         .msg(unpin)

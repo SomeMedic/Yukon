@@ -1,11 +1,11 @@
 use crate::scale::px;
-use yukon_theme::layout::panel;
-use yukon_theme::tokens::{ShadowLevel, concentric, radius, shadow};
 use gpui::{
     AnyElement, BoxShadow, Context, Div, ElementId, FontWeight, Hsla, IntoElement, MouseButton,
     ParentElement, Render, SharedString, Styled, VisualEffect, VisualEffectBlending,
     VisualEffectState, Window, div, point, prelude::*, visual_effect,
 };
+use yukon_theme::layout::panel;
+use yukon_theme::tokens::{ShadowLevel, concentric, radius, shadow};
 
 use super::BORDER_WIDTH;
 use crate::look::Palette;
@@ -294,7 +294,7 @@ pub(crate) fn selection_frame<E: Styled + ParentElement>(
 }
 
 pub fn popover(id: impl Into<ElementId>, glass: bool, width: f32, p: &Palette) -> PagePanel {
-    menu_layout(glass_panel(id, glass, radius::card(), p), width, p)
+    menu_layout(glass_panel(id, glass, radius::card(), p), width, p).animated_panel(p.panel)
 }
 
 pub(crate) fn inset_popover(id: impl Into<ElementId>, p: &Palette, width: f32) -> PagePanel {
@@ -325,6 +325,7 @@ pub fn surface_popover(
         width,
         p,
     )
+    .animated_panel(p.panel)
 }
 
 fn menu_layout(shell: PagePanel, width: f32, p: &Palette) -> PagePanel {

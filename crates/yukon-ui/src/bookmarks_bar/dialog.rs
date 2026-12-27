@@ -2,13 +2,13 @@ use crate::primitives::tokens::typography::TextRole;
 use std::collections::HashSet;
 
 use crate::scale::px;
-use yukon_state::BookmarkId;
-use yukon_state::bookmarks::{BookmarkNode, BookmarkTree};
-use yukon_theme::tokens::{radius, space};
 use gpui::{
     AnyElement, App, Entity, IntoElement, ParentElement, SharedString, Styled, Subscription,
     Window, anchored, deferred, div, point, prelude::*,
 };
+use yukon_state::BookmarkId;
+use yukon_state::bookmarks::{BookmarkNode, BookmarkTree};
+use yukon_theme::tokens::{radius, space};
 
 use super::{BarCtx, BarUi};
 use crate::content::split_view::visible_pane_rects;
@@ -163,6 +163,7 @@ pub enum Dialog {
         folder_kind: bool,
         index: Option<usize>,
         picker: bool,
+        favorite: Option<yukon_state::ProfileId>,
         fields: Fields,
     },
 }
@@ -248,58 +249,10 @@ pub fn close(ctx: &BarCtx, cx: &mut App) {
     });
 }
 
-pub fn open_editor(
-    ctx: &BarCtx,
-    bookmark: Option<BookmarkId>,
-    folder: bool,
-    parent: Option<BookmarkId>,
-    index: Option<usize>,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    let tree = ctx.tree();
-    let node = bookmark
-        .as_ref()
-        .and_then(|id| tree.as_deref().and_then(|t| t.get(id.as_str())).cloned());
-    if bookmark.is_some() && node.is_none() {
-        return;
-    }
-    let (title, address) = match &node {
-        Some(BookmarkNode::Url { title, url, .. }) => (title.clone(), url.clone()),
-        Some(BookmarkNode::Folder { title, .. }) => (title.clone(), String::new()),
-        None => (String::new(), String::new()),
-    };
-    let folder_kind = node
-        .as_ref()
-        .map_or(folder, |n| matches!(n, BookmarkNode::Folder { .. }));
-    let chosen = node
-        .as_ref()
-        .and_then(BookmarkNode::parent)
-        .cloned()
-        .or(parent)
-        .or_else(|| tree.as_deref().map(BookmarkTree::bar));
-    let name = input("", &title, ctx, cx);
-    let url = input("https://", &address, ctx, cx);
-    let subscriptions = vec![
-        listen(ctx, &name, save, close, cx),
-        listen(ctx, &url, save, close, cx),
-    ];
-    let dialog = Dialog::Editor {
-        bookmark: node.as_ref().map(|n| n.id().clone()),
-        folder_kind,
-        index,
-        picker: !folder_kind || node.is_none(),
-        fields: Fields {
-            expanded: expanded_for(tree.as_deref(), chosen.as_ref()),
-            name: name.clone(),
-            url,
-            folder: chosen,
-            take_focus: false,
-            _subscriptions: subscriptions,
-        },
-    };
-    set_dialog(ctx, dialog, &name, window, cx);
-}
+mod editor;
+pub use editor::open_editor;
+use editor::save_favorite;
+pub(crate) use editor::{favorite_url, open_favorite};
 
 pub fn open_added(
     ctx: &BarCtx,
@@ -371,22 +324,34 @@ pub fn save(ctx: &BarCtx, cx: &mut App) {
             bookmark,
             folder_kind,
             index,
+            favorite,
             fields,
             ..
         }) => Some((
+            favorite.clone(),
             bookmark.clone(),
             *folder_kind,
             *index,
             fields.folder.clone(),
             fields.name.read(cx).text().trim().to_owned(),
-            resolved_url(fields.url.read(cx).text(), &template),
+            if favorite.is_some() {
+                favorite_url(fields.url.read(cx).text()).unwrap_or_default()
+            } else {
+                resolved_url(fields.url.read(cx).text(), &template)
+            },
         )),
         _ => None,
     };
-    let Some((bookmark, folder, index, parent, title, url)) = wanted else {
+    let Some((favorite, bookmark, folder, index, parent, title, url)) = wanted else {
         return;
     };
     if (folder && title.is_empty()) || (!folder && url.is_empty()) {
+        return;
+    }
+    if let Some(owner) = favorite {
+        if owner == ctx.profile && save_favorite(ctx, bookmark.as_ref(), &title, &url) {
+            close(ctx, cx);
+        }
         return;
     }
     let store = ctx.host.store();
@@ -664,7 +629,7 @@ fn label(text: &'static str, ctx: &BarCtx) -> AnyElement {
         .apply(div())
         .mb(px(space::XS))
         .text_color(ctx.p.text_secondary)
-        .child(text)
+        .child(crate::i18n::t(text))
         .into_any_element()
 }
 
@@ -787,7 +752,6 @@ pub fn render(
     let ui = ctx.ui.read(cx);
     let dialog = ui.dialog.as_ref()?;
     let fields = dialog.fields();
-    let tree = tree?;
     let template = template(ctx);
     let mut body: Vec<AnyElement> = Vec::new();
     let hang = dialog.hang();
@@ -838,10 +802,16 @@ pub fn render(
         }
     );
     if show_url {
+        let address_label = match dialog {
+            Dialog::Editor {
+                favorite: Some(_), ..
+            } => "Address",
+            _ => "URL",
+        };
         body.push(
             div()
                 .mt(px(space::L))
-                .child(label("URL", ctx))
+                .child(label(address_label, ctx))
                 .child(field_box(&fields.url, "URL", ctx))
                 .into_any_element(),
         );
@@ -855,7 +825,7 @@ pub fn render(
             div()
                 .mt(px(space::L))
                 .child(label("Folder", ctx))
-                .child(picker(ctx, tree, fields))
+                .child(picker(ctx, tree?, fields))
                 .into_any_element(),
         );
     }
@@ -906,13 +876,21 @@ pub fn render(
             ],
             &p,
         ),
-        Dialog::Editor { folder_kind, .. } => {
-            let ok = valid(
-                *folder_kind,
-                fields.name.read(cx).text(),
-                fields.url.read(cx).text(),
-                &template,
-            );
+        Dialog::Editor {
+            folder_kind,
+            favorite,
+            ..
+        } => {
+            let ok = if let Some(owner) = favorite {
+                owner == &ctx.profile && favorite_url(fields.url.read(cx).text()).is_some()
+            } else {
+                valid(
+                    *folder_kind,
+                    fields.name.read(cx).text(),
+                    fields.url.read(cx).text(),
+                    &template,
+                )
+            };
             dialog_actions(
                 None,
                 None,
@@ -973,6 +951,7 @@ pub fn render(
         radius::sheet(),
         crate::primitives::tokens::shadow::DIALOG,
     )
+    .animated_panel(p.panel)
     .id("bookmark-dialog")
     .debug_selector(|| "bookmark-dialog".into())
     .occlude()

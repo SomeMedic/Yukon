@@ -215,11 +215,17 @@ fn rust_literal(source: &str) -> Option<String> {
 
 fn wrapped_literals(source: &str) -> Vec<String> {
     let mut found = Vec::new();
-    for call in ["i18n::t(", "i18n::tf(", "i18n::text("] {
-        let mut rest = source;
-        while let Some(at) = rest.find(call) {
-            rest = &rest[at + call.len()..];
-            if let Some(literal) = rust_literal(rest.trim_start()) {
+    if !source.contains("i18n::") {
+        return found;
+    }
+    for call in ["t(", "tf(", "tr(", "i18n::text("] {
+        for (at, _) in source.match_indices(call) {
+            // Match both imported helpers and qualified paths, not methods or
+            // unrelated calls such as format(), text_input() or x.set().
+            if source[..at].ends_with(|ch: char| ch.is_alphanumeric() || ch == '_' || ch == '.') {
+                continue;
+            }
+            if let Some(literal) = rust_literal(source[at + call.len()..].trim_start()) {
                 found.push(literal);
             }
         }
@@ -239,7 +245,7 @@ fn sources(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
 }
 
 #[test]
-fn every_wrapped_literal_has_a_simplified_chinese_translation() {
+fn every_wrapped_literal_has_a_translation_in_both_catalogs() {
     let mut files = Vec::new();
     sources(
         &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
@@ -251,8 +257,10 @@ fn every_wrapped_literal_has_a_simplified_chinese_translation() {
         let source = std::fs::read_to_string(file).expect("a source file reads");
         for literal in wrapped_literals(&source) {
             seen += 1;
-            if lookup(Locale::SimplifiedChinese, &literal).is_none() {
-                missing.push(format!("{}: {literal:?}", file.display()));
+            for locale in [Locale::Russian, Locale::SimplifiedChinese] {
+                if lookup(locale, &literal).is_none() {
+                    missing.push(format!("{}: {locale:?} {literal:?}", file.display()));
+                }
             }
         }
     }
@@ -272,6 +280,19 @@ fn rust_literals_unescape_like_the_compiler() {
     );
     assert_eq!(rust_literal("\"a \\\"b\\\"\"").as_deref(), Some("a \"b\""));
     assert_eq!(rust_literal("name").as_deref(), None);
+}
+
+#[test]
+fn every_catalogued_action_is_available_in_russian() {
+    let mut missing = entries(Locale::SimplifiedChinese)
+        .into_iter()
+        .filter_map(|(key, _)| lookup(Locale::Russian, key).is_none().then_some(key))
+        .collect::<Vec<_>>();
+    missing.sort_unstable();
+    assert!(
+        missing.is_empty(),
+        "missing Russian translations: {missing:#?}"
+    );
 }
 
 #[test]

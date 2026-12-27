@@ -7,14 +7,14 @@ use crate::primitives::list;
 use crate::primitives::tokens::typography::TextRole;
 use crate::primitives::tokens::{Curve, duration, opacity};
 use crate::scale::px;
+use gpui::{
+    AnyElement, IntoElement, ParentElement, Pixels, Point, SharedString, Styled, div, prelude::*,
+};
 use yukon_engine::DownloadCommand;
 use yukon_state::downloads::{Download, DownloadFailureReason, DownloadState};
 use yukon_state::windows::Popover;
 use yukon_state::{Action, WindowId};
 use yukon_theme::layout::panel;
-use gpui::{
-    AnyElement, IntoElement, ParentElement, Pixels, Point, SharedString, Styled, div, prelude::*,
-};
 
 use crate::msg::{MenuTarget, Msg};
 use crate::popovers::context_menu::{MenuEntry, MenuItem, sections};
@@ -785,7 +785,11 @@ impl Motion {
                 );
             }
         }
-        if self.flight_progress(now).is_none() {
+        let still = crate::sidebar::motion_clock::still();
+        if still {
+            self.settle_panel();
+        }
+        if still || self.flight_progress(now).is_none() {
             self.flight = None;
         }
         if self
@@ -810,6 +814,7 @@ impl Motion {
                 .find(|d| !seen.contains(&d.id.to_string()));
             if let Some(fresh) = fresh
                 && focused
+                && !still
                 && crate::pages::downloads::download_visible_in(state, fresh, window)
             {
                 self.flight = Some(Flight {
@@ -926,7 +931,7 @@ pub(crate) fn rows(
         .child(rows)
 }
 
-pub fn downloads(c: &Chrome, appear: f32, closes_on_outside_press: bool) -> AnyElement {
+pub fn downloads(c: &Chrome, appear: f32, closes_on_outside_press: bool, open: bool) -> AnyElement {
     let p = c.p;
     let placed = placement_for(c);
     let upward = placed.bottom.is_some();
@@ -972,6 +977,23 @@ pub fn downloads(c: &Chrome, appear: f32, closes_on_outside_press: bool) -> AnyE
         ),
         (placed.width, height),
     );
+    if !open {
+        return div()
+            .absolute()
+            .left(px(placed.left + dx))
+            .w(px(placed.width))
+            .h(px(height))
+            .when_some(placed.top, |this, top| {
+                this.top(px(top + clearance + shift + dy))
+            })
+            .when_some(placed.bottom, |this, bottom| {
+                this.bottom(px(bottom + clearance - shift - dy))
+            })
+            .rounded(px(yukon_theme::tokens::radius::card()))
+            .scale(scale)
+            .bg(p.panel.opacity(appear * 0.55))
+            .into_any_element();
+    }
     let panel = closes_on_press_away(
         c,
         closes_on_outside_press,
@@ -1582,6 +1604,36 @@ mod tests {
         assert_eq!(human_bytes(12_345.0), "12 KB");
         assert_eq!(human_bytes(250_000_000.0), "250 MB");
         assert_eq!(human_bytes(f64::NAN), "");
+    }
+
+    #[test]
+    fn reduced_motion_ends_panel_and_file_animation_without_waiting() {
+        let state = yukon_state::BrowserState::from_session(
+            yukon_state::persistence::session::SessionData::fresh(Default::default()),
+            0,
+        );
+        let window = yukon_state::WindowId::new("downloads-reduced-motion");
+        let now = Instant::now();
+        let mut motion = Motion {
+            shown: true,
+            since: Some(now),
+            flight: Some(Flight {
+                id: "f".into(),
+                path: "file".into(),
+                since: now,
+            }),
+            ..Default::default()
+        };
+        let before = crate::sidebar::motion_clock::still();
+        crate::sidebar::motion_clock::note_still(true);
+        motion.update(true, &state, &window, true, now);
+        let opened = motion.appear(now);
+        motion.update(false, &state, &window, true, now);
+        crate::sidebar::motion_clock::note_still(before);
+        assert_eq!(opened, 1.);
+        assert_eq!(motion.appear(now), 0.);
+        assert!(!motion.running(now));
+        assert!(motion.flight.is_none());
     }
 
     #[test]

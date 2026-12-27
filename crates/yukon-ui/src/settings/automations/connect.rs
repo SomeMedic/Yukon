@@ -1,9 +1,9 @@
 use crate::primitives::tokens::typography::TextRole;
-use yukon_state::live::LiveSourceId;
 use futures::StreamExt;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*,
 };
+use yukon_state::live::LiveSourceId;
 
 use crate::primitives::controls::{ButtonKind, PushButton};
 use crate::primitives::sheets::{Dialog, dialog_actions, dialog_title};
@@ -518,7 +518,7 @@ pub fn sheet(view: &SettingsWindowView, sheet: &ConnectSheet, cx: &gpui::App) ->
     Dialog::sheet("connect-sheet", SheetSize::L, &p)
         .on_dismiss(view.emit.dismiss(command("connectCancel", "")))
         .child(dialog_title(
-            format!("Connect {}", sheet.source.name()),
+            crate::i18n::tf("Connect {service}", &[("service", sheet.source.name())]),
             None,
             Some(source_icon(view, sheet.source, 20.)),
             &p,

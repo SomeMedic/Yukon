@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { MASK, keyAction, maskEdit, masked, normalizeKey, parsePageInput } from "../src/keys.ts";
 import type { KeyEvent } from "../src/keys.ts";
-import { box, bytes, countLabel, imageSrc, kindLabel, middleTruncate, percent, pointsToSize, px } from "../src/look.ts";
+import { box, bytes, countLabel, imageSrc, kindLabel, middleTruncate, pdfLabel, percent, pointsToSize, px } from "../src/look.ts";
 import { engineTheme, parseAnnots, parseColor, parseEdit, parseFields, parseFindMatches, parseFlow, parseInfo, parseLinks, parseOutline, parseRect, parseSelection, parseThumb, sameTheme } from "../src/parse.ts";
 import { emptyFind } from "../src/store.ts";
 
@@ -128,13 +128,22 @@ test("the daemon's own shapes read the same as the plugin's", () => {
   assert.deepEqual([engineTheme("light"), engineTheme("dark"), sameTheme("paper", "light"), sameTheme("dark", "light")], ["paper", "dark", true, false]);
 });
 
+test("PDF controls follow the selected language and preserve unknown labels", () => {
+  assert.equal(pdfLabel("ru", "/"), "из");
+  assert.equal(pdfLabel("ru", "Next page"), "Следующая страница");
+  assert.equal(pdfLabel("ru", "Print…  ⌘P"), "Печать…  ⌘P");
+  assert.equal(pdfLabel("ru", "Unlisted label"), "Unlisted label");
+  assert.equal(pdfLabel("en", "/"), "/");
+  assert.equal(pdfLabel("system", "Next page"), "Next page");
+});
+
 test("display helpers format numbers, names and styles", () => {
   assert.equal(px(12.3456), "12.35px");
   assert.equal(px(Number.NaN), "0px");
   assert.equal(box({ x: 1, y: 2, w: 3, h: 4 }), "absolute left-[1px] top-[2px] w-[3px] h-[4px]");
   assert.equal(imageSrc("/tmp/a b.png"), "file:///tmp/a%20b.png");
   assert.equal(imageSrc("file:///tmp/a.png"), "file:///tmp/a.png");
-  assert.equal(percent(1.254), "125%");
+  assert.equal(percent(1.254), "125\u202F%");
   assert.equal(bytes(2048), "2 KB");
   assert.equal(middleTruncate("a-very-long-file-name.pdf", 12), "a-very…e.pdf");
   assert.equal(kindLabel("freetext"), "Text");

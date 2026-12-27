@@ -3,13 +3,13 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use yukon_state::settings::PressMotion;
-use yukon_theme::motion::Spring;
 use gpui::{
     AnyElement, App, Bounds, Div, ElementId, Entity, Global, InteractiveElement, IntoElement,
     MouseButton, Pixels, Stateful, StatefulInteractiveElement, StyleRefinement, Styled, Window,
     canvas,
 };
+use yukon_state::settings::PressMotion;
+use yukon_theme::motion::Spring;
 
 use crate::primitives::controls::hover_fill_tween;
 use crate::primitives::tokens::{Tween, snappy};
@@ -41,6 +41,7 @@ pub mod press_motion {
     use yukon_theme::motion::Spring;
 
     pub const PRESS: Spring = Spring::new(0.12, 1.0);
+    pub const SETTLE: Spring = Spring::new(0.125, 1.0);
     pub const RELEASE: Spring = Spring::new(0.28, 0.55);
     pub const BOUNCE_ICON_SCALE: f32 = 0.9;
     pub const BOUNCE_CONTROL_SCALE: f32 = 0.97;
@@ -255,7 +256,14 @@ impl PressState {
             return;
         };
         match self.motion {
-            PressMotion::Still => self.scale.jump(if pressed { pressed_scale } else { 1.0 }),
+            PressMotion::Still if pressed => self.scale.jump(pressed_scale),
+            PressMotion::Still => self.scale.start(
+                1.0,
+                press_motion::SETTLE,
+                press_motion::STILL_REST,
+                false,
+                now,
+            ),
             PressMotion::Bounce if pressed => {
                 self.pressed_at = Some(now);
                 self.settle(true, now);
@@ -494,7 +502,7 @@ mod tests {
     }
 
     #[test]
-    fn still_press_snaps_to_the_pressed_scale_and_back_like_the_measured_old_app() {
+    fn a_regular_press_responds_immediately_and_releases_without_overshoot() {
         let start = Instant::now();
         let mut state = PressState::default();
         state.set_press_scale(Some(press_scale::CONTROL));
@@ -511,8 +519,33 @@ mod tests {
         let leave = start + Duration::from_millis(600);
         state.set_hovered(false, leave);
         assert!(!state.pressed());
-        let released = state.resolve(false, false, leave);
-        assert_eq!(released.scale, 1.0);
+        let mut previous = state.resolve(false, false, leave).scale;
+        assert_eq!(previous, press_scale::CONTROL);
+        for ms in (8..=400).step_by(8) {
+            let frame = state.resolve(false, false, leave + Duration::from_millis(ms));
+            assert!((previous..=1.).contains(&frame.scale));
+            previous = frame.scale;
+        }
+        assert_eq!(previous, 1.);
+        assert!(
+            !state
+                .resolve(false, false, leave + Duration::from_secs(1))
+                .moving
+        );
+    }
+
+    #[test]
+    fn a_second_press_can_interrupt_the_return_without_delaying_the_action() {
+        let start = Instant::now();
+        let mut state = PressState::default();
+        state.set_press_scale(Some(press_scale::ICON));
+        state.set_pressed(true, start);
+        state.set_pressed(false, start);
+        let next = start + Duration::from_millis(24);
+        let eased = state.resolve(true, false, next).scale;
+        assert!(eased > press_scale::ICON && eased < 1.);
+        state.set_pressed(true, next);
+        assert_eq!(state.resolve(true, false, next).scale, press_scale::ICON);
     }
 
     #[test]

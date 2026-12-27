@@ -1058,6 +1058,7 @@ pub fn panel(c: &Chrome) -> Option<AnyElement> {
             })
             .child(
                 c.p.command_panel("search-tabs", PANEL_RADIUS)
+                    .animated_panel(c.p.panel)
                     .debug_selector(|| "search-tabs".into())
                     .absolute()
                     .top(px(TOP))

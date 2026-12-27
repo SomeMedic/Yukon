@@ -141,6 +141,7 @@ type ShortcutInputs = (
     SameArc<Vec<yukon_state::ProfileId>>,
     SameArc<yukon_state::state::ProfileMap>,
     yukon_state::shortcuts::ShiftLayer,
+    crate::i18n::Locale,
 );
 type Settings = yukon_state::settings::Settings;
 type ShortcutRows = Vec<crate::settings::panes::ResolvedShortcut>;
@@ -148,7 +149,7 @@ type ShortcutRows = Vec<crate::settings::panes::ResolvedShortcut>;
 #[derive(Default)]
 pub(crate) struct Memos {
     pub(crate) frame: FrameCache,
-    pub(crate) profile_stats: Memo<(u64, yukon_state::ProfileId), String>,
+    pub(crate) profile_stats: Memo<(u64, yukon_state::ProfileId, crate::i18n::Locale), String>,
     pub(crate) addresses: ValueMemo<Option<Vec<super::data::SavedAddress>>>,
     pub(crate) cards: ValueMemo<Option<Vec<super::data::SavedCard>>>,
     pub(crate) site: ValueMemo<Option<Vec<super::data::SiteSetting>>>,
@@ -192,6 +193,7 @@ impl Memos {
             SameArc(state.profile_order.clone()),
             SameArc(state.profiles.clone()),
             layer.clone(),
+            crate::i18n::active(),
         )
     }
 }

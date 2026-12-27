@@ -1,9 +1,9 @@
-use yukon_state::settings::SettingsPatch;
-use yukon_theme::tokens::{icon_button, space};
 use gpui::{
     AnyElement, Corners, Image, IntoElement, ObjectFit, ParentElement, Pixels, SharedString,
     Styled, div, img, prelude::*,
 };
+use yukon_state::settings::SettingsPatch;
+use yukon_theme::tokens::{icon_button, space};
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -143,6 +143,10 @@ pub fn appear(
         }
         state.wanted = wanted;
         state.tab = tab.cloned();
+        if crate::sidebar::motion_clock::still() {
+            state.span_ms = 0.;
+            state.from = state.to;
+        }
         if let Some(panel) = &panel {
             state.card = Some(panel.clone());
         }
@@ -173,7 +177,7 @@ pub fn side_panel(
     panel: &SidePanelView,
     card: Rect,
     body: Option<AnyElement>,
-    appear: f32,
+    (appear, current): (f32, bool),
 ) -> AnyElement {
     let p = c.p;
     let width = panel_width(c.state.settings.extension_side_panel_width);
@@ -181,6 +185,27 @@ pub fn side_panel(
     let reveal = (width + gap) * appear;
     let clip_x = card.x + card.w;
     let right_edge = clip_x + reveal;
+    let clip = div()
+        .absolute()
+        .left(px(clip_x))
+        .top(px(card.y))
+        .w(px(reveal))
+        .h(px(card.h))
+        .overflow_hidden();
+    if !current {
+        return clip
+            .child(
+                div()
+                    .absolute()
+                    .right_0()
+                    .top_0()
+                    .w(px(width))
+                    .h(px(card.h))
+                    .rounded(px(c.layout.frame.radius))
+                    .bg(p.card.opacity(appear)),
+            )
+            .into_any_element();
+    }
     let extension = panel.extension_id.clone();
     let resize_emit = c.emit.clone();
     let reset_emit = c.emit.clone();
@@ -295,15 +320,7 @@ pub fn side_panel(
                     },
                 ),
         );
-    div()
-        .absolute()
-        .left(px(clip_x))
-        .top(px(card.y))
-        .w(px(reveal))
-        .h(px(card.h))
-        .overflow_hidden()
-        .child(panel_card)
-        .into_any_element()
+    clip.child(panel_card).into_any_element()
 }
 
 #[cfg(test)]
@@ -327,6 +344,24 @@ mod tests {
             view: None,
             opened: 0,
         }
+    }
+
+    #[test]
+    fn reduced_motion_settles_an_active_slide_and_releases_the_closed_card() {
+        let now = Instant::now();
+        let key = "panel-reduced-motion";
+        appear(key, None, false, None, now);
+        appear(key, Some(view("e")), true, None, now);
+        let before = crate::sidebar::motion_clock::still();
+        crate::sidebar::motion_clock::note_still(true);
+        let opened = appear(key, Some(view("e")), true, None, now);
+        let closed = appear(key, None, false, None, now);
+        crate::sidebar::motion_clock::note_still(before);
+        assert_eq!(opened.appear, 1.);
+        assert!(!opened.moving);
+        assert_eq!(closed.appear, 0.);
+        assert!(!closed.moving);
+        assert!(closed.panel.is_none());
     }
 
     #[test]

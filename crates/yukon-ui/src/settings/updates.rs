@@ -403,7 +403,7 @@ pub fn channel_picker(view: &SettingsWindowView) -> AnyElement {
         .debug_selector(|| "choice:updateChannel".into())
         .child(
             Segmented::new("choice:updateChannel", choice.selected, &view.look.p)
-                .label("Update channel")
+                .label(crate::i18n::t("Update channel"))
                 .option("Stable", None)
                 .option("Nightly", None)
                 .disabled(choice.disabled)
@@ -430,7 +430,7 @@ pub fn check_now_control(view: &SettingsWindowView) -> Option<AnyElement> {
                 this.child(spinner(CHECK_SPINNER, p.text_secondary))
             })
             .child(
-                PushButton::new("updates-check-now", control.title, &p)
+                PushButton::new("updates-check-now", crate::i18n::t(control.title), &p)
                     .disabled(control.disabled)
                     .when(control.pressable, |button| {
                         button.on_click(view.emit.click(command(action)))
@@ -472,7 +472,7 @@ pub fn status_element(view: &SettingsWindowView) -> Option<AnyElement> {
             .child(
                 crate::settings::panes::caption_text()
                     .text_color(view.look.p.text_secondary)
-                    .child(line),
+                    .child(crate::i18n::text(&line)),
             )
             .children(bar)
             .into_any_element(),

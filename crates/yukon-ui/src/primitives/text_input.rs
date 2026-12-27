@@ -13,7 +13,6 @@ use crate::primitives::text_editing::{
 use crate::primitives::tokens::{line_height, type_size};
 use crate::scale::px;
 use crate::sidebar::motion_clock;
-use yukon_theme::FieldSurface;
 use gpui::{
     A11ySubtreeBuilder, App, Bounds, ClipboardItem, Context, CursorStyle, Element,
     ElementInputHandler, Entity, EntityInputHandler, EventEmitter, ExternalItems, FocusHandle,
@@ -24,8 +23,10 @@ use gpui::{
     relative, size,
 };
 use unicode_segmentation::UnicodeSegmentation;
+use yukon_theme::FieldSurface;
 
 pub use super::text_input_event::{Edit, InputEvent, SubmitKind};
+mod feedback;
 mod limits;
 mod selection_drag;
 
@@ -444,6 +445,7 @@ struct PublishedFingerprint {
 pub struct TextInput {
     focus: FocusHandle,
     session: Option<FocusSession>,
+    feedback: feedback::FieldFeedback,
     text: String,
     text_revision: u64,
     selection: Range<usize>,
@@ -966,6 +968,7 @@ impl TextInput {
         TextInput {
             focus: cx.focus_handle().tab_stop(true),
             session: None,
+            feedback: Default::default(),
             text: String::new(),
             text_revision: 0,
             selection: 0..0,
@@ -1298,6 +1301,7 @@ impl TextInput {
     }
 
     fn finish_edit(&mut self, deleting: bool, inserted: usize, cx: &mut Context<Self>) {
+        self.feedback.edit(crate::sidebar::motion_clock::now());
         self.reversed = false;
         self.inline = InlineText::None;
         self.granularity = Step::Character;
@@ -3493,6 +3497,13 @@ pub fn a11y_text_children(
 impl Render for TextInput {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let focused = self.focus.is_focused(window);
+        self.feedback.focus(
+            focused
+                && !self.options.secure
+                && !cx.reduce_motion()
+                && !crate::sidebar::motion_clock::still(),
+            crate::sidebar::motion_clock::now(),
+        );
         self.publish_session(focused, window, cx);
         let shown = self.a11y_shown_text();
         let selection = self.a11y_selection();
@@ -4045,6 +4056,12 @@ impl Element for InputLine {
     ) {
         let field = self.input.read(cx);
         let focused = field.focus.is_focused(window);
+        let feedback = (focused
+            && !field.options.secure
+            && field.inline.marked().is_none()
+            && field.pointer.drag.drop_caret().is_none()
+            && !cx.reduce_motion())
+        .then(|| (field.feedback, field.style.caret));
         let input = self.input.clone();
         window.on_mouse_event(move |_: &MouseDownEvent, phase, _, cx| {
             if phase.capture() && input.read(cx).pointer.drag.selecting() {
@@ -4126,6 +4143,9 @@ impl Element for InputLine {
                 }
             }
             if let Some(caret) = prepaint.caret.take() {
+                if let Some((feedback, color)) = feedback {
+                    feedback.paint(&caret, color, window);
+                }
                 window.paint_quad(caret);
             }
         });
@@ -4928,7 +4948,10 @@ mod tests {
         let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::<Option<String>>::new()));
 
         for (engine, expected) in [
-            (Some("https://yukon.invalid/"), Some("https://yukon.invalid/")),
+            (
+                Some("https://yukon.invalid/"),
+                Some("https://yukon.invalid/"),
+            ),
             (Some(""), None),
             (None, Some("from gpui")),
         ] {
@@ -5175,7 +5198,10 @@ mod tests {
             .send(Some("https://yukon.invalid/".to_owned()))
             .ok();
         cx.run_until_parked();
-        assert_eq!(*submitted.borrow(), vec!["https://yukon.invalid/".to_owned()]);
+        assert_eq!(
+            *submitted.borrow(),
+            vec!["https://yukon.invalid/".to_owned()]
+        );
 
         input.update_in(cx, |i, window, cx| i.paste(&Paste, window, cx));
         input.update_in(cx, |i, window, cx| i.submit(&Submit, window, cx));

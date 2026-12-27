@@ -1,14 +1,15 @@
-use gpui::{AnyElement, Div, SharedString, Stateful, div, prelude::*};
+use gpui::{AnyElement, App, Div, MouseButton, SharedString, Stateful, div, prelude::*};
 use std::cell::RefCell;
 use std::sync::{Arc, Weak};
-use yukon_state::Action;
 use yukon_state::bookmarks::BookmarkNode;
 use yukon_state::history::History;
-use yukon_state::omnibox::url::{fixup_url, site_origin};
+use yukon_state::omnibox::url::site_origin;
 use yukon_state::tabs::Tab;
+use yukon_state::{BookmarkId, ProfileId};
 use yukon_theme::{BrowserTheme, RgbaColor};
 
-use crate::host::TextPrompt;
+use crate::bookmarks_bar::{self, BarCtx};
+use crate::host::UiHost;
 use crate::i18n::t;
 use crate::msg::Msg;
 use crate::pages::{history_model::host_label, links};
@@ -108,6 +109,7 @@ impl Mark {
 
 #[derive(Clone, Copy)]
 struct Link<'a> {
+    bookmark: Option<&'a BookmarkId>,
     url: &'a str,
     title: &'a str,
     icon: Option<&'a str>,
@@ -128,7 +130,14 @@ impl Link<'_> {
         let current = tab.id.clone();
         let url = self.url.to_owned();
         let p = *c.p;
-        PushButton::surface(("ntp-link", index), self.label(), move |event, _, _| {
+        let profile = tab.profile_id.clone();
+        let favorite = self.bookmark.is_some();
+        let selector = if favorite && p.browser_theme == BrowserTheme::Carbon {
+            "ntp-favorite"
+        } else {
+            "ntp-link"
+        };
+        PushButton::surface((selector, index), self.label(), move |event, _, _| {
             let keys = event.modifiers();
             let mode = links::open_mode_for(
                 crate::keybindings::primary_held(&keys),
@@ -136,9 +145,27 @@ impl Link<'_> {
                 keys.alt,
                 false,
             );
+            if favorite {
+                bookmarks_bar::favorites::request_favorite_icon(host.as_ref(), &profile, &url);
+            }
             links::open_url(&host, &window, &current, &url, mode);
         })
-        .debug_selector(move || format!("ntp-link-{index}").into())
+        .debug_selector(move || format!("{selector}-{index}").into())
+        .when_some(self.bookmark.cloned(), |button, id| {
+            let context = favorite_context(c, tab);
+            button.on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                cx.stop_propagation();
+                if let Some(ctx) = context(cx) {
+                    bookmarks_bar::favorites::open_favorite_menu(
+                        &ctx,
+                        id.clone(),
+                        event.position,
+                        window.window_handle(),
+                        cx,
+                    );
+                }
+            })
+        })
         .tooltip(tooltip(self.label().into(), &p))
         .cursor_pointer()
         .flex()
@@ -146,18 +173,36 @@ impl Link<'_> {
         .hover(move |style| style.bg(p.row_hover))
     }
 
-    fn resolve(self, c: &Chrome, tab: &Tab) -> Favicon {
-        crate::bookmarks_bar::bookmark_favicon(
-            c.host.as_ref(),
-            &tab.profile_id,
-            self.url,
-            self.icon,
-            self.title,
-        )
+    fn resolve(self, host: &dyn UiHost, profile: &ProfileId) -> Favicon {
+        if self.bookmark.is_some() {
+            if let Some(icon) = crate::primitives::favicon::page_favicon_of(host, profile, self.url)
+            {
+                return icon;
+            }
+            let stored = self.icon.filter(|value| !value.trim().is_empty());
+            if let Some(icon) = stored.filter(|value| value.starts_with("data:")) {
+                return crate::primitives::favicon::favicon_of(
+                    self.url,
+                    Some(icon),
+                    None,
+                    self.title,
+                );
+            }
+            let cached = stored
+                .and_then(|icon| host.cached_favicon_image(profile, icon))
+                .or_else(|| {
+                    bookmarks_bar::favorites::favorite_icon_url(self.url)
+                        .and_then(|icon| host.cached_favicon_image(profile, &icon))
+                });
+            return cached.map(Favicon::Image).unwrap_or_else(|| {
+                crate::primitives::favicon::favicon_of(self.url, None, None, self.title)
+            });
+        }
+        bookmarks_bar::bookmark_favicon(host, profile, self.url, self.icon, self.title)
     }
 
     fn tile(self, c: &Chrome, tab: &Tab) -> AnyElement {
-        let resolved = self.resolve(c, tab);
+        let resolved = self.resolve(c.host.as_ref(), &tab.profile_id);
         let mark = Mark::for_icon(&resolved);
         let dark = mark != Mark::Standard;
         let side = LAGOON_FAVORITE * mark.tile_ratio();
@@ -167,7 +212,7 @@ impl Link<'_> {
     }
 
     fn glyph(self, c: &Chrome, tab: &Tab, side: f32) -> AnyElement {
-        let resolved = self.resolve(c, tab);
+        let resolved = self.resolve(c.host.as_ref(), &tab.profile_id);
         let mark = if c.p.dark {
             Mark::for_icon(&resolved)
         } else {
@@ -245,6 +290,7 @@ fn favorites<'a>(c: &'a Chrome, tab: &Tab, limit: usize) -> Vec<Link<'a>> {
                 return None;
             };
             site_origin(url).map(|_| Link {
+                bookmark: Some(id),
                 url,
                 title,
                 icon: favicon.as_deref(),
@@ -264,71 +310,38 @@ pub(crate) fn overview_favorites(c: &Chrome, tab: &Tab, size: f32) -> Vec<AnyEle
         .collect()
 }
 
-fn bookmark_url(typed: &str) -> Option<String> {
-    let url = fixup_url(typed)?;
-    site_origin(&url)?;
-    Some(url)
-}
-
-fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> Stateful<Div> {
+fn favorite_context(c: &Chrome, tab: &Tab) -> impl Fn(&mut App) -> Option<BarCtx> + use<> {
     let host = Arc::clone(c.host);
     let emit = c.emit.clone();
     let owner = c.window.id.clone();
     let profile = tab.profile_id.clone();
+    let active = tab.id.clone();
+    let p = *c.p;
+    let glass = c.look.glass;
+    move |cx| {
+        let snapshot = host.store().snapshot();
+        let current = snapshot.active_tab(owner.as_str())?;
+        if current.id != active
+            || current.profile_id != profile
+            || profile.is_incognito()
+            || !current.shows_new_tab()
+        {
+            return None;
+        }
+        BarCtx::for_window(&host, &emit, &owner, &p, glass, cx).filter(|ctx| ctx.profile == profile)
+    }
+}
+
+fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> Stateful<Div> {
+    let context = favorite_context(c, tab);
     let p = *c.p;
     let white = hsla(RgbaColor::WHITE);
     let ink = if lagoon { p.text } else { p.text.opacity(0.9) };
     let side = if lagoon { LAGOON_FAVORITE } else { CANOE_ADD };
     PushButton::surface("ntp-add-favorite", "Add Bookmark", move |_, window, cx| {
-        let prompt = TextPrompt {
-            title: t("Add Bookmark").into(),
-            message: t("Bookmarks Bar").into(),
-            value: String::new(),
-            placeholder: "https://".into(),
-            confirm: t("Add").into(),
-        };
-        let Some(answer) = host.prompt_in_window(owner.clone(), prompt, window, cx) else {
-            emit.send(Msg::command("manageBookmarks"), window, cx);
-            return;
-        };
-        let host = Arc::clone(&host);
-        let profile = profile.clone();
-        let owner = owner.clone();
-        window
-            .spawn(cx, async move |cx| {
-                let Ok(Some(typed)) = answer.await else {
-                    return;
-                };
-                let _ = cx.update(|_, _| {
-                    let state = host.store().snapshot();
-                    if !state
-                        .window(owner.as_str())
-                        .is_some_and(|w| w.profile_id == profile)
-                    {
-                        return;
-                    }
-                    let Some(url) = bookmark_url(&typed) else {
-                        host.dispatch(Action::PushToast {
-                            window: owner,
-                            toast: crate::popovers::toast::toast(
-                                t("Enter an HTTP or HTTPS address."),
-                                yukon_state::windows::ToastKind::Info,
-                                None,
-                                crate::sidebar::motion_clock::now_ms(),
-                            ),
-                        });
-                        return;
-                    };
-                    host.dispatch(Action::AddBookmarkAt {
-                        profile,
-                        parent: None,
-                        index: Some(0),
-                        title: host_label(&url),
-                        url,
-                    });
-                });
-            })
-            .detach();
+        if let Some(ctx) = context(cx) {
+            bookmarks_bar::dialog::open_favorite(&ctx, None, window, cx);
+        }
     })
     .debug_selector(|| "ntp-add-favorite".into())
     .tooltip(tooltip("Add Bookmark".into(), &p))
@@ -363,7 +376,7 @@ fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> Stateful<Div> {
 fn lagoon(c: &Chrome, tab: &Tab, bar: Rect) -> AnyElement {
     let count = ((bar.w + LAGOON_GAP) / (LAGOON_TILE + LAGOON_GAP)).floor() as usize;
     let links = favorites(c, tab, count.min(6));
-    let empty = links.is_empty();
+    let room = links.is_empty() || links.len() < count;
     let white = hsla(RgbaColor::WHITE);
     div()
         .absolute()
@@ -390,20 +403,25 @@ fn lagoon(c: &Chrome, tab: &Tab, bar: Rect) -> AnyElement {
                         .child(SharedString::from(link.label())),
                 )
         }))
-        .when(empty, |row| row.child(add(c, tab, true)))
+        .when(room, |row| row.child(add(c, tab, true)))
         .into_any_element()
 }
 
-fn canoe(c: &Chrome, tab: &Tab, bar: Rect) -> AnyElement {
+fn compact_favorites(c: &Chrome, tab: &Tab, bar: Rect, top: f32) -> AnyElement {
     let gap = CANOE_FAVORITES_TOP;
-    let count = (((bar.w - CANOE_ADD - 9.0) / 110.0).floor() as usize).min(4);
+    let inset = if c.p.browser_theme == BrowserTheme::Carbon {
+        0.
+    } else {
+        9.
+    };
+    let count = (((bar.w - CANOE_ADD - inset) / 110.0).floor() as usize).min(4);
     let links = favorites(c, tab, count);
-    let max_width = (bar.w - 9.0 - CANOE_ADD) / links.len().max(1) as f32 - gap;
+    let max_width = (bar.w - inset - CANOE_ADD) / links.len().max(1) as f32 - gap;
     div()
         .absolute()
-        .left(px(bar.x + 9.0))
-        .top(px(bar.bottom() + CANOE_FAVORITES_TOP))
-        .w(px((bar.w - 9.0).max(0.0)))
+        .left(px(bar.x + inset))
+        .top(px(top))
+        .w(px((bar.w - inset).max(0.0)))
         .flex()
         .items_center()
         .gap(px(gap))
@@ -450,17 +468,44 @@ fn recent_slots(history: &Arc<History>) -> RecentSlots {
 }
 
 fn carbon(c: &Chrome, tab: &Tab, bar: Rect, below: f32) -> AnyElement {
-    let Some(history) = c.state.suggestion_history(&tab.profile_id) else {
-        return div().into_any_element();
+    let show_favorites = c.state.settings.show_bookmarks && below >= 115.;
+    let history = c.state.suggestion_history(&tab.profile_id);
+    let reserve = if show_favorites {
+        CANOE_FAVORITES_TOP + CANOE_ADD
+    } else {
+        0.
     };
-    let max_rows = (((below - 70.0 - 72.0) / CARBON_ROW).floor() as usize).min(RECENT_COUNT);
-    if max_rows == 0 {
-        return div().into_any_element();
-    }
-    let slots = recent_slots(history);
-    if slots[0].is_none() {
-        return div().into_any_element();
-    }
+    let max_rows =
+        (((below - 70. - 72. - reserve) / CARBON_ROW).floor() as usize).min(RECENT_COUNT);
+    let slots = history.map(recent_slots).unwrap_or_default();
+    let count = slots.iter().flatten().count().min(max_rows);
+    let favorites_top = bar.bottom()
+        + CANOE_FAVORITES_TOP
+        + if count == 0 {
+            0.
+        } else {
+            CARBON_RECENT_TOP + 19. + space::ML + count as f32 * CARBON_ROW
+        };
+    div()
+        .absolute()
+        .inset_0()
+        .when_some(history.filter(|_| count > 0), |root, history| {
+            root.child(recents(c, tab, bar, history, slots, count))
+        })
+        .when(show_favorites, |root| {
+            root.child(compact_favorites(c, tab, bar, favorites_top))
+        })
+        .into_any_element()
+}
+
+fn recents(
+    c: &Chrome,
+    tab: &Tab,
+    bar: Rect,
+    history: &History,
+    slots: RecentSlots,
+    max_rows: usize,
+) -> AnyElement {
     let rows = slots
         .into_iter()
         .flatten()
@@ -500,6 +545,7 @@ fn carbon(c: &Chrome, tab: &Tab, bar: Rect, below: f32) -> AnyElement {
         )
         .children(rows.enumerate().map(|(index, entry)| {
             let link = Link {
+                bookmark: None,
                 url: &entry.url,
                 title: &entry.title,
                 icon: entry.favicon.as_deref(),
@@ -552,12 +598,17 @@ fn carbon(c: &Chrome, tab: &Tab, bar: Rect, below: f32) -> AnyElement {
 }
 
 pub(super) fn render(c: &Chrome, tab: &Tab, bar: Rect, below: f32) -> AnyElement {
+    if tab.profile_id.is_incognito() {
+        return div().into_any_element();
+    }
     match c.p.browser_theme {
         BrowserTheme::Carbon => carbon(c, tab, bar, below),
         BrowserTheme::Lagoon if below >= 120.0 && c.state.settings.show_bookmarks => {
             lagoon(c, tab, bar)
         }
-        BrowserTheme::Canoe if c.state.settings.show_bookmarks => canoe(c, tab, bar),
+        BrowserTheme::Canoe if c.state.settings.show_bookmarks => {
+            compact_favorites(c, tab, bar, bar.bottom() + CANOE_FAVORITES_TOP)
+        }
         _ => div().into_any_element(),
     }
 }
@@ -616,7 +667,149 @@ mod tests {
     }
 
     #[test]
+    fn favorite_icon_requests_send_only_the_first_party_origin() {
+        use crate::bookmarks_bar::favorites::favorite_icon_url;
+        assert_eq!(
+            favorite_icon_url("https://account:secret@books.example:8443/private?q=abc#settings")
+                .as_deref(),
+            Some("https://books.example:8443/favicon.ico"),
+        );
+        for invalid in [
+            "data:,hello",
+            "file:///private",
+            "javascript:void(0)",
+            "yukon://history",
+        ] {
+            assert!(favorite_icon_url(invalid).is_none());
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[gpui::test]
+    fn home_favorites_add_edit_and_delete_the_selected_bookmark_in_every_theme(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        use crate::tests::support::{Browser, settle};
+        use yukon_state::settings::SettingsPatch;
+        let browser = Browser::open_themed(cx);
+        cx.simulate_window_resize(
+            browser.handle.into(),
+            gpui::size(gpui::px(1360.), gpui::px(852.)),
+        );
+        let home = browser.new_tab(cx, "");
+        browser.activate_tab(cx, &home);
+        let profile = browser.profile();
+        let address = "https://favorite.example/old";
+        let changed = "https://news.example/article";
+        browser.act(
+            cx,
+            yukon_state::Action::RecordVisit {
+                profile: profile.clone(),
+                title: "History".into(),
+                url: address.into(),
+                favicon: None,
+            },
+        );
+        let menu = |cx: &mut gpui::TestAppContext, selector, choice| {
+            let at = browser.drawn(cx, selector).center();
+            let mut visual = browser.visual(cx);
+            visual.simulate_mouse_down(at, MouseButton::Right, gpui::Modifiers::none());
+            visual.simulate_mouse_up(at, MouseButton::Right, gpui::Modifiers::none());
+            visual.run_until_parked();
+            browser.redraw(cx);
+            browser.click(cx, choice);
+        };
+        for theme in ["lagoon", "carbon", "canoe"] {
+            browser.patch(cx, SettingsPatch::new().set("browserTheme", theme));
+            settle(&browser, cx);
+            browser.click(cx, "ntp-add-favorite");
+            browser.click(cx, "bookmark-dialog-field:Name");
+            browser.typed(cx, "First");
+            browser.click(cx, "bookmark-dialog-field:URL");
+            browser.typed(cx, address);
+            browser.click(cx, "bookmark-dialog-button:Save");
+            settle(&browser, cx);
+            let selector = if theme == "carbon" {
+                "ntp-favorite-0"
+            } else {
+                "ntp-link-0"
+            };
+            let id = browser
+                .state()
+                .bookmarks_of(&profile)
+                .unwrap()
+                .find_url(address)
+                .unwrap()
+                .id()
+                .clone();
+            menu(cx, selector, "bookmark-menu:Edit Bookmark…");
+            browser.click(cx, "bookmark-dialog-field:Name");
+            browser.keys(cx, "cmd-a");
+            browser.typed(cx, "Edited");
+            browser.click(cx, "bookmark-dialog-field:URL");
+            browser.keys(cx, "cmd-a");
+            browser.typed(cx, changed);
+            browser.click(cx, "bookmark-dialog-button:Save");
+            settle(&browser, cx);
+            let state = browser.state();
+            let tree = state.bookmarks_of(&profile).unwrap();
+            assert!(tree.find_url(address).is_none());
+            let updated = tree.find_url(changed).unwrap();
+            assert_eq!(updated.id(), &id);
+            assert_eq!(updated.title(), "Edited");
+
+            // A newly delivered page icon must win over a previous bookmark icon.
+            let pixels = image::RgbaImage::from_pixel(16, 16, image::Rgba([54, 90, 128, 255]));
+            let page_icon = crate::primitives::favicon::favicon_from_rgba(pixels);
+            browser
+                .host
+                .set_page_favicon(changed, Arc::clone(&page_icon));
+            let link = Link {
+                bookmark: Some(&id),
+                url: changed,
+                title: updated.title(),
+                icon: Some("data:image/png;base64,invalid"),
+            };
+            assert!(matches!(
+                link.resolve(browser.host.as_ref(), &profile),
+                Favicon::Image(found) if Arc::ptr_eq(&found, &page_icon)
+            ));
+
+            browser.act(
+                cx,
+                yukon_state::Action::RecordVisit {
+                    profile: profile.clone(),
+                    title: "History at the edited address".into(),
+                    url: changed.into(),
+                    favicon: None,
+                },
+            );
+            settle(&browser, cx);
+            menu(cx, selector, "bookmark-menu:Remove Bookmark");
+            settle(&browser, cx);
+            assert!(
+                browser.bounds(cx, selector).is_none(),
+                "{theme} must not repopulate favorites from history"
+            );
+            assert!(
+                browser
+                    .state()
+                    .bookmarks_of(&profile)
+                    .unwrap()
+                    .get(id.as_str())
+                    .is_none()
+            );
+            let state = browser.state();
+            let history = state.history_of(&profile).unwrap();
+            assert!(history.get(address).is_some());
+            assert!(history.get(changed).is_some());
+            assert_eq!(browser.active(), home);
+        }
+    }
+
+    #[test]
     fn add_site_accepts_web_links_only() {
+        use crate::bookmarks_bar::dialog::favorite_url as bookmark_url;
         assert!(bookmark_url("example.com").is_some());
         assert!(bookmark_url("https://example.com/page").is_some());
         for invalid in [
@@ -624,6 +817,7 @@ mod tests {
             "javascript:alert(1)",
             "data:text/plain,a",
             "file:///tmp/test",
+            "https://user:secret@example.org/private",
             "chrome://settings",
         ] {
             assert_eq!(bookmark_url(invalid), None);

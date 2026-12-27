@@ -591,7 +591,14 @@ pub(crate) fn render(
             ))
         })
         .when(glass && !clear, |el| {
-            el.child(glass::regular_glass_fill(CORNER))
+            // Keep native glass, with a neutral veil against saturated desktop colors.
+            el.child(glass::regular_glass_fill(CORNER)).child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .rounded(px(CORNER))
+                    .bg(c.p.panel.opacity(if c.p.dark { 0.38 } else { 0.58 })),
+            )
         });
     let toggle = action(
         c,

@@ -92,7 +92,7 @@ function Page(props: { doc: DocumentStore; layout: Layout; page: number; inset: 
   });
   const card = { x: rect.x, y: rect.y + inset, w: rect.w, h: rect.h };
   return (
-    <div key={`page-${page}`} class={`${box(card)} rounded-[4px] border border-[${paper.edge}] shadow-md overflow-hidden bg-[${paper.page}]`}>
+    <div key={`page-${page}`} class={`${box(card)} shadow-md overflow-hidden bg-[${paper.page}]`}>
       {preview && preview.path ? <img key={`preview-${preview.key}`} src={imageSrc(preview.path)} class="absolute left-0 top-0 size-full" /> : null}
       {preview && !preview.path && preview.solid ? <div class={`absolute inset-0 bg-[${preview.solid}]`} /> : null}
       {sharp.map((tile) => {
@@ -241,6 +241,7 @@ export function PageCanvas(props: { doc: DocumentStore }) {
   const desk = doc.paper === "light" ? "bg-surface-hover" : `bg-[${PAPER[doc.paper].desk}]`;
   return (
     <ScrollView
+      key="pdf-document"
       direction="both"
       class={`size-full ${desk}`}
       scrollTop={doc.target.top - base}
@@ -258,13 +259,15 @@ export function PageCanvas(props: { doc: DocumentStore }) {
         doc.zoomBy(Math.exp(-amount * 0.0045), { x: event.localX, y: event.localY });
       }}
     >
-      <div class={`relative w-[${px(layout.width)}] h-[${px(span)}]`}>
-        {pages.map((page) => (
-          <Page key={`p-${page}`} doc={doc} layout={layout} page={page} inset={shift} />
-        ))}
-        {isGrid(layout.arrange) ? pages.map((page) => <PageLabel key={`l-${page}`} doc={doc} layout={layout} page={page} inset={shift} />) : null}
-        <SelectionBar doc={doc} layout={layout} inset={shift} />
-        <Drafts doc={doc} layout={layout} inset={shift} />
+      <div class={`flex flex-row justify-center w-full min-w-[${px(layout.width)}]`}>
+        <div class={`relative shrink-0 w-[${px(layout.width)}] h-[${px(span)}]`}>
+          {pages.map((page) => (
+            <Page key={`p-${page}`} doc={doc} layout={layout} page={page} inset={shift} />
+          ))}
+          {isGrid(layout.arrange) ? pages.map((page) => <PageLabel key={`l-${page}`} doc={doc} layout={layout} page={page} inset={shift} />) : null}
+          <SelectionBar doc={doc} layout={layout} inset={shift} />
+          <Drafts doc={doc} layout={layout} inset={shift} />
+        </div>
       </div>
     </ScrollView>
   );

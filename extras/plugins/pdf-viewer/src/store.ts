@@ -636,7 +636,11 @@ export class DocumentStore {
     this.cachedLayout = null;
     const after = this.layout();
     const point = anchor ?? { x: this.viewport.width / 2, y: this.viewport.height / 3 };
-    this.scrollTo(anchorScroll(before, after, this.scroll, point));
+    const target = anchorScroll(before, after, this.scroll, point);
+    if (!anchor && before.arrange.perRow === 1 && after.arrange.perRow === 1 && Math.abs(this.scroll.y - this.pageScroll(before, this.page)) <= 1 / before.scale) {
+      target.y = this.pageScroll(after, this.page);
+    }
+    this.scrollTo(target);
   }
 
   zoomBy(factor: number, anchor?: Point): void {
@@ -1775,6 +1779,7 @@ export class Registry {
   readonly services: Services;
   readonly docs = new Map<string, DocumentStore>();
   private readonly byDoc = new Map<string, DocumentStore>();
+  language = "system";
   prefs: Prefs = { ...DEFAULT_PREFS };
   signatures: SavedSignature[] = [];
   activeTabId: string | null = null;

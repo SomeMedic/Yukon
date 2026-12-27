@@ -9,6 +9,7 @@ pub mod popup;
 
 mod context_menu;
 mod drag_aim;
+pub(crate) mod favorites;
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -18,15 +19,15 @@ use std::time::{Duration, Instant};
 use crate::primitives::a11y::{Accessible, Role};
 use crate::scale::px;
 use crate::sidebar::motion_clock;
-use yukon_state::bookmarks::{BookmarkNode, BookmarkTree};
-use yukon_state::settings::{BookmarksBar as BarMode, SettingsPatch};
-use yukon_state::windows::{BrowserWindow, Popover};
-use yukon_state::{Action, BookmarkId, BrowserState, ProfileId, TabId, WindowId};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AsyncApp, Bounds, ClickEvent, Entity, Global, Hsla,
     IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Render, RenderOnce, SharedString,
     Styled, Window, canvas, div, prelude::*,
 };
+use yukon_state::bookmarks::{BookmarkNode, BookmarkTree};
+use yukon_state::settings::{BookmarksBar as BarMode, SettingsPatch};
+use yukon_state::windows::{BrowserWindow, Popover};
+use yukon_state::{Action, BookmarkId, BrowserState, ProfileId, TabId, WindowId};
 
 use self::drag_aim::{clear_covered_spot, track_bar};
 pub use self::fit::bar_height;
@@ -689,6 +690,9 @@ fn run_bar_choice(
         return;
     };
     let found = node.as_ref().and_then(|id| tree.get(id.as_str()).cloned());
+    if favorites::handle_choice(ctx, &tree, found.as_ref(), choice, window, cx) {
+        return;
+    }
     match &found {
         Some(BookmarkNode::Url { url, title, .. }) => {
             if run_link_choice(

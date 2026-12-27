@@ -100,7 +100,7 @@ pub(super) fn shortcut_key_fields(
         SharedString::from(format!("{prefix}:{id}")),
         format!(
             "{}, {}",
-            crate::i18n::tr(&entry.title),
+            shortcut_names::shortcut_title(id, &entry.title),
             if recording {
                 crate::i18n::t("Type Shortcut").to_owned()
             } else if entry.shown.is_empty() {

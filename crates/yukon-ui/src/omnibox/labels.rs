@@ -53,7 +53,7 @@ pub fn suggestion_labels(s: &Suggestion) -> (String, Option<String>) {
         Suggestion::Calc {
             expression, value, ..
         } => (clip_row_text(value), Some(clip_row_text(expression))),
-        Suggestion::Action { title, .. } => (clip_row_text(crate::i18n::tr(title)), None),
+        Suggestion::Action { title, .. } => (clip_row_text(title), None),
         Suggestion::Extension { title, open, .. } => (
             clip_row_text(title),
             Some(

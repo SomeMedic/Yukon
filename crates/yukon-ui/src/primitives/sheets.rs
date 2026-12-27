@@ -1,4 +1,5 @@
 pub(crate) mod access;
+pub(crate) mod motion;
 
 use std::rc::Rc;
 
@@ -260,7 +261,7 @@ pub struct Dialog {
     id: ElementId,
     width: f32,
     pad: f32,
-    showing: Showing,
+    showing: Option<Showing>,
     max_height: Option<gpui::Length>,
     backdrop_closes: bool,
     focus: Option<FocusHandle>,
@@ -290,7 +291,7 @@ impl Dialog {
             id: id.into(),
             width: width.width(),
             pad: spacing(space::XXL),
-            showing: Showing::SETTLED,
+            showing: None,
             max_height: None,
             backdrop_closes: true,
             focus: None,
@@ -317,7 +318,7 @@ impl Dialog {
     }
 
     pub fn showing(mut self, showing: Showing) -> Self {
-        self.showing = showing;
+        self.showing = Some(showing);
         self
     }
 
@@ -361,8 +362,18 @@ impl ParentElement for Dialog {
 impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = self.p;
-        let appear = self.showing.shown;
-        let leaving = self.showing.leaving;
+        let entering = self.showing.is_none().then(|| {
+            motion::enter(
+                ElementId::NamedChild(std::sync::Arc::new(self.id.clone()), "open".into()),
+                window,
+                cx,
+            )
+        });
+        let appear = entering.map_or_else(
+            || self.showing.unwrap_or(Showing::SETTLED).shown,
+            |entry| entry.shown,
+        );
+        let leaving = self.showing.is_some_and(|state| state.leaving);
         let dismiss = self.on_dismiss.clone().filter(|_| !leaving);
         let focus = (!leaving).then(|| {
             sheet_focus_with_escape(
@@ -431,6 +442,16 @@ impl RenderOnce for Dialog {
         } else {
             p.scrim
         };
+        let surface = surface.children(entering.map(|entry| {
+            gpui::canvas(
+                move |bounds, window, cx| {
+                    entry.note(bounds, corner, p.panel, Some(scrim), window, cx)
+                },
+                |_, _, _, _| {},
+            )
+            .absolute()
+            .inset_0()
+        }));
         let layer = Self::layer(self.id)
             .when_some(self.access, |layer, (_, offset)| layer.pl(px(2.0 * offset)))
             .child(

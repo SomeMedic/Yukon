@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use yukon_state::{TabId, windows::Popover};
 use gpui::Window;
+use yukon_state::{TabId, windows::Popover};
 
 use crate::primitives::tokens::{Curve, duration};
 use crate::window::layout::Rect;
@@ -99,7 +99,7 @@ impl SitePanelMotion {
         let instant_entry = animation == SitePanelAnimation::InstantEntry;
         match (self.active.as_mut(), shown) {
             (Some(cur), Some(next)) if cur.matches(&next) => {
-                if cur.to < 0.5 || (instant_entry && cur.running(now, still)) {
+                if cur.to < 0.5 || ((instant_entry || still) && cur.running(now, false)) {
                     let at = cur.value(now, still);
                     *cur = PanelFade::start(
                         next,

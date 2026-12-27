@@ -6576,7 +6576,7 @@ impl BrowserWindowView {
                     &panel,
                     panel_card,
                     side_panel_body,
-                    panel_motion.appear,
+                    (panel_motion.appear, panel_motion.current),
                 ))
             })
             .children(finds.iter().map(|(tab, rect, live)| {
@@ -6680,8 +6680,13 @@ impl BrowserWindowView {
             .children(corner_captions)
             .when(downloads_open || downloads_appear > 0.0, |this| {
                 this.child(
-                    deferred(downloads(&chrome, downloads_appear, downloads_press_away))
-                        .with_priority(POPOVER_PRIORITY),
+                    deferred(downloads(
+                        &chrome,
+                        downloads_appear,
+                        downloads_press_away,
+                        downloads_open,
+                    ))
+                    .with_priority(POPOVER_PRIORITY),
                 )
             })
             .children(gpui::hot_call!(
@@ -6800,7 +6805,9 @@ impl BrowserWindowView {
                         .with_priority(MODAL_PRIORITY),
                 )
             });
-        let body = body.children(super::preview_hooks::pill_overlay(cx));
+        let body = body
+            .child(crate::primitives::sheets::motion::exits(window, cx))
+            .children(super::preview_hooks::pill_overlay(cx));
         if crate::sidebar::hover_card::has_pending_leave(self.window_id.as_str()) {
             window.request_animation_frame();
         }

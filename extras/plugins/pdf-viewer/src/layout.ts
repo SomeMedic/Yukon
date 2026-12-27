@@ -1,3 +1,5 @@
+import { PDF_TOP } from "./chrome.ts";
+
 export const GAP = 12;
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 16;
@@ -136,7 +138,8 @@ export function computeLayout(sizes: Size[], zoom: number, viewport: [number, nu
   const rowW = n * cell + (n - 1) * GAP;
   let pagesH = 0;
   for (const row of rows) pagesH += rowH(row);
-  pagesH += GAP * Math.max(0, rows.length - 1);
+  const rowGap = n === 1 ? PDF_TOP + GAP : GAP;
+  pagesH += rowGap * Math.max(0, rows.length - 1);
   const margin = (pages: number, view: number) => Math.min(GAP, Math.max(0, (pages - view) * 0.5));
   const width = Math.max(viewport[0], rowW + 2 * margin(rowW, viewport[0]));
   const height = Math.max(viewport[1], pagesH + 2 * margin(pagesH, viewport[1]));
@@ -166,7 +169,7 @@ export function computeLayout(sizes: Size[], zoom: number, viewport: [number, nu
       rowTops.push(top);
       rowBottoms.push(top + h);
     }
-    y += h + GAP;
+    y += h + rowGap;
   }
   return { zoom: z, arrange: { ...arrange, perRow: n }, scale: s, sizes, tops, lefts, rowTops, rowBottoms, width, height };
 }

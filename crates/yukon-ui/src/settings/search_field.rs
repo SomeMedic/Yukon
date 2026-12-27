@@ -1,5 +1,5 @@
-use yukon_theme::tokens::bar_button;
 use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, Window, div, prelude::*};
+use yukon_theme::tokens::bar_button;
 
 use super::{PANE_TILE, SettingsWindowView};
 use crate::primitives::controls::{KeyCap, field_metrics, search_field_box};
@@ -82,7 +82,7 @@ impl SettingsWindowView {
             (self.query.is_empty() && self.can_focus_search_with_slash(window, cx)).then(|| {
                 crate::primitives::controls::PushButton::press_target(
                     "settings-search-hint",
-                    "Focus Settings search",
+                    crate::i18n::t("Focus Settings search"),
                     cx.listener(|view, _, window, cx| {
                         window.prevent_default();
                         text_input::focus_input(&view.search, window, cx);

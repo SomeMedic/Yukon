@@ -53,11 +53,11 @@ test("one page per row centers each page with a gap between them", () => {
   const layout = computeLayout(pages(3), 1, [800, 600], 2);
   assert.equal(layout.zoom, 1);
   assert.equal(layout.width, 800);
-  assert.equal(layout.height, 2424);
-  assert.deepEqual(layout.tops, [12, 816, 1620]);
+  assert.equal(layout.height, 2476);
+  assert.deepEqual(layout.tops, [12, 842, 1672]);
   assert.deepEqual(layout.lefts, [94, 94, 94]);
-  assert.deepEqual(layout.rowBottoms, [804, 1608, 2412]);
-  assert.deepEqual(pageRect(layout, 1), { x: 94, y: 816, w: 612, h: 792 });
+  assert.deepEqual(layout.rowBottoms, [804, 1634, 2464]);
+  assert.deepEqual(pageRect(layout, 1), { x: 94, y: 842, w: 612, h: 792 });
 });
 
 test("pages that fit the view sit in its middle on both axes", () => {
@@ -121,11 +121,11 @@ test("visible pages come from a band by binary search, gaps included", () => {
   const layout = computeLayout(pages(3), 1, [800, 600], 2);
   assert.deepEqual(range(layout, 0, 600), [0, 1]);
   assert.deepEqual(range(layout, 700, 900), [0, 2]);
-  assert.deepEqual(range(layout, 806, 812), [1, 1]);
+  assert.deepEqual(range(layout, 804, 842), [1, 1]);
   assert.deepEqual(range(layout, 5000, 6000), [3, 3]);
   assert.equal(pageAt(layout, 0), 0);
-  assert.equal(pageAt(layout, 810), 0);
-  assert.equal(pageAt(layout, 811), 1);
+  assert.equal(pageAt(layout, 823), 0);
+  assert.equal(pageAt(layout, 823.5), 1);
   assert.equal(pageAt(layout, 99999), 2);
 });
 
@@ -178,9 +178,9 @@ test("zooming around a point keeps that point of the page under it", () => {
 
 test("scroll positions stay inside the content", () => {
   const layout = computeLayout(pages(3), 1, [800, 600], 2);
-  assert.deepEqual(clampScroll(layout, { x: -5, y: 99999 }, [800, 600]), { x: 0, y: 2424 - 600 });
+  assert.deepEqual(clampScroll(layout, { x: -5, y: 99999 }, [800, 600]), { x: 0, y: 2476 - 600 });
   const reveal = revealScroll(layout, 2, { x: 10, y: 100, w: 50, h: 10 }, { x: 0, y: 0 }, [800, 600]);
-  assert.equal(reveal.y, 1620 + 100 - 200);
+  assert.equal(reveal.y, 1672 + 100 - 200);
   const stay = revealScroll(layout, 0, { x: 10, y: 100, w: 50, h: 10 }, { x: 0, y: 0 }, [800, 600]);
   assert.equal(stay.y, 0);
 });
@@ -233,7 +233,7 @@ test("rows snap one at a time, so a 10,000 page document still ends inside its h
   const layout = computeLayout(pages(10000), 1.267578125, [800, 700], 2);
   const last = pageRect(layout, 9999);
   assert.ok(last.y + last.h <= layout.height, `${last.y + last.h} > ${layout.height}`);
-  close(last.y, 9999 * (LETTER.h * layout.zoom + GAP) + GAP, 0.5);
+  close(last.y, 9999 * (LETTER.h * layout.zoom + 38) + GAP, 0.5);
 });
 
 test("short documents scroll 1:1 and long ones scroll through a window under the length limit", () => {

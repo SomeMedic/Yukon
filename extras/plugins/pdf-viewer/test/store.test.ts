@@ -280,6 +280,25 @@ test("zoom steps, fits, cycles and leaves the grid when you zoom in", async () =
   assert.equal(env.prefs.has("prefs"), true);
 });
 
+test("button zoom preserves an aligned page and custom zoom stays centered on resize", async () => {
+  const { doc } = await opened("file:///x/a.pdf#page=2");
+  view(doc);
+  doc.zoomStep(-1);
+  assert.equal(doc.page, 1);
+  assert.equal(doc.zoomMode, "custom");
+  const top = doc.target.top;
+  for (const width of [899, 1111, 1163, 899]) {
+    doc.setViewport({ scrollTop: top, scrollLeft: 0, viewportWidth: width, viewportHeight: 670, scaleFactor: 2 });
+    const rect = pageRect(doc.layout(), 1);
+    assert.equal(rect.y - doc.scroll.y, 26);
+    assert.ok(Math.abs(rect.x + rect.w / 2 - width / 2) <= 0.25);
+    assert.ok(doc.layout().rowBottoms[0] < doc.scroll.y);
+  }
+  doc.goToPage(0);
+  doc.zoomStep(1);
+  assert.equal(doc.target.top, 0);
+});
+
 test("pinch zoom keeps the page point under the fingers", async () => {
   const { env, doc } = await opened();
   view(doc, 300);

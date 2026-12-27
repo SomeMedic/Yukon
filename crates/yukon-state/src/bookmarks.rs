@@ -714,8 +714,11 @@ impl BookmarkTree {
             None => return Err(BookmarkError::Missing),
         }
         let nodes = self.nodes_mut();
-        if let Some(BookmarkNode::Url { url, .. }) = nodes.get_mut(id) {
+        if let Some(BookmarkNode::Url { url, favicon, .. }) = nodes.get_mut(id)
+            && url.as_str() != new_url
+        {
             *url = new_url.to_owned();
+            *favicon = None;
         }
         Ok(())
     }
@@ -775,6 +778,30 @@ mod tests {
         ]))
         .unwrap();
         BookmarkTree::from_nodes("", nodes, 0)
+    }
+
+    #[test]
+    fn changing_a_bookmark_address_discards_only_the_previous_page_icon() {
+        let mut tree = tree();
+        let Some(BookmarkNode::Url { favicon, .. }) = tree.nodes_mut().get_mut("a") else {
+            panic!("missing test bookmark");
+        };
+        *favicon = Some("https://a.example/icon.png".into());
+        tree.set_url("a", "https://a.example/").unwrap();
+        assert!(matches!(
+            tree.get("a"),
+            Some(BookmarkNode::Url {
+                favicon: Some(_),
+                ..
+            })
+        ));
+        tree.set_url("a", "https://b.example/").unwrap();
+        assert!(matches!(
+            tree.get("a"),
+            Some(BookmarkNode::Url { favicon: None, .. })
+        ));
+        assert!(tree.find_url("https://a.example/").is_none());
+        assert!(tree.find_url("https://b.example/").is_some());
     }
 
     #[test]

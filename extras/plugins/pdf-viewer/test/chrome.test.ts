@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { PDF_BAR, PDF_TILE, PDF_TOP, THUMB_EXTRA, THUMB_GAP, THUMB_TOP, railWidth, thumbWindow } from "../src/chrome.ts";
-import { GAP } from "../src/layout.ts";
+import { GAP, computeLayout } from "../src/layout.ts";
 import { TOP_INSET } from "../src/store.ts";
 
 test("the PDF controls are outside the canvas with room for a portrait strip", () => {
@@ -13,6 +13,17 @@ test("the PDF controls are outside the canvas with room for a portrait strip", (
   assert.equal(PDF_TILE, 112);
   assert.equal(PDF_TOP, 26);
   assert.equal(PDF_BAR + 1 + TOP_INSET + GAP, 80);
+});
+
+test("jumping to a single page leaves no edge of the preceding page behind the controls", () => {
+  const size = { w: 664, h: 880 };
+  for (const [width, left] of [[899, 84.5], [1111, 190.5], [1163, 216.5]]) {
+    const layout = computeLayout([size, size], 1.1, [width, 670], 2);
+    assert.deepEqual(layout.tops, [12, 1017.5]);
+    assert.deepEqual(layout.lefts, [left, left]);
+    assert.ok(layout.tops[1] - PDF_TOP - layout.rowBottoms[0] >= GAP - 1 / layout.scale);
+    assert.ok(Math.abs(layout.lefts[1] * 2 + layout.zoom * size.w - width) <= 1 / layout.scale);
+  }
 });
 
 test("virtualized thumbnail positions are stable at every change of the rendered set", () => {

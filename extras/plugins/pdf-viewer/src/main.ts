@@ -1,4 +1,5 @@
 import { active, activeChanged, closed, list, opened, updated } from "yukon/tabs";
+import { snapshot, changed } from "yukon/state";
 import { command, notify } from "yukon/chrome";
 import { openPicked, registry, watcher } from "./host.ts";
 
@@ -31,10 +32,22 @@ async function toggleOriginal(): Promise<void> {
   if (result === null) tell("This tab isn't showing a PDF.");
 }
 
+function updateLanguage(): void {
+  const settings = snapshot({ include: ["settings"] }).settings as { language?: string } | undefined;
+  const language = settings?.language ?? "system";
+  if (language === docs.language) return;
+  docs.language = language;
+  for (const doc of docs.docs.values()) doc.changed();
+}
+
 function wire(): void {
   const holder = globalThis as unknown as { __darklinePdfWired?: boolean };
   if (holder.__darklinePdfWired) return;
   holder.__darklinePdfWired = true;
+  updateLanguage();
+  changed.on((event: { settingsChanged: boolean }) => {
+    if (event.settingsChanged) updateLanguage();
+  });
   docs.activeTabId = active()?.id ?? null;
   opened.on((tab: TabEvent) => track(tab));
   updated.on((tab: TabEvent) => track(tab));

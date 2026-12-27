@@ -1,9 +1,9 @@
+use serde_json::Value;
 use yukon_state::actions::{Action, NewTab};
 use yukon_state::commands::Command;
 use yukon_state::settings::SettingsPatch;
 use yukon_state::windows::{Popover, ToastKind, WindowKind};
 use yukon_state::{BrowserState, EntryId, ProfileId, TabId, WindowId};
-use serde_json::Value;
 
 use crate::coordinator::{AppCoordinator, ShellEffect};
 
@@ -134,14 +134,6 @@ pub fn recently_closed_in(
 
 pub const RECENTLY_CLOSED_GROUPS_SHOWN: usize = 10;
 
-fn tabs_word(count: usize) -> String {
-    if count == 1 {
-        "1 Tab".to_owned()
-    } else {
-        format!("{count} Tabs")
-    }
-}
-
 pub fn recently_closed_groups_in(
     state: &BrowserState,
     window: Option<&WindowId>,
@@ -163,7 +155,11 @@ pub fn recently_closed_groups_in(
         .map(|closed| {
             (
                 closed.id.clone(),
-                format!("{} ({})", closed.group.name, tabs_word(closed.tabs.len())),
+                format!(
+                    "{} ({})",
+                    closed.group.name,
+                    yukon_ui::sidebar::overflow_menu::closed_tab_count(closed.tabs.len())
+                ),
             )
         })
         .collect()
@@ -352,7 +348,7 @@ impl AppCoordinator {
     pub(crate) fn share_url(&self, tab: &TabId, url: &str) {
         if let Err(problem) = native::share_url(self, tab, url) {
             log::warn!("the share dialog didn't open: {problem}");
-            self.show_page_command_toast(tab, SHARE_FAILED, ToastKind::Error);
+            self.show_page_command_toast(tab, yukon_ui::i18n::t(SHARE_FAILED), ToastKind::Error);
         }
     }
 

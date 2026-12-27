@@ -55,8 +55,65 @@ export function imageSrc(path: string): string {
   return /^(?:file|data|https?):/i.test(path) ? path : fileUrlOf(path);
 }
 
+const RUSSIAN: Record<string, string> = {
+  "/": "из",
+  "Sidebar  ⇧⌥⌘S": "Боковая панель  ⇧⌥⌘S",
+  "Go to page": "Перейти к странице",
+  "Previous page": "Предыдущая страница",
+  "Next page": "Следующая страница",
+  "Width": "По ширине",
+  "Page": "Страница",
+  "Zoom out  ⌘−": "Уменьшить  ⌘−",
+  "Zoom in  ⌘=": "Увеличить  ⌘=",
+  "Fit width, fit page or 100%": "По ширине, целая страница или 100 %",
+  "Markup and reading": "Разметка и чтение",
+  "Reading options": "Настройки чтения",
+  "Find  ⌘F": "Найти  ⌘F",
+  "Print…  ⌘P": "Печать…  ⌘P",
+  "Save changes  ⌘S": "Сохранить изменения  ⌘S",
+  "Save  ⌘S": "Сохранить  ⌘S",
+  "More": "Ещё",
+  "Pages": "Страницы",
+  "Outline": "Оглавление",
+  "Notes": "Заметки",
+  "Layers": "Слои",
+  "Info": "Сведения",
+  "Open PDF…": "Открыть PDF…",
+  "Save a copy…": "Сохранить копию…",
+  "Print…": "Печать…",
+  "Export as Markdown…": "Экспорт в Markdown…",
+  "Recognize text on this page": "Распознать текст страницы",
+  "Pages per row": "Страниц в ряду",
+  "Auto": "Автоматически",
+  "Single page": "Одна страница",
+  "Two pages": "Две страницы",
+  "4 per row": "4 в ряд",
+  "8 per row": "8 в ряд",
+  "Show cover alone": "Обложка отдельно",
+  "Right to left": "Справа налево",
+  "Paper": "Бумага",
+  "Sepia": "Сепия",
+  "Dark": "Тёмная",
+  "Use the original PDF viewer": "Открыть в штатном просмотрщике",
+  "Read": "Чтение",
+  "Smaller text": "Уменьшить шрифт",
+  "Larger text": "Увеличить шрифт",
+  "Select": "Выделение",
+  "Highlight": "Маркер",
+  "Underline": "Подчёркивание",
+  "Note": "Заметка",
+  "Draw": "Рисование",
+  "Text": "Текст",
+  "Sign": "Подпись",
+  "Redact": "Скрыть данные"
+};
+
+export function pdfLabel(language: string, label: string): string {
+  return language === "ru" ? RUSSIAN[label] ?? label : label;
+}
+
 export function percent(zoom: number): string {
-  return `${Math.round(zoom * 100)}%`;
+  return `${Math.round(zoom * 100)}\u202F%`;
 }
 
 export function bytes(size: number): string {

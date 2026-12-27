@@ -4,14 +4,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::scale::px;
-use yukon_engine::{PageHole, Rect};
-use yukon_state::omnibox::url::display_url;
-use yukon_state::tabs::Tab;
-use yukon_state::{TabId, WindowId};
 use gpui::{
     AnyElement, App, Bounds, DevicePixels, ForeignWindowShade, IntoElement, NativeView,
     ParentElement, Pixels, SharedString, Styled, Window, canvas, div, prelude::*, relative,
 };
+use yukon_engine::{PageHole, Rect};
+use yukon_state::omnibox::url::display_url;
+use yukon_state::tabs::Tab;
+use yukon_state::{TabId, WindowId};
 
 use super::page_cuts::holes_by_tab;
 use crate::look::Palette;
@@ -620,6 +620,7 @@ impl gpui::Element for PageHoleCover {
 pub struct PageHoleShell<E> {
     shell: E,
     radius: f32,
+    motion: Option<crate::primitives::sheets::motion::Panel>,
     pane: Option<gpui::EntityId>,
     parts: Vec<gpui::EntityId>,
 }
@@ -628,8 +629,16 @@ pub fn page_hole_shell<E: gpui::Element + Styled>(shell: E, radius: f32) -> Page
     PageHoleShell {
         shell,
         radius,
+        motion: None,
         pane: crate::window::panes::drawing_pane(),
         parts: crate::window::parts::enclosing_parts(),
+    }
+}
+
+impl<E> PageHoleShell<E> {
+    pub(crate) fn animated_panel(mut self, color: gpui::Hsla) -> Self {
+        self.motion = Some(crate::primitives::sheets::motion::Panel::new(color));
+        self
     }
 }
 
@@ -692,6 +701,9 @@ impl<E: gpui::Element + Styled> gpui::Element for PageHoleShell<E> {
         window: &mut Window,
         cx: &mut App,
     ) -> (gpui::LayoutId, Self::RequestLayoutState) {
+        if let Some(motion) = &mut self.motion {
+            motion.apply(self.shell.style(), window, cx);
+        }
         self.shell.request_layout(id, inspector_id, window, cx)
     }
 
@@ -704,6 +716,9 @@ impl<E: gpui::Element + Styled> gpui::Element for PageHoleShell<E> {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
+        if let Some(motion) = &self.motion {
+            motion.note(bounds, self.radius, window, cx);
+        }
         let style = self.shell.style();
         let scale = style.scale.unwrap_or(1.0);
         let (scale_x, scale_y) = style.scale_xy.unwrap_or((1.0, 1.0));

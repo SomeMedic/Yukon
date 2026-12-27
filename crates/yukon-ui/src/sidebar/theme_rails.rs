@@ -1,5 +1,6 @@
 mod canoe;
 mod geometry;
+mod interaction;
 
 #[cfg(all(test, target_os = "macos"))]
 mod tests;
@@ -56,7 +57,12 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, window: &mut Window, cx: &mut A
             let scroll = reveal_selected(c, selected, tabs.len(), Page::Web, window, cx);
             let [width, top, _, _] = theme.insets(c.layout.width);
             let rail = Rail::fit(width, top, c.layout.height, narrow, tabs.len());
-            carbon(c, rail, &tabs, scroll, window, cx)
+            let marker = if narrow {
+                0.
+            } else {
+                interaction::marker(selected, tabs.len(), window, cx) * (rail.row + rail.gap)
+            };
+            carbon(c, rail, &tabs, scroll, marker, window, cx)
         }
         BrowserTheme::Canoe => {
             let page = if private(c)
@@ -242,7 +248,8 @@ fn profile(c: &Chrome, rail: Rail, window: &mut Window, cx: &mut App) -> AnyElem
             .into_any_element();
     }
     let focus = keyboard_focus(&"rail-profile".into(), true, window, cx);
-    keyboard_only(TabControl::interactive(avatar, p), &focus)
+    let avatar = interaction::surface(avatar, &"rail-profile".into(), side / 2., p, window, cx);
+    keyboard_only(avatar, &focus)
         .when(focus.is_focused(window), |row| {
             row.child(focus_ring(p.form_accent, side / 2., false))
         })
@@ -291,7 +298,7 @@ fn tab_target(
     let before = id.clone();
     let selector = id.clone();
     let key = tab_row::row_id("rail-tab", id.as_str());
-    let frame = TabControl::frame(key, size, corner)
+    let frame = TabControl::frame(key.clone(), size, corner)
         .relative()
         .flex_none()
         .a11y_raw(Role::Tab, title.clone())
@@ -355,7 +362,7 @@ fn tab_target(
                 )
             }
         });
-    let frame = TabControl::interactive(frame, c.p);
+    let frame = interaction::surface(frame, &key, corner, c.p, window, cx);
     if !active {
         return frame;
     }
@@ -486,6 +493,7 @@ fn carbon(
     rail: Rail,
     tabs: &[TabId],
     scroll: ScrollHandle,
+    marker: f32,
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
@@ -520,7 +528,7 @@ fn carbon(
                         div()
                             .absolute()
                             .left(px(1.))
-                            .top(px((rail.row - 21.) / 2.))
+                            .top(px((rail.row - 21.) / 2. + marker))
                             .w(px(3.))
                             .h(px(21.))
                             .rounded_full()

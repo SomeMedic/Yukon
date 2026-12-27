@@ -1151,7 +1151,9 @@ pub fn crash_details_page(view: &SettingsWindowView) -> AnyElement {
             .child(header(
                 &p,
                 "Your anonymous ID",
-                Some(SharedString::new_static(data::DAILY_COUNT_SHORT)),
+                Some(SharedString::new_static(crate::i18n::t(
+                    data::DAILY_COUNT_SHORT,
+                ))),
                 None,
             ))
             .into_any_element(),
@@ -1257,7 +1259,7 @@ pub fn crash_details_page(view: &SettingsWindowView) -> AnyElement {
             .apply(div())
             .mt(px(space::XL))
             .text_color(p.text_tertiary)
-            .child(data::SHARING_FOOTNOTE)
+            .child(crate::i18n::t(data::SHARING_FOOTNOTE))
             .into_any_element(),
     );
     div().children(out).into_any_element()

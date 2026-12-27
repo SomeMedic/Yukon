@@ -1,6 +1,6 @@
+use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, prelude::*};
 use yukon_state::TabId;
 use yukon_state::tabs::Tab;
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, prelude::*};
 
 use super::{
     PromptPlace, autofill_prompt, device_chooser, engine_offer_prompt, external_app_prompt,
@@ -9,10 +9,7 @@ use super::{
 use crate::primitives::appear::{OriginX, Rise};
 use crate::primitives::presence::{Presences, Showing, present, ticking};
 use crate::site::SiteUi;
-use crate::site::model::{
-    AutofillAsk, DeviceAsk, EngineOfferAsk, ExternalAppAsk, PasswordAsk, PermissionAsk, SitePage,
-    VerificationAsk,
-};
+use crate::site::model::{DeviceAsk, EngineOfferAsk, ExternalAppAsk, PermissionAsk, SitePage};
 use crate::window::chrome::Chrome;
 
 pub(super) const PROMPT_RISE: Rise = Rise::popover(OriginX::Left, false);
@@ -39,9 +36,6 @@ pub(super) fn shown(
 #[derive(Clone, Debug, PartialEq)]
 enum Prompt {
     Permission(PermissionAsk),
-    Password(PasswordAsk),
-    Autofill(AutofillAsk),
-    Verification(VerificationAsk),
     ExternalApp(ExternalAppAsk),
     EngineOffer(EngineOfferAsk),
     Device(DeviceAsk),
@@ -51,9 +45,6 @@ impl Prompt {
     fn kind(&self) -> &'static str {
         match self {
             Prompt::Permission(_) => "permission",
-            Prompt::Password(_) => "password",
-            Prompt::Autofill(_) => "autofill",
-            Prompt::Verification(_) => "verification",
             Prompt::ExternalApp(_) => "external-app",
             Prompt::EngineOffer(_) => "engine-offer",
             Prompt::Device(_) => "device",
@@ -63,9 +54,6 @@ impl Prompt {
     fn asked(page: &SitePage) -> Vec<Prompt> {
         [
             page.permission.clone().map(Prompt::Permission),
-            page.password.clone().map(Prompt::Password),
-            page.autofill.clone().map(Prompt::Autofill),
-            page.verification.clone().map(Prompt::Verification),
             page.external_app.clone().map(Prompt::ExternalApp),
             page.engine_offer.clone().map(Prompt::EngineOffer),
             page.device.clone().map(Prompt::Device),
@@ -85,9 +73,6 @@ impl Prompt {
     ) -> AnyElement {
         match self {
             Prompt::Permission(ask) => permission_prompt(c, ui, place, ask, showing),
-            Prompt::Password(ask) => password_prompt(c, ui, place, tab, ask, showing),
-            Prompt::Autofill(ask) => autofill_prompt(c, ui, place, tab, ask, showing),
-            Prompt::Verification(ask) => verification_prompt(c, ui, place, tab, ask, showing),
             Prompt::ExternalApp(ask) => external_app_prompt(c, ui, place, tab, ask, showing),
             Prompt::EngineOffer(offer) => engine_offer_prompt(c, ui, place, tab, offer, showing),
             Prompt::Device(chooser) => device_chooser(c, ui, place, tab, chooser, showing),
@@ -134,7 +119,11 @@ pub fn page_prompts(
         }
         (shown, running)
     });
-    if shown.is_empty() {
+    if shown.is_empty()
+        && page.password.is_none()
+        && page.autofill.is_none()
+        && page.verification.is_none()
+    {
         return None;
     }
     Some(
@@ -147,6 +136,21 @@ pub fn page_prompts(
                 shown.iter().map(|(_, present)| {
                     present.item.render(c, ui, place, &tab.id, present.showing)
                 }),
+            )
+            .children(
+                page.password
+                    .as_ref()
+                    .map(|ask| password_prompt(c, ui, place, &tab.id, ask)),
+            )
+            .children(
+                page.autofill
+                    .as_ref()
+                    .map(|ask| autofill_prompt(c, ui, place, &tab.id, ask)),
+            )
+            .children(
+                page.verification
+                    .as_ref()
+                    .map(|ask| verification_prompt(c, ui, place, &tab.id, ask)),
             )
             .child(ticking(running))
             .into_any_element(),

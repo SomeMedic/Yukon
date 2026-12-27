@@ -193,7 +193,17 @@ unsafe fn ns_place(window: *mut AnyObject, wanted: LogicalRect) -> bool {
             msg_send![window, constrainFrameRect: rect, toScreen: screen]
         };
         let visible: bool = msg_send![window, isVisible];
+        // AppKit constrains ordered titled windows a second time inside setFrame:.
+        // Preserve the requested capture height without changing normal resize limits.
+        let oversize = capture && size.height > room.size.height;
+        if oversize {
+            let minimum = NSSize::new(min.width, size.height);
+            let _: () = msg_send![window, setMinSize: minimum];
+        }
         let _: () = msg_send![window, setFrame: fitted, display: visible];
+        if oversize {
+            let _: () = msg_send![window, setMinSize: min];
+        }
         true
     }
 }

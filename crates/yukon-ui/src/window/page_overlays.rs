@@ -1963,8 +1963,7 @@ fn history_popover(c: &Chrome, menu: &HistoryMenu, fits: usize, left: f32, top: 
         .absolute()
         .left(px(left))
         .top(px(top))
-        .child(crate::primitives::appear::rise(
-            "history-menu-in",
+        .child(
             popover("history-menu", p.glass, HISTORY_MENU_WIDTH, &p)
                 .debug_selector(|| "history-menu".into())
                 .children(rows)
@@ -1977,11 +1976,7 @@ fn history_popover(c: &Chrome, menu: &HistoryMenu, fits: usize, left: f32, top: 
                                 .click(Msg::PaneOverlay(PaneOverlayMsg::ShowFullHistory)),
                         ),
                 ),
-            crate::primitives::appear::Rise::popover(
-                crate::primitives::appear::OriginX::Left,
-                false,
-            ),
-        ))
+        )
         .into_any_element()
 }
 

@@ -4,13 +4,13 @@ use std::time::Duration;
 
 use crate::primitives::a11y::Accessible;
 use crate::scale::px;
-use yukon_state::ProfileId;
-use yukon_state::profiles::Profile;
-use yukon_theme::ProfileColor;
 use gpui::{
     AnyElement, Context, Entity, HighlightStyle, Image, IntoElement, ParentElement, SharedString,
     Styled, StyledText, UnderlineStyle, Window, div, prelude::*,
 };
+use yukon_state::ProfileId;
+use yukon_state::profiles::Profile;
+use yukon_theme::ProfileColor;
 
 use crate::host::{Confirmation, NativeMenuItem};
 use crate::host_data::{SyncStatus, ago, folder_label_on};
@@ -684,7 +684,7 @@ pub fn run(
                 *error = match answer {
                     SyncAnswer::Flag(true) => None,
                     SyncAnswer::Failed(problem) => Some(problem),
-                    SyncAnswer::Flag(false) => Some("Couldn't copy the recovery kit.".into()),
+                    SyncAnswer::Flag(false) => Some(crate::i18n::t("Couldn't copy the recovery kit.").into()),
                     _ => error.take(),
                 };
             }
@@ -831,7 +831,7 @@ pub fn run(
 
 pub fn remove_profile_question(name: &str) -> Confirmation {
     Confirmation {
-        title: format!("Remove “{name}” from Sync?"),
+        title: crate::i18n::tf("Remove “{name}” from Sync?", &[("name", name)]),
         message: "It leaves this list on all your devices. A device that still has this profile keeps it, and it comes back here.".to_owned(),
         confirm: "Remove".to_owned(),
         destructive: true,
@@ -840,7 +840,7 @@ pub fn remove_profile_question(name: &str) -> Confirmation {
 
 pub fn remove_device_question(name: &str) -> Confirmation {
     Confirmation {
-        title: format!("Remove “{name}” from Sync?"),
+        title: crate::i18n::tf("Remove “{name}” from Sync?", &[("name", name)]),
         message: "It leaves this list on all your devices, with the tabs it shared. Its data stays on it, and if it still syncs, it comes back here.".to_owned(),
         confirm: "Remove".to_owned(),
         destructive: true,
@@ -1153,9 +1153,12 @@ fn recovery_kit_sheet(
 
 pub fn word_counter(count: usize) -> String {
     if count > WORDS {
-        "too many words".to_owned()
+        crate::i18n::t("too many words").to_owned()
     } else {
-        format!("{count}/{WORDS} words")
+        crate::i18n::tf(
+            "{count}/{total} words",
+            &[("count", &count.to_string()), ("total", &WORDS.to_string())],
+        )
     }
 }
 
@@ -1514,19 +1517,19 @@ fn connect_sheet(
                 RecoveryFeedback::CodeHidden => Notice::new(
                     "sync-connect-verification",
                     NoticeTone::Info,
-                    "The code wasn’t shown. Check that device authentication is available, then try Show Code again.",
+                    crate::i18n::t("The code wasn’t shown. Check that device authentication is available, then try Show Code again."),
                     &p,
                 ),
                 RecoveryFeedback::WordsHidden => Notice::new(
                     "sync-connect-verification",
                     NoticeTone::Info,
-                    "The words weren’t shown. Check that device authentication is available, then try Show Words again.",
+                    crate::i18n::t("The words weren’t shown. Check that device authentication is available, then try Show Words again."),
                     &p,
                 ),
                 RecoveryFeedback::Failed => Notice::new(
                     "sync-connect-failed",
                     NoticeTone::Error,
-                    "Couldn’t load your recovery information. Check that Sync is on and try again.",
+                    crate::i18n::t("Couldn’t load your recovery information. Check that Sync is on and try again."),
                     &p,
                 ),
             };

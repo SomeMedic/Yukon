@@ -1,7 +1,7 @@
+use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div};
 use yukon_state::tabs::Tab;
 use yukon_theme::layout::panel;
 use yukon_theme::tokens::popover_width;
-use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div};
 
 use crate::msg::Msg;
 use crate::scale::px;
@@ -57,12 +57,15 @@ pub fn close_with_downloads(c: &Chrome, page: Rect, count: usize) -> AnyElement 
         .absolute()
         .left(px(left))
         .top(px(edge + panel::POPOVER_MARGIN))
-        .child(prompt_popover(
-            c,
-            "close-downloads",
-            WIDTH,
-            body,
-            Some(emit_click(c, vec![Msg::ConfirmClose(false)])),
-        ))
+        .child(
+            prompt_popover(
+                c,
+                "close-downloads",
+                WIDTH,
+                body,
+                Some(emit_click(c, vec![Msg::ConfirmClose(false)])),
+            )
+            .animated_panel(c.p.panel),
+        )
         .into_any_element()
 }

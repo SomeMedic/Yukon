@@ -1,15 +1,15 @@
 use crate::primitives::a11y::Accessible;
 use crate::primitives::tokens::typography::TextRole;
 use crate::scale::px;
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*,
+};
 use yukon_state::engines::{
     RECOMMENDED_ENGINE, default_engine, engine_mode_footer, engine_name, rule_site_from_input,
     site_label, streaming_sites_description, with_website_engine,
 };
 use yukon_state::model::PageEngine;
 use yukon_state::settings::{EngineMode, Settings, SettingsPatch};
-use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*,
-};
 
 use crate::msg::Msg;
 use crate::primitives::controls::{ButtonKind, IconButton, PushButton, Segmented};
@@ -125,7 +125,7 @@ pub fn engine_options(recommended: bool) -> Vec<(PageEngine, String)> {
         .map(|engine| {
             let name = engine_name(*engine);
             let title = if recommended && *engine == RECOMMENDED_ENGINE {
-                format!("{name} (recommended)")
+                crate::i18n::tf("{name} (recommended)", &[("name", name)])
             } else {
                 name.to_owned()
             };

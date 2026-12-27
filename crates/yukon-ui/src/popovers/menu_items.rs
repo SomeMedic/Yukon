@@ -2,6 +2,7 @@ mod profiles;
 
 use std::sync::Arc;
 
+use gpui::{Hsla, SharedString};
 use yukon_state::groups::GroupColor;
 use yukon_state::live::{LiveCommand, LiveFolderKind};
 use yukon_state::model::{PageKind, TabLayout, TabPin};
@@ -12,7 +13,6 @@ use yukon_state::splits::SplitSide;
 use yukon_state::tabs::Tab;
 use yukon_state::windows::{BrowserWindow, WindowKind};
 use yukon_state::{Action, BrowserState, GroupId, GroupPatch, NewTab, TabId};
-use gpui::{Hsla, SharedString};
 
 use crate::keybindings::hint;
 use crate::msg::{Msg, RenameTarget};
@@ -88,23 +88,33 @@ fn copy_items(tabs: &[&Tab], titles: (&str, &str), shortcuts: [Option<String>; 2
 fn pinned_section_title(state: &BrowserState, tab: &Tab) -> String {
     let name = state
         .profile(tab.profile_id.as_str())
-        .map_or_else(|| "Profile".to_owned(), |p| p.name.clone());
-    format!("Pinned in {name}")
+        .map_or_else(|| crate::i18n::t("Profile").to_owned(), |p| p.name.clone());
+    crate::i18n::tf("Pinned in {name}", &[("name", &name)])
 }
 
 pub fn window_title(state: &BrowserState, window: &BrowserWindow) -> String {
     let name = state
         .profile(window.profile_id.as_str())
-        .map_or_else(|| "Profile".to_owned(), |p| p.name.clone());
+        .map_or_else(|| crate::i18n::t("Profile").to_owned(), |p| p.name.clone());
     let label = state
         .active_tab(window.id.as_str())
-        .map_or_else(|| "New Tab".to_owned(), |t| t.label());
+        .map_or_else(|| crate::i18n::t("New Tab").to_owned(), |t| t.label());
     let others = state
         .view_tabs(window.id.as_str(), None)
         .len()
         .saturating_sub(1);
     if others > 0 {
-        format!("{name} — {label} & {}", plural(others, "Tab"))
+        crate::i18n::tf(
+            "{name} — {label} & {tabs}",
+            &[
+                ("name", &name),
+                ("label", &label),
+                (
+                    "tabs",
+                    &crate::sidebar::overflow_menu::closed_tab_count(others),
+                ),
+            ],
+        )
     } else {
         format!("{name} — {label}")
     }
@@ -429,7 +439,7 @@ pub fn send_tab_entry(tab: &Tab, targets: &[crate::sync_api::SendTarget]) -> Opt
     if let [only] = targets {
         return Some(item(
             format!("sendTo:{}", only.id),
-            format!("Send to {}", only.name),
+            crate::i18n::tf("Send to {device}", &[("device", &only.name)]),
             only,
         ));
     }
@@ -1166,8 +1176,10 @@ pub fn multi_tab_menu(
         ]),
     );
     let refs: Vec<&Tab> = tabs.iter().map(|t| t.as_ref()).collect();
-    let copy_title = format!("Copy {n} Links");
-    let copy_md_title = format!("Copy {n} Links as Markdown");
+    let count = n.to_string();
+    let counted = |title| crate::i18n::tf(title, &[("count", count.as_str())]);
+    let copy_title = counted("Copy {count} Links");
+    let copy_md_title = counted("Copy {count} Links as Markdown");
     let sleepers: Vec<TabId> = tabs
         .iter()
         .filter(|t| can_sleep(state, window, t))
@@ -1186,7 +1198,7 @@ pub fn multi_tab_menu(
         vec![
             copy_items(&refs, (&copy_title, &copy_md_title), [None, None]),
             with_msgs(
-                MenuItem::new("duplicate", format!("Duplicate {n} Tabs")).icon(Icon::Copy),
+                MenuItem::new("duplicate", counted("Duplicate {count} Tabs")).icon(Icon::Copy),
                 ids.iter()
                     .map(|tab| {
                         store(Action::DuplicateTab {
@@ -1200,19 +1212,19 @@ pub fn multi_tab_menu(
         vec![
             if all_pinned {
                 with_msgs(
-                    MenuItem::new("unpin", format!("Unpin {n} Tabs")).icon(Icon::PinSlash),
+                    MenuItem::new("unpin", counted("Unpin {count} Tabs")).icon(Icon::PinSlash),
                     pin_all(None),
                 )
             } else {
                 with_msgs(
-                    MenuItem::new("pinRows", format!("Pin {n} Tabs"))
+                    MenuItem::new("pinRows", counted("Pin {count} Tabs"))
                         .icon(Icon::Pin)
                         .enabled(!incognito),
                     pin_all(Some(TabPin::Row)),
                 )
             },
             with_msgs(
-                MenuItem::new("newGroup", format!("New Group with {n} Tabs"))
+                MenuItem::new("newGroup", counted("New Group with {count} Tabs"))
                     .icon(Icon::Folder)
                     .enabled(!all_tiles)
                     .shortcut(hint_when(!all_tiles, state, "newGroupWithTabs")),
@@ -1242,7 +1254,7 @@ pub fn multi_tab_menu(
         ],
         vec![
             with_msgs(
-                MenuItem::new("close", format!("Close {n} Tabs")).icon(Icon::XMark),
+                MenuItem::new("close", counted("Close {count} Tabs")).icon(Icon::XMark),
                 vec![store(Action::CloseTabs {
                     tabs: ids.clone(),
                     last_closes_window: state.pointer_close_closes_window(&ids),

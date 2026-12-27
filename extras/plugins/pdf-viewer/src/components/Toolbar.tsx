@@ -1,7 +1,7 @@
 import { Icon, LiquidGlass, TextInput } from "yukon/widgets";
 import { PDF_BAR, railWidth } from "../chrome.ts";
 import { parsePageInput } from "../keys.ts";
-import { DIVIDER, ICON_ITEM, ITEM, ITEM_ACTIVE, ITEM_IDLE, PAPER, TOOLS, middleTruncate, percent } from "../look.ts";
+import { DIVIDER, ICON_ITEM, ITEM, ITEM_ACTIVE, ITEM_IDLE, PAPER, TOOLS, middleTruncate, pdfLabel, percent } from "../look.ts";
 import { HIGHLIGHT_COLORS } from "../store.ts";
 import type { DocumentStore } from "../store.ts";
 import type { Paper, RowSetting, Tool } from "../types.ts";
@@ -67,17 +67,17 @@ function Counter(props: Props) {
   }
   return (
     <div
-      class={`${ITEM} px-1 gap-2 ${ITEM_IDLE}`}
+      class={`${ITEM} px-3 gap-4 ${ITEM_IDLE}`}
       onClick={() => {
         scheduleHint(setUi, null);
         setUi({ jump: true, jumpText: "", menu: false, colors: false });
       }}
-      onHover={(event: { hovered: boolean }) => scheduleHint(setUi, event.hovered ? "Go to page" : null)}
+      onHover={(event: { hovered: boolean }) => scheduleHint(setUi, event.hovered ? pdfLabel(doc.registry.language, "Go to page") : null)}
     >
       <div class="flex flex-row justify-center items-center min-w-[33px] h-[26px] px-1 rounded-[6px] bg-surface-hover border border-border">
         <div class="text-sm text-foreground font-medium">{count ? String(doc.page + 1) : "–"}</div>
       </div>
-      <div class="text-sm text-foreground whitespace-nowrap">{count ? `of ${count}` : ""}</div>
+      <div class="text-sm text-foreground whitespace-nowrap">{count ? `${pdfLabel(doc.registry.language, "/")} ${count}` : ""}</div>
     </div>
   );
 }
@@ -88,18 +88,18 @@ function ZoomPill(props: Props) {
   const label = doc.zoomMode === "fitWidth" ? "Width" : doc.zoomMode === "fitPage" ? "Page" : percent(zoom);
   return (
     <div class="flex flex-row items-center h-8 rounded-full">
-      <IconButton id="zoom-out" icon="minus" label="Zoom out  ⌘−" setUi={setUi} onClick={() => doc.zoomStep(-1)} />
+      <IconButton id="zoom-out" icon="minus" label={pdfLabel(doc.registry.language, "Zoom out  ⌘−")} setUi={setUi} onClick={() => doc.zoomStep(-1)} />
       <div
-        class={`${ITEM} w-[52px] ${ITEM_IDLE}`}
+        class={`${ITEM} ${doc.zoomMode === "fitWidth" || doc.zoomMode === "fitPage" ? "w-[88px]" : "w-[62px]"} ${ITEM_IDLE}`}
         onClick={() => {
           scheduleHint(setUi, null);
           doc.cycleZoom();
         }}
-        onHover={(event: { hovered: boolean }) => scheduleHint(setUi, event.hovered ? "Fit width, fit page or 100%" : null)}
+        onHover={(event: { hovered: boolean }) => scheduleHint(setUi, event.hovered ? pdfLabel(doc.registry.language, "Fit width, fit page or 100%") : null)}
       >
-        <div class="text-sm text-foreground whitespace-nowrap">{label}</div>
+        <div class="text-sm font-medium text-foreground whitespace-nowrap">{pdfLabel(doc.registry.language, label)}</div>
       </div>
-      <IconButton id="zoom-in" icon="plus" label="Zoom in  ⌘=" setUi={setUi} onClick={() => doc.zoomStep(1)} />
+      <IconButton id="zoom-in" icon="plus" label={pdfLabel(doc.registry.language, "Zoom in  ⌘=")} setUi={setUi} onClick={() => doc.zoomStep(1)} />
     </div>
   );
 }
@@ -114,7 +114,7 @@ function ToolPills(props: Props) {
         <IconButton
           id={`tool-${entry.tool}`}
           icon={entry.icon}
-          label={`${entry.label}  ${entry.key}`}
+          label={`${pdfLabel(doc.registry.language, entry.label)}  ${entry.key}`}
           active={doc.tool === entry.tool}
           setUi={setUi}
           onClick={() => {
@@ -141,7 +141,7 @@ function ModeSwitch(props: Props) {
       class={`flex flex-row items-center justify-center h-7 px-3 rounded-full cursor-pointer ${doc.mode === mode ? "bg-surface-hover" : ""}`}
       onClick={() => void doc.setMode(mode)}
     >
-      <div class={doc.mode === mode ? "text-xs text-foreground font-medium" : "text-xs text-muted"}>{label}</div>
+      <div class={doc.mode === mode ? "text-xs text-foreground font-medium" : "text-xs text-muted"}>{pdfLabel(doc.registry.language, label)}</div>
     </div>
   );
   return (
@@ -164,13 +164,13 @@ function ReadControls(props: Props) {
           onClick={() => doc.setReadPaper(paper)}
         >
           <div class={`size-3 rounded-full border border-border bg-[${PAPER[paper].page}]`} />
-          <div class={doc.readPaper === paper ? "text-xs text-accent font-medium" : "text-xs text-foreground"}>{PAPER[paper].label}</div>
+          <div class={doc.readPaper === paper ? "text-xs text-accent font-medium" : "text-xs text-foreground"}>{pdfLabel(doc.registry.language, PAPER[paper].label)}</div>
         </div>
       ))}
       <div class={DIVIDER} />
-      <IconButton id="read-smaller" icon="textformat.size.smaller" label="Smaller text" setUi={setUi} onClick={() => doc.stepReadSize(-1)} />
+      <IconButton id="read-smaller" icon="textformat.size.smaller" label={pdfLabel(doc.registry.language, "Smaller text")} setUi={setUi} onClick={() => doc.stepReadSize(-1)} />
       <div class="text-xs text-muted w-6 text-center">{`${doc.readSize}`}</div>
-      <IconButton id="read-larger" icon="textformat.size.larger" label="Larger text" setUi={setUi} onClick={() => doc.stepReadSize(1)} />
+      <IconButton id="read-larger" icon="textformat.size.larger" label={pdfLabel(doc.registry.language, "Larger text")} setUi={setUi} onClick={() => doc.stepReadSize(1)} />
     </div>
   );
 }
@@ -210,6 +210,7 @@ function MenuRow(props: { id: string; icon: string; label: string; checked?: boo
 
 function Menu(props: Props) {
   const { doc, setUi } = props;
+  const t = (label: string) => pdfLabel(doc.registry.language, label);
   const close = (run: () => void) => () => {
     setUi({ menu: false });
     run();
@@ -218,28 +219,28 @@ function Menu(props: Props) {
   const rowLabel = (row: RowSetting) => (row === "auto" ? "Auto" : row === 1 ? "Single page" : row === 2 ? "Two pages" : `${row} per row`);
   const papers: Paper[] = ["light", "sepia", "dark"];
   return (
-    <div class="relative w-[248px] rounded-xl overflow-hidden border border-border shadow-lg">
+    <div class="relative w-[272px] rounded-xl overflow-hidden border border-border shadow-lg">
       <LiquidGlass radius={12} />
       <div class="relative flex flex-col p-1.5 gap-0.5">
-        <MenuRow id="menu-open" icon="folder" label="Open PDF…" onClick={close(props.onOpen)} />
-        <MenuRow id="menu-save-as" icon="square.and.arrow.down.on.square" label="Save a copy…" onClick={close(() => void doc.save(true))} />
-        <MenuRow id="menu-print" icon="printer" label="Print…" onClick={close(() => void doc.print())} />
-        <MenuRow id="menu-export" icon="doc.richtext" label="Export as Markdown…" onClick={close(() => void doc.exportMarkdown())} />
-        <MenuRow id="menu-ocr" icon="text.viewfinder" label="Recognize text on this page" onClick={close(() => void doc.runOcr(doc.page))} />
+        <MenuRow id="menu-open" icon="folder" label={t("Open PDF…")} onClick={close(props.onOpen)} />
+        <MenuRow id="menu-save-as" icon="square.and.arrow.down.on.square" label={t("Save a copy…")} onClick={close(() => void doc.save(true))} />
+        <MenuRow id="menu-print" icon="printer" label={t("Print…")} onClick={close(() => void doc.print())} />
+        <MenuRow id="menu-export" icon="doc.richtext" label={t("Export as Markdown…")} onClick={close(() => void doc.exportMarkdown())} />
+        <MenuRow id="menu-ocr" icon="text.viewfinder" label={t("Recognize text on this page")} onClick={close(() => void doc.runOcr(doc.page))} />
         <div class="h-px bg-border my-1 mx-2" />
-        <div class="px-2.5 pt-1 pb-0.5 text-xs text-muted">Pages per row</div>
+        <div class="px-2.5 pt-1 pb-0.5 text-xs text-muted">{t("Pages per row")}</div>
         {rows.map((row) => (
-          <MenuRow key={`row-${row}`} id={`menu-row-${row}`} icon={row === "auto" ? "square.grid.2x2" : row === 1 ? "rectangle.portrait" : "rectangle.split.2x1"} label={rowLabel(row)} checked={doc.perRow === row} onClick={close(() => doc.setPerRow(row))} />
+          <MenuRow key={`row-${row}`} id={`menu-row-${row}`} icon={row === "auto" ? "square.grid.2x2" : row === 1 ? "rectangle.portrait" : "rectangle.split.2x1"} label={t(rowLabel(row))} checked={doc.perRow === row} onClick={close(() => doc.setPerRow(row))} />
         ))}
-        <MenuRow id="menu-cover" icon="book.closed" label="Show cover alone" checked={doc.cover} onClick={close(() => doc.toggleCover())} />
-        <MenuRow id="menu-r2l" icon="arrow.left" label="Right to left" checked={doc.r2l} onClick={close(() => doc.toggleR2l())} />
+        <MenuRow id="menu-cover" icon="book.closed" label={t("Show cover alone")} checked={doc.cover} onClick={close(() => doc.toggleCover())} />
+        <MenuRow id="menu-r2l" icon="arrow.left" label={t("Right to left")} checked={doc.r2l} onClick={close(() => doc.toggleR2l())} />
         <div class="h-px bg-border my-1 mx-2" />
-        <div class="px-2.5 pt-1 pb-0.5 text-xs text-muted">Paper</div>
+        <div class="px-2.5 pt-1 pb-0.5 text-xs text-muted">{t("Paper")}</div>
         {papers.map((paper) => (
-          <MenuRow key={`paper-${paper}`} id={`menu-paper-${paper}`} icon="circle.lefthalf.filled" label={PAPER[paper].label} checked={doc.paper === paper} onClick={close(() => doc.setPaper(paper))} />
+          <MenuRow key={`paper-${paper}`} id={`menu-paper-${paper}`} icon="circle.lefthalf.filled" label={t(PAPER[paper].label)} checked={doc.paper === paper} onClick={close(() => doc.setPaper(paper))} />
         ))}
         <div class="h-px bg-border my-1 mx-2" />
-        <MenuRow id="menu-original" icon="arrow.uturn.backward" label="Use the original PDF viewer" onClick={close(props.onOriginal)} />
+        <MenuRow id="menu-original" icon="arrow.uturn.backward" label={t("Use the original PDF viewer")} onClick={close(props.onOriginal)} />
       </div>
     </div>
   );
@@ -252,8 +253,9 @@ export function Toolbar(props: Props) {
   const compact = width > 0 && width < 780;
   const narrow = width > 0 && width < 570;
   const tools = ui.tools && !ui.menu && !doc.find.open;
+  const t = (label: string) => pdfLabel(doc.registry.language, label);
   const command = (name: string, icon: string, label: string, onClick: () => void, active = false) => (
-    <IconButton id={name} icon={icon} label={label} active={active} setUi={setUi} onClick={onClick} />
+    <IconButton id={name} icon={icon} label={t(label)} active={active} setUi={setUi} onClick={onClick} />
   );
   const edit = () => {
     if (doc.find.open) doc.closeFind();
@@ -262,26 +264,27 @@ export function Toolbar(props: Props) {
   return (
     <div class="absolute top-0 left-0 right-0">
       <div class={`relative flex flex-row items-center h-[${PDF_BAR}px] ${compact ? "px-2" : "px-4"} bg-surface`}>
-        {command("sidebar", "sidebar.left", "Sidebar  ⌥⌘S", () => doc.toggleSidebar(), doc.sidebarOpen)}
-        {compact ? null : <div class="pl-3 text-[15px] font-medium text-foreground truncate min-w-0">{middleTruncate(doc.name, Math.min(48, Math.floor((width - 600) / 9)))}</div>}
+        {command("sidebar", "sidebar.left", "Sidebar  ⇧⌥⌘S", () => doc.toggleSidebar(), doc.sidebarOpen)}
+        {compact ? null : <div class="pl-5 min-w-[190px] text-[15px] font-medium text-foreground truncate">{middleTruncate(doc.name, Math.min(48, Math.floor((width - 600) / 9)))}</div>}
         <div class="flex-1" />
         {narrow ? null : command("previous", "chevron.up", "Previous page", () => doc.stepPage(-1))}
         <Counter {...props} />
         {narrow ? null : command("next", "chevron.down", "Next page", () => doc.stepPage(1))}
-        {reading || narrow ? null : <div class={DIVIDER} />}
+        {reading || narrow ? null : <div class="w-px h-[18px] bg-border mx-3 shrink-0" />}
         {reading || narrow ? null : <ZoomPill {...props} />}
         <div class="flex-1" />
         {command("tools", reading ? "textformat" : "pencil.tip", reading ? "Reading options" : "Markup and reading", edit, tools || doc.tool !== "select" || reading)}
+        {command("menu", "ellipsis", "More", () => setUi({ menu: !ui.menu, colors: false, tools: false }), ui.menu)}
+        {compact ? null : <div class="w-2" />}
         {command("find", "magnifyingglass", "Find  ⌘F", () => {
           setUi({ tools: false, menu: false, colors: false });
           if (doc.find.open) doc.closeFind();
           else doc.openFind();
         }, doc.find.open)}
         {narrow ? null : command("print", "printer", "Print…  ⌘P", () => void doc.print())}
-        <IconButton id="save" icon="arrow.down.to.line" label={doc.dirty ? "Save changes  ⌘S" : "Save  ⌘S"} setUi={setUi} onClick={() => void doc.save(false)}>
+        <IconButton id="save" icon="arrow.down.to.line" label={t(doc.dirty ? "Save changes  ⌘S" : "Save  ⌘S")} setUi={setUi} onClick={() => void doc.save(false)}>
           {doc.dirty ? <div class="absolute top-[6px] right-[6px] size-[6px] rounded-full bg-accent" /> : null}
         </IconButton>
-        {command("menu", "ellipsis", "More", () => setUi({ menu: !ui.menu, colors: false, tools: false }), ui.menu)}
       </div>
       <div class="h-px bg-border" />
       {tools ? (

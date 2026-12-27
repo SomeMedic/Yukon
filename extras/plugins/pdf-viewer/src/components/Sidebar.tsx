@@ -1,6 +1,6 @@
 import { PDF_TILE as THUMB_WIDTH, THUMB_GAP, THUMB_TOP, railWidth, thumbWindow } from "../chrome.ts";
 import { Icon, ScrollView } from "yukon/widgets";
-import { PAPER, PRIMARY, ROW, bytes, imageSrc, kindLabel, middleTruncate, pointsToSize, px } from "../look.ts";
+import { PAPER, PRIMARY, ROW, bytes, imageSrc, kindLabel, middleTruncate, pointsToSize, px, pdfLabel } from "../look.ts";
 import type { DocumentStore } from "../store.ts";
 import type { Annot, OutlineItem, SidebarTab } from "../types.ts";
 import type { SetUi, Ui } from "../view-state.ts";
@@ -26,7 +26,7 @@ function Segmented(props: Props) {
           key={`tab-${tab.id}`}
           class={`flex flex-1 flex-row items-center justify-center h-full rounded-md cursor-pointer ${doc.sidebarTab === tab.id ? "bg-surface-hover" : "hover:bg-surface"}`}
           onClick={() => doc.setSidebarTab(tab.id)}
-          onHover={(event: { hovered: boolean }) => props.setUi({ hint: event.hovered ? tab.label : null })}
+          onHover={(event: { hovered: boolean }) => props.setUi({ hint: event.hovered ? pdfLabel(doc.registry.language, tab.label) : null })}
         >
           <Icon name={tab.icon} size={14} color={doc.sidebarTab === tab.id ? "accent" : "muted"} />
         </div>
@@ -70,7 +70,10 @@ function Pages(props: Props) {
   for (let page = from; page < to; page++) visiblePages.push(page);
   return (
     <ScrollView
+      key="pdf-thumbnails"
       direction="vertical"
+      scrollTop={0}
+      scrollNonce={0}
       class="flex-1 min-h-0"
       onViewport={(event: Viewport) => {
         if (Math.abs(event.scrollTop - ui.thumbScroll) > 40 || event.viewportHeight !== ui.thumbHeight) setUi({ thumbScroll: event.scrollTop, thumbHeight: event.viewportHeight });

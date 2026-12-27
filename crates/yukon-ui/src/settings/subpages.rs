@@ -2672,9 +2672,9 @@ pub fn run(
             };
             ask_delete(
                 view,
-                format!(
-                    "Delete the password for {}?",
-                    data::host_label(&saved.origin)
+                crate::i18n::tf(
+                    "Delete the password for {site}?",
+                    &[("site", &data::host_label(&saved.origin))]
                 ),
                 "You won't be able to sign in with it automatically any more.",
                 SettingsCall::RemovePassword {
@@ -2764,9 +2764,9 @@ pub fn run(
                     .map(|e| e.name)
                     .unwrap_or_default();
                 let question = crate::host::Confirmation {
-                    title: format!("Remove “{name}”?"),
+                    title: crate::i18n::tf("Remove “{name}”?", &[("name", &name)]),
                     message: String::new(),
-                    confirm: "Remove".to_owned(),
+                    confirm: crate::i18n::t("Remove").to_owned(),
                     destructive: true,
                 };
                 confirm_then(
@@ -3353,9 +3353,9 @@ fn ask_delete(
     cx: &mut Context<SettingsWindowView>,
 ) {
     let question = crate::host::Confirmation {
-        title,
-        message: message.to_owned(),
-        confirm: "Delete".to_owned(),
+        title: crate::i18n::tr(&title).to_owned(),
+        message: crate::i18n::tr(message).to_owned(),
+        confirm: crate::i18n::t("Delete").to_owned(),
         destructive: true,
     };
     confirm_then(view, question, settings_call, window, cx);
@@ -3994,7 +3994,7 @@ fn install_dialog(
             .mt(px(space::XL))
             .text_size(px(TypeSize::Body.points()))
             .text_color(p.text_secondary)
-            .child(NO_PERMISSIONS)
+            .child(crate::i18n::t(NO_PERMISSIONS))
             .into_any_element()
     } else {
         div()
@@ -4045,7 +4045,7 @@ fn install_dialog(
         send("sheetSave"),
     );
     dialog
-        .child(dialog_title(format!("Add “{name}”?"), None, glyph, &p))
+        .child(dialog_title(crate::i18n::tf("Add “{name}”?", &[("name", &name)]), None, glyph, &p))
         .child(body)
         .child(
             div()
@@ -4056,7 +4056,7 @@ fn install_dialog(
                 .overflow_hidden()
                 .line_clamp(2)
                 .text_ellipsis()
-                .child(format!("Loaded from {path}")),
+                .child(crate::i18n::tf("Loaded from {path}", &[("path", &path)])),
         )
         .child(dialog_actions(None, None, [cancel, add], &p))
         .into_any_element()

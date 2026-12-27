@@ -1,6 +1,6 @@
-use yukon_state::{ProfileId, WindowId};
 use gpui::{Context, Window};
 use serde_json::Value;
+use yukon_state::{ProfileId, WindowId};
 
 use crate::host::{NativeMenuItem, TextPrompt};
 use crate::settings::data::{CallReply, SettingsCall};
@@ -9,8 +9,12 @@ use crate::settings::{SETTINGS_PEOPLE_WINDOW, SettingsWindowView};
 
 pub fn more_menu_items() -> Vec<NativeMenuItem> {
     vec![
-        NativeMenuItem::new("link", "Add from a Link…", "link"),
-        NativeMenuItem::new("unpacked", "Load Unpacked Extension…", "folder"),
+        NativeMenuItem::new("link", crate::i18n::t("Add from a Link…"), "link"),
+        NativeMenuItem::new(
+            "unpacked",
+            crate::i18n::t("Load Unpacked Extension…"),
+            "folder",
+        ),
     ]
 }
 
@@ -72,11 +76,11 @@ fn ask_for_extension_link(
     cx: &mut Context<SettingsWindowView>,
 ) {
     let prompt = TextPrompt {
-        title: "Add Extension from a Link".into(),
-        message: "Paste a Chrome Web Store link or extension ID.".into(),
+        title: crate::i18n::t("Add Extension from a Link").into(),
+        message: crate::i18n::t("Paste a Chrome Web Store link or extension ID.").into(),
         value: String::new(),
         placeholder: "https://chromewebstore.google.com/detail/…".into(),
-        confirm: "Add".into(),
+        confirm: crate::i18n::t("Add").into(),
     };
     let own = WindowId::new(SETTINGS_PEOPLE_WINDOW);
     let Some(asked) = view.host.prompt_in_window(own, prompt, window, cx) else {

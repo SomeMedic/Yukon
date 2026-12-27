@@ -6,16 +6,16 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use yukon_state::profile_circles::{self, list_of};
-use yukon_state::profiles::Profile;
-use yukon_state::{Action, ProfileId};
-use yukon_theme::motion::Spring;
 use gpui::{
     AnyElement, App, Bounds, DispatchPhase, ElementId, Entity, FocusHandle, Hsla, IntoElement,
     KeyDownEvent, Keystroke, MouseButton, MouseMoveEvent, MouseUpEvent, OngoingScroll,
     ParentElement, Pixels, Point, RenderOnce, ScrollHandle, SharedString, Styled, Window, canvas,
     deferred, div, point, prelude::*, rgba,
 };
+use yukon_state::profile_circles::{self, list_of};
+use yukon_state::profiles::Profile;
+use yukon_state::{Action, ProfileId};
+use yukon_theme::motion::Spring;
 
 use crate::host::UiHost;
 use crate::icon_picker::Anchor;
@@ -407,7 +407,7 @@ pub fn share_top_apps_rows(view: &SettingsWindowView) -> Vec<AnyElement> {
             let toggle = row_toggle(
                 view,
                 format!("shareTopApps:{id}"),
-                format!("Share Top Apps in {}", found.name),
+                crate::i18n::tf("Share Top Apps in {profile}", &[("profile", &found.name)]),
                 on,
                 false,
                 move |on| {

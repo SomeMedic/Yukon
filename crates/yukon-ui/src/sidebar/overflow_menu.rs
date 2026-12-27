@@ -32,7 +32,7 @@ fn restore(window: &BrowserWindow, id: &yukon_state::EntryId) -> Msg {
 }
 
 fn group_title(g: &yukon_state::closed::ClosedGroup) -> String {
-    format!("{} ({})", g.group.name, plural(g.tabs.len(), "Tab"))
+    format!("{} ({})", g.group.name, closed_tab_count(g.tabs.len()))
 }
 
 fn closed_entries(state: &BrowserState, window: &BrowserWindow) -> Vec<MenuEntry> {
@@ -111,11 +111,19 @@ fn closed_entries(state: &BrowserState, window: &BrowserWindow) -> Vec<MenuEntry
         .collect()
 }
 
+pub fn closed_tab_count(count: usize) -> String {
+    if crate::i18n::active() == crate::i18n::Locale::English {
+        plural(count, "Tab")
+    } else {
+        crate::i18n::tab_count(count)
+    }
+}
+
 pub fn closed_window_title(tabs: usize) -> String {
     match tabs {
-        0 => "Window (Pinned Tabs)".to_owned(),
-        1 => "Window (1 Tab)".to_owned(),
-        count => format!("Window ({count} Tabs)"),
+        0 => crate::i18n::t("Window (Pinned Tabs)").to_owned(),
+        1 => crate::i18n::t("Window (1 Tab)").to_owned(),
+        count => crate::i18n::tf("Window ({tabs})", &[("tabs", &closed_tab_count(count))]),
     }
 }
 
@@ -141,7 +149,14 @@ fn history_entries(state: &BrowserState, window: &BrowserWindow) -> Vec<MenuEntr
     if !cleaned.is_empty() {
         let mut restore_all = MenuItem::new(
             "restoreAll",
-            format!("Restore {}", plural(cleaned_all.len(), "Tab")),
+            if cleaned_all.len() == 1 {
+                crate::i18n::t("Restore 1 Tab").to_owned()
+            } else {
+                crate::i18n::tf(
+                    "Restore {count} Tabs",
+                    &[("count", &cleaned_all.len().to_string())],
+                )
+            },
         );
         for c in &cleaned_all {
             restore_all = restore_all.msg(restore(window, &c.id));
@@ -209,7 +224,14 @@ pub fn note_clear_undone() {
 }
 
 pub fn closed_duplicates_message(count: usize) -> String {
-    format!("Closed {}", plural(count, "Duplicate Tab"))
+    if count == 1 {
+        crate::i18n::t("Closed 1 Duplicate Tab").to_owned()
+    } else {
+        crate::i18n::tf(
+            "Closed {count} Duplicate Tabs",
+            &[("count", &count.to_string())],
+        )
+    }
 }
 
 pub fn synced_devices_entry(
@@ -253,9 +275,12 @@ pub fn synced_devices_entry(
         [] => None,
         [only] => Some(MenuEntry::submenu(
             "synced",
-            format!(
-                "Your {} Tabs",
-                device_label_for(only.kind, &only.name, only.os.as_deref())
+            crate::i18n::tf(
+                "Your {device} Tabs",
+                &[(
+                    "device",
+                    &device_label_for(only.kind, &only.name, only.os.as_deref()),
+                )],
             ),
             Some(icon(only)),
             tabs(only),
@@ -379,6 +404,15 @@ mod tests {
         assert_eq!(plural(3, "Tab"), "3 Tabs");
         assert_eq!(closed_duplicates_message(1), "Closed 1 Duplicate Tab");
         assert_eq!(closed_duplicates_message(2), "Closed 2 Duplicate Tabs");
+    }
+
+    #[test]
+    fn russian_closed_window_titles_inflect_tab_counts() {
+        crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
+            for (tabs, title) in [(1, "Окно (1 вкладка)"), (2, "Окно (2 вкладки)"), (11, "Окно (11 вкладок)"), (21, "Окно (21 вкладка)")] {
+                assert_eq!(closed_window_title(tabs), title);
+            }
+        });
     }
 
     #[test]

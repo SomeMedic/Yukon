@@ -1,10 +1,10 @@
+use gpui::{Hsla, Rgba};
 use yukon_state::ids::ContainerId;
 use yukon_state::live::{CalendarPatch, CalendarSettings, LiveCommand};
 use yukon_state::profiles::Profile;
 use yukon_state::settings::{Settings, SettingsPatch};
 use yukon_state::tabs::Tab;
 use yukon_state::{Action, BrowserState, ProfileId};
-use gpui::{Hsla, Rgba};
 
 use crate::live::{CalendarCommand, CalendarView, DismissedNow, SystemCalendar, now_badge_event};
 use crate::msg::Msg;
@@ -226,14 +226,14 @@ pub fn dismiss_now_entries(
         return Vec::new();
     };
     let title = if event.title.is_empty() {
-        "This Meeting"
+        crate::i18n::t("This Meeting")
     } else {
         event.title.as_str()
     };
     vec![
         MenuItem::new(
             format!("{DISMISS_NOW}{}", event.occurrence),
-            format!("Hide \u{201C}Now\u{201D} for {title}"),
+            crate::i18n::tf("Hide “Now” for {title}", &[("title", title)]),
         )
         .symbol("eye.slash")
         .msg(Msg::Live(LiveCommand::DismissNowBadge {

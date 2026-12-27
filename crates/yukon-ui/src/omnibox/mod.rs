@@ -22,6 +22,7 @@ pub mod view;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, Weak};
 
+use gpui::{AppContext, Entity, Pixels, Point, Window};
 use yukon_state::bookmarks::BookmarkTree;
 use yukon_state::commands::{COMMANDS, Command};
 use yukon_state::history::History;
@@ -46,7 +47,6 @@ use yukon_state::omnibox::{Bangs, SuggestRequest};
 use yukon_state::settings::{NewTabCommandBar, Settings};
 use yukon_state::windows::{CommandBarPlacementState, NewTabTarget};
 use yukon_state::{BrowserState, TabId, WindowId};
-use gpui::{AppContext, Entity, Pixels, Point, Window};
 
 use crate::keybindings;
 use crate::primitives::text_input::{Edit, InputStyle, TextInput};
@@ -264,6 +264,7 @@ pub struct CommandPanel {
     pending_index: Option<index::PendingIndex>,
     hosts: Option<HostsCache>,
     action_window: Option<WindowId>,
+    action_locale: crate::i18n::Locale,
     base_actions: Option<(u64, bool, Vec<Arc<PreparedAction>>)>,
     actions: Vec<Arc<PreparedAction>>,
     open: bool,
@@ -359,6 +360,16 @@ fn needs_a_window(command: Command) -> bool {
     )
 }
 
+// Keep English names searchable after a locale switch. Only built-in commands
+// enter this path. An extension may use a title that is also a menu label.
+fn prepare_builtin(mut action: CommandAction) -> Arc<PreparedAction> {
+    if let Some(localized) = crate::i18n::lookup(crate::i18n::active(), &action.title) {
+        let english = std::mem::replace(&mut action.title, localized.to_owned());
+        action.keywords.push(english);
+    }
+    PreparedAction::new(action)
+}
+
 fn base_actions(platform: crate::platform::Platform, incognito: bool) -> Vec<CommandAction> {
     COMMANDS
         .iter()
@@ -379,6 +390,10 @@ fn base_actions(platform: crate::platform::Platform, incognito: bool) -> Vec<Com
                 for variant in spec.variants {
                     let id = format!("{base}:{}", variant.arg);
                     let mut keywords = vec![spec.title.to_lowercase()];
+                    if let Some(localized) = crate::i18n::lookup(crate::i18n::active(), spec.title)
+                    {
+                        keywords.push(localized.to_owned());
+                    }
                     keywords.extend(keyword_strings(&id));
                     rows.push(CommandAction {
                         title: spec.command_bar_title(Some(variant.arg)),
@@ -404,6 +419,12 @@ fn base_actions(platform: crate::platform::Platform, incognito: bool) -> Vec<Com
 
 impl CommandPanel {
     fn refresh_actions(&mut self, state: &BrowserState, cx: &gpui::App) {
+        let locale = crate::i18n::active();
+        if self.action_locale != locale {
+            self.actions.clear();
+            self.base_actions = None;
+            self.action_locale = locale;
+        }
         if self.actions.is_empty() {
             let window = self.action_window.as_ref().map(|id| id.as_str());
             keybindings::with_hint_map(state, |map, platform, key| {
@@ -411,7 +432,7 @@ impl CommandPanel {
                     action.hint = map
                         .primary(&action.id)
                         .map(|shortcut| shortcut.format(platform));
-                    PreparedAction::new(action)
+                    prepare_builtin(action)
                 };
                 if self
                     .base_actions
@@ -433,7 +454,7 @@ impl CommandPanel {
             self.actions.extend(
                 organize::organize_actions(state, window)
                     .into_iter()
-                    .map(PreparedAction::new),
+                    .map(prepare_builtin),
             );
         }
         let fresh = crate::plugins::commands::actions(self.incognito, cx);
@@ -533,6 +554,7 @@ impl CommandPanel {
             pending_index: None,
             hosts: None,
             action_window: None,
+            action_locale: crate::i18n::active(),
             base_actions: None,
             actions: Vec::new(),
             open: false,
@@ -2187,6 +2209,53 @@ mod tests {
             view.panel().chosen(),
             Some(Suggestion::Action { id, .. }) if id == "newTab"
         )));
+    }
+
+    #[test]
+    fn every_registered_command_and_variant_has_a_russian_title() {
+        let mut missing = std::collections::BTreeSet::new();
+        for spec in COMMANDS {
+            for arg in std::iter::once(None).chain(spec.variants.iter().map(|v| Some(v.arg))) {
+                for title in [
+                    spec.shown_title(arg).to_owned(),
+                    spec.command_bar_title(arg),
+                ] {
+                    if crate::i18n::lookup(crate::i18n::Locale::Russian, &title).is_none() {
+                        missing.insert(title);
+                    }
+                }
+            }
+        }
+        assert!(missing.is_empty(), "untranslated commands: {missing:#?}");
+    }
+
+    #[gpui::test]
+    fn command_search_tracks_the_language_and_preserves_english_aliases(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let state = BrowserState::from_session(SessionData::fresh(LoadOptions::default()), 0);
+        let mut panel = cx.update(CommandPanel::new);
+        cx.update(|cx| panel.refresh_actions(&state, cx));
+        crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
+            cx.update(|cx| panel.refresh_actions(&state, cx));
+            let actions: Vec<_> = panel.actions.iter().map(|p| p.action().clone()).collect();
+            for query in ["НОВ ВКЛ", "New Tab"] {
+                let hits = yukon_state::omnibox::suggest::match_actions(query, &actions, 8);
+                assert!(
+                    hits.iter()
+                        .any(|(action, _, _)| action.id == "newTab"
+                            && action.title == "Новая вкладка"),
+                    "{query}"
+                );
+            }
+        });
+        cx.update(|cx| panel.refresh_actions(&state, cx));
+        assert!(
+            panel
+                .actions
+                .iter()
+                .any(|p| p.action().id == "newTab" && p.action().title == "New Tab")
+        );
     }
 
     #[gpui::test]

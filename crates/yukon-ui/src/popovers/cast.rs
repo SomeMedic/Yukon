@@ -1,7 +1,7 @@
+use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
 use yukon_state::{Action, TabId};
 use yukon_theme::layout::panel;
 use yukon_theme::tokens::{TypeSize, popover_width, space};
-use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
 
 use crate::host_data::{CastDevice, CastDeviceKind, CastPanel};
 use crate::msg::{MenuTarget, Msg};
@@ -276,6 +276,7 @@ pub fn cast_popover(
             .into_any_element()
     };
     let card = surface("cast-popover", at.w, p)
+        .animated_panel(p.panel)
         .debug_selector(|| "cast-popover".into())
         .pb(px(panel::INSET))
         .child(header(
@@ -308,11 +309,7 @@ pub fn cast_popover(
         bottom: c.layout.height - panel::POPOVER_MARGIN,
         from_right: true,
     };
-    Some(place.hold(crate::primitives::appear::rise(
-        "cast-popover-in",
-        card,
-        crate::primitives::appear::Rise::popover(crate::primitives::appear::OriginX::Right, false),
-    )))
+    Some(place.hold(card))
 }
 
 #[cfg(test)]

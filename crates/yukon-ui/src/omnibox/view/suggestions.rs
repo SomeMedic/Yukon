@@ -7,10 +7,15 @@ use crate::chrome_slots::{self, SlotId};
 use crate::omnibox::labels::{removable_url, row_hint, suggestion_labels};
 use crate::omnibox::selection::RowOrder;
 use crate::primitives::a11y::Role;
+use crate::primitives::hover_fill::{bounds_probe, press_state, resolve_interaction, track_press};
 use crate::primitives::suggestion::{self, row_slot};
-use crate::primitives::tokens::type_size;
+use crate::primitives::tokens::{Curve, duration, type_size};
 use crate::scale::px;
-use gpui::{AnyElement, FontWeight, SharedString, div, prelude::*};
+use crate::sidebar::motion_clock;
+use gpui::{
+    Animation, AnimationExt, AnyElement, App, Div, FontWeight, Hsla, IntoElement, RenderOnce,
+    SharedString, Stateful, Window, div, prelude::*,
+};
 use yukon_theme::BrowserTheme;
 use yukon_theme::layout::search::{self, SearchLayout};
 
@@ -130,7 +135,30 @@ pub(super) fn suggestion_list(
                     .opacity(look.out_alpha)
             }))
         });
-    Some(list.into_any_element())
+    Some(if themed && live && shown > 0 && !c.look.high_contrast {
+        ResultList(list).into_any_element()
+    } else {
+        list.into_any_element()
+    })
+}
+
+#[derive(IntoElement)]
+struct ResultList(Stateful<Div>);
+
+impl RenderOnce for ResultList {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let span = duration::fast();
+        if motion_clock::still() || cx.reduce_motion() || !window.is_visible() || span.is_zero() {
+            return self.0.into_any_element();
+        }
+        self.0
+            .with_animation(
+                "command-results-enter",
+                Animation::new(span).with_easing(|t| Curve::Enter.ease(t)),
+                |list, t| list.opacity(0.7 + 0.3 * t),
+            )
+            .into_any_element()
+    }
 }
 
 fn suggestion_row(
@@ -214,7 +242,8 @@ fn suggestion_row(
     } else {
         suggestion::option(("suggestion", index), spoken, selected, c.look)
     };
-    row.debug_selector(move || format!("suggestion-{index}"))
+    let row = row
+        .debug_selector(move || format!("suggestion-{index}"))
         .group(group.clone())
         .when(live, |this| {
             this.on_click(move |_, window, cx| {
@@ -256,25 +285,103 @@ fn suggestion_row(
         })
         .when(themed && selected && index == 0 && !removable, |this| {
             this.child(icon(Icon::Return, font_title(), p.text_secondary))
-        })
-        .when(remove_shown, |this| {
-            this.child(
-                div()
-                    .debug_selector(move || format!("suggestion-remove-{index}"))
-                    .flex_none()
-                    .when(!selected, |this| {
-                        this.opacity(0.)
-                            .group_hover(group.clone(), |style| style.opacity(1.))
-                    })
-                    .child(
-                        IconButton::new(("suggestion-remove", index), Icon::XMark, p)
-                            .size(icon_button::S)
-                            .tooltip("Remove from History", c.p)
-                            .on_click(move |_, window, cx| {
-                                remove.send(Msg::Panel(PanelMsg::Remove(index)), window, cx);
-                            }),
-                    ),
+        });
+    let remove_button = remove_shown.then(|| {
+        div()
+            .debug_selector(move || format!("suggestion-remove-{index}"))
+            .flex_none()
+            .child(
+                IconButton::new(("suggestion-remove", index), Icon::XMark, p)
+                    .size(icon_button::S)
+                    .tooltip("Remove from History", c.p)
+                    .on_click(move |_, window, cx| {
+                        remove.send(Msg::Panel(PanelMsg::Remove(index)), window, cx);
+                    }),
             )
-        })
-        .into_any_element()
+    });
+    if themed && live {
+        return ResultFeedback {
+            row,
+            index,
+            selected,
+            hover: p.command_hover,
+            remove_button,
+        }
+        .into_any_element();
+    }
+    row.when_some(remove_button, |row, button| {
+        row.child(button.when(!selected, |button| {
+            button
+                .opacity(0.)
+                .group_hover(group, |style| style.opacity(1.))
+        }))
+    })
+    .into_any_element()
+}
+
+#[derive(IntoElement)]
+struct ResultFeedback {
+    row: Stateful<Div>,
+    index: usize,
+    selected: bool,
+    hover: Hsla,
+    remove_button: Option<Div>,
+}
+
+impl RenderOnce for ResultFeedback {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let state = press_state(&("suggestion", self.index).into(), window, cx);
+        let shown = resolve_interaction(
+            &state,
+            None,
+            |hover, pressed| hover || pressed,
+            motion_clock::still() || !window.is_visible(),
+            window,
+            cx,
+        );
+        track_press(self.row, &state)
+            .child(bounds_probe(&state))
+            .when(!self.selected && shown.fill > 0., |row| {
+                row.bg(self.hover.opacity(shown.fill))
+            })
+            .when_some(self.remove_button, |row, button| {
+                row.child(button.opacity(if self.selected { 1. } else { shown.fill }))
+            })
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+#[gpui::test]
+fn themed_results_keep_geometry_and_follow_keys_during_entry(cx: &mut gpui::TestAppContext) {
+    use crate::tests::support::{Browser, FRAME, SteppedClock};
+    use yukon_state::settings::SettingsPatch;
+
+    let _clock = SteppedClock::start();
+    for theme in ["lagoon", "carbon", "canoe"] {
+        let browser = Browser::open_themed(cx);
+        browser.patch(cx, SettingsPatch::new().set("browserTheme", theme));
+        browser.redraw(cx);
+        browser.keys(cx, "cmd-t");
+        browser.typed(cx, "example.com");
+        browser.redraw(cx);
+        let viewport = browser.drawn(cx, "command-suggestions-viewport");
+        browser.drawn(cx, "suggestion-1");
+        for (key, index) in [("down", 1), ("up", 0)] {
+            motion_clock::advance(FRAME);
+            cx.executor().advance_clock(FRAME);
+            browser.keys(cx, key);
+            browser.redraw(cx);
+            assert_eq!(
+                browser.view(cx, |view| view.panel.selected_index()),
+                index,
+                "{theme}"
+            );
+            assert_eq!(
+                browser.drawn(cx, "command-suggestions-viewport"),
+                viewport,
+                "{theme}"
+            );
+        }
+        browser.remove_window(cx);
+    }
 }

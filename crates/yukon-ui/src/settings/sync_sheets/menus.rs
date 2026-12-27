@@ -4,18 +4,22 @@ use crate::host::NativeMenuItem;
 
 pub fn more_menu_items(has_data: bool, no_icloud: bool) -> Vec<NativeMenuItem> {
     let mut items = vec![
-        NativeMenuItem::new("folder", "Choose Sync Folder…", "folder"),
+        NativeMenuItem::new("folder", crate::i18n::t("Choose Sync Folder…"), "folder"),
         NativeMenuItem::separator(),
     ];
     if has_data {
         items.push(
-            NativeMenuItem::new("new", "Set Up Without Another Device", "plus.app")
-                .enabled(!no_icloud),
+            NativeMenuItem::new(
+                "new",
+                crate::i18n::t("Set Up Without Another Device"),
+                "plus.app",
+            )
+            .enabled(!no_icloud),
         );
     }
     items.push(NativeMenuItem::new(
         "phrase",
-        "Enter Recovery Phrase…",
+        crate::i18n::t("Enter Recovery Phrase…"),
         "key",
     ));
     items
@@ -30,23 +34,38 @@ pub fn advanced_menu_items_on(
     locked: bool,
     folder_exists: bool,
 ) -> Vec<NativeMenuItem> {
-    let mut items =
-        vec![NativeMenuItem::new("kit", "Save Recovery Kit…", "arrow.down.doc").enabled(!locked)];
+    let mut items = vec![
+        NativeMenuItem::new(
+            "kit",
+            crate::i18n::t("Save Recovery Kit…"),
+            "arrow.down.doc",
+        )
+        .enabled(!locked),
+    ];
     if !matches!(platform, Platform::Linux) {
-        items
-            .push(NativeMenuItem::new("copy", "Copy Recovery Code", "doc.on.doc").enabled(!locked));
+        items.push(
+            NativeMenuItem::new("copy", crate::i18n::t("Copy Recovery Code"), "doc.on.doc")
+                .enabled(!locked),
+        );
     }
     items.extend([
         NativeMenuItem::separator(),
-        NativeMenuItem::new("now", "Sync Now", "arrow.triangle.2.circlepath"),
+        NativeMenuItem::new(
+            "now",
+            crate::i18n::t("Sync Now"),
+            "arrow.triangle.2.circlepath",
+        ),
         NativeMenuItem::new(
             "reveal",
-            format!("Show Sync Folder in {}", file_manager(platform)),
+            crate::i18n::tf(
+                "Show Sync Folder in {manager}",
+                &[("manager", file_manager(platform))],
+            ),
             "folder",
         )
         .enabled(folder_exists),
         NativeMenuItem::separator(),
-        NativeMenuItem::new("stop", "Stop Syncing…", "xmark.circle"),
+        NativeMenuItem::new("stop", crate::i18n::t("Stop Syncing…"), "xmark.circle"),
     ]);
     items
 }
@@ -56,12 +75,12 @@ pub fn kit_menu_items() -> Vec<NativeMenuItem> {
 }
 
 pub fn kit_menu_items_on(platform: Platform) -> Vec<NativeMenuItem> {
-    let text = NativeMenuItem::new("kitText", "Save as Text…", "doc.plaintext");
-    let copy = NativeMenuItem::new("kitCopy", "Copy", "doc.on.doc");
+    let text = NativeMenuItem::new("kitText", crate::i18n::t("Save as Text…"), "doc.plaintext");
+    let copy = NativeMenuItem::new("kitCopy", crate::i18n::t("Copy"), "doc.on.doc");
     match platform {
         Platform::Mac => vec![
             copy,
-            NativeMenuItem::new("kitShare", "Share…", "square.and.arrow.up"),
+            NativeMenuItem::new("kitShare", crate::i18n::t("Share…"), "square.and.arrow.up"),
             NativeMenuItem::separator(),
             text,
         ],

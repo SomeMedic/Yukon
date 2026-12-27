@@ -5,14 +5,14 @@ mod removal;
 use std::collections::HashMap;
 use std::time::Instant;
 
-use yukon_state::model::TabPin;
-use yukon_state::omnibox::url::host_of;
-use yukon_state::settings::SettingsPatch;
-use yukon_state::{Action, BrowserState, NewTab, ProfileId, WindowId};
 use gpui::{
     AnyElement, ClipboardItem, Context, Entity, IntoElement, ParentElement, SharedString, Styled,
     Subscription, Window, div, prelude::*,
 };
+use yukon_state::model::TabPin;
+use yukon_state::omnibox::url::host_of;
+use yukon_state::settings::SettingsPatch;
+use yukon_state::{Action, BrowserState, NewTab, ProfileId, WindowId};
 
 use crate::host::{OfficialPlugin, OfficialPluginState, PluginCommand, PluginDetail, UiHost};
 use crate::msg::Msg;
@@ -33,7 +33,8 @@ use crate::settings::subpages::{self, Detail};
 use crate::sidebar::motion_clock;
 
 pub const COMMAND: &str = "settings:extras:";
-pub const SETUP_CODE_HINT: &str = "Paste your Yukon setup code to import your layout, appearance and pinned apps.";
+pub const SETUP_CODE_HINT: &str =
+    "Paste your Yukon setup code to import your layout, appearance and pinned apps.";
 pub const FULL_CONTROL_SUMMARY: &str = "Can fully control Yukon";
 pub const CONTROL_PLUGIN: &str = "cli";
 pub const NO_ACCESS_SYMBOL: &str = "checkmark.shield";
@@ -130,9 +131,19 @@ fn tagged(selector: String, element: impl IntoElement) -> AnyElement {
 
 pub fn setup_code_description(result: Option<&Result<Vec<String>, &'static str>>) -> String {
     match result {
-        Some(Ok(lines)) => format!("Applied: {}.", lines.join(", ")),
+        Some(Ok(lines)) => crate::i18n::tf(
+            "Applied: {settings}.",
+            &[(
+                "settings",
+                &lines
+                    .iter()
+                    .map(|line| crate::i18n::tr(line))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            )],
+        ),
         Some(Err(problem)) => (*problem).to_owned(),
-        None => SETUP_CODE_HINT.to_owned(),
+        None => crate::i18n::t(SETUP_CODE_HINT).to_owned(),
     }
 }
 
@@ -302,7 +313,7 @@ pub struct OfficialView {
 
 pub fn installed_label(plugin: &OfficialPlugin) -> String {
     match &plugin.version {
-        Some(version) => format!("Installed · {version}"),
+        Some(version) => crate::i18n::tf("Installed · {version}", &[("version", version)]),
         None => "Installed".to_owned(),
     }
 }
@@ -317,7 +328,10 @@ pub fn official_view(
     let download = progress.and_then(|phase| match phase {
         crate::host::OfficialInstallPhase::Downloading { received, total } => {
             Some(match received.saturating_mul(100).checked_div(total) {
-                Some(percent) => format!("Downloading… {}%", percent.min(100)),
+                Some(percent) => crate::i18n::tf(
+                    "Downloading… {percent}%",
+                    &[("percent", &percent.min(100).to_string())],
+                ),
                 None => "Downloading…".to_owned(),
             })
         }
@@ -378,9 +392,9 @@ pub fn official_view(
                             ..base
                         },
                         None => OfficialView {
-                            status: Some(format!(
-                                "Version {} is ready. Review what it gets to update.",
-                                plugin.update.as_deref().unwrap_or_default()
+                            status: Some(crate::i18n::tf(
+                                "Version {version} is ready. Review what it gets to update.",
+                                &[("version", plugin.update.as_deref().unwrap_or_default())],
                             )),
                             action: Some("update"),
                             ..base
@@ -827,7 +841,10 @@ fn removed_rows(view: &SettingsWindowView) -> Vec<AnyElement> {
             tagged(
                 id.clone(),
                 row(id, &p)
-                    .title(format!("{} was removed", note.title))
+                    .title(crate::i18n::tf(
+                        "{name} was removed",
+                        &[("name", &note.title)],
+                    ))
                     .description(note.reason.clone()),
             )
         })
@@ -1764,7 +1781,7 @@ pub fn pairing_rows(view: &SettingsWindowView, extension_id: &str) -> Vec<AnyEle
             });
         PushButton::new(
             "pairing-copy",
-            if copied { "Copied" } else { "Copy Command" },
+            crate::i18n::t(if copied { "Copied" } else { "Copy Command" }),
             &p,
         )
         .on_click(view.emit.click(cmd(format!("copy:{command}"))))
@@ -1963,7 +1980,7 @@ pub fn turn_on_question(detail: &PluginDetail) -> crate::host::Confirmation {
         .map(|line| line.text.as_str())
         .collect();
     crate::host::Confirmation {
-        title: format!("Turn on {title}?"),
+        title: crate::i18n::tf("Turn on {title}?", &[("title", title)]),
         message: if gets.is_empty() {
             NO_ACCESS_LINE.to_owned()
         } else {

@@ -2,14 +2,14 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, Weak, mpsc};
 use std::time::{Duration, Instant};
 
-use yukon_engine::Services;
-use yukon_engine::recent::Recent;
-use yukon_state::ProfileId;
-use yukon_theme::IconTheme;
 use base64::Engine as _;
 use gpui::RenderImage;
 use parking_lot::Mutex;
 use serde_json::{Value, json};
+use yukon_engine::Services;
+use yukon_engine::recent::Recent;
+use yukon_state::ProfileId;
+use yukon_theme::IconTheme;
 
 use crate::coordinator::{AppCoordinator, Bridge};
 use crate::favicons::{self, DataIconThemes};
@@ -187,6 +187,17 @@ impl PageIcon {
 }
 
 impl yukon_ui::primitives::favicon::SiteIcons for AppCoordinator {
+    fn cached_favicon_image(&self, profile: &ProfileId, url: &str) -> Option<Arc<RenderImage>> {
+        if profile.is_incognito() {
+            return None;
+        }
+        self.bridge
+            .lock()
+            .icons
+            .get(url)
+            .map(|entry| Arc::clone(&entry.image))
+    }
+
     fn page_favicon_at(
         &self,
         profile: &ProfileId,

@@ -211,7 +211,10 @@ pub fn downloads_line(current: &crate::host::DownloadSettings) -> String {
     let home = std::env::var("HOME").ok();
     let folder = home_relative(&current.folder, home.as_deref());
     if current.managed {
-        format!("{folder}, set by your organization.")
+        crate::i18n::tf(
+            "{folder}, set by your organization.",
+            &[("folder", &folder)],
+        )
     } else {
         folder
     }
@@ -441,7 +444,7 @@ fn command_variant_title(id: &str) -> String {
         .iter()
         .find(|spec| spec.command.id() == command)
         .and_then(|spec| spec.variants.iter().find(|v| v.arg == arg))
-        .map(|variant| variant.title.to_owned())
+        .map(|variant| crate::i18n::t(variant.title).to_owned())
         .unwrap_or_default()
 }
 
@@ -466,7 +469,11 @@ fn custom_ctrl_tab_note(view: &SettingsWindowView) -> Option<AnyElement> {
     let restored = keys::ctrl_tab_combos(&map)
         .map(|combos| keys::ctrl_tab_overrides(&view.state.settings.shortcuts, combos, &map));
     let switch_key = switch_tabs_key(platform);
-    let mut use_ctrl_tab = PushButton::new("ctrl-tab-use", format!("Use {switch_key}"), &p);
+    let mut use_ctrl_tab = PushButton::new(
+        "ctrl-tab-use",
+        crate::i18n::tf("Use {switch_key}", &[("switch_key", &switch_key)]),
+        &p,
+    );
     use_ctrl_tab = match restored {
         Some(shortcuts) => {
             let emit = view.emit.clone();
@@ -492,8 +499,9 @@ fn custom_ctrl_tab_note(view: &SettingsWindowView) -> Option<AnyElement> {
                     .flex_1()
                     .min_w_0()
                     .text_color(p.text_secondary)
-                    .child(format!(
-                        "{switch_key} is set to something else in Shortcuts, so these apply to the Tab Switcher's own keys."
+                    .child(crate::i18n::tf(
+                        "{switch_key} is set to something else in Shortcuts, so these apply to the Tab Switcher's own keys.",
+                        &[("switch_key", &switch_key)]
                     )),
             )
             .child(
@@ -1479,28 +1487,34 @@ fn profile_bar(view: &SettingsWindowView) -> AnyElement {
     crate::settings::profiles::profile_bar(view)
 }
 
-fn plural(count: usize, word: &str) -> String {
-    if count == 1 {
-        format!("1 {word}")
-    } else {
-        format!("{count} {word}s")
-    }
-}
-
 pub fn profile_stats(view: &SettingsWindowView, profile: &ProfileId) -> String {
     let store = view.host.store();
     view.sub
         .memo
         .profile_stats
-        .get((store.revision(), profile.clone()), |_| {
-            let state = store.snapshot();
-            let history = match state.history_of(profile) {
-                Some(history) => format!("{} in history", plural(history.len(), "page")),
-                None => "History not loaded yet".to_owned(),
-            };
-            let bookmarks = state.bookmarks_of(profile).map(bookmark_count).unwrap_or(0);
-            format!("{history} · {}", plural(bookmarks, "bookmark"))
-        })
+        .get(
+            (store.revision(), profile.clone(), crate::i18n::active()),
+            |_| {
+                let state = store.snapshot();
+                let history = match state.history_of(profile) {
+                    Some(history) if history.len() == 1 => {
+                        crate::i18n::t("1 page in history").to_owned()
+                    }
+                    Some(history) => crate::i18n::tf(
+                        "{count} pages in history",
+                        &[("count", &history.len().to_string())],
+                    ),
+                    None => crate::i18n::t("History not loaded yet").to_owned(),
+                };
+                let bookmarks = state.bookmarks_of(profile).map(bookmark_count).unwrap_or(0);
+                let bookmarks = if bookmarks == 1 {
+                    crate::i18n::t("1 bookmark").to_owned()
+                } else {
+                    crate::i18n::tf("{count} bookmarks", &[("count", &bookmarks.to_string())])
+                };
+                format!("{history} · {bookmarks}")
+            },
+        )
         .as_ref()
         .clone()
 }
@@ -1575,8 +1589,9 @@ pub fn tab_strip_modes(
         (
             "simple",
             "Simple",
-            format!(
-                "Every tab gets one width and keeps its title. A count beside + opens every tab{keys}."
+            crate::i18n::tf(
+                "Every tab gets one width and keeps its title. A count beside + opens every tab{keys}.",
+                &[("keys", &keys)],
             ),
         ),
         (
@@ -2222,8 +2237,11 @@ fn resolve_shortcuts(view: &SettingsWindowView) -> Vec<ResolvedShortcut> {
             bindings: map.bindings(&entry.id).to_vec(),
             named_lower: [
                 entry.title.as_ref(),
+                shortcut_names::shortcut_title(&entry.id, &entry.title).as_ref(),
                 entry.menu.as_str(),
+                crate::i18n::tr(&entry.menu),
                 entry.submenu.as_str(),
+                shortcut_names::shown_submenu(&entry.submenu).as_str(),
                 entry.shown.as_str(),
                 entry.also.join("\n").as_str(),
                 entry.mouse.as_deref().unwrap_or_default(),
@@ -2507,7 +2525,7 @@ fn app_icon_picker(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
     let card = |choice: &crate::host::AppIconChoice| {
         let selected = current.as_deref() == Some(choice.id.as_str());
         let label = SharedString::from(if choice.flat {
-            format!("{}, painted", choice.name)
+            crate::i18n::tf("{name}, painted", &[("name", &choice.name)])
         } else {
             choice.name.clone()
         });

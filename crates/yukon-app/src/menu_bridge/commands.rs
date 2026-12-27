@@ -125,7 +125,7 @@ impl AppCoordinator {
             BridgeCommand::About => self.show_about(),
             BridgeCommand::RestartYukon => {
                 if self.bridge.lock().relaunch.is_none() {
-                    return Err("Yukon can't restart this launch".to_owned());
+                    return Err(yukon_ui::i18n::t("Yukon can't restart this launch").to_owned());
                 }
                 yukon_telemetry::counts::count("page_launch_failed_restarts_chosen");
                 self.request_quit_to_relaunch();

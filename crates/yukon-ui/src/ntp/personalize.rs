@@ -360,6 +360,7 @@ fn panel(
     .occlude();
     let sheet = p
         .popover_panel("personalize-panel", radius::card())
+        .animated_panel(p.panel)
         .debug_selector(|| "personalize-panel".into())
         .absolute()
         .right(px(INSET))

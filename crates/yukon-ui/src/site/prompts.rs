@@ -34,7 +34,7 @@ mod permissions;
 mod stack;
 
 pub use stack::page_prompts;
-use stack::{PROMPT_RISE, shown};
+use stack::shown;
 
 pub struct PromptPlace {
     pub page: Rect,
@@ -189,7 +189,6 @@ pub fn password_prompt(
     place: &PromptPlace,
     tab: &TabId,
     ask: &PasswordAsk,
-    showing: Showing,
 ) -> AnyElement {
     let p = c.p;
     let key = format!("password:{}", ask.key());
@@ -333,12 +332,10 @@ pub fn password_prompt(
         place,
         at.1,
     );
-    shown(
+    placed(
         "site-password-prompt",
-        key,
         at,
-        popover.into_any_element(),
-        showing,
+        popover.animated_panel(c.p.panel).into_any_element(),
     )
 }
 
@@ -348,7 +345,6 @@ pub fn autofill_prompt(
     place: &PromptPlace,
     tab: &TabId,
     ask: &AutofillAsk,
-    showing: Showing,
 ) -> AnyElement {
     let p = c.p;
     let key = format!("autofill:{}", ask.id);
@@ -448,12 +444,10 @@ pub fn autofill_prompt(
         place,
         at.1,
     );
-    shown(
+    placed(
         "site-autofill-prompt",
-        key,
         at,
-        popover.into_any_element(),
-        showing,
+        popover.animated_panel(c.p.panel).into_any_element(),
     )
 }
 
@@ -463,7 +457,6 @@ pub fn verification_prompt(
     place: &PromptPlace,
     tab: &TabId,
     ask: &VerificationAsk,
-    showing: Showing,
 ) -> AnyElement {
     let key = format!("verification:{}", ask.token);
     ui.note_visible(&key);
@@ -504,12 +497,10 @@ pub fn verification_prompt(
         place,
         at.1,
     );
-    shown(
+    placed(
         "site-verification-prompt",
-        key,
         at,
-        popover.into_any_element(),
-        showing,
+        popover.animated_panel(c.p.panel).into_any_element(),
     )
 }
 
@@ -772,11 +763,7 @@ pub fn blocked_popups_prompt(
         .children(more)
         .into_any_element();
     let popover = prompt_popover(c, "blocked-popups", BLOCKED_POPUPS_WIDTH, content, None);
-    let card = crate::primitives::appear::rise(
-        gpui::ElementId::Name(format!("popups:{}", first.id).into()),
-        popover,
-        PROMPT_RISE,
-    );
+    let card = popover.animated_panel(c.p.panel);
     Some(
         place.hold(
             div()

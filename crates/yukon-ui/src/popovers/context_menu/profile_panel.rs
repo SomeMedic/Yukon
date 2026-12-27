@@ -230,6 +230,7 @@ impl ProfilePanel {
                     .into_any_element()
                 });
         p.popover_panel("profile-switcher", access::corner(p.browser_theme))
+            .animated_panel(p.panel)
             .debug_selector(|| "context-menu".into())
             .w(px(self.width))
             .flex()

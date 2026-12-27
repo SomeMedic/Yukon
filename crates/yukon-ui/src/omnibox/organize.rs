@@ -259,7 +259,7 @@ pub fn organize_actions(state: &BrowserState, window: Option<&str>) -> Vec<Comma
             let name = profile_name(state, id);
             out.push(CommandAction {
                 id: format!("{MOVE_TAB_TO_PROFILE}{id}"),
-                title: format!("Move Tab to {name}"),
+                title: crate::i18n::tf("Move Tab to {name}", &[("name", &name)]),
                 keywords: vec![
                     name,
                     "move tab".into(),

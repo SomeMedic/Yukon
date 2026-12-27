@@ -2328,6 +2328,15 @@ mod tests {
 
     #[test]
     fn every_settings_row_reads_in_simplified_chinese() {
+        check_settings_copy(crate::i18n::Locale::SimplifiedChinese);
+    }
+
+    #[test]
+    fn every_settings_row_reads_in_russian() {
+        check_settings_copy(crate::i18n::Locale::Russian);
+    }
+
+    fn check_settings_copy(locale: crate::i18n::Locale) {
         let mut missing: Vec<String> = Pane::ALL
             .iter()
             .map(|pane| pane.title())
@@ -2344,9 +2353,7 @@ mod tests {
                 .flat_map(|(_, title, caption)| [*title, *caption])
                 .filter(|text| !text.is_empty()),
             )
-            .filter(|text| {
-                crate::i18n::lookup(crate::i18n::Locale::SimplifiedChinese, text).is_none()
-            })
+            .filter(|text| crate::i18n::lookup(locale, text).is_none())
             .map(str::to_owned)
             .collect();
         missing.sort();
