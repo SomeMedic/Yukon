@@ -62,8 +62,10 @@ export function readings(start, end, gpu) {
   const { total, kinds, matched } = usageDelta(start, end);
   const stable = matched === start.length && matched === end.length;
   const samples = gpu.filter(Number.isFinite);
+  const memory = footprint(end);
   return {
-    stable, processes: end.length, memoryMiB: footprint(end).totalMB,
+    stable, processes: end.length, memoryMiB: memory.totalMB, memoryMiBByKind: memory.kinds,
+    cpuPctByKind: stable ? Object.fromEntries(Object.entries(kinds).map(([kind, value]) => [kind, value.cpu])) : null,
     cpuPct: stable ? total.cpu : null, wakeupsPerSecond: stable ? total.wakeups : null,
     powerMw: stable ? total.milliwatts ?? null : null,
     gpuProcessCpuPct: stable ? kinds["gpu-process"]?.cpu ?? null : null,
@@ -89,10 +91,37 @@ export function movement(a, b) {
   return { differentBytes, changed: differentBytes > 1000 };
 }
 
-async function observe(browser, dir) {
-  const a = region(browser, dir);
+export function decodeActivity(a, b) {
+  for (const snapshot of [a, b]) {
+    assert.ok([0, 1].includes(snapshot.workers));
+    assert.ok(Number.isSafeInteger(snapshot.ticks) && snapshot.ticks >= 0);
+    assert.ok(/^\d+$/.test(snapshot.thread));
+    assert.equal(snapshot.thread === "0", snapshot.workers === 0);
+    if (!snapshot.workers) assert.equal(snapshot.ticks, 0);
+  }
+  assert.equal(a.thread, b.thread, "The decoder changed between samples");
+  const playbackTicks = b.ticks - a.ticks;
+  const worker = b.workers === 1;
+  assert.ok(!worker || playbackTicks > 0, "The decoder was stalled");
+  return { worker, playbackTicks, changed: worker };
+}
+
+async function observe(browser, ctx) {
+  if (ctx.sampler) {
+    const sample = () => {
+      assert.ok(browser.stillOwned(), "Lost ownership of the measured process");
+      return JSON.parse(execFileSync(ctx.sampler, [String(browser.pid)], { timeout: 3000 }));
+    };
+    const first = sample();
+    await sleep(440);
+    return decodeActivity(first, sample());
+  }
+  const { dir } = ctx;
+  const id = await measuredWindow(browser);
+  const a = region(id, dir);
   await sleep(440);
-  return movement(a, region(browser, dir));
+  assert.equal(await measuredWindow(browser), id, "The measured window changed");
+  return movement(a, region(id, dir));
 }
 
 export async function stableInterval(read) {
@@ -134,11 +163,19 @@ async function withProfile(ctx, tabs, prepare, run) {
   }
 }
 
-function region(browser, dir) {
-  const windows = browser.windows();
-  assert.equal(windows.length, 1);
-  const id = windows[0];
-  assert.ok(Number.isSafeInteger(id) && id > 0);
+export function measuredWindow(browser) {
+  return until(() => {
+    assert.ok(browser.stillOwned(), "Lost ownership of the measured process");
+    const windows = browser.windows();
+    if (!windows.length) return false;
+    assert.equal(windows.length, 1);
+    const [id] = windows;
+    assert.ok(Number.isSafeInteger(id) && id > 0);
+    return id;
+  }, "Yukon measurement window", 10000, 250);
+}
+
+function region(id, dir) {
   const path = join(dir, "scene.png"), crop = join(dir, "scene.bmp");
   execFileSync("/usr/sbin/screencapture", ["-x", "-o", "-l" + id, path], { timeout: 8000 });
   const png = readFileSync(path);
@@ -172,12 +209,12 @@ async function wallpapers(ctx, quick) {
         const stats = await stableInterval(async () => {
           const readiness = [];
           do {
-            readiness.push(await observe(browser, ctx.dir));
+            readiness.push(await observe(browser, ctx));
           } while (readiness.length < 3 && readiness.at(-1).changed !== moving);
           assert.equal(readiness.at(-1).changed, moving, "Wallpaper not ready in " + name);
           await sleep(2500);
           const sample = await measure(probe, quick ? 2 : 8);
-          const motion = await observe(browser, ctx.dir);
+          const motion = await observe(browser, ctx);
           return { moving, readiness, ...sample, ...motion };
         });
         ctx.record({ name, browserTheme, appearance, round, warmupMs, ...stats });
@@ -185,6 +222,13 @@ async function wallpapers(ctx, quick) {
         assert.equal(stats.stable, true, "Process set kept changing in " + name);
       }
     });
+  }
+}
+
+export function checkIdle(row) {
+  assert.equal(row.stable, true, "Process set changed during the interval");
+  for (const observed of [row.before, row.after]) {
+    assert.deepEqual(observed, { worker: false, playbackTicks: 0, changed: false }, "Unexpected wallpaper activity");
   }
 }
 
@@ -201,6 +245,14 @@ async function loadTabs(ctx, quick) {
   const url = (n) => "http://127.0.0.1:" + server.address().port + "/tab/" + n;
   try {
     await withProfile(ctx, [{ id: "seed", url: url(1) }], () => {}, async ({ browser, ctl, probe }) => {
+      const sample = async seconds => {
+        if (!ctx.sampler) return measure(probe, seconds);
+        const before = await observe(browser, ctx);
+        const stats = await measure(probe, seconds);
+        const row = { before, after: await observe(browser, ctx), ...stats };
+        checkIdle(row);
+        return row;
+      };
       const first = async () => {
         const t = (await browser.targets()).find((t) => t.url === url(1));
         assert.ok(t, "First page is no longer available");
@@ -226,7 +278,7 @@ async function loadTabs(ctx, quick) {
         assert.equal(tabs.length, target);
         const addresses = new Set(tabs.map((t) => t.url));
         for (let i = 1; i <= target; i++) assert.ok(addresses.has(url(i)), "Lost tab " + i);
-        const stats = await measure(probe, quick ? 2 : 12);
+        const stats = await sample(quick ? 2 : 12);
         const live = (await browser.targets()).filter((t) => addresses.has(t.url)).length;
         await ctl.must("activate_tab", { tab: "seed" });
         assert.equal((await ctl.must("windows.get", { window: "w1" })).activeTab, "seed");
@@ -238,7 +290,13 @@ async function loadTabs(ctx, quick) {
       for (const t of await ctl.must("tabs.list")) if (t.id !== "seed") await ctl.must("close_tab", { tab: t.id });
       assert.equal((await ctl.must("tabs.list")).length, 1);
       await sleep(quick ? 1000 : 15000);
-      ctx.record({ count: 1, afterClose: true, ...await measure(probe, quick ? 2 : 8) });
+      const repeats = ctx.sampler && !quick ? 4 : 1;
+      for (let n = 0; n < repeats; n++) {
+        if (n) await sleep(6000);
+        const remaining = await ctl.must("tabs.list");
+        assert.deepEqual(remaining.map(tab => tab.url), [url(1)]);
+        ctx.record({ count: 1, afterClose: true, ...await sample(quick ? 2 : 8) });
+      }
     });
   } finally {
     server.close();
@@ -248,13 +306,15 @@ async function loadTabs(ctx, quick) {
 
 async function main(mode, output, flag) {
   assert.equal(process.platform, "darwin");
-  assert.ok(["tabs", "wallpapers"].includes(mode) && output && (!flag || flag === "--quick"));
+  assert.ok(["tabs", "tabs-idle", "wallpapers", "decoder"].includes(mode) && output && (!flag || flag === "--quick"));
   const source = buildPath();
   assert.equal(realpathSync(source), source);
   const build = JSON.parse(readFileSync(join(source, "../Yukon-build.json"), "utf8"));
   assert.equal(createHash("sha256").update(readFileSync(join(source, "Contents/MacOS/yukon"))).digest("hex"), build.executableSha256);
   assert.ok(!existsSync(output), "Use a new report filename");
-  const report = { mode, quick: !!flag, build, samples: [], complete: false };
+  const decoder = mode === "decoder";
+  const report = { mode: decoder ? "wallpapers" : mode, quick: !!flag, build, samples: [], complete: false };
+  if (decoder) report.signal = "decoder-thread";
   const save = () => writeFileSync(output, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
   save();
   const dir = mkdtempSync(join(homedir(), ".ys-"));
@@ -265,7 +325,11 @@ async function main(mode, output, flag) {
     execFileSync("swiftc", ["-O", join(root, "scripts/benchmarks/desktop/acperf.swift"), "-o", acperf]);
     const snapshot = processProbe({ acperf: (...args) => execFileSync(acperf, args, { encoding: "utf8", timeout: 10000 }) });
     const record = (row) => { report.samples.push(row); save(); console.log(JSON.stringify(row)); };
-    await (mode === "tabs" ? loadTabs : wallpapers)({ dir, app, snapshot, record }, !!flag);
+    const sampler = decoder || mode === "tabs-idle" ? join(dir, "wallpaper-sampler") : null;
+    if (sampler) {
+      execFileSync("clang", ["-O2", join(import.meta.dirname, "wallpaper-sampler.c"), "-o", sampler]);
+    }
+    await (mode === "tabs" || mode === "tabs-idle" ? loadTabs : wallpapers)({ dir, app, snapshot, record, sampler }, !!flag);
     report.complete = true;
     save();
   } finally {

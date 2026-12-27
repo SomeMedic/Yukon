@@ -36,9 +36,24 @@ function summarize(pairs) {
   return stats;
 }
 
+function observation(row, signal) {
+  if (signal === "decoder-thread") {
+    assert.ok(!Object.hasOwn(row, "differentBytes"));
+    assert.ok(Number.isSafeInteger(row.playbackTicks) && row.playbackTicks >= 0);
+    assert.equal(row.worker, row.playbackTicks > 0);
+    assert.equal(row.changed, row.worker);
+  } else {
+    assert.ok(!Object.hasOwn(row, "worker") && !Object.hasOwn(row, "playbackTicks"));
+    assert.ok(Number.isSafeInteger(row.differentBytes) && row.differentBytes >= 0);
+    assert.equal(row.changed, row.differentBytes > 1000);
+  }
+}
+
 export function compare(tabs, backgrounds) {
   assert.equal(tabs.mode, "tabs");
   assert.equal(backgrounds.mode, "wallpapers");
+  const signal = backgrounds.signal ?? "pixels";
+  assert.ok(["pixels", "decoder-thread"].includes(signal));
   for (const report of [tabs, backgrounds]) {
     assert.equal(report.quick, false);
     assert.equal(report.complete, true);
@@ -67,22 +82,18 @@ export function compare(tabs, backgrounds) {
     for (const prior of row.rejected) {
       assert.equal(prior.moving, moving);
       assert.ok(prior.seconds >= 8 && (prior.stable === false || prior.changed !== moving));
-      assert.equal(prior.changed, prior.differentBytes > 1000);
+      observation(prior, signal);
     }
     assert.ok(Array.isArray(row.readiness) && row.readiness.length >= 1 && row.readiness.length <= 3);
-    for (const check of row.readiness) {
-      assert.ok(Number.isSafeInteger(check.differentBytes) && check.differentBytes >= 0);
-      assert.equal(check.changed, check.differentBytes > 1000);
-    }
+    for (const check of row.readiness) observation(check, signal);
     assert.equal(row.readiness.at(-1).changed, moving);
-    assert.ok(Number.isSafeInteger(row.differentBytes) && row.differentBytes >= 0);
+    observation(row, signal);
     assert.equal(row.changed, moving);
-    assert.equal(row.differentBytes > 1000, moving);
     if (!byName.has(name)) byName.set(name, [[], [], []]);
     byName.get(name)[round - 1][Number(moving)] = row;
   }
   return {
-    build: tabs.build, tabs: tabs.samples,
+    signal, build: tabs.build, tabs: tabs.samples,
     all: summarize([...byName.values()].flat()),
     scenes: Object.fromEntries([...byName].map(([name, pairs]) => [name, summarize(pairs)])),
   };

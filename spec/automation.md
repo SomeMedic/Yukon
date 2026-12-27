@@ -6,8 +6,11 @@ and the [control socket](control-socket.md) for setup and the wire protocol.
 
 ## The control socket
 
-- Program control is off on a fresh installation. While "Let the yukon command control Yukon" (`cliControl`) is on, the app listens on a Unix socket at exactly
-  `<data dir>/YukonControl.sock` (the app's own data dir; `YUKON_DATA_DIR` for test instances).
+- Program control is off on a fresh installation. GPUI can still bind `<data dir>/YukonControl.sock`
+  to receive links from another instance. The test launcher sets `YUKON_DATA_DIR` for its isolated data directory.
+  The `cliControl` setting gates commands. With it off, a client admitted to the socket receives
+  `Control is off.` for tab enumeration and requests for a DevTools endpoint.
+  [The macOS check](../scripts/verification/local-control.mjs) tests both requests across a restart.
 - **Safe place.** The server starts only if the data dir is a real directory (not a symlink) owned by the user, not
   writable by group or others, not on a volume that ignores ownership, and with no macOS access list that allows
   anyone but the user anything (an inherited `everyone allow read` would otherwise reach every file made in it, 0600
@@ -118,10 +121,9 @@ and the [control socket](control-socket.md) for setup and the wire protocol.
   choice's title or its index). Release builds have no such switch.
 - A path longer than `sun_path` allows (103 bytes plus the terminator) is refused with a logged line and an error
   status; the CLI says so instead of hanging.
-- **Turning it off.** Turning `cliControl` off, or quitting, closes every connection, drops what is queued and removes
-  the socket. Each request is tagged with the server's generation; just before dispatch JS checks that the generation
-  is current and `cliControl` is on, so a request accepted just before Stop never runs. A command already dispatched
-  finishes.
+- **Turning it off.** GPUI closes existing control connections and checks consent again before a pending
+  operation can change browser state. The listener for links can remain. See [the GPUI control protocol](control-socket.md).
+  The Swift and JS implementation closes the socket on stop and checks the server generation before dispatching a queued request.
 - **Native and JS.** A Swift module owns the socket, the lock, the peer check, framing and the limits, on its own
   queue with non-blocking I/O, never the main thread. JS owns what the methods do.
 

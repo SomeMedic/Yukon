@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { accelerator, firstFrame, matrix, movement, readings, stableInterval } from "./stability.mjs";
+import { accelerator, checkIdle, decodeActivity, firstFrame, matrix, movement, readings, stableInterval, measuredWindow } from "./stability.mjs";
 
 test("three rounds rotate six scenes and reverse the order of a pair", () => {
   const runs = matrix(3);
@@ -41,10 +41,12 @@ test("process counters use MiB, single-core percentage, wakeups per second and m
     cpuNs: t * 1e8, idleWakeups: t * 3, interruptWakeups: t, footprint: 2 ** 20, energyNj: t * 3e6 });
   const before = [proc(1, 1), proc(2, 1)], after = [proc(1, 3), proc(2, 3)];
   assert.deepEqual(readings(before, after, [1, 4, null]), { stable: true, processes: 2, memoryMiB: 2,
+    cpuPctByKind: { browser: 10, "gpu-process": 10 }, memoryMiBByKind: { browser: 1, "gpu-process": 1 },
     cpuPct: 20, wakeupsPerSecond: 8, powerMw: 6, gpuProcessCpuPct: 10, deviceGpuMedianPct: 2.5, deviceGpuSamples: 2 });
   for (const end of [after.slice(0, 1), [...after, proc(3, 3)], [after[0], { ...after[1], started: 2 }]]) {
     const stats = readings(before, end, []);
     assert.equal(stats.stable, false);
+    assert.equal(stats.cpuPctByKind, null);
     for (const key of ["cpuPct", "powerMw", "gpuProcessCpuPct", "wakeupsPerSecond", "deviceGpuMedianPct"]) {
       assert.equal(stats[key], null);
     }
@@ -81,4 +83,39 @@ test("movement counts differences in the decoded samples with a strict threshold
   assert.deepEqual(movement(dark, alias), { differentBytes: 1000, changed: false });
   assert.deepEqual(movement(dark, light), { differentBytes: 2200, changed: true });
   assert.throws(() => movement(dark, light.subarray(0, 2000)));
+});
+
+test("a temporary gap in the window list is retried without accepting another window", async () => {
+  const observations = [[], [17]];
+  const browser = { windows: () => observations.shift(), stillOwned: () => true };
+  assert.equal(await measuredWindow(browser), 17);
+  for (const ids of [[12, 14], [-1], [13.4], [0]]) {
+    await assert.rejects(measuredWindow({ ...browser, windows: () => ids }));
+  }
+  await assert.rejects(measuredWindow({ ...browser, stillOwned: () => false }), /owner/);
+});
+
+test("the decoder signal requires a steady active worker or two idle samples", () => {
+  const idle = { workers: 0, ticks: 0, thread: "0" };
+  const active = { workers: 1, ticks: 355, thread: "2810954912" };
+  const next = { ...active, ticks: 488 };
+  assert.deepEqual(decodeActivity(idle, idle), { worker: false, playbackTicks: 0, changed: false });
+  assert.deepEqual(decodeActivity(active, next), { worker: true, playbackTicks: 133, changed: true });
+  for (const invalid of [idle, active, { ...next, thread: "42" }, { ...next, workers: 2 },
+    { ...next, ticks: -1 }, { ...next, ticks: null }, { ...next, ticks: 1.5 }, { ...next, thread: "0" }]) {
+    assert.throws(() => decodeActivity(active, invalid));
+  }
+  assert.throws(() => decodeActivity(idle, { ...idle, ticks: 123 }));
+});
+
+test("retained memory requires a stable process set and no wallpaper worker", () => {
+  const idle = { worker: false, changed: false, playbackTicks: 0 };
+  const sample = { before: idle, after: idle, stable: true };
+  checkIdle(sample);
+  assert.throws(() => checkIdle({ ...sample, stable: false }));
+  for (const key of ["before", "after"]) {
+    for (const observation of [null, {}, { ...idle, worker: true }, { ...idle, playbackTicks: 1 }]) {
+      assert.throws(() => checkIdle({ ...sample, [key]: observation }));
+    }
+  }
 });

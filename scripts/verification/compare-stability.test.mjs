@@ -68,3 +68,27 @@ test("rejects incomplete runs, mismatched builds and invalid control observation
     assert.throws(() => compare(...reports), assert.AssertionError);
   }
 });
+
+test("decoder observations are distinguished from verified changes on screen", () => {
+  const [tabs, backgrounds] = example();
+  assert.equal(compare(tabs, backgrounds).signal, "pixels");
+  backgrounds.signal = "decoder-thread";
+  assert.throws(() => compare(tabs, backgrounds));
+  for (const row of backgrounds.samples) {
+    for (const observation of [row, ...row.readiness]) {
+      delete observation.differentBytes;
+      observation.worker = observation.changed;
+      observation.playbackTicks = observation.worker ? 5 : 0;
+    }
+  }
+  assert.equal(compare(tabs, backgrounds).signal, "decoder-thread");
+  for (const changes of [{ worker: false }, { playbackTicks: 0 }, { playbackTicks: -1 }, { differentBytes: 15 }]) {
+    const copy = structuredClone(backgrounds);
+    Object.assign(copy.samples.find(row => row.moving), changes);
+    assert.throws(() => compare(tabs, copy));
+  }
+  backgrounds.samples[0].readiness[0].worker = true;
+  assert.throws(() => compare(tabs, backgrounds));
+  backgrounds.signal = "unknown";
+  assert.throws(() => compare(tabs, backgrounds));
+});

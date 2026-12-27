@@ -6,9 +6,10 @@ import {
 import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { launch, session, sleep, withCleanup } from "../lib/instance.mjs";
+import { devtools, launch, session, sleep, UBO_ID, withCleanup } from "../lib/instance.mjs";
 import { forgetAppsChecked } from "../lib/launchservices.mjs";
 import { connectControl } from "../verify-packaged-features.mjs";
+import { checkDenied, checkPasskey, checkPermissionStates, visitPermissions } from "./privacy-api.mjs";
 import { buildPath } from "./scenario.mjs";
 
 export function seed(url) {
@@ -16,7 +17,7 @@ export function seed(url) {
     profiles: ["River", { id: "ridge", name: "Ridge" }],
     tabs: [{ id: "port", url, title: "Yukon" }],
     settings: {
-      cliPrivateWindows: true, restoreSession: true, searchSuggestions: false,
+      cliControl: true, cliPrivateWindows: true, restoreSession: true, searchSuggestions: false,
       warnBeforeClosingWindow: false, warnBeforeClosingLastTab: false, warnBeforeQuitting: false,
     },
   });
@@ -76,9 +77,12 @@ export function handler(routes) {
         }).end("<!doctype html><title>Yukon</title><body>Yukon</body>");
       }
       const nonce = randomUUID();
-      const script = route.ready ? "" : `<script nonce="${nonce}">(${visit})(${JSON.stringify(route.value)})</script>`;
+      const fn = route.permissions ? visitPermissions : visit;
+      const value = route.permissions ? route.permissions === "request" : route.value;
+      const script = route.ready ? "" : `<script nonce="${nonce}">(${fn})(${JSON.stringify(value)})</script>`;
       return res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
+        "Permissions-Policy": "display-capture=()",
         "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'`,
       }).end(`<!doctype html><title>Yukon</title><body>Yukon${script}</body>`);
     }
@@ -136,13 +140,35 @@ async function checkFrames(app, page, parent) {
         return other && children.length === 0 ? false : children;
       });
       assert.equal(active.length, Number(other));
-      if (other) assert.ok(active[0].targetId && active[0].targetId !== view.target.id);
+      if (other) {
+        assert.ok(active[0].targetId && active[0].targetId !== view.target.id);
+        assert.equal(active[0].parentFrameId, view.target.id);
+        assert.equal(active[0].parentId, view.target.id);
+        const parentTarget = (await view.send("Target.getTargetInfo")).targetInfo;
+        assert.ok(parentTarget.browserContextId);
+        assert.equal(active[0].browserContextId, parentTarget.browserContextId);
+      }
       previous.add(src);
     }
   } finally { view.close(); }
 }
 
-async function checkStorage(call, routes, port, restored) {
+async function snapshotFilters(app) {
+  const target = await until("фоновой страницы блокировщика", async () => (await app.targets()).find(t =>
+    t.type === "background_page" && t.url.startsWith("chrome-extension://" + UBO_ID + "/")));
+  const worker = await devtools(target);
+  try {
+    assert.equal(await worker.eval(`(async () => {
+      await self.µBlock.isReadyPromise;
+      const u = self.µBlock;
+      if (!u.readyToFilter || !u.yukonBuiltFrom || u.inMemoryFilters.length || !Object.keys(u.availableFilterLists).length) return false;
+      await u.selfieManager.create();
+      return u.selfieIsInvalid === false;
+    })()`, { timeout: 30000 }), true, "Снимок правил не создан");
+  } finally { worker.close(); }
+}
+
+async function checkStorage(app, call, routes, port, restored) {
   const privateUrls = restored?.privateUrls ?? new Set();
   async function open(label, old, { update = null, profile = "default", host = "127.0.0.1", hidden = false } = {}) {
     const path = "/" + label + "-" + randomUUID();
@@ -184,6 +210,7 @@ async function checkStorage(call, routes, port, restored) {
   const second = await open("shared", "cloud", { hidden: true });
   await first.close();
   const third = await open("remaining", "cloud", { hidden: true });
+  await snapshotFilters(app);
   await second.close();
   await third.close();
   await (await open("fresh", null, { hidden: true })).close();
@@ -207,28 +234,76 @@ export async function checkHistory(call, { ordinary, other, privateUrls }) {
   }
 }
 
-export async function checkPolicies(call, port) {
+const kinds = ["camera", "microphone", "location", "notifications"];
+
+async function setPolicies(call, port, value) {
+  for (const type of kinds) await call("sites.set", { origin: "http://127.0.0.1:" + port, profile: "default", type, value });
+}
+
+export async function checkPolicies(call, port, observe = async () => {}) {
   const site = { origin: "http://127.0.0.1:" + port, profile: "default" };
   const other = [{ ...site, profile: "ridge" }, { ...site, origin: "http://localhost:" + port }];
-  const kinds = ["camera", "microphone", "location", "notifications"];
   const read = async params => {
     const result = await call("sites.get", params);
     return Object.fromEntries(kinds.map(key => [key, result[key]]));
   };
+  await observe("initial");
   const initial = await read(site);
   const controls = await Promise.all(other.map(read));
   for (const type of kinds) {
     for (const rules of [initial, ...controls]) assert.equal(rules[type]?.isDefault, true, type);
-    await call("sites.set", { ...site, type, value: "block" });
   }
+  await setPolicies(call, port, "block");
   const blocked = await read(site);
   for (const type of kinds) {
     assert.equal(blocked[type].value, "block", type);
     assert.equal(blocked[type].isDefault, false, type);
   }
   assert.deepEqual(await Promise.all(other.map(read)), controls, "права другого сайта или профиля");
-  for (const type of kinds) await call("sites.set", { ...site, type, value: "default" });
+  await observe("blocked");
+  await setPolicies(call, port, "default");
   assert.deepEqual(await read(site), initial, "возврат настроек сайта");
+  await observe("reset");
+}
+
+function inspectPermissions(call, routes, port, markers) {
+  return async stage => {
+    for (const context of ["river", "ridge", "origin", "private"]) {
+      const hidden = context === "private";
+      const profile = context === "ridge" ? "ridge" : "default";
+      const host = (context === "origin" ? "localhost" : "127.0.0.1") + ":" + port;
+      const path = "/" + randomUUID();
+      const url = "http://" + host + path;
+      const request = stage === "blocked" && (context === "river" || hidden);
+      const route = { host, permissions: request ? "request" : "query" };
+      routes.set(path, route);
+      const win = await call("windows.create", { url, profile, private: hidden });
+      assert.ok(win.id);
+      if (hidden) {
+        assert.equal(win.private, true);
+        markers.privateUrls.add(url);
+      }
+      try {
+        const result = await until("проверки прав " + context, () => route.report);
+        if (request) checkDenied(result);
+        else {
+          checkPermissionStates(result.states);
+        }
+        assert.deepEqual(await call("permissions.prompts"), []);
+      } finally { await call("windows.close", { window: win.id }); }
+    }
+  };
+}
+
+async function checkKey(app, call, url) {
+  const win = await call("windows.create", { url, profile: "default" });
+  const view = await app.page(target => target.url === url && target.title === "Yukon");
+  try { await checkPasskey(view); }
+  finally {
+    view.close();
+    await call("windows.close", { window: win.id });
+  }
+  console.log("Проверены регистрация и вход на localhost через виртуальный ключ WebAuthn.");
 }
 
 async function checkPrompt(app, call, url) {
@@ -348,7 +423,7 @@ async function run() {
     };
     const initial = page("parent");
     const options = {
-      data, env: { HOME: data, CFFIXED_USER_HOME: data }, test: { keychain: "file" },
+      data, env: { HOME: data, CFFIXED_USER_HOME: data }, test: { keychain: "file", systemMediaPermission: "denied", screenRecording: "denied" },
       instance: { syncFolder: join(data, "Sync") },
       args: ["--disable-background-networking", "--disable-sync", "--use-mock-keychain"],
     };
@@ -362,10 +437,12 @@ async function run() {
     const client = await connectControl(socket);
     let markers;
     try {
-      markers = await checkStorage(client.call, routes, port);
-      await checkPolicies(client.call, port);
-      console.log("Проверены блокировка и сброс настроек камеры, микрофона, геопозиции и уведомлений.");
+      markers = await checkStorage(app, client.call, routes, port);
+      await checkKey(app, client.call, page(null, "localhost"));
+      await checkPolicies(client.call, port, inspectPermissions(client.call, routes, port, markers));
+      console.log("Проверены отказы пяти API на обычной и приватной страницах, сброс и изоляция настроек сайта и профиля.");
       await checkPrompt(app, client.call, page());
+      await setPolicies(client.call, port, "block");
     } finally { client.close(); }
     const stopped = await app.quit();
     assert.ok(stopped.how === "quit" && app.exited, "Нужно штатное завершение тестового экземпляра");
@@ -376,8 +453,15 @@ async function run() {
     await checkFrames(app, page, initial);
     checkControls(data, true);
     const reopened = await connectControl(socket);
-    try { await checkStorage(reopened.call, routes, port, markers); }
-    finally { reopened.close(); }
+    try {
+      await checkStorage(app, reopened.call, routes, port, markers);
+      const observe = inspectPermissions(reopened.call, routes, port, markers);
+      await observe("blocked");
+      await setPolicies(reopened.call, port, "default");
+      await observe("reset");
+      await checkHistory(reopened.call, markers);
+      console.log("После перезапуска подтверждены сохранённые запреты, повторный сброс и изоляция приватной истории.");
+    } finally { reopened.close(); }
     assert.equal((await app.quit()).how, "quit");
     assert.ok(app.exited);
     const after = scanProfile(data, markers);

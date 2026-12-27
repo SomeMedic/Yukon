@@ -16,6 +16,7 @@ test("сценарий начинает с одного обычного окн�
   assert.equal(state.windows[0].incognito, false);
   assert.equal(state.tabs.length, 1);
   assert.equal(state.tabs[0].profileId, "default");
+  assert.equal(state.settings.cliControl, true);
   assert.equal(state.settings.cliPrivateWindows, true);
   assert.equal(state.settings.searchSuggestions, false);
 });
@@ -70,6 +71,16 @@ test("тестовая страница не встраивается и отп�
   assert.ok(page.headers["Content-Security-Policy"].includes("'nonce-" + nonce + "'"));
   const ready = await request({ host, ready: true }, { method: "GET" });
   assert.doesNotMatch(ready.content, /script/);
+});
+
+test("проверка запросов исключает выбор экрана и отделена от чтения по умолчанию", async () => {
+  for (const permissions of ["request", "query"]) {
+    const page = await request({ host, permissions }, { method: "GET" });
+    assert.equal(page.headers["Permissions-Policy"], "display-capture=()");
+    assert.ok(page.content.includes("function visitPermissions"));
+    assert.ok(page.content.includes(")(" + (permissions === "request") + ")</script>"));
+    assert.doesNotMatch(page.content, /indexedDB/);
+  }
 });
 
 test("только специальные страницы для фреймов разрешают локальное встраивание", async () => {
