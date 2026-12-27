@@ -32,8 +32,9 @@ test("страница видит все изменения в порядке п
 });
 
 test("после отмены регистрации не остаётся ключа, даже при ошибке виртуальное устройство отключается", async () => {
-  for (const outcome of ["cancelled", "created", "leftover", "failure"]) {
-    let requested = false;
+  for (const outcome of ["cancelled", "created", "leftover", "whilePending", "failure"]) {
+    let requested = false, cancelled = false;
+    const checks = [];
     const cleanup = [];
     const page = {
       async send(method, params) {
@@ -44,22 +45,31 @@ test("после отмены регистрации не остаётся кл�
             return { authenticatorId: "test" };
           case "WebAuthn.getCredentials":
             assert.equal(params.authenticatorId, "test");
-            return { credentials: requested && outcome === "leftover" ? [{}] : [] };
+            checks.push(cancelled ? "after" : requested ? "pending" : "before");
+            const unexpected = cancelled ? outcome === "leftover" : requested && outcome === "whilePending";
+            return { credentials: unexpected ? [{}] : [] };
           case "Emulation.setFocusEmulationEnabled": return cleanup.push(params.enabled);
           case "WebAuthn.removeVirtualAuthenticator": return cleanup.push(params.authenticatorId);
           case "WebAuthn.disable": return cleanup.push("disabled");
           default: assert.fail(method);
         }
       },
-      async eval() {
-        requested = true;
-        if (outcome === "failure") throw new Error("test failure");
+      async eval(source) {
+        if (!requested) {
+          requested = true;
+          if (outcome === "failure") throw new Error("test failure");
+          return true;
+        }
+        assert.equal(source, "window.cancelRegistration()");
+        cancelled = true;
         return outcome === "created" ? "created" : "AbortError";
       },
     };
     if (outcome === "cancelled") await checkAbort(page);
     else await assert.rejects(checkAbort(page));
     assert.ok(requested);
+    if (outcome !== "failure") assert.ok(cancelled);
+    if (outcome === "cancelled") assert.deepEqual(checks, ["before", "pending", "after"]);
     assert.deepEqual(cleanup, [true, false, "test", "disabled"]);
   }
 });
@@ -97,4 +107,24 @@ test("виртуальный USB-ключ требует успешного со
     assert.deepEqual(events.slice(0, 4), ["WebAuthn.enable", "WebAuthn.addVirtualAuthenticator", true, "exercise"]);
     assert.deepEqual(events.slice(-3), [false, "WebAuthn.removeVirtualAuthenticator", "WebAuthn.disable"]);
   }
+});
+
+test("ошибка удаления виртуального ключа не скрывает исходную ошибку сценария", async () => {
+  const cleanup = [];
+  const page = {
+    async send(method, args) {
+      if (method === "WebAuthn.addVirtualAuthenticator") return { authenticatorId: "temporary" };
+      if (method === "WebAuthn.getCredentials") return { credentials: [] };
+      if (method === "Emulation.setFocusEmulationEnabled" && !args.enabled) cleanup.push("blur");
+      if (method === "WebAuthn.removeVirtualAuthenticator") throw Error("device cleanup");
+      if (method === "WebAuthn.disable") cleanup.push("disabled");
+    },
+    async eval() { throw Error("operation failed"); },
+  };
+  await assert.rejects(checkAbort(page), error => {
+    assert.ok(error instanceof AggregateError);
+    assert.deepEqual(error.errors.map(item => item.message), ["operation failed", "device cleanup"]);
+    return true;
+  });
+  assert.deepEqual(cleanup, ["blur", "disabled"]);
 });

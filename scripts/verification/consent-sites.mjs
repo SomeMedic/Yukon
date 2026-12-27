@@ -41,29 +41,36 @@ async function listen() {
   });
 }
 
-async function abortKey() {
+function beginRegistration() {
   if (!isSecureContext || location.hostname !== "localhost" || window !== top) throw new Error("expected local page");
   const abort = new AbortController();
-  const timeout = setTimeout(() => abort.abort(), 350);
   const bytes = n => crypto.getRandomValues(new Uint8Array(n));
-  try {
-    await navigator.credentials.create({ signal: abort.signal, publicKey: {
-      challenge: bytes(32), rp: { id: "localhost", name: "Yukon" },
-      user: { id: bytes(16), name: "river", displayName: "River" },
-      pubKeyCredParams: [{ type: "public-key", alg: -7 }],
-      authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },
-      timeout: 8000,
-    } });
-    return "created";
-  } catch (error) {
-    return abort.signal.aborted ? error.name : "unexpected";
-  } finally { clearTimeout(timeout); }
+  const outcome = navigator.credentials.create({ signal: abort.signal, publicKey: {
+    challenge: bytes(32), rp: { id: "localhost", name: "Yukon" },
+    user: { id: bytes(16), name: "river", displayName: "River" },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },
+    timeout: 8000,
+  } }).then(() => "created", error => abort.signal.aborted ? error.name : "unexpected");
+  window.cancelRegistration = () => {
+    delete window.cancelRegistration;
+    abort.abort();
+    return outcome;
+  };
+  return true;
 }
 
 export function checkAbort(page) {
   return withAuthenticator(page, "internal", false, async authenticatorId => {
-    assert.equal((await page.send("WebAuthn.getCredentials", { authenticatorId })).credentials.length, 0);
-    assert.equal(await page.eval("(" + abortKey + ")()", { userGesture: true, timeout: 10000 }), "AbortError");
+    const checkEmpty = async () => {
+      const { credentials } = await page.send("WebAuthn.getCredentials", { authenticatorId });
+      assert.equal(credentials.length, 0);
+    };
+    await checkEmpty();
+    assert.equal(await page.eval("(" + beginRegistration + ")()", { userGesture: true }), true);
+    await withCleanup(checkEmpty, async () => {
+      assert.equal(await page.eval("window.cancelRegistration()", { timeout: 10000 }), "AbortError");
+    });
   });
 }
 
@@ -91,26 +98,19 @@ async function checkDismiss(ctl, page, site) {
 async function checkRound(app, data, origin, round) {
   const ctl = await GpuiControl.open(data, { alive: () => !app.exited, timeoutMs: 12000 });
   const site = { profile: "default", origin };
-  const controls = [site, { ...site, profile: "ridge" }, { ...site, origin: origin.replace("127.0.0.1", "localhost") }];
+  const controls = [site, { ...site, profile: "ridge" }, { ...site, origin: origin.replace("localhost", "127.0.0.1") }];
   const page = await app.page(t => t.url === origin + "/" && t.title === "Yukon");
   try {
     if (round === 0) {
       await until(async () => (await ctl.must("tabs.list")).some(t => t.url === origin + "/" && !t.loading), "initial tab");
       await checkDismiss(ctl, page, site);
     }
-    const url = controls[2].origin + "/ridge";
+    const url = controls[2].origin + "/ridge-" + round;
     const ridge = await ctl.must("windows.create", { profile: "ridge", url });
-    const other = await app.page(t => t.url === url && t.title === "Yukon");
     try {
-      if (round === 2) {
-        await until(() => other.eval("document.readyState === 'complete' && location.hostname === 'localhost' && document.querySelector('p')?.textContent === 'Yukon'"), "local test page");
-        await sleep(1000);
-        await checkAbort(other);
-        await checkPasskey(other, "usb");
-        console.log(JSON.stringify({ webAuthn: "virtual", cancelled: true, registered: true, signedIn: true, cleared: true }));
-      }
+      await until(async () => (await ctl.must("tabs.list")).some(t =>
+        t.url === url && t.title === "Yukon" && !t.loading), "secondary profile tab");
     } finally {
-      other.close();
       assert.ok((await ctl.must("windows.close", { window: ridge.id })).ok);
     }
     await page.eval("(" + listen.toString() + ")()");
@@ -136,6 +136,10 @@ async function checkRound(app, data, origin, round) {
       await observe("default", ["granted", "denied", "prompt"], ["prompt", "denied", "prompt"]);
     } else {
       await observe("default", ["prompt"]);
+      await until(() => page.eval("document.readyState === 'complete' && location.hostname === 'localhost' && document.querySelector('p')?.textContent === 'Yukon'"), "local test page");
+      await checkAbort(page);
+      await checkPasskey(page, "usb");
+      console.log(JSON.stringify({ webAuthn: "virtual", cancelled: true, registered: true, signedIn: true, cleared: true }));
     }
     console.log(JSON.stringify({ round, permissions: kinds.length, isolated: true, states: await page.eval("yukonEvents") }));
   } finally {
@@ -150,7 +154,7 @@ async function run() {
   assert.equal(realpathSync(bundle), bundle);
   const data = mkdtempSync(join(homedir(), ".yu-allow-"));
   const host = createServer((req, res) => {
-    const hostname = req.url === "/" ? "127.0.0.1" : req.url === "/ridge" ? "localhost" : null;
+    const hostname = req.url === "/" ? "localhost" : /^\/ridge-[012]$/.test(req.url) ? "127.0.0.1" : null;
     if (req.method !== "GET" || !hostname || req.headers.host !== hostname + ":" + host.address().port) {
       return res.writeHead(404).end();
     }
@@ -161,7 +165,7 @@ async function run() {
   await withCleanup(async () => {
     host.listen(0, "127.0.0.1");
     await once(host, "listening");
-    const origin = "http://127.0.0.1:" + host.address().port;
+    const origin = "http://localhost:" + host.address().port;
     const opts = options(data, origin + "/");
     opts.cast = false;
     opts.session = seed(origin + "/");

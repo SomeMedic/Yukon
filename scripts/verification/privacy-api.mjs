@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { withCleanup } from "../lib/instance.mjs";
 
 const blocked = { camera: "denied", microphone: "denied", geolocation: "denied", notifications: "denied" };
 
@@ -90,20 +91,20 @@ export function checkPasskey(page, transport = "internal") {
 export async function withAuthenticator(page, transport, present, exercise) {
   assert.ok(transport === "internal" || transport === "usb");
   await page.send("WebAuthn.enable", { enableUI: false });
-  try {
+  await withCleanup(async () => {
     const { authenticatorId } = await page.send("WebAuthn.addVirtualAuthenticator", { options: {
       protocol: "ctap2", transport, hasResidentKey: transport === "internal", hasUserVerification: true,
       isUserVerified: true, automaticPresenceSimulation: present,
     } });
     assert.ok(authenticatorId);
-    try {
+    await withCleanup(async () => {
       await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
       await exercise(authenticatorId);
       const { credentials } = await page.send("WebAuthn.getCredentials", { authenticatorId });
       assert.equal(credentials.length, 0);
-    } finally {
-      try { await page.send("Emulation.setFocusEmulationEnabled", { enabled: false }); }
-      finally { await page.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId }); }
-    }
-  } finally { await page.send("WebAuthn.disable"); }
+    }, () => withCleanup(
+      () => page.send("Emulation.setFocusEmulationEnabled", { enabled: false }),
+      () => page.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId }),
+    ));
+  }, () => page.send("WebAuthn.disable"));
 }
