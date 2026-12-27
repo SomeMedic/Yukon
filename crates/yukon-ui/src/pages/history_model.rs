@@ -194,6 +194,16 @@ pub struct HistoryLayout {
 }
 
 impl HistoryLayout {
+    pub(super) fn selection_edges(&self, at: usize, selection: &RowSelection) -> (bool, bool) {
+        let row = &self.rows[at];
+        let marked = |i: usize| selection.selected.contains(&self.rows[i].url);
+        let selected = marked(at);
+        (
+            row.first || (selected && !marked(at - 1)),
+            row.last || (selected && !marked(at + 1)),
+        )
+    }
+
     pub fn urls(&self) -> Vec<String> {
         self.rows.iter().map(|row| row.url.clone()).collect()
     }
@@ -600,6 +610,43 @@ mod tests {
 
     fn urls(list: &[&str]) -> Vec<String> {
         list.iter().map(|url| (*url).to_owned()).collect()
+    }
+
+    #[test]
+    fn history_highlights_join_only_adjacent_selections_in_the_same_day() {
+        let today = day_start(1_800_000_000_000);
+        let entries = [
+            entry("a", "", today + 2),
+            entry("b", "", today + 1),
+            entry("c", "", today),
+            entry("d", "", today - 1),
+            entry("e", "", today - 2),
+        ];
+        let layout = layout_history(&entries.iter().collect::<Vec<_>>(), "", today);
+        for mask in 0..32 {
+            let chosen = |index: usize| mask & (1 << index) != 0;
+            let selection = RowSelection {
+                selected: entries
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| chosen(*i))
+                    .map(|(_, entry)| entry.url.clone())
+                    .collect(),
+                ..RowSelection::default()
+            };
+            for at in 0..5 {
+                let first = at == 0 || at == 3;
+                let last = at == 2 || at == 4;
+                assert_eq!(
+                    layout.selection_edges(at, &selection),
+                    (
+                        first || (chosen(at) && !chosen(at - 1)),
+                        last || (chosen(at) && !chosen(at + 1))
+                    ),
+                    "mask={mask} at={at}"
+                );
+            }
+        }
     }
 
     #[test]

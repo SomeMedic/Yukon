@@ -1,7 +1,7 @@
 use super::{
     Chrome, MenuTarget, Msg, SecurityLevel, SiteAnswer, SiteMsg, SitePanel, Tab, answer,
-    connection_copy, connection_look, display_host, menu_click, model, permission_value_title,
-    render_favicon, site_sound,
+    connection_copy, connection_look, menu_click, model, permission_value_title, render_favicon,
+    site_sound,
 };
 use crate::i18n::t;
 use crate::icon_picker::symbols::SymbolWeight;
@@ -12,7 +12,9 @@ use crate::scale::px;
 use crate::site::menus::SiteMenu;
 use crate::site::parts::{sym, sym_weight};
 use crate::window::layout::Rect;
-use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
+use gpui::{
+    AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*,
+};
 use yukon_theme::BrowserTheme;
 
 pub(super) const WIDTH: f32 = 385.;
@@ -21,7 +23,7 @@ const BADGE: f32 = 40.;
 const ROW: f32 = 47.;
 const DOMAIN: f32 = 18.;
 const VALUE: f32 = 14.;
-const HEIGHT: f32 = 334.;
+const HEIGHT: f32 = 336.;
 const KINDS: [&str; 4] = ["sound", "camera", "microphone", "notifications"];
 
 pub(crate) fn seat(
@@ -55,9 +57,9 @@ pub(crate) fn seat(
     let y = if expanded {
         top
     } else if theme == BrowserTheme::Canoe {
-        (bottom - HEIGHT - 32.).max(top)
+        (bottom - HEIGHT - 31.).max(top)
     } else {
-        (114_f32).clamp(top, (bottom - HEIGHT).max(top))
+        (113_f32).clamp(top, (bottom - HEIGHT).max(top))
     };
     Rect::new(x, y, w, (bottom - y).max(0.))
 }
@@ -75,7 +77,7 @@ fn header(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
         p.text_secondary
     });
     let label = t(connection_copy(data.security.as_ref()).0);
-    let host = display_host(&model::host_or_origin(&tab.url));
+    let host = model::security_display_origin(&tab.url);
     let open = menu_click(c, MenuTarget::Site(SiteMenu::Connection(tab.id.clone())));
     div()
         .flex()
@@ -131,7 +133,7 @@ fn header(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
             .map(|button| PushButton::row_feedback(button, p)),
         )
         .child(div().mr(px(-space::ML / 2.)).child(
-            access::close("site-summary-close", p, c.emit.click(Msg::CloseOverlays)).glyph(13.),
+            access::close("site-summary-close", c, c.emit.click(Msg::CloseOverlays)).glyph(13.),
         ))
         .into_any_element()
 }
@@ -149,6 +151,11 @@ fn permission(
     let value = model::permission_value(kind, data.settings.as_ref(), sound, everywhere);
     let name = t(permission.title);
     let title = t(permission_value_title(kind, data, sound, everywhere));
+    let selected = match value {
+        Some(model::SettingValue::Allow) => t("Allow"),
+        Some(model::SettingValue::Block) => t("Deny"),
+        _ => title,
+    };
     let label = div()
         .flex()
         .items_center()
@@ -227,7 +234,7 @@ fn permission(
             .text_size(px(VALUE))
             .font_weight(FontWeight::MEDIUM)
             .text_color(ink)
-            .child(title),
+            .child(selected),
     )
     .child(sym_weight(
         c,
@@ -289,7 +296,7 @@ pub(super) fn content(c: &Chrome, tab: &Tab, data: &SitePanel) -> AnyElement {
     div()
         .flex()
         .flex_col()
-        .p(px(INSET))
+        .p(px(INSET - crate::primitives::controls::POPOVER_BORDER))
         .child(header(c, tab, data))
         .child(divider())
         .children(
@@ -366,6 +373,21 @@ mod tests {
         assert_eq!(shown(None).y, space::M);
         assert_eq!(shown(Some(plate)).y, plate.bottom() + space::M);
         assert_eq!(shown(Some(Rect::new(0., 0., 10., 30.))).y, space::M);
+    }
+
+    #[test]
+    fn summary_centers_match_the_design_window() {
+        for (theme, x, y) in [
+            (BrowserTheme::Lagoon, 743., 281.),
+            (BrowserTheme::Carbon, 680., 281.),
+            (BrowserTheme::Canoe, 565., 566.),
+        ] {
+            let [left, top, right, bottom] = theme.insets(1360.);
+            let pane = Rect::new(left, top, 1360. - left - right, 852. - top - bottom);
+            let rect = seat(theme, 1360., 852., pane, None, false);
+            assert_eq!(rect.x + rect.w * 0.5, x);
+            assert_eq!(rect.y + HEIGHT * 0.5, y);
+        }
     }
 
     #[test]

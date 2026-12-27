@@ -26,6 +26,10 @@ pub(super) fn identity_without_following(path: &std::path::Path) -> Option<FileI
 }
 
 pub(super) fn regular_file_identity(path: &std::path::Path) -> Option<FileIdentity> {
+    regular_file_details(path).map(|(file, _)| file)
+}
+
+pub(super) fn regular_file_details(path: &std::path::Path) -> Option<(FileIdentity, bool)> {
     if path.as_os_str().is_empty() {
         return None;
     }
@@ -34,7 +38,7 @@ pub(super) fn regular_file_identity(path: &std::path::Path) -> Option<FileIdenti
     if !meta.is_file() || meta.file_type().is_symlink() {
         return None;
     }
-    FileIdentity::of_file(&file)
+    Some((FileIdentity::of_file(&file)?, false))
 }
 
 pub(crate) fn exclusive_rename_path(

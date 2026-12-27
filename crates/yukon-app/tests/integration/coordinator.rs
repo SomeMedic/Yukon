@@ -4,6 +4,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
+use base64::Engine as _;
+use serde_json::{Value, json};
 use yukon_app::{AppCoordinator, CoordinatorConfig, ShellEffect};
 use yukon_engine::mock::MockCall;
 use yukon_engine::{
@@ -21,8 +23,6 @@ use yukon_state::windows::{Popover, WindowKind};
 use yukon_state::{BrowserState, BrowserStore, DataDir, ProfileId, TabId, WindowId};
 use yukon_theme::IconTheme;
 use yukon_ui::{HostCommand, UiHost, UtilityWindowKind};
-use base64::Engine as _;
-use serde_json::{Value, json};
 
 use crate::common::fresh_store;
 
@@ -2013,17 +2013,18 @@ fn engine_opened_tabs_notifications_session_flush_and_imports() {
 
     assert_eq!(
         Harness::new().service_args("ac_cli_control"),
-        vec![json!({ "on": true })]
-    );
-    let off = Arc::new(fresh_store("e2e"));
-    off.dispatch(Action::UpdateSettings {
-        patch: SettingsPatch::new().set("cliControl", false),
-        from_sync: false,
-    })
-    .unwrap();
-    assert_eq!(
-        Harness::build(off, |_| {}).service_args("ac_cli_control"),
         vec![json!({})]
+    );
+    let allowed = Arc::new(fresh_store("e2e"));
+    allowed
+        .dispatch(Action::UpdateSettings {
+            patch: SettingsPatch::new().set("cliControl", true),
+            from_sync: false,
+        })
+        .unwrap();
+    assert_eq!(
+        Harness::build(allowed, |_| {}).service_args("ac_cli_control"),
+        vec![json!({ "on": true })]
     );
 }
 

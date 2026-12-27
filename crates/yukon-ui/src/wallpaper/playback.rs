@@ -1,4 +1,5 @@
-#[cfg(all(test, unix))]
+mod replay;
+#[cfg(test)]
 mod tests;
 
 use super::{Kind, Library, Scene, movie, storage};
@@ -14,7 +15,19 @@ use std::{io::Cursor, path::PathBuf, sync::Arc, time::Duration};
 use yukon_theme::{BrowserTheme, layout::home::CARBON_RADIUS};
 
 type Picture = (Arc<RenderImage>, Duration);
-const SHORTEST: Duration = Duration::from_micros(41_667);
+const MAX_FPS: u64 = 24;
+
+#[derive(Default)]
+struct ReplayBudget(Arc<()>);
+
+impl gpui::Global for ReplayBudget {}
+
+impl ReplayBudget {
+    fn acquire(&mut self) -> Option<Arc<()>> {
+        const ACTIVE_LIMIT: usize = 2;
+        (Arc::strong_count(&self.0) <= ACTIVE_LIMIT).then(|| self.0.clone())
+    }
+}
 
 pub(super) struct Gif<'a>(image::Frames<'a>);
 
@@ -67,47 +80,63 @@ struct Source {
     round: bool,
 }
 
-fn decode(source: &Source, mut send: impl FnMut(Picture) -> bool) {
-    let owned;
-    let data = match &source.custom {
+fn decode(source: &Source, mut lease: Option<Arc<()>>, mut send: impl FnMut(Picture) -> bool) {
+    let mut deliver = |pixels: RgbaImage, delay| {
+        send((Arc::new(RenderImage::new([Frame::new(pixels)])), delay)) && !source.still
+    };
+    let bytes: std::borrow::Cow<'_, [u8]> = match &source.custom {
         Some((path, Kind::Gif)) => {
             let Ok((Kind::Gif, bytes)) = storage::read(path) else {
                 return;
             };
-            owned = bytes;
-            Some(owned.as_slice())
+            bytes.into()
         }
-        Some((_, Kind::Mp4)) => None,
-        None => Some(source.scene.animation()),
-    };
-    loop {
-        let mut frames = 0;
-        let mut deliver = |(pixels, delay): (RgbaImage, Duration)| {
-            frames += 1;
-            send((Arc::new(RenderImage::new([Frame::new(pixels)])), delay)) && !source.still
-        };
-        if let Some(bytes) = data {
-            let Some(mut decoder) = gif(bytes) else {
-                return;
-            };
-            while let Some(frame) = decoder.next_frame() {
-                if !deliver(frame) {
-                    return;
-                }
-            }
-        } else if let Some((path, _)) = &source.custom {
+        Some((path, Kind::Mp4)) => loop {
             let Ok(movie) = movie::frames(path) else {
                 return;
             };
-            for frame in movie {
-                if !deliver(frame) {
+            let mut frames = 0;
+            for (pixels, delay) in movie {
+                frames += 1;
+                if !deliver(pixels, delay) {
                     return;
                 }
+            }
+            if frames < 2 {
+                return;
+            }
+        },
+        None => source.scene.animation().into(),
+    };
+    let mut recorder = lease.as_ref().map(|_| replay::Recorder::new());
+    loop {
+        let Some(mut decoder) = gif(&bytes) else {
+            return;
+        };
+        let mut frames = 0;
+        while let Some((image, delay)) = decoder.next_frame() {
+            frames += 1;
+            if recorder
+                .as_mut()
+                .is_some_and(|cache| cache.capture(&image, delay).is_none())
+            {
+                recorder = None;
+                lease = None;
+            }
+            if !deliver(image, delay) {
+                return;
             }
         }
         if frames < 2 {
             return;
         }
+        if let Some(replay) = recorder.take().and_then(replay::Recorder::finish) {
+            drop(decoder);
+            drop(bytes);
+            replay.play(deliver);
+            return;
+        }
+        drop(lease.take());
     }
 }
 
@@ -133,10 +162,15 @@ impl Player {
 
     fn play(source: Source, cx: &mut Context<Self>) -> Task<()> {
         let (mut tx, mut rx) = mpsc::channel::<Picture>(0);
+        let lease = if source.still || matches!(source.custom, Some((_, Kind::Mp4))) {
+            None
+        } else {
+            cx.default_global::<ReplayBudget>().acquire()
+        };
         let decoder = std::thread::Builder::new()
             .name("yukon-wallpaper".into())
             .spawn(move || {
-                decode(&source, |frame| {
+                decode(&source, lease, |frame| {
                     futures::executor::block_on(tx.send(frame)).is_ok()
                 });
             });
@@ -160,7 +194,9 @@ impl Player {
                 {
                     break;
                 }
-                deadline = (deadline + delay.max(SHORTEST)).max(executor.now());
+                deadline = (deadline
+                    + delay.max(Duration::from_micros(1_000_000_u64.div_ceil(MAX_FPS))))
+                .max(executor.now());
             }
         })
     }

@@ -1,9 +1,9 @@
 use std::any::Any;
 use std::sync::{Arc, Weak};
 
+use serde_json::{Value, json};
 use yukon_state::windows::{Toast, ToastKind};
 use yukon_state::{Action, BrowserState, ProfileId, TabId};
-use serde_json::{Value, json};
 
 use yukon_ui::UiHost as _;
 
@@ -85,10 +85,6 @@ pub trait V3Env: Send + Sync {
     fn restore_control_after_failure(&self, _updated: bool) {}
 
     fn finish_control_restore(&self, _approved: bool) {}
-
-    fn turn_on_control(&self) -> Result<(), String> {
-        Err("Command Line control is unavailable".into())
-    }
 
     fn turn_off_control(&self) -> Result<(), String> {
         Ok(())
@@ -446,24 +442,6 @@ impl V3Env for CoordinatorV3Env {
 
     fn finish_control_restore(&self, approved: bool) {
         self.with(|c| c.finish_control_restore(approved));
-    }
-
-    fn turn_on_control(&self) -> Result<(), String> {
-        self.with(|c| {
-            let on = yukon_state::settings::SettingsPatch::new()
-                .set(crate::program_control::CONTROL_KEY, true);
-            c.store()
-                .dispatch_if(
-                    Action::UpdateSettings {
-                        patch: on,
-                        from_sync: false,
-                    },
-                    |state| !state.settings.cli_control,
-                )
-                .map_err(|problem| problem.to_string())?;
-            c.restore_migrated_control()
-        })
-        .unwrap_or_else(|| Err("Yukon is closing".into()))
     }
 
     fn turn_off_control(&self) -> Result<(), String> {

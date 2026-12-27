@@ -6,7 +6,7 @@ and the [control socket](control-socket.md) for setup and the wire protocol.
 
 ## The control socket
 
-- While "Let the yukon command control Yukon" (`cliControl`) is on, the app listens on a Unix socket at exactly
+- Program control is off on a fresh installation. While "Let the yukon command control Yukon" (`cliControl`) is on, the app listens on a Unix socket at exactly
   `<data dir>/YukonControl.sock` (the app's own data dir; `YUKON_DATA_DIR` for test instances).
 - **Safe place.** The server starts only if the data dir is a real directory (not a symlink) owned by the user, not
   writable by group or others, not on a volume that ignores ownership, and with no macOS access list that allows

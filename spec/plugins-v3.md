@@ -74,19 +74,20 @@ background pass runs on every platform after any kind of browser update (Sparkle
 an installer or a replaced binary), because the pin ships inside the build. It also moves an official
 plugin still on its manifest 2 copy, on or off, and records the version whose plugins are current in
 `PluginsV3/browser-upgrade.json`. No step of it turns a plugin off: only your switch or an uninstall
-does (`scripts/gpui-invariants.test.mjs` checks the update paths). The first launch of a build with
-this pass turns an installed Command Line on, with control, exactly once; turning it off afterwards
-stays off, and Yukon never installs it for you. It records the step before it turns anything on and
-keeps a backup of the record. A damaged record, or a backup without one, counts as already done, so
-a lost file never undoes your Off.
+does (`scripts/gpui-invariants.test.mjs` checks the update paths). A browser update preserves the enabled state of Command Line
+and leaves a person's decision to turn off program control in place, even if the update record has
+been lost. The saved `commandLineTurnedOnOnce` field marks the old migration as finished for
+compatibility with older builds. It grants no access.
 
 - Nothing runs until the user turns the plugin on. Once enabled, a plugin runs trusted with full
   direct access to every host module (`yukon/fs`, `yukon/net`, `yukon/process`, `yukon/browser`,
   `yukon/engine`, `yukon/state`, `yukon/cdp`, `yukon/chrome`, `yukon/shortcuts`, `yukon/secrets`,
   `yukon/clipboard`, `yukon/worker`, `yukon/storage`, `yukon/theme`) without per-capability grant
-  sub-toggles, path jails, or capability-hash re-review. `capabilities` in `plugin.json` remains
-  parsed for manifest compatibility and **What it gets** disclosure. **Enabled** can always be
-  turned off while a plugin runs.
+  sub-toggles or path jails. Private windows are an exception in the browser APIs. A plugin must
+  declare `capabilities.privateWindows`, be enabled, and hold the private grant for the approved
+  manifest. Changing the reviewed capabilities suspends this access. A browser or plugin update
+  cannot grant it. Review **What it gets** before enabling the new version. Turning the plugin off
+  revokes its browser access. Only enable code you trust with files and processes on this Mac.
 - The official Command Line plugin's switch is also the control switch: turning it on (or installing
   it) lets the `yukon` command and the programs you let in reach the control socket, and turning it
   off or removing it shuts the socket. Its switch shows whether control is on, so control left on
@@ -118,7 +119,7 @@ a lost file never undoes your Off.
 | `yukon/clipboard` | `readText`, `writeText`; a private clipboard for hidden and scratch instances. |
 | `yukon/worker` | `start(module)`, `post`, `terminate`; event `message`. Workers run with a 512 MB heap, 10 s turn budget, and 16 MB messages, and can import `yukon/worker/self`, `yukon/storage`, `yukon/process`, `yukon/fs`, `yukon/net`, `yukon/secrets`, `yukon/clipboard`, `yukon/tabs`, `yukon/browser`, `yukon/state`, and `yukon/engine` (each gated by the plugin's declared capabilities; `yukon/cdp`, `yukon/theme`, `yukon/shortcuts`, and `yukon/chrome` run on the main plugin VM). |
 | `yukon/state` | `snapshot({ include })`, `windowLayout(windowId?)`, `eventsSince(cursor?, { limit, types })`, `latestCursor()`, `apiVersion()`; events `changed`, `historyDeleted`, `profileDeleted`. Exposes full browser state (windows, tabs, groups, folders, splits, profiles, settings, bookmarks, history, downloads, closed tabs) filtered by the Private Windows grant, plus a durable host-maintained event journal (`<data>/PluginsV3/event-journal.jsonl`, non-private windows only) for catch-up across plugin restarts, crashes, hot reloads, and Safe Mode. Clearing a profile's history or deleting a profile purges prior `navigation` entries for that profile from the journal. |
-| `yukon/engine` | `call(service, args, { profile })`, `profiles()`. Calls any Chromium or WebKit engine service in a loaded regular profile when the Engine Services grant is on, except `ac_profile_data_delete`, which is refused: `profiles.delete` asks the person and deletes a profile. Services that handle secrets, such as revealing or exporting passwords, are refused too: see `SECRET_SERVICES` and `DESKTOP_SECRET_SERVICES` in `crates/yukon-engine/src/services.rs`. |
+| `yukon/engine` | `call(service, args, { profile })`, `profiles()`. Calls Chromium or WebKit services in a loaded regular profile. The raw `ac_cli_*` services are reserved to the host. Use the browser and CDP modules for scoped operations. The host also refuses `ac_profile_data_delete`. The `profiles.delete` flow asks the person for confirmation. Services that handle secrets, such as revealing or exporting passwords, are refused too: see `SECRET_SERVICES` and `DESKTOP_SECRET_SERVICES` in `crates/yukon-engine/src/services.rs`. |
 | `yukon/tabs` | `contentType`, `saveDocument`, `active`, `list`, `layout`, `open`, `activate`, `close`, `navigate`, `restoreLayout` (see › Saving and restoring a tab layout); events `activeChanged`, `opened`, `updated`, `closed`, with full tab metadata (pin kind, home URL, group, split, order, favicon, audio, mute, discard, back/forward, unread count). |
 | `yukon/browser` | `call(method, params)` across Yukon's control catalog, `methods()`, `windows()`. Page-reading/driving methods (`tabs.snapshot`, `tabs.pageDelta`, `tabs.networkDelta`, `tabs.act`, `tabs.waitSettled`, `tabs.hitTest`, `tabs.click`, `tabs.screenshot`, `tabs.diagnostics`, `tabs.input`, `tabs.setInterceptors`, `tabs.getInterceptors`, `tabs.answerDialog`, `offscreen`) require `cdp`, `extensions.*` requires `extensions`, `downloads.open`/`downloads.reveal` require `process`, and `files.*`, `passwords.*`, `autofill.*`, `permissions.*`, `sites.set`/`sites.reset`, `downloads.setSettings`/`downloads.keep`, `devtools.*` (use `yukon/cdp`), and `test.*` are excluded. |
 | `yukon/cdp` | `attach(tabId)`, `send`, `detach`; events `event`, `detached`. |

@@ -67,6 +67,13 @@ class MacBuild(unittest.TestCase):
             (contents / "MacOS/yukon").chmod(0o755)
             plist = {"CFBundleShortVersionString": self.version, "CFBundleVersion": "12"}
             (contents / "Info.plist").write_bytes(plistlib.dumps(plist))
+            if self.fault != "missing blocker":
+                blocker = contents / "Resources/Extensions/ublock"
+                (blocker / "assets").mkdir(parents=True)
+                (blocker / "manifest.json").write_text("{}")
+                phishing = {"off": self.fault == "phishing disabled", "content": "filters",
+                            "contentURL": "https://malware-filter.gitlab.io/phishing-filter/phishing-filter.txt"}
+                (blocker / "assets/assets.json").write_text(json.dumps({"curben-phishing": phishing}))
             embedded = contents / "Frameworks" / yukon.FRAMEWORK / yukon.ENGINE
             embedded.parent.mkdir(parents=True)
             if self.fault == "link":
@@ -206,6 +213,17 @@ class MacBuild(unittest.TestCase):
                     self.make()
                 self.assertEqual(self.receipt(), old)
                 self.assertEqual((self.out / "Yukon.app/Contents/MacOS/yukon").read_text(), "0.3.0")
+
+    def test_no_replacement_without_active_phishing_defaults(self):
+        self.make()
+        old = self.receipt()
+        self.version = "0.3.1"
+        for fault in ("missing blocker", "phishing disabled"):
+            with self.subTest(fault=fault):
+                self.fault = fault
+                with self.assertRaisesRegex(RuntimeError, "uBlock Origin"):
+                    self.make()
+                self.assertEqual(self.receipt(), old)
 
     def test_unmanaged_output_is_protected(self):
         (self.out / "Yukon.app").mkdir(parents=True)

@@ -1,10 +1,10 @@
+use serde_json::{Value, json};
 use yukon_engine::services::{DownloadCommand, Services};
 use yukon_state::BrowserState;
 use yukon_state::actions::Action;
 use yukon_state::downloads::{
     Download, DownloadState, download_belongs_to, download_engine_profile, download_session,
 };
-use serde_json::{Value, json};
 
 use super::kit::{
     bad, didnt, failed, later, no_window, now, or_done, page_of, profile_arg, refused, shown,
@@ -194,7 +194,7 @@ fn finished_file(c: &AppCoordinator, p: &Value, reveal: bool) -> Result<Download
             )
         }));
     }
-    if d.path.is_empty() || !std::path::Path::new(&d.path).exists() {
+    if d.path.is_empty() || (reveal && !std::path::Path::new(&d.path).exists()) {
         return Err(gone(&d, reveal));
     }
     Ok(d)
@@ -210,12 +210,15 @@ fn gone(d: &Download, reveal: bool) -> ControlError {
 
 fn open(c: &AppCoordinator, _: u64, p: Value, done: Done) {
     let d = or_done!(finished_file(c, &p, false), done);
-    let opened = c.open_download_file(&d.path);
+    let opening = c.open_download_from_control(&d);
     later(c, done, async move {
-        if opened.await.unwrap_or(false) {
-            Ok(json!({ "ok": true }))
-        } else {
-            Err(gone(&d, false))
+        match opening.await {
+            Some(true) => Ok(json!({ "ok": true })),
+            Some(false) => Err(gone(&d, false)),
+            None => Err(refused(format!(
+                "Download {} requires review. Open it in Yukon’s Downloads after checking its source.",
+                d.id
+            ))),
         }
     });
 }
@@ -414,12 +417,12 @@ pub const METHODS: &[SocketMethod] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
     use yukon_engine::{BrowserEngine, MockBrowserEngine};
     use yukon_state::ids::IdGen;
     use yukon_state::profiles::Profile;
     use yukon_state::{BrowserStore, ProfileId};
     use yukon_theme::ProfileColor;
-    use std::sync::Arc;
 
     #[test]
     fn reveal_allows_time_for_the_folder_fallback_after_the_file_manager_times_out() {

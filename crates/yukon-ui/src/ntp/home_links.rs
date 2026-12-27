@@ -14,89 +14,18 @@ use crate::i18n::t;
 use crate::msg::Msg;
 use crate::pages::{history_model::host_label, links};
 use crate::primitives::controls::{PushButton, tooltip};
-use crate::primitives::favicon::{
-    Favicon, FaviconInker, favicon_tone, letter_tile, render_favicon, white_glyph,
-};
+use crate::primitives::favicon::{Favicon, letter_tile, render_favicon};
 use crate::primitives::icons::{Icon, icon};
+#[cfg(test)]
 use crate::primitives::site_icons::SiteIcon;
 use crate::primitives::theme_bridge::hsla;
 use crate::primitives::tokens::{self, opacity, space, typography::TextRole};
 use crate::scale::px;
+use crate::sidebar::row_look::{Mark, visible_mark};
 use crate::window::{chrome::Chrome, layout::Rect};
 use yukon_theme::layout::home::*;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Mark {
-    Standard,
-    Silhouette,
-    Tall,
-    Vivid,
-}
-
 impl Mark {
-    fn for_icon(icon: &Favicon) -> Self {
-        match icon {
-            Favicon::Site(SiteIcon::Github) => Self::Silhouette,
-            Favicon::Site(SiteIcon::Figma | SiteIcon::Linear) => Self::Tall,
-            Favicon::Site(SiteIcon::Spotify) => Self::Vivid,
-            Favicon::Template {
-                inker: FaviconInker::DarkClassic(_),
-                ..
-            } => Self::Silhouette,
-            Favicon::Template {
-                inker: FaviconInker::Light(_),
-                ..
-            } => Self::Vivid,
-            Favicon::Image(image) => Self::from_raster(image).unwrap_or(Self::Standard),
-            _ => Self::Standard,
-        }
-    }
-
-    fn from_raster(image: &gpui::RenderImage) -> Option<Self> {
-        if image.is_half_float() {
-            return None;
-        }
-        let pixels = image.as_bytes(0)?;
-        let size = image.size(0);
-        let (w, h) = (size.width.0 as usize, size.height.0 as usize);
-        if w == 0 || h == 0 || pixels.get(3).is_none_or(|a| *a >= 128) {
-            return None;
-        }
-        let tone = favicon_tone(image)?;
-        if tone.bright.contrast_ratio(RgbaColor::BLACK) < 2.5
-            && tone.bright.distance(tone.deep) < 0.18
-        {
-            return Some(Self::Silhouette);
-        }
-        if tone.deep.contrast_ratio(RgbaColor::WHITE) < 1.5 {
-            return Some(Self::Vivid);
-        }
-        if tone.bright.contrast_ratio(RgbaColor::WHITE) >= 3. {
-            return None;
-        }
-
-        let (mut left, mut right, mut top, mut bottom) = (w, 0, h, 0);
-        for y in (0..h).step_by(h.div_ceil(16)) {
-            for x in (0..w).step_by(w.div_ceil(16)) {
-                if pixels[(y * w + x) * 4 + 3] >= 128 {
-                    left = left.min(x);
-                    right = right.max(x + 1);
-                    top = top.min(y);
-                    bottom = bottom.max(y + 1);
-                }
-            }
-        }
-        let width = right.checked_sub(left)? as f32;
-        let height = bottom.checked_sub(top)? as f32;
-        if width < 0.8 * height {
-            Some(Self::Tall)
-        } else if height >= 0.85 * width && tone.bright.luminance() < 0.85 {
-            Some(Self::Vivid)
-        } else {
-            None
-        }
-    }
-
     fn tile_ratio(self) -> f32 {
         match self {
             Self::Standard => 0.64,
@@ -200,51 +129,30 @@ impl Link<'_> {
         bookmarks_bar::bookmark_favicon(host, profile, self.url, self.icon, self.title)
     }
 
-    fn tile(self, c: &Chrome, tab: &Tab) -> AnyElement {
+    fn tile(self, c: &Chrome, tab: &Tab, size: f32) -> AnyElement {
         let resolved = self.resolve(c.host.as_ref(), &tab.profile_id);
         let mark = Mark::for_icon(&resolved);
         let dark = mark != Mark::Standard;
-        let side = LAGOON_FAVORITE * mark.tile_ratio();
-        super::home::lagoon_tile(LAGOON_FAVORITE, dark)
-            .child(self.draw(c, &resolved, mark, side, dark))
-            .into_any_element()
+        let side = size * mark.tile_ratio();
+        let tile = if size < LAGOON_FAVORITE {
+            super::home::favorite_tile(size, dark)
+        } else {
+            super::home::lagoon_tile(size, dark)
+        };
+        tile.child(
+            mark.silhouette(&resolved, side, c.p)
+                .unwrap_or_else(|| self.draw(c, &resolved, side, dark)),
+        )
+        .into_any_element()
     }
 
     fn glyph(self, c: &Chrome, tab: &Tab, side: f32) -> AnyElement {
         let resolved = self.resolve(c.host.as_ref(), &tab.profile_id);
-        let mark = if c.p.dark {
-            Mark::for_icon(&resolved)
-        } else {
-            Mark::Standard
-        };
-        if mark == Mark::Tall {
-            return div()
-                .size(px(side))
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(hsla(FAVORITE_LIGHT_TILE))
-                .rounded(px(side * LAGOON_CORNER_RATIO))
-                .child(self.draw(c, &resolved, mark, side * 0.94, false))
-                .into_any_element();
-        }
-        self.draw(c, &resolved, mark, side, c.p.dark)
+        visible_mark(&resolved, side, c.p, c.p.dark)
+            .unwrap_or_else(|| self.draw(c, &resolved, side, c.p.dark))
     }
 
-    fn draw(self, c: &Chrome, resolved: &Favicon, mark: Mark, side: f32, dark: bool) -> AnyElement {
-        if dark && mark == Mark::Silhouette {
-            if let Favicon::Template {
-                inker: FaviconInker::DarkClassic(image),
-                ..
-            } = resolved
-            {
-                return render_favicon(&Favicon::Image(Arc::clone(image)), side, c.p);
-            }
-            if let Some(glyph) = white_glyph(resolved, side) {
-                return glyph;
-            }
-        }
+    fn draw(self, c: &Chrome, resolved: &Favicon, side: f32, dark: bool) -> AnyElement {
         let initial = match resolved {
             Favicon::Glyph(Icon::Globe) => self
                 .title
@@ -305,7 +213,7 @@ pub(crate) fn overview_favorites(c: &Chrome, tab: &Tab, size: f32) -> Vec<AnyEle
     }
     favorites(c, tab, 5)
         .into_iter()
-        .map(|link| link.glyph(c, tab, size))
+        .map(|link| link.tile(c, tab, size))
         .collect()
 }
 
@@ -397,7 +305,7 @@ fn lagoon(c: &Chrome, tab: &Tab, bar: Rect) -> AnyElement {
                 .flex_col()
                 .gap(px(space::ML))
                 .rounded(px(LAGOON_FAVORITE * LAGOON_CORNER_RATIO))
-                .child(link.tile(c, tab))
+                .child(link.tile(c, tab, LAGOON_FAVORITE))
                 .child(
                     TextRole::Label
                         .apply(div())

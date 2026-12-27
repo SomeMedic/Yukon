@@ -48,6 +48,15 @@ test("unhooking a module's test task, its shared sources or an entry is reported
   assert.ok(newlyUnrun(edited(WORKFLOW, (text) => text.replace("--package-path apps/iphone/YukonUI", "--package-path elsewhere"))).length > 100);
 });
 
+test("mobile coverage follows the checked-in templates and enabled workflows", () => {
+  const withoutMobile = repo.files.filter((path) => path !== WORKFLOW);
+  assert.ok(newlyUnrun({ ...repo, files: withoutMobile }).includes(DEBUG_ONLY_TEST));
+  for (const file of [WORKFLOW, ".github/workflows/mobile-core.yaml"]) {
+    const moved = { files: [...withoutMobile, file], read: (path) => repo.read(path === file ? WORKFLOW : path) };
+    assert.deepEqual(mobileTestsNothingRuns(moved), unrun);
+  }
+});
+
 test("a debug-only test runs with its module's debug tests, and only with them", () => {
   assert.ok(repo.files.includes(DEBUG_ONLY_TEST) && !unrun.includes(DEBUG_ONLY_TEST));
   const withoutApp = newlyUnrun(edited(WORKFLOW, (text) => text.replace(" :app:testDebugUnitTest", "")));

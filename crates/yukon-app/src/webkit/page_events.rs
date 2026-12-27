@@ -1,15 +1,15 @@
 use crate::events_pump::security_state;
-pub use yukon_webkit::page_events::*;
 use std::path::PathBuf;
 use std::sync::Arc;
+pub use yukon_webkit::page_events::*;
 
+use serde::Deserialize;
+use serde_json::Value;
 use yukon_engine::{BlockedPopup, DownloadItem, SecurityInfo, Services};
 use yukon_state::actions::PageUpdate;
 use yukon_state::downloads::{DownloadFailureReason, DownloadState};
 use yukon_state::tabs::Tab;
 use yukon_state::{Action, TabId};
-use serde::Deserialize;
-use serde_json::Value;
 
 use super::{certs, downloads, page};
 use crate::coordinator::AppCoordinator;
@@ -79,11 +79,11 @@ impl AppCoordinator {
         let before = self.store().snapshot();
         let shown = before.downloads.get(download.id.as_str()).cloned();
         let seen_before = shown.is_some() || before.downloads.has_ended(download.id.as_str());
-        self.open_if_done(&download, !seen_before);
         self.note_downloaded_file(shown.as_ref(), &mut download);
         self.dispatch_quietly(Action::UpsertDownload {
             download: Box::new(download.clone()),
         });
+        self.open_if_done(&download, !seen_before);
         if let Some(counter) = crate::download_watch::unreached_new_download(
             seen_before,
             &download,

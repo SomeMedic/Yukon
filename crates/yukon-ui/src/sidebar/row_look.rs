@@ -22,6 +22,8 @@ mod engine_badge;
 pub use engine_badge::{
     ENGINE_MARK_MIN_ICON, engine_mark, engine_mark_box, engine_mark_plate, marked_engine,
 };
+mod marks;
+pub(crate) use marks::{Mark, visible_mark};
 mod tile_corners;
 pub use tile_corners::*;
 

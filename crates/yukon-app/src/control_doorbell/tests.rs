@@ -147,6 +147,39 @@ fn allowing_saves_with_the_old_expiry_and_admits_every_waiter() {
 }
 
 #[test]
+fn once_is_scoped_to_the_waiting_process_and_never_written_or_replayed() {
+    for signed in [false, true] {
+        for alive in [false, true] {
+            for expired in [false, true] {
+                let mut bell = Doorbell::default();
+                let client = peer("client");
+                let key = if signed { client.approval_key() } else { None };
+                let first = asked(bell.ring(1, &client, key.clone(), token(7), 0.0));
+                let second = asked(bell.ring(2, &client, key.clone(), token(8), 0.0));
+                let now = if expired { first.deadline } else { 1.0 };
+                let (accepted, results) = bell.answer(
+                    first.ask,
+                    Outcome::Once,
+                    now,
+                    |_| alive,
+                    |_| panic!("a one-time approval must not be written"),
+                );
+                assert_eq!(accepted, alive && !expired);
+                let first_result = results.iter().find(|r| r.ask == first.ask).unwrap();
+                assert_eq!(first_result.connections, vec![1]);
+                assert_eq!(first_result.admit, alive && !expired);
+                assert_eq!(first_result.grant, Grant::default());
+                assert!(!results.iter().any(|r| r.ask == second.ask && r.admit));
+                if accepted {
+                    let another = asked(bell.ring(3, &client, key, token(7), now + 1.0));
+                    assert_ne!(first.ask, another.ask);
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn always_has_no_expiry_and_unsaved_still_admits_once() {
     let mut bell = Doorbell::default();
     let p = peer("agent");
@@ -834,6 +867,7 @@ fn saving_an_approval_leaves_the_gate_free_for_main_thread_checks() {
     ));
     let engine: Arc<dyn BrowserEngine> = Arc::new(MockBrowserEngine::started());
     let app = AppCoordinator::new(store, engine, crate::CoordinatorConfig::default());
+    app.set_control_by_user(true);
     let gate = app.control_gate();
     *gate.peers.lock() = Arc::new(AlivePeers);
     let p = peer("agent");
@@ -886,6 +920,7 @@ pub(crate) fn settling_rig_in(
         ..crate::CoordinatorConfig::default()
     };
     let app = AppCoordinator::new(store, engine, config);
+    app.set_control_by_user(true);
     let gate = app.control_gate();
     *gate.peers.lock() = Arc::new(AlivePeers);
     (app, gate)
@@ -1110,8 +1145,8 @@ fn program_grant() -> Grant {
 #[cfg(windows)]
 fn windows_devtools_requires_both_engine_services_before_returning_a_grant() {
     use crate::control_methods::{DEVTOOLS_ENDPOINT_CALL, DEVTOOLS_REVOKE_CALL, UNREADABLE};
-    use yukon_engine::mock::MockCall;
     use serde_json::json;
+    use yukon_engine::mock::MockCall;
 
     for (issuer, revoker) in [(false, false), (true, false), (false, true), (true, true)] {
         let (app, engine) = coordinator_with_control(true);
@@ -1207,8 +1242,8 @@ fn an_abandoned_revoker_probe_never_issues_a_devtools_grant() {
 #[test]
 #[cfg(any(unix, windows))]
 fn devtools_grants_end_when_the_peer_closes_or_control_turns_off() {
-    use yukon_engine::mock::MockCall;
     use serde_json::json;
+    use yukon_engine::mock::MockCall;
 
     let (app, engine) = coordinator_with_control(true);
     engine.set_service_handler(crate::control_methods::DEVTOOLS_REVOKE_CALL, |_, _| {

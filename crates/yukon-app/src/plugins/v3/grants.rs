@@ -32,6 +32,14 @@ impl Grants {
         }
     }
 
+    fn approved_for(manifest: &ManifestV3, activation: Activation) -> Self {
+        let mut grants = Self::all_access(manifest.capability_hash(), activation);
+        if !manifest.capabilities.has(Capability::PrivateWindows) {
+            grants.revoke(Grant::PrivateWindows);
+        }
+        grants
+    }
+
     pub const fn is_enabled(&self) -> bool {
         !matches!(self.activation, Activation::Disabled)
     }
@@ -52,22 +60,6 @@ impl Grants {
         if matches!(self.activation, Activation::PendingControl) {
             self.activation = Activation::Enabled;
         }
-    }
-
-    pub const fn has(&self, grant: Grant) -> bool {
-        self.access.contains(grant)
-    }
-
-    pub const fn grant(&mut self, grant: Grant) {
-        self.access.insert(grant);
-    }
-
-    pub const fn revoke(&mut self, grant: Grant) {
-        self.access.remove(grant);
-    }
-
-    pub const fn access(&self) -> GrantSet {
-        self.access
     }
 
     pub fn get(&self, toggle: AccessToggle) -> bool {
@@ -93,11 +85,14 @@ pub struct Effective {
     pub scripts: bool,
 }
 
-pub fn effective(_manifest: &ManifestV3, grants: &Grants) -> Effective {
+pub fn effective(manifest: &ManifestV3, grants: &Grants) -> Effective {
     let on = grants.is_enabled();
     Effective {
         enabled: on,
-        private_windows: on,
+        private_windows: on
+            && grants.has(Grant::PrivateWindows)
+            && manifest.capabilities.has(Capability::PrivateWindows)
+            && grants.approved == manifest.capability_hash(),
         subprocesses: on,
         yukon_data: on,
         engine: on,
@@ -245,7 +240,7 @@ impl GrantBook {
     }
 
     pub fn turn_on_with_access(&mut self, manifest: &ManifestV3) -> Result<bool, String> {
-        let grants = Grants::all_access(manifest.capability_hash(), Activation::Enabled);
+        let grants = Grants::approved_for(manifest, Activation::Enabled);
         if self.loaded()?.plugins.get(&manifest.id) == Some(&grants) {
             return Ok(false);
         }
@@ -263,6 +258,7 @@ impl GrantBook {
         if grants.approved == hash {
             return Ok(false);
         }
+        grants.revoke(Grant::PrivateWindows);
         grants.approved = hash;
         self.commit(&manifest.id, grants, true)
     }
@@ -277,7 +273,7 @@ impl GrantBook {
         } else {
             Activation::Enabled
         };
-        let grants = Grants::all_access(manifest.capability_hash(), activation);
+        let grants = Grants::approved_for(manifest, activation);
         if self.loaded()?.plugins.get(&manifest.id) == Some(&grants) {
             return Ok(false);
         }
@@ -509,7 +505,7 @@ pub fn access_items(manifest: &ManifestV3) -> Vec<AccessItem> {
 }
 
 pub const CONTROLS_YUKON_LINE: &str = "Yukon control: the yukon command and programs you let in can use every tab and page, your signed-in sites, and uploads and downloads";
-pub const FULL_ACCESS_LINE: &str = "Full access: enabled plugins can read and write files, run programs, and control tabs, private windows, and settings";
+pub const FULL_ACCESS_LINE: &str = "Full access: enabled plugins can read and write files, run programs, and control tabs and settings";
 pub const PRIVATE_WINDOWS_LINE: &str =
     "Private Windows: its panels and tab events reach private windows";
 
@@ -658,7 +654,7 @@ mod tests {
     }
 
     #[test]
-    fn enabling_a_plugin_grants_full_access_without_sub_toggles_or_re_review() {
+    fn enabling_a_plugin_keeps_private_windows_out_of_an_ordinary_grant() {
         let declared = manifest(r#"{"chrome":true}"#);
         let mut book = GrantBook::in_memory();
         assert_eq!(
@@ -670,7 +666,7 @@ mod tests {
         let now = effective(&declared, book.get("p").unwrap());
         assert!(
             now.enabled
-                && now.private_windows
+                && !now.private_windows
                 && now.subprocesses
                 && now.yukon_data
                 && now.engine
@@ -683,9 +679,52 @@ mod tests {
         );
         assert_eq!(book.turn_on_with_access(&declared), Ok(false));
         let grown = manifest(r#"{"process":["git"],"privateWindows":true,"tabs":true}"#);
-        assert!(effective(&grown, book.get("p").unwrap()).enabled);
+        let changed = effective(&grown, book.get("p").unwrap());
+        assert!(changed.enabled && !changed.private_windows);
+        assert_eq!(book.refresh_official_approved(&grown), Ok(true));
+        assert!(!effective(&grown, book.get("p").unwrap()).private_windows);
+        assert_eq!(book.turn_on_with_access(&grown), Ok(true));
+        assert!(effective(&grown, book.get("p").unwrap()).private_windows);
         assert_eq!(book.turn_off("p"), Ok(true));
         assert!(!effective(&grown, book.get("p").unwrap()).enabled);
+    }
+
+    #[test]
+    fn private_windows_require_a_current_disclosed_and_enabled_grant() {
+        for declared in [false, true] {
+            let source = if declared {
+                r#"{"privateWindows":true}"#
+            } else {
+                "{}"
+            };
+            let m = manifest(source);
+            for activation in [
+                Activation::Disabled,
+                Activation::PendingControl,
+                Activation::Enabled,
+            ] {
+                for approved in [false, true] {
+                    for granted in [false, true] {
+                        let hash = if approved {
+                            m.capability_hash()
+                        } else {
+                            "old".into()
+                        };
+                        let mut g = Grants::all_access(hash, activation);
+                        if !granted {
+                            g.revoke(Grant::PrivateWindows);
+                        }
+                        let access = effective(&m, &g);
+                        assert_eq!(access.enabled, g.is_enabled());
+                        assert_eq!(
+                            access.private_windows,
+                            declared && approved && granted && g.is_enabled(),
+                            "{declared} {activation:?} {approved} {granted}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]

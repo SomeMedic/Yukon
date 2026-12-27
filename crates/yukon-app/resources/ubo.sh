@@ -8,7 +8,7 @@ UBO_VERSION="1.77.4-5"
 UBO_ASSET_ID="850907705"
 UBO_SHA256="68c7014112b227071e2c754e3fe840d6f6c224b487584227abd6e2a4aba749da"
 UBO_KEY="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyqQYDhKkM6NlQjOgb11DpHQHsqvK4IMPDIDhvmR47JDGOrf/UyI6+wmx9MfMuqzUBFigip+57UUr+mWoWtI4eNga1zKb8wEphTDmm0Oo0NHInSlN5t8FmUEPjJ0WVf+CiwA3ucf32OAe+1akOLtMAgHqe4jax7k/b69miKDz3gvi7lEPmP+H4XDoQ3dOSgEHyjyP4Nf7QgPPrvK2zkB+8q17T0w2bTApETDDkr45K563pxBqb7i9JmYPP+sXQEB8qDevA5BlPAYBAINFZPOO+SOPpMUguOSA/eb1mjNcfLMGwJs1Zn5ejxqT3RgceqjrN86AgpQvCVeqFtcal/LZFwIDAQAB"
-UBO_PATCH="53"
+UBO_PATCH="54"
 ubo="$vendor/ubo"
 stamp="$UBO_VERSION-$UBO_PATCH"
 py="$(command -v python3 || command -v python)"
@@ -152,6 +152,10 @@ for key in (
 ):
     if key in assets_registry:
         assets_registry[key]["off"] = True
+phishing = assets_registry["curben-phishing"]
+if phishing.get("content") != "filters" or phishing.get("group") != "malware":
+    sys.exit("ubo.sh: Phishing URL Blocklist metadata changed")
+phishing.pop("off", None)
 with open(assets_path, "w", encoding="utf-8", newline="\n") as handle:
     json.dump(assets_registry, handle, indent=2, ensure_ascii=False)
     handle.write("\n")
@@ -405,7 +409,7 @@ patch("js/storage.js",
       "            if ( langs.size !== 0 ) {\n"
       "                re = new RegExp('\\\\b(?:' + Array.from(langs).join('|') + ')\\\\b');")
 patch("js/background.js", "        compiledMagic: 72,", "        compiledMagic: 174,")
-patch("js/background.js", "        selfieMagic: 72,", "        selfieMagic: 174,")
+patch("js/background.js", "        selfieMagic: 72,", "        selfieMagic: 175,")
 for engine in ("Main", "ExtFilteringEngine", "NetFilteringEngine"):
     for call in ("toCache", "fromCache"):
         patch("js/storage.js", f"io.{call}('selfie/static{engine}'", f"io.{call}('selfie/staticYukon2{engine}'")
@@ -830,7 +834,8 @@ patch("js/start.js",
       "        await yukonSeedFromPackage();\n")
 patch("js/hntrie.js",
       "        const buf32 = this.buf32.subarray(0, this.buf32[CHAR1_SLOT] + 3 >>> 2);\n",
-      "        const buf32 = this.buf32.slice(0, this.buf32[CHAR1_SLOT] + 3 >>> 2);\n")
+      "        const buf32 = new Uint32Array(this.buf32[CHAR1_SLOT] + 3 >>> 2);\n"
+      "        buf32.set(this.buf32.subarray(TRIE0_SLOT, buf32.length), TRIE0_SLOT);\n")
 patch("js/biditrie.js",
       "class BidiTrieContainer {",
       r"""const popcount = v => {
@@ -916,7 +921,8 @@ patch("js/biditrie.js",
         const char1 = char0 + w;
         const packed = new Uint32Array(char1 + 3 >>> 2);
         const packed8 = new Uint8Array(packed.buffer);
-        packed8.set(buf8.subarray(0, char0));
+        packed8.set(buf8.subarray(TRIE0_SLOT << 2, char0), TRIE0_SLOT << 2);
+        packed.fill(0, RESULT_L_SLOT, RESULT_IU_SLOT + 1);
         for ( let iw = 0; iw < live.length; iw++ ) {
             const p = char0 + (iw << 5);
             let q = char0 + rank[iw];
@@ -946,7 +952,9 @@ patch("js/biditrie.js",
     fromSelfie(selfie) {""")
 patch("js/biditrie.js",
       "        const buf32 = this.buf32.subarray(0, this.buf32[CHAR1_SLOT] + 3 >>> 2);\n",
-      "        const buf32 = this.buf32.slice(0, this.buf32[CHAR1_SLOT] + 3 >>> 2);\n")
+      "        const buf32 = new Uint32Array(this.buf32[CHAR1_SLOT] + 3 >>> 2);\n"
+      "        buf32.set(this.buf32.subarray(TRIE0_SLOT, buf32.length), TRIE0_SLOT);\n"
+      "        buf32.fill(0, RESULT_L_SLOT, RESULT_IU_SLOT + 1);\n")
 for name, words in (
     ("FilterPatternAny", 1),
     ("FilterImportant", 1),

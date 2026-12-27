@@ -17,7 +17,9 @@ use yukon_state::model::{EffectiveLayout, SidebarSide};
 use yukon_state::omnibox::url::resolve_input;
 use yukon_state::tabs::{FindState, Tab};
 use yukon_state::windows::{CommandBarPlacementState, CommandBarState, NewTabTarget, Popover};
-use yukon_state::{Action, BrowserState, GroupId, Interest, NewTab, ProfileId, TabId, Topics, WindowId};
+use yukon_state::{
+    Action, BrowserState, GroupId, Interest, NewTab, ProfileId, TabId, Topics, WindowId,
+};
 use yukon_theme::FieldSurface;
 
 use crate::chrome_slots::{Portal, SlotId};
@@ -4702,8 +4704,6 @@ impl BrowserWindowView {
                 .attach(&tab.id, false, handle, page_bg, window, cx);
             if let Some(view) = &page {
                 self.place_page_view(view, &tab, layout, window);
-            }
-            if let Some(view) = &page {
                 self.watch_page_focus(&tab.id, view, window, cx);
             }
             let is_peek = tab.live.peek && !tab.live.fullscreen;
@@ -4718,13 +4718,18 @@ impl BrowserWindowView {
             let hold = !is_peek && self.full_screen_page().is_none() && held_page.is_some();
             pane.configure(&page, !is_peek, hold);
             let hole = if is_peek {
-                self.peek_motion
-                    .frame()
-                    .map_or_else(gpui::Corners::default, |frame| {
-                        crate::content::peek_overlay::peek_native_hole(&frame, layout.frame.inset)
-                    })
+                Some(
+                    self.peek_motion
+                        .frame()
+                        .map_or_else(gpui::Corners::default, |frame| {
+                            crate::content::peek_overlay::peek_native_hole(
+                                &frame,
+                                layout.frame.inset,
+                            )
+                        }),
+                )
             } else {
-                gpui::Corners::default()
+                layout.browser_theme.is_none().then(gpui::Corners::default)
             };
             let shape = if is_peek {
                 self.peek_motion.frame().map_or_else(
@@ -4766,8 +4771,8 @@ impl BrowserWindowView {
             }
             pane.configure(&retiring, !is_peek, hold);
             if retiring.is_some() {
-                self.natives.round(&retiring_slot, false, shape, window, cx);
-                self.natives.hole(&retiring_slot, hole, window, cx);
+                self.natives
+                    .clip(&retiring_slot, false, shape, hole, window, cx);
                 out.insert(retiring_slot, (retiring, None));
             }
             let devtools = self
@@ -4786,27 +4791,27 @@ impl BrowserWindowView {
                 let visible_dt =
                     visible_devtools_rect(dt_size, pane.placed, pane.clipped_height, raster);
                 if page.is_some() {
-                    self.natives.round(
+                    self.natives.clip(
                         &tab.id,
                         false,
                         docked_corners_in(shape, dt_layout.page, visible_dt),
+                        hole,
                         window,
                         cx,
                     );
-                    self.natives.hole(&tab.id, hole, window, cx);
                 }
                 if devtools.is_some() {
-                    self.natives.round(
+                    self.natives.clip(
                         &tab.id,
                         true,
                         docked_corners_in(shape, dt_layout.devtools, visible_dt),
+                        hole,
                         window,
                         cx,
                     );
                 }
             } else if page.is_some() {
-                self.natives.round(&tab.id, false, shape, window, cx);
-                self.natives.hole(&tab.id, hole, window, cx);
+                self.natives.clip(&tab.id, false, shape, hole, window, cx);
             }
             if let Some((outgoing, _)) = held.as_ref().filter(|(_, incoming)| *incoming == tab.id) {
                 let kept = outgoing

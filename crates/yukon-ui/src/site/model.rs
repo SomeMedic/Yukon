@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::i18n::{t, tf, tr};
 
 use gpui::Image;
-use yukon_state::omnibox::url::{display_host, host_of};
+use yukon_state::omnibox::url::host_of;
 use yukon_state::tabs::{AutofillKind, PermissionKind, SitePrompt, Tab};
 
 mod password_copy;
@@ -11,7 +11,9 @@ pub use password_copy::{
     password_choices, password_dots, password_message, password_title, password_username_line,
 };
 
-pub use super::origin::{covers_host, hiding_host, parse_hiding_filter, site_origin};
+pub use super::origin::{
+    covers_host, hiding_host, parse_hiding_filter, security_display_origin, site_origin,
+};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PermissionAsk {
@@ -873,26 +875,6 @@ pub fn blocker_label(blocker: Option<SiteBlocker>, blocked: u32) -> String {
     }
 }
 
-pub fn host_or_origin(origin: &str) -> String {
-    let host = host_of(origin);
-    if host.is_empty() {
-        origin.to_owned()
-    } else {
-        host
-    }
-}
-
-pub fn security_display_origin(origin: &str) -> String {
-    let lower = origin.to_ascii_lowercase();
-    if lower.starts_with("https://") || lower.starts_with("http://") {
-        let host = host_of(origin);
-        if !host.is_empty() {
-            return display_host(&host);
-        }
-    }
-    origin.to_owned()
-}
-
 struct Describe {
     icon: &'static str,
     noun: Option<&'static str>,
@@ -1495,6 +1477,11 @@ mod tests {
         ask.update = true;
         ask.usernames = vec!["a".into(), "b".into()];
         assert_eq!(password_title(&ask), "Update saved password?");
+        ask.origin = "https://www.login.example:9443/form".into();
+        assert_eq!(
+            password_message(&ask),
+            "It will be auto-filled on www.login.example:9443"
+        );
         assert_eq!(password_choices(&ask).len(), 2);
         let fill = AutofillAsk {
             kind: "updateAddress".into(),

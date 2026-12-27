@@ -2,12 +2,12 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
-use yukon_engine::{NativeViewHandle, ViewToken};
-use yukon_state::TabId;
 use gpui::{
     App, Corners, FocusHandle, Focusable, Global, Hsla, NativeView, NativeViewId, Pixels, Window,
     WindowId,
 };
+use yukon_engine::{NativeViewHandle, ViewToken};
+use yukon_state::TabId;
 
 use crate::keybindings::RunReservedCommand;
 
@@ -284,6 +284,18 @@ impl NativeViews {
         window: &mut Window,
         cx: &mut App,
     ) {
+        self.clip(tab, devtools, corners, Some(Corners::default()), window, cx);
+    }
+
+    pub fn clip(
+        &mut self,
+        tab: &TabId,
+        devtools: bool,
+        corners: Corners<Pixels>,
+        hole_override: Option<Corners<Pixels>>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         let Some(pointer) = self.slots.get(&(tab.clone(), devtools)).copied() else {
             return;
         };
@@ -291,47 +303,27 @@ impl NativeViews {
         let Some(owners) = cx.try_global::<NativeOwners>() else {
             return;
         };
-        let needs = owners
-            .views
-            .get(&pointer)
-            .is_some_and(|owned| owned.window == me && owned.corners != Some(corners));
+        let hole = hole_override.unwrap_or(corners);
+        let needs = owners.views.get(&pointer).is_some_and(|owned| {
+            owned.window == me && (owned.corners != Some(corners) || owned.hole != hole)
+        });
         if needs {
             let owners = cx.global_mut::<NativeOwners>();
             if let Some(owned) = owners.views.get_mut(&pointer) {
-                window.set_native_view_corner_radius(&owned.view, corners);
-                owned.corners = Some(corners);
+                if owned.corners != Some(corners) {
+                    window.set_native_view_corner_radius(&owned.view, corners);
+                    owned.corners = Some(corners);
+                }
+                if owned.hole != hole {
+                    window.set_native_view_hole_radius(&owned.view, hole);
+                    owned.hole = hole;
+                }
             }
         }
     }
 
-    pub fn hole(
-        &mut self,
-        tab: &TabId,
-        corners: Corners<Pixels>,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let Some(pointer) = self.slots.get(&(tab.clone(), false)).copied() else {
-            return;
-        };
-        let me = window.window_handle().window_id();
-        let Some(owners) = cx.try_global::<NativeOwners>() else {
-            return;
-        };
-        let needs = owners
-            .views
-            .get(&pointer)
-            .is_some_and(|owned| owned.window == me && owned.hole != corners);
-        if needs {
-            let owners = cx.global_mut::<NativeOwners>();
-            if let Some(owned) = owners.views.get_mut(&pointer) {
-                window.set_native_view_hole_radius(&owned.view, corners);
-                owned.hole = corners;
-            }
-        }
-    }
-
-    pub fn hole_of(&self, tab: &TabId, cx: &App) -> Option<Corners<Pixels>> {
+    #[cfg(test)]
+    pub(crate) fn hole_of(&self, tab: &TabId, cx: &App) -> Option<Corners<Pixels>> {
         let pointer = self.slots.get(&(tab.clone(), false))?;
         cx.try_global::<NativeOwners>()?
             .views
@@ -520,5 +512,33 @@ impl NativeViews {
             .views
             .get(&key_of(handle))
             .map(|owned| owned.window)
+    }
+}
+
+#[cfg(test)]
+#[gpui::test]
+fn themed_page_cutout_follows_the_native_corners_when_switching_themes(
+    cx: &mut gpui::TestAppContext,
+) {
+    use crate::tests::support::Browser;
+    use yukon_state::settings::SettingsPatch;
+
+    let browser = Browser::open_themed(cx);
+    let tab = browser.active();
+    let pointer = NonNull::<u8>::dangling().as_ptr().cast();
+    browser
+        .host
+        .set_native_views(tab.clone(), Some(NativeViewHandle(pointer)), None);
+    for theme in ["lagoon", "carbon", "canoe", "lagoon"] {
+        browser.patch(cx, SettingsPatch::new().set("browserTheme", theme));
+        browser.redraw(cx);
+        browser
+            .handle
+            .read_with(&*cx, |view, cx| {
+                let corners = view.natives.corners(&tab, cx).expect("mounted page");
+                assert_ne!(corners, Corners::default(), "{theme}");
+                assert_eq!(view.natives.hole_of(&tab, cx), Some(corners), "{theme}");
+            })
+            .expect("open window");
     }
 }

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
+use serde_json::Value;
 use yukon_app::control_approvals::{FILE_NAME, load};
 use yukon_app::control_doorbell::Outcome;
 use yukon_app::control_doorbell::{PeerSource, PromptResult, Question, refusal};
@@ -18,7 +19,6 @@ use yukon_state::actions::Action;
 use yukon_state::settings::SettingsPatch;
 use yukon_ui::UiHost;
 use yukon_ui::settings::data::SettingsCall;
-use serde_json::Value;
 
 use crate::common::{fresh_store, poll_until};
 
@@ -66,6 +66,12 @@ impl Rig {
         let engine = Arc::new(MockBrowserEngine::started());
         let shared: Arc<dyn BrowserEngine> = engine.clone();
         let store = Arc::new(fresh_store("doorbell"));
+        store
+            .dispatch(yukon_state::Action::UpdateSettings {
+                patch: yukon_state::settings::SettingsPatch::new().set("cliControl", true),
+                from_sync: false,
+            })
+            .unwrap();
         let config = CoordinatorConfig {
             data_dir: Some(dir.path().to_path_buf()),
             ..CoordinatorConfig::default()

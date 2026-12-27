@@ -1,11 +1,11 @@
 use std::sync::LazyLock;
 
+use serde_json::{Map, Value, json};
 use yukon_state::BrowserState;
 use yukon_state::actions::Action;
 use yukon_state::model::TabLayout;
 use yukon_state::omnibox::engines::SearchEngine;
 use yukon_state::settings::{Settings, SettingsPatch};
-use serde_json::{Map, Value, json};
 
 use super::kit::{bad, didnt, expect, no_window, now, refused, shown};
 use super::schema::{empty, id, ids, obj, text};
@@ -859,6 +859,14 @@ mod tests {
 
     #[test]
     fn setting_schemas_match_writability_reasons_and_sync_policy() {
+        for key in ["cliControl", "cliPrivateWindows"] {
+            let row = setting_row(key).expect("control setting");
+            assert_eq!(row["default"], false);
+            assert_eq!(row["default"], Settings::default().to_value()[key]);
+            assert_eq!(row["writable"], false);
+            assert_eq!(row["synced"], false);
+            assert!(!Settings::info(key).unwrap().config_file);
+        }
         assert!(setting_keys().count() >= 130);
         for key in setting_keys() {
             let info = Settings::info(key).unwrap_or_else(|| panic!("unknown setting {key}"));

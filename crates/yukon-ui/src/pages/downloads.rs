@@ -339,19 +339,30 @@ impl FileRow {
                 CARD_HEIGHT
             };
         }
-        let content = if download.state == DownloadState::Downloading {
-            library::FILE_ACTIVE
-        } else {
-            library::FILE_ROW
-        };
-        let header = if self.heading.is_none() {
+        self.library_header(first) + self.library_height(download)
+    }
+
+    fn library_header(self, first: bool) -> f32 {
+        if self.heading.is_none() {
             0.
         } else if first {
             library::FILE_SECTION
         } else {
             library::FILE_SECTION + library::FILE_GROUP_SPACE
+        }
+    }
+
+    fn library_height(self, download: &Download) -> f32 {
+        let content = if download.state == DownloadState::Downloading {
+            library::FILE_ACTIVE
+        } else {
+            library::FILE_ROW
         };
-        content + header
+        if self.last {
+            content
+        } else {
+            content + crate::primitives::tokens::THICK_HAIRLINE
+        }
     }
 }
 
@@ -816,8 +827,8 @@ fn download_menu_popover(ctx: &Ctx, download: &Download, at: Point<Pixels>) -> A
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::card::library_status;
+    use super::*;
     use crate::pages::download_files::settle_file_probes_now;
     use yukon_state::DownloadId;
 
@@ -870,13 +881,18 @@ mod tests {
         assert!(!rows[0].last);
         assert_eq!(
             rows[0].height(&files[1], true, true),
-            library::FILE_SECTION + library::FILE_ACTIVE
+            library::FILE_SECTION
+                + library::FILE_ACTIVE
+                + crate::primitives::tokens::THICK_HAIRLINE
         );
         assert!(rows[1].heading.is_none() && rows[1].last);
         assert!(matches!(rows[2].heading, Some(FileGroup::Day(_))));
         assert_eq!(
             rows[2].height(&files[0], false, true),
-            library::FILE_SECTION + library::FILE_GROUP_SPACE + library::FILE_ROW
+            library::FILE_SECTION
+                + library::FILE_GROUP_SPACE
+                + library::FILE_ROW
+                + crate::primitives::tokens::THICK_HAIRLINE
         );
         assert!(rows[3].heading.is_none() && rows[3].last);
         assert_eq!(rows[4].heading, Some(FileGroup::Earlier));
@@ -890,6 +906,53 @@ mod tests {
                 .enumerate()
                 .all(|(i, row)| i == row.index && row.heading.is_none())
         );
+    }
+
+    #[test]
+    fn file_group_rules_keep_the_full_row_height_and_end_at_the_last_item() {
+        use crate::primitives::tokens::THICK_HAIRLINE;
+        for (state, height) in [
+            (DownloadState::Downloading, library::FILE_ACTIVE),
+            (DownloadState::Finished, library::FILE_ROW),
+            (DownloadState::Failed, library::FILE_ROW),
+        ] {
+            let item = download(state);
+            for count in 1..=6 {
+                let downloads = vec![item.clone(); count];
+                let rows = file_rows(&downloads, "", true);
+                let total = rows
+                    .iter()
+                    .enumerate()
+                    .map(|(index, row)| row.height(&downloads[index], index == 0, true))
+                    .sum::<f32>();
+                assert_eq!(
+                    total,
+                    library::FILE_SECTION
+                        + count as f32 * height
+                        + (count - 1) as f32 * THICK_HAIRLINE
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn finished_files_preserve_fractional_megabytes_and_localized_units() {
+        use crate::i18n::{Locale, with_locale};
+        let mut item = download(DownloadState::Finished);
+        item.total = 12_800_000.;
+        with_locale(Locale::English, || {
+            assert_eq!(library_status(&item, true), "12.8 MB");
+            assert_eq!(download_status(&item, true), "13 MB");
+            assert_eq!(library_status(&item, false), "Deleted");
+        });
+        with_locale(Locale::Russian, || {
+            assert_eq!(library_status(&item, true), "12,8 МБ");
+            item.total = 10_000_000.;
+            assert_eq!(library_status(&item, true), "10 МБ");
+            item.total = 0.;
+            item.received = 3_200_000.;
+            assert_eq!(library_status(&item, true), "3,2 МБ");
+        });
     }
 
     #[test]

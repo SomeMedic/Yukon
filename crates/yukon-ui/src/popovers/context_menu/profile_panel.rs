@@ -84,7 +84,14 @@ impl ProfilePanel {
                             .justify_center()
                             .bg(c.p.text.opacity(profiles::private_avatar_opacity(c.p.dark)))
                             .rounded_full()
-                            .child(icon(Icon::Incognito, 17., c.p.text_secondary))
+                            .child(crate::icon_picker::symbols::symbol(
+                                c.host.as_ref(),
+                                "person",
+                                17.,
+                                AVATAR,
+                                SymbolWeight::Medium,
+                                c.p.text_secondary,
+                            ))
                             .into_any_element(),
                         detail: t("Private browsing").into(),
                     });
@@ -106,6 +113,11 @@ impl ProfilePanel {
 
     pub(super) fn render(self, ctx: &MenuCtx, entries: &[MenuEntry]) -> AnyElement {
         let p = &ctx.p;
+        let edge = if p.glass {
+            0.
+        } else {
+            crate::primitives::controls::POPOVER_BORDER
+        };
         let rows =
             entries
                 .iter()
@@ -222,8 +234,8 @@ impl ProfilePanel {
             .flex()
             .flex_col()
             .text_color(p.text)
-            .px(px(INSET))
-            .py(px(PAD))
+            .px(px(INSET - edge))
+            .py(px(PAD - edge))
             .children(access::panel_fill(p))
             .child(
                 div()
@@ -277,7 +289,11 @@ mod tests {
             let active = browser.profile();
             send_and_park(&browser, cx, Msg::command("openProfileMenu"));
             browser.redraw(cx);
-            assert_eq!(browser.drawn(cx, "context-menu").size.width, px(WIDTH));
+            let panel = browser.drawn(cx, "context-menu");
+            assert_eq!(panel.size.width, px(WIDTH));
+            let rows = browser.drawn(cx, "profile-switcher");
+            assert_eq!(rows.left() - panel.left(), px(INSET), "{theme}");
+            assert_eq!(rows.top() - panel.top(), px(PAD), "{theme}");
             for selector in ["menu-edit", "menu-new", "menu-profile-private"] {
                 assert!(browser.bounds(cx, selector).is_some(), "{theme} {selector}");
             }

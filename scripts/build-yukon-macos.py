@@ -190,6 +190,14 @@ def package(stage, framework, key, generation):
     require(app in embedded.resolve(strict=True).parents and os.access(embedded, os.X_OK),
             "The engine must be embedded in Yukon.app")
     require(app in driver.resolve(strict=True).parents and os.access(driver, os.X_OK), "Missing Yukon executable")
+    blocker = contents / "Resources/Extensions/ublock"
+    registry = blocker / "assets/assets.json"
+    require((blocker / "manifest.json").is_file() and registry.is_file(),
+            "Missing uBlock Origin. Check the cached extension or connect to download it.")
+    phishing = json.loads(registry.read_text(encoding="utf-8")).get("curben-phishing", {})
+    require(phishing.get("content") == "filters" and not phishing.get("off") and
+            phishing.get("contentURL") == "https://malware-filter.gitlab.io/phishing-filter/phishing-filter.txt",
+            "Missing or unexpected uBlock Origin phishing protection")
     run("lipo", driver, "-verify_arch", "arm64")
     require(binary_id(framework / ENGINE) == binary_id(embedded), "Unexpected engine in Yukon.app")
     run("codesign", "--verify", "--deep", "--strict", app)

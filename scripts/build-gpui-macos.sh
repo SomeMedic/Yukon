@@ -874,6 +874,9 @@ if [[ $bundle_framework -eq 1 ]]; then
       rm -rf "$contents/Frameworks/$framework_name"
       cp -R "$framework" "$contents/Frameworks/$framework_name"
     fi
+    if [[ $dry -eq 1 || -f "$contents/Frameworks/$framework_name/Versions/Current/Resources/resources.pak" ]]; then
+      run python3 "$repo/scripts/pdf/style_viewer.py" "$staging_root"
+    fi
     if [[ $dry -eq 0 ]]; then
       for helper in "$contents/Frameworks/$framework_name"/Versions/Current/Helpers/*"Alerts).app"; do
         [[ -f "$helper/Contents/Info.plist" ]] || continue

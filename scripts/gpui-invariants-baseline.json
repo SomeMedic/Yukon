@@ -303,7 +303,6 @@
     "crates/yukon-ui/src/window/browser_window.rs watches_page_focus",
     "crates/yukon-ui/src/window/capture/model.rs is_up",
     "crates/yukon-ui/src/window/layout.rs strip_peek_at",
-    "crates/yukon-ui/src/window/native_views.rs hole_of",
     "crates/yukon-ui/src/window/panes.rs chrome_copies",
     "crates/yukon-ui/src/window/preview_hooks.rs preview_message"
   ]

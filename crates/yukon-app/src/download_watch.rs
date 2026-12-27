@@ -1,11 +1,11 @@
 use std::path::{Path, PathBuf};
 
+use serde_json::Value;
 use yukon_engine::{DownloadEvent, DownloadItem, Services, TabInfo};
 use yukon_state::actions::Action;
 use yukon_state::downloads::{Download, DownloadList};
 use yukon_state::windows::{Popover, WindowKind};
 use yukon_state::{BrowserState, WindowId};
-use serde_json::Value;
 
 use crate::coordinator::AppCoordinator;
 use crate::counted::Counted;
@@ -211,7 +211,6 @@ impl AppCoordinator {
         }
         keep_known_tab(shown.as_ref(), &mut download);
         let seen_before = shown.is_some() || before.downloads.has_ended(&item.id);
-        self.open_if_done(&download, !listed && !seen_before);
         if !seen_before {
             self.note_little_download_listed(&download);
         }
@@ -219,6 +218,7 @@ impl AppCoordinator {
         self.dispatch_quietly(Action::UpsertDownload {
             download: Box::new(download.clone()),
         });
+        self.open_if_done(&download, !listed && !seen_before);
         if let Some(counter) =
             unreached_new_download(seen_before, &download, &self.store().snapshot())
         {

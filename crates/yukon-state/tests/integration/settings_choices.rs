@@ -1,11 +1,11 @@
 use crate::common::{World, reloaded};
+use serde_json::{Value, json};
 use yukon_state::actions::Action;
 use yukon_state::persistence::session::{LoadOptions, session_from_doc};
 use yukon_state::settings::{
     PageScrollBars, SETTINGS, Settings, SettingsMeta, SettingsPatch, SleepUnusedTabsAfter,
 };
 use yukon_state::state::BrowserState;
-use serde_json::{Value, json};
 
 fn loaded_from(session: Value, now: i64) -> BrowserState {
     let Value::Object(doc) = session else {
@@ -112,14 +112,23 @@ fn choosing_system_scroll_bars_after_the_update_survives_reload() {
 }
 
 #[test]
-fn cli_control_defaults_on_and_an_explicit_off_survives_reload() {
-    let mut w = World::new();
-    w.open();
-    assert!(w.state.settings.cli_control);
-    w.set_setting("cliControl", false);
-    let back = reloaded(&w.state, w.now);
-    assert!(!back.settings.cli_control);
-    assert!(back.settings_meta.chosen_here("cliControl"));
+fn fresh_profiles_require_local_opt_in_and_keep_each_explicit_choice() {
+    for control in [false, true] {
+        for private in [false, true] {
+            let mut w = World::new();
+            w.open();
+            assert!(!w.state.settings.cli_control);
+            assert!(!w.state.settings.cli_private_windows);
+            w.set_setting("cliControl", control);
+            w.set_setting("cliPrivateWindows", private);
+            let back = reloaded(&w.state, w.now);
+            assert_eq!(back.settings.cli_control, control);
+            assert_eq!(back.settings.cli_private_windows, private);
+            for key in ["cliControl", "cliPrivateWindows"] {
+                assert!(back.settings_meta.chosen_here(key));
+            }
+        }
+    }
 }
 
 #[test]

@@ -25,6 +25,7 @@ pub const SHORTCUT_RADIUS: f32 = 5.;
 pub const SHORTCUT_LABEL: f32 = 13.;
 pub const LIST_RADIUS: f32 = 11.;
 pub const GRID_DASH: f32 = 1.2;
+pub const GRID_DASH_LENGTH: f32 = 5.;
 pub const LIST_CLOSE_GAP: f32 = 10.;
 pub const LIST_CLOSE_INSET: f32 = 5.;
 

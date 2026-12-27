@@ -97,6 +97,42 @@ impl TabControl {
         Self::outline(element, width, stroke).border_dashed()
     }
 
+    pub(crate) fn grid_outline(
+        tile: Stateful<Div>,
+        corner: f32,
+        stroke: Hsla,
+        high_contrast: bool,
+    ) -> Stateful<Div> {
+        use yukon_theme::layout::tabs::{GRID_DASH, GRID_DASH_LENGTH};
+        if high_contrast {
+            return Self::dashed_outline(tile, GRID_DASH, stroke);
+        }
+        tile.relative().child(
+            gpui::canvas(
+                |_, _, _| (),
+                move |bounds, _, window, _| {
+                    let width = px(GRID_DASH);
+                    if bounds.size.width <= width || bounds.size.height <= width {
+                        return;
+                    }
+                    let mut path =
+                        gpui::PathBuilder::stroke(width).dash_array(&[px(GRID_DASH_LENGTH); 2]);
+                    crate::primitives::hairline::rounded_rect(
+                        &mut path,
+                        bounds.inset(width / 2.),
+                        px(corner) - width / 2.,
+                        None,
+                    );
+                    if let Ok(path) = path.build() {
+                        window.paint_path(path, stroke);
+                    }
+                },
+            )
+            .absolute()
+            .inset_0(),
+        )
+    }
+
     pub(crate) fn backing<E: Styled>(element: E, fill: impl Into<Option<Hsla>>) -> E {
         match fill.into() {
             Some(fill) => element.bg(fill),

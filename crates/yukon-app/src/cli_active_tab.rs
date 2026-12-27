@@ -1,6 +1,6 @@
+use serde_json::json;
 use yukon_engine::EngineTabId;
 use yukon_state::{BrowserState, TabId, Topics};
-use serde_json::json;
 
 use crate::control_methods::{eligible_tab, last_focused_eligible};
 use crate::coordinator::AppCoordinator;
@@ -114,11 +114,11 @@ impl AppCoordinator {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::{Value, json};
     use yukon_engine::BrowserEngine;
     use yukon_engine::mock::MockCall;
     use yukon_state::actions::{Action, NewTab};
     use yukon_state::windows::WindowKind;
-    use serde_json::{Value, json};
 
     use super::*;
     use crate::tab_lifecycle::tests::World;
@@ -151,6 +151,13 @@ mod tests {
         world.pump();
     }
 
+    fn opted_in(count: usize) -> World {
+        let world = World::new(count);
+        assert!(reported(&world).is_empty());
+        control(&world, true);
+        world
+    }
+
     fn chrome_tab(world: &World, tab: &TabId) -> i32 {
         world
             .engine
@@ -162,7 +169,7 @@ mod tests {
     #[test]
     fn the_selected_web_tab_of_the_focused_window_is_named_to_the_engine_while_control_is_on() {
         let _scope = crate::control_scope::ControlScope::isolated();
-        let world = World::new(1);
+        let world = opted_in(1);
         let front = chrome_tab(&world, &world.front);
         assert!(front >= 0);
         assert_eq!(
@@ -218,7 +225,7 @@ mod tests {
     #[test]
     fn the_last_focused_normal_window_names_its_tab_and_a_private_window_is_passed_over() {
         let _scope = crate::control_scope::ControlScope::isolated();
-        let world = World::new(0);
+        let world = opted_in(0);
         let first = world.app.store().snapshot().window_order[0].clone();
         assert_eq!(reported(&world), [json!(chrome_tab(&world, &world.front))]);
         let second = open_window(&world, WindowKind::Main, "https://second.example/");
@@ -242,7 +249,7 @@ mod tests {
     #[test]
     fn a_tab_chosen_while_control_was_off_is_named_when_it_comes_back_on() {
         let _scope = crate::control_scope::ControlScope::isolated();
-        let world = World::new(1);
+        let world = opted_in(1);
         assert_eq!(reported(&world), [json!(chrome_tab(&world, &world.front))]);
         control(&world, false);
         world.app.report_cli_active_tab();
@@ -278,7 +285,7 @@ mod tests {
     fn a_window_show_turn_publishes_the_latest_commit_even_before_its_notification() {
         let _scope = crate::control_scope::ControlScope::isolated();
         let _started = crate::telemetry::test_client::start_isolated(true);
-        let world = World::new(2);
+        let world = opted_in(2);
         let on = yukon_telemetry::consent_now();
         assert!(on.is_some());
         reported(&world);
@@ -316,7 +323,7 @@ mod tests {
     fn a_report_is_counted_under_the_consent_of_the_update_that_asked_for_it() {
         let _scope = crate::control_scope::ControlScope::isolated();
         let started = crate::telemetry::test_client::start_isolated(false);
-        let world = World::new(2);
+        let world = opted_in(2);
         let [first, second] = [world.hidden[0].clone(), world.hidden[1].clone()];
         let activate = |tab: &TabId| {
             world
@@ -396,7 +403,7 @@ mod tests {
     #[test]
     fn a_window_with_no_page_sends_nothing_the_engine_does_not_already_know() {
         let _scope = crate::control_scope::ControlScope::isolated();
-        let world = World::new(0);
+        let world = opted_in(0);
         let window = world.app.store().snapshot().window_order[0].clone();
         world.app.dispatch_quietly(Action::NewTab {
             window,

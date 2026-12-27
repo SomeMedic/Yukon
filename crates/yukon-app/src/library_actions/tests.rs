@@ -87,7 +87,9 @@ fn an_archive_is_revealed_only_after_its_open_answers_yes() {
     }
 }
 
-fn downloads_app(launch: &str) -> (Arc<AppCoordinator>, Arc<yukon_engine::MockBrowserEngine>) {
+pub(super) fn downloads_app(
+    launch: &str,
+) -> (Arc<AppCoordinator>, Arc<yukon_engine::MockBrowserEngine>) {
     use yukon_engine::BrowserEngine;
     let store = Arc::new(crate::test_fixtures::fresh_store(
         yukon_state::ids::IdGen::with_launch(launch),

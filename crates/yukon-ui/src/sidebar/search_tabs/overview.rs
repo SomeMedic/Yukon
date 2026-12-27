@@ -206,7 +206,12 @@ fn add_tile(c: &Chrome, m: Overview) -> AnyElement {
     .font_weight(FontWeight::MEDIUM)
     .gap(px(if m.list { space::L } else { 11. }))
     .when(!m.list, |tile| {
-        TabControl::dashed_outline(tile.flex_col().justify_center(), tabs::GRID_DASH, p.divider)
+        TabControl::grid_outline(
+            tile.flex_col().justify_center(),
+            m.corner,
+            p.divider,
+            c.look.high_contrast,
+        )
     })
     .when(m.list, |tile| {
         TabControl::content_inset(tile, space::XL, space::XL)
@@ -555,6 +560,9 @@ pub(super) fn render(
                         ),
                 ),
         )
+        .when(p.browser_theme == BrowserTheme::Canoe, |layer| {
+            layer.child(c.canoe_page_edge())
+        })
         .into_any_element()
 }
 

@@ -1,6 +1,7 @@
 use super::*;
 use crate::primitives::tokens::{self, shadow};
-use gpui::{ObjectFit, img};
+use gpui::{Bounds, Corners, DevicePixels, ObjectFit, Pixels, RenderImage, Size, canvas, img};
+use yukon_theme::layout::home::{FAVORITE_LIGHT_TILE, LAGOON_DARK_TILE};
 use yukon_theme::layout::navigation::overview;
 
 fn domain(row: &Row) -> String {
@@ -28,10 +29,22 @@ fn home_preview(c: &Chrome, tab: &Tab, w: f32, h: f32) -> Div {
     let scale = (w / 310.).min(h / 175.);
     let leading = p.browser_theme == BrowserTheme::Canoe;
     let carbon = p.browser_theme == BrowserTheme::Carbon;
-    let ink = if p.browser_theme == BrowserTheme::Lagoon {
+    let ink = if p.browser_theme == BrowserTheme::Lagoon
+        || (leading && p.dark && !c.look.high_contrast)
+    {
         hsla(yukon_theme::RgbaColor::WHITE)
     } else {
         p.text
+    };
+    let (field, hint) = if c.look.high_contrast {
+        (p.panel, p.text_secondary)
+    } else if p.dark {
+        (
+            hsla(LAGOON_DARK_TILE),
+            hsla(yukon_theme::RgbaColor::white(tokens::opacity::STRONG)),
+        )
+    } else {
+        (hsla(FAVORITE_LIGHT_TILE), p.text_secondary)
     };
     let mark = if carbon {
         div()
@@ -70,11 +83,11 @@ fn home_preview(c: &Chrome, tab: &Tab, w: f32, h: f32) -> Div {
                 .w(px(w * 0.57))
                 .h(px(20. * scale))
                 .rounded(px(if p.dark { 4. } else { 10. } * scale))
-                .bg(p.panel)
-                .text_color(p.text_secondary)
+                .bg(field)
+                .text_color(hint)
                 .text_size(px(8. * scale))
                 .line_height(px(10. * scale))
-                .child(icon(Icon::Search, 8. * scale, p.text_secondary))
+                .child(icon(Icon::Search, 8. * scale, hint))
                 .child(div().truncate().child(t("Search or enter address"))),
         )
         .when(!links.is_empty(), |body| {
@@ -86,6 +99,37 @@ fn home_preview(c: &Chrome, tab: &Tab, w: f32, h: f32) -> Div {
                     .children(links),
             )
         })
+}
+
+fn snapshot_bounds(frame: Bounds<Pixels>, image: Size<DevicePixels>) -> Bounds<Pixels> {
+    let mut painted = ObjectFit::Cover.get_bounds(frame, image);
+    painted.origin.y = frame.origin.y;
+    painted
+}
+
+fn snapshot(
+    radius: f32,
+    load: impl 'static + FnOnce(&mut Window, &mut App) -> Option<Arc<RenderImage>>,
+) -> impl IntoElement {
+    canvas(
+        move |_, window, cx| load(window, cx),
+        move |frame, image, window, _| {
+            let Some(image) = image.filter(|image| image.frame_count() > 0) else {
+                return;
+            };
+            let size = image.size(0);
+            if size.width.0 <= 0 || size.height.0 <= 0 {
+                return;
+            }
+            let source = snapshot_bounds(frame, size);
+            if let Err(error) =
+                window.paint_image(frame, source, Corners::all(px(radius)), image, 0, false)
+            {
+                log::warn!("cannot paint tab preview: {error:#}");
+            }
+        },
+    )
+    .size_full()
 }
 
 fn preview(
@@ -124,12 +168,7 @@ fn preview(
     } else if let Some(tab) = tab
         && let Some(picture) = c.host.tab_picture(&tab.id)
     {
-        body = body.child(
-            img(picture)
-                .size_full()
-                .rounded(px(m.corner))
-                .object_fit(ObjectFit::Cover),
-        );
+        body = body.child(snapshot(m.corner, move |_, _| Some(picture)));
     } else if let Some(tab) = tab
         && !tab.profile_id.is_incognito()
         && tab.page.has_page()
@@ -137,12 +176,9 @@ fn preview(
         && (tab.url.starts_with("http://") || tab.url.starts_with("https://"))
         && let Some(image) = c.host.tab_preview(&tab.id, active)
     {
-        body = body.child(
-            img(image)
-                .size_full()
-                .rounded(px(m.corner))
-                .object_fit(ObjectFit::Cover),
-        );
+        body = body.child(snapshot(m.corner, move |window, cx| {
+            image.use_render_image(window, cx)
+        }));
     } else {
         body = body
             .flex_col()
@@ -368,4 +404,28 @@ pub(super) fn render(
             window.refresh();
         })
         .into_any_element()
+}
+
+#[cfg(test)]
+#[test]
+fn preview_preserves_the_top_of_each_page_without_stretching() {
+    for (w, h) in [(96., 55.), (308., 174.), (342., 184.)] {
+        let frame = Bounds::new(point(px(11.), px(29.)), gpui::size(px(w), px(h)));
+        for (width, height) in [
+            (1072, 769),
+            (1284, 784),
+            (1336, 719),
+            (700, 842),
+            (1600, 640),
+        ] {
+            let source = gpui::size(DevicePixels(width), DevicePixels(height));
+            let painted = snapshot_bounds(frame, source);
+            assert_eq!(painted.origin.y, frame.origin.y);
+            assert!((painted.center().x - frame.center().x).abs() < px(0.01));
+            assert!(painted.size.width >= frame.size.width - px(0.01));
+            assert!(painted.size.height >= frame.size.height - px(0.01));
+            let ratio = f32::from(painted.size.width) / f32::from(painted.size.height);
+            assert!((ratio - width as f32 / height as f32).abs() < 0.0001);
+        }
+    }
 }

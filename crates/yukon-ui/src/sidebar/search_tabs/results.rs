@@ -32,7 +32,8 @@ pub(super) fn row_icon(c: &Chrome, row: &Row) -> AnyElement {
         &row.title,
     );
     let favicon = c.resolve_page_favicon(favicon, &row.url, &c.window.profile_id);
-    crate::primitives::favicon::render_favicon(&favicon, 16.0, c.p)
+    crate::sidebar::row_look::visible_mark(&favicon, space::XL, c.p, c.p.dark)
+        .unwrap_or_else(|| crate::primitives::favicon::render_favicon(&favicon, space::XL, c.p))
 }
 
 pub(super) fn result_row(c: &Chrome, row: &Row, index: usize, selected: bool) -> AnyElement {

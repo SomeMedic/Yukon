@@ -58,6 +58,28 @@ pub fn site_origin(url: &str) -> Option<String> {
     })
 }
 
+pub fn security_display_origin(origin: &str) -> String {
+    use yukon_state::omnibox::url;
+
+    let Some(canonical) = url::site_origin(origin) else {
+        let lower = origin.trim_start().to_ascii_lowercase();
+        return if lower.starts_with("http:") || lower.starts_with("https:") {
+            crate::i18n::t("This site").to_owned()
+        } else {
+            origin.to_owned()
+        };
+    };
+    let Some((scheme, host, port)) = exact_http_origin(&canonical) else {
+        return canonical;
+    };
+    let prefix = if scheme == "https" { "" } else { "http://" };
+    let shown = url::display_host(&host);
+    match port {
+        Some(port) => format!("{prefix}{shown}:{port}"),
+        None => format!("{prefix}{shown}"),
+    }
+}
+
 pub fn hiding_host(url: &str) -> Option<String> {
     let (_, host, _) = exact_http_origin(url)?;
     let host = host.strip_suffix('.').unwrap_or(&host).to_owned();
@@ -93,4 +115,40 @@ pub fn parse_hiding_filter(filter: &str, session: bool) -> Option<HiddenElement>
         selector: selector.to_owned(),
         session,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn permission_sources_keep_local_schemes_and_hide_malformed_web_credentials() {
+        assert_eq!(
+            security_display_origin("yukon://settings"),
+            "yukon://settings"
+        );
+        assert_eq!(
+            security_display_origin("https://user:secret@example.test:invalid/path"),
+            crate::i18n::t("This site")
+        );
+    }
+
+    #[test]
+    fn permission_sources_preserve_origin_boundaries_without_exposing_the_request() {
+        for (url, shown) in [
+            ("https://maps.example:443/path", "maps.example"),
+            ("https://www.maps.example", "www.maps.example"),
+            ("https://maps.example:8443", "maps.example:8443"),
+            ("http://maps.example:80", "http://maps.example"),
+            ("http://127.0.0.1:3045", "http://127.0.0.1:3045"),
+            ("https://[::1]:8443/embed", "[::1]:8443"),
+            (
+                "https://name:pass@a.test:444/path?q=private#fragment",
+                "a.test:444",
+            ),
+            ("https://maps.example:9443@other.test/private", "other.test"),
+        ] {
+            assert_eq!(security_display_origin(url), shown);
+        }
+    }
 }

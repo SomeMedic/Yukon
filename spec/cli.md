@@ -49,8 +49,9 @@ PATH, or why it isn't, with Try Again, and holds Show the control pill and Progr
 the signed digest), and runs its after-update actions once per version (`yukon skills install --auto`,
 `yukon skills refresh`, `yukon computer refresh`).
 
-**Program control is on by default**, even before you install the command. Use Settings › Advanced › Let programs
-control Yukon, or Settings › Plugins › Command Line once installed. Turning it off there or choosing Stop on the
+**Program control starts off on a new installation.** To opt in, use Settings › Advanced › Let programs
+control Yukon, or approve Command Line in Settings › Plugins. Saved settings are preserved. Allowing programs to open
+private windows requires a separate choice. Turning it off there or choosing Stop on the
 control pill keeps it off across launches, installs and updates. Closing the pill only hides it.
 Older versions saved Off as the default. When a verified, approved Command Line starts with that old default
 and no recorded choice, Yukon saves On. A legacy approval without control does not restore it.
@@ -65,8 +66,7 @@ final for the run: a plugin restart, Safe Mode or an update doesn't ask again, o
 still turn control on at any time. Yukon skips the restore when it can see that remote debugging is on in
 `chrome://inspect`, which shares the engine's one debugging server. It can't see that for some Linux profiles from the
 old web version, whose engine files are elsewhere.
-Once per install, the first launch of a build that turns plugins on after a
-browser update turns an installed Command Line and its control on even when either was off; a later Off is kept.
+Browser updates preserve the enabled state of Command Line and never override a decision to turn control off.
 Yukon counts the cause in `usage_counts.cli_control_self_stop_<cause>` (`policy`, `listen`, `deadline`, `stopped`, `other`).
 
 An install you approved moves to the version this Yukon pins by itself when the new version asks

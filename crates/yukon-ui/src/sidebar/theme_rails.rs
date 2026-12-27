@@ -415,6 +415,8 @@ fn favicon(c: &Chrome, tab: &Tab, side: f32, white_tile: bool, address: bool) ->
             };
             if matches!(face, crate::primitives::favicon::Favicon::NewTab) {
                 wrap.child(gpui::img(crate::ntp::yukon_logo()).size(px(side)))
+            } else if let Some(mark) = row_look::visible_mark(&face, side, &p, p.dark) {
+                wrap.child(mark)
             } else {
                 wrap.when(!white_tile && p.dark, |wrap| {
                     let lift = row_look::favicon_lift(c.look, &face);

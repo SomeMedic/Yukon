@@ -214,7 +214,7 @@ fn a_turned_off_v2_command_line_moves_to_its_new_copy_and_stays_off() {
 }
 
 #[test]
-fn the_next_update_turns_an_installed_command_line_on_once_and_then_respects_off() {
+fn a_browser_update_keeps_a_disabled_command_line_and_control_off() {
     let _scope = crate::control_scope::ControlScope::isolated();
     let mut bench = bench();
     forget_marker(&bench);
@@ -231,19 +231,10 @@ fn the_next_update_turns_an_installed_command_line_on_once_and_then_respects_off
         .set_official_transport(Some(Shelf::holding(&[(CLI_URL, &newer)])));
     bench.manager.start();
     assert_eq!(receipt_version(&bench, "cli").as_deref(), Some("1.1.0"));
-    assert!(enabled(&bench, "cli"), "turned on once");
-    assert_eq!(
-        running_version(&bench.manager, "cli").as_deref(),
-        Some("1.1.0")
-    );
-    assert!(app.program_control_on(), "control turned on once");
+    assert!(!enabled(&bench, "cli"));
+    assert!(!bench.manager.is_running("cli"));
+    assert!(!app.program_control_on());
     assert!(read_marker(&bench.data).command_line_turned_on_once);
-
-    bench
-        .manager
-        .set_grant("cli", AccessToggle::Enabled, false)
-        .unwrap();
-    app.set_control_by_user(false);
     save(app);
     let app = migration_app(&mut bench);
     bench.manager.start();
@@ -292,7 +283,7 @@ fn the_one_time_command_line_step_never_installs_it() {
 }
 
 #[test]
-fn the_one_time_step_waits_for_a_launch_outside_safe_mode() {
+fn leaving_safe_mode_never_turns_command_line_back_on() {
     let _scope = crate::control_scope::ControlScope::isolated();
     let mut bench = bench();
     forget_marker(&bench);
@@ -307,7 +298,8 @@ fn the_one_time_step_waits_for_a_launch_outside_safe_mode() {
     app.retire_plugins_v3();
     let app = migration_app(&mut bench);
     bench.manager.start();
-    assert!(enabled(&bench, "cli"));
+    assert!(!enabled(&bench, "cli"));
+    assert!(!app.program_control_on());
     assert!(read_marker(&bench.data).command_line_turned_on_once);
     app.retire_plugins_v3();
 }
@@ -356,12 +348,8 @@ fn a_persons_off_survives_a_lost_or_damaged_upgrade_record() {
             installed_turned_off(&bench);
             app.set_control_by_user(false);
             bench.manager.start();
-            assert!(enabled(&bench, "cli"), "turned on once, {case}");
-            bench
-                .manager
-                .set_grant("cli", AccessToggle::Enabled, false)
-                .unwrap();
-            app.set_control_by_user(false);
+            assert!(!enabled(&bench, "cli"), "first launch, {case}");
+            assert!(!app.program_control_on(), "first launch, {case}");
             save(app);
             if recorded_by_an_earlier_build {
                 lose_marker_backup(&bench);
@@ -391,7 +379,7 @@ fn a_persons_off_survives_a_lost_or_damaged_upgrade_record() {
 }
 
 #[test]
-fn command_line_stays_off_until_turning_it_on_can_be_recorded() {
+fn a_failed_marker_write_and_a_later_success_both_preserve_off() {
     let _scope = crate::control_scope::ControlScope::isolated();
     let mut bench = bench();
     forget_marker(&bench);
@@ -402,13 +390,13 @@ fn command_line_stays_off_until_turning_it_on_can_be_recorded() {
         let _refused = yukon_fs::durable::refuse_writes_to(&marker_path(&bench.data));
         bench.manager.start();
     }
-    assert!(!enabled(&bench, "cli"), "a turn-on nobody recorded repeats");
+    assert!(!enabled(&bench, "cli"));
     assert!(!app.program_control_on());
     save(app);
     let app = migration_app(&mut bench);
     bench.manager.start();
-    assert!(enabled(&bench, "cli"), "the next launch does the step");
-    assert!(app.program_control_on());
+    assert!(!enabled(&bench, "cli"));
+    assert!(!app.program_control_on());
     assert!(read_marker(&bench.data).command_line_turned_on_once);
     app.retire_plugins_v3();
 }

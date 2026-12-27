@@ -1,24 +1,19 @@
 use std::sync::Arc;
 
-use yukon_shell::{HostModule, Signature};
 use serde_json::{Value, json};
+use yukon_shell::{HostModule, Signature};
 
 use super::{PluginCtx, STOPPED, options_arg, text_arg};
 use crate::idle_profiles::DELETE_PROFILE_DATA;
 
 pub const MODULE: &str = "yukon/engine";
 
-fn valid_service(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= 128
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-}
-
 pub(crate) fn service_refusal(service: &str) -> Option<String> {
-    if !valid_service(service) {
+    let Ok(name) = yukon_engine::ServiceName::new(service) else {
         return Some("service must be an engine service name".into());
+    };
+    if name.is_secret() || service.starts_with("ac_cli_") {
+        return Some(format!("{service} isn't available to plugins"));
     }
     if service == DELETE_PROFILE_DATA {
         return Some(format!(
@@ -99,12 +94,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn engine_services_accept_any_valid_service_name_and_reject_malformed_names() {
+    fn engine_services_keep_control_and_secret_operations_on_their_dedicated_paths() {
         assert!(service_refusal("ac_history_query").is_none());
         assert!(service_refusal("ac_favicons_get").is_none());
         assert!(service_refusal("ac_extensions_list").is_none());
         assert!(service_refusal("ac_passwords_list").is_none());
-        assert!(service_refusal("ac_cli_control").is_none());
+        for name in [
+            "ac_cli_control",
+            "ac_cli_token_revoke",
+            "ac_cli_devtools_endpoint",
+            "ac_cli_devtools_open",
+            "ac_cli_devtools_send",
+            "ac_cli_devtools_close",
+            "ac_cli_snapshot",
+            DELETE_PROFILE_DATA,
+        ]
+        .into_iter()
+        .chain(yukon_engine::services::SECRET_SERVICES.iter().copied())
+        .chain(
+            yukon_engine::services::DESKTOP_SECRET_SERVICES
+                .iter()
+                .copied(),
+        ) {
+            assert!(service_refusal(name).is_some(), "{name}");
+        }
         assert!(service_refusal("").is_some());
         assert!(service_refusal("bad/service").is_some());
         assert!(service_refusal(&"a".repeat(129)).is_some());

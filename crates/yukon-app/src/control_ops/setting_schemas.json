@@ -1232,7 +1232,7 @@
   "schema": {
    "type": "boolean"
   },
-  "default": true,
+  "default": false,
   "writable": false,
   "why": "cliControl is set with nothing: the yukon command can't switch its own control",
   "synced": false

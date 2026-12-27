@@ -37,6 +37,18 @@
   },
   "rows": [
     {
+      "id": "page:desktop-download-open",
+      "source": "page",
+      "guard": "Yukon checks the completed path, suggested name, MIME type, executable mode and engine verdict before launching a download. Held or replaced files are refused. A risky file needs fresh confirmation in the matching profile, including Open When Done. A control client cannot approve it. The record and regular file identity are checked again after confirmation.",
+      "checks": [
+        "crates/yukon-app/src/library_actions/download_open.rs#fn inspect(",
+        "crates/yukon-app/src/library_actions/download_open/policy.rs#fn needs_review(",
+        "crates/yukon-app/src/library_actions/download_open/tests.rs#fn completion_and_control_cannot_approve_a_risky_download",
+        "crates/yukon-app/src/library_actions/download_open/tests.rs#fn one_approval_only_covers_the_same_download_in_the_same_window"
+      ],
+      "detected": false
+    },
+    {
       "id": "socket:doctor-hello",
       "source": "socket",
       "guard": "Doctor sends only hello when cliControl is enabled. It accepts a framed reply of up to 4096 bytes and emits a fixed status. No peer metadata, error messages or paths enter the local snapshot.",

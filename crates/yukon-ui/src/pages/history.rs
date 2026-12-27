@@ -704,10 +704,11 @@ fn selection_bar(ctx: &Ctx, count: usize) -> AnyElement {
                 .h(px(library::HISTORY_BAR))
                 .rounded(px(library::tile_radius(p.browser_theme)))
                 .bg(p.row_selected)
-                .px(px(library::HISTORY_GAP))
+                .pl(px(space::XXL))
+                .pr(px(library::HISTORY_GAP))
                 .flex()
                 .items_center()
-                .gap(px(library::HISTORY_CHECK))
+                .gap(px(space::XL))
                 .text_size(px(library::ACTION_TEXT))
                 .text_color(p.accent)
                 .font_weight(gpui::FontWeight::MEDIUM)
@@ -1045,10 +1046,11 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                             ROW_GAP
                         }))
                         .when(themed, |entry| {
+                            let (top, bottom) = layout.selection_edges(at, selection);
                             entry
                                 .when(!selected && !state.hovered, |entry| entry.bg(p.panel))
-                                .when(row.first || selected, |entry| entry.rounded_t(corner))
-                                .when(row.last || selected, |entry| entry.rounded_b(corner))
+                                .when(top, |entry| entry.rounded_t(corner))
+                                .when(bottom, |entry| entry.rounded_b(corner))
                         })
                         .on_mouse_down(MouseButton::Right, move |event: &MouseDownEvent, _, cx| {
                             cx.stop_propagation();

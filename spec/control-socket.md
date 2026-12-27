@@ -3,7 +3,7 @@
 A compatible [`yukon` command](cli.md) drives Yukon through one Unix socket,
 `<data dir>/YukonControl.sock`: newline-delimited JSON, one request per line (`{"id", "method", "params"}`), one reply
 per request (`{"id", "result"}` or `{"id", "error": {"code", "message"}}`), and events on subscribed connections
-(`{"event", "time", "data"}`). The `cliControl` setting gates the socket and defaults to on. The official **Command Line**
+(`{"event", "time", "data"}`). The `cliControl` setting gates the socket and defaults to off for a new profile. The official **Command Line**
 switch in Settings › Plugins sets it. Where the plugin is not installed, **Let programs control Yukon**
 in Settings › Advanced sets it. The contract with the command (protocol numbers, `hello`) is in
 `spec/cli.md` › The contract.

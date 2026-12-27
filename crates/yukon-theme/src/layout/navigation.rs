@@ -32,8 +32,35 @@ pub mod lagoon {
     pub const WATER_SELECTED: f32 = 0.23;
     pub const PAGE_SECONDARY: f32 = 0.62;
 
-    pub const fn panel_wash(dark: bool) -> f32 {
-        if dark { 0.38 } else { 0.58 }
+    pub fn panel_tint(dark: bool, page: Option<crate::RgbaColor>) -> crate::RgbaColor {
+        let hex = crate::RgbaColor::hex;
+        match (dark, page) {
+            (false, Some(site)) => hex(0xfffaef).mix(site, 0.09).with_alpha(0.58),
+            (true, Some(site)) => hex(0x100f0d).mix(site, 0.14).with_alpha(0.65),
+            (false, None) => hex(0xe4effc).with_alpha(0.58),
+            (true, None) => hex(0x030d1b).with_alpha(0.65),
+        }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn regular_rail_keeps_the_page_tint_in_the_correct_lightness_range() {
+        use crate::{BrowserTheme, RgbaColor, lagoon_page_tint};
+        for dark in [false, true] {
+            let palette = BrowserTheme::Lagoon.colors(dark);
+            let water = panel_tint(dark, None);
+            let web = panel_tint(dark, Some(lagoon_page_tint(None)[0]));
+            assert_ne!(water, web);
+            assert!(water.b > water.r);
+            assert!(web.r > web.b);
+            for site in [RgbaColor::BLACK, RgbaColor::WHITE, RgbaColor::hex(0x005aff)] {
+                for tint in [water, web, panel_tint(dark, Some(site))] {
+                    assert!(tint.a > 0. && tint.a < 1.);
+                    let material = tint.over(palette.panel);
+                    assert!(palette.text.contrast_ratio(material) >= 4.5);
+                }
+            }
+        }
     }
 }
 

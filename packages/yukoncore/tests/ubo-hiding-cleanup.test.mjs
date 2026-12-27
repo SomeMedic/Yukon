@@ -269,7 +269,7 @@ test("the cleanup runs before the engines load, holds back My filters reads and 
   assert.match(script, /patch\("js\/start\.js",\n\s+"    \/\/ Prime the filtering engines before first use\.\\n",\n\s+"    await µb\.yukonRemoveSplitHidingRules\(\);/);
   assert.match(script, /rawText = µb\.yukonCleanHidingRules\(rawText\)\.text;/);
   assert.match(script, /compiledMagic: 174,/);
-  assert.match(script, /selfieMagic: 174,/);
+  assert.match(script, /selfieMagic: 175,/);
   assert.match(script, /selfie\/staticYukon2/);
 });
 

@@ -20,11 +20,21 @@ pub(super) fn identity_without_following(path: &std::path::Path) -> Option<FileI
 }
 
 pub(super) fn regular_file_identity(path: &std::path::Path) -> Option<FileIdentity> {
+    regular_file_details(path).map(|(file, _)| file)
+}
+
+pub(super) fn regular_file_details(path: &std::path::Path) -> Option<(FileIdentity, bool)> {
     if path.as_os_str().is_empty() {
         return None;
     }
     let meta = std::fs::symlink_metadata(path).ok()?;
-    meta.is_file().then(|| FileIdentity::from_metadata(&meta))
+    use std::os::unix::fs::PermissionsExt as _;
+    meta.is_file().then(|| {
+        (
+            FileIdentity::from_metadata(&meta),
+            meta.permissions().mode() & 0o111 != 0,
+        )
+    })
 }
 
 pub(crate) fn exclusive_rename_path(

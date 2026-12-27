@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use yukon_app::{AppCoordinator, CoordinatorConfig};
 use yukon_engine::mock::MockCall;
 use yukon_engine::{BrowserEngine, MockBrowserEngine};
 use yukon_ui::UiHost;
-use serde_json::{Value, json};
 
 use crate::common::{fresh_store, pump};
 
@@ -14,6 +14,12 @@ fn coordinator(
     setup: impl FnOnce(&MockBrowserEngine),
 ) -> (Arc<MockBrowserEngine>, Arc<AppCoordinator>) {
     let store = Arc::new(fresh_store("pc"));
+    store
+        .dispatch(yukon_state::Action::UpdateSettings {
+            patch: yukon_state::settings::SettingsPatch::new().set("cliControl", true),
+            from_sync: false,
+        })
+        .unwrap();
     let engine = Arc::new(MockBrowserEngine::started());
     setup(&engine);
     let shared: Arc<dyn BrowserEngine> = engine.clone();

@@ -11,21 +11,13 @@ pub(super) fn library_file(
     let top = position.heading.is_some();
     let bottom = position.last;
     let radius = px(library::panel_radius(p.browser_theme));
-    let height = if download.state == DownloadState::Downloading {
-        library::FILE_ACTIVE
-    } else {
-        library::FILE_ROW
-    };
+    let height = position.library_height(download);
     div()
         .w_full()
         .when_some(position.heading, |container, group| {
             container.child(
                 div()
-                    .h(px(if first {
-                        library::FILE_SECTION
-                    } else {
-                        library::FILE_SECTION + library::FILE_GROUP_SPACE
-                    }))
+                    .h(px(position.library_header(first)))
                     .flex()
                     .flex_col()
                     .justify_end()
@@ -48,6 +40,9 @@ pub(super) fn library_file(
                 .border_r_1()
                 .when(top, |frame| frame.rounded_t(radius).border_t_1())
                 .when(bottom, |frame| frame.rounded_b(radius).border_b_1())
+                .when(!bottom, |frame| {
+                    frame.pb(px(crate::primitives::tokens::THICK_HAIRLINE))
+                })
                 .flex()
                 .items_center()
                 .child(row)
@@ -68,7 +63,7 @@ pub(super) fn library_file(
 pub(super) fn library_status(download: &Download, exists: bool) -> String {
     use crate::i18n::{t, tf};
     if download.state == DownloadState::Finished && exists {
-        let (value, unit) = library_bytes(if download.total > 0. {
+        let (value, unit) = crate::popovers::downloads::file_size_parts(if download.total > 0. {
             download.total
         } else {
             download.received

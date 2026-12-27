@@ -1,5 +1,6 @@
 mod browsing_data;
 mod dialogs;
+mod download_open;
 mod file_icons;
 
 #[cfg(unix)]
@@ -15,9 +16,9 @@ use files::{identity_without_following, open_without_following, regular_file_ide
 
 use std::sync::Arc;
 
+use futures::channel::oneshot;
 use yukon_state::downloads::{Download, DownloadState, FileIdentity, TrashRequest};
 use yukon_state::platform::PlatformProfile;
-use futures::channel::oneshot;
 
 use crate::coordinator::AppCoordinator;
 
@@ -213,7 +214,7 @@ impl AppCoordinator {
         true
     }
 
-    pub fn open_download_file(&self, path: &str) -> oneshot::Receiver<bool> {
+    fn launch_download(&self, path: &str) -> oneshot::Receiver<bool> {
         let opening = open_download_with(
             path,
             PlatformProfile::current()
@@ -278,7 +279,7 @@ impl AppCoordinator {
             .open_when_done
             .remove(download.id.as_str());
         if wanted && download.state == DownloadState::Finished && !download.path.is_empty() {
-            drop(self.open_download_file(&download.path));
+            drop(self.request_download_open(download));
         }
     }
 }

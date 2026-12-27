@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
+use gpui::{
+    AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*,
+};
 use yukon_engine::{AutofillPromptAction, PasswordPromptAction, PermissionResult};
 use yukon_state::TabId;
 use yukon_state::tabs::Tab;
@@ -710,7 +712,7 @@ pub fn blocked_popups_prompt(
 ) -> Option<AnyElement> {
     let first = popups.first()?;
     let p = c.p;
-    let site = model::host_or_origin(&first.origin);
+    let site = model::security_display_origin(&first.origin);
     let popup =
         |which: PopupsAnswer| parts::emit_click(c, vec![answer(tab, SiteAnswer::Popups(which))]);
     let body = prompt_body(

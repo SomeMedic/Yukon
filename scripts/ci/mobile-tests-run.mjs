@@ -29,7 +29,7 @@ const matcher = (glob) => new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, "\\$&
 
 function commandLines({ files, read }) {
   return files
-    .filter((path) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(path))
+    .filter((path) => /^\.github\/(?:workflow-templates|workflows)\/[^/]+\.ya?ml$/.test(path))
     .flatMap((path) => read(path).replace(/\\\n\s*/g, " ").split("\n"))
     .filter((line) => !/^\s*(?:#|- ")/.test(line));
 }

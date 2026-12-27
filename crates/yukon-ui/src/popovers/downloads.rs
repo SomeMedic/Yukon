@@ -1,7 +1,7 @@
 mod status;
 
-pub(crate) use status::byte_parts;
 pub use status::{awaits_keep, danger_warning, human_bytes, status_line};
+pub(crate) use status::{byte_parts, file_size_parts};
 
 use std::collections::HashSet;
 use std::sync::Arc;

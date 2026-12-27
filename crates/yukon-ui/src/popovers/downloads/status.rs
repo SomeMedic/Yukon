@@ -9,6 +9,14 @@ pub fn human_bytes(bytes: f64) -> String {
 }
 
 pub(crate) fn byte_parts(bytes: f64) -> (String, &'static str) {
+    size_parts(bytes, false)
+}
+
+pub(crate) fn file_size_parts(bytes: f64) -> (String, &'static str) {
+    size_parts(bytes, true)
+}
+
+fn size_parts(bytes: f64, detailed: bool) -> (String, &'static str) {
     if !bytes.is_finite() || bytes < 0.0 {
         return (String::new(), "");
     }
@@ -19,7 +27,9 @@ pub(crate) fn byte_parts(bytes: f64) -> (String, &'static str) {
         value /= 1000.0;
         unit += 1;
     }
-    let mut number = if value < 10.0 && unit > 0 {
+    let mut number = if detailed && unit >= 2 && value < 100.0 {
+        format!("{value:.1}").trim_end_matches(".0").to_owned()
+    } else if value < 10.0 && unit > 0 {
         format!("{value:.1}")
     } else {
         value.round().to_string()

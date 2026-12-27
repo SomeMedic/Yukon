@@ -85,10 +85,12 @@ pub(crate) fn title(theme: BrowserTheme, label: impl Into<SharedString>, size: f
 
 pub(crate) fn close(
     id: &'static str,
-    p: &Palette,
+    c: &crate::window::chrome::Chrome<'_>,
     click: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
 ) -> IconButton {
+    let p = c.p;
     IconButton::new(id, Icon::XMark, p)
+        .symbol(std::sync::Arc::clone(c.host), "xmark")
         .glyph(14.)
         .weight(SymbolWeight::Medium)
         .color(p.text_secondary)
@@ -151,14 +153,14 @@ impl AccessPrompt {
                             )
                             .child(div().mr(px(-5.)).child(close(
                                 self.close_id,
-                                p,
+                                c,
                                 c.emit.click(self.dismiss),
                             ))),
                     )
                     .child(title(theme, self.question, TITLE_SIZE).whitespace_normal())
                     .child(
                         div()
-                            .py(px(13.))
+                            .py(px(yukon_theme::tokens::space::L))
                             .text_size(px(BODY_SIZE))
                             .line_height(px(22.))
                             .text_color(p.text_secondary)

@@ -95,7 +95,8 @@ impl TabStyle {
             };
             icon(Icon::PlusApp, 17., ink).into_any_element()
         } else {
-            render_favicon(favicon, ROW_ICON, c.p)
+            super::row_look::visible_mark(favicon, ROW_ICON, c.p, c.p.dark || self.clear)
+                .unwrap_or_else(|| render_favicon(favicon, ROW_ICON, c.p))
         };
         let slot = tab_row::row_key("tab-icon", tab.id.as_str());
         div()
@@ -405,7 +406,7 @@ pub(crate) fn render(
     _window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let glass = chrome.p.glass && crate::look::glass_permitted();
+    let glass = chrome.p.glass && crate::look::glass_permitted() && !chrome.look.high_contrast;
     let clear = home && glass;
     let mut look = chrome.look.clone();
     look.p = sidebar_palette(chrome.p, clear);
@@ -441,13 +442,18 @@ pub(crate) fn render(
             ))
         })
         .when(glass && !clear, |el| {
-            el.child(glass::regular_glass_fill(CORNER)).child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .rounded(px(CORNER))
-                    .bg(c.p.panel.opacity(panel_wash(c.p.dark))),
-            )
+            let tint = if chrome.window.profile_id.is_incognito()
+                || chrome.window.kind == WindowKind::Incognito
+            {
+                c.p.panel
+            } else {
+                hsla(panel_tint(
+                    c.p.dark,
+                    chrome.lagoon_site_tint().map(|[top, _]| top),
+                ))
+            };
+            el.child(glass::regular_glass_fill(CORNER))
+                .child(div().absolute().size_full().rounded(px(CORNER)).bg(tint))
         });
     let toggle = action(
         c,

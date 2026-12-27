@@ -1,6 +1,22 @@
 use super::*;
+#[cfg(unix)]
 use crate::wallpaper::{self, storage};
+#[cfg(unix)]
 use std::fs;
+
+#[test]
+fn only_two_active_recordings_per_app_and_departures_free_capacity() {
+    let mut budget = ReplayBudget::default();
+    let first = budget.acquire().unwrap();
+    let second = budget.acquire().unwrap();
+    assert!(budget.acquire().is_none());
+    assert!(ReplayBudget::default().acquire().is_some());
+    drop(first);
+    let replacement = budget.acquire().unwrap();
+    assert!(budget.acquire().is_none());
+    drop((second, replacement));
+    assert!(budget.acquire().is_some());
+}
 
 #[cfg(unix)]
 fn sample(kind: Kind, data: &[u8]) {
@@ -21,12 +37,16 @@ fn sample(kind: Kind, data: &[u8]) {
         round: false,
     };
     let mut samples = Vec::new();
-    decode(&source, |(frame, delay)| {
-        assert!(!delay.is_zero());
-        assert_eq!(frame.frame_count(), 1);
-        samples.push(frame.as_bytes(0).unwrap()[..4].to_vec());
-        samples.len() < 30
-    });
+    decode(
+        &source,
+        ReplayBudget::default().acquire(),
+        |(frame, delay)| {
+            assert!(!delay.is_zero());
+            assert_eq!(frame.frame_count(), 1);
+            samples.push(frame.as_bytes(0).unwrap()[..4].to_vec());
+            samples.len() < 30
+        },
+    );
     assert_eq!(samples.len(), 30);
     if kind == Kind::Gif {
         for (index, pixel) in samples.iter().enumerate() {
@@ -35,7 +55,7 @@ fn sample(kind: Kind, data: &[u8]) {
     }
     source.still = true;
     let mut still = Vec::new();
-    decode(&source, |(frame, _)| {
+    decode(&source, None, |(frame, _)| {
         still.push(frame.as_bytes(0).unwrap()[..4].to_vec());
         still.len() < 3
     });

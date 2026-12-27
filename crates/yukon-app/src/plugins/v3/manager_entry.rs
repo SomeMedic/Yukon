@@ -88,6 +88,9 @@ pub(super) fn still_approved(
     found.source == running.source
         && found.dir == running.dir
         && found.manifest.as_ref().is_ok_and(|manifest| {
-            grants.is_some_and(|grants| grants::effective(manifest, grants).enabled)
+            grants.is_some_and(|grants| {
+                let current = grants::effective(manifest, grants);
+                current.enabled && current.private_windows == running.ctx.effective.private_windows
+            })
         })
 }

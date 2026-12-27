@@ -112,7 +112,7 @@ fn folder_button(
 }
 
 fn switcher(ctx: &PageCtx, list: bool) -> gpui::Div {
-    let mut row = div().flex_none().flex().items_center();
+    let mut row = div().flex_none().flex().items_center().gap(px(space::XS));
     for (id, icon, title, mode) in [
         ("bookmarks-grid-mode", Icon::Grid, "Grid View", false),
         ("bookmarks-list-mode", Icon::ListBullet, "List View", true),
@@ -394,14 +394,14 @@ pub(super) fn caption(row: &RowData, p: &Palette, more: IconButton) -> AnyElemen
         .flex_none()
         .flex()
         .items_center()
-        .px(px(library::TILE_PADDING))
+        .pl(px(library::TILE_PADDING))
         .child(
             div()
                 .flex_1()
                 .min_w_0()
                 .flex()
                 .flex_col()
-                .gap(px(space::S))
+                .gap(px(space::XS))
                 .child(
                     div()
                         .truncate()
@@ -449,6 +449,36 @@ mod tests {
         }
         assert_eq!(library::COVER_HEIGHT, 151.);
         assert_eq!(library::GRID_ROW - library::CARD_HEIGHT, 24.);
+    }
+
+    #[gpui::test]
+    fn a_long_caption_keeps_its_menu_at_the_cover_edge_and_view_switches_separate(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        use crate::tests::support::{Browser, active_profile};
+
+        let browser = Browser::open_themed(cx);
+        edits::add_url_to_bar(
+            browser.host.store(),
+            &active_profile(&browser),
+            &"Long saved page title ".repeat(10),
+            "https://example.test/article",
+        )
+        .unwrap();
+        browser.new_tab(cx, "yukon://bookmarks");
+        for width in [724., 1360.] {
+            browser
+                .visual(cx)
+                .simulate_resize(gpui::size(gpui::px(width), gpui::px(852.)));
+            browser.redraw(cx);
+            let cover = browser.drawn(cx, "bookmark-cover-0");
+            let menu = browser.drawn(cx, "bookmark-more-0");
+            let grid = browser.drawn(cx, "bookmarks-grid-mode");
+            let list = browser.drawn(cx, "bookmarks-list-mode");
+            assert!((menu.right() - cover.right()).abs() <= px(0.5));
+            assert!(menu.top() >= cover.bottom());
+            assert!(list.left() - grid.right() >= px(space::XS));
+        }
     }
 
     #[test]

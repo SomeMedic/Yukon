@@ -5,14 +5,11 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use super::super::grants::GRANTS_FOLDER;
-use super::super::manifest::ManifestV3;
-use super::super::{CONTROL_PLUGIN, migrate, official};
 use super::Manager;
 
 pub const UPGRADE_FILE: &str = "browser-upgrade.json";
 pub const MAX_UPGRADE_BYTES: u64 = 4 * 1024;
 pub const PLUGINS_CURRENT: &str = "plugin_v3_plugins_current_after_browser_update";
-pub const COMMAND_LINE_TURNED_ON: &str = "plugin_v3_command_line_turned_on_once";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -68,12 +65,6 @@ fn may_exist(path: &Path) -> bool {
         .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
 }
 
-enum CommandLineStep {
-    TryNextLaunch,
-    LeaveAsIs,
-    TurnOn(Box<ManifestV3>),
-}
-
 impl Manager {
     pub fn update_plugins_for_browser(
         self: &Arc<Self>,
@@ -83,26 +74,8 @@ impl Manager {
         let mut marker = before.clone();
         let reachable = self.official_transport.lock().is_some();
         let outcomes = self.update_officials_at_start();
-        if !marker.command_line_turned_on_once && !self.closing() && !self.refuses_in_safe_mode() {
-            match self.command_line_step() {
-                CommandLineStep::TryNextLaunch => {}
-                CommandLineStep::LeaveAsIs => marker.command_line_turned_on_once = true,
-                CommandLineStep::TurnOn(manifest) => {
-                    let recorded = UpgradeMarker {
-                        command_line_turned_on_once: true,
-                        ..marker.clone()
-                    };
-                    match write_marker(&self.config.data_dir, &recorded) {
-                        Ok(()) => {
-                            marker = recorded;
-                            self.turn_on_command_line(&manifest);
-                        }
-                        Err(problem) => {
-                            log::warn!(target: "yukon_app::plugins::v3", "{CONTROL_PLUGIN} didn't turn on: {problem}");
-                        }
-                    }
-                }
-            }
+        if !self.closing() && !self.refuses_in_safe_mode() {
+            marker.command_line_turned_on_once = true;
         }
         let current = reachable
             && !self.closing()
@@ -121,53 +94,5 @@ impl Manager {
         }
         self.env.changed();
         outcomes
-    }
-
-    fn command_line_step(&self) -> CommandLineStep {
-        let name = CONTROL_PLUGIN;
-        let Some(receipt) = self.official_receipt(name) else {
-            return if migrate::legacy_installed(&self.config.data_dir, name) {
-                CommandLineStep::TryNextLaunch
-            } else {
-                CommandLineStep::LeaveAsIs
-            };
-        };
-        if !self.intact_cached(name, &receipt) {
-            log::warn!(target: "yukon_app::plugins::v3", "{name} didn't turn on: {}", official::TAMPERED_OFFICIAL);
-            return CommandLineStep::TryNextLaunch;
-        }
-        let Some(manifest) = self.manifest(name) else {
-            return CommandLineStep::TryNextLaunch;
-        };
-        let approved = self
-            .book
-            .lock()
-            .get(name)
-            .is_some_and(|grant| !grant.approved.is_empty());
-        if !approved {
-            log::info!(target: "yukon_app::plugins::v3", "{name} stays off: it was never approved, so it waits for your review in Settings › Plugins");
-            return CommandLineStep::LeaveAsIs;
-        }
-        CommandLineStep::TurnOn(Box::new(manifest))
-    }
-
-    fn turn_on_command_line(self: &Arc<Self>, manifest: &ManifestV3) {
-        let name = CONTROL_PLUGIN;
-        if !self.effective(name).is_some_and(|grant| grant.enabled) {
-            let (saved, landed) = self.write_book_at(|book| book.turn_on_with_access(manifest));
-            if let Err(problem) = &saved {
-                self.report(name, problem, landed);
-                return;
-            }
-        }
-        if let Err(problem) = self.reconcile(name) {
-            log::warn!(target: "yukon_app::plugins::v3", "{name} didn't start after turning on: {problem}");
-        }
-        if let Err(problem) = self.env.turn_on_control() {
-            log::warn!(target: "yukon_app::plugins::v3", "Command Line: couldn't turn on control: {problem}");
-            return;
-        }
-        yukon_telemetry::counts::count(COMMAND_LINE_TURNED_ON);
-        log::info!(target: "yukon_app::plugins::v3", "{name} turned on once after the browser update");
     }
 }

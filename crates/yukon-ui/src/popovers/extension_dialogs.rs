@@ -166,7 +166,7 @@ fn themed_install_dialog(
             .overflow_y_scroll()
             .flex()
             .flex_col()
-            .pt(px(permissions::TOP))
+            .pt(px(permissions::TOP - space::XXS))
             .gap(px(permissions::ROW_GAP))
             .children(install.permissions.iter().map(|warning| {
                 div()
@@ -182,7 +182,16 @@ fn themed_install_dialog(
                             .flex()
                             .items_center()
                             .h(px(permissions::LINE))
-                            .child(icon(warning_glyph(warning), permissions::ICON, p.text)),
+                            .w(px(permissions::ICON))
+                            .justify_center()
+                            .child(crate::icon_picker::symbols::symbol(
+                                c.host.as_ref(),
+                                warning_glyph(warning).symbol_name(),
+                                permissions::ICON,
+                                permissions::LINE,
+                                SymbolWeight::Regular,
+                                p.text,
+                            )),
                     )
                     .child(
                         div()

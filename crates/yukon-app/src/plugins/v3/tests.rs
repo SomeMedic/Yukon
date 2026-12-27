@@ -3,14 +3,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
+use gpui::TestAppContext;
+use parking_lot::Mutex;
+use serde_json::{Value, json};
 use yukon_shell::{NodeKind, ShellView, Snapshot};
 use yukon_state::windows::WindowKind;
 use yukon_state::{Action, BrowserStore, NewTab, PageUpdate, TabId, WindowId};
 use yukon_ui::UiHost as _;
 use yukon_ui::plugins::disclosure::AccessToggle;
-use gpui::TestAppContext;
-use parking_lot::Mutex;
-use serde_json::{Value, json};
 
 use super::env::{DevtoolsOp, Done, Guard, V3Env, Watcher};
 use super::host::browser::{TabEvent, TabWatch};
@@ -323,7 +323,7 @@ fn v3_discovery_skips_a_manifest_2_folder_in_the_user_folder() {
 }
 
 #[test]
-fn a_plugin_reaches_engine_services_but_never_the_one_that_deletes_a_profile() {
+fn a_plugin_can_use_regular_services_without_reaching_host_only_operations() {
     let world = World::new();
     world.plugin(
         "eraser",
@@ -332,19 +332,27 @@ fn a_plugin_reaches_engine_services_but_never_the_one_that_deletes_a_profile() {
             "main.ts",
             r#"import { call } from "yukon/engine"; import { set } from "yukon/storage";
 const at = { profile: "Default" };
-call("ac_profile_data_delete", { folder: "Profile work" }, at)
-  .then(() => "deleted", (error) => String(error))
-  .then((answer) => call("ac_history_query", {}, at).then(() => set("refused", answer)));"#,
+Promise.all(["ac_profile_data_delete", "ac_cli_control", "ac_cli_devtools_endpoint", "ac_passwords_reveal"]
+  .map((service) => call(service, {}, at).then(() => "", (error) => String(error))))
+  .then((answers) => call("ac_history_query", {}, at).then(() => set("refused", answers)));"#,
         )],
     );
     world.approve("eraser");
     let refused = world.wait_for_storage("eraser", "refused");
     assert!(
-        refused
+        refused[0]
             .as_str()
             .is_some_and(|why| why.contains("profiles.delete")),
         "{refused}"
     );
+    assert_eq!(refused.as_array().map(Vec::len), Some(4));
+    for index in 1..4 {
+        assert!(
+            refused[index]
+                .as_str()
+                .is_some_and(|why| why.contains("isn't available to plugins"))
+        );
+    }
     assert_eq!(*world.env.engine_calls.lock(), ["ac_history_query"]);
 }
 
@@ -1282,6 +1290,27 @@ fn rediscovery_stops_a_running_plugin_whose_manifest_grew_or_broke() {
     world.manager.discover();
     assert!(!world.manager.is_running("drift"), "a deleted plugin stops");
     assert!(world.manager.ids().is_empty());
+}
+
+#[test]
+fn private_window_tabs_stop_reaching_a_running_plugin_when_its_scope_changes() {
+    let world = World::new();
+    let dir = world.plugin(
+        "reader",
+        manifest("reader", json!({ "privateWindows": true })),
+        &[("main.ts", "")],
+    );
+    world.approve("reader");
+    assert!(world.manager.is_running("reader"));
+    std::fs::write(
+        dir.join("plugin.json"),
+        manifest("reader", json!({ "tabs": true })).to_string(),
+    )
+    .unwrap();
+    world.manager.discover();
+    assert!(!world.manager.is_running("reader"));
+    world.approve("reader");
+    assert!(world.manager.is_running("reader"));
 }
 
 #[test]
@@ -2625,9 +2654,26 @@ import { set } from "yukon/storage";
 "#
     .replace("TAB_ID", &json!(tab.as_str()).to_string())
     .replace("PRIVATE_ID", &json!(private_id).to_string());
+    let denied = r#"
+import { contentType, saveDocument } from "yukon/tabs";
+import { set } from "yukon/storage";
+Promise.all([() => contentType(PRIVATE_ID), () => saveDocument(PRIVATE_ID, "")]
+    .map(call => Promise.resolve().then(call).then(() => false, () => true)))
+    .then(result => set("result", result));"#
+        .replace("PRIVATE_ID", &json!(private_id).to_string());
+    world.plugin(
+        "ordinary",
+        manifest("ordinary", json!({ "tabs": true })),
+        &[("main.ts", &denied)],
+    );
+    world.approve("ordinary");
+    assert_eq!(
+        world.wait_for_storage("ordinary", "result"),
+        json!([true, true])
+    );
     world.plugin(
         "reader",
-        manifest("reader", json!({})),
+        manifest("reader", json!({ "privateWindows": true })),
         &[("main.ts", &code)],
     );
     world.approve("reader");

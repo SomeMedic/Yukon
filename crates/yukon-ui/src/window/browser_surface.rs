@@ -9,6 +9,29 @@ use std::sync::{Arc, OnceLock};
 use yukon_theme::BrowserTheme;
 
 impl Chrome<'_> {
+    pub(crate) fn lagoon_site_tint(&self) -> Option<[yukon_theme::RgbaColor; 2]> {
+        let tab = self.active.filter(|tab| {
+            (tab.url.starts_with("https://") || tab.url.starts_with("http://"))
+                && !crate::sidebar::search_tabs::is_open(self.window.id.as_str())
+        })?;
+        let tint =
+            yukon_state::adaptive_dark::page_tint(self.state, tab, self.look.app_dark(self.state));
+        Some(yukon_theme::lagoon_page_tint(tint))
+    }
+
+    pub(crate) fn canoe_page_edge(&self) -> gpui::Div {
+        let color = BrowserTheme::Canoe
+            .colors(self.p.dark)
+            .text
+            .with_alpha(yukon_theme::layout::CANOE_PAGE_EDGE_ALPHA);
+        div()
+            .place_at(self.layout.page())
+            .rounded(px(self.layout.page_corner_radius()))
+            .continuous_corners()
+            .border_1()
+            .border_color(hsla(color))
+    }
+
     pub(crate) fn private_home(&self) -> bool {
         self.layout.browser_theme.is_some()
             && self.window.kind == yukon_state::windows::WindowKind::Incognito
@@ -48,15 +71,10 @@ pub(super) fn backdrop(c: &Chrome, theme: BrowserTheme, home: bool) -> AnyElemen
         && !c.private_home()
     {
         let dark = c.p.dark;
-        let web = c.active.filter(|tab| {
-            (tab.url.starts_with("https://") || tab.url.starts_with("http://"))
-                && !crate::sidebar::search_tabs::is_open(c.window.id.as_str())
-        });
+        let web = c.lagoon_site_tint();
         let background = match web {
-            Some(tab) => {
-                let tint =
-                    yukon_state::adaptive_dark::page_tint(c.state, tab, c.look.app_dark(c.state));
-                let [top, bottom] = yukon_theme::lagoon_page_tint(tint).map(hsla);
+            Some(stops) => {
+                let [top, bottom] = stops.map(hsla);
                 gpui::linear_gradient(
                     162.,
                     gpui::linear_color_stop(top, 0.),
@@ -153,20 +171,12 @@ pub(super) fn navigation(
     div()
         .absolute()
         .inset_0()
-        .when(theme == BrowserTheme::Canoe && !home, |root| {
-            let color = theme
-                .colors(c.p.dark)
-                .text
-                .with_alpha(yukon_theme::layout::CANOE_PAGE_EDGE_ALPHA);
-            root.child(
-                div()
-                    .place_at(c.layout.page())
-                    .rounded(px(c.layout.page_corner_radius()))
-                    .continuous_corners()
-                    .border_1()
-                    .border_color(hsla(color)),
-            )
-        })
+        .when(
+            theme == BrowserTheme::Canoe
+                && !home
+                && !crate::sidebar::search_tabs::is_open(c.window.id.as_str()),
+            |root| root.child(c.canoe_page_edge()),
+        )
         .child(super::theme_toolbar::render(c, home, window, cx))
         .children(rail)
         .into_any_element()

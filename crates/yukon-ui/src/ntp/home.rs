@@ -28,7 +28,7 @@ pub(crate) fn tracked(text: &str, size: f32, tracking: f32, weight: FontWeight) 
         }))
 }
 
-pub(super) fn lagoon_tile(side: f32, dark: bool) -> gpui::Div {
+pub(super) fn favorite_tile(side: f32, dark: bool) -> gpui::Div {
     div()
         .size(px(side))
         .flex_none()
@@ -37,13 +37,17 @@ pub(super) fn lagoon_tile(side: f32, dark: bool) -> gpui::Div {
         .justify_center()
         .continuous_corners()
         .rounded(px(side * LAGOON_CORNER_RATIO))
-        .border(px(0.8))
-        .border_color(hsla(LAGOON_TILE_EDGE))
         .bg(hsla(if dark {
             LAGOON_DARK_TILE
         } else {
             FAVORITE_LIGHT_TILE
         }))
+}
+
+pub(super) fn lagoon_tile(side: f32, dark: bool) -> gpui::Div {
+    favorite_tile(side, dark)
+        .border(px(0.8))
+        .border_color(hsla(LAGOON_TILE_EDGE))
         .shadow(tokens::shadows(&LAGOON_TILE_SHADOW, dark))
 }
 

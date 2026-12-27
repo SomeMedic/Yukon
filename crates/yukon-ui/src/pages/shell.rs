@@ -29,6 +29,7 @@ pub(super) fn bind_search(
         input.set_style(
             InputStyle {
                 font_size: library::ACTION_TEXT,
+                placeholder: p.text_secondary,
                 ..InputStyle::palette(p)
             },
             cx,
@@ -226,7 +227,16 @@ pub(crate) fn library_action(
     p: &Palette,
     handler: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
+    let with_icon = glyph.is_some();
     PushButton::library_action(id, crate::i18n::t(label), glyph, primary, p, handler)
+        .when(with_icon, |action| {
+            let border = if primary {
+                0.
+            } else {
+                crate::primitives::tokens::THICK_HAIRLINE
+            };
+            action.px(px(library::ACTION_PAD + space::XXS - border))
+        })
         .into_any_element()
 }
 

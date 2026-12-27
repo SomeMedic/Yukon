@@ -15,7 +15,7 @@ const SCRIPTS = {
   yukoncore: new URL("../scripts/ubo.sh", import.meta.url),
   gpui: new URL("../../../crates/yukon-app/resources/ubo.sh", import.meta.url),
 };
-const UBO_PATCHES = { yukoncore: "53", gpui: "53" };
+const UBO_PATCHES = { yukoncore: "54", gpui: "54" };
 const BAIT_CLASSES = ["advert-sidebar", "adrectangle"];
 const BAIT_STYLE = "display:block;position:absolute;left:-9999px;top:-9999px;width:300px;height:250px;visibility:visible";
 
@@ -78,7 +78,7 @@ test("both ubo.sh copies ship the same list fixes and run them on every compile"
   for (const [name, script] of Object.entries(scripts)) {
     assert.match(script, /"µb\.compileFilters = function\(rawText, details = \{\}\) \{\\n"\n\s+"    rawText = µb\.yukonWithListFixes\(rawText, details\.assetKey\);\\n"\)/, name);
     assert.match(script, /compiledMagic: 174,/, `${name}: cached lists recompile with the fixes`);
-    assert.match(script, /selfieMagic: 174,/, `${name}: the engine selfie is rebuilt with the fixes`);
+    assert.match(script, /selfieMagic: 175,/, `${name}: the engine selfie is rebuilt with the fixes`);
     assert.match(script, new RegExp(`^UBO_PATCH="${UBO_PATCHES[name]}"$`, "m"), `${name}: vendored copies get re-patched`);
   }
 });
@@ -188,6 +188,26 @@ const typedViews = (value) =>
 
 async function assertPackedSelfie(js, name) {
   const load = (file) => import(pathToFileURL(join(js, `${file}.js`)).href);
+  const { default: UrlTrie } = await load("biditrie");
+  const { default: HostTrie } = await load("hntrie");
+  const urls = new UrlTrie();
+  const hosts = new HostTrie();
+  const snapshots = () => [
+    urls.toSelfie(), urls.toPackedSelfie(() => 0, () => [], []), hosts.toSelfie(),
+  ];
+  const pristine = snapshots();
+  for (const length of [urls.haystack.length, 1]) {
+    urls.haystack.set(new Uint8Array(length).fill(99));
+    urls.setHaystackLen(length);
+    hosts.setNeedle("private.example".slice(-length));
+    const active = [urls.buf32.slice(), hosts.buf32.slice()];
+    const saved = snapshots();
+    for (const [index, snapshot] of saved.entries()) {
+      assert.equal(snapshot.buf32.every((v, i) => v === pristine[index].buf32[i]), true, name + " request bytes persisted at " + index);
+      assert.equal(snapshot.checksum, pristine[index].checksum, name);
+    }
+    assert.deepEqual([urls.buf32, hosts.buf32], active, name + " snapshot must not interrupt active matching");
+  }
   const { default: engine } = await load("static-net-filtering");
   const { FilteringContext } = await load("filtering-context");
   const { CompiledListReader, CompiledListWriter } = await load("static-filtering-io");
@@ -227,6 +247,10 @@ async function assertPackedSelfie(js, name) {
     assert.deepEqual(before[5][2].map(([, value]) => value), ["zz"], label);
 
     const saved = engine.toSelfie();
+    for (const snapshot of [saved.bidiTrie, saved.destHNTrieContainer, saved.origHNTrieContainer]) {
+      const bytes = Buffer.from(snapshot.buf32.buffer);
+      assert.ok(!bytes.includes("reader.example") && !bytes.includes("first.example"), label + ": request in index");
+    }
     assert.deepEqual(typedViews(saved).filter((view) => view.byteLength !== view.buffer.byteLength), [], `${label}: the selfie carries no spare buffer`);
     assert.equal(saved.filterData[1], 0, label);
     assert.ok(saved.filterData.length < 4096, label);
@@ -286,6 +310,19 @@ test("both ubo.sh copies patch the pinned uBlock Origin into valid scripts", { t
       assert.ok(!start.includes("needEmergencyUpdate") && !start.includes("updateDelay: 2000") && !start.includes("fetchDelay"), `${name}: no 2s update at launch`);
       assert.equal(start.split("updateDelay: µb.hiddenSettings.autoUpdateDelayAfterLaunch * 1000").length, 3, name);
       assert.match(readFileSync(new URL("js/storage.js", built.ext), "utf8"), /io\.get\('ublock-badlists', \{ favorLocal: true \}\)/, name);
+      const registry = JSON.parse(readFileSync(new URL("assets/assets.json", built.ext), "utf8"));
+      const list = registry["curben-phishing"];
+      assert.equal(list.content, "filters");
+      assert.equal(list.group, "malware");
+      assert.notEqual(list.off, true, name);
+      assert.equal(list.contentURL, "https://malware-filter.gitlab.io/phishing-filter/phishing-filter.txt");
+      assert.deepEqual(new Set(list.cdnURLs), new Set([
+        list.contentURL,
+        "https://curbengh.github.io/phishing-filter/phishing-filter.txt",
+        "https://phishing-filter.pages.dev/phishing-filter.txt",
+      ]));
+      for (const id of ["ublock-badware", "urlhaus-1"]) assert.notEqual(registry[id].off, true);
+      assert.match(readFileSync(new URL("js/background.js", built.ext), "utf8"), /autoUpdate: true/);
       await assertPackedSelfie(fileURLToPath(new URL("js", built.ext)), name);
     } finally {
       built.remove();

@@ -1,9 +1,9 @@
 use std::fmt;
 
-use yukon_ui::plugins::disclosure::AccessToggle;
 use serde::de::{self, IgnoredAny, MapAccess, Visitor};
 use serde::ser::SerializeStruct;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use yukon_ui::plugins::disclosure::AccessToggle;
 
 use super::grants::Grants;
 
@@ -54,6 +54,24 @@ const GRANT_TABLE: [(Grant, &str, AccessToggle); 10] = [
     (Grant::Extensions, "extensions", AccessToggle::Extensions),
     (Grant::Scripts, "scripts", AccessToggle::Scripts),
 ];
+
+impl Grants {
+    pub const fn has(&self, grant: Grant) -> bool {
+        self.access.contains(grant)
+    }
+
+    pub const fn grant(&mut self, grant: Grant) {
+        self.access.insert(grant);
+    }
+
+    pub const fn revoke(&mut self, grant: Grant) {
+        self.access.remove(grant);
+    }
+
+    pub const fn access(&self) -> GrantSet {
+        self.access
+    }
+}
 
 impl Grant {
     pub const ALL: [Grant; 10] = [

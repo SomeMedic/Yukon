@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
+use serde_json::{Value, json};
 use yukon_app::control_peer::Policy;
 use yukon_app::control_scope::{ControlScope, Entered};
 use yukon_app::ipc::socket::ControlServer;
@@ -13,7 +14,6 @@ use yukon_engine::{BrowserEngine, MockBrowserEngine};
 use yukon_state::actions::{Action, NewTab};
 use yukon_state::settings::SettingsPatch;
 use yukon_state::{Interest, TabId, Topics, WindowId};
-use serde_json::{Value, json};
 
 use crate::common::fresh_store;
 
@@ -411,7 +411,7 @@ fn settings_answer_like_the_old_socket() {
         .iter()
         .find(|r| r["key"] == "cliControl")
         .expect("cliControl row");
-    assert_eq!(cli["default"], true);
+    assert_eq!(cli["default"], false);
     assert_eq!(cli["writable"], false);
     assert_eq!(
         cli["why"],
