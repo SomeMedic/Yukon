@@ -1,3 +1,4 @@
+use crate::i18n::{self, tf};
 use crate::primitives::tokens::typography::TextRole;
 use std::sync::Arc;
 use std::time::Duration;
@@ -436,9 +437,12 @@ pub fn locked_phrase_folder(info: Option<FolderInfo>, saved: Option<String>) -> 
 pub const CHOOSE_FOLDER_TITLE: &str = "Choose a sync folder";
 
 pub fn choose_folder_detail(platform: Platform) -> String {
-    format!(
-        "Pick any folder that syncs across your devices, {}.",
-        crate::platform_copy::synced_folder_examples(platform)
+    tf(
+        "Pick any folder that syncs across your devices, {examples}.",
+        &[(
+            "examples",
+            i18n::tr(crate::platform_copy::synced_folder_examples(platform)),
+        )],
     )
 }
 
@@ -450,8 +454,14 @@ pub struct CloudDriveOffCopy {
 
 pub fn cloud_drive_off_copy() -> CloudDriveOffCopy {
     CloudDriveOffCopy {
-        title: format!("{CLOUD_DRIVE} is off on this {COMPUTER}"),
-        detail: format!("{TURN_ON_CLOUD_DRIVE}, or pick any folder that syncs, like Dropbox."),
+        title: tf(
+            "{drive} is off on this {device}",
+            &[("drive", CLOUD_DRIVE), ("device", COMPUTER)],
+        ),
+        detail: tf(
+            "{instruction}, or pick any folder that syncs, like Dropbox.",
+            &[("instruction", i18n::t(TURN_ON_CLOUD_DRIVE))],
+        ),
         button: "Open iCloud Settings",
     }
 }
@@ -684,7 +694,9 @@ pub fn run(
                 *error = match answer {
                     SyncAnswer::Flag(true) => None,
                     SyncAnswer::Failed(problem) => Some(problem),
-                    SyncAnswer::Flag(false) => Some(crate::i18n::t("Couldn't copy the recovery kit.").into()),
+                    SyncAnswer::Flag(false) => {
+                        Some(crate::i18n::t("Couldn't copy the recovery kit.").into())
+                    }
                     _ => error.take(),
                 };
             }
@@ -850,8 +862,9 @@ pub fn remove_device_question(name: &str) -> Confirmation {
 pub fn recreate_question(label: &str) -> Confirmation {
     Confirmation {
         title: "Recreate Sync Folder?".to_owned(),
-        message: format!(
-            "Yukon will create a new sync folder at {label} and upload your synced data from this {COMPUTER}. If the folder is on a disconnected drive or still downloading from another device, reconnect it or wait instead."
+        message: tf(
+            "Yukon will create a new sync folder at {label} and upload your synced data from this {device}. If the folder is on a disconnected drive or still downloading from another device, reconnect it or wait instead.",
+            &[("device", COMPUTER), ("label", label)],
         ),
         confirm: "Recreate Folder".to_owned(),
         destructive: false,
@@ -1073,7 +1086,7 @@ fn recovery_kit_sheet(
             saved.map(|path| {
                 (
                     "sync-kit-saved",
-                    format!("Saved to {}.", saved_label(&path)),
+                    tf("Saved to {path}.", &[("path", &saved_label(&path))]),
                     p.text_secondary,
                 )
             })
@@ -1184,7 +1197,7 @@ fn sheet_title(
                 .apply(div())
                 .mt(px(-TITLE_LIFT))
                 .text_color(p.text)
-                .child(title.into()),
+                .child(i18n::shared(title.into())),
         )
         .when_some(subtitle, |this, subtitle| {
             this.child(
@@ -1193,7 +1206,7 @@ fn sheet_title(
                     .text_size(px(type_size::small()))
                     .line_height(px(line_height::PROSE_SMALL))
                     .text_color(p.text_secondary)
-                    .child(subtitle),
+                    .child(i18n::shared(subtitle)),
             )
         })
 }
@@ -1369,7 +1382,7 @@ pub fn remote_profile_row(view: &SettingsWindowView, profile: &RemoteProfile) ->
                 .child(button(
                     view,
                     format!("sync-remote-add:{id}"),
-                    format!("Add to This {COMPUTER_TITLE}"),
+                    tf("Add to This {device}", &[("device", COMPUTER_TITLE)]),
                     ButtonKind::Plain,
                     profile.waiting,
                     cmd(&format!("add:{id}")),
@@ -1420,7 +1433,7 @@ fn joined_sheet(view: &SettingsWindowView) -> AnyElement {
     Dialog::sheet("sync-joined-sheet", SheetSize::L, &p)
         .on_dismiss(view.emit.dismiss(command("close")))
         .child(sheet_title(
-            format!("This {COMPUTER_TITLE} Is Syncing"),
+            tf("This {device} Is Syncing", &[("device", COMPUTER_TITLE)]),
             Some(subtitle.into()),
             None,
             &p,
@@ -1460,9 +1473,9 @@ pub fn connect_subtitle() -> String {
 }
 
 pub fn connect_subtitle_on(platform: Platform) -> String {
-    format!(
-        "On your other {}, open Yukon › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
-        crate::platform_copy::computer(platform)
+    tf(
+        "On your other {device}, open Yukon › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
+        &[("device", crate::platform_copy::computer(platform))],
     )
 }
 
@@ -1627,9 +1640,9 @@ pub fn stop_subtitle() -> String {
 }
 
 pub fn stop_subtitle_on(platform: Platform) -> String {
-    format!(
-        "Syncing will stop on this device. To sync with your other devices again, you’ll need one that is still syncing, or the recovery phrase from your Recovery Kit. You can also set up sync from scratch in an empty folder. Everything on this {} stays as it is.",
-        crate::platform_copy::computer(platform)
+    tf(
+        "Syncing will stop on this device. To sync with your other devices again, you’ll need one that is still syncing, or the recovery phrase from your Recovery Kit. You can also set up sync from scratch in an empty folder. Everything on this {device} stays as it is.",
+        &[("device", crate::platform_copy::computer(platform))],
     )
 }
 
@@ -1638,9 +1651,9 @@ pub fn delete_subtitle() -> String {
 }
 
 pub fn delete_subtitle_on(platform: Platform) -> String {
-    format!(
-        "Would you also like to permanently delete your synced data from the sync folder? This will stop syncing on all your other devices too. To sync again, you’ll need to set up each device from scratch. Your data on each {} stays.",
-        crate::platform_copy::computer(platform)
+    tf(
+        "Would you also like to permanently delete your synced data from the sync folder? This will stop syncing on all your other devices too. To sync again, you’ll need to set up each device from scratch. Your data on each {device} stays.",
+        &[("device", crate::platform_copy::computer(platform))],
     )
 }
 
@@ -1777,7 +1790,14 @@ pub fn row(
         "sync-row:{}",
         title.as_deref().or(detail.as_deref()).unwrap_or_default()
     ));
-    keyed_row(id, p, glyph, title, detail, buttons)
+    keyed_row(
+        id,
+        p,
+        glyph,
+        title.map(|v| i18n::tr(&v).to_owned()),
+        detail.map(|v| i18n::tr(&v).to_owned()),
+        buttons,
+    )
 }
 
 fn remote_profile_row_id(profile: &RemoteProfile) -> SharedString {
@@ -1842,9 +1862,9 @@ pub fn off_detail_on(platform: Platform, info: Option<&FolderInfo>) -> String {
         return "Synced data found. Enter your recovery phrase to join.".to_owned();
     }
     match info.filter(|info| !needs_folder_on(platform, Some(info))) {
-        Some(info) => format!(
-            "End-to-end encrypted through {}.",
-            label_of_on(platform, info)
+        Some(info) => tf(
+            "End-to-end encrypted through {folder}.",
+            &[("folder", &label_of_on(platform, info))],
         ),
         None => "End-to-end encrypted through a synced folder you choose.".to_owned(),
     }
@@ -2022,8 +2042,9 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
                 &p,
                 None,
                 Some("Google Drive cleanup".into()),
-                Some(format!(
-                    "Your {COMPUTER} still has a cleanup request for your Google Drive sync."
+                Some(tf(
+                    "Your {device} still has a cleanup request for your Google Drive sync.",
+                    &[("device", COMPUTER)],
                 )),
                 vec![button(
                     view,
@@ -2208,14 +2229,20 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
             None,
             Some("Devices".into()),
             engine.devices.is_empty().then(|| {
-                format!("Just this {COMPUTER} so far. Other devices show here once they sync.")
+                tf(
+                    "Just this {device} so far. Other devices show here once they sync.",
+                    &[("device", COMPUTER)],
+                )
             }),
             Vec::new(),
         ),
     ];
     for device in &engine.devices {
         let title = if device.current {
-            format!("{} (This {COMPUTER_TITLE})", device.name)
+            tf(
+                "{name} (This {device})",
+                &[("name", &device.name), ("device", COMPUTER_TITLE)],
+            )
         } else {
             device.name.clone()
         };
@@ -2262,8 +2289,9 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
         let detail = if status.joining {
             looking_for_profiles(engine.pending)
         } else {
-            format!(
-                "Add them to this {COMPUTER}. Choose which profiles sync on each profile's page."
+            tf(
+                "Add them to this {device}. Choose which profiles sync on each profile's page.",
+                &[("device", COMPUTER)],
             )
         };
         let add_all = (remote.iter().filter(|r| !r.waiting).count() > 1).then(|| {

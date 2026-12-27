@@ -2,12 +2,12 @@ mod address_rows;
 
 use crate::primitives::tokens::typography::TextRole;
 use crate::scale::px;
-use yukon_state::{ProfileId, extension_rules};
 use gpui::{
     AnyElement, ClipboardItem, Context, Entity, IntoElement, ParentElement, SharedString, Styled,
     Subscription, Window, div, prelude::*,
 };
 use serde_json::Value;
+use yukon_state::{ProfileId, extension_rules};
 
 use crate::look::Palette;
 use crate::msg::Msg;
@@ -2674,7 +2674,7 @@ pub fn run(
                 view,
                 crate::i18n::tf(
                     "Delete the password for {site}?",
-                    &[("site", &data::host_label(&saved.origin))]
+                    &[("site", &data::host_label(&saved.origin))],
                 ),
                 "You won't be able to sign in with it automatically any more.",
                 SettingsCall::RemovePassword {
@@ -4045,7 +4045,12 @@ fn install_dialog(
         send("sheetSave"),
     );
     dialog
-        .child(dialog_title(crate::i18n::tf("Add “{name}”?", &[("name", &name)]), None, glyph, &p))
+        .child(dialog_title(
+            crate::i18n::tf("Add “{name}”?", &[("name", &name)]),
+            None,
+            glyph,
+            &p,
+        ))
         .child(body)
         .child(
             div()

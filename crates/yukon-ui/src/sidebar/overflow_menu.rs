@@ -409,7 +409,12 @@ mod tests {
     #[test]
     fn russian_closed_window_titles_inflect_tab_counts() {
         crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
-            for (tabs, title) in [(1, "Окно (1 вкладка)"), (2, "Окно (2 вкладки)"), (11, "Окно (11 вкладок)"), (21, "Окно (21 вкладка)")] {
+            for (tabs, title) in [
+                (1, "Окно (1 вкладка)"),
+                (2, "Окно (2 вкладки)"),
+                (11, "Окно (11 вкладок)"),
+                (21, "Окно (21 вкладка)"),
+            ] {
                 assert_eq!(closed_window_title(tabs), title);
             }
         });

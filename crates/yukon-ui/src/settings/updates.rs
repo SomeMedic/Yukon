@@ -5,6 +5,7 @@ use gpui::{
 };
 
 use crate::host::{PendingUpdate, SwitchPhase, UpdateChannel, UpdateStage, UpdaterState};
+use crate::i18n::{self, t, tf};
 use crate::msg::Msg;
 use crate::primitives::controls::{PushButton, Segmented, Toggle, spinner};
 use crate::primitives::tokens::space;
@@ -254,52 +255,73 @@ pub fn switch_check_line(state: Option<&UpdaterState>, app: &str) -> Option<Stri
     let current = &state.display_version;
     let version = check.version.as_deref();
     Some(match check.phase {
-        SwitchPhase::Waiting => format!("Checking {name} once the current update finishes…"),
-        SwitchPhase::Checking => format!("Checking {name}…"),
+        SwitchPhase::Waiting => tf(
+            "Checking {name} once the current update finishes…",
+            &[("name", name)],
+        ),
+        SwitchPhase::Checking => tf("Checking {name}…", &[("name", name)]),
         SwitchPhase::Found => match version {
-            Some(version) => format!("{app} {version} is available on {name}."),
-            None => format!("An update is available on {name}."),
-        },
-        SwitchPhase::UpToDate => format!("You're up to date on {name}."),
-        SwitchPhase::NewerThanLatest => match check.channel {
-            UpdateChannel::Stable => format!(
-                "{current} is newer than the latest Stable, so {app} stays on it until a newer Stable ships."
+            Some(version) => tf(
+                "{app} {version} is available on {name}.",
+                &[("app", app), ("version", version), ("name", name)],
             ),
-            UpdateChannel::Nightly => format!("You're up to date on {name}."),
+            None => tf("An update is available on {name}.", &[("name", name)]),
         },
-        SwitchPhase::Failed => format!("Couldn't check {name}. Try Check Now."),
+        SwitchPhase::UpToDate => tf("You're up to date on {name}.", &[("name", name)]),
+        SwitchPhase::NewerThanLatest => match check.channel {
+            UpdateChannel::Stable => tf(
+                "{current} is newer than the latest Stable, so {app} stays on it until a newer Stable ships.",
+                &[("current", current), ("app", app)],
+            ),
+            UpdateChannel::Nightly => tf("You're up to date on {name}.", &[("name", name)]),
+        },
+        SwitchPhase::Failed => tf("Couldn't check {name}. Try Check Now.", &[("name", name)]),
         SwitchPhase::Downloading => match version {
-            Some(version) => format!("Downloading {app} {version}…"),
-            None => "Downloading the update…".to_owned(),
+            Some(version) => tf(
+                "Downloading {app} {version}…",
+                &[("app", app), ("version", version)],
+            ),
+            None => t("Downloading the update…").to_owned(),
         },
         SwitchPhase::Installing => match version {
-            Some(version) => format!("Installing {app} {version}…"),
-            None => "Installing the update…".to_owned(),
+            Some(version) => tf(
+                "Installing {app} {version}…",
+                &[("app", app), ("version", version)],
+            ),
+            None => t("Installing the update…").to_owned(),
         },
         SwitchPhase::Ready => match version {
-            Some(version) => format!("{app} {version} is ready. Restart to finish updating."),
-            None => "Restart to finish updating.".to_owned(),
+            Some(version) => tf(
+                "{app} {version} is ready. Restart to finish updating.",
+                &[("app", app), ("version", version)],
+            ),
+            None => t("Restart to finish updating.").to_owned(),
         },
     })
 }
 
 pub fn last_check_line(last_check_ms: Option<f64>) -> String {
     let Some(ms) = last_check_ms.filter(|ms| ms.is_finite() && *ms > 0.0) else {
-        return "Not checked yet.".to_owned();
+        return t("Not checked yet.").to_owned();
     };
     let Some(when) = chrono::DateTime::from_timestamp_millis(ms as i64) else {
-        return "Not checked yet.".to_owned();
+        return t("Not checked yet.").to_owned();
     };
     let local = when.with_timezone(&chrono::Local);
-    format!(
-        "Last checked {}.",
-        local.format("%b %-d, %Y, %-I:%M\u{202f}%p")
+    let pattern = match i18n::active() {
+        i18n::Locale::Russian => "%d.%m.%Y, %H:%M",
+        i18n::Locale::SimplifiedChinese => "%Y年%m月%d日 %H:%M",
+        i18n::Locale::English => "%b %-d, %Y, %-I:%M\u{202f}%p",
+    };
+    tf(
+        "Last checked {date}.",
+        &[("date", &local.format(pattern).to_string())],
     )
 }
 
 fn progress_status_line(update: &PendingUpdate) -> String {
     let subject = if update.version.is_empty() {
-        "the update".to_owned()
+        t("the update").to_owned()
     } else {
         format!("{APP} {}", update.version)
     };
@@ -309,22 +331,41 @@ fn progress_status_line(update: &PendingUpdate) -> String {
             total: Some(total),
         } if total > 0 => {
             let pct = (update.progress().unwrap_or(0.0) * 100.0).round() as u8;
-            let transfer = format_update_transfer(received, total, "of");
-            format!("Downloading {subject}… {pct}% ({transfer})")
+            let transfer = format_update_transfer(received, total, t("of"));
+            tf(
+                "Downloading {subject}… {pct}% ({transfer})",
+                &[
+                    ("subject", &subject),
+                    ("pct", &pct.to_string()),
+                    ("transfer", &transfer),
+                ],
+            )
         }
-        UpdateStage::Downloading { received, .. } if received > 0 => {
-            format!("Downloading {subject}… ({})", format_update_bytes(received))
-        }
-        UpdateStage::Downloading { .. } => format!("Downloading {subject}…"),
+        UpdateStage::Downloading { received, .. } if received > 0 => tf(
+            "Downloading {subject}… ({received})",
+            &[
+                ("subject", &subject),
+                ("received", &format_update_bytes(received)),
+            ],
+        ),
+        UpdateStage::Downloading { .. } => tf("Downloading {subject}…", &[("subject", &subject)]),
         UpdateStage::Extracting {
             progress: Some(progress),
         } => {
             let pct = (progress.clamp(0.0, 1.0) * 100.0).round() as u8;
-            format!("Preparing {subject}… {pct}%")
+            tf(
+                "Preparing {subject}… {pct}%",
+                &[("subject", &subject), ("pct", &pct.to_string())],
+            )
         }
-        UpdateStage::Extracting { progress: None } => format!("Preparing {subject}…"),
-        UpdateStage::Ready => format!("{subject} is ready. Restart to finish updating."),
-        UpdateStage::Available => format!("{subject} is available."),
+        UpdateStage::Extracting { progress: None } => {
+            tf("Preparing {subject}…", &[("subject", &subject)])
+        }
+        UpdateStage::Ready => tf(
+            "{subject} is ready. Restart to finish updating.",
+            &[("subject", &subject)],
+        ),
+        UpdateStage::Available => tf("{subject} is available.", &[("subject", &subject)]),
     }
 }
 
@@ -337,11 +378,18 @@ pub fn status_line(
         Activity::Downloading(update) | Activity::Extracting(update) => {
             progress_status_line(update)
         }
-        Activity::Installing(version) => format!("Installing {APP} {version}…"),
-        Activity::Downloaded(version) => {
-            format!("{APP} {version} is ready. Restart to finish updating.")
-        }
-        Activity::Offered(version) => format!("{APP} {version} is available."),
+        Activity::Installing(version) => tf(
+            "Installing {app} {version}…",
+            &[("app", APP), ("version", version)],
+        ),
+        Activity::Downloaded(version) => tf(
+            "{app} {version} is ready. Restart to finish updating.",
+            &[("app", APP), ("version", version)],
+        ),
+        Activity::Offered(version) => tf(
+            "{app} {version} is available.",
+            &[("app", APP), ("version", version)],
+        ),
         Activity::SwitchChecking
         | Activity::SwitchUpdating
         | Activity::SwitchReady
@@ -709,6 +757,18 @@ mod tests {
         };
         assert!(!under_way(Some(&switching), Some(&available)));
         assert!(!under_way(Some(&state()), Some(&downloaded)));
+    }
+
+    #[test]
+    fn russian_status_preserves_the_channel_and_version() {
+        i18n::with_locale(i18n::Locale::Russian, || {
+            let state = with_phase(SwitchPhase::Found, Some("0.4.0"));
+            assert_eq!(
+                switch_check_line(Some(&state), APP).as_deref(),
+                Some("В канале Stable доступна версия Yukon 0.4.0.")
+            );
+            assert_eq!(last_check_line(None), "Проверки ещё не было.");
+        });
     }
 
     #[test]
