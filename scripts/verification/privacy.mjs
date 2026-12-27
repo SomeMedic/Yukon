@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, realpathSync, rmSync, statSync } from "node:fs";
+import {
+  closeSync, constants, fstatSync, lstatSync, mkdtempSync, openSync, readSync, readdirSync, realpathSync, rmSync, statSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -63,6 +65,16 @@ export function handler(routes) {
     const route = routes.get(req.url);
     if (!route || route.host !== req.headers.host) return res.writeHead(404).end();
     if (req.method === "GET") {
+      if (route.frames) {
+        const port = new URL("http://" + route.host).port;
+        const policy = route.frames === "parent"
+          ? "frame-src 'self' http://localhost:" + port + "; frame-ancestors 'none'"
+          : "frame-ancestors http://127.0.0.1:" + port;
+        return res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
+          "Content-Security-Policy": "default-src 'none'; " + policy,
+        }).end("<!doctype html><title>Yukon</title><body>Yukon</body>");
+      }
       const nonce = randomUUID();
       const script = route.ready ? "" : `<script nonce="${nonce}">(${visit})(${JSON.stringify(route.value)})</script>`;
       return res.writeHead(200, {
@@ -102,8 +114,36 @@ async function until(label, probe) {
   throw new Error("Истекло время ожидания " + label);
 }
 
-async function checkStorage(call, routes, port) {
-  const privateUrls = new Set();
+async function checkFrames(app, page, parent) {
+  const view = await app.page(target => target.url === parent, { timeout: 30000 });
+  try {
+    const targets = async () => (await view.send("Target.getTargets")).targetInfos;
+    await until("страницы с фреймом", () => view.eval("document.readyState === 'complete' && document.title === 'Yukon'"));
+    const previous = new Set();
+    for (const other of [false, true, false, true]) {
+      const src = page("child", other ? "localhost" : "127.0.0.1");
+      const sameDocument = await view.eval(`new Promise(resolve => {
+        const frame = document.querySelector("iframe") ?? document.createElement("iframe");
+        frame.onload = () => resolve(frame.contentDocument !== null);
+        frame.src = ${JSON.stringify(src)};
+        if (!frame.isConnected) document.body.append(frame);
+      })`);
+      assert.equal(sameDocument, !other, "Unexpected iframe origin");
+      const active = await until("смены фрейма", async () => {
+        const all = await targets();
+        if (all.some(t => previous.has(t.url))) return false;
+        const children = all.filter(t => t.url === src && t.type === "iframe");
+        return other && children.length === 0 ? false : children;
+      });
+      assert.equal(active.length, Number(other));
+      if (other) assert.ok(active[0].targetId && active[0].targetId !== view.target.id);
+      previous.add(src);
+    }
+  } finally { view.close(); }
+}
+
+async function checkStorage(call, routes, port, restored) {
+  const privateUrls = restored?.privateUrls ?? new Set();
   async function open(label, old, { update = null, profile = "default", host = "127.0.0.1", hidden = false } = {}) {
     const path = "/" + label + "-" + randomUUID();
     const route = { host: host + ":" + port, value: update };
@@ -127,6 +167,16 @@ async function checkStorage(call, routes, port) {
     } };
   }
 
+  if (restored) {
+    const river = await open("restored-river", "river");
+    const ridge = await open("restored-ridge", "ridge", { profile: "ridge" });
+    const site = await open("restored-site", "hill", { host: "localhost" });
+    const fresh = await open("restored-private", null, { hidden: true });
+    await fresh.close();
+    await checkHistory(call, restored);
+    for (const window of [river, ridge, site]) await window.close();
+    return restored;
+  }
   const normal = await open("ordinary", null, { update: "river" });
   const other = await open("profile", null, { profile: "ridge", update: "ridge" });
   const site = await open("origin", null, { host: "localhost", update: "hill" });
@@ -140,15 +190,21 @@ async function checkStorage(call, routes, port) {
   await (await open("still-normal", "river")).close();
   await (await open("still-other", "ridge", { profile: "ridge" })).close();
   await (await open("still-site", "hill", { host: "localhost" })).close();
-  for (const [profile, expected, absent] of [["default", normal, other], ["ridge", other, normal]]) {
-    const history = await until("history " + profile, async () => {
-      const { items } = await call("history.search", { profile, limit: 100 });
-      return items.some(item => item.url === expected.url) && items;
-    });
-    assert.ok(!history.some(item => privateUrls.has(item.url) || item.url === absent.url));
-  }
+  const markers = { ordinary: normal.url, other: other.url, privateUrls };
+  await checkHistory(call, markers);
   for (const window of [normal, other, site]) await window.close();
   console.log("Проверены cookie, localStorage, IndexedDB, изоляция профилей, приватная сессия и история.");
+  return markers;
+}
+
+export async function checkHistory(call, { ordinary, other, privateUrls }) {
+  for (const [profile, expected, absent] of [["default", ordinary, other], ["ridge", other, ordinary]]) {
+    const history = await until("history " + profile, async () => {
+      const { items } = await call("history.search", { profile, limit: 100 });
+      return items.some(item => item.url === expected) && items;
+    });
+    assert.ok(!history.some(item => privateUrls.has(item.url) || item.url === absent));
+  }
 }
 
 export async function checkPolicies(call, port) {
@@ -194,6 +250,77 @@ async function checkPrompt(app, call, url) {
   console.log("Запрос геопозиции привязан к сайту и окну и снят при его закрытии. Доступ не выдавался.");
 }
 
+const controls = ["YukonControl.sock", "YukonControl.sock.lock", "YukonControl.json", "YukonControlApprovals.json"];
+
+export function checkControls(data, requireSocket = false) {
+  const root = lstatSync(data);
+  assert.ok(root.isDirectory() && root.uid === process.getuid() && (root.mode & 0o777) === 0o700);
+  let checked = 0;
+  for (const name of controls) {
+    const info = lstatSync(join(data, name), { throwIfNoEntry: false });
+    const socket = name === controls[0];
+    if (!info && !(requireSocket && socket)) continue;
+    assert.ok(info && (socket ? info.isSocket() : info.isFile()), "Неверный тип объекта управления");
+    assert.ok(info.uid === root.uid && info.nlink === 1 && (info.mode & 0o7777) === 0o600, "Неверные права управления");
+    checked++;
+  }
+  return checked;
+}
+
+export function scanProfile(data, { ordinary, privateUrls }) {
+  const stats = {
+    controls: checkControls(data), files: 0, symlinks: 0, special: 0, errors: 0, unchecked: 0,
+    ordinaryFound: false, privateFound: 0,
+  };
+  const markers = [ordinary, ...privateUrls].map(url => [Buffer.from(url), Buffer.from(url, "utf16le")]);
+  assert.ok(markers.length > 1 && markers.every(([bytes]) => bytes.length));
+  const overlap = Math.max(...markers.map(pair => pair[1].length)) - 1;
+  const block = Buffer.alloc(65536 + overlap);
+  const found = new Set();
+  function checkFile(path, info) {
+    const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    try {
+      const opened = fstatSync(fd);
+      assert.ok(opened.isFile() && opened.dev === info.dev && opened.ino === info.ino && opened.nlink === 1);
+      let keep = 0, total = 0;
+      for (;;) {
+        const length = readSync(fd, block, keep, 65536, null);
+        if (!length) break;
+        total += length;
+        const chunk = block.subarray(0, keep + length);
+        markers.forEach((pair, index) => {
+          if (!found.has(index) && pair.some(bytes => chunk.includes(bytes))) found.add(index);
+        });
+        keep = Math.min(chunk.length, overlap);
+        chunk.copy(block, 0, chunk.length - keep);
+      }
+      assert.equal(total, info.size);
+    } finally { closeSync(fd); }
+    stats.files++;
+  }
+  function visit(path) {
+    try {
+      const info = lstatSync(path);
+      if (info.isSymbolicLink()) stats.symlinks++;
+      else if (info.uid !== process.getuid() || info.dev !== device) stats.unchecked++;
+      else if (info.isDirectory()) {
+        for (const name of readdirSync(path)) {
+          if (path === data && controls.includes(name)) continue;
+          visit(join(path, name));
+        }
+      } else if (!info.isFile()) stats.special++;
+      else if (info.nlink !== 1) stats.unchecked++;
+      else checkFile(path, info);
+    } catch { stats.errors++; }
+  }
+  const device = lstatSync(data).dev;
+  visit(data);
+  stats.ordinaryFound = found.delete(0);
+  stats.privateFound = found.size;
+  stats.ok = stats.ordinaryFound && !stats.privateFound && !stats.errors && !stats.unchecked;
+  return stats;
+}
+
 async function run() {
   assert.equal(process.platform, "darwin");
   const bundle = buildPath();
@@ -213,32 +340,55 @@ async function run() {
       server.listen(0, "127.0.0.1", resolve);
     });
     const { port } = server.address();
-    const host = "127.0.0.1:" + port;
-    const page = () => {
+    const page = (frames, name = "127.0.0.1") => {
+      const host = name + ":" + port;
       const path = "/" + randomUUID();
-      routes.set(path, { host, ready: true });
+      routes.set(path, { host, ready: true, frames });
       return "http://" + host + path;
     };
-    const initial = page();
-    app = await launch(bundle, {
-      data, session: seed(initial), onboarded: true, test: { keychain: "file" },
+    const initial = page("parent");
+    const options = {
+      data, env: { HOME: data, CFFIXED_USER_HOME: data }, test: { keychain: "file" },
       instance: { syncFolder: join(data, "Sync") },
       args: ["--disable-background-networking", "--disable-sync", "--use-mock-keychain"],
+    };
+    app = await launch(bundle, {
+      ...options, session: seed(initial), onboarded: true,
       files: { "telemetry.json": { sharing: false, installId: null, decidedAt: 1, askDoneAt: 1 } },
     });
-    (await app.page(target => target.url === initial, { timeout: 30000 })).close();
+    await checkFrames(app, page, initial);
+    const checked = checkControls(data, true);
+    console.log("Объекты управления с правами 0600:", checked);
     const client = await connectControl(socket);
+    let markers;
     try {
-      await checkStorage(client.call, routes, port);
+      markers = await checkStorage(client.call, routes, port);
       await checkPolicies(client.call, port);
       console.log("Проверены блокировка и сброс настроек камеры, микрофона, геопозиции и уведомлений.");
       await checkPrompt(app, client.call, page());
     } finally { client.close(); }
+    const stopped = await app.quit();
+    assert.ok(stopped.how === "quit" && app.exited, "Нужно штатное завершение тестового экземпляра");
+    const result = scanProfile(data, markers);
+    console.log("Проверка профиля после выхода", JSON.stringify(result));
+    assert.ok(result.ok, "Проверка следов приватных адресов не пройдена");
+    app = await launch(bundle, options);
+    await checkFrames(app, page, initial);
+    checkControls(data, true);
+    const reopened = await connectControl(socket);
+    try { await checkStorage(reopened.call, routes, port, markers); }
+    finally { reopened.close(); }
+    assert.equal((await app.quit()).how, "quit");
+    assert.ok(app.exited);
+    const after = scanProfile(data, markers);
+    console.log("Повторная проверка профиля после перезапуска", JSON.stringify(after));
+    assert.ok(after.ok);
+    console.log("До и после перезапуска проверены хранилища и история двух профилей, пустая приватная сессия и переходы вложенной страницы между сайтами.");
   }, async () => {
     server.close();
     server.closeAllConnections();
     try {
-      if (app) await app.quit();
+      if (app && !app.exited) await app.quit();
     } finally {
       if (!app || app.exited) rmSync(data, { recursive: true, force: true });
       const result = forgetAppsChecked([bundle]);

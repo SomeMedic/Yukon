@@ -67,7 +67,7 @@ export function markdown(r) {
     ...names.map((n) => `${r.platform === "darwin" ? identityLine(n, r.browsers[n]) : n + " · " + r.browsers[n].version}\n`),
     r.platform === "linux" ? "Linux PSS unless flagged as VmRSS, and scheduler switches/s (wakeups proxy)." : "macOS physical footprint, idle plus interrupt wakeups and optional billed energy.",
     "Median [min–max] with sample count. Paired changes use matching rounds against the first browser.",
-    "Frame gaps use visible page animation callbacks during scroll. Main p99 uses browser main-thread tasks. Command bar readiness uses focus transfer plus two page frames.",
+    "Frame gaps use visible page animation callbacks during scroll. Main p99 uses browser main-thread tasks. Command bar readiness uses focus transfer plus two page frames in a separate launch. Failure to restore focus after Escape is reported separately.",
     "", `| Pillar | Metric | ${names.join(" | ")} |`, `|---|---|${"---|".repeat(names.length)}`];
   for (const row of r.rows) {
     const cells = names.map((name) => {

@@ -14,7 +14,7 @@ import { macIdentity } from "./vitals/identity.mjs";
 import { launchBreakdown, removeProfiles, seedYukon, withInstance } from "./vitals/instance.mjs";
 import { processProbe } from "./vitals/probes/process.mjs";
 import { markdown, report } from "./vitals/report.mjs";
-import { measureSession, paint, speedometer } from "./vitals/session.mjs";
+import { measureCommandBar, measureSession, paint, speedometer } from "./vitals/session.mjs";
 
 const help = `Core Browser Vitals · desktop
 
@@ -127,6 +127,7 @@ async function run(fixture, selected, options, scratch, apps, web) {
       await launch("link", async (i) => {
         sample.metrics.linkClickFcp = (await paint(i, fixture.url(21))).fcp - i.t0;
       });
+      if (isYukon(name)) await launch("command", (i) => measureCommandBar(i, fixture, sample));
       if (web) await launch("web", async (i) => {
         sample.web = await speedometer(i, `http://127.0.0.1:${web.address().port}/?iterationCount=10`, options.settle);
         sample.metrics.speedometer31 = sample.web.score;

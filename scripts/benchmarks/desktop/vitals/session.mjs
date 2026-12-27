@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { connect, isYukon, RUN_TO_END, scoreFromMetrics } from "../speedometer.mjs";
+import { connect, RUN_TO_END, scoreFromMetrics } from "../speedometer.mjs";
 import { median } from "../median.mjs";
 import { closeSample, droppedIntervals, turnP99 } from "./invariants.mjs";
 import { footprint, usageDelta } from "./probes/process.mjs";
@@ -46,7 +46,7 @@ async function switchTo(app, tab) {
   });
 }
 
-export async function commandBar(app, page) {
+export async function commandBar(app, page, focusTimeout = 3000) {
   if (app.acperfBin && !JSON.parse(execFileSync(app.acperfBin, ["canpost"])).allowed) throw new Error("macOS event posting unavailable");
   const ready = await page.evaluate(`(() => {
     if (!document.hasFocus()) return false;
@@ -68,12 +68,31 @@ export async function commandBar(app, page) {
     return start;
   };
   const start = await key("cmd+l");
+  let shown;
   try {
-    const shown = await until(() => page.evaluate("window.barAt"), "command bar focus transfer", 2000);
-    return shown - start;
+    shown = await until(() => page.evaluate("window.barAt"), "command bar focus transfer", 2000);
   } finally {
     await key("esc");
-    await until(() => page.evaluate("document.hasFocus() && !document.hidden"), "focus after closing command bar", 3000);
+  }
+  const deadline = performance.now() + focusTimeout;
+  const { focused } = await until(async () => {
+    const focused = await page.evaluate("document.hasFocus() && !document.hidden");
+    return focused || performance.now() >= deadline ? { focused } : false;
+  }, "focus after closing command bar", focusTimeout + 1000);
+  return { readyMs: shown - start, focusAfterEscape: focused };
+}
+
+export async function measureCommandBar(app, fixture, result) {
+  const seed = await paint(app, fixture.url(0));
+  await sleep(16_000);
+  await checkSet(app, [seed]);
+  try {
+    const bar = await visit(app, seed.url, seed.id, (page) => commandBar(app, page));
+    result.metrics.commandBarReady = bar.readyMs;
+    result.focusAfterEscape = bar.focusAfterEscape;
+    if (!bar.focusAfterEscape) result.warnings.push("No page focus within 3 s after Escape in isolated command bar run");
+  } catch (error) {
+    result.warnings.push(`Command bar unmeasured · ${error.message}`);
   }
 }
 
@@ -150,13 +169,6 @@ export async function measureSession(app, fixture, usage, options, result) {
   await sleep(16_000);
   await checkSet(app, tabs);
   memory.oneTab = footprint(usage());
-  if (isYukon(app.name)) {
-    try {
-      metrics.commandBarReady = await visit(app, seed.url, seed.id, (page) => commandBar(app, page));
-    } catch (error) {
-      result.warnings.push(`Command bar unmeasured · ${error.message}`);
-    }
-  }
   for (let i = 1; i < 20; i++) tabs.push(await open(app, fixture.url(i)));
   result.newTabs = tabs.slice(1).map((t) => t.elapsed);
   metrics.newTabFcp = median(result.newTabs);

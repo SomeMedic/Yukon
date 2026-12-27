@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { accelerator, firstFrame, matrix, readings } from "./stability.mjs";
+import { accelerator, firstFrame, matrix, movement, readings, stableInterval } from "./stability.mjs";
 
 test("three rounds rotate six scenes and reverse the order of a pair", () => {
   const runs = matrix(3);
@@ -49,4 +49,36 @@ test("process counters use MiB, single-core percentage, wakeups per second and m
       assert.equal(stats[key], null);
     }
   }
+});
+
+test("a change in process identity requires a full new interval with the failed observation kept", async () => {
+  const churn = { stable: false, seconds: 8, powerMw: null };
+  const valid = { stable: true, seconds: 8, powerMw: 400 };
+  const input = [churn, valid, { stable: true, seconds: 8, powerMw: 1 }];
+  const stats = await stableInterval(() => input.shift());
+  assert.deepEqual(stats, { ...valid, rejected: [churn] });
+  assert.equal(input.length, 1);
+  let tries = 0;
+  const failed = await stableInterval(() => { tries++; return churn; });
+  assert.equal(tries, 3);
+  assert.equal(failed.stable, false);
+  assert.deepEqual(failed.rejected, [churn, churn]);
+  await assert.rejects(stableInterval(() => { throw Error("missing sensor"); }), /missing sensor/);
+});
+
+test("motion must match the control after the measured interval", async () => {
+  const failed = { stable: true, moving: false, changed: true, seconds: 8 };
+  const valid = { ...failed, changed: false };
+  const attempts = [failed, valid];
+  assert.deepEqual(await stableInterval(() => attempts.shift()), { ...valid, rejected: [failed] });
+});
+
+test("movement counts differences in the decoded samples with a strict threshold", () => {
+  const dark = Buffer.alloc(2200, 20);
+  const light = Buffer.alloc(2200, 160);
+  const alias = Buffer.concat([Buffer.alloc(1000, 0), dark.subarray(1000)]);
+  assert.deepEqual(movement(dark, dark), { differentBytes: 0, changed: false });
+  assert.deepEqual(movement(dark, alias), { differentBytes: 1000, changed: false });
+  assert.deepEqual(movement(dark, light), { differentBytes: 2200, changed: true });
+  assert.throws(() => movement(dark, light.subarray(0, 2000)));
 });

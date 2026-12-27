@@ -82,11 +82,34 @@ async function measure(probe, seconds) {
   return { seconds: (performance.now() - start) / 1000, ...readings(first, probe(), gpu) };
 }
 
+export function movement(a, b) {
+  assert.equal(a.length, b.length);
+  let differentBytes = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differentBytes++;
+  return { differentBytes, changed: differentBytes > 1000 };
+}
+
+async function observe(browser, dir) {
+  const a = region(browser, dir);
+  await sleep(440);
+  return movement(a, region(browser, dir));
+}
+
+export async function stableInterval(read) {
+  const rejected = [];
+  for (;;) {
+    const value = await read();
+    if ((value.stable && value.changed === value.moving) || rejected.length === 2) return { ...value, rejected };
+    rejected.push(value);
+  }
+}
+
 async function withProfile(ctx, tabs, prepare, run) {
   const { app, dir, snapshot } = ctx;
   const data = mkdtempSync(join(dir, "p-"));
   const settings = {
-    restoreSession: true, cliControl: true, searchSuggestions: false, browserTheme: "lagoon", appearance: "light",
+    restoreSession: true, cliControl: true, searchSuggestions: false,
+    browserTheme: ctx.initial?.browserTheme ?? "lagoon", appearance: ctx.initial?.appearance ?? "light",
     language: "ru", newTabOpens: "page", warnBeforeQuitting: false,
   };
   writeGpuiAccess(data);
@@ -131,7 +154,7 @@ function region(browser, dir) {
 
 async function wallpapers(ctx, quick) {
   for (const { moving, round, order } of matrix(quick ? 1 : 3)) {
-    await withProfile({ ...ctx, render: { YUKON_TEST_RENDER_HIDDEN: "1" } }, [{ id: "home" }], (data) => {
+    await withProfile({ ...ctx, initial: order[0], render: { YUKON_TEST_RENDER_HIDDEN: "1" } }, [{ id: "home" }], (data) => {
       const folder = join(data, "Wallpapers");
       mkdirSync(folder);
       for (const { name } of scenes) {
@@ -141,20 +164,25 @@ async function wallpapers(ctx, quick) {
     }, async ({ ctl, browser, probe }) => {
       for (const { name, browserTheme, appearance } of quick ? order.slice(0, 1) : order) {
         await ctl.must("settings.set", { values: { browserTheme, appearance } });
-        await sleep(2500);
+        const warmupMs = !quick && name === order[0].name ? 12000 : 0;
+        await sleep(warmupMs + 900);
         const settings = await ctl.must("settings.get", { keys: ["browserTheme", "appearance"] });
         assert.equal(settings.browserTheme, browserTheme);
         assert.equal(settings.appearance, appearance);
-        const stats = await measure(probe, quick ? 2 : 8);
-        const a = region(browser, ctx.dir);
-        await sleep(440);
-        const b = region(browser, ctx.dir);
-        assert.equal(a.length, b.length);
-        let differentBytes = 0;
-        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differentBytes++;
-        const changed = differentBytes > 1000;
-        ctx.record({ name, browserTheme, appearance, moving, changed, differentBytes, round, ...stats });
-        assert.equal(changed, moving, "Unexpected motion in " + name);
+        const stats = await stableInterval(async () => {
+          const readiness = [];
+          do {
+            readiness.push(await observe(browser, ctx.dir));
+          } while (readiness.length < 3 && readiness.at(-1).changed !== moving);
+          assert.equal(readiness.at(-1).changed, moving, "Wallpaper not ready in " + name);
+          await sleep(2500);
+          const sample = await measure(probe, quick ? 2 : 8);
+          const motion = await observe(browser, ctx.dir);
+          return { moving, readiness, ...sample, ...motion };
+        });
+        ctx.record({ name, browserTheme, appearance, round, warmupMs, ...stats });
+        assert.equal(stats.changed, moving, "Unexpected motion in " + name);
+        assert.equal(stats.stable, true, "Process set kept changing in " + name);
       }
     });
   }
