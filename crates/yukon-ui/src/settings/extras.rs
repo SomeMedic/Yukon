@@ -314,7 +314,7 @@ pub struct OfficialView {
 pub fn installed_label(plugin: &OfficialPlugin) -> String {
     match &plugin.version {
         Some(version) => crate::i18n::tf("Installed · {version}", &[("version", version)]),
-        None => "Installed".to_owned(),
+        None => crate::i18n::t("Installed").to_owned(),
     }
 }
 
@@ -332,10 +332,12 @@ pub fn official_view(
                     "Downloading… {percent}%",
                     &[("percent", &percent.min(100).to_string())],
                 ),
-                None => "Downloading…".to_owned(),
+                None => crate::i18n::t("Downloading…").to_owned(),
             })
         }
-        crate::host::OfficialInstallPhase::Installing => Some("Installing…".to_owned()),
+        crate::host::OfficialInstallPhase::Installing => {
+            Some(crate::i18n::t("Installing…").to_owned())
+        }
         crate::host::OfficialInstallPhase::Asking => None,
     });
     let asking = matches!(progress, Some(crate::host::OfficialInstallPhase::Asking));
@@ -358,7 +360,9 @@ pub fn official_view(
             };
             if let Some(status) = download {
                 let status = match progress {
-                    Some(crate::host::OfficialInstallPhase::Installing) => working.to_owned(),
+                    Some(crate::host::OfficialInstallPhase::Installing) => {
+                        crate::i18n::t(working).to_owned()
+                    }
                     _ => status,
                 };
                 return OfficialView {
@@ -369,7 +373,7 @@ pub fn official_view(
             }
             if busy || matches!(programs, Some(ProgramsStatus::Linking)) {
                 return OfficialView {
-                    status: Some(working.to_owned()),
+                    status: Some(crate::i18n::t(working).to_owned()),
                     busy: true,
                     ..base
                 };
@@ -447,7 +451,7 @@ pub fn official_view(
             }
             if busy {
                 return OfficialView {
-                    status: Some("Installing…".to_owned()),
+                    status: Some(crate::i18n::t("Installing…").to_owned()),
                     busy: true,
                     ..base
                 };
@@ -486,7 +490,10 @@ pub fn link_problem(status: &ProgramsStatus) -> Option<String> {
             .join("; "),
         ProgramsStatus::Linked { .. } | ProgramsStatus::Linking => return None,
     };
-    Some(format!("Not on your PATH: {reasons}"))
+    Some(crate::i18n::tf(
+        "Not on your PATH: {reasons}",
+        &[("reasons", &reasons)],
+    ))
 }
 
 fn lists_commands(detail: &PluginDetail) -> bool {
@@ -527,23 +534,21 @@ fn official_row(view: &SettingsWindowView, plugin: &OfficialPlugin) -> AnyElemen
         .map(|detail| status_of(detail, false));
     let failed = shown.failed || problem.is_some();
     let control_note = control_note(view, &name, shown.installed);
-    let line = joined(
-        full_control
-            .then(|| FULL_CONTROL_SUMMARY.to_owned())
-            .into_iter()
-            .chain(problem)
-            .chain(
-                shown
-                    .status
-                    .clone()
-                    .or_else(|| (!shown.installed).then(|| plugin.blurb.clone())),
-            )
-            .chain(control_note),
-    );
+    let line =
+        joined(
+            full_control
+                .then(|| crate::i18n::t(FULL_CONTROL_SUMMARY).to_owned())
+                .into_iter()
+                .chain(problem)
+                .chain(shown.status.clone().or_else(|| {
+                    (!shown.installed).then(|| crate::i18n::tr(&plugin.blurb).to_owned())
+                }))
+                .chain(control_note),
+        );
     let label = if plugin.title.is_empty() {
         plugin.name.clone()
     } else {
-        plugin.title.clone()
+        crate::i18n::tr(&plugin.title).to_owned()
     };
     let title = div()
         .flex()
@@ -647,6 +652,7 @@ pub fn control_note(view: &SettingsWindowView, name: &str, installed: bool) -> O
     (installed && name == CONTROL_PLUGIN)
         .then(|| view.host.program_control_note())
         .flatten()
+        .map(localized_control_note)
 }
 
 fn official_action(view: &SettingsWindowView, name: &str, action: &'static str) -> AnyElement {
@@ -921,7 +927,11 @@ pub fn plugin_title(view: &SettingsWindowView) -> Option<SharedString> {
         return None;
     }
     let detail = view.host.plugin_detail(name)?;
-    Some(SharedString::from(detail.title))
+    Some(if detail.official {
+        crate::i18n::text(&detail.title)
+    } else {
+        SharedString::from(detail.title)
+    })
 }
 
 pub(crate) fn section(_: &crate::look::Palette, title: &'static str) -> AnyElement {

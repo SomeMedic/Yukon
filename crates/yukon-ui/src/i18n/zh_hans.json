@@ -2753,5 +2753,13 @@
  "Yukon couldn't unpack this update, so nothing was changed. Your current version still works. Free some disk space, then update again.": "Yukon 无法解压此更新，因此未做任何更改。当前版本仍可使用。请释放一些磁盘空间，然后重新更新。",
  "A policy on this PC blocked this update (error {code}). Your current version still works. On a work or school PC, ask your administrator.": "此电脑上的策略阻止了此更新（错误 {code}）。当前版本仍可使用。如果是工作或学校电脑，请联系管理员。",
  "Open {count} tabs?": "打开 {count} 个标签页？",
- "Folder": "文件夹"
+ "Folder": "文件夹",
+ "Not on your PATH: {reasons}": "未添加到 PATH：{reasons}",
+ "Official (the folder of the same name in {folder} is ignored)": "官方（已忽略 {folder} 中的同名文件夹）",
+ "plugins.json couldn't be saved. Try again.": "无法保存 plugins.json。请重试。",
+ "Already has a DevTools port from the command line; left as is.": "已通过命令行指定开发者工具端口，保留原设置。",
+ "On. Nothing is connected.": "已开启。暂无连接。",
+ "Connected now: 1 session.": "当前连接的会话数：1。",
+ "Connected now: {count} sessions.": "当前连接的会话数：{count}。",
+ "Reads, searches, marks up, fills and signs PDFs in a calm native viewer, rendered offline by the Darkline engine.": "通过 Darkline 引擎在本地阅读、搜索、批注、填写和签署 PDF。"
 }
