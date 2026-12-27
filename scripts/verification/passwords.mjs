@@ -216,6 +216,7 @@ async function runRound(app, data, site, round, verifyLock) {
     if (round === 2) {
       assert.equal((await list("default")).length, 0);
       await checkForm(app, call, "default", url, site, false);
+      if (verifyLock) await checkLock(app, data);
       return;
     }
     console.log("Тестовое хранилище " + checkBackend(data));
@@ -253,9 +254,9 @@ async function run(verifyLock) {
       site.host = "127.0.0.1:" + server.address().port;
       for (const round of [0, 1, 2]) {
         assert.equal(signatureProblem(signatureOf(bundle)), null);
-        const settings = verifyLock && round === 1;
+        const settings = verifyLock && (round === 1 || round === 2);
         app = await launch(bundle, {
-          data, test: { keychain: "file" },
+          data, log: join(data, `app-${round}.log`), test: { keychain: "file" },
           env: { HOME: data, CFFIXED_USER_HOME: data, ...(settings ? { YUKON_TEST_INPUT: "1", YUKON_FRAME_TAP: "" } : {}) },
           instance: { syncFolder: join(data, "Sync") },
           args: ["--disable-background-networking", "--disable-sync", "--use-mock-keychain", ...(settings ? ["--enable-logging=stderr"] : [])],

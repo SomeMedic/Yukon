@@ -343,21 +343,12 @@ AC_PROFILE_CALL(ac_passwords_unlock) {
   if (!session) {
     return;
   }
-  yukon::WithList(
+  yukon::Reauthenticate(
       std::move(*session), call.TakeReply(),
-      base::BindOnce([](Session session, Reply reply, const Entries& entries) {
-        const bool any = std::ranges::any_of(
-            entries, [](const auto& entry) { return !entry.is_passkey; });
-        if (!any) {
-          return reply.Send(base::DictValue().Set("unlocked", true));
-        }
-        yukon::Reauthenticate(
-            std::move(session), std::move(reply),
-            IDS_PASSWORDS_PAGE_AUTHENTICATION_PROMPT_BIOMETRIC_SUFFIX,
-            password_manager::constants::kPasswordManagerAuthValidity,
-            base::BindOnce([](Session, Reply reply, bool unlocked) {
-              reply.Send(base::DictValue().Set("unlocked", unlocked));
-            }));
+      IDS_PASSWORDS_PAGE_AUTHENTICATION_PROMPT_BIOMETRIC_SUFFIX,
+      base::TimeDelta(),
+      base::BindOnce([](Session, Reply reply, bool unlocked) {
+        reply.Send(base::DictValue().Set("unlocked", unlocked));
       }));
 }
 
