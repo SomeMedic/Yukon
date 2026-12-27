@@ -38,6 +38,7 @@ test("скрытая сборка и один about:blank без выдачи и
   assert.equal(env.YUKON_DATA_DIR, data);
   assert.equal(env.YUKON_BACKGROUND, "1");
   assert.match(env.YUKON_TEST, /(^|,)keychain=file(,|$)/);
+  assert.match(env.YUKON_TEST, /(^|,)appDialog(,|$)/);
   assert.match(env.YUKON_INSTANCE, /downloadsDir=\/scratch\/data\/Downloads/);
   assert.match(env.YUKON_INSTANCE, /syncFolder=\/scratch\/data\/Sync/);
   for (const option of ["--background", "--data-dir=" + data, "--use-mock-keychain", "--disable-background-networking", "--disable-sync"]) {
@@ -183,4 +184,44 @@ test("остановка проверяет владельца перед каж
     else await run;
     assert.deepEqual(killed, mode === "stuck" ? ["SIGTERM", "SIGKILL"] : ["unknown", "changed"].includes(mode) ? [] : ["SIGTERM"]);
   }
+});
+
+test("исчезновение запускаемого помощника сбрасывает отсчёт только при подтверждённом выходе", async () => {
+  const transient = { ...renderer, pid: 305 };
+  const run = (response, stillPresent = false) => {
+    let first = true;
+    return observe(owner, bundle, data, {
+      ...clock(), files: () => {}, inspect: pids => rows.filter(row => pids.includes(row.pid)),
+      table: () => first || stillPresent ? [...rows, transient] : rows,
+      sockets: pids => {
+        const sample = first ? response : result(good);
+        first = false;
+        checkSockets(pids, () => sample);
+      },
+    });
+  };
+  const partial = result(good, { status: 1 });
+  const report = await run(partial);
+  assert.equal(report.samples, 21);
+  assert.equal(report.elapsedMs, 10000);
+  await assert.rejects(run(partial, true));
+  for (const response of [
+    result(good), { ...partial, status: 2 }, { ...partial, stderr: "warning" },
+    { ...partial, error: new Error("unavailable") }, { ...partial, stdout: good.split("p302")[0] },
+    { ...partial, stdout: good + "p305\n" }, { ...partial, stdout: good + "p305\nf12\ntunknown\n" },
+    { ...partial, stdout: good + "f5\ntunknown\n" }, { ...partial, stdout: good.replace("ESTABLISHED", "LISTEN") },
+  ]) await assert.rejects(run(response));
+});
+
+test("после начала измерений частичная выборка останавливает проверку даже при выходе помощника", async () => {
+  let samples = 0;
+  await assert.rejects(observe(owner, bundle, data, {
+    ...clock(), files: () => {}, inspect: () => rows,
+    table: () => samples < 2 ? rows : rows.filter(row => row.pid !== 302),
+    sockets: pids => {
+      const sample = samples++ ? result(good.split("p302")[0], { status: 1 }) : result(good);
+      checkSockets(pids, () => sample);
+    },
+  }), /lsof-incomplete/);
+  assert.equal(samples, 2);
 });

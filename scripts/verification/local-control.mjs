@@ -22,7 +22,7 @@ export function options(data) {
     HOME: data, CFFIXED_USER_HOME: data, TMPDIR: join(data, "tmp") + "/",
     YUKON_BACKGROUND: "1", YUKON_DATA_DIR: data,
     ...launchVariables({
-      test: { keychain: "file", systemMediaPermission: "denied", screenRecording: "denied", systemLocationPermission: "denied" },
+      test: { keychain: "file", appDialog: "1", systemMediaPermission: "denied", screenRecording: "denied", systemLocationPermission: "denied" },
       instance: scratchInstance(data, { syncFolder: join(data, "Sync"), cliHome: join(data, "CLI") }),
     }),
   }, { args: ["--data-dir=" + data, "--background", "--use-mock-keychain", "--disable-background-networking", "--disable-sync"] });
@@ -151,9 +151,19 @@ async function checkRefusals(owner, data, round) {
   return methods;
 }
 
+class MissingProcesses extends Error {
+  constructor(pids) {
+    super("lsof-incomplete");
+    this.pids = pids;
+  }
+}
+
 export function checkSockets(pids, invoke = spawnSync) {
   assert.ok(pids.length && pids.every(validPid), "pid");
-  const text = output(invoke("/usr/sbin/lsof", ["-nP", "-p", pids.join(","), "-FpfPtT", "-Ts"], parameters), "lsof");
+  const response = invoke("/usr/sbin/lsof", ["-nP", "-p", pids.join(","), "-FpfPtT", "-Ts"], parameters);
+  const partial = response.status === 1 && response.stdout && !response.stderr && !response.signal && !response.error;
+  const text = partial ? response.stdout : output(response, "lsof");
+  const headers = new Set();
   const seen = new Set();
   let pid, file;
   function finish() {
@@ -169,7 +179,8 @@ export function checkSockets(pids, invoke = spawnSync) {
       finish();
       file = undefined;
       pid = Number(value);
-      assert.ok(pids.includes(pid), "lsof-owner");
+      assert.ok(pids.includes(pid) && !headers.has(pid), "lsof-owner");
+      headers.add(pid);
     } else if (pid && line[0] === "f" && value) {
       finish();
       file = {};
@@ -181,7 +192,10 @@ export function checkSockets(pids, invoke = spawnSync) {
     } else if (!file || !/^T[A-Z]+=/.test(line)) throw new Error("lsof-format");
   }
   finish();
-  assert.ok(pids.every(pid => seen.has(pid)), "lsof-incomplete");
+  assert.equal(headers.size, seen.size, "lsof-incomplete");
+  const missing = pids.filter(pid => !seen.has(pid));
+  if (partial && missing.length) throw new MissingProcesses(missing);
+  assert.ok(!partial && !missing.length, "lsof-incomplete");
 }
 
 function verify(owner, rows, inspect) {
@@ -204,9 +218,16 @@ export async function observe(owner, bundle, data, {
     const children = descendants(owner.pid, rows);
     for (const child of children) if (!tracked.some(row => same(row, child))) tracked.push(child);
     const pids = [owner.pid, ...children.map(row => row.pid)];
-    sockets(pids);
+    let missing;
+    try {
+      sockets(pids);
+    } catch (error) {
+      if (!(error instanceof MissingProcesses) || samples) throw error;
+      missing = error;
+    }
     const after = table();
     verify(owner, after, inspect);
+    if (missing?.pids.some(pid => after.some(row => row.pid === pid))) throw missing;
     const current = descendants(owner.pid, after);
     const stable = current.length === children.length && children.every(child =>
       current.some(row => same(row, child) && row.ppid === child.ppid));
