@@ -10,7 +10,7 @@ import { connectControl } from "../verify-packaged-features.mjs";
 import { buildPath } from "./scenario.mjs";
 import { measure, options, snapshot } from "./traffic.mjs";
 
-export function probeOptions(data, { host, path }) {
+export function isolatedOptions(data, { host, path }) {
   const opts = options(data, "http://" + host + path);
   opts.cast = false;
   opts.env = { HOME: data, CFFIXED_USER_HOME: data };
@@ -18,21 +18,30 @@ export function probeOptions(data, { host, path }) {
   opts.args.push(
     "--disable-sync", "--disable-quic", "--proxy-server=http://" + host,
     "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
-    "--load-extension=" + join(data, "extension"),
   );
   return opts;
 }
 
-export function route({ host, path, id }, { method, headers, url }) {
+export function probeOptions(data, fixture) {
+  const opts = isolatedOptions(data, fixture);
+  opts.args.push("--load-extension=" + join(data, "extension"));
+  return opts;
+}
+
+export function route({ host, path, id, signed, offer }, { method, headers, url }) {
   if (headers.host !== host || !url.startsWith("/")) return "denied";
   if (method === "GET" && url === path) return "page";
-  if (url.split("?")[0] !== path + "/update.xml") return "other";
+  const endpoint = url.split("?")[0];
+  const download = signed && endpoint === path + "/extension.crx";
+  if (!download && endpoint !== path + "/update.xml") return "other";
   if (!id || method !== "GET" || headers.cookie || headers.authorization) return "rejected";
+  if (download) return offer && url === endpoint ? "download" : "rejected";
   const payload = new URLSearchParams(url.slice(url.indexOf("?") + 1)).getAll("x");
   if (payload.length !== 1) return "rejected";
   const item = new URLSearchParams(payload[0]);
-  return item.getAll("id").length === 1 && item.get("id") === id
-    && item.getAll("v").length === 1 && item.get("v") === "1.0" ? "update" : "rejected";
+  if (item.getAll("id").length !== 1 || item.get("id") !== id || item.getAll("v").length !== 1) return "rejected";
+  if (signed && item.get("v") === "1.1") return "current";
+  return item.get("v") === "1.0" ? "update" : "rejected";
 }
 
 export function verdict({ status, version, reloaded, restarted, baseline, check, reload, restart }) {
@@ -53,11 +62,11 @@ export function filterTunnel(authority) {
   return typeof authority === "string" && filterServers.has(authority.toLowerCase());
 }
 
-function countsForPhase() {
+export function countsForPhase() {
   return { requests: 0, rejected: 0, denied: 0, filterTunnels: 0 };
 }
 
-function fixtureServer(fixture) {
+export function fixtureServer(fixture) {
   const server = createServer((req, res) => {
     const kind = route(fixture, req);
     res.setHeader("Cache-Control", "no-store");
@@ -65,11 +74,18 @@ function fixtureServer(fixture) {
     if (kind === "page") {
       res.once("finish", () => { fixture.served = true; });
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end("<!doctype html><title>Yukon</title>");
-    } else if (kind === "update") {
-      fixture.stats.requests++;
+    } else if (kind === "download") {
+      res.once("finish", () => { fixture.stats.downloads++; });
+      res.writeHead(200, { "Content-Type": "application/x-chrome-extension" }).end(fixture.bytes);
+    } else if (kind === "update" || kind === "current") {
+      if (kind === "current") fixture.stats.current++;
+      else fixture.stats.requests++;
+      const attrs = kind === "update" && fixture.offer
+        ? 'codebase="http://' + fixture.host + fixture.path + '/extension.crx" version="1.1"'
+        : 'status="noupdate"';
       res.writeHead(200, { "Content-Type": "application/xml" }).end(
         '<gupdate xmlns="http://www.google.com/update2/response" protocol="2.0"><app appid="' +
-        fixture.id + '"><updatecheck status="noupdate"/></app></gupdate>',
+        fixture.id + '"><updatecheck ' + attrs + '/></app></gupdate>',
       );
     } else {
       if (kind !== "other") fixture.stats[kind]++;
@@ -84,7 +100,7 @@ function fixtureServer(fixture) {
   return server;
 }
 
-async function worker(app, script, signal) {
+export async function worker(app, script, signal) {
   const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {
     signal.throwIfAborted();
@@ -119,7 +135,7 @@ async function worker(app, script, signal) {
   throw new Error("worker");
 }
 
-async function checkForUpdate() {
+export async function checkForUpdate() {
   try {
     const result = await chrome.runtime.requestUpdateCheck();
     return ["no_update", "throttled", "update_available"].includes(result?.status) ? result.status : "unknown";

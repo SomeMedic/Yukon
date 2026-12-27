@@ -63,3 +63,15 @@ test("the proxy only counts exact HTTPS authorities of the bundled list supplier
     }
   }
 });
+
+test("only the controlled signed update exposes a CRX, scoped to a loopback fixture", () => {
+  const release = { ...fixture, signed: true, offer: true };
+  const get = { ...request, url: "/fixture/extension.crx" };
+  assert.equal(route(release, get), "download");
+  assert.equal(route(release, { ...request, url: update.replace("1.0", "1.1") }), "current");
+  assert.equal(route(release, { ...request, url: update.replace("1.0", "1.2") }), "rejected");
+  for (const changes of [{ method: "POST" }, { headers: { host, cookie: "test" } }, { url: get.url + "?extra" }])
+    assert.equal(route(release, { ...get, ...changes }), "rejected");
+  assert.notEqual(route(fixture, get), "download");
+  assert.notEqual(route({ ...release, offer: false }, get), "download");
+});

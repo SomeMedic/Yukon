@@ -1,0 +1,62 @@
+.lagoon-light { --surface: #f9fafc; --paint: #006be2; }
+.lagoon-dark  { --surface: #131b27; --paint: #74bfff; }
+.carbon-light { --surface: #f8f8fa; --paint: #564f9e; }
+.carbon-dark  { --surface: #0b0b0d; --paint: #c5bef9; }
+.canoe-light  { --surface: #fffaf0; --paint: #c7371c; --ink: #192832; --muted: #72604c; --line: #19283236; }
+.canoe-dark   { --surface: #101a31; --paint: #ffaf69; --ink: #ffebc4; --muted: #c4bfd1; }
+:where([class$="-dark"]) { --ink: #fafafa; --muted: #adb3bf; --line: #ffffff24; --on-paint: #0c1423; }
+
+body {
+  margin: auto;
+  width: min(100% - 130px, 1030px);
+  background: var(--surface);
+  font: 16px -apple-system, system-ui, sans-serif;
+  color: var(--ink, #101114);
+}
+header, main, section, footer, .trail, button { display: flex; align-items: center; }
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; width: 24px; height: 24px; }
+header { height: 82px; gap: 16px; border-bottom: 1px solid var(--line, #0000001f); font-size: 14px; font-weight: 500; }
+header strong { margin-right: auto; font-size: 21px; letter-spacing: -.5px; }
+header svg:first-child { width: 32px; height: 28px; }
+header svg:last-child { width: 16px; height: 16px; }
+.trail, main, footer { color: var(--muted, #62656e); }
+.trail { gap: 8px; padding: 28px 0; font-size: 14px; }
+.trail svg { width: 9px; height: 12px; }
+main { gap: 22px; }
+h1, b { color: var(--ink, #101114); }
+h1 { margin: 0 0 7px; font-size: 32px; letter-spacing: -.8px; }
+button {
+  margin-left: auto;
+  padding: 0 16px;
+  border: none;
+  border-radius: 22px;
+  height: 37px;
+  gap: 8px;
+  font: 500 14px -apple-system, system-ui, sans-serif;
+  background: var(--paint);
+  color: var(--on-paint, white);
+}
+button svg { width: 14px; height: 14px; }
+[class^="carbon-"] button { border-radius: 8px; }
+section { gap: 20px; padding: 35px 0; }
+article {
+  flex: 1;
+  height: 322px;
+  padding: 26px;
+  box-sizing: border-box;
+  position: relative;
+  border-radius: 19px;
+  overflow: hidden;
+  background: linear-gradient(transparent, rgb(0 0 0 / 65%));
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 10px;
+  color: white;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -.62px;
+}
+article img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+footer { gap: 34px; font-size: 18px; }
+footer b { font-weight: 600; }
