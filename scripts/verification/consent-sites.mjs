@@ -10,6 +10,7 @@ import { until } from "../benchmarks/desktop/vitals/instance.mjs";
 import { launch, sleep, withCleanup } from "../lib/instance.mjs";
 import { forgetAppsChecked } from "../lib/launchservices.mjs";
 import { seed } from "./privacy.mjs";
+import { checkPasskey, withAuthenticator } from "./privacy-api.mjs";
 import { buildPath } from "./scenario.mjs";
 import { options } from "./traffic.mjs";
 
@@ -59,25 +60,11 @@ async function abortKey() {
   } finally { clearTimeout(timeout); }
 }
 
-export async function checkAbort(page) {
-  await page.send("WebAuthn.enable", { enableUI: false });
-  try {
-    const { authenticatorId } = await page.send("WebAuthn.addVirtualAuthenticator", { options: {
-      protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true,
-      isUserVerified: true, automaticPresenceSimulation: false,
-    } });
-    assert.ok(authenticatorId);
-    await withCleanup(async () => {
-      await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
-      assert.equal((await page.send("WebAuthn.getCredentials", { authenticatorId })).credentials.length, 0);
-      assert.equal(await page.eval("(" + abortKey + ")()", { userGesture: true, timeout: 10000 }), "AbortError");
-      const { credentials } = await page.send("WebAuthn.getCredentials", { authenticatorId });
-      assert.equal(credentials.length, 0);
-    }, async () => {
-      try { await page.send("Emulation.setFocusEmulationEnabled", { enabled: false }); }
-      finally { await page.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId }); }
-    });
-  } finally { await page.send("WebAuthn.disable"); }
+export function checkAbort(page) {
+  return withAuthenticator(page, "internal", false, async authenticatorId => {
+    assert.equal((await page.send("WebAuthn.getCredentials", { authenticatorId })).credentials.length, 0);
+    assert.equal(await page.eval("(" + abortKey + ")()", { userGesture: true, timeout: 10000 }), "AbortError");
+  });
 }
 
 async function checkDismiss(ctl, page, site) {
@@ -119,6 +106,8 @@ async function checkRound(app, data, origin, round) {
         await until(() => other.eval("document.readyState === 'complete' && location.hostname === 'localhost' && document.querySelector('p')?.textContent === 'Yukon'"), "local test page");
         await sleep(1000);
         await checkAbort(other);
+        await checkPasskey(other, "usb");
+        console.log(JSON.stringify({ webAuthn: "virtual", cancelled: true, registered: true, signedIn: true, cleared: true }));
       }
     } finally {
       other.close();

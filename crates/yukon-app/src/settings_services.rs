@@ -1,13 +1,16 @@
 mod extensions;
+mod passwords;
+
+use passwords::PasswordRequest;
 
 use std::collections::{HashMap, HashSet};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
+use futures::channel::oneshot;
+use serde_json::{Value, json};
 use yukon_state::ProfileId;
 use yukon_ui::host_data::HostTopics;
 use yukon_ui::settings::data::{CallReply, SettingsCall, SettingsQuery};
-use futures::channel::oneshot;
-use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
 use crate::coordinator::AppCoordinator;
@@ -20,7 +23,6 @@ fn shown_error(error: yukon_engine::EngineError) -> String {
     }
 }
 
-pub const UNLOCK_FOR: Duration = Duration::from_secs(5 * 60);
 pub const PASSWORDS_FILE_NAME: &str = "Yukon Passwords.csv";
 
 #[derive(Default)]
@@ -62,6 +64,7 @@ pub struct SettingsServices {
     asked: HashSet<SettingsQuery>,
     extension_generations: HashMap<ProfileId, u64>,
     unlocked: HashMap<ProfileId, Instant>,
+    screen_epoch: u64,
 }
 
 impl SettingsServices {
@@ -70,12 +73,6 @@ impl SettingsServices {
             .get(profile)
             .copied()
             .unwrap_or_default()
-    }
-
-    pub fn unlocked(&self, profile: &ProfileId, now: Instant) -> bool {
-        self.unlocked
-            .get(profile)
-            .is_some_and(|at| now.saturating_duration_since(*at) < UNLOCK_FOR)
     }
 
     pub fn forget(&mut self, queries: &[SettingsQuery]) {
@@ -152,6 +149,9 @@ impl AppCoordinator {
         let (cached, ask) = {
             let mut bridge = self.bridge.lock();
             let services = &mut bridge.settings_services;
+            if !services.can_read(query) {
+                return None;
+            }
             (
                 services.values.get(query).cloned(),
                 services.asked.insert(query.clone()),
@@ -170,20 +170,21 @@ impl AppCoordinator {
         ) {
             return None;
         }
-        self.bridge
-            .lock()
-            .settings_services
-            .values
-            .revision_of(query)
+        let bridge = self.bridge.lock();
+        let services = &bridge.settings_services;
+        if !services.can_read(query) {
+            return None;
+        }
+        services.values.revision_of(query)
     }
 
     pub(crate) fn cached_settings_value(&self, query: &SettingsQuery) -> Option<Value> {
-        self.bridge
-            .lock()
-            .settings_services
-            .values
-            .get(query)
-            .cloned()
+        let bridge = self.bridge.lock();
+        let services = &bridge.settings_services;
+        if !services.can_read(query) {
+            return None;
+        }
+        services.values.get(query).cloned()
     }
 
     fn fetch_settings_value(&self, query: SettingsQuery) {
@@ -199,6 +200,9 @@ impl AppCoordinator {
             self.fetch_hidden_elements(profile.clone());
             return;
         }
+        let Ok(password_request) = self.password_query(&query) else {
+            return;
+        };
         let me = self.weak();
         let asked = std::time::Instant::now();
         self.spawn(async move {
@@ -215,7 +219,13 @@ impl AppCoordinator {
             };
             let expected_folder =
                 crate::reconcile::canonical_profile_folder(&me.store().snapshot(), &profile);
-            let expected_gen = me.bridge.lock().profile_generation(&profile);
+            let expected_gen = {
+                let bridge = me.bridge.lock();
+                if password_request.is_some_and(|req| !req.current(&bridge, &profile)) {
+                    return;
+                }
+                bridge.profile_generation(&profile)
+            };
             let extension_generation = matches!(query, SettingsQuery::Extensions(_)).then(|| {
                 me.bridge
                     .lock()
@@ -272,6 +282,9 @@ impl AppCoordinator {
                         != expected_folder
                     || bridge.profile_generation(&profile) != expected_gen
                 {
+                    return;
+                }
+                if password_request.is_some_and(|req| !req.current(&bridge, &profile)) {
                     return;
                 }
                 let services = &mut bridge.settings_services;
@@ -579,7 +592,12 @@ impl AppCoordinator {
         reply
     }
 
-    pub(crate) fn settings_call_in(&self, call: SettingsCall, dir: Option<String>) -> CallReply {
+    pub(crate) fn settings_call_in(
+        &self,
+        call: SettingsCall,
+        dir: Option<String>,
+        request: Option<PasswordRequest>,
+    ) -> CallReply {
         match &call {
             SettingsCall::ExportBookmarks(profile) => {
                 return self.export_bookmarks_for_settings(profile);
@@ -670,20 +688,19 @@ impl AppCoordinator {
         let (Some(engine), Some(dir)) = (self.engine(), dir) else {
             return refused("the profile isn't open");
         };
-        if let SettingsCall::RevealPassword { .. } = &call
-            && !self
-                .bridge
-                .lock()
-                .settings_services
-                .unlocked(&profile, Instant::now())
-        {
-            return refused("Not authenticated");
-        }
         let (answer, reply) = oneshot::channel();
         let carry_profile = self.store().snapshot().engine_profile(&profile);
         let me = self.weak();
         self.spawn(async move {
             let services = yukon_engine::Services::new(engine.as_ref(), &dir);
+            if let Some(req) = request
+                && !me
+                    .upgrade()
+                    .is_some_and(|me| req.current(&me.bridge.lock(), &profile))
+            {
+                let _ = answer.send(Err("Not authenticated".to_owned()));
+                return;
+            }
             let stale = call.stale();
             let installs = matches!(call, SettingsCall::InstallUnpackedExtension { .. });
             let changes_extensions = matches!(
@@ -703,11 +720,16 @@ impl AppCoordinator {
                         .and_then(|v| v.get("unlocked").and_then(Value::as_bool))
                         .unwrap_or(false);
                     if open && let Some(me) = me.upgrade() {
-                        me.bridge
-                            .lock()
+                        let mut bridge = me.bridge.lock();
+                        if !request.is_some_and(|req| req.current(&bridge, &profile)) {
+                            let _ = answer.send(Err("Not authenticated".to_owned()));
+                            return;
+                        }
+                        bridge
                             .settings_services
                             .unlocked
                             .insert(profile.clone(), Instant::now());
+                        drop(bridge);
                         me.relock_later(profile.clone());
                     }
                     reply.map_err(shown_error)
@@ -858,6 +880,10 @@ impl AppCoordinator {
                 | SettingsCall::ChooseUnpackedExtension(_) => Err("unreachable".to_owned()),
             };
             if let Some(me) = me.upgrade() {
+                if request.is_some_and(|req| !req.current(&me.bridge.lock(), &profile)) {
+                    let _ = answer.send(Err("Not authenticated".to_owned()));
+                    return;
+                }
                 if result.is_ok() && !stale.is_empty() {
                     me.refresh_settings_values(stale);
                 }
@@ -874,29 +900,6 @@ impl AppCoordinator {
             let _ = answer.send(result);
         });
         reply
-    }
-
-    fn relock_later(&self, profile: ProfileId) {
-        let me = self.weak();
-        let wait = crate::content_blocker::delay(UNLOCK_FOR);
-        self.spawn(async move {
-            let _ = wait.await;
-            if let Some(me) = me.upgrade() {
-                let now = Instant::now();
-                let locked = {
-                    let mut bridge = me.bridge.lock();
-                    let services = &mut bridge.settings_services;
-                    let expired = !services.unlocked(&profile, now);
-                    if expired {
-                        services.unlocked.remove(&profile);
-                    }
-                    expired
-                };
-                if locked {
-                    me.signal.emit(HostTopics::SYNC);
-                }
-            }
-        });
     }
 
     fn export_bookmarks_for_settings(&self, profile: &ProfileId) -> CallReply {
@@ -1358,16 +1361,6 @@ mod tests {
         );
         assert_eq!(origin_of_login("//cdn.site"), "https://cdn.site");
         assert_eq!(origin_of_login("   "), "");
-    }
-
-    #[test]
-    fn unlocking_lasts_five_minutes() {
-        let mut services = SettingsServices::default();
-        let profile = ProfileId::from("p".to_owned());
-        let at = Instant::now();
-        services.unlocked.insert(profile.clone(), at);
-        assert!(services.unlocked(&profile, at + Duration::from_secs(60)));
-        assert!(!services.unlocked(&profile, at + UNLOCK_FOR));
     }
 
     #[test]

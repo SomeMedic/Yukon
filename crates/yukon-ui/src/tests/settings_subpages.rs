@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use yukon_state::windows::WindowKind;
 use gpui::{SharedString, TestAppContext, WindowHandle};
 use serde_json::json;
+use yukon_state::windows::WindowKind;
 
 use super::support::{
     OpenWindow, click_selector as click, default_profile as profile, open_settings as settings,
@@ -358,6 +358,34 @@ fn the_passwords_search_clears_when_settings_is_left_and_reopened(cx: &mut TestA
     cx.simulate_keystrokes(handle.into(), &crate::tests::support::chord("cmd-z"));
     cx.run_until_parked();
     assert_eq!(query(cx), (String::new(), Some(String::new())));
+}
+
+#[gpui::test]
+fn relocking_drops_password_search_even_without_an_open_sheet(cx: &mut TestAppContext) {
+    let (host, handle, profile) = open_unlocked_password_sheet(cx);
+    click(cx, handle.into(), "passwords-search");
+    cx.simulate_input(handle.into(), "ada");
+    cx.run_until_parked();
+    assert_eq!(
+        handle.read_view(cx, |view, _| view.sub.query.clone()),
+        "ada"
+    );
+    host.set_settings_value(
+        SettingsQuery::PasswordsUnlocked(profile.clone()),
+        json!(false),
+    );
+    host.signal().emit(crate::host_data::HostTopics::SYNC);
+    cx.run_until_parked();
+    assert!(shown(cx, handle.into(), "passwords-locked"));
+    assert!(handle.read_view(cx, |view, cx| view.sub.query.is_empty()
+        && view.sub.search.as_ref().unwrap().read(cx).text().is_empty()));
+    host.set_settings_value(SettingsQuery::PasswordsUnlocked(profile), json!(true));
+    host.signal().emit(crate::host_data::HostTopics::SYNC);
+    cx.run_until_parked();
+    click(cx, handle.into(), "passwords-search");
+    cx.simulate_keystrokes(handle.into(), &crate::tests::support::chord("cmd-z"));
+    cx.run_until_parked();
+    assert!(handle.read_view(cx, |view, _| view.sub.query.is_empty()));
 }
 
 #[gpui::test]

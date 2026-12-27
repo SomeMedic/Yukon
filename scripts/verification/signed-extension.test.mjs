@@ -90,3 +90,19 @@ test("a mismatched signing identity cannot produce a test release", () => {
   const { privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   assert.throws(() => signedFixture({ name: "Sample", version: "1.0" }, { publicKey, privateKey }), assert.AssertionError);
 });
+
+test("a startup update requires a fresh automatic check and delivery without a manual trigger", () => {
+  const row = { samples: 1, maxChildren: 2, errors: {}, rejected: 0, downloads: 0, requests: 0, current: 0 };
+  const updated = { version: "1.1", enabled: true, blockedByPolicy: false };
+  const result = {
+    startup: true, install: row, check: { ...row, requests: 1, downloads: 1 }, upgrade: row,
+    restart: { ...row, current: 1 }, remove: row, afterRemoval: row,
+    installed: { ...updated, version: "1.0" }, upgraded: updated, restarted: updated, removed: true, stillRemoved: true,
+  };
+  assert.equal(signedVerdict(result).complete, true);
+  for (const change of [
+    { startup: false }, { status: "update_available" }, { truncated: true }, { check: row },
+    { check: { ...row, requests: 1 } }, { check: { ...row, downloads: 1 } },
+    { restart: { ...row, requests: 1 } }, { upgraded: result.installed }, { restarted: result.installed },
+  ]) assert.equal(signedVerdict({ ...result, ...change }).complete, false);
+});

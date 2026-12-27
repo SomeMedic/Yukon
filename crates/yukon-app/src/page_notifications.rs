@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use yukon_engine::{EngineTabId, PageMessage, Services, TabCommand};
 use serde_json::{Value, json};
+use yukon_engine::{EngineTabId, PageMessage, Services, TabCommand};
 
 use crate::coordinator::AppCoordinator;
 use crate::webkit::notifications::WebNote;
@@ -308,6 +308,54 @@ mod tests {
             &json!({"settings": {"notifications": {"value": "ask"}}})
         ));
         assert!(!allowed(&Value::Null));
+    }
+
+    #[test]
+    fn only_an_ordinary_window_can_submit_a_site_banner_to_the_system() {
+        use crate::notifications::mock::MockNotifier;
+        use crate::tab_lifecycle::tests::World;
+        use std::sync::Arc;
+        use yukon_state::windows::WindowKind;
+
+        let world = World::new(0);
+        let app = &world.app;
+        let notifier = Arc::new(MockNotifier::default());
+        assert!(app.use_notifier(notifier.clone()));
+        let incognito = app
+            .dispatch_action(yukon_state::Action::OpenWindow {
+                kind: WindowKind::Incognito,
+                profile: Some(yukon_state::ProfileId::default_profile()),
+                url: Some("https://front.example/".into()),
+                frame: None,
+            })
+            .unwrap()
+            .window
+            .unwrap();
+        world.pump();
+        let state = app.store().snapshot();
+        let private = state
+            .tabs
+            .values()
+            .find(|tab| tab.window_id == incognito)
+            .unwrap();
+        for (tab, label) in [(&private.id, "private"), (&world.front, "ordinary")] {
+            app.show_web_notification(
+                tab,
+                WebNote {
+                    wire: format!("isolated-banner-{label}"),
+                    title: label.into(),
+                    body: String::new(),
+                    icon: None,
+                    tag: String::new(),
+                    silent: true,
+                    origin: "https://front.example".into(),
+                },
+            );
+        }
+        let posted = notifier.posted.lock().clone();
+        app.close_web_notification("isolated-banner-ordinary");
+        assert_eq!(posted.len(), 1);
+        assert_eq!(posted[0].1, "ordinary");
     }
 
     #[test]

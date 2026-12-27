@@ -880,6 +880,7 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
+    use serde_json::{Map, Value, json};
     use yukon_engine::{BrowserEngine, EngineWindowId, MockBrowserEngine, Rect, ServiceEvent};
     use yukon_state::actions::{Action, NewTab};
     use yukon_state::ids::IdGen;
@@ -893,8 +894,7 @@ mod tests {
     use yukon_state::{BrowserStore, WindowId};
     use yukon_theme::ProfileColor;
     use yukon_ui::settings::DeletedData;
-    use yukon_ui::settings::data::SettingsQuery;
-    use serde_json::{Map, Value, json};
+    use yukon_ui::settings::data::{SettingsCall, SettingsQuery};
 
     use super::*;
     use crate::control_scope::ControlScope;
@@ -1691,7 +1691,18 @@ mod tests {
         h.pump();
         assert_eq!(h.dl_folder(&work), Some("/tmp/work-dl".into()));
 
-        let pw_calls = h.count_service("ac_passwords_list", json!({ "credentials": [] }));
+        eng.set_service_handler("ac_passwords_unlock", |_, _| {
+            Ok(json!({ "unlocked": true }))
+        });
+        let unlock = || {
+            let mut reply = app.run_settings_call(SettingsCall::UnlockPasswords(work.clone()));
+            h.pump();
+            assert_eq!(
+                reply.try_recv().unwrap(),
+                Some(Ok(json!({ "unlocked": true })))
+            );
+        };
+        let pw_calls = h.count_service("ac_passwords_list", json!({ "passwords": [] }));
         let query = SettingsQuery::Passwords(work.clone());
         gate.hold_services(&["ac_passwords_list"]);
         {
@@ -1699,7 +1710,7 @@ mod tests {
             let _ = b.begin_extension_load(&work, false);
             assert!(b.extension_loads.contains_key(&work));
         }
-        let _ = app.settings_value_of(&query);
+        unlock();
         let held_pw = gate.held().pop().unwrap();
         app.forget_engine_profile(work_ep);
         assert!(!app.bridge.lock().extension_loads.contains_key(&work));
@@ -1709,8 +1720,10 @@ mod tests {
         let _ = app.resolve_profile(&work);
         h.pump();
         let before = pw_calls.load(Ordering::SeqCst);
-        let _ = app.settings_value_of(&query);
+        assert_eq!(app.settings_value_of(&query), None);
         h.pump();
+        assert_eq!(pw_calls.load(Ordering::SeqCst), before);
+        unlock();
         assert!(pw_calls.load(Ordering::SeqCst) > before);
 
         gate.hold_services(&["ac_downloads_settings"]);

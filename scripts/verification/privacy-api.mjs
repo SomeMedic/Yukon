@@ -48,7 +48,7 @@ export async function visitPermissions(request) {
   } catch (error) { await send({ error: error.name }); }
 }
 
-async function passkey() {
+async function passkey(transport) {
   if (!isSecureContext || location.hostname !== "localhost" || window !== top) throw new Error("expected local page");
   const bytes = n => crypto.getRandomValues(new Uint8Array(n));
   const rpId = "localhost";
@@ -56,16 +56,20 @@ async function passkey() {
     challenge: bytes(32), rp: { id: rpId, name: "Yukon" },
     user: { id: bytes(16), name: "river", displayName: "River" },
     pubKeyCredParams: [{ type: "public-key", alg: -7 }],
-    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },
+    authenticatorSelection: {
+      authenticatorAttachment: transport === "usb" ? "cross-platform" : "platform",
+      residentKey: transport === "usb" ? "discouraged" : "required", userVerification: "required",
+    },
     timeout: 8000,
   } });
   const get = await navigator.credentials.get({ publicKey: {
     challenge: bytes(32), rpId, userVerification: "required", timeout: 8000,
-    allowCredentials: [{ type: "public-key", id: create.rawId, transports: ["internal"] }],
+    allowCredentials: [{ type: "public-key", id: create.rawId, transports: [transport] }],
   } });
   const data = credential => JSON.parse(new TextDecoder().decode(credential.response.clientDataJSON));
   const registration = data(create), login = data(get);
   return {
+    attached: create.authenticatorAttachment === (transport === "usb" ? "cross-platform" : "platform"),
     same: !!create.id && create.id === get.id,
     site: registration.origin === location.origin && login.origin === location.origin,
     operations: [registration.type, login.type], distinct: registration.challenge !== login.challenge,
@@ -73,20 +77,30 @@ async function passkey() {
   };
 }
 
-export async function checkPasskey(page) {
+export function checkPasskey(page, transport = "internal") {
+  return withAuthenticator(page, transport, true, async authenticatorId => {
+    const result = await page.eval("(" + passkey + ")(" + JSON.stringify(transport) + ")", { userGesture: true, timeout: 20000 });
+    assert.deepEqual(result, {
+      attached: true, same: true, site: true, operations: ["webauthn.create", "webauthn.get"], distinct: true, signed: true,
+    });
+    await page.send("WebAuthn.clearCredentials", { authenticatorId });
+  });
+}
+
+export async function withAuthenticator(page, transport, present, exercise) {
+  assert.ok(transport === "internal" || transport === "usb");
   await page.send("WebAuthn.enable", { enableUI: false });
   try {
     const { authenticatorId } = await page.send("WebAuthn.addVirtualAuthenticator", { options: {
-      protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true,
-      isUserVerified: true, automaticPresenceSimulation: true,
+      protocol: "ctap2", transport, hasResidentKey: transport === "internal", hasUserVerification: true,
+      isUserVerified: true, automaticPresenceSimulation: present,
     } });
     assert.ok(authenticatorId);
     try {
       await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
-      const result = await page.eval("(" + passkey + ")()", { userGesture: true, timeout: 20000 });
-      assert.deepEqual(result, {
-        same: true, site: true, operations: ["webauthn.create", "webauthn.get"], distinct: true, signed: true,
-      });
+      await exercise(authenticatorId);
+      const { credentials } = await page.send("WebAuthn.getCredentials", { authenticatorId });
+      assert.equal(credentials.length, 0);
     } finally {
       try { await page.send("Emulation.setFocusEmulationEnabled", { enabled: false }); }
       finally { await page.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId }); }

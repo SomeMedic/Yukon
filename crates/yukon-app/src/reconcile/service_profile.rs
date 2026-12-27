@@ -1,5 +1,5 @@
-use yukon_ui::settings::data::{CallReply, SettingsCall};
 use futures::channel::oneshot;
+use yukon_ui::settings::data::{CallReply, SettingsCall};
 
 use crate::coordinator::AppCoordinator;
 
@@ -23,15 +23,19 @@ impl AppCoordinator {
     }
 
     pub(crate) fn run_settings_call(&self, call: SettingsCall) -> CallReply {
+        let request = match self.password_request(&call) {
+            Ok(request) => request,
+            Err(reply) => return reply,
+        };
         let Some(profile) = call.profile().cloned() else {
-            return self.settings_call_in(call, None);
+            return self.settings_call_in(call, None, request);
         };
         if let Some(dir) = self.service_profile_dir(&profile) {
-            return self.settings_call_in(call, Some(dir));
+            return self.settings_call_in(call, Some(dir), request);
         }
         let (answer, reply) = oneshot::channel();
         self.with_service_profile(&profile, move |me, dir| {
-            let result = me.settings_call_in(call, dir);
+            let result = me.settings_call_in(call, dir, request);
             me.spawn(async move {
                 if let Ok(result) = result.await {
                     let _ = answer.send(result);
@@ -97,7 +101,7 @@ mod tests {
     }
 
     #[test]
-    fn a_settings_save_opens_the_profile_the_engine_closed_and_works_the_first_time() {
+    fn a_reopened_engine_profile_accepts_settings_but_requires_fresh_password_authentication() {
         use yukon_ui::settings::data::Secret;
 
         let _scope = crate::control_scope::ControlScope::isolated();
@@ -158,7 +162,12 @@ mod tests {
                 yukon_state::ids::IdGen::with_launch("settings-profile-unloaded"),
             ));
             let mock = std::sync::Arc::new(yukon_engine::MockBrowserEngine::started());
-            mock.set_service_handler(service, |_, _| Ok(serde_json::json!({ "id": "saved" })));
+            let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let counter = calls.clone();
+            mock.set_service_handler(service, move |_, _| {
+                counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Ok(serde_json::json!({ "id": "saved" }))
+            });
             let app = AppCoordinator::new(
                 store,
                 mock.clone(),
@@ -174,12 +183,39 @@ mod tests {
             };
             app.with_service_profile(&profile, |_, _| {});
             settle();
+            let protected = service.starts_with("ac_passwords_");
+            let unlock = || {
+                mock.set_service_handler("ac_passwords_unlock", |_, _| {
+                    Ok(serde_json::json!({ "unlocked": true }))
+                });
+                let mut unlock =
+                    app.run_settings_call(SettingsCall::UnlockPasswords(profile.clone()));
+                settle();
+                assert_eq!(
+                    unlock.try_recv().unwrap(),
+                    Some(Ok(serde_json::json!({"unlocked": true})))
+                );
+            };
+            if protected {
+                unlock();
+            }
             let loaded = app.engine_profile(&profile).expect("the profile is open");
             yukon_engine::BrowserEngine::release_profile(mock.as_ref(), loaded).unwrap();
+            if protected {
+                let mut stale = app.run_settings_call(save.clone());
+                settle();
+                assert_eq!(
+                    stale.try_recv().unwrap(),
+                    Some(Err("Not authenticated".into()))
+                );
+                assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+                unlock();
+            }
             let mut saved = app.run_settings_call(save);
             settle();
             let answer = saved.try_recv().unwrap();
             assert!(matches!(answer, Some(Ok(_))), "{service}: {answer:?}");
+            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
         }
     }
 }

@@ -1,4 +1,8 @@
 mod address_rows;
+mod passwords;
+
+pub use passwords::close_password_sheet_when_locked;
+use passwords::{reveal_password, unlocked};
 
 use crate::primitives::tokens::typography::TextRole;
 use crate::scale::px;
@@ -216,7 +220,7 @@ pub fn prepare_detail(
         let style = text_field_style(&view.look);
         search.update(cx, |input, cx| {
             input.set_style(style, cx);
-            input.set_text("", false, cx);
+            input.clear(cx);
         });
         view.sub.search_watch =
             Some(
@@ -436,12 +440,6 @@ pub fn menu_popup(
         })
         .collect();
     panes::popup(view, &id, label, min_width, false, items)
-}
-
-fn unlocked(view: &SettingsWindowView, profile: &ProfileId) -> bool {
-    value(view, SettingsQuery::PasswordsUnlocked(profile.clone()))
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false)
 }
 
 pub fn password_manager_apps_note(
@@ -1846,20 +1844,6 @@ fn change_fields(
     cx.notify();
 }
 
-pub fn close_password_sheet_when_locked(
-    view: &mut SettingsWindowView,
-    window: &mut Window,
-    cx: &mut Context<SettingsWindowView>,
-) {
-    let Some(Sheet::Password { profile, .. }) = &view.sub.sheet else {
-        return;
-    };
-    if unlocked(view, profile) {
-        return;
-    }
-    close_sheet(view, window, cx);
-}
-
 pub fn close_sheet(
     view: &mut SettingsWindowView,
     window: &mut Window,
@@ -2423,43 +2407,6 @@ fn passwords_list(view: &SettingsWindowView, profile: &ProfileId) -> Vec<SavedPa
     value(view, SettingsQuery::Passwords(profile.clone()))
         .map(|v| data::passwords_of(&v))
         .unwrap_or_default()
-}
-
-fn reveal_password(view: &mut SettingsWindowView, cx: &mut Context<SettingsWindowView>) {
-    let Some(Sheet::Password { profile, saved, .. }) = view.sub.sheet.clone() else {
-        return;
-    };
-    let asked_for = profile.clone();
-    view.sub.reveal_ticket += 1;
-    let ticket = view.sub.reveal_ticket;
-    call(
-        view,
-        SettingsCall::RevealPassword {
-            profile,
-            origin: saved.origin.clone(),
-            username: saved.username.clone(),
-        },
-        cx,
-        move |view, result, _| {
-            if view.sub.reveal_ticket != ticket || !unlocked(view, &asked_for) {
-                return;
-            }
-            let secret = result
-                .ok()
-                .and_then(|v| v.get("password").and_then(Value::as_str).map(str::to_owned));
-            if let Some(Sheet::Password {
-                profile: open_for,
-                saved: open,
-                revealed,
-                ..
-            }) = view.sub.sheet.as_mut()
-                && *open_for == asked_for
-                && *open == saved
-            {
-                *revealed = secret;
-            }
-        },
-    );
 }
 
 pub fn run(

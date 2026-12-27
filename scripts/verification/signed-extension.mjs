@@ -140,7 +140,7 @@ export function prepareSignedPlugin(data, id = pluginId, name = "signed") {
 }
 
 export function signedVerdict({
-  install, check, upgrade, restart, remove, afterRemoval, installed, upgraded, restarted, removed, stillRemoved, status, truncated = false,
+  install, check, upgrade, restart, remove, afterRemoval, installed, upgraded, restarted, removed, stillRemoved, status, truncated = false, startup = false,
 }) {
   const phases = [install, check, upgrade, restart, remove, afterRemoval];
   const measured = phases.every(row => row.samples > 0 && row.maxChildren > 0 && !Object.keys(row.errors).length);
@@ -149,7 +149,8 @@ export function signedVerdict({
   const signedLifecycle = active(installed, "1.0") && active(upgraded, expected) && active(restarted, expected)
     && removed === true && stillRemoved === true;
   const updateRequestObserved = check.requests > 0;
-  const fetched = updateRequestObserved && status === "update_available" && check.downloads + upgrade.downloads > 0;
+  const trigger = startup ? status === undefined && !truncated : status === "update_available";
+  const fetched = updateRequestObserved && trigger && check.downloads + upgrade.downloads > 0;
   const delivered = !truncated && fetched && active(upgraded, "1.1");
   const retained = truncated && fetched && restart.requests > 0 && active(upgraded, "1.0") && active(restarted, "1.0");
   const complete = measured && signedLifecycle && (truncated ? retained : delivered)
@@ -231,12 +232,22 @@ async function run(signal, report) {
       assert.equal(await client.eval("chrome.runtime.id"), fixture.id);
       assert.equal(await client.eval("chrome.runtime.getManifest().update_url"), probe.url);
     });
-    await phase("check", async () => {
-      fixture.bytes = report.truncated ? next.bytes.subarray(0, Math.floor(next.bytes.length / 2)) : next.bytes;
-      fixture.offer = true;
-      report.status = await client.eval("(" + checkForUpdate + ")()", { timeout: 15000 });
+    if (report.startup) {
+      report.stage = "automatic-restart";
       client.close();
-    });
+      await stop();
+      fixture.bytes = next.bytes;
+      fixture.offer = true;
+      await start();
+      await phase("check", () => until(() => fixture.stats.downloads > 0, "startup download", 20000, 150));
+    } else {
+      await phase("check", async () => {
+        fixture.bytes = report.truncated ? next.bytes.subarray(0, Math.floor(next.bytes.length / 2)) : next.bytes;
+        fixture.offer = true;
+        report.status = await client.eval("(" + checkForUpdate + ")()", { timeout: 15000 });
+        client.close();
+      });
+    }
     const expected = report.truncated ? "1.0" : "1.1";
     await phase("upgrade", async () => {
       if (report.truncated) await sleep(3000);
@@ -283,13 +294,13 @@ async function run(signal, report) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  if (process.argv.length !== 3 || !["--run", "--truncated"].includes(process.argv[2])) {
-    console.error("node scripts/verification/signed-extension.mjs --run | --truncated");
+  if (process.argv.length !== 3 || !["--run", "--truncated", "--startup"].includes(process.argv[2])) {
+    console.error("node scripts/verification/signed-extension.mjs --run | --truncated | --startup");
     process.exitCode = 2;
   } else {
     const abort = new AbortController();
     for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => abort.abort());
-    const report = { stage: "setup", truncated: process.argv[2] === "--truncated" };
+    const report = { stage: "setup", truncated: process.argv[2] === "--truncated", startup: process.argv[2] === "--startup" };
     try {
       await run(abort.signal, report);
       delete report.stage;
