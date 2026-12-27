@@ -1,14 +1,14 @@
 use crate::window::swipe_overlay::{DetentWeight, PageSwipe, SwipeHaptic, SwipeList};
 use std::sync::Arc;
 
+use futures::channel::oneshot;
+use gpui::{AnyWindowHandle, App, ExternalWindowHandle, Image, Window};
 use yukon_engine::{
     AutofillPromptAction, DownloadCommand, NativeViewHandle, PasswordPromptAction, PermissionResult,
 };
 use yukon_state::new_tab_extensions::NewTabChoice;
 use yukon_state::{Action, BrowserStore, ProfileId, TabId, WindowId};
 use yukon_theme::IconTheme;
-use futures::channel::oneshot;
-use gpui::{AnyWindowHandle, App, ExternalWindowHandle, Image, Window};
 
 pub use crate::onboarding::OnboardingRecord;
 use crate::pages::reader::ReaderStatus;
@@ -1617,6 +1617,10 @@ pub struct NativeMenuItem {
 }
 
 impl NativeMenuItem {
+    pub fn command(id: &str, title: &'static str, symbol: &str) -> Self {
+        Self::new(id, crate::i18n::t(title), symbol)
+    }
+
     pub fn new(id: &str, title: impl Into<String>, symbol: &str) -> Self {
         NativeMenuItem {
             id: id.to_owned(),

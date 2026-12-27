@@ -189,16 +189,12 @@ pub fn filter_list_label(id: &str, title: &str) -> String {
     if !title.is_empty() && title != id {
         return title.to_owned();
     }
-    match id.split_once("://") {
-        Some((_, rest)) => {
-            let (host, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
-            if path.is_empty() || path == "/" {
-                host.to_owned()
-            } else {
-                format!("{host}{path}")
-            }
-        }
-        None => id.to_owned(),
+    let Some((_, rest)) = id.split_once("://") else {
+        return id.to_owned();
+    };
+    match rest.split_once('/') {
+        Some((host, "")) => host.to_owned(),
+        _ => rest.to_owned(),
     }
 }
 
@@ -1635,6 +1631,13 @@ mod tests {
             filter_list_label("https://lists.dev/a.txt", "https://lists.dev/a.txt"),
             "lists.dev/a.txt"
         );
+        assert_eq!(filter_list_label("https://lists.dev/", ""), "lists.dev");
+        assert_eq!(
+            filter_list_label("https://lists.dev/a/", ""),
+            "lists.dev/a/"
+        );
+        assert_eq!(filter_list_label("lists.dev/", ""), "lists.dev/");
+        assert_eq!(filter_list_label("https://lists.dev/", "Custom"), "Custom");
         assert_eq!(filters_text(12345), "12,345 filters");
         assert_eq!(filters_text(1), "1 filter");
         assert_eq!(category_of_row("general.blockTrackers"), Some("trackers"));

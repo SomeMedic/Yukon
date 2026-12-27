@@ -40,24 +40,12 @@ pub(crate) fn open_favorite_menu(
     items.extend(native::copy_link_items(1));
     items.extend([
         NativeMenuItem::separator(),
-        NativeMenuItem::new("editFavorite", "Edit Bookmark…", "pencil"),
-        NativeMenuItem::new("addFavorite", "Add Bookmark", "plus"),
+        NativeMenuItem::command("editFavorite", "Edit Bookmark…", "pencil"),
+        NativeMenuItem::command("addFavorite", "Add Bookmark", "plus"),
         NativeMenuItem::separator(),
-        NativeMenuItem::new("deleteFavorite", "Remove Bookmark", "trash"),
+        NativeMenuItem::command("deleteFavorite", "Remove Bookmark", "trash"),
     ]);
-    // AppKit receives menu titles verbatim. These entries are commands only,
-    // so the bookmark's own title is never passed through translation.
-    if ctx.host.native_menus() {
-        localize_commands(&mut items);
-    }
     context_menu::show(ctx, Some(id), items, at, window_handle, cx);
-}
-
-fn localize_commands(items: &mut [NativeMenuItem]) {
-    for item in items {
-        item.title = crate::i18n::tr(&item.title).to_owned();
-        localize_commands(&mut item.children);
-    }
 }
 
 pub(super) fn handle_choice(

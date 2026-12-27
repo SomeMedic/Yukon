@@ -1,4 +1,5 @@
 use crate::host::NativeMenuItem;
+use crate::i18n::{t, tf};
 
 fn sections(groups: Vec<Vec<NativeMenuItem>>) -> Vec<NativeMenuItem> {
     let mut out: Vec<NativeMenuItem> = Vec::new();
@@ -12,35 +13,43 @@ fn sections(groups: Vec<Vec<NativeMenuItem>>) -> Vec<NativeMenuItem> {
 }
 
 pub fn open_link_items(split: bool) -> Vec<NativeMenuItem> {
-    let mut items = vec![NativeMenuItem::new("tab", "Open in New Tab", "plus.app")];
+    let mut items = vec![NativeMenuItem::command(
+        "tab",
+        "Open in New Tab",
+        "plus.app",
+    )];
     if split {
-        items.push(NativeMenuItem::new(
+        items.push(NativeMenuItem::command(
             "split",
             "Open in Split View",
             "rectangle.split.2x1",
         ));
     }
     items.push(
-        NativeMenuItem::new("openIn", "Open in", "macwindow").children(vec![
-            NativeMenuItem::new("window", "New Window", "macwindow.badge.plus"),
-            NativeMenuItem::new("incognito", "Incognito Window", "eyeglasses"),
+        NativeMenuItem::command("openIn", "Open in", "macwindow").children(vec![
+            NativeMenuItem::command("window", "New Window", "macwindow.badge.plus"),
+            NativeMenuItem::command("incognito", "Incognito Window", "eyeglasses"),
         ]),
     );
     items
 }
 
 pub fn open_all_items(links: usize, label: Option<usize>, elsewhere: bool) -> Vec<NativeMenuItem> {
-    let what = label.map_or_else(|| "All".to_owned(), |n| n.to_string());
-    let tabs = if label == Some(1) { "Tab" } else { "Tabs" };
-    let mut items = vec![
-        NativeMenuItem::new("openAll", format!("Open {what} in New {tabs}"), "plus.app")
-            .enabled(links > 0),
-    ];
+    let title = |all: &'static str, numbered: &'static str| match label {
+        Some(n) => tf(numbered, &[("count", &n.to_string())]),
+        None => t(all).to_owned(),
+    };
+    let open = if label == Some(1) {
+        t("Open 1 in New Tab").to_owned()
+    } else {
+        title("Open All in New Tabs", "Open {count} in New Tabs")
+    };
+    let mut items = vec![NativeMenuItem::new("openAll", open, "plus.app").enabled(links > 0)];
     if elsewhere {
         items.push(
             NativeMenuItem::new(
                 "openAllWindow",
-                format!("Open {what} in New Window"),
+                title("Open All in New Window", "Open {count} in New Window"),
                 "macwindow.badge.plus",
             )
             .enabled(links > 0),
@@ -48,7 +57,10 @@ pub fn open_all_items(links: usize, label: Option<usize>, elsewhere: bool) -> Ve
         items.push(
             NativeMenuItem::new(
                 "openAllIncognito",
-                format!("Open {what} in Incognito Window"),
+                title(
+                    "Open All in Incognito Window",
+                    "Open {count} in Incognito Window",
+                ),
                 "eyeglasses",
             )
             .enabled(links > 0),
@@ -58,16 +70,23 @@ pub fn open_all_items(links: usize, label: Option<usize>, elsewhere: bool) -> Ve
 }
 
 pub fn copy_link_items(count: usize) -> Vec<NativeMenuItem> {
-    let noun = if count == 1 {
-        "Link".to_owned()
-    } else {
-        format!("{count} Links")
+    let title = |single: &'static str, multiple: &'static str| {
+        if count == 1 {
+            t(single).to_owned()
+        } else {
+            tf(multiple, &[("count", &count.to_string())])
+        }
     };
     vec![
-        NativeMenuItem::new("copy", format!("Copy {noun}"), "link").enabled(count > 0),
-        NativeMenuItem::new("copyMarkdown", format!("Copy {noun} as Markdown"), "link")
-            .enabled(count > 0)
-            .alternate(),
+        NativeMenuItem::new("copy", title("Copy Link", "Copy {count} Links"), "link")
+            .enabled(count > 0),
+        NativeMenuItem::new(
+            "copyMarkdown",
+            title("Copy Link as Markdown", "Copy {count} Links as Markdown"),
+            "link",
+        )
+        .enabled(count > 0)
+        .alternate(),
     ]
 }
 
@@ -90,7 +109,7 @@ pub enum RowTarget {
 }
 
 fn show_in_folder(show_path: bool) -> Option<NativeMenuItem> {
-    show_path.then(|| NativeMenuItem::new("show", "Show in Folder", "folder"))
+    show_path.then(|| NativeMenuItem::command("show", "Show in Folder", "folder"))
 }
 
 pub fn page_row_menu(target: &RowTarget, split: bool) -> Vec<NativeMenuItem> {
@@ -101,8 +120,8 @@ pub fn page_row_menu(target: &RowTarget, split: bool) -> Vec<NativeMenuItem> {
             sections(vec![
                 open,
                 copy_link_items(1),
-                vec![NativeMenuItem::new("edit", "Edit…", "pencil")],
-                vec![NativeMenuItem::new("delete", "Delete", "trash")],
+                vec![NativeMenuItem::command("edit", "Edit…", "pencil")],
+                vec![NativeMenuItem::command("delete", "Delete", "trash")],
             ])
         }
         RowTarget::Folder {
@@ -113,11 +132,11 @@ pub fn page_row_menu(target: &RowTarget, split: bool) -> Vec<NativeMenuItem> {
         } => {
             let mut open = open_all_items(*links, None, false);
             open.push(
-                NativeMenuItem::new("addGroup", "Add to Sidebar as Group", "sidebar.left")
+                NativeMenuItem::command("addGroup", "Add to Sidebar as Group", "sidebar.left")
                     .enabled(*makes_group),
             );
             if *restores_arc {
-                open.push(NativeMenuItem::new(
+                open.push(NativeMenuItem::command(
                     "restoreArc",
                     "Restore Arc Folders as Groups",
                     "arrow.uturn.backward",
@@ -126,8 +145,8 @@ pub fn page_row_menu(target: &RowTarget, split: bool) -> Vec<NativeMenuItem> {
             open.extend(show_in_folder(*show_path));
             sections(vec![
                 open,
-                vec![NativeMenuItem::new("edit", "Rename…", "pencil")],
-                vec![NativeMenuItem::new("delete", "Delete Folder", "trash")],
+                vec![NativeMenuItem::command("edit", "Rename…", "pencil")],
+                vec![NativeMenuItem::command("delete", "Delete Folder", "trash")],
             ])
         }
         RowTarget::Several { links, items, noun } => sections(vec![
@@ -135,7 +154,14 @@ pub fn page_row_menu(target: &RowTarget, split: bool) -> Vec<NativeMenuItem> {
             copy_link_items(*links),
             vec![NativeMenuItem::new(
                 "delete",
-                format!("Delete {items} {noun}"),
+                tf(
+                    match *noun {
+                        "Folders" => "Delete {count} Folders",
+                        "Bookmarks" => "Delete {count} Bookmarks",
+                        _ => "Delete {count} Items",
+                    },
+                    &[("count", &items.to_string())],
+                ),
                 "trash",
             )],
         ]),
@@ -143,13 +169,13 @@ pub fn page_row_menu(target: &RowTarget, split: bool) -> Vec<NativeMenuItem> {
 }
 
 pub fn organize_menu(exports: bool) -> Vec<NativeMenuItem> {
-    let mut io = vec![NativeMenuItem::new(
+    let mut io = vec![NativeMenuItem::command(
         "import",
         "Import Bookmarks…",
         "square.and.arrow.down",
     )];
     if exports {
-        io.push(NativeMenuItem::new(
+        io.push(NativeMenuItem::command(
             "export",
             "Export Bookmarks…",
             "square.and.arrow.up",
@@ -157,8 +183,8 @@ pub fn organize_menu(exports: bool) -> Vec<NativeMenuItem> {
     }
     sections(vec![
         vec![
-            NativeMenuItem::new("bookmark", "Add Page…", "bookmark"),
-            NativeMenuItem::new("folder", "New Folder…", "folder.badge.plus"),
+            NativeMenuItem::command("bookmark", "Add Page…", "bookmark"),
+            NativeMenuItem::command("folder", "New Folder…", "folder.badge.plus"),
         ],
         io,
     ])
@@ -180,8 +206,8 @@ pub fn bar_menu(target: &BarTarget, bar_shown: bool, split: bool) -> Vec<NativeM
         BarTarget::Url => sections(vec![
             open_link_items(split),
             copy_link_items(1),
-            vec![NativeMenuItem::new("edit", "Edit…", "pencil")],
-            vec![NativeMenuItem::new("delete", "Delete", "trash")],
+            vec![NativeMenuItem::command("edit", "Edit…", "pencil")],
+            vec![NativeMenuItem::command("delete", "Delete", "trash")],
         ]),
         BarTarget::Folder {
             links,
@@ -190,11 +216,11 @@ pub fn bar_menu(target: &BarTarget, bar_shown: bool, split: bool) -> Vec<NativeM
         } => {
             let mut open = open_all_items(*links, None, false);
             open.push(
-                NativeMenuItem::new("addGroup", "Add to Sidebar as Group", "sidebar.left")
+                NativeMenuItem::command("addGroup", "Add to Sidebar as Group", "sidebar.left")
                     .enabled(*makes_group),
             );
             if *restores_arc {
-                open.push(NativeMenuItem::new(
+                open.push(NativeMenuItem::command(
                     "restoreArc",
                     "Restore Arc Folders as Groups",
                     "arrow.uturn.backward",
@@ -202,18 +228,18 @@ pub fn bar_menu(target: &BarTarget, bar_shown: bool, split: bool) -> Vec<NativeM
             }
             sections(vec![
                 open,
-                vec![NativeMenuItem::new("rename", "Rename…", "pencil")],
-                vec![NativeMenuItem::new("delete", "Delete Folder", "trash")],
+                vec![NativeMenuItem::command("rename", "Rename…", "pencil")],
+                vec![NativeMenuItem::command("delete", "Delete Folder", "trash")],
             ])
         }
         BarTarget::Bar => sections(vec![
             vec![
-                NativeMenuItem::new("addPage", "Add Page…", "bookmark"),
-                NativeMenuItem::new("addFolder", "New Folder…", "folder.badge.plus"),
+                NativeMenuItem::command("addPage", "Add Page…", "bookmark"),
+                NativeMenuItem::command("addFolder", "New Folder…", "folder.badge.plus"),
             ],
             vec![
-                NativeMenuItem::new("manage", "Manage Bookmarks", "book"),
-                NativeMenuItem::new("toggleBar", "Show Bookmarks Bar", "menubar.rectangle")
+                NativeMenuItem::command("manage", "Manage Bookmarks", "book"),
+                NativeMenuItem::command("toggleBar", "Show Bookmarks Bar", "menubar.rectangle")
                     .checked(bar_shown),
             ],
         ]),
@@ -221,7 +247,7 @@ pub fn bar_menu(target: &BarTarget, bar_shown: bool, split: bool) -> Vec<NativeM
 }
 
 pub fn import_button_menu() -> Vec<NativeMenuItem> {
-    vec![NativeMenuItem::new(
+    vec![NativeMenuItem::command(
         "hide",
         "Hide Import Bookmarks Button",
         "",
@@ -246,6 +272,25 @@ pub fn titles(items: &[NativeMenuItem]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn translated_menu_titles_preserve_action_ids_and_user_text() {
+        crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
+            let links = open_link_items(true);
+            assert_eq!(links[0].id, "tab");
+            assert_eq!(links[0].title, "Открыть в новой вкладке");
+            assert_eq!(links[2].children[0].title, crate::i18n::t("New Window"));
+            assert_eq!(copy_link_items(4)[0].title, "Скопировать ссылки (4)");
+            assert_eq!(
+                open_all_items(4, Some(4), true)[0].title,
+                "Открыть в новых вкладках (4)"
+            );
+            assert_eq!(
+                NativeMenuItem::new("bookmark", "New Window", "").title,
+                "New Window"
+            );
+        });
+    }
 
     #[test]
     fn page_and_bar_menus_read_like_the_old_app() {

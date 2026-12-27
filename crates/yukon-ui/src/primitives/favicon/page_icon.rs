@@ -9,7 +9,6 @@ use super::{
 };
 
 pub trait SiteIcons {
-    /// Read a previously fetched icon without starting a request from a home page render.
     fn cached_favicon_image(&self, _profile: &ProfileId, _url: &str) -> Option<Arc<RenderImage>> {
         None
     }

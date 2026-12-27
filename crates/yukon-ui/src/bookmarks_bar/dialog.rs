@@ -765,9 +765,14 @@ pub fn render(
             .into(),
             ADDED_WIDTH,
         ),
-        Dialog::AllTabs { tabs, .. } => {
-            (format!("Bookmark {} Tabs", tabs.len()).into(), ADDED_WIDTH)
-        }
+        Dialog::AllTabs { tabs, .. } => (
+            crate::i18n::tf(
+                "Bookmark {count} Tabs",
+                &[("count", &tabs.len().to_string())],
+            )
+            .into(),
+            ADDED_WIDTH,
+        ),
         Dialog::Editor {
             bookmark,
             folder_kind,
@@ -964,7 +969,7 @@ pub fn render(
             .apply(div())
             .debug_selector(move || format!("bookmark-dialog-title:{named}"))
             .text_color(p.text)
-            .child(title)
+            .child(crate::i18n::shared(title))
     })
     .children(body);
     let escape = ctx.clone();

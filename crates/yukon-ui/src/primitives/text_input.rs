@@ -28,7 +28,10 @@ use yukon_theme::FieldSurface;
 pub use super::text_input_event::{Edit, InputEvent, SubmitKind};
 mod feedback;
 mod limits;
+mod secure;
 mod selection_drag;
+
+pub use secure::{SECURE_BULLET, secure_display, secure_display_offset, secure_text_offset};
 
 actions!(
     yukon_input,
@@ -775,26 +778,6 @@ pub fn text_field_style(look: &Look) -> InputStyle {
 
 pub fn multiline_text_field(input: &Entity<TextInput>, p: &Palette, invalid: bool) -> gpui::Div {
     multiline_field_box(input, p, invalid).child(input.clone())
-}
-
-pub const SECURE_BULLET: char = '\u{2022}';
-
-pub fn secure_display(text: &str) -> String {
-    text.graphemes(true).map(|_| SECURE_BULLET).collect()
-}
-
-pub fn secure_display_offset(text: &str, offset: usize) -> usize {
-    text.grapheme_indices(true)
-        .take_while(|(index, _)| *index < offset)
-        .count()
-        * SECURE_BULLET.len_utf8()
-}
-
-pub fn secure_text_offset(text: &str, shown: usize) -> usize {
-    let graphemes = shown / SECURE_BULLET.len_utf8();
-    text.grapheme_indices(true)
-        .nth(graphemes)
-        .map_or(text.len(), |(index, _)| index)
 }
 
 impl EventEmitter<InputEvent> for TextInput {}

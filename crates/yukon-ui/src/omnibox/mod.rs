@@ -360,8 +360,6 @@ fn needs_a_window(command: Command) -> bool {
     )
 }
 
-// Keep English names searchable after a locale switch. Only built-in commands
-// enter this path. An extension may use a title that is also a menu label.
 fn prepare_builtin(mut action: CommandAction) -> Arc<PreparedAction> {
     if let Some(localized) = crate::i18n::lookup(crate::i18n::active(), &action.title) {
         let english = std::mem::replace(&mut action.title, localized.to_owned());

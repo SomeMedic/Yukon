@@ -1293,7 +1293,7 @@ impl SettingsWindowView {
         let colors = yukon_theme::ProfileColor::ALL
             .into_iter()
             .map(|c| {
-                NativeMenuItem::new(&format!("color:{}", c.key()), c.spec().name, "")
+                NativeMenuItem::command(&format!("color:{}", c.key()), c.spec().name, "")
                     .swatch(c.spec().swatch.to_u32() >> 8)
                     .checked(color == Some(c))
             })
@@ -1301,8 +1301,8 @@ impl SettingsWindowView {
         let is_default = self.state.settings.default_profile_id == profile.as_str();
         let only = self.state.profile_order.len() <= 1;
         let items = vec![
-            NativeMenuItem::new("rename", "Rename…", "pencil"),
-            NativeMenuItem::new(
+            NativeMenuItem::command("rename", "Rename…", "pencil"),
+            NativeMenuItem::command(
                 "icon",
                 if found.icon.is_some() {
                     "Change Icon…"
@@ -1311,21 +1311,21 @@ impl SettingsWindowView {
                 },
                 "photo",
             ),
-            NativeMenuItem::new("color", "Color", "paintpalette").children(colors),
+            NativeMenuItem::command("color", "Color", "paintpalette").children(colors),
             NativeMenuItem::separator(),
         ];
         let mut items = items;
         if let Some(on) = shares_top_apps {
             items.push(
-                NativeMenuItem::new("topApps", "Share Top Apps", "square.grid.2x2").checked(on),
+                NativeMenuItem::command("topApps", "Share Top Apps", "square.grid.2x2").checked(on),
             );
             items.push(NativeMenuItem::separator());
         }
         items.extend([
-            NativeMenuItem::new("details", "Show Profile Details", "info.circle"),
-            NativeMenuItem::new("default", "Make Default Profile", "star").enabled(!is_default),
+            NativeMenuItem::command("details", "Show Profile Details", "info.circle"),
+            NativeMenuItem::command("default", "Make Default Profile", "star").enabled(!is_default),
             NativeMenuItem::separator(),
-            NativeMenuItem::new("delete", "Delete Profile…", "trash").enabled(!only),
+            NativeMenuItem::command("delete", "Delete Profile…", "trash").enabled(!only),
         ]);
         let trigger = gpui::Bounds::new(window.mouse_position(), gpui::Size::default());
         let choice = fitted_menu::Popup::show(

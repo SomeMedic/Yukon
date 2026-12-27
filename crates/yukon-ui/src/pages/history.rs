@@ -1229,49 +1229,32 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
 }
 
 fn native_row_menu(count: usize) -> Vec<NativeMenuItem> {
-    if count > 1 {
-        return vec![
-            NativeMenuItem::new("openAll", format!("Open {count} in New Tabs"), "plus.app"),
-            NativeMenuItem::new(
-                "openAllWindow",
-                format!("Open {count} in New Window"),
-                "macwindow.badge.plus",
-            ),
-            NativeMenuItem::new(
-                "openAllIncognito",
-                format!("Open {count} in Incognito Window"),
-                "eyeglasses",
-            ),
-            NativeMenuItem::separator(),
-            NativeMenuItem::new("copy", format!("Copy {count} Links"), "link"),
-            NativeMenuItem::new(
-                "copyMarkdown",
-                format!("Copy {count} Links as Markdown"),
-                "link",
-            )
-            .alternate(),
-            NativeMenuItem::separator(),
-            NativeMenuItem::new(
-                "remove",
-                format!("Remove {count} Pages from History…"),
-                "trash",
-            ),
-        ];
+    use crate::bookmarks_bar::native;
+    let mut items = if count > 1 {
+        native::open_all_items(count, Some(count), true)
+    } else {
+        native::open_link_items(true)
+    };
+    items.push(NativeMenuItem::separator());
+    items.extend(native::copy_link_items(count));
+    if count <= 1 {
+        items.push(NativeMenuItem::command(
+            "more",
+            "More from This Site",
+            "magnifyingglass",
+        ));
     }
-    vec![
-        NativeMenuItem::new("tab", "Open in New Tab", "plus.app"),
-        NativeMenuItem::new("split", "Open in Split View", "rectangle.split.2x1"),
-        NativeMenuItem::new("openIn", "Open in", "macwindow").children(vec![
-            NativeMenuItem::new("window", "New Window", "macwindow.badge.plus"),
-            NativeMenuItem::new("incognito", "Incognito Window", "eyeglasses"),
-        ]),
-        NativeMenuItem::separator(),
-        NativeMenuItem::new("copy", "Copy Link", "link"),
-        NativeMenuItem::new("copyMarkdown", "Copy Link as Markdown", "link").alternate(),
-        NativeMenuItem::new("more", "More from This Site", "magnifyingglass"),
-        NativeMenuItem::separator(),
-        NativeMenuItem::new("remove", "Remove from History", "trash"),
-    ]
+    items.push(NativeMenuItem::separator());
+    let remove = if count > 1 {
+        crate::i18n::tf(
+            "Remove {count} Pages from History…",
+            &[("count", &count.to_string())],
+        )
+    } else {
+        crate::i18n::t("Remove from History").to_owned()
+    };
+    items.push(NativeMenuItem::new("remove", remove, "trash"));
+    items
 }
 
 pub fn row_menu_choice(id: &str) -> Option<RowMenuItem> {

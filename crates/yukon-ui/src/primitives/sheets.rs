@@ -406,10 +406,10 @@ impl RenderOnce for Dialog {
             .flex_col()
             .text_color(p.text)
             .text_size(px(type_size::body()))
-            .opacity(appear)
-            .when(appear < 1.0, |this| {
-                this.opacity_group().scale(dialog_scale(appear))
+            .when(self.showing.is_some() && appear < 1.0, |this| {
+                this.opacity_group().opacity(appear)
             })
+            .when(appear < 1.0, |this| this.scale(dialog_scale(appear)))
             .when_some(focus.as_ref(), |this, focus| this.track_focus(focus))
             .on_mouse_down(gpui::MouseButton::Left, |_, window, _| {
                 window.prevent_default()

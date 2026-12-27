@@ -758,7 +758,6 @@ mod tests {
             assert_eq!(updated.id(), &id);
             assert_eq!(updated.title(), "Edited");
 
-            // A newly delivered page icon must win over a previous bookmark icon.
             let pixels = image::RgbaImage::from_pixel(16, 16, image::Rgba([54, 90, 128, 255]));
             let page_icon = crate::primitives::favicon::favicon_from_rgba(pixels);
             browser

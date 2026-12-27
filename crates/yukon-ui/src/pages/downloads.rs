@@ -230,38 +230,42 @@ pub fn download_menu(
     let file_exists = download.state == DownloadState::Finished && exists;
     let mut items = if awaits_keep(download) {
         vec![
-            NativeMenuItem::new("keep", "Keep", "checkmark.circle"),
-            NativeMenuItem::new("discard", "Discard", "xmark.circle"),
+            NativeMenuItem::command("keep", "Keep", "checkmark.circle"),
+            NativeMenuItem::command("discard", "Discard", "xmark.circle"),
         ]
     } else if downloading {
         vec![
-            NativeMenuItem::new("whenDone", "Open When Done", "").checked(opens_when_done),
+            NativeMenuItem::command("whenDone", "Open When Done", "").checked(opens_when_done),
             if download.paused {
-                NativeMenuItem::new("resume", "Resume", "play")
+                NativeMenuItem::command("resume", "Resume", "play")
             } else {
-                NativeMenuItem::new("pause", "Pause", "pause")
+                NativeMenuItem::command("pause", "Pause", "pause")
             },
-            NativeMenuItem::new("cancel", "Cancel", "xmark.circle"),
+            NativeMenuItem::command("cancel", "Cancel", "xmark.circle"),
         ]
     } else {
         vec![
-            NativeMenuItem::new("open", "Open", "arrow.up.forward.app").enabled(file_exists),
-            NativeMenuItem::new("reveal", format!("Show in {FILE_MANAGER}"), "folder")
-                .enabled(file_exists),
+            NativeMenuItem::command("open", "Open", "arrow.up.forward.app").enabled(file_exists),
+            NativeMenuItem::new(
+                "reveal",
+                crate::i18n::t(crate::platform_copy::SHOW_IN_FILE_MANAGER),
+                "folder",
+            )
+            .enabled(file_exists),
         ]
     };
     items.push(NativeMenuItem::separator());
     items.push(
-        NativeMenuItem::new("copy", "Copy Link", "link").enabled(!download.address_cleared()),
+        NativeMenuItem::command("copy", "Copy Link", "link").enabled(!download.address_cleared()),
     );
     items.push(NativeMenuItem::separator());
     items.push(
-        NativeMenuItem::new("remove", "Remove from List", "minus.circle").enabled(!downloading),
+        NativeMenuItem::command("remove", "Remove from List", "minus.circle").enabled(!downloading),
     );
     if file_exists {
         items.push(NativeMenuItem::new(
             "trash",
-            format!("Move to {TRASH}"),
+            crate::i18n::t(crate::platform_copy::MOVE_TO_TRASH),
             "trash",
         ));
     }
@@ -1034,7 +1038,7 @@ fn download_card(ctx: &Ctx, download: &Download, themed: bool) -> AnyElement {
         let reveal_path = download.path.clone();
         buttons.push(download_button(
             SharedString::from(format!("download-reveal:{id}")),
-            format!("Show in {FILE_MANAGER}"),
+            crate::i18n::t(crate::platform_copy::SHOW_IN_FILE_MANAGER).to_owned(),
             Icon::Search,
             false,
             themed,

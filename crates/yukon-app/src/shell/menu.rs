@@ -360,8 +360,6 @@ impl Shell {
         localize_menus(&mut bar.menus);
         let mut dock = yukon_engine::macos::dock_menu::dock_menu(&context);
         localize_menus(std::slice::from_mut(&mut dock));
-        // The Dock shows a full sentence only for two profiles. Never pass a
-        // profile's name through the message catalogue as a standalone key.
         if context.profiles.len() == 2 {
             for item in &mut dock.items {
                 if let yukon_engine::macos::menu::MenuItem::Command(command) = item

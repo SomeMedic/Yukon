@@ -482,6 +482,44 @@ impl Placement {
             (Some(_), Some(_)) => ARROW_HEIGHT,
         }
     }
+
+    fn position<E: Styled + gpui::InteractiveElement + IntoElement>(
+        self,
+        panel: E,
+        height: f32,
+        appear: f32,
+    ) -> E {
+        let upward = self.bottom.is_some();
+        let clearance = self.clearance();
+        let shift = if upward { SHIFT } else { -SHIFT } * (1.0 - appear);
+        let scale = appear_scale(appear);
+        let (dx, dy) = scale_about(
+            scale,
+            (
+                self.target
+                    .unwrap_or(self.width / 2.0)
+                    .clamp(0.0, self.width),
+                if upward {
+                    height + clearance
+                } else {
+                    -clearance
+                },
+            ),
+            (self.width, height),
+        );
+        panel
+            .debug_selector(|| "downloads-popover".into())
+            .absolute()
+            .left(px(self.left + dx))
+            .opacity(appear)
+            .scale(scale)
+            .when_some(self.top, |this, top| {
+                this.top(px(top + clearance + shift + dy))
+            })
+            .when_some(self.bottom, |this, bottom| {
+                this.bottom(px(bottom + clearance - shift - dy))
+            })
+    }
 }
 
 fn inside_viewport(a: Rect, (vw, vh): (f32, f32)) -> bool {
@@ -938,8 +976,6 @@ pub fn downloads(c: &Chrome, appear: f32, closes_on_outside_press: bool, open: b
     let target = placed.target;
     let pointer = placed.pointer;
     let tucked = target.is_some() && pointer.is_none();
-    let clearance = placed.clearance();
-    let shift = if upward { SHIFT } else { -SHIFT } * (1.0 - appear);
     let shown = crate::pages::downloads::shown_downloads(c.state, &c.window.id);
     let items = &shown.items;
     let clearable = items.iter().any(|d| d.state != DownloadState::Downloading);
@@ -962,37 +998,13 @@ pub fn downloads(c: &Chrome, appear: f32, closes_on_outside_press: bool, open: b
         (items.len() as f32 * ROW).min(list_max)
     };
     let height = chrome_height + list;
-    let scale = appear_scale(appear);
-    let (dx, dy) = scale_about(
-        scale,
-        (
-            target
-                .unwrap_or(placed.width / 2.0)
-                .clamp(0.0, placed.width),
-            if upward {
-                height + clearance
-            } else {
-                -clearance
-            },
-        ),
-        (placed.width, height),
-    );
     if !open {
-        return div()
-            .absolute()
-            .left(px(placed.left + dx))
+        let shell = div()
             .w(px(placed.width))
             .h(px(height))
-            .when_some(placed.top, |this, top| {
-                this.top(px(top + clearance + shift + dy))
-            })
-            .when_some(placed.bottom, |this, bottom| {
-                this.bottom(px(bottom + clearance - shift - dy))
-            })
             .rounded(px(yukon_theme::tokens::radius::card()))
-            .scale(scale)
-            .bg(p.panel.opacity(appear * 0.55))
-            .into_any_element();
+            .bg(p.panel.opacity(0.55));
+        return placed.position(shell, height, appear).into_any_element();
     }
     let panel = closes_on_press_away(
         c,
@@ -1008,18 +1020,8 @@ pub fn downloads(c: &Chrome, appear: f32, closes_on_outside_press: bool, open: b
             )
         },
     );
-    let panel = panel
-        .debug_selector(|| "downloads-popover".into())
-        .absolute()
-        .left(px(placed.left + dx))
-        .opacity(appear)
-        .scale(scale)
-        .when_some(placed.top, |this, top| {
-            this.top(px(top + clearance + shift + dy))
-        })
-        .when_some(placed.bottom, |this, bottom| {
-            this.bottom(px(bottom + clearance - shift - dy))
-        })
+    let panel = placed
+        .position(panel, height, appear)
         .py(px(0.))
         .pt(px(PAD_TOP))
         .pb(px(PAD_BOTTOM));

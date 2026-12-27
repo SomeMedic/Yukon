@@ -591,7 +591,6 @@ pub(crate) fn render(
             ))
         })
         .when(glass && !clear, |el| {
-            // Keep native glass, with a neutral veil against saturated desktop colors.
             el.child(glass::regular_glass_fill(CORNER)).child(
                 div()
                     .absolute()

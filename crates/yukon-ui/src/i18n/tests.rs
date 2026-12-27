@@ -220,8 +220,6 @@ fn wrapped_literals(source: &str) -> Vec<String> {
     }
     for call in ["t(", "tf(", "tr(", "i18n::text("] {
         for (at, _) in source.match_indices(call) {
-            // Match both imported helpers and qualified paths, not methods or
-            // unrelated calls such as format(), text_input() or x.set().
             if source[..at].ends_with(|ch: char| ch.is_alphanumeric() || ch == '_' || ch == '.') {
                 continue;
             }
