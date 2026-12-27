@@ -150,7 +150,7 @@ impl Link<'_> {
             }
             links::open_url(&host, &window, &current, &url, mode);
         })
-        .debug_selector(move || format!("{selector}-{index}").into())
+        .debug_selector(move || format!("{selector}-{index}"))
         .when_some(self.bookmark.cloned(), |button, id| {
             let context = favorite_context(c, tab);
             button.on_mouse_down(MouseButton::Right, move |event, window, cx| {

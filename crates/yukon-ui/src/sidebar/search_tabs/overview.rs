@@ -20,7 +20,7 @@ pub(super) fn order(state: &BrowserState, window: &str, rows: &mut [Row]) {
         .collect();
     rows.sort_by_key(|r| match &r.kind {
         RowKind::Tab { id, .. } => positions.get(id).copied().unwrap_or(usize::MAX),
-        _ => usize::MAX,
+        RowKind::Closed { .. } => usize::MAX,
     });
 }
 

@@ -453,7 +453,7 @@ mod tests {
             let image = mask.image();
             assert!(Arc::ptr_eq(&image, &mask.image()));
             let data = image.bgra8_bytes(0).unwrap();
-            assert!(data.chunks_exact(4).any(|pixel| pixel[3] > 128));
+            assert!(data.as_chunks::<4>().0.iter().any(|pixel| pixel[3] > 128));
             for step in -20..=20 {
                 let v = step as f32 / 20.;
                 for edge in [-1., 1.] {

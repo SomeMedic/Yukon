@@ -1304,7 +1304,7 @@ fn clear_dialog(
             profile_name.map(|name| {
                 SharedString::from(crate::i18n::tf(
                     "From your {name} profile",
-                    &[("name", &name)],
+                    &[("name", name)],
                 ))
             }),
             None,

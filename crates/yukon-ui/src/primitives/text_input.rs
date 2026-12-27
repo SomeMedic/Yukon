@@ -792,9 +792,7 @@ pub use super::text_input_wrap::{
     TextRow, WrappedText, clamp_scroll, decomposed_without_last_scalar, reveal_scroll,
     visual_target,
 };
-use super::text_input_wrap::{
-    clamp_to_boundary, next_boundary, normalize_newlines, previous_boundary,
-};
+use super::text_input_wrap::{clamp_to_boundary, next_boundary, normalize_newlines, previous_boundary};
 
 fn is_word(piece: &str) -> bool {
     piece.chars().any(char::is_alphanumeric)
@@ -4044,7 +4042,7 @@ impl Element for InputLine {
             && field.inline.marked().is_none()
             && field.pointer.drag.drop_caret().is_none()
             && !cx.reduce_motion())
-        .then(|| (field.feedback, field.style.caret));
+        .then_some((field.feedback, field.style.caret));
         let input = self.input.clone();
         window.on_mouse_event(move |_: &MouseDownEvent, phase, _, cx| {
             if phase.capture() && input.read(cx).pointer.drag.selecting() {
