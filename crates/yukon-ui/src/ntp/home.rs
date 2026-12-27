@@ -12,7 +12,7 @@ use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
 use yukon_theme::layout::home::*;
 
-pub(super) fn tracked(text: &str, size: f32, tracking: f32, weight: FontWeight) -> gpui::Div {
+pub(crate) fn tracked(text: &str, size: f32, tracking: f32, weight: FontWeight) -> gpui::Div {
     div()
         .flex()
         .items_center()
@@ -126,9 +126,11 @@ pub(super) fn page(
             c.window.id.clone(),
             crate::onboarding::tour::Anchor::Page,
         ))
-        .when(carbon || !c.wallpaper_home(), |root| {
-            root.child(home_art::home_backdrop(theme, c.p.dark))
-        })
+        .when(
+            (carbon || !c.wallpaper_home())
+                && !crate::sidebar::search_tabs::is_open(c.window.id.as_str()),
+            |root| root.child(home_art::home_backdrop(theme, c.p.dark)),
+        )
         .when(carbon, |root| {
             root.child(
                 div()

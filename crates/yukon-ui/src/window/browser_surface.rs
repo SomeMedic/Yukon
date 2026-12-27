@@ -8,8 +8,21 @@ use std::sync::{Arc, OnceLock};
 use yukon_theme::BrowserTheme;
 
 impl Chrome<'_> {
+    pub(crate) fn private_home(&self) -> bool {
+        self.layout.browser_theme.is_some()
+            && self.window.kind == yukon_state::windows::WindowKind::Incognito
+            && !crate::sidebar::search_tabs::is_open(self.window.id.as_str())
+            && self.active.is_some_and(|tab| {
+                tab.shows_new_tab()
+                    && !self.shows_extension_new_tab_page(Some(tab))
+                    && !super::page_overlays::shows_empty_card(self.state, tab)
+                    && self.state.split_of(tab.id.as_str()).is_none()
+            })
+    }
+
     pub(crate) fn wallpaper_home(&self) -> bool {
         self.layout.browser_theme.is_some()
+            && !crate::sidebar::search_tabs::is_open(self.window.id.as_str())
             && !self.window.profile_id.is_incognito()
             && self.window.kind != yukon_state::windows::WindowKind::Incognito
             && self.active.is_some_and(|tab| {
@@ -25,6 +38,67 @@ pub(super) fn backdrop(c: &Chrome, theme: BrowserTheme, home: bool) -> AnyElemen
     let colors = theme.colors(c.p.dark);
     if home && theme != BrowserTheme::Carbon {
         return crate::ntp::home_backdrop(theme, c.p.dark);
+    }
+    if theme == BrowserTheme::Lagoon
+        && c.p.glass
+        && crate::look::glass_permitted()
+        && !c.look.high_contrast
+        && !c.window.profile_id.is_incognito()
+        && !c.private_home()
+    {
+        let dark = c.p.dark;
+        let web = c.active.filter(|tab| {
+            (tab.url.starts_with("https://") || tab.url.starts_with("http://"))
+                && !crate::sidebar::search_tabs::is_open(c.window.id.as_str())
+        });
+        let tint = web
+            .and_then(|tab| tab.live.theme_color)
+            .unwrap_or_else(|| yukon_theme::RgbaColor::hex(0x392F23));
+        let wash = match (web.is_some(), dark) {
+            (true, false) => 0.61,
+            (true, true) => 0.68,
+            (false, false) => 0.77,
+            (false, true) => 0.54,
+        };
+        return div()
+            .absolute()
+            .inset_0()
+            .bg(hsla(if web.is_some() {
+                tint.with_alpha(1.)
+            } else {
+                colors.chrome
+            }))
+            .when(web.is_none(), |root| {
+                root.child(
+                    canvas(
+                        move |_, window, cx| water_texture(dark, true, window, cx),
+                        move |frame, image, window, _| {
+                            let Some(image) = image else { return };
+                            let painted = ObjectFit::Cover.get_bounds(frame, image.size(0));
+                            if let Err(error) = window.paint_image(
+                                frame,
+                                painted,
+                                Corners::all(px(0.)),
+                                image,
+                                0,
+                                false,
+                            ) {
+                                log::warn!("cannot paint Lagoon backdrop: {error:#}");
+                            }
+                        },
+                    )
+                    .absolute()
+                    .inset_0()
+                    .size_full(),
+                )
+            })
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .bg(hsla(colors.surface.with_alpha(wash))),
+            )
+            .into_any_element();
     }
     let fill = if c.window.profile_id.is_incognito() {
         c.p.panel
@@ -42,6 +116,25 @@ pub(super) fn navigation(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
+    if c.private_home() {
+        let palette = c.look.private_home_palette();
+        let private = Chrome {
+            drag_source: Default::default(),
+            memo: c.memo.clone(),
+            p: &palette,
+            ..*c
+        };
+        return div()
+            .absolute()
+            .inset_0()
+            .child(super::theme_toolbar::private_header(&private))
+            .when(theme == BrowserTheme::Canoe && !panel_shown, |root| {
+                root.child(crate::sidebar::theme_rails::render(
+                    &private, true, window, cx,
+                ))
+            })
+            .into_any_element();
+    }
     let rail = match theme {
         BrowserTheme::Lagoon => c
             .layout
@@ -58,9 +151,14 @@ pub(super) fn navigation(
         .into_any_element()
 }
 
-fn water_texture(dark: bool, window: &mut Window, cx: &mut App) -> Option<Arc<RenderImage>> {
-    static LAYERS: [OnceLock<Arc<RenderImage>>; 2] = [const { OnceLock::new() }; 2];
-    let slot = &LAYERS[usize::from(dark)];
+fn water_texture(
+    dark: bool,
+    diffuse: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<Arc<RenderImage>> {
+    static LAYERS: [OnceLock<Arc<RenderImage>>; 4] = [const { OnceLock::new() }; 4];
+    let slot = &LAYERS[usize::from(dark) + 2 * usize::from(diffuse)];
     if let Some(image) = slot.get() {
         return Some(image.clone());
     }
@@ -71,8 +169,10 @@ fn water_texture(dark: bool, window: &mut Window, cx: &mut App) -> Option<Arc<Re
     let source = image::ImageBuffer::<image::Rgba<u8>, _>::from_raw(w, h, &*pixels)?;
     Some(
         slot.get_or_init(|| {
-            let small = image::imageops::thumbnail(&source, (w / 4).max(1), (h / 4).max(1));
-            let soft = image::imageops::blur(&small, 0.68);
+            let width = if diffuse { 48 } else { (w / 4).max(1) };
+            let height = (h * width / w.max(1)).max(1);
+            let small = image::imageops::thumbnail(&source, width, height);
+            let soft = image::imageops::blur(&small, if diffuse { 2.4 } else { 0.68 });
             Arc::new(RenderImage::new([image::Frame::new(soft)]))
         })
         .clone(),
@@ -83,8 +183,7 @@ pub(crate) fn water_glass(c: &Chrome, rect: Rect, radius: f32) -> AnyElement {
     let dark = c.p.dark;
     let full = size(px(c.layout.width), px(c.layout.height));
     let sidebar = c.layout.sidebar == Some(rect);
-    let [base, wash, light, rim] =
-        yukon_theme::water_glass_colors(dark, sidebar).map(hsla);
+    let [base, wash, light, rim] = yukon_theme::water_glass_colors(dark, sidebar).map(hsla);
     div()
         .absolute()
         .inset_0()
@@ -92,7 +191,7 @@ pub(crate) fn water_glass(c: &Chrome, rect: Rect, radius: f32) -> AnyElement {
         .bg(base)
         .child(
             canvas(
-                move |_, window, cx| water_texture(dark, window, cx),
+                move |_, window, cx| water_texture(dark, false, window, cx),
                 move |frame, image, window, _| {
                     let Some(image) = image else { return };
                     let origin = point(frame.origin.x - px(rect.x), frame.origin.y - px(rect.y));

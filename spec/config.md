@@ -56,6 +56,10 @@ Yukon never creates the folder. `yukon config init` does, or the user does.
   `carbon` for the compact rail or `canoe` for the bottom tab bar in **Settings › Appearance › Browser theme**.
   Older sessions without a selection start with Lagoon. The choice is saved locally and leaves profile colors,
   the optional top-level `theme` file and the `interfaceStyle` preference intact.
+- `settings.language` accepts `system`, `en`, `ru` and `zh-Hans`. Russian is available in the desktop
+  interface. Strings without a translation use the English source text. This setting leaves the web content language unchanged.
+- On Mac, open `yukon://appearance` in a tab to preview themes and adjust the color scheme and tab controls.
+  The system settings window remains available with Command–Comma.
 - `settings.showTabAudioIcon` shows the audio indicator on desktop tabs by default. Turning it off
   leaves playback and mute commands available.
 - `settings.appearance` selects the color scheme independently. Use `auto` to follow the system or

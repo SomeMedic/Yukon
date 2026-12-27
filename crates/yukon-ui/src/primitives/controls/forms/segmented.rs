@@ -1,4 +1,5 @@
 use super::*;
+use yukon_theme::layout::appearance;
 
 pub mod segmented_metrics {
     use crate::primitives::tokens::{concentric, radius, space};
@@ -17,6 +18,7 @@ pub mod segmented_metrics {
         #[default]
         Regular,
         Large,
+        Appearance(yukon_theme::BrowserTheme),
     }
 
     impl Size {
@@ -24,6 +26,7 @@ pub mod segmented_metrics {
             match self {
                 Size::Regular => space::XXS,
                 Size::Large => space::XS,
+                Size::Appearance(_) => super::appearance::SEGMENT_INSET,
             }
         }
 
@@ -31,17 +34,24 @@ pub mod segmented_metrics {
             match self {
                 Size::Regular => radius::control(),
                 Size::Large => radius::card(),
+                Size::Appearance(yukon_theme::BrowserTheme::Lagoon) => 20.,
+                Size::Appearance(_) => 10.,
             }
         }
 
         pub fn segment_radius(self) -> f32 {
-            concentric(self.track_radius(), self.inset())
+            match self {
+                Size::Appearance(yukon_theme::BrowserTheme::Lagoon) => 18.,
+                Size::Appearance(_) => 8.,
+                _ => concentric(self.track_radius(), self.inset()),
+            }
         }
 
         pub fn segment_height(self) -> f32 {
             match self {
                 Size::Regular => HEIGHT - 2. * Size::Regular.inset(),
                 Size::Large => LARGE_HEIGHT,
+                Size::Appearance(_) => super::appearance::SEGMENT_HEIGHT,
             }
         }
     }
@@ -292,6 +302,9 @@ impl RenderOnce for Segmented {
         let wrap = self.wrap;
         let selector = self.selector.clone();
         let segment_radius = size.segment_radius();
+        let themed = matches!(size, SegmentedSize::Appearance(_));
+        let fill_color = if themed { p.panel } else { indicator_fill(&p) };
+        let border = if themed { p.divider } else { p.control_border };
         let images = self
             .options
             .iter()
@@ -317,10 +330,12 @@ impl RenderOnce for Segmented {
                 .w(px(span.w))
                 .h(px(span.h))
                 .rounded(px(segment_radius))
-                .bg(indicator_fill(&p))
-                .border(px(seg::TRACK_BORDER))
-                .border_color(p.control_border)
-                .shadow(vec![indicator_shadow(&p)])
+                .bg(fill_color)
+                .when(!themed, |this| {
+                    this.border(px(seg::TRACK_BORDER))
+                        .border_color(p.control_border)
+                        .shadow(vec![indicator_shadow(&p)])
+                })
                 .when_some(selector.clone(), |this, name| {
                     this.debug_selector(move || format!("{name}:thumb"))
                 })
@@ -386,9 +401,8 @@ impl RenderOnce for Segmented {
                     .h(px(height))
                     .rounded(px(segment_radius))
                     .when(on && !painted, |this| {
-                        this.bg(indicator_fill(&p))
-                            .border(px(seg::TRACK_BORDER))
-                            .border_color(p.control_border)
+                        this.bg(fill_color)
+                            .when(!themed, |this| this.border(px(seg::TRACK_BORDER)).border_color(p.control_border))
                     })
                     .when(!on && !disabled, |this| {
                         this.hover(move |s| s.bg(p.row_hover))
@@ -423,7 +437,7 @@ impl RenderOnce for Segmented {
                                 pressed.scale,
                             ))
                         }
-                        SegmentFace::Labeled(glyph) => this.px(px(space::L)).child(press_scaled(
+                        SegmentFace::Labeled(glyph) => this.px(px(if themed { appearance::SEGMENT_PAD } else { space::L })).child(press_scaled(
                             div()
                                 .flex()
                                 .items_center()
@@ -432,6 +446,7 @@ impl RenderOnce for Segmented {
                                 .child(
                                     crate::primitives::tokens::typography::TextRole::BodyEmphasis
                                         .apply(div())
+                                        .when(themed, |this| this.text_size(px(appearance::SEGMENT_LABEL)).font_weight(gpui::FontWeight::MEDIUM))
                                         .text_color(ink)
                                         .whitespace_nowrap()
                                         .child(label),
@@ -441,11 +456,11 @@ impl RenderOnce for Segmented {
                         SegmentFace::Text => this
                             .text_size(px(match size {
                                 SegmentedSize::Regular => type_size::small(),
-                                SegmentedSize::Large => type_size::body(),
+                                SegmentedSize::Large | SegmentedSize::Appearance(_) => type_size::body(),
                             }))
                             .line_height(px(match size {
                                 SegmentedSize::Regular => line_height::small(),
-                                SegmentedSize::Large => line_height::body(),
+                                SegmentedSize::Large | SegmentedSize::Appearance(_) => line_height::body(),
                             }))
                             .font_weight(if on && size == SegmentedSize::Large {
                                 gpui::FontWeight::SEMIBOLD
@@ -473,8 +488,14 @@ impl RenderOnce for Segmented {
             })
             .rounded(px(size.track_radius()))
             .border(px(seg::TRACK_BORDER))
-            .border_color(p.control_border)
-            .bg(p.text.opacity(0.05))
+            .border_color(border)
+            .bg(p.text.opacity(if !themed {
+                0.05
+            } else if p.dark {
+                0.075
+            } else {
+                0.046
+            }))
             .p(px(size.inset() - seg::TRACK_BORDER))
             .when(disabled, |this| {
                 this.opacity(DISABLED_OPACITY)
@@ -487,6 +508,7 @@ impl RenderOnce for Segmented {
                     div()
                         .flex()
                         .flex_row()
+                        .when(themed, |this| this.gap(px(appearance::SEGMENT_GAP)))
                         .when(wrap, |this| this.flex_wrap())
                         .when(fill, |this| this.w_full())
                         .prepaint_listener_ignores_scroll(true)

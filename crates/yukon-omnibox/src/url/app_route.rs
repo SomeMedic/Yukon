@@ -4,6 +4,7 @@ const APP_PAGES: &[&str] = &[
     "history",
     "bookmarks",
     "downloads",
+    "appearance",
     "plugin",
     #[cfg(debug_assertions)]
     "design-system",
@@ -42,6 +43,18 @@ pub fn app_url_route(url: &str) -> Option<AppRoute> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn appearance_routes_to_the_desktop_without_changing_settings_links() {
+        assert_eq!(
+            app_url_route("yukon://appearance"),
+            Some(AppRoute::Page("appearance"))
+        );
+        assert_eq!(
+            app_url_route("yukon://settings/appearance"),
+            Some(AppRoute::Settings(Some("appearance".into())))
+        );
+    }
 
     #[test]
     fn component_gallery_is_a_debug_page_only() {

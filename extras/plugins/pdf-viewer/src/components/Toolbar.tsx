@@ -1,6 +1,7 @@
 import { Icon, LiquidGlass, TextInput } from "yukon/widgets";
+import { PDF_BAR, railWidth } from "../chrome.ts";
 import { parsePageInput } from "../keys.ts";
-import { DIVIDER, ICON_ITEM, ITEM, ITEM_ACTIVE, ITEM_IDLE, PAPER, TOOLS, percent } from "../look.ts";
+import { DIVIDER, ICON_ITEM, ITEM, ITEM_ACTIVE, ITEM_IDLE, PAPER, TOOLS, middleTruncate, percent } from "../look.ts";
 import { HIGHLIGHT_COLORS } from "../store.ts";
 import type { DocumentStore } from "../store.ts";
 import type { Paper, RowSetting, Tool } from "../types.ts";
@@ -66,14 +67,17 @@ function Counter(props: Props) {
   }
   return (
     <div
-      class={`${ITEM} px-3 ${ITEM_IDLE}`}
+      class={`${ITEM} px-1 gap-2 ${ITEM_IDLE}`}
       onClick={() => {
         scheduleHint(setUi, null);
         setUi({ jump: true, jumpText: "", menu: false, colors: false });
       }}
       onHover={(event: { hovered: boolean }) => scheduleHint(setUi, event.hovered ? "Go to page" : null)}
     >
-      <div class="text-sm text-foreground whitespace-nowrap">{count ? `${doc.page + 1} / ${count}` : "–"}</div>
+      <div class="flex flex-row justify-center items-center min-w-[33px] h-[26px] px-1 rounded-[6px] bg-surface-hover border border-border">
+        <div class="text-sm text-foreground font-medium">{count ? String(doc.page + 1) : "–"}</div>
+      </div>
+      <div class="text-sm text-foreground whitespace-nowrap">{count ? `of ${count}` : ""}</div>
     </div>
   );
 }
@@ -244,42 +248,66 @@ function Menu(props: Props) {
 export function Toolbar(props: Props) {
   const { doc, ui, setUi } = props;
   const reading = doc.mode === "read";
+  const width = doc.viewport.width + railWidth(doc.sidebarTab, doc.sidebarOpen);
+  const compact = width > 0 && width < 780;
+  const narrow = width > 0 && width < 570;
+  const tools = ui.tools && !ui.menu && !doc.find.open;
+  const command = (name: string, icon: string, label: string, onClick: () => void, active = false) => (
+    <IconButton id={name} icon={icon} label={label} active={active} setUi={setUi} onClick={onClick} />
+  );
+  const edit = () => {
+    if (doc.find.open) doc.closeFind();
+    setUi({ tools: !tools, menu: false, colors: false });
+  };
   return (
-    <div class="absolute top-3 left-0 right-0 flex flex-row justify-center px-4">
-      <div class="relative flex flex-col items-center">
-        <div class="relative h-10 rounded-full overflow-hidden border border-border shadow-md">
-          <LiquidGlass radius={20} />
-          <div class="relative flex flex-row items-center h-full p-1 gap-0.5">
-            <IconButton id="sidebar" icon="sidebar.left" label="Sidebar  ⌥⌘S" active={doc.sidebarOpen} setUi={setUi} onClick={() => doc.toggleSidebar()} />
-            <Counter {...props} />
-            {reading ? null : <ZoomPill {...props} />}
-            <div class={DIVIDER} />
+    <div class="absolute top-0 left-0 right-0">
+      <div class={`relative flex flex-row items-center h-[${PDF_BAR}px] ${compact ? "px-2" : "px-4"} bg-surface`}>
+        {command("sidebar", "sidebar.left", "Sidebar  ⌥⌘S", () => doc.toggleSidebar(), doc.sidebarOpen)}
+        {compact ? null : <div class="pl-3 text-[15px] font-medium text-foreground truncate min-w-0">{middleTruncate(doc.name, Math.min(48, Math.floor((width - 600) / 9)))}</div>}
+        <div class="flex-1" />
+        {narrow ? null : command("previous", "chevron.up", "Previous page", () => doc.stepPage(-1))}
+        <Counter {...props} />
+        {narrow ? null : command("next", "chevron.down", "Next page", () => doc.stepPage(1))}
+        {reading || narrow ? null : <div class={DIVIDER} />}
+        {reading || narrow ? null : <ZoomPill {...props} />}
+        <div class="flex-1" />
+        {command("tools", reading ? "textformat" : "pencil.tip", reading ? "Reading options" : "Markup and reading", edit, tools || doc.tool !== "select" || reading)}
+        {command("find", "magnifyingglass", "Find  ⌘F", () => {
+          setUi({ tools: false, menu: false, colors: false });
+          if (doc.find.open) doc.closeFind();
+          else doc.openFind();
+        }, doc.find.open)}
+        {narrow ? null : command("print", "printer", "Print…  ⌘P", () => void doc.print())}
+        <IconButton id="save" icon="arrow.down.to.line" label={doc.dirty ? "Save changes  ⌘S" : "Save  ⌘S"} setUi={setUi} onClick={() => void doc.save(false)}>
+          {doc.dirty ? <div class="absolute top-[6px] right-[6px] size-[6px] rounded-full bg-accent" /> : null}
+        </IconButton>
+        {command("menu", "ellipsis", "More", () => setUi({ menu: !ui.menu, colors: false, tools: false }), ui.menu)}
+      </div>
+      <div class="h-px bg-border" />
+      {tools ? (
+        <div class="absolute top-[62px] left-0 right-0 flex flex-row justify-center">
+          <div class={`flex ${narrow ? "flex-col" : "flex-row"} items-center gap-1 p-1 rounded-xl border border-border bg-surface shadow-md`}>
+            {narrow && !reading ? <ZoomPill {...props} /> : null}
             {reading ? <ReadControls {...props} /> : <ToolPills {...props} />}
-            <div class={DIVIDER} />
             <ModeSwitch {...props} />
-            <IconButton id="find" icon="magnifyingglass" label="Find  ⌘F" active={doc.find.open} setUi={setUi} onClick={() => (doc.find.open ? doc.closeFind() : doc.openFind())} />
-            <IconButton id="save" icon="square.and.arrow.down" label={doc.dirty ? "Save changes  ⌘S" : "Save  ⌘S"} setUi={setUi} onClick={() => void doc.save(false)}>
-              {doc.dirty ? <div class="absolute top-[6px] right-[6px] size-[6px] rounded-full bg-accent" /> : null}
-            </IconButton>
-            <IconButton id="menu" icon="ellipsis" label="More" active={ui.menu} setUi={setUi} onClick={() => setUi({ menu: !ui.menu, colors: false })} />
           </div>
         </div>
-        {ui.colors && !reading ? (
-          <div class="absolute top-[48px] left-0 right-0 flex flex-row justify-center">
-            <ColorPopover {...props} />
-          </div>
-        ) : null}
-        {ui.menu ? (
-          <div class="absolute top-[48px] right-0">
-            <Menu {...props} />
-          </div>
-        ) : null}
-        {ui.hint && !ui.menu && !ui.colors ? (
-          <div class="absolute top-[46px] left-0 right-0 flex flex-row justify-center">
-            <div class="px-2 py-1 rounded-md bg-foreground text-background text-xs whitespace-nowrap shadow-sm">{ui.hint}</div>
-          </div>
-        ) : null}
-      </div>
+      ) : null}
+      {ui.colors && tools && !reading ? (
+        <div class={`absolute ${narrow ? "top-[178px]" : "top-[110px]"} left-0 right-0 flex flex-row justify-center`}>
+          <ColorPopover {...props} />
+        </div>
+      ) : null}
+      {ui.menu ? (
+        <div class="absolute top-[58px] right-2">
+          <Menu {...props} />
+        </div>
+      ) : null}
+      {ui.hint && !ui.menu && !ui.colors ? (
+        <div class={`absolute ${tools ? "top-[110px]" : "top-[58px]"} left-0 right-0 flex flex-row justify-center`}>
+          <div class="px-2 py-1 rounded-md bg-foreground text-background text-xs whitespace-nowrap shadow-sm">{ui.hint}</div>
+        </div>
+      ) : null}
     </div>
   );
 }

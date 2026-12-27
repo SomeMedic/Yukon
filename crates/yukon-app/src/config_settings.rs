@@ -1,12 +1,12 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use serde_json::{Map, Value};
 use yukon_state::ProfileId;
 use yukon_state::persistence::session::LoadOptions;
 use yukon_state::platform::current_default_sources;
 use yukon_state::settings::{PeekModifier, RETIRED_SETTING_KEYS, Settings, SplitLinkModifier};
 use yukon_state::shortcuts::Shortcut;
-use serde_json::{Map, Value};
 
 use crate::plugins::defaults::{CONFIG_FILE, CONFIG_SETTING_KEYS, same_value};
 use excluded::EXCLUDED;
@@ -110,7 +110,7 @@ pub const DESCRIBED: &[(&str, &str)] = &[
         "interfaceScale",
         "must be 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45 or 1.5",
     ),
-    ("language", "must be system, en or zh-Hans"),
+    ("language", "must be system, en, ru or zh-Hans"),
     (
         "sidebarTextSize",
         "must be default, large, larger or a whole number of points from 11 to 20",

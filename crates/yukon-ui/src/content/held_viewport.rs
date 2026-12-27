@@ -1,9 +1,9 @@
+use gpui::{AnyElement as El, Corners, IntoElement, ParentElement, Pixels, Styled, Window, div};
 use yukon_engine::Rect as EngineRect;
 use yukon_state::TabId;
 use yukon_state::model::{EffectiveLayout, Orientation};
 use yukon_state::splits::{SplitSlot, SplitView as Split};
 use yukon_state::tabs::Tab;
-use gpui::{AnyElement as El, Corners, IntoElement, ParentElement, Pixels, Styled, Window, div};
 
 use crate::content::split_view::{Divider, build_split_geometry, cut, pane_rects, split_geometry};
 use crate::window::{browser_window::BrowserWindowView, chrome::Chrome, layout::*};
@@ -346,7 +346,13 @@ impl BrowserWindowView {
         let tab = (!f).then(|| self.state.active_tab(self.window_id.as_str()))??;
         let sp = self.state.split_of(tab.id.as_str())?;
         let g = l.frame.split_gap;
-        Some(held_split_geometry(sp, l.page(), h, g, r))
+        let mut held = held_split_geometry(sp, l.page(), h, g, r);
+        if l.browser_theme.is_some() {
+            for (_, rect) in held.panes.iter_mut().chain(&mut held.viewports) {
+                *rect = crate::content::split_view::pane_body(l, *rect);
+            }
+        }
+        Some(held)
     }
     pub(crate) fn active_pane(&self, page: Rect, tab: &TabId) -> Rect {
         let Some(sp) = self.state.split_of(tab.as_str()) else {
@@ -356,6 +362,9 @@ impl BrowserWindowView {
         let r = Raster::new(f32::from_bits(self.ui.scale_bits));
         for (id, rect) in held_split_geometry(sp, page, self.ui.native_page, gap, r).panes {
             if &id == tab {
+                let rect = self.layout.as_ref().map_or(rect, |layout| {
+                    crate::content::split_view::pane_body(layout, rect)
+                });
                 return Rect::new(page.x + rect.x, page.y + rect.y, rect.w, rect.h);
             }
         }

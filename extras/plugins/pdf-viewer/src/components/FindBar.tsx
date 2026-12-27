@@ -27,7 +27,7 @@ export function FindBar(props: { doc: DocumentStore }) {
   const find = doc.find;
   const label = countLabel(find);
   return (
-    <div class="absolute right-4 top-[62px]">
+    <div class="absolute right-4 top-[10px]">
       <div class="relative h-10 rounded-[14px] overflow-hidden border border-border shadow-md">
         <LiquidGlass radius={14} />
         <div class="relative flex flex-row items-center h-full gap-1 pl-3 pr-1.5">

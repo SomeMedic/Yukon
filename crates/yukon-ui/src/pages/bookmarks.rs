@@ -1,4 +1,5 @@
 pub mod edits;
+mod grid;
 pub mod model;
 pub mod open;
 
@@ -10,14 +11,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::scale::px;
-use yukon_state::bookmarks::{BookmarkNode, BookmarkTree};
-use yukon_state::omnibox::url::resolve_input;
-use yukon_state::{BookmarkId, ProfileId, TabId, WindowId};
-use yukon_theme::tokens::{radius, space};
 use gpui::{
     AnyElement, App, ElementId, Entity, FocusHandle, MouseButton, Pixels, Point, SharedString,
     Window, div, prelude::*,
 };
+use yukon_state::bookmarks::{BookmarkNode, BookmarkTree};
+use yukon_state::omnibox::url::resolve_input;
+use yukon_state::{BookmarkId, ProfileId, TabId, WindowId};
+use yukon_theme::tokens::{radius, space};
 
 use self::edits::RemovedBookmarks;
 use self::model::{Drop, SearchIndex, Selection, Target};
@@ -68,6 +69,9 @@ pub struct BookmarksUi {
     pub seeded: bool,
     pub menu: Option<PageMenu>,
     pub list_width: f32,
+    list_mode: bool,
+    all_folders: bool,
+    grid_width: f32,
     pub drop: Option<Drop>,
     pub undo: Option<Undo>,
     pub generation: u64,
@@ -83,6 +87,7 @@ pub struct Listing {
     tree: Option<Arc<BookmarkTree>>,
     folder: Option<BookmarkId>,
     query: String,
+    all_folders: bool,
     pub ids: Rc<Vec<BookmarkId>>,
     revision: u64,
     members: HashSet<BookmarkId>,
@@ -136,6 +141,9 @@ impl BookmarksUi {
             seeded: false,
             menu: None,
             list_width: 0.0,
+            grid_width: yukon_theme::layout::library::MAX_WIDTH,
+            list_mode: false,
+            all_folders: false,
             drop: None,
             undo: None,
             generation: 0,
@@ -150,6 +158,7 @@ impl BookmarksUi {
 
     fn listing(&mut self, tree: Option<&Arc<BookmarkTree>>, query: &str) -> Rc<Listing> {
         if let Some(listing) = &self.listing
+            && listing.all_folders == self.all_folders
             && listing.is_for(tree, self.folder.as_ref(), query)
         {
             return Rc::clone(listing);
@@ -166,6 +175,10 @@ impl BookmarksUi {
                 };
                 index.matching(query)
             }
+            Some(tree) if self.all_folders => model::matching(tree, "")
+                .into_iter()
+                .filter(|id| matches!(tree.get(id.as_str()), Some(BookmarkNode::Url { .. })))
+                .collect(),
             Some(tree) => model::listed(tree, self.folder.as_ref(), query),
             None => Vec::new(),
         };
@@ -173,6 +186,7 @@ impl BookmarksUi {
             tree: tree.cloned(),
             folder: self.folder.clone(),
             query: query.to_owned(),
+            all_folders: self.all_folders,
             revision: virtual_list::next_revision(),
             members: ids.iter().cloned().collect(),
             ids: Rc::new(ids),
@@ -205,9 +219,10 @@ impl BookmarksUi {
         for ancestor in tree.ancestors(folder.as_str()) {
             self.expanded.insert(ancestor);
         }
-        if self.folder.as_ref() != Some(&folder) {
+        if self.all_folders || self.folder.as_ref() != Some(&folder) {
             self.selection.clear();
         }
+        self.all_folders = false;
         self.folder = Some(folder);
     }
 }
@@ -678,6 +693,9 @@ impl RenderOnce for BookmarksPage {
             cx,
             |_, cx| BookmarksUi::new(cx),
         );
+        if self.host.supports_browser_themes() {
+            super::shell::bind_search(&self.window, &self.tab, &search, &p, cx);
+        }
         let query = search.read(cx).text().to_owned();
         let tree = self.tree.clone();
         if let Some(tree) = tree.as_deref() {
@@ -691,7 +709,11 @@ impl RenderOnce for BookmarksPage {
                     matches!(tree.get(f.as_str()), Some(BookmarkNode::Folder { .. }))
                 });
                 if !exists {
-                    ui.folder = Some(tree.bar());
+                    ui.folder = Some(if self.host.supports_browser_themes() && !ui.list_mode {
+                        grid::initial_folder(tree)
+                    } else {
+                        tree.bar()
+                    });
                     ui.selection.clear();
                 }
                 if ui.query_seen != query {
@@ -743,25 +765,43 @@ impl RenderOnce for BookmarksPage {
         let undo_count = state.undo.as_ref().map(|u| u.count);
 
         let header = header(&ctx, &search, selected_count, &listing.ids);
-        let tree_view = folder_tree(
-            &ctx,
-            &tree_rows,
-            folder.as_ref().filter(|_| !searching),
-            into_folder.as_ref(),
-            &state.expanded,
-        );
-        let list = list_card(
-            &ctx,
-            ListView {
-                tree: tree.as_deref(),
-                listing: &listing,
-                state,
-                searching,
-            },
-            &query,
-            &folder_title,
-            folder,
-        );
+        let themed = ctx.host.supports_browser_themes();
+        let view = ListView {
+            tree: tree.as_deref(),
+            listing: &listing,
+            state,
+            searching,
+        };
+        let content = if themed && !state.list_mode {
+            grid::board(&ctx, &view)
+        } else {
+            let tree_view = folder_tree(
+                &ctx,
+                &tree_rows,
+                folder.as_ref().filter(|_| !searching),
+                into_folder.as_ref(),
+                &state.expanded,
+            );
+            let list = list_card(&ctx, view, &query, &folder_title, folder);
+            div()
+                .min_h_0()
+                .flex_1()
+                .flex()
+                .flex_col()
+                .when(themed, |page| page.child(grid::list_toolbar(&ctx)))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_h_0()
+                        .flex()
+                        .px(px(space::XL))
+                        .pb(px(space::XL))
+                        .gap(px(space::XL))
+                        .child(tree_view)
+                        .child(list),
+                )
+                .into_any_element()
+        };
         div()
             .id("bookmarks-page")
             .debug_selector(|| "bookmarks-page".into())
@@ -775,17 +815,7 @@ impl RenderOnce for BookmarksPage {
                 move |drag, _, cx| land_drop(&ctx, drag, cx)
             })
             .child(header)
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .px(px(space::XL))
-                    .pb(px(space::XL))
-                    .gap(px(space::XL))
-                    .child(tree_view)
-                    .child(list),
-            )
+            .child(content)
             .child(cover.marker())
             .when_some(undo_count, |this, count| {
                 this.child(undo_toast(&ctx, count))
@@ -817,28 +847,21 @@ fn header(
             .items_center()
             .gap(px(space::M))
             .when(ctx.host.supports_browser_themes(), |row| {
-                row.child(
-                    PushButton::new("bookmarks-new-folder", "New Folder", &p)
-                        .selector("bookmarks-new-folder")
-                        .kind(crate::primitives::controls::ButtonKind::Primary)
-                        .on_click(move |_, _, cx| {
-                            let Some(bar) = crate::bookmarks_bar::BarCtx::for_window(
-                                &folder.host,
-                                &folder.emit,
-                                &folder.window,
-                                &folder.p,
-                                folder.glass,
-                                cx,
-                            ) else {
-                                return;
-                            };
-                            if let Some(parent) = folder.ui.read(cx).folder.clone() {
-                                crate::bookmarks_bar::dialog::prompt_new_folder(
-                                    &bar, parent, None, None, cx,
-                                );
-                            }
-                        }),
-                )
+                row.child(super::shell::library_action(
+                    "bookmarks-new-folder",
+                    "New Folder",
+                    Some(Icon::FolderBadgePlus),
+                    true,
+                    &p,
+                    move |_, _, cx| {
+                        let Some(bar) = folder.bar(cx) else { return };
+                        if let Some(parent) = folder.ui.read(cx).folder.clone() {
+                            crate::bookmarks_bar::dialog::prompt_new_folder(
+                                &bar, parent, None, None, cx,
+                            );
+                        }
+                    },
+                ))
             })
             .child(
                 div().debug_selector(|| "bookmarks-organize".into()).child(
@@ -1147,7 +1170,7 @@ fn track_drop(
                 fraction,
                 &dragging,
                 ui.folder.as_ref(),
-                !query.trim().is_empty(),
+                ui.all_folders || !query.trim().is_empty(),
             )
         } else if ui.drop.as_ref().is_some_and(mine) {
             None
@@ -1256,6 +1279,24 @@ fn list_card(
         .into_any_element()
 }
 
+fn list_key(keys: &PageCtx, key_list: &[BookmarkId], event: &gpui::KeyDownEvent, cx: &mut App) {
+    let key = event.keystroke.key.as_str();
+    let command = crate::keybindings::primary_modifier_on(
+        yukon_state::shortcuts::Platform::current(),
+        &event.keystroke.modifiers,
+    );
+    if key == "backspace" || key == "delete" {
+        let doomed = keys.ui.read(cx).selection.in_order(key_list);
+        keys.remove(doomed, cx);
+    } else if key == "a" && command {
+        let all = key_list.to_vec();
+        keys.ui.update(cx, |ui, cx| {
+            ui.selection.select_all(&all);
+            cx.notify();
+        });
+    }
+}
+
 fn rows_view(ctx: &PageCtx, tree: &BookmarkTree, view: &ListView) -> AnyElement {
     let listing = view.listing;
     let state = view.state;
@@ -1272,23 +1313,7 @@ fn rows_view(ctx: &PageCtx, tree: &BookmarkTree, view: &ListView) -> AnyElement 
         .size_full()
         .track_focus(&state.focus)
         .child(measure_width(&keys.ui))
-        .on_key_down(move |event, _, cx| {
-            let key = event.keystroke.key.as_str();
-            let command = crate::keybindings::primary_modifier_on(
-                yukon_state::shortcuts::Platform::current(),
-                &event.keystroke.modifiers,
-            );
-            if key == "backspace" || key == "delete" {
-                let doomed = keys.ui.read(cx).selection.in_order(&key_list);
-                keys.remove(doomed, cx);
-            } else if key == "a" && command {
-                let all = key_list.to_vec();
-                keys.ui.update(cx, |ui, cx| {
-                    ui.selection.select_all(&all);
-                    cx.notify();
-                });
-            }
-        })
+        .on_key_down(move |event, _, cx| list_key(&keys, &key_list, event, cx))
         .child(
             div()
                 .id("bookmark-rows")
@@ -1313,7 +1338,7 @@ fn rows_view(ctx: &PageCtx, tree: &BookmarkTree, view: &ListView) -> AnyElement 
                                 view.searching,
                             );
                             match row {
-                                Some(row) => bookmark_row(ctx, &row, listed, width),
+                                Some(row) => bookmark_row(ctx, &row, listed, width, false),
                                 None => div().flex_none().h(px(model::ROW)).into_any_element(),
                             }
                         }),
@@ -1327,7 +1352,9 @@ fn bookmark_row(
     row: &RowData,
     listed: &Rc<Vec<BookmarkId>>,
     width: f32,
+    grid: bool,
 ) -> AnyElement {
+    use yukon_theme::layout::library;
     let p = ctx.p;
     let index = row.index;
     let more_size = yukon_theme::tokens::icon_button::L;
@@ -1340,17 +1367,7 @@ fn bookmark_row(
             &row.title,
         )
     });
-    let ghost_favicon = favicon.clone();
-    let glyph = match favicon {
-        Some(shown) => render_favicon(&shown, 16., &p),
-        None => crate::bookmarks_bar::sf(
-            ctx.host.as_ref(),
-            "folder",
-            model::FOLDER_ICON,
-            model::FOLDER_ICON_BOX,
-            p.icon,
-        ),
-    };
+    let cover = grid.then(|| grid::cover(ctx, row, favicon.as_ref()));
     let drag = BookmarkDrag {
         ids: DragIds {
             row: row.id.clone(),
@@ -1359,7 +1376,7 @@ fn bookmark_row(
         },
         label: row.title.clone(),
         detail: row.detail.clone(),
-        favicon: ghost_favicon,
+        favicon: favicon.clone(),
         width,
         p,
         host: ctx.host.clone(),
@@ -1390,13 +1407,24 @@ fn bookmark_row(
             .when(top, |this| this.top(px(-model::DROP_LINE / 2.)))
             .when(!top, |this| this.bottom(px(-model::DROP_LINE / 2.)))
     };
-    list::ListRow::new(("bookmark-row", row.index), &p)
+    let base = list::ListRow::new(("bookmark-row", row.index), &p)
         .label(row.title.clone())
         .selected(selected)
         .drop_target(row.highlighted)
-        .density(list::ListRowDensity::Option)
-        .trailing_icon_layout(model::ROW, space::ML, more_size)
-        .flex_none()
+        .when(!grid, |row| {
+            row.density(list::ListRowDensity::Option)
+                .trailing_icon_layout(model::ROW, space::ML, more_size)
+                .flex_none()
+        })
+        .when(grid, |row| {
+            row.height(library::CARD_HEIGHT)
+                .padding(0., 0.)
+                .corner(library::tile_radius(p.browser_theme))
+                .gap(px(library::LABEL_GAP))
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+        })
         .debug_selector({
             let title = row.title.clone();
             move || format!("bookmark-row:{title}")
@@ -1432,7 +1460,37 @@ fn bookmark_row(
         })
         .on_drag(drag, |drag, _, _, cx| cx.new(|_| drag.clone()))
         .map(|this| aims_drops(this, &mover, target, &probe))
-        .child(glyph)
+        .when(row.line_above, |this| this.child(line(true)))
+        .when(row.line_below, |this| this.child(line(false)))
+        .child(probe.marker());
+    let menu_button = move || {
+        IconButton::new(("bookmark-more", index), Icon::Ellipsis, &p)
+            .selector(format!("bookmark-more-{index}"))
+            .size(more_size)
+            .glyph(crate::primitives::controls::ROW_GLYPH)
+            .tooltip("More actions", &p)
+            .on_click(move |_, window, cx| {
+                let at = window.mouse_position();
+                more.open_row_menu(&more_id, selected, &more_list, at, window, cx);
+            })
+    };
+    if grid {
+        return base
+            .children(cover)
+            .child(grid::caption(row, &p, menu_button()))
+            .into_any_element();
+    }
+    let glyph = match favicon {
+        Some(shown) => render_favicon(&shown, 16., &p),
+        None => crate::bookmarks_bar::sf(
+            ctx.host.as_ref(),
+            "folder",
+            model::FOLDER_ICON,
+            model::FOLDER_ICON_BOX,
+            p.icon,
+        ),
+    };
+    base.child(glyph)
         .child(
             div()
                 .min_w_0()
@@ -1455,23 +1513,10 @@ fn bookmark_row(
                 .flex_none()
                 .size(px(more_size.box_size))
                 .when(state.selected || state.hovered, |slot| {
-                    slot.child(
-                        IconButton::new(("bookmark-more", index), Icon::Ellipsis, &p)
-                            .selector(format!("bookmark-more-{index}"))
-                            .size(more_size)
-                            .glyph(crate::primitives::controls::ROW_GLYPH)
-                            .tooltip("More actions", &p)
-                            .on_click(move |_, window, cx| {
-                                let at = window.mouse_position();
-                                more.open_row_menu(&more_id, selected, &more_list, at, window, cx);
-                            }),
-                    )
+                    slot.child(menu_button())
                 })
                 .into_any_element()
         })
-        .when(row.line_above, |this| this.child(line(true)))
-        .when(row.line_below, |this| this.child(line(false)))
-        .child(probe.marker())
         .into_any_element()
 }
 

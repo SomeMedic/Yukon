@@ -2,6 +2,25 @@ use super::{ChromeLayout, EffectiveLayout, HeldPageSpans, Rect, ToolbarPlace};
 use yukon_theme::BrowserTheme;
 
 impl ChromeLayout {
+    pub(crate) fn apply_private_home(&mut self, full_screen: bool) {
+        if self.browser_theme.is_none() || self.page_full_screen {
+            return;
+        }
+        self.frame.radius = 0.;
+        self.frame.inset = 0.;
+        self.header = 0.;
+        self.first_row_top = 0.;
+        self.sidebar = None;
+        self.sidebar_width = 0.;
+        self.sidebar_clip = None;
+        self.card = Rect::new(0., 0., self.width, self.height);
+        self.unreserved_card = self.card;
+        self.held = HeldPageSpans::new(self.card, self.card.w);
+        self.lights = (!full_screen)
+            .then_some([33., yukon_theme::layout::session_pages::PRIVATE_HEADER / 2.]);
+        self.controls = self.lights;
+    }
+
     pub(crate) fn apply_browser_theme(
         &mut self,
         theme: BrowserTheme,

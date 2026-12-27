@@ -31,6 +31,7 @@ pub enum ToggleLook {
     Form,
     NativeForm,
     Panel,
+    Appearance,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -66,6 +67,15 @@ impl ToggleLook {
                 knob: 13.,
                 inset: 1.,
             },
+            ToggleLook::Appearance => {
+                use yukon_theme::layout::appearance as a;
+                SwitchMetrics {
+                    width: a::SWITCH_WIDTH,
+                    height: a::SWITCH_HEIGHT,
+                    knob: a::SWITCH_KNOB,
+                    inset: a::SWITCH_PAD,
+                }
+            }
             ToggleLook::Panel => SwitchMetrics {
                 width: 30.,
                 height: 17.,
@@ -82,6 +92,7 @@ impl ToggleLook {
     fn colors(self, p: &Palette) -> (Hsla, Hsla, Option<Hsla>) {
         match self {
             ToggleLook::Panel => (p.toggle_off, p.accent, None),
+            ToggleLook::Appearance => (p.text.opacity(0.24), p.form_accent, None),
             ToggleLook::Form | ToggleLook::NativeForm => {
                 (p.switch_off, p.form_accent, Some(p.knob_border))
             }
@@ -303,7 +314,17 @@ impl RenderOnce for Toggle {
                                     .left(px(m.inset + m.travel() * progress))
                                     .size(px(m.knob))
                                     .rounded(px(capsule(m.knob)))
-                                    .bg(self.p.knob)
+                                    .bg(if look == ToggleLook::Appearance {
+                                        if on {
+                                            self.p.on_accent
+                                        } else {
+                                            crate::primitives::theme_bridge::hsla(
+                                                yukon_theme::RgbaColor::WHITE,
+                                            )
+                                        }
+                                    } else {
+                                        self.p.knob
+                                    })
                                     .when_some(knob_border, |this, border| {
                                         this.border(px(crate::primitives::tokens::HAIRLINE))
                                             .border_color(border)

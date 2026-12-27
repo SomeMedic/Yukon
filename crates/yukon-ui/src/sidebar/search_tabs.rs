@@ -3,15 +3,15 @@ use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
 use crate::scale::px;
+use gpui::{
+    AnyElement, App, Context, Entity, IntoElement, MouseButton, ParentElement, SharedString,
+    Styled, Window, div, point, prelude::*,
+};
 use yukon_state::group_panel::fuzzy_score;
 use yukon_state::groups::GroupColor;
 use yukon_state::omnibox::url::{display_url, host_of};
 use yukon_state::tabs::Tab;
 use yukon_state::{Action, BrowserState, EntryId, Millis, TabId, WindowId};
-use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, MouseButton, ParentElement, SharedString,
-    Styled, Window, div, point, prelude::*,
-};
 
 use crate::msg::Msg;
 use crate::primitives::fade_label::fade_label;
@@ -21,6 +21,8 @@ use crate::primitives::tokens::space;
 use crate::primitives::virtual_list::{self, VirtualItem, virtual_list};
 use crate::window::browser_window::BrowserWindowView;
 use crate::window::chrome::Chrome;
+
+mod overview;
 
 pub const WIDTH: f32 = 560.0;
 pub const TOP: f32 = 56.0;
@@ -418,15 +420,17 @@ struct CachedCandidates {
     stamp: StateStamp,
     open: Vec<Row>,
     closed: Vec<Row>,
+    themed: bool,
 }
 
 impl CachedCandidates {
-    fn build(state: &BrowserState, window: &str) -> Self {
+    fn build(state: &BrowserState, window: &str, themed: bool) -> Self {
         let (open, closed) = candidates(state, window);
         Self {
             stamp: StateStamp::capture(state),
             open,
             closed,
+            themed,
         }
     }
 }
@@ -443,7 +447,14 @@ struct CachedSections {
 impl CachedSections {
     fn build(state: &BrowserState, window: &str, query: &str, cached: &CachedCandidates) -> Self {
         let trimmed = query.trim();
-        let built = sections_from_candidates(state, window, trimmed, &cached.open, &cached.closed);
+        let mut built =
+            sections_from_candidates(state, window, trimmed, &cached.open, &cached.closed);
+        if cached.themed
+            && trimmed.is_empty()
+            && let Some(("Open Tabs", rows)) = built.first_mut()
+        {
+            overview::order(state, window, rows);
+        }
         let mut items = Vec::new();
         let mut total = 0usize;
         for (section, (title, rows)) in built.iter().enumerate() {
@@ -508,8 +519,8 @@ struct SearchCache {
 }
 
 impl SearchCache {
-    fn build(state: &BrowserState, window: &str) -> Self {
-        let candidates = CachedCandidates::build(state, window);
+    fn build(state: &BrowserState, window: &str, themed: bool) -> Self {
+        let candidates = CachedCandidates::build(state, window, themed);
         let sections = CachedSections::build(state, window, "", &candidates);
         Self {
             candidates,
@@ -522,7 +533,7 @@ impl SearchCache {
             return false;
         }
         if !self.candidates.stamp.matches(state) {
-            self.candidates = CachedCandidates::build(state, window);
+            self.candidates = CachedCandidates::build(state, window, self.candidates.themed);
         }
         self.sections = CachedSections::build(state, window, query, &self.candidates);
         true
@@ -540,6 +551,7 @@ struct Search {
     selected: usize,
     needs_scroll: bool,
     cache: SearchCache,
+    list: Option<bool>,
 }
 
 fn reveal_row_unclamped(vkey: &str, scroll: &gpui::ScrollHandle, selected: usize) {
@@ -585,8 +597,10 @@ impl Search {
         } else if self.selected >= total {
             self.selected = total - 1;
             self.needs_scroll = true;
-            let est = self.cache.sections().scroll_estimate(self.selected);
-            scroll.set_offset(point(gpui::px(0.0), px(-est)));
+            if !self.cache.candidates.themed {
+                let est = self.cache.sections().scroll_estimate(self.selected);
+                scroll.set_offset(point(gpui::px(0.0), px(-est)));
+            }
         } else if was_visible {
             self.needs_scroll = true;
         }
@@ -609,6 +623,23 @@ pub fn is_open(window: &str) -> bool {
 #[cfg(test)]
 pub(crate) fn query(window: &str) -> Option<String> {
     OPEN.with(|o| o.borrow().get(window).map(|search| search.query.clone()))
+}
+
+pub(crate) fn focus_search(key: &str, window: &mut Window, cx: &mut App) -> bool {
+    let input = OPEN.with(|state| {
+        state
+            .borrow()
+            .get(key)
+            .filter(|search| search.cache.candidates.themed)
+            .map(|search| search.input.clone())
+    });
+    if let Some(input) = input {
+        focus_input(&input, window, cx);
+        input.update(cx, |input, cx| input.select_all_text(cx));
+        true
+    } else {
+        false
+    }
 }
 
 pub fn close(window: &str) {
@@ -635,9 +666,20 @@ pub fn open(view: &BrowserWindowView, window: &mut Window, cx: &mut Context<Brow
         return;
     }
     let look = view.look.p;
-    let cache = SearchCache::build(&view.state, &key);
-    let first = first_selected_in(&cache.sections().sections);
-    let initial_scroll = cache.sections().scroll_estimate(first);
+    let themed = view
+        .layout
+        .is_some_and(|layout| layout.browser_theme.is_some());
+    let cache = SearchCache::build(&view.state, &key, themed);
+    let first = if themed {
+        overview::initial_index(&cache.sections().sections)
+    } else {
+        first_selected_in(&cache.sections().sections)
+    };
+    let initial_scroll = if themed {
+        0.
+    } else {
+        cache.sections().scroll_estimate(first)
+    };
     let vkey = list_key(&key);
     virtual_list::forget(&vkey);
     let scroll = virtual_list::owned_scroll_handle(vkey, &key);
@@ -645,13 +687,24 @@ pub fn open(view: &BrowserWindowView, window: &mut Window, cx: &mut Context<Brow
         scroll.set_offset(point(gpui::px(0.0), px(-initial_scroll)));
     }
     let input = cx.new(|cx| {
-        let mut input = TextInput::new("Search Tabs", cx);
+        let mut input = TextInput::new(
+            if themed {
+                crate::i18n::t("Search tabs")
+            } else {
+                "Search Tabs"
+            },
+            cx,
+        );
         input.set_style(
             InputStyle {
                 text: look.text,
                 placeholder: look.placeholder,
                 caret: look.text,
-                font_size: title_size(),
+                font_size: if themed {
+                    yukon_theme::layout::tabs::SEARCH_LABEL
+                } else {
+                    title_size()
+                },
                 ..InputStyle::default()
             },
             cx,
@@ -698,7 +751,9 @@ pub fn open(view: &BrowserWindowView, window: &mut Window, cx: &mut Context<Brow
                             search.selected =
                                 (search.selected as i64 + delta).clamp(0, last.max(0)) as usize;
                             if total > 0 {
-                                if search.selected == 0 {
+                                if search.cache.candidates.themed {
+                                    search.needs_scroll = true;
+                                } else if search.selected == 0 {
                                     scroll.set_offset(point(gpui::px(0.0), gpui::px(0.0)));
                                     search.needs_scroll = false;
                                 } else if !rebuilt
@@ -771,8 +826,9 @@ pub fn open(view: &BrowserWindowView, window: &mut Window, cx: &mut Context<Brow
                 _blur: blur,
                 query: String::new(),
                 selected: first,
-                needs_scroll: initial_scroll > 0.0,
+                needs_scroll: initial_scroll > 0.0 || themed,
                 cache,
+                list: None,
             },
         )
     });
@@ -926,6 +982,16 @@ pub fn panel(c: &Chrome) -> Option<AnyElement> {
                 cached.total,
             ))
         })?;
+    if c.layout.browser_theme.is_some() {
+        return Some(overview::render(
+            c,
+            input,
+            &sections,
+            selected,
+            needs_scroll,
+            revision,
+        ));
+    }
     let p = *c.p;
     let width = c.layout.width;
     let vkey = list_key(&key);
@@ -1203,7 +1269,7 @@ mod tests {
         use yukon_state::settings::SettingsPatch;
 
         let (mut s, ids, window, tabs) = strip_world("genius", 10);
-        let mut cache = SearchCache::build(&s, &window);
+        let mut cache = SearchCache::build(&s, &window, false);
 
         let first = Arc::clone(&cache.sections().sections);
         assert!(!cache.ensure(&s, &window, "   "));

@@ -238,11 +238,11 @@ export function PageCanvas(props: { doc: DocumentStore }) {
   const [from, to] = doc.visibleRange();
   const pages: number[] = [];
   for (let page = from; page < to; page++) pages.push(page);
-  const desk = PAPER[doc.paper].desk;
+  const desk = doc.paper === "light" ? "bg-surface-hover" : `bg-[${PAPER[doc.paper].desk}]`;
   return (
     <ScrollView
       direction="both"
-      class={`size-full bg-[${desk}]`}
+      class={`size-full ${desk}`}
       scrollTop={doc.target.top - base}
       scrollLeft={doc.target.left}
       scrollNonce={doc.target.nonce}

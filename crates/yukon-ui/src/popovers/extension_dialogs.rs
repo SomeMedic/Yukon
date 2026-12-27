@@ -1,7 +1,7 @@
-use yukon_theme::tokens::{TypeSize, space};
 use gpui::{
     AnyElement, IntoElement, ObjectFit, ParentElement, SharedString, Styled, div, img, prelude::*,
 };
+use yukon_theme::tokens::{TypeSize, space};
 
 use crate::host_data::{ExtensionInstallView, ExtensionList};
 use crate::msg::Msg;
@@ -29,6 +29,9 @@ pub fn install_dialog(c: &Chrome, install: &ExtensionInstallView) -> AnyElement 
         request: install.request_id.clone(),
         accepted: true,
     };
+    if c.layout.browser_theme.is_some() {
+        return themed_install_dialog(c, install, cancel, accept);
+    }
     let glyph = install.icon.clone().map(|icon| {
         img(icon)
             .size(px(EXTENSION_ICON))
@@ -104,6 +107,96 @@ pub fn install_dialog(c: &Chrome, install: &ExtensionInstallView) -> AnyElement 
             p,
         ))
         .into_any_element()
+}
+
+fn themed_install_dialog(
+    c: &Chrome,
+    install: &ExtensionInstallView,
+    cancel: Msg,
+    accept: Msg,
+) -> AnyElement {
+    use crate::primitives::sheets::access::{AccessPrompt, LEADING};
+    use crate::site::parts::sym;
+    let p = c.p;
+    let glyph = install
+        .icon
+        .as_ref()
+        .map(|image| {
+            img(image.clone())
+                .size(px(LEADING))
+                .flex_none()
+                .object_fit(ObjectFit::Contain)
+                .into_any_element()
+        })
+        .unwrap_or_else(|| {
+            div()
+                .flex_none()
+                .size(px(LEADING))
+                .rounded_full()
+                .bg(p.tab_selected)
+                .child(sym(c, "puzzlepiece.extension", 23., LEADING, p.accent))
+                .into_any_element()
+        });
+    let detail = (!install.permissions.is_empty()).then(|| {
+        let size = 14.5;
+        div()
+            .id("install-permissions")
+            .debug_selector(|| "install-permissions".into())
+            .min_h_0()
+            .max_h(px(PERMISSIONS_MAX_HEIGHT))
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .pt(px(7.))
+            .gap(px(14.))
+            .children(install.permissions.iter().map(|warning| {
+                div()
+                    .flex_none()
+                    .flex()
+                    .gap(px(12.))
+                    .text_size(px(size))
+                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .child(sym(c, "checklist", 15., 19., p.text))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .whitespace_normal()
+                            .child(SharedString::from(warning.clone())),
+                    )
+            }))
+            .into_any_element()
+    });
+    let message = if install.permissions.is_empty() {
+        NO_PERMISSIONS
+    } else {
+        "This extension will be able to:"
+    };
+    let name = if install.name.is_empty() {
+        crate::i18n::t("Extension")
+    } else {
+        &install.name
+    };
+    let args = &[("name", name)];
+    let question = match install.kind.as_str() {
+        "re-enable" => crate::i18n::tf("Turn “{name}” back on?", args),
+        "permissions" => crate::i18n::tf("“{name}” needs new permissions", args),
+        _ => crate::i18n::tf("Add “{name}”?", args),
+    };
+    AccessPrompt {
+        id: "extension-install",
+        close_id: "extension-install-close",
+        glyph,
+        source: crate::i18n::t("Browser extension").into(),
+        question: question.into(),
+        description: crate::i18n::t(message).into(),
+        detail,
+        decline: ("install-cancel", "Cancel", cancel.clone()),
+        accept: ("install-accept", install.action(), accept),
+        dismiss: cancel,
+    }
+    .dialog(c, c.layout.width)
+    .into_any_element()
 }
 
 #[derive(IntoElement)]
@@ -340,8 +433,24 @@ mod tests {
 
     #[gpui::test]
     fn install_requires_explicit_approval(cx: &mut gpui::TestAppContext) {
-        use crate::mock::HostCall;
         let browser = crate::tests::support::Browser::open(cx);
+        check_install(&browser, cx);
+    }
+
+    #[gpui::test]
+    fn themed_install_keeps_permissions_and_explicit_approval(cx: &mut gpui::TestAppContext) {
+        for theme in ["lagoon", "carbon", "canoe"] {
+            let browser = crate::tests::support::Browser::open_themed(cx);
+            browser.patch(
+                cx,
+                yukon_state::settings::SettingsPatch::new().set("browserTheme", theme),
+            );
+            check_install(&browser, cx);
+        }
+    }
+
+    fn check_install(browser: &crate::tests::support::Browser, cx: &mut gpui::TestAppContext) {
+        use crate::mock::HostCall;
         for (request, accepted) in [("cancel", false), ("allow", true)] {
             browser.host.set_extension_install(
                 browser.window.clone(),

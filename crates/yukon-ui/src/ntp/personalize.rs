@@ -296,6 +296,42 @@ fn theme_editor(
     .render()
 }
 
+fn appearance_link(
+    corner: &PersonalizeCorner,
+    ui: gpui::Entity<PersonalizeUi>,
+) -> impl IntoElement {
+    use crate::pages::{InternalPage, OpenPlan, PageKind, plan_open};
+    use crate::primitives::controls::{ButtonKind, PushButton};
+
+    let host = std::sync::Arc::clone(&corner.host);
+    let window_id = corner.window.clone();
+    let emit = corner.emit.clone();
+    PushButton::new("personalize-browser-theme", "Browser theme", &corner.p)
+        .selector("personalize-browser-theme")
+        .kind(ButtonKind::Link)
+        .icon(Icon::Palette)
+        .on_click(move |_, window, cx| {
+            ui.update(cx, |state, cx| {
+                state.open = false;
+                cx.notify();
+            });
+            let state = host.store().snapshot();
+            let url = InternalPage::Appearance.url();
+            let msg = match plan_open(&state, &window_id, PageKind::Appearance) {
+                OpenPlan::Activate(tab) => Msg::Store(Action::ActivateTab { tab }),
+                OpenPlan::NavigateIn(tab) => Msg::Navigate { tab, input: url },
+                OpenPlan::NewTab => Msg::Store(Action::NewTab {
+                    window: window_id.clone(),
+                    tab: yukon_state::NewTab {
+                        url: Some(url),
+                        ..Default::default()
+                    },
+                }),
+            };
+            emit.send(msg, window, cx);
+        })
+}
+
 fn panel(
     corner: &PersonalizeCorner,
     height: gpui::Pixels,
@@ -348,7 +384,17 @@ fn panel(
                         .flex()
                         .when(!corner.arrangement.side_by_side(), |this| this.flex_col())
                         .gap(px(PANEL_PAD))
-                        .child(div().flex_none().child(theme_editor(corner, selected, ui)))
+                        .child(
+                            div()
+                                .flex_none()
+                                .flex()
+                                .flex_col()
+                                .gap(px(space::M))
+                                .when(corner.theme.is_some(), |body| {
+                                    body.child(appearance_link(corner, ui.clone()))
+                                })
+                                .child(theme_editor(corner, selected, ui)),
+                        )
                         .child(tab_position(corner)),
                 ),
         );

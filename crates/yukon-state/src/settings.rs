@@ -6,14 +6,14 @@ use crate::omnibox::engines::{CustomSearchEngine, ExtensionSearchEngine, custom_
 use crate::omnibox::site_search::{
     CustomSiteSearch, custom_site_searches_from, without_engine_shortcuts,
 };
-use yukon_theme::{BrowserTheme, SidebarTextSize};
-use yukon_theme::layout::{
-    DEFAULT_SIDEBAR_WIDTH, FrameRules, PAGE_FRAME_DEFAULT, PAGE_FRAME_MAX, PAGE_FRAME_MIN,
-};
 use indexmap::IndexMap;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use yukon_theme::layout::{
+    DEFAULT_SIDEBAR_WIDTH, FrameRules, PAGE_FRAME_DEFAULT, PAGE_FRAME_MAX, PAGE_FRAME_MIN,
+};
+use yukon_theme::{BrowserTheme, SidebarTextSize};
 
 string_enum!(NewTabPosition { Top = "top", Bottom = "bottom", NextToCurrent = "nextToCurrent" } default Bottom);
 string_enum!(Placement { Top = "top", Bottom = "bottom" } default Bottom);
@@ -55,7 +55,7 @@ string_enum!(LiveFolderIcon { Folder = "folder", Service = "service" } default F
 string_enum!(EngineMode { Automatic = "automatic", Chromium = "chromium", Webkit = "webkit" } default Automatic);
 string_enum!(ReaderTextSize { Small = "small", Medium = "medium", Large = "large", Larger = "larger", Largest = "largest" } default Medium);
 string_enum!(ReaderFont { Serif = "serif", Sans = "sans" } default Serif);
-string_enum!(Language { System = "system", English = "en", SimplifiedChinese = "zh-Hans" } default System);
+string_enum!(Language { System = "system", English = "en", Russian = "ru", SimplifiedChinese = "zh-Hans" } default System);
 
 impl SelectedTabGlowSetting {
     pub const fn glow(self) -> yukon_theme::SelectedTabGlow {

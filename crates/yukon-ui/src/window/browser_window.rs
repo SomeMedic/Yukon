@@ -2565,6 +2565,23 @@ impl BrowserWindowView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if matches!(&find, FindMsg::Open)
+            && self.host.supports_browser_themes()
+            && self.state.tab(tab.as_str()).is_some_and(|shown| {
+                use crate::pages::InternalPage;
+                matches!(
+                    InternalPage::of(&shown.url),
+                    Some(
+                        InternalPage::Bookmarks { .. }
+                            | InternalPage::History { .. }
+                            | InternalPage::Downloads
+                    )
+                )
+            })
+            && crate::pages::focus_library_search(&self.window_id, &tab, window, cx)
+        {
+            return;
+        }
         let Some(state) = self.state.tab(tab.as_str()).map(|t| t.live.find.clone()) else {
             return;
         };
@@ -4382,6 +4399,25 @@ impl BrowserWindowView {
                 self.window_full_screen(window),
                 home,
             );
+            if home
+                && self
+                    .state
+                    .window(id)
+                    .is_some_and(|w| w.kind == yukon_state::windows::WindowKind::Incognito)
+                && self.state.active_tab(id).is_some_and(|tab| {
+                    self.state.split_of(tab.id.as_str()).is_none()
+                        && !crate::content::toolbar::shows_extension_new_tab_page(
+                            Some(tab),
+                            self.host
+                                .extension_new_tab_page(&self.window_id, &tab.id)
+                                .as_deref(),
+                        )
+                        && !crate::window::page_overlays::shows_empty_card(&self.state, tab)
+                })
+                && !crate::sidebar::search_tabs::is_open(id)
+            {
+                computed.apply_private_home(self.window_full_screen(window));
+            }
         }
         self.layout = Some(computed);
         computed
@@ -4858,6 +4894,12 @@ impl BrowserWindowView {
                         )
                     },
                 )
+            } else if layout.browser_theme.is_some() && split_held.is_some() {
+                SlotCorners {
+                    top: 0.,
+                    bottom: radius,
+                }
+                .native()
             } else {
                 corners
             };
@@ -5107,7 +5149,11 @@ impl BrowserWindowView {
         let raster = Raster::new(window.scale_factor());
         let radius = chrome.layout.page_corner_radius();
         let corners = SlotCorners {
-            top: if chrome.layout.toolbar > 0.0 {
+            top: if chrome.layout.toolbar > 0.0
+                || (chrome.layout.browser_theme.is_some()
+                    && self.full_screen_page().is_none()
+                    && self.state.split_of(active.id.as_str()).is_some())
+            {
                 0.0
             } else {
                 radius
@@ -5187,7 +5233,10 @@ impl BrowserWindowView {
                             .iter()
                             .find_map(|(view, rect)| (view == &id).then_some(*rect))
                             .unwrap_or(rect);
-                        Some((id, rect, slot(tab, rect, viewport)))
+                        let body = crate::content::split_view::pane_body(chrome.layout, rect);
+                        let viewport =
+                            crate::content::split_view::pane_body(chrome.layout, viewport);
+                        Some((id, rect, slot(tab, body, viewport)))
                     })
                     .collect();
                 split_view(
@@ -5709,7 +5758,9 @@ impl BrowserWindowView {
         let host = Arc::clone(&self.host);
         let native_menu = if self.host.native_menus()
             && !self.ui.menu.as_ref().is_some_and(|(target, _)| {
-                crate::popovers::context_menu::customized(self.window_id.as_str(), target)
+                (layout.browser_theme.is_some()
+                    && matches!(target, crate::msg::MenuTarget::Profile))
+                    || crate::popovers::context_menu::customized(self.window_id.as_str(), target)
             }) {
             self.ui.menu.take()
         } else {

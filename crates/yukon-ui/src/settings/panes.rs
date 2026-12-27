@@ -5,14 +5,14 @@ use std::sync::OnceLock;
 
 use crate::primitives::a11y::Accessible;
 use crate::scale::px;
+use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
+use serde_json::Value;
 use yukon_state::commands::Command;
 use yukon_state::model::TabLayout;
 use yukon_state::settings::{DEFAULT_PAGE_ZOOM_STOPS, OnLaunch, Settings, SettingsPatch};
 use yukon_state::shortcuts::Platform;
 use yukon_state::{Action, ProfileId};
 use yukon_theme::SidebarTextSize;
-use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
-use serde_json::Value;
 
 use crate::look::Palette;
 use crate::msg::Msg;
@@ -32,7 +32,7 @@ use crate::settings::rows::{self, Act, Control, Custom, Pane, Row, rows_for};
 use crate::settings::shortcut_rows::{command_rows, expanded_rows, menu_anchor};
 
 mod app_icon;
-mod browser_theme;
+pub(crate) mod browser_theme;
 #[cfg_attr(target_os = "macos", path = "panes/macos.rs")]
 mod platform;
 mod shortcut_names;
@@ -1772,9 +1772,9 @@ fn caption_scene(color: gpui::Hsla) -> gpui::Hsla {
 
 fn caption_preview(settings: &Settings, p: &Palette) -> AnyElement {
     use crate::primitives::tokens::spacing;
+    use gpui::FontWeight;
     use yukon_state::settings::{CaptionWeight, Placement};
     use yukon_theme::tokens::opacity;
-    use gpui::FontWeight;
 
     let (size, line_height, _) = TextRole::Title.metrics();
     let (text, backdrop) = caption_colors(settings.pip_caption_opacity);

@@ -1,14 +1,14 @@
 use std::sync::Arc;
 
 use crate::scale::px;
-use yukon_state::tabs::Tab;
-use yukon_state::windows::BrowserWindow;
-use yukon_state::windows::Popover;
-use yukon_state::{BrowserState, TabId};
 use gpui::{
     Context, Entity, FontWeight, Hsla, IntoElement, ParentElement, Pixels, Point, Render,
     SharedString, Styled, Window, div, prelude::*,
 };
+use yukon_state::tabs::Tab;
+use yukon_state::windows::BrowserWindow;
+use yukon_state::windows::Popover;
+use yukon_state::{BrowserState, TabId};
 
 use crate::host::UiHost;
 use crate::look::{Look, Palette};
@@ -247,7 +247,31 @@ impl<'a> Chrome<'a> {
     }
 }
 
+pub(crate) fn internal_title(url: &str) -> Option<&'static str> {
+    use crate::pages::{InternalPage, SCHEME};
+
+    if !url
+        .get(..SCHEME.len())
+        .is_some_and(|s| s.eq_ignore_ascii_case(SCHEME))
+    {
+        return None;
+    }
+    let page = InternalPage::of(url)?;
+    match page {
+        InternalPage::History { .. }
+        | InternalPage::Bookmarks { .. }
+        | InternalPage::Downloads
+        | InternalPage::Appearance => Some(crate::i18n::t(page.title())),
+        _ => None,
+    }
+}
+
 pub fn display_title(tab: &Tab) -> String {
+    if tab.custom_title.is_none()
+        && let Some(title) = internal_title(&tab.url)
+    {
+        return title.to_owned();
+    }
     let title = tab.display_title();
     if title == "New Tab"
         && (tab.own_title().is_empty()

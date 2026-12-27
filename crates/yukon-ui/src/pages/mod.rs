@@ -17,10 +17,13 @@ pub mod history_model;
 pub mod links;
 pub mod reader;
 mod shell;
+#[cfg(test)]
+pub(crate) use shell::library_search_focused;
+pub(crate) use shell::{focus_library_search, library_action};
 
+use gpui::{AnyElement, IntoElement, Styled};
 use yukon_state::omnibox::url::encode_uri_component;
 use yukon_state::{BrowserState, TabId, WindowId};
-use gpui::{AnyElement, IntoElement, Styled};
 
 use crate::chrome_slots::{self, SlotId};
 use crate::primitives::icons::Icon;
@@ -39,6 +42,7 @@ pub enum InternalPage {
         query: String,
     },
     Downloads,
+    Appearance,
     #[cfg(any(debug_assertions, feature = "preview"))]
     Components {
         section: Option<&'static str>,
@@ -111,6 +115,7 @@ impl InternalPage {
             "history" => InternalPage::History { query: text("q") },
             "bookmarks" => InternalPage::Bookmarks { query: text("q") },
             "downloads" => InternalPage::Downloads,
+            "appearance" => InternalPage::Appearance,
             #[cfg(any(debug_assertions, feature = "preview"))]
             "design-system" => InternalPage::Components {
                 section: components::section_anchor(rest),
@@ -131,6 +136,7 @@ impl InternalPage {
             InternalPage::History { .. } => PageKind::History,
             InternalPage::Bookmarks { .. } => PageKind::Bookmarks,
             InternalPage::Downloads => PageKind::Downloads,
+            InternalPage::Appearance => PageKind::Appearance,
             #[cfg(any(debug_assertions, feature = "preview"))]
             InternalPage::Components { .. } => PageKind::Components,
             InternalPage::Plugin { .. } => PageKind::Plugin,
@@ -157,6 +163,7 @@ impl InternalPage {
                 format!("yukon://bookmarks?q={}", encode_uri_component(query))
             }
             InternalPage::Downloads => "yukon://downloads".into(),
+            InternalPage::Appearance => "yukon://appearance".into(),
             #[cfg(any(debug_assertions, feature = "preview"))]
             InternalPage::Components { section } => match section {
                 Some(anchor) => format!("yukon://design-system#{anchor}"),
@@ -175,6 +182,7 @@ impl PageKind {
             PageKind::History => "History",
             PageKind::Bookmarks => "Bookmarks",
             PageKind::Downloads => "Downloads",
+            PageKind::Appearance => "Appearance",
             #[cfg(any(debug_assertions, feature = "preview"))]
             PageKind::Components => "Design System",
             PageKind::Plugin => "Plugin page",
@@ -191,6 +199,7 @@ impl PageKind {
                 query: String::new(),
             },
             PageKind::Downloads => InternalPage::Downloads,
+            PageKind::Appearance => InternalPage::Appearance,
             #[cfg(any(debug_assertions, feature = "preview"))]
             PageKind::Components => InternalPage::Components { section: None },
             PageKind::Plugin => InternalPage::Plugin { key: None },
@@ -247,6 +256,7 @@ pub fn internal_page(
     };
     Some(match page {
         InternalPage::NewTab => return None,
+        InternalPage::Appearance => crate::settings::panes::browser_theme::page(c, tab),
         InternalPage::History { query } => {
             chrome_slots::compose(SlotId::HistoryRoot, window, id, || {
                 history::HistoryPage::new(c, tab, query).into_any_element()
@@ -297,6 +307,15 @@ mod tests {
         }
         #[cfg(not(any(debug_assertions, feature = "preview")))]
         assert_eq!(InternalPage::of("yukon://design-system"), None);
+    }
+
+    #[test]
+    fn appearance_has_its_own_tab_and_preserves_settings_deep_links() {
+        let page = PageKind::Appearance.page();
+        assert_eq!(page.url(), "yukon://appearance");
+        assert_eq!(InternalPage::of("yukon://appearance/"), Some(page));
+        assert_eq!(InternalPage::of("yukon://settings/appearance"), None);
+        assert_eq!(InternalPage::of("https://appearance/"), None);
     }
 
     #[test]

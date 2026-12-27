@@ -8,10 +8,10 @@ use crate::primitives::symbol_glyphs::{
 };
 use crate::primitives::theme_bridge::hsla;
 use crate::scale::px;
-use yukon_theme::tokens::system::SYMBOL_MASK;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
+use yukon_theme::tokens::system::SYMBOL_MASK;
 
 use gpui::{Bounds, ContentMask, Hsla, Pixels, SharedString, TransformationMatrix, Window};
 
@@ -128,6 +128,7 @@ icons! {
     HifiSpeakers => "hifispeaker.2", "<rect x=\"1.75\" y=\"3\" width=\"6.5\" height=\"11\" rx=\"1.5\"/><circle cx=\"5\" cy=\"10\" r=\"1.8\"/><path d=\"M9.75 3h3a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-3\"/>";
     PinSlash => "pin.slash", "<path d=\"M5.75 2.25h4.5M6.75 2.25v4L4.5 9h7l-2.25-2.75v-4M8 9v4.75M2.5 2.5l11 11\"/>";
     PinFill => "pin.fill", "<path d=\"M5.75 2.25h4.5M6.75 2.25v4L4.5 9h7l-2.25-2.75v-4Z\" fill=\"#000\"/><path d=\"M8 9v4.75\"/>";
+    CompressVertical => "rectangle.compress.vertical", "<rect x=\"1.75\" y=\"6.75\" width=\"12.5\" height=\"2.5\" rx=\"1.25\"/><path d=\"M8 1v3.25M6 2.25 8 4.25l2-2M8 15v-3.25M6 13.75 8 11.75l2 2\"/>";
     ChevronUpDown => "chevron.up.chevron.down", "<path d=\"M5 6.25 8 3.25l3 3M5 9.75l3 3 3-3\"/>";
     CheckCircleFill => "checkmark.circle.fill", "<defs><mask id=\"c\"><rect width=\"16\" height=\"16\" fill=\"#fff\"/><path d=\"M5.25 8.25 7.25 10.25 10.75 6\" stroke=\"#000\" stroke-width=\"1.6\"/></mask></defs><circle cx=\"8\" cy=\"8\" r=\"6.75\" fill=\"#000\" stroke=\"none\" mask=\"url(#c)\"/>";
     WarningFill => "exclamationmark.triangle.fill", "<defs><mask id=\"w\"><rect width=\"16\" height=\"16\" fill=\"#fff\"/><path d=\"M8 6v3.5M8 11.5v.25\" stroke=\"#000\" stroke-width=\"1.6\"/></mask></defs><path d=\"M8 1.75 14.75 13.75H1.25Z\" fill=\"#000\" mask=\"url(#w)\"/>";

@@ -6,9 +6,9 @@ use crate::window::chrome::Chrome;
 use crate::window::page_overlays::{
     HudShape, STATUS_HEIGHT, hud_plate, status_display, window_colors,
 };
+use gpui::{AnyElement, Hsla, SharedString, div, prelude::*};
 use yukon_state::{SplitId, TabId};
 use yukon_theme::tokens::space;
-use gpui::{AnyElement, Hsla, SharedString, div, prelude::*};
 
 pub(super) fn divider_mark(
     c: &Chrome,
@@ -19,6 +19,24 @@ pub(super) fn divider_mark(
     mark: Hsla,
 ) -> AnyElement {
     let stock = || {
+        if c.layout.browser_theme.is_some() {
+            let spacing = 3.;
+            let ink = c.p.text_secondary;
+            let hover = c.p.accent;
+            return div()
+                .id(("split-handle-mark", key))
+                .flex()
+                .gap(px(spacing))
+                .when(divider.vertical, |line| line.flex_col())
+                .children((0..3).map(|_| {
+                    div()
+                        .size(px(spacing))
+                        .rounded_full()
+                        .bg(ink)
+                        .group_hover(group.clone(), move |style| style.bg(hover))
+                }))
+                .into_any_element();
+        }
         let (w, h) = if divider.vertical {
             (HANDLE_THICKNESS, HANDLE_LENGTH)
         } else {

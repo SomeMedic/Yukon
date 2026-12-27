@@ -1,11 +1,12 @@
-use yukon_state::tabs::Tab;
-use yukon_state::windows::Popover;
 use gpui::{
     AnyElement, InteractiveElement, IntoElement, ParentElement, Styled, deferred, div,
     prelude::FluentBuilder,
 };
+use yukon_state::tabs::Tab;
+use yukon_state::windows::Popover;
 
 use crate::HostCommand;
+use crate::scale::px;
 use crate::site::controls::{
     hidden_elements_panel, site_button_place, site_controls_panel, zoom_panel,
 };
@@ -333,9 +334,28 @@ pub fn popover_layer(
                 c.host.send(HostCommand::RefreshSitePanel(tab.id.clone()));
             }
             let data = c.host.site_panel(&tab.id);
-            let place = at(SITE_PANEL_WIDTH);
-            let height = c.layout.height - place.top - yukon_theme::layout::panel::POPOVER_MARGIN;
-            place.hold(site_controls_panel(c, ui, tab, &data, height))
+            if let Some(theme) = c.layout.browser_theme {
+                let seat = crate::site::controls::summary::seat(
+                    theme,
+                    c.layout.width,
+                    c.layout.height,
+                    column.pane(),
+                    ui.show_site_details.get()
+                        || crate::site::model::site_origin(&tab.url).is_none(),
+                );
+                div()
+                    .absolute()
+                    .left(px(seat.x))
+                    .top(px(seat.y))
+                    .w(px(seat.w))
+                    .child(site_controls_panel(c, ui, tab, &data, seat.h))
+                    .into_any_element()
+            } else {
+                let place = at(SITE_PANEL_WIDTH);
+                let height =
+                    c.layout.height - place.top - yukon_theme::layout::panel::POPOVER_MARGIN;
+                place.hold(site_controls_panel(c, ui, tab, &data, height))
+            }
         }
         Popover::Zoom => {
             let tab = ui
@@ -362,6 +382,11 @@ pub fn popover_layer(
     let element = match corner {
         Some((x, y, from_right)) => panel_pose(c, element, (x, y), from_right, exit),
         None => element,
+    };
+    let element = if *popover == Popover::SiteControls && c.layout.browser_theme.is_some() {
+        crate::primitives::sheets::access::dim_popover(c.p, exit, element)
+    } else {
+        element
     };
     let element = if open {
         element

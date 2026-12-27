@@ -1,9 +1,9 @@
 use crate::scale::px;
-use yukon_theme::layout::panel;
 use gpui::{
     AnyElement, App, Bounds, ElementId, Hsla, IntoElement, ParentElement, Pixels, Point,
     RenderOnce, SharedString, Styled, Window, div, prelude::*,
 };
+use yukon_theme::layout::panel;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -771,6 +771,7 @@ pub fn entries_menu_with(
     placed_menu(c, id.into(), entries.into(), at, takes_focus, None)
 }
 
+mod profile_panel;
 mod slots;
 pub(crate) use slots::customized;
 use slots::placed_menu;
@@ -1492,6 +1493,7 @@ struct MenuList {
     takes_focus: bool,
     browser_owned: bool,
     placement: Option<(yukon_state::WindowId, MenuTarget)>,
+    profiles: Option<profile_panel::ProfilePanel>,
 }
 
 #[derive(Default)]
@@ -1666,7 +1668,10 @@ impl RenderOnce for MenuList {
                     });
                 }
             })
-            .child(level(&ctx, &self.entries, 0, "context-menu", false));
+            .child(match self.profiles {
+                Some(profiles) => profiles.render(&ctx, &self.entries),
+                None => level(&ctx, &self.entries, 0, "context-menu", false).into_any_element(),
+            });
         for (depth, (_, sub)) in subs.iter().enumerate() {
             let (Some(&left), Some(&top)) = (lefts.get(depth), tops.get(depth)) else {
                 break;

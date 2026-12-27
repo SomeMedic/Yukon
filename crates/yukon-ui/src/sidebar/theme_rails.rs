@@ -31,6 +31,7 @@ use yukon_state::{
     tabs::{SecurityState, Tab},
     windows::{Popover, WindowKind},
 };
+use yukon_theme::layout::session_pages::{PRIVATE_TAB_ICON, PRIVATE_TAB_LABEL};
 use yukon_theme::{BrowserTheme, RgbaColor};
 
 const SHELF_SHADOW: ShadowLevel = ShadowLevel {
@@ -634,8 +635,14 @@ fn reload(c: &Chrome, tab: &Tab, compact: bool) -> IconButton {
 fn address(c: &Chrome, tab: &Tab, shelf: Shelf, window: &mut Window, cx: &mut App) -> AnyElement {
     let p = c.p;
     let mut label = toolbar::page_host_label(&tab.url);
-    if shelf.private_home {
-        label = crate::i18n::tr("Incognito").to_owned();
+    if crate::sidebar::search_tabs::is_open(c.window.id.as_str()) {
+        label = crate::i18n::t("Tabs").to_owned();
+    } else if shelf.private_home {
+        label = crate::i18n::tr("Private Tab").to_owned();
+    } else if !c.state.settings.show_full_url
+        && let Some(title) = crate::window::chrome::internal_title(&tab.url)
+    {
+        label = title.to_owned();
     } else if tab.shows_new_tab() || c.host.new_tab_shown(&tab.id) || label.is_empty() {
         label = tab_row::shown_title(c, tab);
     } else if c.state.settings.show_full_url {
@@ -649,16 +656,30 @@ fn address(c: &Chrome, tab: &Tab, shelf: Shelf, window: &mut Window, cx: &mut Ap
         .min_w_0()
         .truncate()
         .text_color(p.text)
+        .when(shelf.private_home, |label| {
+            label
+                .text_size(px(PRIVATE_TAB_LABEL))
+                .font_weight(gpui::FontWeight::MEDIUM)
+        })
         .child(SharedString::from(label));
     tab_target(c, tab, shelf.row, shelf.row / 2., true, window, cx)
         .w(px(shelf.address))
         .px(px(if shelf.small { 7. } else { 11. }))
-        .gap(px(8.))
+        .gap(px(if shelf.private_home && !shelf.narrow {
+            19.
+        } else {
+            8.
+        }))
         .when(!shelf.private_home, |row| {
             TabControl::backing(row, p.row_selected).child(favicon(c, tab, shelf.icon, false, true))
         })
         .when(shelf.private_home, |row| {
-            row.child(icon(Icon::Incognito, 19., p.form_accent))
+            row.child(crate::primitives::icons::symbol_icon(
+                "theatermasks.fill",
+                Icon::Incognito,
+                PRIVATE_TAB_ICON,
+                p.form_accent,
+            ))
         })
         .child(
             div()

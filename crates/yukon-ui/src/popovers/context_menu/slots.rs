@@ -1,8 +1,8 @@
 use crate::chrome_slots::{SlotId, shown_for};
 use crate::msg::{MenuTarget, Msg};
 use crate::window::browser_window::BrowserWindowView;
-use yukon_state::TabId;
 use gpui::{Context, Window};
+use yukon_state::TabId;
 
 pub(super) fn menu_slot(target: &MenuTarget) -> Option<(SlotId, Option<&str>)> {
     Some(match target {
@@ -64,7 +64,20 @@ pub(super) fn placed_menu(
     takes_focus: bool,
     target: Option<&MenuTarget>,
 ) -> AnyElement {
+    let mut entries = entries;
+    let profiles = if matches!(target, Some(MenuTarget::Profile))
+        && c.layout.browser_theme.is_some()
+        && !entries.is_empty()
+    {
+        super::profile_panel::ProfilePanel::new(c, &mut entries)
+    } else {
+        None
+    };
+    let at = profiles.as_ref().map_or(at, |profiles| profiles.at);
+    let themed_profile = profiles.is_some();
+    let takes_focus = takes_focus || themed_profile;
     let body = MenuList {
+        profiles,
         at,
         id,
         entries,
@@ -81,14 +94,19 @@ pub(super) fn placed_menu(
             })
             .map(|target| (c.window.id.clone(), target.clone())),
     };
-    deferred(
-        anchored()
-            .position(at)
-            .snap_to_window_with_margin(px(MENU_MARGIN))
-            .child(body),
-    )
-    .with_priority(crate::window::overlay_layers::MODAL_PRIORITY)
-    .into_any_element()
+    let menu = anchored()
+        .position(at)
+        .snap_to_window_with_margin(px(MENU_MARGIN))
+        .child(body)
+        .into_any_element();
+    let menu = if themed_profile {
+        crate::primitives::sheets::access::dim_popover(c.p, 1., menu)
+    } else {
+        menu
+    };
+    deferred(menu)
+        .with_priority(crate::window::overlay_layers::MODAL_PRIORITY)
+        .into_any_element()
 }
 
 pub(super) fn compose_menu(

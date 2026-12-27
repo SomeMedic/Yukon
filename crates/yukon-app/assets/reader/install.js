@@ -2,8 +2,104 @@
 const KEY = Symbol.for("yukon.reader");
 if (!window[KEY]) {
   const SIZES = [16,18,20,23,26];
-  const FONTS = {"serif":"ui-serif, \"New York\", Charter, \"Iowan Old Style\", Georgia, serif","sans":"-apple-system, BlinkMacSystemFont, system-ui, \"Helvetica Neue\", sans-serif"};
-  const SHEET = ":host{all:initial !important;display:block !important;position:fixed !important;inset:0 !important;width:auto !important;height:auto !important;max-width:none !important;max-height:none !important;margin:0 !important;padding:0 !important;border:0 !important;overflow:hidden !important;z-index:2147483647 !important;background:none !important;contain:strict !important;visibility:visible !important;opacity:1 !important;}.scroller{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;outline:none;background:var(--ground);color:var(--ink);color-scheme:light;--ground:#FFFFFF;--ink:#1F1F1F;--quiet:#8A8A8E;--aside:#545458;--rule:#E6E6E6;--code:#F4F4F5;--wash:rgba(0, 0, 0, 0.06);--bar:rgba(255, 255, 255, 0.92);--picture:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}.scroller[data-theme=dark]{color-scheme:dark;--ground:#1C1C1E;--ink:#E2E2E4;--quiet:#8E8E93;--aside:#ABABB0;--rule:#3A3A3C;--code:#2C2C2E;--wash:rgba(255, 255, 255, 0.08);--bar:rgba(44, 44, 46, 0.92);--picture:brightness(0.92);}.column{box-sizing:content-box;max-width:65ch;margin:0 auto;padding:72px 28px 160px;font-family:var(--font);font-size:var(--size);line-height:1.65;overflow-wrap:break-word;}.masthead{margin:0 0 2.2em;}.headline{font-family:var(--font);font-size:1.8em;font-weight:700;line-height:1.18;letter-spacing:-0.01em;margin:0 0 12px;}.credit{font:400 14px/1.5 -apple-system, BlinkMacSystemFont, system-ui, \"Helvetica Neue\", sans-serif;color:var(--aside);margin:0;}.body p{margin:0 0 1.2em;}.body h1,.body h2,.body h3,.body h4,.body h5,.body h6{font-family:var(--font);line-height:1.3;margin:1.8em 0 .6em;}.body h1{font-size:1.45em;}.body h2{font-size:1.3em;}.body h3{font-size:1.15em;}.body h4,.body h5,.body h6{font-size:1em;}.body a{color:inherit;text-decoration:underline;text-decoration-color:var(--quiet);text-underline-offset:3px;}.body a:hover{text-decoration-color:var(--ink);}.body img,.body video,.body iframe,.body svg{max-width:100%;}.body img,.body video{height:auto;display:block;margin:1.5em auto;border-radius:6px;filter:var(--picture);}.body iframe{display:block;width:100%;aspect-ratio:16/9;height:auto;border:0;margin:1.5em 0;}.body figure{margin:1.8em 0;}.body figure img,.body figure video{margin:0 auto;}.body figcaption{font:400 13px/1.5 -apple-system, BlinkMacSystemFont, system-ui, \"Helvetica Neue\", sans-serif;color:var(--quiet);margin-top:.6em;}.body blockquote{margin:1.5em 0;padding:0 0 0 1.1em;border-left:3px solid var(--rule);color:var(--aside);}.body ul,.body ol{margin:0 0 1.2em;padding-left:1.4em;}.body ul{list-style:disc outside;}.body ol{list-style:decimal outside;}.body li{margin:.3em 0;}.body li>ul,.body li>ol{margin-bottom:0;}.body pre,.body code,.body kbd,.body samp{font-family:ui-monospace, \"SF Mono\", Menlo, monospace;font-size:.82em;}.body pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;line-height:1.5;}.body :not(pre)>code{background:var(--code);padding:.1em .35em;border-radius:4px;}.body hr{border:0;border-top:1px solid var(--rule);margin:2.4em 0;}.body table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;font:400 15px/1.5 -apple-system, BlinkMacSystemFont, system-ui, \"Helvetica Neue\", sans-serif;margin:0 0 1.2em;}.body th,.body td{border-bottom:1px solid var(--rule);padding:8px 12px 8px 0;text-align:left;vertical-align:top;}.body th{font-weight:600;}.body sup,.body sub{line-height:0;}.body details{margin:0 0 1.2em;}.body summary{cursor:pointer;}.bar{position:absolute;top:12px;right:18px;z-index:1;display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--bar);border:1px solid var(--rule);opacity:.55;transition:opacity 0.15s ease;font:500 12px/1 -apple-system, BlinkMacSystemFont, system-ui, \"Helvetica Neue\", sans-serif;--ground:#FFFFFF;--ink:#1F1F1F;--quiet:#8A8A8E;--aside:#545458;--rule:#E6E6E6;--code:#F4F4F5;--wash:rgba(0, 0, 0, 0.06);--bar:rgba(255, 255, 255, 0.92);--picture:none;color-scheme:light;}.bar[data-theme=dark]{--ground:#1C1C1E;--ink:#E2E2E4;--quiet:#8E8E93;--aside:#ABABB0;--rule:#3A3A3C;--code:#2C2C2E;--wash:rgba(255, 255, 255, 0.08);--bar:rgba(44, 44, 46, 0.92);--picture:brightness(0.92);color-scheme:dark;}.bar:hover,.bar:focus-within{opacity:1;}.bar button{all:unset;box-sizing:border-box;min-width:28px;height:24px;padding:0 7px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:var(--aside);cursor:default;}.bar button:hover{background:var(--wash);color:var(--ink);}.bar button:focus-visible{outline:2px solid var(--quiet);outline-offset:-2px;}";
+  const FONTS = { serif: 'Georgia, Charter, "Iowan Old Style", serif', sans: 'var(--ui)' };
+  const LABELS = {
+    en: {
+      heading: "Reading", exit: "Close Reader (Esc)", collapse: "Hide reading settings", smaller: "Smaller text", larger: "Larger text",
+      font: "Typeface", spacing: "Line spacing", points: " pt", papers: ["White", "Sepia", "Slate", "Night"],
+      time: (n) => n + " min read"
+    },
+    ru: {
+      heading: "Чтение", exit: "Закрыть режим чтения (Esc)", collapse: "Скрыть настройки чтения", smaller: "Уменьшить текст", larger: "Увеличить текст",
+      font: "Шрифт", spacing: "Интервал", points: " пт", papers: ["Белый", "Сепия", "Сланцевый", "Ночной"],
+      time(n) {
+        const forms = { one: "минута", few: "минуты", many: "минут" };
+        return n + " " + (forms[new Intl.PluralRules("ru").select(n)] || "минут") + " чтения";
+      }
+    },
+    "zh-Hans": {
+      heading: "阅读", exit: "退出阅读 (Esc)", collapse: "收起阅读设置", smaller: "缩小文字", larger: "放大文字",
+      font: "字体", spacing: "行距", points: " 磅", papers: ["白色", "棕褐色", "石板灰", "夜间"],
+      time: (n) => "阅读时间 " + n + " 分钟"
+    }
+  };
+  const SHEET = `
+:host{all:initial !important;display:block !important;position:fixed !important;inset:0 !important;width:auto !important;height:auto !important;max-width:none !important;max-height:none !important;margin:0 !important;padding:0 !important;border:0 !important;overflow:hidden !important;z-index:2147483647 !important;background:none !important;contain:strict !important;visibility:visible !important;opacity:1 !important}
+.scroller{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;outline:none;background:var(--ground);color:var(--ink);color-scheme:light;--ui:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--wash:color-mix(in srgb,var(--ink) 4.6%,transparent);--edge:var(--rule);--aside:var(--quiet);--code:var(--wash);--radius:21px;--tile:14px;--width:min(709px,calc(100vw - 392px));-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.scroller[data-theme=dark]{color-scheme:dark;--wash:color-mix(in srgb,var(--ink) 7.5%,transparent)}
+.scroller[data-layout=carbon]{--radius:10px;--tile:7px}
+.scroller[data-layout=canoe]{--radius:15px;--tile:2px;--edge:color-mix(in srgb,var(--ink) 38%,transparent)}
+.column{box-sizing:border-box;width:var(--width);margin:0 auto;padding:52px 0 160px;position:relative;right:100px;font-family:var(--font);font-size:var(--size);line-height:var(--leading);overflow-wrap:anywhere}
+.masthead{margin:0 0 10px}
+.headline{font-family:var(--font);font-size:clamp(32px,6vw,53px);font-weight:700;line-height:1.18;letter-spacing:-.047em;margin:17px 0 0}
+.credit{display:flex;align-items:center;flex-wrap:wrap;gap:11px;font:400 14px/20px var(--ui);color:var(--quiet);margin:0}
+.credit strong{font:600 15px/20px var(--ui);color:var(--ink);max-width:100%;overflow-wrap:anywhere}
+.credit span::before{content:"";display:inline-block;vertical-align:middle;width:3px;height:3px;border-radius:50%;background:var(--quiet);margin-right:11px}
+.mountains{position:relative;width:32px;height:16px;background:var(--paint);clip-path:polygon(0 100%,25% 31%,35% 52%,40% 40%,30% 27%,38% 16%,49% 29%,65% 0,100% 100%,25% 100%,40% 52%,35% 60%,20% 100%)}
+.body p{margin:0 0 1.2em}
+.body .lead{font-size:1.05em;line-height:calc(var(--leading) / 1.05);margin-bottom:24px}
+.body h1,.body h2,.body h3,.body h4,.body h5,.body h6{font-family:var(--font);line-height:1.3;margin:1.8em 0 .6em;}
+.body h1{font-size:1.45em;}
+.body h2{font-size:1.3em;}
+.body h3{font-size:1.15em;}
+.body h4,.body h5,.body h6{font-size:1em;}
+.body a{color:inherit;text-decoration:underline;text-decoration-color:var(--quiet);text-underline-offset:3px;}
+.body a:hover{text-decoration-color:var(--ink);}
+.body img,.body video,.body iframe,.body svg{max-width:100%;}
+.body img,.body video{height:auto;display:block;margin:1.5em auto;border-radius:var(--tile);}
+.body iframe{display:block;width:100%;aspect-ratio:16/9;height:auto;border:0;margin:1.5em 0;}
+.body blockquote{margin:1.5em 0;padding:0 0 0 1.1em;border-left:3px solid var(--rule);color:var(--aside);}
+.body ul,.body ol{margin:0 0 1.2em;padding-left:1.4em;}
+.body ul{list-style:disc outside;}
+.body ol{list-style:decimal outside;}
+.body li{margin:.3em 0;}
+.body li>ul,.body li>ol{margin-bottom:0;}
+.body pre,.body code,.body kbd,.body samp{font-family:ui-monospace, "SF Mono", Menlo, monospace;font-size:.82em;}
+.body pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;line-height:1.5;}
+.body :not(pre)>code{background:var(--code);padding:.1em .35em;border-radius:4px;}
+.body hr{border:0;border-top:1px solid var(--rule);margin:2.4em 0;}
+.body table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;font:400 15px/1.5 -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", sans-serif;margin:0 0 1.2em;}
+.body th,.body td{border-bottom:1px solid var(--rule);padding:8px 12px 8px 0;text-align:left;vertical-align:top;}
+.body th{font-weight:600;}
+.body sup,.body sub{line-height:0;}
+.body details{margin:0 0 1.2em;}
+.body summary{cursor:pointer;}
+.body figure{margin:24px 0 23px}
+.body figure img,.body figure video{margin:0 auto}
+.body figure.lead-art img{width:100%;height:clamp(145px,32vw,235px);object-fit:cover}
+.body figcaption{font:500 13px/16px var(--ui);color:var(--quiet);margin-top:10px}
+.bar{position:fixed;top:49px;left:calc(50% + var(--width)/2 - 55px);z-index:1;display:flex;flex-direction:column;gap:17px;box-sizing:border-box;padding:18px;width:224px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--edge);box-shadow:0 7px 38px #00000017;font:400 14px/1.25 var(--ui);max-height:calc(100vh - 65px);overflow:auto}
+.bar button,.bar select,.reopen{appearance:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;color:inherit;border:none;font:inherit;padding:0;background:none;border-radius:6px;cursor:pointer}
+.bar button:hover,.bar select:hover{background:var(--wash)}
+.bar button:focus-visible,.bar select:focus-visible,.reopen:focus-visible{outline:2px solid var(--paint);outline-offset:1px}
+.bar button:disabled{opacity:.35;cursor:default}
+.bar .top,.bar .size,.bar .line,.bar .chips{display:flex;align-items:center;justify-content:space-between}
+.bar .top{font-size:16px;font-weight:600;height:20px}
+.bar .close{width:23px;height:23px;font-size:21px;font-weight:400;color:var(--quiet);margin-right:-5px}
+.bar .size{width:100%;height:40px;flex-shrink:0;background:var(--wash);border-radius:10px;font-weight:500}
+.bar .smaller,.bar .larger{width:40px;height:40px;font-size:15px}
+.bar .larger{font-size:22px}
+.bar .face{position:relative;height:21px}
+.bar .face::before,.bar .face::after{content:"";position:absolute;right:3px;top:10px;width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+.bar .face::before{top:4px;transform:rotate(225deg)}
+.bar .font{font:400 17px/21px var(--font);width:100%;letter-spacing:-.047em}
+.bar .line{border-top:1px solid var(--rule);padding-top:17px}
+.bar .line::before{content:"";background:currentColor;height:1px;width:14px;box-shadow:0 -3px currentColor,0 3px currentColor;margin-right:9px}
+.bar .leading{font-weight:600;color:var(--paint);margin-left:auto;padding-left:5px;text-align:right}
+.bar .chip{width:37px;height:37px;border:2px solid transparent;border-radius:50%;padding:1px}
+.bar .chip::after{content:"";width:100%;height:100%;border-radius:50%;background:var(--dot);box-shadow:inset 0 0 0 1px #0000002b}
+.bar .chip[aria-pressed=true]{border-color:var(--paint)}
+.reopen{position:fixed;top:14px;right:14px;padding:8px 13px;z-index:1;font:600 15px/1.2 var(--ui);color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:20px}
+.scroller.folded .column{width:min(709px,calc(100vw - 48px));right:0;padding-top:64px}
+.scroller.folded .bar,.scroller:not(.folded) .reopen{display:none}
+@media(max-width:839px),(max-height:360px){
+.scroller:not(.folded) .column{width:min(709px,calc(100vw - 48px));right:0;padding-top:24px}
+.bar{position:relative;inset:auto;margin:20px auto 0;max-height:none;width:min(calc(100vw - 28px),320px);gap:12px;padding:15px}
+.bar .line{padding-top:12px}
+}
+@media(prefers-contrast:more){.scroller{--quiet:var(--ink)!important;--edge:currentColor}}
+@media(forced-colors:active){.bar .chip[aria-pressed=true]{outline:2px solid Highlight}.bar .chip::after{forced-color-adjust:none}}
+`;
   const MAX_MARKED = 40000;
   const ICON_MAX = 48;
   const LAZY = ["data-src", "data-srcset", "data-lazy-src", "data-original", "data-lazy", "data-url"];
@@ -148,16 +244,34 @@ if (!window[KEY]) {
       const minutes = Math.max(1, Math.round(words / 230));
       const author = (article.byline || "").replace(/\s+/g, " ").trim();
       const head = make("header", "masthead");
+      const credit = make("div", "credit");
+      this.minutes = minutes;
+      this.duration = make("span");
+      credit.append(make("i", "mountains"), make("strong", "", location.hostname || article.siteName || document.title));
+      if (author) credit.append(make("span", "", author));
+      credit.append(this.duration);
+      head.append(credit);
       if (title) head.append(make("h1", "headline", title));
-      head.append(make("p", "credit", [author, minutes + " min read"].filter(Boolean).join(" · ")));
       const body = make("div", "body");
       body.append(document.importNode(article.content, true));
       this.tidy(body, title, author);
+      body.querySelector("p")?.classList.add("lead");
+      const cover = body.querySelector("figure img");
+      if (cover) {
+        const fit = () => {
+          if (cover.naturalWidth >= 1.6 * cover.naturalHeight) cover.closest("figure")?.classList.add("lead-art");
+        };
+        if (cover.complete) fit();
+        else cover.addEventListener("load", fit, { once: true });
+      }
       page.append(head, body);
-      scroller.append(page);
-      const bar = make("div", "bar");
-      bar.append(this.button("close", "✕", "Close Reader (Esc)", () => this.hide()));
-      shadow.append(scroller, bar);
+      this.leading = "1.5";
+      this.paper = null;
+      this.source = null;
+      const bar = this.controls();
+      scroller.classList.toggle("folded", matchMedia("(max-width:839px),(max-height:360px)").matches);
+      scroller.append(bar, this.reopen, page);
+      shadow.append(scroller);
       shadow.addEventListener("click", (e) => {
         const link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
         const href = link ? link.getAttribute("href") || "" : "";
@@ -174,20 +288,128 @@ if (!window[KEY]) {
       this.readTop = 0;
       this.url = location.href;
     },
-    setLook(look) {
-      const next = Object.assign({}, this.look, look || {});
+    controls() {
+      const bar = make("aside", "bar");
+      const top = make("div", "top");
+      const heading = this.button("collapse", "", "", () => {
+        this.scroller.classList.add("folded");
+        this.reopen.focus({ preventScroll: true });
+      });
+      const close = this.button("close", "×", "", () => this.hide());
+      this.reopen = this.button("reopen", "Aa", "", () => {
+        this.scroller.classList.remove("folded");
+        close.focus();
+      });
+      top.append(heading, close);
+      const size = make("div", "size");
+      const step = (delta) => {
+        this.look.size = Math.max(0, Math.min(SIZES.length - 1, this.look.size + delta));
+        this.paint();
+      };
+      const smaller = this.button("smaller", "A", "", () => step(-1));
+      const larger = this.button("larger", "A", "", () => step(1));
+      const value = make("output");
+      size.append(smaller, value, larger);
+      const selector = (name, entries, run) => {
+        const list = make("select", name);
+        for (const [key, text] of entries) {
+          const option = make("option", "", text);
+          option.value = key;
+          list.append(option);
+        }
+        list.addEventListener("change", () => { run(list.value); this.paint(); });
+        return list;
+      };
+      const face = make("div", "face");
+      const font = selector("font", [["serif", "Georgia"], ["sans", "Sans-serif"]], (key) => { this.look.font = key; });
+      face.append(font);
+      const line = make("label", "line");
+      const spacing = make("span");
+      const leading = selector("leading", ["1.25", "1.5", "1.75", "2"].map((n) => [n, n]), (value) => { this.leading = value; });
+      line.append(spacing, leading);
+      const chips = make("div", "chips");
+      const colors = ["#fff", "#ffefd2", "#384355", "#10131b"];
+      const buttons = colors.map((color, index) => {
+        const chip = this.button("chip", "", "", () => {
+          this.paper = index === this.paper || index === this.defaultPaper() ? null : index;
+          this.paint();
+        });
+        chip.style.setProperty("--dot", color);
+        chips.append(chip);
+        return chip;
+      });
+      bar.append(top, size, face, line, chips);
+      this.updateBar = (text) => {
+        const label = (el, title) => {
+          el.title = title;
+          el.setAttribute("aria-label", title);
+        };
+        heading.textContent = text.heading;
+        label(bar, text.heading);
+        label(heading, text.collapse);
+        label(close, text.exit);
+        label(this.reopen, text.heading);
+        label(smaller, text.smaller);
+        label(larger, text.larger);
+        label(font, text.font);
+        font.value = this.look.font;
+        smaller.disabled = this.look.size === 0;
+        larger.disabled = this.look.size === SIZES.length - 1;
+        value.textContent = SIZES[this.look.size] + text.points;
+        spacing.textContent = text.spacing;
+        for (const option of leading.options) option.textContent = this.look.locale === "ru" ? option.value.replace(".", ",") : option.value;
+        leading.value = this.leading;
+        for (const [i, chip] of buttons.entries()) {
+          label(chip, text.papers[i]);
+          chip.setAttribute("aria-pressed", String(i === (this.paper ?? this.defaultPaper())));
+        }
+      };
+      return bar;
+    },
+    defaultPaper() {
+      const canoe = this.look.theme === "canoe";
+      return this.look.dark ? (canoe ? 2 : 3) : (canoe ? 1 : 0);
+    },
+    paint() {
+      if (!this.scroller) return;
+      const scroller = this.scroller;
+      const { theme, locale, dark, size, font } = this.look;
+      const text = LABELS[locale] || LABELS.en;
+      const paper = this.paper;
+      const palette = { ...this.palette };
+      if (paper !== null) {
+        const night = paper >= 2;
+        palette.ground = ["#fff", "#ffefd2", "#384355", "#10131b"][paper];
+        palette.ink = night ? "#fafafa" : "#192832";
+        palette.quiet = night ? "#c4c9d1" : "#5d5b50";
+        palette.panel = night ? "#232e3c" : "#fff";
+        palette.rule = night ? "#ffffff24" : "#0000001f";
+        palette.paint = night ? "#a8d5ff" : "#0060bd";
+      }
+      scroller.dataset.theme = (paper === null ? dark : paper >= 2) ? "dark" : "light";
+      scroller.dataset.layout = theme;
+      for (const [key, color] of Object.entries(palette)) scroller.style.setProperty("--" + key, color);
+      scroller.style.setProperty("--size", SIZES[size] + "px");
+      scroller.style.setProperty("--font", FONTS[font]);
+      scroller.style.setProperty("--leading", this.leading);
+      this.duration.textContent = text.time(this.minutes);
+      this.bar.lang = locale;
+      this.updateBar(text);
+    },
+    setLook(message) {
+      const source = message.look;
+      const previous = this.source;
+      const next = { ...source };
+      if (previous?.size === source.size) next.size = this.look.size;
+      if (previous?.font === source.font) next.font = this.look.font;
+      if (previous?.theme !== source.theme || previous?.dark !== source.dark) this.paper = null;
+      this.source = source;
+      this.palette = message.palette;
       next.size = Math.max(0, Math.min(SIZES.length - 1, Math.round(Number(next.size) || 0)));
       next.font = next.font === "sans" ? "sans" : "serif";
-      next.dark = !!next.dark;
       this.look = next;
       this.styled = true;
-      if (this.scroller) {
-        const theme = next.dark ? "dark" : "light";
-        this.scroller.setAttribute("data-theme", theme);
-        this.bar.setAttribute("data-theme", theme);
-        this.scroller.style.setProperty("--size", SIZES[next.size] + "px");
-        this.scroller.style.setProperty("--font", FONTS[next.font]);
-      }
+      this.paint();
       return this.report();
     },
     onKey(e) {

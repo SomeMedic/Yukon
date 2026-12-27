@@ -1,3 +1,5 @@
+pub(crate) mod access;
+
 use std::rc::Rc;
 
 use crate::scale::px;
@@ -254,6 +256,7 @@ pub(crate) type DismissHandler = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(IntoElement)]
 pub struct Dialog {
+    access: Option<(f32, f32)>,
     id: ElementId,
     width: f32,
     pad: f32,
@@ -283,6 +286,7 @@ impl Dialog {
 
     pub fn new(id: impl Into<ElementId>, width: SheetSize, p: &Palette) -> Self {
         Dialog {
+            access: None,
             id: id.into(),
             width: width.width(),
             pad: spacing(space::XXL),
@@ -374,7 +378,8 @@ impl RenderOnce for Dialog {
         let key_dismiss = dismiss.clone();
         let submit = self.on_submit.filter(|_| !leaving);
         let key_focus = focus.clone();
-        let surface = panel_surface(&p, radius::sheet(), shadow::DIALOG)
+        let corner = self.access.map_or_else(radius::sheet, |(corner, _)| corner);
+        let surface = panel_surface(&p, corner, shadow::DIALOG)
             .id(ElementId::NamedChild(
                 std::sync::Arc::new(self.id.clone()),
                 "surface".into(),
@@ -421,9 +426,15 @@ impl RenderOnce for Dialog {
                 }
             })
             .children(self.children);
+        let scrim = if self.access.is_some() {
+            p.scrim.alpha(if p.dark { 0.46 } else { 0.29 })
+        } else {
+            p.scrim
+        };
         let layer = Self::layer(self.id)
+            .when_some(self.access, |layer, (_, offset)| layer.pl(px(2.0 * offset)))
             .child(
-                Self::backdrop("dialog-backdrop", p.scrim.opacity(appear))
+                Self::backdrop("dialog-backdrop", scrim.opacity(appear))
                     .when_some(dismiss.filter(|_| closes), |this, dismiss| {
                         this.on_click(move |_, window, cx| dismiss(window, cx))
                     }),

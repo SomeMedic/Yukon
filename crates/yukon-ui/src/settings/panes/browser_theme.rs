@@ -1,13 +1,18 @@
+mod board;
+
 use super::{Row, SettingsWindowView, patch, revealed_block, rows, set, text_value};
+use crate::i18n::t;
 use crate::look::Palette;
-use crate::msg::Emit;
+use crate::msg::{Emit, Msg};
 use crate::primitives::a11y::{Accessible, Role};
 use crate::primitives::controls::{
-    PushButton, Segmented, SegmentedSize, focus_ring, keyboard_focus, keyboard_only,
+    ButtonKind, PushButton, Segmented, SegmentedSize, focus_ring, keyboard_focus, keyboard_only,
 };
 use crate::primitives::icons::{Icon, icon};
-use crate::primitives::tokens::{radius, space, typography::TextRole};
+use crate::primitives::tokens::space;
 use crate::scale::px;
+pub(crate) use board::page;
+use gpui::FontWeight;
 use gpui::{
     AnyElement, App, ElementId, Image, ImageFormat, IntoElement, ObjectFit, ParentElement,
     RenderOnce, SharedString, Styled, Window, div, img, prelude::*,
@@ -15,8 +20,7 @@ use gpui::{
 use std::sync::{Arc, OnceLock};
 use yukon_state::settings::SettingsPatch;
 use yukon_theme::BrowserTheme;
-
-const ART_RATIO: f32 = 502. / 303.;
+use yukon_theme::layout::appearance as a;
 
 fn preview(theme: BrowserTheme, dark: bool) -> Arc<Image> {
     macro_rules! art {
@@ -40,19 +44,19 @@ fn preview(theme: BrowserTheme, dark: bool) -> Arc<Image> {
     }
 }
 
-fn artwork(theme: BrowserTheme, dark: bool) -> gpui::Div {
+fn artwork(theme: BrowserTheme, p: &Palette) -> gpui::Div {
     div()
         .debug_selector(move || format!("preview:browserTheme:{}", theme.name()))
         .relative()
         .w_full()
-        .aspect_ratio(ART_RATIO)
+        .aspect_ratio(a::PREVIEW_RATIO)
         .child(
-            img(preview(theme, dark))
+            img(preview(theme, p.surface_dark))
                 .absolute()
                 .inset_0()
                 .size_full()
-                .rounded(px(radius::control()))
-                .object_fit(ObjectFit::Contain),
+                .rounded(px(a::tile(p.browser_theme)))
+                .object_fit(ObjectFit::Fill),
         )
 }
 
@@ -73,7 +77,7 @@ impl RenderOnce for ThemePicker {
             .id(id)
             .a11y(Role::RadioGroup, "Browser theme")
             .flex()
-            .gap(px(space::XL))
+            .gap(px(a::PREVIEW_GAP))
             .children(
                 BrowserTheme::ALL
                     .into_iter()
@@ -96,7 +100,7 @@ impl RenderOnce for ThemePicker {
                             .min_w_0()
                             .flex()
                             .flex_col()
-                            .gap(px(space::ML))
+                            .gap(px(a::PREVIEW_LABEL_GAP))
                             .when(selected, |button| {
                                 keyboard_only(button, &focus).on_key_down(
                                     move |event, window, cx| {
@@ -121,17 +125,20 @@ impl RenderOnce for ThemePicker {
                                     .relative()
                                     .w_full()
                                     .child(
-                                        div()
-                                            .id("preview")
-                                            .w_full()
-                                            .p(px(space::XS))
-                                            .child(artwork(theme, p.surface_dark))
-                                            .map(|face| {
-                                                PushButton::picture_frame(face, group, selected, &p)
-                                            }),
+                                        div().id("preview").w_full().child(artwork(theme, &p)).map(
+                                            |face| {
+                                                PushButton::browser_picture(
+                                                    face, group, selected, &p,
+                                                )
+                                            },
+                                        ),
                                     )
                                     .when(selected && focused, |this| {
-                                        this.child(focus_ring(p.form_accent, radius::card(), false))
+                                        this.child(focus_ring(
+                                            p.form_accent,
+                                            a::tile(p.browser_theme) + a::PREVIEW_INSET,
+                                            false,
+                                        ))
                                     }),
                             )
                             .child(
@@ -139,26 +146,38 @@ impl RenderOnce for ThemePicker {
                                     .pl(px(space::XS))
                                     .flex()
                                     .items_center()
-                                    .gap(px(space::S))
+                                    .gap(px(a::CHECK_GAP))
                                     .child(if selected {
-                                        icon(Icon::CheckCircleFill, space::XL, p.form_accent)
+                                        icon(Icon::CheckCircleFill, a::SECTION_TITLE, p.form_accent)
                                     } else {
-                                        icon(Icon::Circle, space::XL, p.text_secondary)
+                                        icon(Icon::Circle, a::SECTION_TITLE, p.text_secondary)
                                     })
                                     .child(
-                                        (if selected {
-                                            TextRole::Title
-                                        } else {
-                                            TextRole::TitleEmphasis
-                                        })
-                                        .apply(div())
-                                        .text_color(p.text)
-                                        .child(theme.name()),
+                                        div()
+                                            .min_w_0()
+                                            .truncate()
+                                            .text_size(px(a::LABEL))
+                                            .line_height(px(a::PREVIEW_LABEL_HEIGHT))
+                                            .font_weight(if selected {
+                                                FontWeight::SEMIBOLD
+                                            } else {
+                                                FontWeight::MEDIUM
+                                            })
+                                            .text_color(p.text)
+                                            .child(theme.name()),
                                     ),
                             )
                     }),
             )
     }
+}
+
+fn section_title(label: &'static str) -> gpui::Div {
+    div()
+        .text_size(px(a::SECTION_TITLE))
+        .font_weight(FontWeight::SEMIBOLD)
+        .line_height(px(a::SECTION_HEIGHT))
+        .child(t(label))
 }
 
 pub(super) fn picker(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
@@ -167,10 +186,21 @@ pub(super) fn picker(view: &SettingsWindowView, row: &'static Row) -> AnyElement
         row,
         div()
             .child(
-                TextRole::Heading
-                    .apply(div())
-                    .mb(px(space::L))
-                    .child(rows::shown_keys(row.title)),
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .mb(px(a::PREVIEW_TITLE_GAP))
+                    .child(section_title(row.title))
+                    .child(
+                        PushButton::new("open-appearance-page", "Open in New Tab", &view.look.p)
+                            .selector("open-appearance-page")
+                            .kind(ButtonKind::Link)
+                            .on_click(view.emit.click(Msg::OpenSettingsUrl {
+                                url: crate::pages::InternalPage::Appearance.url(),
+                                profile: None,
+                            })),
+                    ),
             )
             .child(ThemePicker {
                 p: view.look.p,
@@ -185,20 +215,34 @@ pub(super) fn scheme(
     row: &'static Row,
     options: rows::Options,
 ) -> AnyElement {
-    let current = text_value(&view.state.settings, "appearance");
+    revealed_block(
+        view,
+        row,
+        scheme_row(&view.look.p, &view.state.settings, &view.emit, options),
+    )
+}
+
+fn scheme_row(
+    p: &Palette,
+    settings: &yukon_state::settings::Settings,
+    emit: &Emit,
+    options: rows::Options,
+) -> gpui::Div {
+    let current = text_value(settings, "appearance");
     let selected = options
         .iter()
         .position(|(key, _)| *key == current)
         .unwrap_or(0);
-    let emit = view.emit.clone();
+    let emit = emit.clone();
     let picker = options
         .iter()
         .zip([Icon::HalfCircle, Icon::Sun, Icon::Moon])
         .fold(
-            Segmented::new("choice:appearance", selected, &view.look.p)
-                .label(row.title)
+            Segmented::new("choice:appearance", selected, p)
+                .label(t("Color scheme"))
                 .selector("card:appearance.theme")
-                .size(SegmentedSize::Large),
+                .size(SegmentedSize::Appearance(p.browser_theme))
+                .wrap(true),
             |control, ((_, label), glyph)| control.labeled_option(*label, glyph),
         )
         .on_select(move |index, window, cx| {
@@ -206,20 +250,17 @@ pub(super) fn scheme(
                 emit.send(set("appearance", *key), window, cx);
             }
         });
-    revealed_block(
-        view,
-        row,
-        div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .justify_between()
-            .gap(px(space::M))
-            .child(
-                TextRole::TitleEmphasis
-                    .apply(div())
-                    .child(rows::shown_keys(row.title)),
-            )
-            .child(picker),
-    )
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .justify_between()
+        .gap(px(space::M))
+        .child(
+            div()
+                .text_size(px(a::LABEL))
+                .font_weight(FontWeight::MEDIUM)
+                .child(t("Color scheme")),
+        )
+        .child(picker)
 }

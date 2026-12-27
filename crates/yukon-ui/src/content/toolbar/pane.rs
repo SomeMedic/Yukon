@@ -1,8 +1,8 @@
+use gpui::{AnyElement, MouseButton, SharedString, div, prelude::*};
 use yukon_state::BrowserState;
 use yukon_state::tabs::{SecurityState, Tab};
 use yukon_state::windows::Popover;
 use yukon_theme::layout::toolbar;
-use gpui::{AnyElement, MouseButton, SharedString, div, prelude::*};
 
 use super::{
     Bar, FIELD_TEXT_LEFT, FieldButtons, LOCK_GAP, LOCK_LEFT, LOCK_WIDTH, ToolbarInk, ToolbarPlan,
@@ -340,6 +340,7 @@ pub fn pane_controls(
         .split_of(tab.id.as_str())
         .is_some_and(|split| split.orientation == yukon_state::model::Orientation::Vertical);
     let folded = look.overflow.folded.is_some();
+    let expand = source == crate::content::pane_drag::PaneDragSource::Title;
     let (glyph, title, color): (_, SharedString, _) = match look.overflow.folded {
         Some(capture) if capture.any() => (
             capture_icon(capture.camera, capture.screen),
@@ -351,10 +352,16 @@ pub fn pane_controls(
             c.p.destructive,
         ),
         Some(_) => (Icon::Ellipsis, "Pane Actions".into(), ink.icon),
+        None if expand => (Icon::Expand, "Remove from Split View".into(), ink.icon),
         None if vertical => (Icon::SplitVertical, "Split View".into(), ink.icon),
         None => (Icon::Split, "Split View".into(), ink.icon),
     };
-    let glyph_size = toolbar::GLYPH.min(look.square);
+    let glyph_size = if expand {
+        13_f32.min(look.square)
+    } else {
+        toolbar::GLYPH.min(look.square)
+    };
+    let expand_tab = expand.then(|| tab.id.clone());
     let split_emit = c.emit.clone();
     let menu = if folded
         || look.overflow.buttons.unwrap_or_default() != FieldButtons::default()
@@ -425,6 +432,14 @@ pub fn pane_controls(
                 return;
             }
             source.note_use();
+            if let Some(tab) = &expand_tab {
+                split_emit.send(
+                    Msg::Store(yukon_state::Action::RemoveFromSplit { tab: tab.clone() }),
+                    window,
+                    cx,
+                );
+                return;
+            }
             let mut menu = menu.clone();
             if let MenuTarget::PaneToolbar(pane) = &mut menu {
                 pane.anchor = anchor.anchor(event.position());

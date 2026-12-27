@@ -150,18 +150,39 @@ fn secure(tab: &Tab) -> bool {
     tab.live.security == SecurityState::Secure && tab.url.starts_with("https://")
 }
 
+fn paired_hosts(c: &Chrome, tab: &Tab) -> Option<String> {
+    let split = c.state.split_of(tab.id.as_str())?;
+    let ids = split.tab_ids();
+    let [left, right] = ids.as_slice() else {
+        return None;
+    };
+    let label = |id: &yukon_state::TabId| {
+        let pane = c.state.tab(id.as_str())?;
+        secure(pane).then(|| toolbar::page_host_label(&pane.url))
+    };
+    Some(format!("{}  /  {}", label(left)?, label(right)?))
+}
+
 fn field(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk) -> AnyElement {
     let emit = c.emit.clone();
     let menu = c.emit.clone();
     let tab_id = tab.id.clone();
     let hovered = hover_hold::address_field_hovered(c);
-    let title = toolbar::page_host_label(&tab.url);
-    let trail = toolbar::url_trail(
-        &tab.url,
-        &tab.title,
-        hovered,
-        c.state.settings.show_full_url,
-    );
+    let full = c.state.settings.show_full_url;
+    let compact_label = if hovered || full {
+        None
+    } else {
+        super::super::chrome::internal_title(&tab.url)
+            .map(str::to_owned)
+            .or_else(|| paired_hosts(c, tab))
+    };
+    let (title, trail) = match compact_label {
+        Some(title) => (title, String::new()),
+        None => (
+            toolbar::page_host_label(&tab.url),
+            toolbar::url_trail(&tab.url, &tab.title, hovered, full),
+        ),
+    };
     let centered = header.theme == BrowserTheme::Lagoon && !header.narrow;
     let label = PushButton::target("url-field", "Edit Address")
         .aria_value(tab.url.clone())
@@ -212,10 +233,9 @@ fn field(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk) -> AnyElement {
         .into_any_element()
 }
 
-pub(super) fn render(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk) -> Div {
+pub(super) fn frame(c: &Chrome, header: Header) -> Div {
     let rect = header.field;
-    let (indicators, compact) = indicators(c, tab, ink, rect.w);
-    let root = if header.theme == BrowserTheme::Lagoon {
+    if header.theme == BrowserTheme::Lagoon {
         plate(c, "theme-address", rect, false)
     } else {
         at(rect)
@@ -227,8 +247,14 @@ pub(super) fn render(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk) -> 
             } else {
                 c.p.text.opacity(0.06)
             })
-    };
-    root.flex()
+    }
+}
+
+pub(super) fn render(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk) -> Div {
+    let rect = header.field;
+    let (indicators, compact) = indicators(c, tab, ink, rect.w);
+    frame(c, header)
+        .flex()
         .items_center()
         .px(px(
             if header.theme == BrowserTheme::Lagoon && !header.narrow {

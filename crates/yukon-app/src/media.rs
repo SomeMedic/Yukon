@@ -1,4 +1,5 @@
 mod autoplay;
+mod document;
 mod pip;
 
 use std::collections::{HashMap, HashSet};
@@ -17,8 +18,8 @@ use yukon_ui::media::session::{
     can_report_media, resume_commands,
 };
 
-use yukon_ui::{HostCommand, UiHost};
 use serde_json::Value;
+use yukon_ui::{HostCommand, UiHost};
 
 use crate::coordinator::AppCoordinator;
 
@@ -793,8 +794,8 @@ impl AppCoordinator {
 #[cfg(test)]
 mod full_screen_pip_hold_tests {
     use super::{AUTO_PIP_FULL_SCREEN_ENTRY, AUTO_PIP_FULL_SCREEN_TAIL, FullScreenPipHold};
-    use yukon_state::WindowId;
     use std::time::{Duration, Instant};
+    use yukon_state::WindowId;
 
     fn windows(names: &[&str]) -> Vec<WindowId> {
         names.iter().map(WindowId::new).collect()

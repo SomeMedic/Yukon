@@ -1,8 +1,8 @@
+use gpui::{Focusable as _, TestAppContext};
 use yukon_state::model::Orientation;
 use yukon_state::settings::SettingsPatch;
 use yukon_state::windows::{CommandBarState, WindowKind};
 use yukon_state::{Action, TabId};
-use gpui::{Focusable as _, TestAppContext};
 
 use super::support::{
     Browser, SteppedClock, advance_frames, outlast_page_focus_wait, page_holds_focus, retry_frames,
@@ -425,7 +425,8 @@ fn addresses_of_every_internal_page() -> Vec<String> {
             query: String::new(),
         }),
         InternalPage::Bookmarks { .. } => Some(InternalPage::Downloads),
-        InternalPage::Downloads => InternalPage::of("yukon://design-system"),
+        InternalPage::Downloads => Some(InternalPage::Appearance),
+        InternalPage::Appearance => InternalPage::of("yukon://design-system"),
         #[cfg(any(debug_assertions, feature = "preview"))]
         InternalPage::Components { .. } => None,
         InternalPage::Plugin { .. } => None,

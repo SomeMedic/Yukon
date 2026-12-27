@@ -4,7 +4,7 @@ use yukon_engine::{EngineEvent, TabCommand};
 use yukon_state::{TabId, WindowId};
 use yukon_ui::host_data::HostTopics;
 use yukon_ui::window::page_overlays::{
-    NavigationStep, PageGone, PageOverlay, hover_status, status_at_top,
+    NavigationStep, OfflineDocument, PageGone, PageOverlay, hover_status, status_at_top,
 };
 
 use crate::coordinator::AppCoordinator;
@@ -15,6 +15,7 @@ pub struct PageOverlayBook {
 }
 
 fn show_gone(page: &mut PageOverlay, gone: PageGone) {
+    page.offline = None;
     page.gone = Some(gone);
     page.unresponsive = false;
     page.status = None;
@@ -27,6 +28,18 @@ fn clear_crash(page: &mut PageOverlay) {
 impl PageOverlayBook {
     pub fn overlay(&self, tab: &TabId) -> PageOverlay {
         self.pages.get(tab).cloned().unwrap_or_default()
+    }
+
+    fn for_engine(&self, tab: &TabId, engine: Option<yukon_engine::EngineTabId>) -> PageOverlay {
+        let mut overlay = self.overlay(tab);
+        if overlay
+            .offline
+            .as_ref()
+            .is_some_and(|failed| engine.is_none_or(|live| live.get() != failed.engine))
+        {
+            overlay.offline = None;
+        }
+        overlay
     }
 
     fn edit(&mut self, tab: &TabId, change: impl FnOnce(&mut PageOverlay)) -> bool {
@@ -70,10 +83,37 @@ impl PageOverlayBook {
             }),
             EngineEvent::Unresponsive { .. } => self.edit(tab, |page| page.unresponsive = true),
             EngineEvent::Responsive { .. } => self.edit(tab, |page| page.unresponsive = false),
-            EngineEvent::UrlChanged { .. } => self.edit(tab, |page| {
+            EngineEvent::LoadFailed {
+                tab: source,
+                url,
+                code,
+                ..
+            } if !quitting => self.edit(tab, |page| {
+                page.offline = (*code == -106
+                    && page.gone.is_none()
+                    && url::Url::parse(url).is_ok_and(|target| {
+                        matches!(target.scheme(), "http" | "https")
+                            && target.has_host()
+                            && target.username().is_empty()
+                            && target.password().is_none()
+                    }))
+                .then(|| OfflineDocument {
+                    engine: source.get(),
+                    url: url.as_str().into(),
+                });
+            }),
+            EngineEvent::UrlChanged { url, .. } => self.edit(tab, |page| {
                 page.status = None;
+                if page
+                    .offline
+                    .as_ref()
+                    .is_some_and(|failed| failed.url.as_ref() != url)
+                {
+                    page.offline = None;
+                }
             }),
             EngineEvent::DocumentCommitted { .. } => self.edit(tab, |page| {
+                page.offline = None;
                 clear_crash(page);
                 page.unresponsive = false;
             }),
@@ -177,8 +217,11 @@ impl AppCoordinator {
     pub(crate) fn page_overlay_of(&self, tab: &TabId) -> PageOverlay {
         let (mut overlay, handoff) = {
             let bridge = self.bridge.lock();
-            let mut overlay = bridge.page_overlays.overlay(tab);
+            let mut overlay = bridge
+                .page_overlays
+                .for_engine(tab, bridge.tabs.by_left(tab).copied());
             if bridge.runtime(tab).new_tab_shown.is_some() {
+                overlay.offline = None;
                 overlay.gone = None;
             }
             if let Some(PageGone::LaunchFailed { can_restart }) = overlay.gone.as_mut() {
@@ -289,6 +332,116 @@ mod tests {
 
     fn engine_tab() -> EngineTabId {
         EngineTabId::from_raw(7).expect("a valid tab id")
+    }
+
+    #[test]
+    fn offline_survives_a_connectivity_probe_without_a_new_document() {
+        let mut book = PageOverlayBook::default();
+        let tab = TabId::new("offline-recheck");
+        let source = engine_tab();
+        let url = "https://example.com/from-cache";
+        let loading = |loading| EngineEvent::LoadingChanged {
+            tab: source,
+            loading,
+        };
+        let commit = EngineEvent::DocumentCommitted { tab: source };
+        let same_url = EngineEvent::UrlChanged {
+            tab: source,
+            url: url.into(),
+        };
+        let offline = EngineEvent::LoadFailed {
+            tab: source,
+            url: url.into(),
+            code: -106,
+            description: String::new(),
+        };
+        for initial in [loading(true), commit.clone(), same_url.clone(), offline] {
+            book.apply(&tab, &initial, false, None);
+        }
+        for probe in [loading(false), loading(true), same_url, loading(false)] {
+            assert!(!book.apply(&tab, &probe, false, None));
+            assert!(book.for_engine(&tab, Some(source)).offline.is_some());
+        }
+        assert!(book.apply(&tab, &commit, false, None));
+        assert_eq!(book.overlay(&tab), PageOverlay::default());
+    }
+
+    #[test]
+    fn disconnected_is_scoped_to_the_failed_web_document() {
+        let source = engine_tab();
+        let tab = TabId::new("offline");
+        let address = "https://example.com/articles/lake?view=4";
+        let failed = |url: &str, code| EngineEvent::LoadFailed {
+            tab: source,
+            url: url.into(),
+            code,
+            description: String::new(),
+        };
+        for (url, code) in [
+            (address, -3),
+            (address, -105),
+            (address, -202),
+            (address, -7),
+            ("yukon://history", -106),
+            ("file:///local", -106),
+            ("data:text/plain,hello", -106),
+            ("about:blank", -106),
+            ("https://name:password@example.com/", -106),
+            ("", -106),
+        ] {
+            let mut book = PageOverlayBook::default();
+            assert!(!book.apply(&tab, &failed(url, code), false, None));
+            assert!(book.overlay(&tab).offline.is_none());
+        }
+        for next in [
+            EngineEvent::UrlChanged {
+                tab: source,
+                url: "https://example.com/next".into(),
+            },
+            failed(address, -3),
+            EngineEvent::DocumentCommitted { tab: source },
+            EngineEvent::RendererGone {
+                tab: source,
+                status: "crashed".into(),
+                code: 1,
+            },
+            EngineEvent::TabWillClose { tab: source },
+            failed(address, -105),
+        ] {
+            let mut book = PageOverlayBook::default();
+            assert!(!book.apply(&tab, &failed(address, -106), true, None));
+            assert!(book.apply(&tab, &failed(address, -106), false, None));
+            assert!(book.for_engine(&tab, None).offline.is_none());
+            assert!(
+                book.for_engine(&tab, EngineTabId::from_raw(11))
+                    .offline
+                    .is_none()
+            );
+            let shown = book.for_engine(&tab, Some(source)).offline.unwrap();
+            assert_eq!(&*shown.url, address);
+            assert_eq!(shown.engine, source.get());
+            assert!(book.overlay(&TabId::new("other")).offline.is_none());
+            assert!(!book.apply(
+                &tab,
+                &EngineEvent::LoadingChanged {
+                    tab: source,
+                    loading: false
+                },
+                false,
+                None
+            ));
+            assert!(!book.apply(
+                &tab,
+                &EngineEvent::UrlChanged {
+                    tab: source,
+                    url: address.into()
+                },
+                false,
+                None
+            ));
+            assert!(book.apply(&tab, &next, false, None));
+            assert!(book.overlay(&tab).offline.is_none());
+        }
     }
 
     #[test]

@@ -3,6 +3,7 @@ export type SignatureMode = "draw" | "type";
 export type Ui = {
   menu: boolean;
   colors: boolean;
+  tools: boolean;
   jump: boolean;
   jumpText: string;
   hint: string | null;
@@ -24,6 +25,7 @@ export function initialUi(): Ui {
   return {
     menu: false,
     colors: false,
+    tools: false,
     jump: false,
     jumpText: "",
     hint: null,

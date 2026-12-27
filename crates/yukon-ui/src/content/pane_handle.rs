@@ -1,14 +1,14 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use yukon_state::tabs::Tab;
-use yukon_state::{BrowserState, TabId};
-use yukon_theme::tokens::space;
 use gpui::{
     AnyElement, App, DispatchPhase, IntoElement, MouseExitEvent, MouseMoveEvent,
     NativeViewPointerEvent, ParentElement, Pixels, Point, RenderOnce, SharedString, Styled, Window,
     canvas, div, prelude::*,
 };
+use yukon_state::tabs::Tab;
+use yukon_state::{BrowserState, TabId};
+use yukon_theme::tokens::space;
 
 use crate::content::pane_drag::PaneDragSource;
 use crate::content::toolbar::{
@@ -112,6 +112,9 @@ pub fn pane_handles(
         let Some(tab) = c.state.tab(id.as_str()) else {
             continue;
         };
+        if crate::content::split_view::pane_body(c.layout, *rect).y > rect.y {
+            continue;
+        }
         let upper = rect.y <= 0.5;
         let pane_bar = if upper {
             !toolbarless && c.layout.toolbar_row > 0.0 && !c.layout.custom_bar

@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 
+use parking_lot::Mutex;
 use yukon_engine::{
     BrowserEngine, EngineEvent, EngineProfileId, EngineTabId, EngineWindowId, EventSubscription,
     NewBrowserKind, PasswordPrompt, PasswordPromptAction, PromptKey, SecurityLevel, TabInfo,
@@ -13,7 +14,6 @@ use yukon_state::tabs::{FindState, SecurityState};
 use yukon_state::windows::{Popover, Toast, ToastKind, WindowKind};
 use yukon_state::{BrowserStore, ProfileId, TabId, WindowId};
 use yukon_theme::RgbaColor;
-use parking_lot::Mutex;
 
 use crate::coordinator::{AppCoordinator, Owner, ShellEffect};
 use crate::favicons;
@@ -743,6 +743,7 @@ impl AppCoordinator {
         if matches!(event, EngineEvent::LoadingChanged { loading: false, .. }) {
             self.flush_deferred_visit(&tab, None);
             self.reread_picture_theme(&tab, event.tab());
+            self.video_document_loaded(&tab, event.tab()?, batch.waiting_url(&tab));
             self.recheck_missing_page_icon(&tab, batch.waiting_url(&tab));
             if Self::USES_PAGE_SCRIPT_TINT && self.bridge.lock().take_theme_stale(&tab) {
                 update.theme_color = Some(None);

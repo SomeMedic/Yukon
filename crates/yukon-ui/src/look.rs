@@ -467,6 +467,19 @@ fn shown_profile(state: &BrowserState, window: &str) -> Option<Arc<Profile>> {
 }
 
 impl Look {
+    pub(crate) fn private_home_palette(&self) -> Palette {
+        let mut palette = self.p;
+        if !self.high_contrast {
+            palette.dark = match self.key.settings.appearance {
+                Appearance::Auto => self.key.system_dark,
+                Appearance::Dark => true,
+                Appearance::Light => false,
+            };
+            palette.apply_browser_theme(self.p.browser_theme, false);
+        }
+        palette
+    }
+
     pub fn page_background(&self) -> Hsla {
         hsla(self.treatment.page_background())
     }

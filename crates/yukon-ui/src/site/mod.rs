@@ -13,9 +13,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
+use gpui::{Context, Task, Window};
 use yukon_state::TabId;
 use yukon_state::windows::Popover;
-use gpui::{Context, Task, Window};
 
 use crate::HostCommand;
 use crate::msg::Msg;
@@ -28,11 +28,28 @@ pub use model::{SiteAnswer, SitePage, SitePanel};
 #[derive(Clone, Debug, PartialEq)]
 pub enum SiteMsg {
     Answer(TabId, SiteAnswer),
-    Guarded { key: String, then: Vec<Msg> },
-    ChooseUsername { key: String, name: String },
-    ExternalAlways { id: String, on: bool },
-    SelectDevice { chooser: i32, index: usize },
+    Guarded {
+        key: String,
+        then: Vec<Msg>,
+    },
+    ChooseUsername {
+        key: String,
+        name: String,
+    },
+    ExternalAlways {
+        id: String,
+        on: bool,
+    },
+    SelectDevice {
+        chooser: i32,
+        index: usize,
+    },
     OfferRemember(bool),
+    PermissionRemember {
+        request: model::PermissionAsk,
+        on: bool,
+    },
+    ShowSiteDetails(bool),
     ZoomHover(bool),
     ZoomChanged(TabId),
     ZoomCommand(TabId),
@@ -76,6 +93,8 @@ pub struct SiteUi {
     pub external_always: Option<(String, bool)>,
     pub device_selected: Option<(i32, usize)>,
     pub offer_remember: bool,
+    permission_remember: Option<model::PermissionAsk>,
+    show_site_details: std::cell::Cell<bool>,
     zoom_bubble: Option<SitePanelAnimation>,
     zoom_target: Option<TabId>,
     pub zoom_hovered: bool,
@@ -138,11 +157,13 @@ impl SiteUi {
         if refreshed.as_ref() == Some(tab) {
             return false;
         }
+        self.show_site_details.set(false);
         *refreshed = Some(tab.clone());
         true
     }
 
     pub fn note_panel_closed(&self) {
+        self.show_site_details.set(false);
         self.refreshed.borrow_mut().take();
         self.featured.borrow_mut().take();
     }
@@ -240,6 +261,9 @@ impl SiteUi {
             }
             SiteMsg::Guarded { key, then } => {
                 if self.input_allowed(&key, motion_clock::now()) {
+                    if then.iter().any(|msg| matches!(msg, Msg::Permission { .. })) {
+                        self.permission_remember = None;
+                    }
                     return SiteStep::Then(then);
                 }
             }
@@ -255,6 +279,15 @@ impl SiteUi {
                 self.device_selected = Some((chooser, index));
             }
             SiteMsg::OfferRemember(on) => self.offer_remember = on,
+            SiteMsg::PermissionRemember { request, on } => {
+                if self.input_allowed(&prompts::permission_key(&request), motion_clock::now()) {
+                    self.permission_remember = on.then_some(request);
+                }
+            }
+            SiteMsg::ShowSiteDetails(expanded) => {
+                self.show_site_details.set(expanded);
+                self.controls_scroll.set_offset(Default::default());
+            }
             SiteMsg::OpenIn(tab, Some(engine)) => {
                 host.page_engine_command(crate::host::PageEngineCommand::OpenIn { tab, engine });
             }

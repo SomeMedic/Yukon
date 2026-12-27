@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use yukon_state::ProfileId;
 use gpui::RenderImage;
+use yukon_state::ProfileId;
 
 use super::{
     Favicon, Icon, UiHost, favicon_of, inked_page_favicon, is_remote_icon, page_favicon_of,
@@ -23,6 +23,7 @@ pub enum PageKind {
     History,
     Bookmarks,
     Downloads,
+    Appearance,
     #[cfg(any(debug_assertions, feature = "preview"))]
     Components,
     Plugin,
@@ -35,6 +36,7 @@ impl PageKind {
             PageKind::History => Icon::History,
             PageKind::Bookmarks => Icon::Bookmark,
             PageKind::Downloads => Icon::ArrowDownCircle,
+            PageKind::Appearance => Icon::Palette,
             #[cfg(any(debug_assertions, feature = "preview"))]
             PageKind::Components => Icon::Grid,
             PageKind::Plugin => Icon::Puzzle,
@@ -52,6 +54,7 @@ pub(super) fn page_icon(url: &str) -> Option<Icon> {
         "history" => PageKind::History.icon(),
         "bookmarks" => PageKind::Bookmarks.icon(),
         "downloads" => PageKind::Downloads.icon(),
+        "appearance" => PageKind::Appearance.icon(),
         "plugin" => PageKind::Plugin.icon(),
         #[cfg(any(debug_assertions, feature = "preview"))]
         "design-system" => PageKind::Components.icon(),

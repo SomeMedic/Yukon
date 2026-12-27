@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
+use gpui::{Modifiers, TestAppContext, point, px};
 use yukon_state::downloads::{Download, DownloadState};
 use yukon_state::settings::SettingsPatch;
 use yukon_state::windows::Popover;
 use yukon_state::{Action, DownloadId};
-use gpui::{Modifiers, TestAppContext, point, px};
 
 use super::support::settings_window;
 use super::support::{Browser, InWindow, OpenWindow, active_profile as profile};
@@ -304,4 +304,120 @@ fn settings_virtual_lists_skip_rebuilds_and_invalidate_on_filter_changes(cx: &mu
     cx.run_until_parked();
     assert_eq!(virtual_list::sync_builds(results_key), res_builds + 1);
     assert_ne!(virtual_list::item_keys(results_key), first_results);
+}
+
+#[gpui::test]
+fn library_find_uses_the_visible_page_field_and_leaves_web_find_unchanged(cx: &mut TestAppContext) {
+    let browser = Browser::open_themed(cx);
+    for url in ["yukon://bookmarks", "yukon://history", "yukon://downloads"] {
+        let tab = browser.new_tab(cx, url);
+        browser.redraw(cx);
+        browser.keys(cx, "cmd-f");
+        let focused = browser
+            .handle
+            .update(cx, |_, window, cx| {
+                crate::pages::library_search_focused(&browser.window, &tab, window, cx)
+            })
+            .unwrap();
+        assert!(focused, "{url}");
+        assert!(
+            !browser.state().tab(tab.as_str()).unwrap().live.find.open,
+            "{url}"
+        );
+    }
+    let web = browser.new_tab(cx, "https://example.test/regular");
+    browser.redraw(cx);
+    browser.keys(cx, "cmd-f");
+    assert!(browser.state().tab(web.as_str()).unwrap().live.find.open);
+}
+
+#[gpui::test]
+fn themed_bookmarks_switch_between_saved_cards_and_folder_tree(cx: &mut TestAppContext) {
+    let browser = Browser::open_themed(cx);
+    let profile = profile(&browser);
+    edits::add_url_to_bar(
+        browser.host.store(),
+        &profile,
+        "Alpha",
+        "https://alpha.example/",
+    )
+    .unwrap();
+    browser.new_tab(cx, "yukon://bookmarks");
+    browser.redraw(cx);
+    let cover = browser.drawn(cx, "bookmark-cover-0");
+    assert_eq!(
+        cover.size.height,
+        px(yukon_theme::layout::library::COVER_HEIGHT)
+    );
+    assert!(browser.bounds(cx, "bookmarks-tree").is_none());
+    browser.click(cx, "bookmarks-list-mode");
+    browser.redraw(cx);
+    browser.drawn(cx, "bookmarks-tree");
+    assert!(browser.bounds(cx, "bookmark-cover-0").is_none());
+    browser.click(cx, "bookmarks-grid-mode");
+    browser.redraw(cx);
+    browser.drawn(cx, "bookmark-cover-0");
+}
+
+#[gpui::test]
+fn themed_history_reflows_when_two_rows_are_selected_and_cleared(cx: &mut TestAppContext) {
+    let browser = Browser::open_themed(cx);
+    for name in ["one", "two", "three", "four"] {
+        browser.act(
+            cx,
+            Action::RecordVisit {
+                profile: profile(&browser),
+                url: format!("https://{name}.example/"),
+                title: name.to_owned(),
+                favicon: None,
+            },
+        );
+    }
+    browser.new_tab(cx, "yukon://history");
+    browser.redraw(cx);
+    let before = browser.drawn(cx, "history-check-1");
+    browser.click(cx, "history-check-1");
+    browser.redraw(cx);
+    browser.drawn(cx, "history-selection-bar");
+    browser.click(cx, "history-check-3");
+    browser.redraw(cx);
+    browser.drawn(cx, "history-delete-selection");
+    let selected = browser.drawn(cx, "history-check-1");
+    assert!(selected.origin.y > before.origin.y);
+    browser.click(cx, "history-cancel-selection");
+    browser.redraw(cx);
+    assert!(browser.bounds(cx, "history-selection-bar").is_none());
+    assert_eq!(
+        browser.drawn(cx, "history-check-1").origin.y,
+        before.origin.y
+    );
+}
+
+#[gpui::test]
+fn themed_downloads_lay_out_active_progress_and_move_finished_items(cx: &mut TestAppContext) {
+    let browser = Browser::open_themed(cx);
+    browser.upsert_download(
+        cx,
+        sample_download("a", "first.zip", DownloadState::Downloading),
+    );
+    browser.upsert_download(
+        cx,
+        sample_download("b", "second.pdf", DownloadState::Finished),
+    );
+    let tab = browser.new_tab(cx, "yukon://downloads");
+    browser.redraw(cx);
+    let key = format!("downloads-page:{}:{tab}", browser.window);
+    let keys = virtual_list::item_keys(&key);
+    assert_eq!(keys[0].as_ref(), "a");
+    browser.drawn(cx, "download-toggle:a");
+    browser.drawn(cx, "download-cancel:a");
+    browser.drawn(cx, "download-progress-a");
+    let height = virtual_list::item_heights(&key).iter().sum::<f32>();
+    browser.upsert_download(
+        cx,
+        sample_download("a", "first.zip", DownloadState::Finished),
+    );
+    browser.redraw(cx);
+    assert!(browser.bounds(cx, "download-toggle:a").is_none());
+    assert!(virtual_list::item_heights(&key).iter().sum::<f32>() < height);
 }

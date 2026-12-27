@@ -1,7 +1,7 @@
 use crate::look::Palette;
 use crate::scale::px;
-use yukon_theme::tokens::{TypeSize, space, swatch};
 use gpui::{App, ClickEvent, Div, SharedString, Stateful, Window, div, prelude::*};
+use yukon_theme::tokens::{TypeSize, space, swatch};
 
 pub const SWATCH_PRESS_OPACITY: f32 = 0.9;
 
@@ -45,6 +45,24 @@ impl super::PushButton {
         p: &Palette,
     ) -> Stateful<Div> {
         Self::card(id, label, selected, p).p(px(space::ML))
+    }
+
+    pub(crate) fn browser_picture(
+        face: Stateful<Div>,
+        group: SharedString,
+        selected: bool,
+        p: &Palette,
+    ) -> Stateful<Div> {
+        use yukon_theme::layout::appearance as a;
+        let stroke = if selected { a::PREVIEW_STROKE } else { 1. };
+        let hover = p.row_hover;
+        face.rounded(px(a::tile(p.browser_theme) + a::PREVIEW_INSET))
+            .p(px(a::PREVIEW_INSET - stroke))
+            .border(px(stroke))
+            .border_color(if selected { p.form_accent } else { p.divider })
+            .when(!selected, |this| {
+                this.group_hover(group, move |style| style.bg(hover))
+            })
     }
 
     pub(crate) fn picture_frame(

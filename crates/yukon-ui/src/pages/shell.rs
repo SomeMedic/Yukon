@@ -7,8 +7,77 @@ use gpui::{
 
 use crate::look::Palette;
 use crate::primitives::controls::{ButtonKind, PushButton};
+use crate::primitives::icons::{Icon, icon};
 use crate::primitives::text_input::{InputStyle, TextInput};
 use crate::primitives::tokens::space;
+use yukon_theme::layout::library;
+
+use yukon_state::{TabId, WindowId};
+
+crate::window::forget::window_state! {
+    static LIBRARY_SEARCH: std::collections::HashMap<(WindowId,TabId),gpui::WeakEntity<TextInput>>;
+}
+
+pub(super) fn bind_search(
+    window: &WindowId,
+    tab: &TabId,
+    search: &Entity<TextInput>,
+    p: &Palette,
+    cx: &mut App,
+) {
+    search.update(cx, |input, cx| {
+        input.set_style(
+            InputStyle {
+                font_size: library::ACTION_TEXT,
+                ..InputStyle::palette(p)
+            },
+            cx,
+        )
+    });
+    LIBRARY_SEARCH.with_borrow_mut(|fields| {
+        let key = (window.clone(), tab.clone());
+        if fields
+            .get(&key)
+            .is_some_and(|entry| entry.entity_id() == search.entity_id())
+        {
+            return;
+        }
+        fields.retain(|_, field| field.upgrade().is_some());
+        fields.insert(key, search.downgrade());
+    });
+}
+
+fn bound_search(owner: &WindowId, tab: &TabId) -> Option<Entity<TextInput>> {
+    LIBRARY_SEARCH.with_borrow(|fields| {
+        fields
+            .get(&(owner.clone(), tab.clone()))
+            .and_then(|field| field.upgrade())
+    })
+}
+
+pub(crate) fn focus_library_search(
+    owner: &WindowId,
+    tab: &TabId,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    let Some(field) = bound_search(owner, tab) else {
+        return false;
+    };
+    field.update(cx, |input, cx| input.select_all_text(cx));
+    crate::primitives::text_input::focus_input(&field, window, cx);
+    true
+}
+
+#[cfg(test)]
+pub(crate) fn library_search_focused(
+    owner: &WindowId,
+    tab: &TabId,
+    window: &Window,
+    cx: &App,
+) -> bool {
+    bound_search(owner, tab).is_some_and(|field| field.read(cx).is_focused(window))
+}
 
 pub const SEARCH_MAX_WIDTH: f32 = 480.0;
 pub const SEARCH_MIN_WIDTH: f32 = 160.0;
@@ -58,7 +127,10 @@ pub(super) fn selection_actions(
                 .whitespace_nowrap()
                 .text_size(px(crate::primitives::tokens::type_size::small()))
                 .text_color(p.text_secondary)
-                .child(format!("{count} selected")),
+                .child(crate::i18n::tf(
+                    "Selected {count}",
+                    &[("count", &count.to_string())],
+                )),
         )
         .child(
             PushButton::new(cancel_id, "Cancel", p)
@@ -134,6 +206,54 @@ pub fn page_header(
         .into_any_element()
 }
 
+pub(super) fn board() -> gpui::Div {
+    div().w_full().max_w(px(library::MAX_WIDTH)).min_w_0()
+}
+
+pub(super) fn board_frame() -> gpui::Div {
+    div()
+        .w_full()
+        .px(gpui::relative(library::BOARD_INSET))
+        .flex()
+        .justify_center()
+}
+
+pub(crate) fn library_action(
+    id: &'static str,
+    label: &'static str,
+    glyph: Option<Icon>,
+    primary: bool,
+    p: &Palette,
+    handler: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    let ink = if primary { p.on_accent } else { p.text };
+    let title = crate::i18n::t(label);
+    PushButton::surface(id, title, handler)
+        .debug_selector(move || id.into())
+        .h(px(library::SEARCH_HEIGHT))
+        .rounded(px(library::chip_radius(p.browser_theme)))
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .gap(px(space::M))
+        .px(px(library::ACTION_PAD))
+        .bg(if primary { p.accent } else { p.panel })
+        .when(!primary, |button| button.border_1().border_color(p.divider))
+        .text_color(ink)
+        .font_weight(gpui::FontWeight::MEDIUM)
+        .text_size(px(library::ACTION_TEXT))
+        .cursor_pointer()
+        .whitespace_nowrap()
+        .hover(|style| style.opacity(0.88))
+        .active(|style| style.opacity(0.72))
+        .when_some(glyph, |button, glyph| {
+            button.child(icon(glyph, library::ACTION_ICON, ink))
+        })
+        .child(title)
+        .into_any_element()
+}
+
 fn library_header(
     title: &'static str,
     search: Option<gpui::Div>,
@@ -142,7 +262,6 @@ fn library_header(
 ) -> AnyElement {
     use gpui::FontWeight;
     use yukon_theme::BrowserTheme::*;
-    use yukon_theme::layout::library;
     let [offset, size, radius] = library::heading(p.browser_theme);
     let weight = if p.browser_theme == Carbon {
         FontWeight::MEDIUM
@@ -152,15 +271,13 @@ fn library_header(
     div()
         .flex_none()
         .w_full()
-        .px(px(PAGE_TOOLBAR_PAD_X))
+        .px(gpui::relative(library::BOARD_INSET))
         .pt(px(offset))
         .pb(px(library::CONTENT_GAP))
         .flex()
         .justify_center()
         .child(
-            div()
-                .w_full()
-                .max_w(px(library::MAX_WIDTH))
+            board()
                 .flex()
                 .flex_wrap()
                 .items_center()
@@ -186,7 +303,13 @@ fn library_header(
                             .h(px(library::SEARCH_HEIGHT))
                             .rounded(px(radius))
                             .border_color(p.divider)
-                            .bg(p.panel),
+                            .bg(p.panel)
+                            .child(
+                                crate::primitives::controls::KeyCap::hint("⌘ F", p)
+                                    .w(px(library::SEARCH_HINT_WIDTH))
+                                    .h(px(crate::primitives::controls::KEY_CAP_HEIGHT))
+                                    .flex_none(),
+                            ),
                     )
                 })
                 .children(actions),

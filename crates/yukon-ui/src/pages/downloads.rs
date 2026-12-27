@@ -5,17 +5,17 @@ use std::sync::Arc;
 
 use crate::primitives::a11y::Accessible;
 use crate::scale::px;
-use yukon_engine::DownloadCommand;
-use yukon_state::downloads::{Download, DownloadList, DownloadState, TrashRequest};
-use yukon_state::windows::WindowKind;
-use yukon_state::{Action, BrowserState, TabId, WindowId};
-use yukon_theme::layout::panel;
-use yukon_theme::tokens::icon_button;
 use gpui::{
     AnyElement, App, ClickEvent, ElementId, Entity, IntoElement, MouseButton, ObjectFit,
     ParentElement, Pixels, Point, RenderOnce, SharedString, Styled, Window, anchored, deferred,
     div, img, prelude::*,
 };
+use yukon_engine::DownloadCommand;
+use yukon_state::downloads::{Download, DownloadList, DownloadState, TrashRequest};
+use yukon_state::windows::WindowKind;
+use yukon_state::{Action, BrowserState, TabId, WindowId};
+use yukon_theme::layout::{library, panel};
+use yukon_theme::tokens::icon_button;
 
 use super::history_model::matches_query;
 use super::links::site_link;
@@ -278,41 +278,136 @@ struct Filtered {
     source_revision: u64,
     query: String,
     revision: u64,
-    indices: Rc<[usize]>,
+    rows: Rc<[FileRow]>,
+    themed: bool,
     items: Rc<[VirtualItem]>,
     clearable: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FileGroup {
+    Active,
+    Day(i64),
+    Earlier,
+}
+
+impl FileGroup {
+    fn of(download: &Download) -> Self {
+        if download.state == DownloadState::Downloading {
+            Self::Active
+        } else if let Some(ms) = download
+            .start_time
+            .filter(|time| time.is_finite() && *time > 0.)
+        {
+            Self::Day(super::history_model::day_start(ms as i64))
+        } else {
+            Self::Earlier
+        }
+    }
+
+    fn label(self, now: i64) -> String {
+        match self {
+            Self::Active => crate::i18n::t("Now").to_owned(),
+            Self::Day(start) => super::history_model::library_date(start, now, true),
+            Self::Earlier => crate::i18n::t("Earlier").to_owned(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FileRow {
+    index: usize,
+    heading: Option<FileGroup>,
+    last: bool,
+}
+
+impl FileRow {
+    fn height(self, download: &Download, first: bool, themed: bool) -> f32 {
+        if !themed {
+            return if download.state == DownloadState::Downloading {
+                CARD_HEIGHT + PROGRESS_TOP + PROGRESS_HEIGHT + CARD_TEXT_GAP
+            } else {
+                CARD_HEIGHT
+            };
+        }
+        let content = if download.state == DownloadState::Downloading {
+            library::FILE_ACTIVE
+        } else {
+            library::FILE_ROW
+        };
+        let header = if self.heading.is_none() {
+            0.
+        } else if first {
+            library::FILE_SECTION
+        } else {
+            library::FILE_SECTION + library::FILE_GROUP_SPACE
+        };
+        content + header
+    }
+}
+
+fn file_rows(items: &[Download], query: &str, themed: bool) -> Vec<FileRow> {
+    let mut rows: Vec<_> = items
+        .iter()
+        .enumerate()
+        .filter(|(_, download)| matches_query(query, &[&download.filename, &download.url]))
+        .map(|(index, _)| FileRow {
+            index,
+            heading: None,
+            last: true,
+        })
+        .collect();
+    if themed {
+        rows.sort_by_key(|row| items[row.index].state != DownloadState::Downloading);
+        let mut previous = None;
+        let mut bucket = 0..0;
+        for index in 0..rows.len() {
+            let download = &items[rows[index].index];
+            let group = if download.state != DownloadState::Downloading
+                && download
+                    .start_time
+                    .is_some_and(|ms| ms.is_finite() && ms > 0. && bucket.contains(&(ms as i64)))
+            {
+                FileGroup::Day(bucket.start)
+            } else {
+                let group = FileGroup::of(download);
+                if let FileGroup::Day(day) = group {
+                    bucket = day..super::history_model::next_day_start(day);
+                }
+                group
+            };
+            if Some(group) != previous {
+                rows[index].heading = Some(group);
+                previous = Some(group);
+            } else {
+                rows[index - 1].last = false;
+            }
+        }
+    }
+    rows
+}
+
 impl DownloadsUi {
-    fn filtered(&mut self, shown: &ShownDownloads, query: &str) -> &Filtered {
-        let stale = self
-            .filtered
-            .as_ref()
-            .is_none_or(|f| f.source_revision != shown.revision || f.query != query);
+    fn filtered(&mut self, shown: &ShownDownloads, query: &str, themed: bool) -> &Filtered {
+        let stale = self.filtered.as_ref().is_none_or(|f| {
+            f.source_revision != shown.revision || f.query != query || f.themed != themed
+        });
         if stale {
-            let indices: Rc<[usize]> = shown
-                .items
+            let rows: Rc<[FileRow]> = file_rows(&shown.items, query, themed).into();
+            let items = rows
                 .iter()
                 .enumerate()
-                .filter(|(_, download)| matches_query(query, &[&download.filename, &download.url]))
-                .map(|(ix, _)| ix)
-                .collect();
-            let items = indices
-                .iter()
-                .map(|&ix| {
-                    let height = if shown.items[ix].state == DownloadState::Downloading {
-                        CARD_HEIGHT + PROGRESS_TOP + PROGRESS_HEIGHT + CARD_TEXT_GAP
-                    } else {
-                        CARD_HEIGHT
-                    };
-                    VirtualItem::new(shown.keys[ix].clone(), height)
+                .map(|(at, row)| {
+                    let height = row.height(&shown.items[row.index], at == 0, themed);
+                    VirtualItem::new(shown.keys[row.index].clone(), height)
                 })
                 .collect();
             self.filtered = Some(Filtered {
                 source_revision: shown.revision,
                 query: query.to_owned(),
                 revision: virtual_list::next_revision(),
-                indices,
+                rows,
+                themed,
                 items,
                 clearable: shown
                     .items
@@ -397,6 +492,7 @@ pub struct DownloadsPage {
     tab: TabId,
     window: WindowId,
     downloads: ShownDownloads,
+    folder_profile: yukon_state::ProfileId,
     host: Arc<dyn UiHost>,
     p: Palette,
 }
@@ -407,6 +503,17 @@ impl DownloadsPage {
             tab: tab.id.clone(),
             window: tab.window_id.clone(),
             downloads: shown_downloads(c.state, &tab.window_id),
+            folder_profile: if c.state.settings.separate_download_folders {
+                tab.profile_id.suggestion_source()
+            } else if c
+                .state
+                .profile(&c.state.settings.default_profile_id)
+                .is_some()
+            {
+                yukon_state::ProfileId::from(c.state.settings.default_profile_id.clone())
+            } else {
+                c.state.last_active_profile()
+            },
             host: Arc::clone(c.host),
             p: *c.p,
         }
@@ -451,12 +558,16 @@ impl RenderOnce for DownloadsPage {
             p,
         };
         let search = ui.read(cx).search.clone();
+        if self.host.supports_browser_themes() {
+            super::shell::bind_search(&self.window, &self.tab, &search, &p, cx);
+        }
         let query = search.read(cx).text().to_owned();
-        let (revision, indices, items, clearable) = ui.update(cx, |ui, _| {
-            let filtered = ui.filtered(&self.downloads, &query);
+        let themed = ctx.host.supports_browser_themes();
+        let (revision, files, items, clearable) = ui.update(cx, |ui, _| {
+            let filtered = ui.filtered(&self.downloads, &query, themed);
             (
                 filtered.revision,
-                Rc::clone(&filtered.indices),
+                Rc::clone(&filtered.rows),
                 Rc::clone(&filtered.items),
                 filtered.clearable,
             )
@@ -476,6 +587,11 @@ impl RenderOnce for DownloadsPage {
                 )
                 .into_any_element()
         });
+        let action = if themed {
+            downloads_actions(&ctx, &self.folder_profile, action)
+        } else {
+            action
+        };
         let header = page_header(
             "Downloads",
             Some(search_field_box(&search, &p)),
@@ -483,14 +599,14 @@ impl RenderOnce for DownloadsPage {
             &p,
             ctx.host.supports_browser_themes(),
         );
-        let body = if indices.is_empty() {
+        let body = if files.is_empty() {
             list::empty_state(
                 Icon::ArrowDownCircle,
-                if query.is_empty() {
+                crate::i18n::t(if query.is_empty() {
                     "Files you download appear here"
                 } else {
                     "No search results found"
-                },
+                }),
                 None,
                 &p,
             )
@@ -501,15 +617,26 @@ impl RenderOnce for DownloadsPage {
             let all = Rc::clone(&self.downloads.items);
             let rows = virtual_list(key, &handle)
                 .items_with(revision, items.len(), |ix| items[ix].clone())
-                .gap(LIST_GAP)
-                .render(|ix, _| download_card(&ctx, &all[indices[ix]]));
+                .gap(if themed { 0. } else { LIST_GAP })
+                .render(|ix, _| {
+                    let position = files[ix];
+                    let download = &all[position.index];
+                    let row = download_card(&ctx, download, themed);
+                    if !themed {
+                        return row;
+                    }
+                    library_file(&ctx.p, position, download, ix == 0, row)
+                });
             div()
                 .id("downloads-list")
                 .debug_selector(|| "downloads-list".into())
                 .size_full()
                 .overflow_y_scroll()
                 .track_scroll(&handle)
-                .child(
+                .child(if themed {
+                    super::shell::board_frame()
+                        .child(super::shell::board().pb(px(LIST_END_PAD)).child(rows))
+                } else {
                     div()
                         .w_full()
                         .pt(px(yukon_theme::tokens::space::M))
@@ -517,8 +644,8 @@ impl RenderOnce for DownloadsPage {
                         .flex()
                         .flex_col()
                         .items_center()
-                        .child(div().w(px(PAGE_WIDTH - 32.)).max_w_full().child(rows)),
-                )
+                        .child(div().w(px(PAGE_WIDTH - 32.)).max_w_full().child(rows))
+                })
                 .into_any_element()
         };
         let menu = ui.read(cx).menu.clone().and_then(|(id, at)| {
@@ -534,13 +661,263 @@ impl RenderOnce for DownloadsPage {
     }
 }
 
-fn download_card(ctx: &Ctx, download: &Download) -> AnyElement {
+fn downloads_actions(
+    ctx: &Ctx,
+    profile: &yukon_state::ProfileId,
+    clear: Option<AnyElement>,
+) -> Option<AnyElement> {
+    let Some(folder) = ctx
+        .host
+        .download_settings(profile)
+        .map(|settings| settings.folder)
+        .filter(|path| std::path::Path::new(path).is_absolute())
+    else {
+        return clear;
+    };
+    let opener = ctx.host.clone();
+    let folder = super::library_action(
+        "downloads-folder",
+        "Open Folder",
+        Some(Icon::Folder),
+        false,
+        &ctx.p,
+        move |_, _, _| {
+            opener.send(HostCommand::OpenPath(folder.clone()));
+        },
+    );
+    Some(
+        div()
+            .flex()
+            .items_center()
+            .gap(px(library::CHIP_SPACE))
+            .child(folder)
+            .children(clear)
+            .into_any_element(),
+    )
+}
+
+fn library_file(
+    p: &Palette,
+    position: FileRow,
+    download: &Download,
+    first: bool,
+    row: AnyElement,
+) -> AnyElement {
+    let top = position.heading.is_some();
+    let bottom = position.last;
+    let radius = px(library::panel_radius(p.browser_theme));
+    let height = if download.state == DownloadState::Downloading {
+        library::FILE_ACTIVE
+    } else {
+        library::FILE_ROW
+    };
+    div()
+        .w_full()
+        .when_some(position.heading, |container, group| {
+            container.child(
+                div()
+                    .h(px(if first {
+                        library::FILE_SECTION
+                    } else {
+                        library::FILE_SECTION + library::FILE_GROUP_SPACE
+                    }))
+                    .flex()
+                    .flex_col()
+                    .justify_end()
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .text_size(px(library::MAIN_TEXT))
+                    .text_color(p.text)
+                    .pb(px(library::FILE_FOOTER))
+                    .child(group.label(yukon_state::store::now_ms())),
+            )
+        })
+        .child(
+            div()
+                .w_full()
+                .relative()
+                .h(px(height))
+                .bg(p.panel)
+                .border_color(p.divider)
+                .border_l_1()
+                .border_r_1()
+                .when(top, |frame| frame.rounded_t(radius).border_t_1())
+                .when(bottom, |frame| frame.rounded_b(radius).border_b_1())
+                .flex()
+                .items_center()
+                .child(row)
+                .when(!bottom, |frame| {
+                    frame.child(
+                        list::divider(p, true, library::FILE_RULE)
+                            .absolute()
+                            .left_0()
+                            .right_0()
+                            .bottom_0(),
+                    )
+                }),
+        )
+        .into_any_element()
+}
+
+fn library_bytes(bytes: f64) -> (String, &'static str) {
+    let label = format_bytes(bytes);
+    let Some((value, unit)) = label.split_once(' ') else {
+        return (label, "");
+    };
+    let unit = match unit {
+        "B" => crate::i18n::t("B"),
+        "KB" => crate::i18n::t("KB"),
+        "MB" => crate::i18n::t("MB"),
+        "GB" => crate::i18n::t("GB"),
+        "TB" => crate::i18n::t("TB"),
+        _ => return (label, ""),
+    };
+    let value = if crate::i18n::active() == crate::i18n::Locale::Russian {
+        value.replace('.', ",")
+    } else {
+        value.to_owned()
+    };
+    (value, unit)
+}
+
+fn library_status(download: &Download, exists: bool) -> String {
+    use crate::i18n::{t, text, tf};
+    if download.state == DownloadState::Finished && exists {
+        let (value, unit) = library_bytes(if download.total > 0. {
+            download.total
+        } else {
+            download.received
+        });
+        let mut status = format!("{value} {unit}");
+        if let Some(ms) = download.start_time.filter(|v| v.is_finite() && *v > 0.) {
+            let time = super::history_model::library_time(ms as i64);
+            if !time.is_empty() {
+                status.push_str(&format!("   ·   {time}"));
+            }
+        }
+        return status;
+    }
+    if download.state != DownloadState::Downloading || awaits_keep(download) {
+        return text(&download_status(download, exists)).to_string();
+    }
+    let (received, unit) = library_bytes(download.received);
+    let progress = if download.total > 0. {
+        let (total, total_unit) = library_bytes(download.total);
+        let current = if unit == total_unit {
+            received
+        } else {
+            format!("{received} {unit}")
+        };
+        tf(
+            "{current} of {total}",
+            &[
+                ("current", &current),
+                ("total", &format!("{total} {total_unit}")),
+            ],
+        )
+    } else {
+        format!("{received} {unit}")
+    };
+    if download.paused {
+        return format!("{}   ·   {progress}", t("Paused"));
+    }
+    if download.speed > 0. && download.total > download.received {
+        let seconds = (download.total - download.received) / download.speed;
+        let (template, n) = if seconds < 60. {
+            ("{n} sec left", seconds.round().max(1.))
+        } else if seconds < 3600. {
+            ("{n} min left", (seconds / 60.).round())
+        } else {
+            ("{n} hr left", (seconds / 3600.).round())
+        };
+        return format!(
+            "{progress}   ·   {}",
+            tf(template, &[("n", &n.to_string())])
+        );
+    }
+    progress
+}
+
+fn file_badge(ctx: &Ctx, download: &Download) -> Option<AnyElement> {
+    let p = ctx.p;
+    let extension = std::path::Path::new(&download.filename)
+        .extension()?
+        .to_str()?
+        .to_ascii_lowercase();
+    let (symbol, color) = match extension.as_str() {
+        "mov" | "mp4" | "m4v" | "avi" | "mkv" | "webm" => ("film", p.accent),
+        "zip" | "gz" | "tgz" | "7z" | "rar" | "tar" => ("doc.zipper", p.text_secondary),
+        "pdf" => ("doc.richtext", p.destructive),
+        "gpx" | "kml" | "kmz" => ("map", p.success),
+        _ => return None,
+    };
+    Some(
+        div()
+            .size(px(library::FILE_ICON))
+            .rounded(px(library::FILE_BADGE_RADIUS))
+            .bg(color.opacity(library::FILE_BADGE_OPACITY))
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(crate::bookmarks_bar::sf(
+                ctx.host.as_ref(),
+                symbol,
+                library::FILE_GLYPH,
+                library::FILE_GLYPH,
+                color,
+            ))
+            .into_any_element(),
+    )
+}
+
+fn download_button(
+    id: SharedString,
+    title: String,
+    glyph: Icon,
+    toggle: bool,
+    themed: bool,
+    p: &Palette,
+    handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    if !themed {
+        return PushButton::new(id, title, p)
+            .on_click(handler)
+            .into_any_element();
+    }
+    IconButton::new(id.clone(), glyph, p)
+        .selector(id)
+        .square(library::FILE_BUTTON, library::FILE_BUTTON / 2.)
+        .glyph(if toggle {
+            library::ACTION_ICON
+        } else {
+            library::MAIN_TEXT
+        })
+        .color(if toggle { p.accent } else { p.text_secondary })
+        .toggled(toggle.then_some(p.row_selected))
+        .tooltip(crate::i18n::text(&title), p)
+        .on_click(handler)
+        .into_any_element()
+}
+
+fn download_card(ctx: &Ctx, download: &Download, themed: bool) -> AnyElement {
     let p = ctx.p;
     let exists = file_exists(download);
     let done = download.state == DownloadState::Finished && exists;
     let blocked = awaits_keep(download);
     let downloading = download.state == DownloadState::Downloading;
-    let progress = download.progress().unwrap_or(0.0).max(PROGRESS_MIN);
+    let progress = download
+        .progress()
+        .unwrap_or(0.0)
+        .max(if themed { 0. } else { PROGRESS_MIN });
+    let icon_size = if themed {
+        library::FILE_ICON
+    } else {
+        CARD_ICON
+    };
+    let track = if themed {
+        library::PROGRESS
+    } else {
+        PROGRESS_HEIGHT
+    };
     let id = download.id.to_string();
     let name = if download.filename.is_empty() {
         SharedString::new_static("Preparing…")
@@ -556,18 +933,31 @@ fn download_card(ctx: &Ctx, download: &Download) -> AnyElement {
         &ctx.window,
         &ctx.tab,
     );
-    let file_icon = ctx.host.file_icon(
-        if download.path.is_empty() {
-            if download.filename.is_empty() {
-                "file.bin"
-            } else {
-                &download.filename
+    let artwork = themed
+        .then(|| file_badge(ctx, download))
+        .flatten()
+        .unwrap_or_else(|| {
+            let file_icon = ctx.host.file_icon(
+                if download.path.is_empty() {
+                    if download.filename.is_empty() {
+                        "file.bin"
+                    } else {
+                        &download.filename
+                    }
+                } else {
+                    &download.path
+                },
+                icon_size,
+            );
+            match file_icon {
+                Some(image) => img(image)
+                    .size(px(icon_size))
+                    .object_fit(ObjectFit::Contain)
+                    .into_any_element(),
+                None => icon(Icon::Download, icon_size * FILE_ICON_GLYPH_SHARE, p.icon)
+                    .into_any_element(),
             }
-        } else {
-            &download.path
-        },
-        CARD_ICON,
-    );
+        });
     let menu_download = download.clone();
     let menu = ctx.clone();
     let mut buttons: Vec<AnyElement> = Vec::new();
@@ -601,13 +991,14 @@ fn download_card(ctx: &Ctx, download: &Download) -> AnyElement {
         let paused = download.paused;
         let cancel = ctx.clone();
         let cancel_id = id.clone();
-        buttons.push(
-            PushButton::new(
-                SharedString::from(format!("download-toggle:{id}")),
-                if paused { "Resume" } else { "Pause" },
-                &p,
-            )
-            .on_click(move |_, _, _| {
+        buttons.push(download_button(
+            SharedString::from(format!("download-toggle:{id}")),
+            (if paused { "Resume" } else { "Pause" }).to_owned(),
+            if paused { Icon::Play } else { Icon::Pause },
+            true,
+            themed,
+            &p,
+            move |_, _, _| {
                 toggle.command(
                     &toggle_id,
                     if paused {
@@ -616,36 +1007,35 @@ fn download_card(ctx: &Ctx, download: &Download) -> AnyElement {
                         DownloadCommand::Pause
                     },
                 )
-            })
-            .into_any_element(),
-        );
-        buttons.push(
-            PushButton::new(
-                SharedString::from(format!("download-cancel:{id}")),
-                "Cancel",
-                &p,
-            )
-            .on_click(move |_, _, _| cancel.command(&cancel_id, DownloadCommand::Cancel))
-            .into_any_element(),
-        );
+            },
+        ));
+        buttons.push(download_button(
+            SharedString::from(format!("download-cancel:{id}")),
+            "Cancel".to_owned(),
+            Icon::XMark,
+            false,
+            themed,
+            &p,
+            move |_, _, _| cancel.command(&cancel_id, DownloadCommand::Cancel),
+        ));
     } else if done {
         let reveal = ctx.clone();
         let reveal_path = download.path.clone();
-        buttons.push(
-            PushButton::new(
-                SharedString::from(format!("download-reveal:{id}")),
-                format!("Show in {FILE_MANAGER}"),
-                &p,
-            )
-            .on_click(move |_, _, _| {
+        buttons.push(download_button(
+            SharedString::from(format!("download-reveal:{id}")),
+            format!("Show in {FILE_MANAGER}"),
+            Icon::Search,
+            false,
+            themed,
+            &p,
+            move |_, _, _| {
                 reveal
                     .host
                     .send(HostCommand::RevealPath(reveal_path.clone()))
-            })
-            .into_any_element(),
-        );
+            },
+        ));
     }
-    let remove = (!downloading).then(|| {
+    let remove = (!downloading && !themed).then(|| {
         let remove = ctx.clone();
         let remove_id = id.clone();
         IconButton::new(
@@ -678,9 +1068,41 @@ fn download_card(ctx: &Ctx, download: &Download) -> AnyElement {
     } else {
         p.text_secondary
     };
+    let status = if themed {
+        library_status(download, exists)
+    } else {
+        download_status(download, exists)
+    };
+    let status_line = TextRole::Supporting
+        .apply(div())
+        .when(themed, |line| line.text_size(px(library::DETAIL)))
+        .min_w_0()
+        .truncate()
+        .text_color(status_ink)
+        .child(status);
+    let details = if themed && !blocked {
+        div()
+            .w_full()
+            .min_w_0()
+            .flex()
+            .items_center()
+            .gap(px(library::CHIP_SPACE))
+            .child(status_line)
+            .when_some(source, |footer, link| {
+                footer.child(link.max_w(gpui::relative(0.3)).min_w_0())
+            })
+    } else {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(CARD_TEXT_GAP))
+            .children(source)
+            .child(status_line)
+    };
     let row = ListRow::new(SharedString::from(format!("download-card:{id}")), &p)
         .interactive(false)
-        .padding(CARD_PAD, CARD_PAD)
+        .when(!themed, |row| row.padding(CARD_PAD, CARD_PAD))
+        .when(themed, |row| row.padding(library::FILE_PAD, 0.).w_full())
         .corner(yukon_theme::tokens::radius::card())
         .a11y(crate::primitives::a11y::Role::Group, name)
         .debug_selector(|| "download-card".into())
@@ -690,25 +1112,22 @@ fn download_card(ctx: &Ctx, download: &Download) -> AnyElement {
                 .file_icon(&download.path, crate::primitives::file_drag::FILE_DRAG_ICON);
             crate::primitives::file_drag::drags_file(this, &download.path, download.file, drag_icon)
         })
-        .gap(px(CARD_GAP))
+        .gap(px(if themed {
+            library::FILE_SPACE
+        } else {
+            CARD_GAP
+        }))
         .child(
             div()
                 .flex_none()
-                .size(px(CARD_ICON))
+                .size(px(icon_size))
                 .flex()
                 .items_center()
                 .justify_center()
                 .when(!exists, |this| {
                     this.opacity(yukon_theme::tokens::opacity::DIMMED)
                 })
-                .child(match file_icon {
-                    Some(image) => img(image)
-                        .size(px(CARD_ICON))
-                        .object_fit(ObjectFit::Contain)
-                        .into_any_element(),
-                    None => icon(Icon::Download, CARD_ICON * FILE_ICON_GLYPH_SHARE, p.icon)
-                        .into_any_element(),
-                }),
+                .child(artwork),
         )
         .child(
             div()
@@ -716,35 +1135,41 @@ fn download_card(ctx: &Ctx, download: &Download) -> AnyElement {
                 .min_w_0()
                 .flex()
                 .flex_col()
-                .gap(px(CARD_TEXT_GAP))
+                .gap(px(if themed && !blocked {
+                    yukon_theme::tokens::space::M
+                } else {
+                    CARD_TEXT_GAP
+                }))
                 .child(
                     TextRole::BodyEmphasis
                         .apply(div())
+                        .when(themed, |label| {
+                            label
+                                .text_size(px(library::FILE_TITLE))
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                        })
                         .text_color(if exists { p.text } else { p.text_secondary })
                         .when(!exists, |this| this.line_through())
                         .child(filename.truncate()),
                 )
-                .children(source)
                 .when(downloading && !blocked, |this| {
                     this.child(
                         div()
-                            .mt(px(PROGRESS_TOP))
-                            .h(px(PROGRESS_HEIGHT))
-                            .child(progress_bar(
-                                progress as f32,
-                                p.progress_track
-                                    .opacity(yukon_theme::tokens::opacity::DIMMED),
-                                bar_fill,
-                            )),
+                            .when(!themed, |meter| meter.mt(px(PROGRESS_TOP)))
+                            .h(px(track))
+                            .child(
+                                progress_bar(
+                                    progress as f32,
+                                    p.progress_track
+                                        .opacity(yukon_theme::tokens::opacity::DIMMED),
+                                    bar_fill,
+                                )
+                                .height(track)
+                                .fill_selector(format!("download-progress-{id}")),
+                            ),
                     )
                 })
-                .child(
-                    TextRole::Supporting
-                        .apply(div())
-                        .truncate()
-                        .text_color(status_ink)
-                        .child(download_status(download, exists)),
-                ),
+                .child(details),
         )
         .children(buttons)
         .child(
@@ -780,6 +1205,9 @@ fn download_card(ctx: &Ctx, download: &Download) -> AnyElement {
                 )
                 .children(remove),
         );
+    if themed {
+        return row.into_any_element();
+    }
     group_frame(&p, true, true)
         .w_full()
         .child(row)
@@ -935,6 +1363,65 @@ mod tests {
             tab: None,
             extra: Default::default(),
         }
+    }
+
+    #[test]
+    fn themed_file_groups_follow_the_filtered_rows_and_preserve_transfer_order() {
+        let mut saved = download(DownloadState::Finished);
+        saved.start_time =
+            Some((super::super::history_model::day_start(1_800_000_000_000) + 43_200_000) as f64);
+        let mut active = download(DownloadState::Downloading);
+        active.filename = "video.mov".to_owned();
+        let mut earlier = saved.clone();
+        earlier.start_time = Some(saved.start_time.unwrap() - 100.);
+        let files = [
+            saved,
+            active.clone(),
+            earlier,
+            active,
+            download(DownloadState::Cancelled),
+        ];
+        let rows = file_rows(&files, "", true);
+        assert_eq!(
+            rows.iter().map(|r| r.index).collect::<Vec<_>>(),
+            [1, 3, 0, 2, 4]
+        );
+        assert_eq!(rows[0].heading, Some(FileGroup::Active));
+        assert!(!rows[0].last);
+        assert_eq!(
+            rows[0].height(&files[1], true, true),
+            library::FILE_SECTION + library::FILE_ACTIVE
+        );
+        assert!(rows[1].heading.is_none() && rows[1].last);
+        assert!(matches!(rows[2].heading, Some(FileGroup::Day(_))));
+        assert_eq!(
+            rows[2].height(&files[0], false, true),
+            library::FILE_SECTION + library::FILE_GROUP_SPACE + library::FILE_ROW
+        );
+        assert!(rows[3].heading.is_none() && rows[3].last);
+        assert_eq!(rows[4].heading, Some(FileGroup::Earlier));
+        let filtered = file_rows(&files, "video", true);
+        assert_eq!(filtered.len(), 2);
+        assert_eq!(filtered, rows[..2]);
+        let plain = file_rows(&files, "", false);
+        assert!(
+            plain
+                .iter()
+                .enumerate()
+                .all(|(i, row)| i == row.index && row.heading.is_none())
+        );
+    }
+
+    #[test]
+    fn library_transfers_share_units_and_never_replace_a_safety_warning() {
+        let mut item = download(DownloadState::Downloading);
+        assert_eq!(library_status(&item, true), "2.5 of 10 MB   ·   8 sec left");
+        item.paused = true;
+        assert_eq!(library_status(&item, true), "Paused   ·   2.5 of 10 MB");
+        item.received = 100_000.;
+        assert_eq!(library_status(&item, true), "Paused   ·   100 KB of 10 MB");
+        item.dangerous = Some(true);
+        assert_eq!(library_status(&item, true), download_status(&item, true));
     }
 
     #[test]

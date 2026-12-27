@@ -1,14 +1,15 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
+use serde::Serialize;
+use serde_json::Value;
 use yukon_engine::{EngineEvent, EngineTabId};
 use yukon_state::settings::ReaderFont;
 use yukon_state::windows::{Toast, ToastKind};
 use yukon_state::{Action, BrowserState, TabId};
-use yukon_ui::ReaderStatus;
+use yukon_theme::BrowserTheme;
 use yukon_ui::pages::reader::reader_size_index;
-use serde::Serialize;
-use serde_json::Value;
+use yukon_ui::{ReaderStatus, i18n};
 
 use crate::coordinator::AppCoordinator;
 use crate::page_world::{PageWorld, evaluate_in_world};
@@ -36,6 +37,23 @@ pub struct ReaderLook {
     pub dark: bool,
     pub size: usize,
     pub font: &'static str,
+    pub theme: BrowserTheme,
+    pub locale: &'static str,
+}
+
+impl ReaderLook {
+    fn payload(self) -> String {
+        let colors = self.theme.colors(self.dark);
+        let palette = serde_json::json!({
+            "ground": colors.surface.to_hex(),
+            "ink": colors.text.to_hex(),
+            "quiet": colors.secondary.to_hex(),
+            "paint": colors.accent.to_hex(),
+            "rule": colors.divider.to_hex(),
+            "panel": colors.panel.to_hex(),
+        });
+        serde_json::json!({"look": self, "palette": palette}).to_string()
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -118,21 +136,26 @@ pub fn check_call() -> String {
 }
 
 pub fn toggle_call(look: &ReaderLook) -> String {
-    let look = serde_json::to_string(look).unwrap_or_else(|_| "{}".into());
+    let look = look.payload();
     wrap(&format!("{READER_OBJECT}.toggle({READABILITY}, {look})"))
 }
 
+fn existing_reader_call(method: &str) -> String {
+    format!(
+        "(() => {{\nconst view = {READER_OBJECT};\nif (!view) return '{{\"active\":false}}';\nreturn JSON.stringify(view.{method});\n}})()"
+    )
+}
+
 pub fn state_call() -> String {
-    wrap(&format!("{READER_OBJECT}.state()"))
+    existing_reader_call("state()")
 }
 
 pub fn hide_call() -> String {
-    wrap(&format!("{READER_OBJECT}.hide()"))
+    existing_reader_call("hide()")
 }
 
 pub fn look_call(look: &ReaderLook) -> String {
-    let look = serde_json::to_string(look).unwrap_or_else(|_| "{}".into());
-    wrap(&format!("{READER_OBJECT}.setLook({look})"))
+    existing_reader_call(&format!("setLook({})", look.payload()))
 }
 
 pub fn report_of(value: &Value) -> Option<ReaderReport> {
@@ -152,6 +175,8 @@ pub fn report_of(value: &Value) -> Option<ReaderReport> {
 pub fn look_of(state: &BrowserState, system_dark: bool) -> ReaderLook {
     ReaderLook {
         dark: state.app_dark(system_dark),
+        theme: state.settings.browser_theme,
+        locale: i18n::resolve(state.settings.language, i18n::system_locale).tag(),
         size: reader_size_index(state.settings.reader_text_size),
         font: match state.settings.reader_font {
             ReaderFont::Serif => "serif",
@@ -589,12 +614,12 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::Ordering;
 
+    use serde_json::json;
     use yukon_engine::MockBrowserEngine;
     use yukon_state::BrowserStore;
     use yukon_state::ids::IdGen;
     use yukon_state::persistence::session::{LoadOptions, SessionData};
     use yukon_state::windows::WindowKind;
-    use serde_json::json;
 
     use super::*;
 
@@ -726,18 +751,59 @@ mod tests {
     }
 
     #[test]
-    fn calls_wrap_the_old_apps_reader_script() {
+    fn all_six_reader_surfaces_follow_browser_colors() {
+        for theme in BrowserTheme::ALL {
+            for dark in [false, true] {
+                let look = ReaderLook {
+                    theme,
+                    dark,
+                    size: 2,
+                    font: "serif",
+                    locale: "ru",
+                };
+                let message: Value = serde_json::from_str(&look.payload()).unwrap();
+                assert_eq!(message["look"]["theme"], theme.name().to_ascii_lowercase());
+                assert_eq!(message["look"]["locale"], "ru");
+                assert_eq!(message["look"]["dark"], dark);
+                assert_eq!(
+                    message["palette"]["ground"],
+                    theme.colors(dark).surface.to_hex()
+                );
+                assert_eq!(
+                    message["palette"]["paint"],
+                    theme.colors(dark).accent.to_hex()
+                );
+                assert!(
+                    look_call(&look).ends_with(&format!(".setLook({}));\n}})()", look.payload()))
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn calls_wrap_the_apps_reader_script() {
         let toggle = toggle_call(&ReaderLook {
             dark: true,
             size: 2,
             font: "sans",
+            theme: BrowserTheme::Canoe,
+            locale: "en",
         });
         assert!(toggle.starts_with("(() => {"));
         assert!(toggle.contains("Symbol.for(\"yukon.reader\")"));
-        assert!(toggle.contains("{\"dark\":true,\"size\":2,\"font\":\"sans\"}"));
+        for field in [
+            r#""dark":true"#,
+            r#""size":2"#,
+            r#""font":"sans""#,
+            r#""theme":"canoe""#,
+        ] {
+            assert!(toggle.contains(field));
+        }
         assert!(!toggle.contains("post(\"result\""));
         assert!(check_call().contains(".check("));
         assert!(state_call().ends_with(".state());\n})()"));
+        assert!(!state_call().contains(INSTALL));
+        assert!(!hide_call().contains(INSTALL));
         assert!(hide_call().contains(".hide()"));
     }
 

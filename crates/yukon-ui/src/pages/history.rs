@@ -6,16 +6,16 @@ use std::time::{Duration, Instant};
 
 use crate::scale::px;
 use crate::sidebar::motion_clock;
-use yukon_state::history::History;
-use yukon_state::{Action, ProfileId, TabId, WindowId};
-use yukon_theme::layout::panel;
-use yukon_theme::tokens::icon_button;
 use gpui::{
     AnyElement, App, AsyncApp, ClickEvent, Context, ElementId, Entity, FocusHandle,
     InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement,
     Pixels, Point, RenderOnce, ScrollHandle, SharedString, Styled, Task, Window, anchored,
     deferred, div, prelude::*,
 };
+use yukon_state::history::History;
+use yukon_state::{Action, ProfileId, TabId, WindowId};
+use yukon_theme::layout::{library, panel};
+use yukon_theme::tokens::icon_button;
 
 use super::history_model::{
     DAY_HEADER, HistoryIndex, HistoryItem, HistoryLayout, ROW_HEIGHT, RowMenuItem, RowSelection,
@@ -499,6 +499,9 @@ impl RenderOnce for HistoryPage {
             search.update(cx, |input, cx| input.set_text(url_query.clone(), false, cx));
             ui.update(cx, |ui, _| ui.url_query = Some(url_query.clone()));
         }
+        if self.host.supports_browser_themes() {
+            super::shell::bind_search(&self.window, &self.tab, &search, &p, cx);
+        }
         let query = search.read(cx).text().to_owned();
         let stale = {
             let state = ui.read(cx);
@@ -547,7 +550,8 @@ impl RenderOnce for HistoryPage {
         };
         let state = ui.read(cx);
         let selected = state.selection.selected.len();
-        let actions = if selected > 0 {
+        let themed = ctx.host.supports_browser_themes();
+        let actions = if selected > 0 && !themed {
             let clear = ctx.clone();
             let delete = ctx.clone();
             super::shell::selection_actions(
@@ -560,21 +564,32 @@ impl RenderOnce for HistoryPage {
             )
         } else {
             let open = ctx.clone();
-            div()
-                .debug_selector(|| "history-clear-data".into())
-                .child(
-                    PushButton::new("history-clear-data", "Clear Browsing Data…", &p).on_click(
-                        move |_, window, cx| {
-                            let focus = open.ui.read(cx).dialog_focus.clone();
-                            open.ui.update(cx, |ui, cx| {
-                                ui.clear = Some(ClearDialog::default());
-                                cx.notify();
-                            });
-                            window.focus(&focus, cx);
-                        },
-                    ),
+            let clear = move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
+                let focus = open.ui.read(cx).dialog_focus.clone();
+                open.ui.update(cx, |ui, cx| {
+                    ui.clear = Some(ClearDialog::default());
+                    cx.notify();
+                });
+                window.focus(&focus, cx);
+            };
+            if themed {
+                super::shell::library_action(
+                    "history-clear-data",
+                    "Clear History",
+                    None,
+                    false,
+                    &p,
+                    clear,
                 )
-                .into_any_element()
+            } else {
+                div()
+                    .debug_selector(|| "history-clear-data".into())
+                    .child(
+                        PushButton::new("history-clear-data", "Clear Browsing Data…", &p)
+                            .on_click(clear),
+                    )
+                    .into_any_element()
+            }
         };
         let search_keys = ctx.clone();
         let header_search = div()
@@ -613,14 +628,23 @@ impl RenderOnce for HistoryPage {
             &p,
             ctx.host.supports_browser_themes(),
         );
+        let header = if themed && selected > 0 {
+            div()
+                .flex_none()
+                .child(header)
+                .child(selection_bar(&ctx, selected))
+                .into_any_element()
+        } else {
+            header
+        };
         let body = if state.layout.rows.is_empty() {
             list::empty_state(
                 Icon::History,
-                if query.is_empty() {
+                crate::i18n::t(if query.is_empty() {
                     "Your browsing history appears here"
                 } else {
                     "No search results found"
-                },
+                }),
                 None,
                 &p,
             )
@@ -655,16 +679,91 @@ impl RenderOnce for HistoryPage {
     }
 }
 
+fn selection_bar(ctx: &Ctx, count: usize) -> AnyElement {
+    use crate::i18n::{t, tf};
+    use crate::primitives::icons::icon;
+    let p = ctx.p;
+    let clear = ctx.clone();
+    let delete = ctx.clone();
+    let label = t("Deselect All");
+    let remove = t("Delete");
+    super::shell::board_frame()
+        .child(
+            super::shell::board()
+                .debug_selector(|| "history-selection-bar".into())
+                .h(px(library::HISTORY_BAR))
+                .rounded(px(library::tile_radius(p.browser_theme)))
+                .bg(p.row_selected)
+                .px(px(library::HISTORY_GAP))
+                .flex()
+                .items_center()
+                .gap(px(library::HISTORY_CHECK))
+                .text_size(px(library::ACTION_TEXT))
+                .text_color(p.accent)
+                .font_weight(gpui::FontWeight::MEDIUM)
+                .child(icon(Icon::CheckCircleFill, library::HISTORY_ICON, p.accent))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .child(tf("Selected {count}", &[("count", &count.to_string())])),
+                )
+                .child(
+                    PushButton::surface("history-cancel-selection", label, move |_, _, cx| {
+                        dismiss_selection(&clear, cx)
+                    })
+                    .debug_selector(|| "history-cancel-selection".into())
+                    .cursor_pointer()
+                    .whitespace_nowrap()
+                    .active(|style| style.opacity(0.68))
+                    .child(label),
+                )
+                .child(
+                    crate::primitives::shapes::Divider::vertical(&p)
+                        .length(library::MAIN_TEXT)
+                        .color(p.accent.opacity(0.25)),
+                )
+                .child(
+                    PushButton::surface("history-delete-selection", remove, move |_, _, cx| {
+                        delete.delete_selected(false, cx)
+                    })
+                    .debug_selector(|| "history-delete-selection".into())
+                    .flex()
+                    .items_center()
+                    .gap(px(library::HISTORY_CHECK))
+                    .cursor_pointer()
+                    .active(|style| style.opacity(0.68))
+                    .child(icon(Icon::Trash, library::ACTION_ICON, p.accent))
+                    .child(remove),
+                ),
+        )
+        .into_any_element()
+}
+
 fn row_key(at: usize) -> SharedString {
     SharedString::from(format!("row:{at}"))
 }
 
-fn virtual_item(item: &HistoryItem) -> VirtualItem {
+fn virtual_item(item: &HistoryItem, themed: bool) -> VirtualItem {
     match item {
-        HistoryItem::Day(day) => {
-            VirtualItem::header(SharedString::from(format!("day:{day}")), DAY_HEADER)
-        }
-        HistoryItem::Row(at) => VirtualItem::new(row_key(*at), ROW_HEIGHT),
+        HistoryItem::Day(day) => VirtualItem::header(
+            SharedString::from(format!("day:{day}")),
+            if themed {
+                library::HISTORY_DAY
+            } else {
+                DAY_HEADER
+            },
+        ),
+        HistoryItem::Row(at) => VirtualItem::new(
+            row_key(*at),
+            if themed {
+                library::HISTORY_ROW
+            } else {
+                ROW_HEIGHT
+            },
+        ),
     }
 }
 
@@ -679,15 +778,43 @@ fn history_list(ctx: &Ctx, state: &HistoryUi) -> AnyElement {
     let keys = ctx.clone();
     let dismiss = ctx.clone();
     let scrolled = ctx.ui.clone();
+    let themed = ctx.host.supports_browser_themes();
+    let now = yukon_state::store::now_ms();
     let rows = virtual_list(state.list_key.clone(), &state.scroll)
         .items_with(state.items_revision, layout.items.len(), move |index| {
-            virtual_item(&item_layout.items[index])
+            virtual_item(&item_layout.items[index], themed)
         })
         .small_list_rows(0)
-        .overscan(ROW_HEIGHT)
+        .overscan(if themed {
+            library::HISTORY_ROW
+        } else {
+            ROW_HEIGHT
+        })
         .keep(state.cursor_key())
         .render(|index, _| match layout.items.get(index) {
-            Some(HistoryItem::Day(day)) => day_header(&layout.days[*day], &ctx.p),
+            Some(HistoryItem::Day(day)) => {
+                if themed && let Some(HistoryItem::Row(first)) = layout.items.get(index + 1) {
+                    let text = super::history_model::library_date(
+                        layout.rows[*first].last_visit,
+                        now,
+                        false,
+                    );
+                    div()
+                        .w_full()
+                        .h(px(library::HISTORY_DAY))
+                        .pb(px(library::CHIP_SPACE))
+                        .flex()
+                        .flex_col()
+                        .justify_end()
+                        .text_size(px(library::HISTORY_CHECK))
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .text_color(ctx.p.text)
+                        .child(text)
+                        .into_any_element()
+                } else {
+                    day_header(&layout.days[*day], &ctx.p)
+                }
+            }
             Some(HistoryItem::Row(at)) => history_row(ctx, &layout, *at, &selection),
             None => div().into_any_element(),
         });
@@ -703,7 +830,12 @@ fn history_list(ctx: &Ctx, state: &HistoryUi) -> AnyElement {
         })
         .on_key_down(move |event: &KeyDownEvent, window, cx| list_key(&keys, event, window, cx))
         .on_action(move |_: &Dismiss, _, cx| dismiss_selection(&dismiss, cx))
-        .child(div().w_full().pb(px(LIST_END_PAD)).child(rows))
+        .child(if themed {
+            super::shell::board_frame()
+                .child(super::shell::board().pb(px(LIST_END_PAD)).child(rows))
+        } else {
+            div().w_full().pb(px(LIST_END_PAD)).child(rows)
+        })
         .into_any_element()
 }
 
@@ -793,7 +925,14 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
     let selected = selection.selected.contains(&row.url);
     let highlighted = selection.cursor.as_deref() == Some(row.url.as_str());
     let hovered = view.hovered.as_deref() == Some(row.url.as_str());
-    let show_controls = view.resting.as_deref() == Some(row.url.as_str());
+    let themed = ctx.host.supports_browser_themes();
+    let show_controls = themed || view.resting.as_deref() == Some(row.url.as_str());
+    let height = if themed {
+        library::HISTORY_ROW
+    } else {
+        ROW_HEIGHT
+    };
+    let corner = px(library::tile_radius(p.browser_theme));
     let hover = ctx.clone();
     let hover_url = row.url.clone();
     let label = host_label(&row.url);
@@ -833,10 +972,17 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
         .child(
             div()
                 .id(("history-row-frame", at))
-                .w(px(PAGE_WIDTH))
-                .max_w_full()
-                .h(px(ROW_HEIGHT))
-                .px(px(ROW_INSET_X))
+                .when(!themed, |outer| {
+                    outer.w(px(PAGE_WIDTH)).max_w_full().px(px(ROW_INSET_X))
+                })
+                .when(themed, |outer| {
+                    outer
+                        .w_full()
+                        .bg(p.panel)
+                        .when(row.first, |outer| outer.rounded_t(corner))
+                        .when(row.last, |outer| outer.rounded_b(corner))
+                })
+                .h(px(height))
                 .relative()
                 .on_hover(move |entered: &bool, _, cx| {
                     let url = hover_url.clone();
@@ -855,11 +1001,25 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                         .id(("history-row", at))
                         .debug_selector(move || format!("history-row-{at}"))
                         .size_full()
-                        .pl(px(ROW_PAD_X))
-                        .pr(px(yukon_theme::tokens::centered_inset(
-                            ROW_HEIGHT, MENU_SLOT,
-                        )))
-                        .gap(px(ROW_GAP))
+                        .pl(px(if themed {
+                            library::HISTORY_GAP
+                        } else {
+                            ROW_PAD_X
+                        }))
+                        .pr(px(yukon_theme::tokens::centered_inset(height, MENU_SLOT)))
+                        .gap(px(if themed {
+                            library::HISTORY_GAP
+                        } else {
+                            ROW_GAP
+                        }))
+                        .when(themed, |entry| {
+                            entry
+                                .border_color(p.divider)
+                                .border_l_1()
+                                .border_r_1()
+                                .when(row.first, |entry| entry.rounded_t(corner).border_t_1())
+                                .when(row.last, |entry| entry.rounded_b(corner).border_b_1())
+                        })
                         .on_mouse_down(MouseButton::Right, move |event: &MouseDownEvent, _, cx| {
                             cx.stop_propagation();
                             open_row_menu(
@@ -879,7 +1039,11 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                             div()
                                 .debug_selector(move || format!("history-check-{at}"))
                                 .flex_none()
-                                .w(px(CHECKBOX_SLOT))
+                                .w(px(if themed {
+                                    library::HISTORY_CHECK
+                                } else {
+                                    CHECKBOX_SLOT
+                                }))
                                 .when(show_controls || selecting, |this| {
                                     this.child(
                                         Checkbox::new(("history-check", at), selected, "", &p)
@@ -893,10 +1057,19 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                         .child(
                             div()
                                 .flex_none()
-                                .w(px(TIME_WIDTH))
+                                .w(px(if themed {
+                                    library::HISTORY_TIME
+                                } else {
+                                    TIME_WIDTH
+                                }))
+                                .when(themed, |time| time.font_family("Menlo"))
                                 .text_size(px(crate::primitives::tokens::type_size::small()))
                                 .text_color(p.text_secondary)
-                                .child(time_label(row.last_visit)),
+                                .child(if themed {
+                                    super::history_model::library_time(row.last_visit)
+                                } else {
+                                    time_label(row.last_visit)
+                                }),
                         )
                         .child(
                             crate::primitives::list::ListRow::base(
@@ -915,7 +1088,11 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                             .debug_selector(move || format!("history-link-{at}"))
                             .flex_1()
                             .min_w_0()
-                            .gap(px(space::ML))
+                            .gap(px(if themed {
+                                library::HISTORY_GAP
+                            } else {
+                                space::ML
+                            }))
                             .cursor_pointer()
                             .on_click(move |event: &ClickEvent, window, cx| {
                                 let modifiers = event.modifiers();
@@ -931,7 +1108,11 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                                 );
                                 open.open(&open_url_of, mode);
                             })
-                            .child(render_favicon(&shown, 16., &p))
+                            .child(render_favicon(
+                                &shown,
+                                if themed { library::HISTORY_ICON } else { 16. },
+                                &p,
+                            ))
                             .child(
                                 div()
                                     .min_w_0()
@@ -939,6 +1120,10 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                                     .truncate()
                                     .text_size(px(crate::primitives::tokens::type_size::body()))
                                     .text_color(p.text)
+                                    .when(themed, |text| {
+                                        text.text_size(px(library::HISTORY_TITLE))
+                                            .font_weight(gpui::FontWeight::MEDIUM)
+                                    })
                                     .child(SharedString::from(title)),
                             )
                             .child(
@@ -948,6 +1133,11 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                                     .truncate()
                                     .text_size(px(crate::primitives::tokens::type_size::small()))
                                     .text_color(p.text_tertiary)
+                                    .when(themed, |text| {
+                                        text.text_size(px(library::DETAIL))
+                                            .text_color(p.text_secondary)
+                                            .flex_shrink(1.)
+                                    })
                                     .child(SharedString::from(label)),
                             ),
                         )
@@ -983,11 +1173,19 @@ fn history_row(ctx: &Ctx, layout: &HistoryLayout, at: usize, view: &RowView) -> 
                 )
                 .when(!row.last, |this| {
                     this.child(
-                        crate::primitives::list::divider(&p, true, ROW_INSET_X + ROW_PAD_X)
-                            .absolute()
-                            .left_0()
-                            .right_0()
-                            .bottom_0(),
+                        crate::primitives::list::divider(
+                            &p,
+                            true,
+                            if themed {
+                                library::HISTORY_RULE
+                            } else {
+                                ROW_INSET_X + ROW_PAD_X
+                            },
+                        )
+                        .absolute()
+                        .left_0()
+                        .right_0()
+                        .bottom_0(),
                     )
                 }),
         )

@@ -4,7 +4,10 @@ mod home_art;
 mod home_clock;
 mod home_layout;
 mod home_links;
+mod private;
+pub(crate) use home::tracked;
 pub use home_art::{home_backdrop, wallpaper, yukon_logo};
+pub(crate) use home_links::overview_favorites;
 pub mod motion;
 pub mod personalize;
 pub mod power_up;
@@ -139,6 +142,9 @@ pub fn hero_geometry(c: &Chrome, page: Rect, has_results: bool) -> NtpGeometry {
     use crate::omnibox::view::{list_height, panel_height};
 
     let incognito = c.window.kind == WindowKind::Incognito;
+    if c.private_home() {
+        return private::geometry(c.p.browser_theme, page);
+    }
     if let Some(theme) = c.layout.browser_theme
         && !incognito
         && !c.window.profile_id.is_incognito()
@@ -490,6 +496,9 @@ fn stock_new_tab_page(
     let incognito = c.window.kind == WindowKind::Incognito;
     let hero = panel.filter(|p| p.is_hero() && p.hero_tab.as_ref() == Some(&tab.id));
     let geometry = hero_geometry(c, page, hero.is_some_and(CommandPanel::list_shown));
+    if c.private_home() {
+        return private::page(c, page, tab, geometry, hero.is_some());
+    }
     if c.layout.browser_theme.is_some()
         && !incognito
         && !c.window.profile_id.is_incognito()

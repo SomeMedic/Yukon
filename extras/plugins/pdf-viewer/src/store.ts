@@ -1,3 +1,4 @@
+import { PDF_TOP } from "./chrome.ts";
 import { RpcError, isPasswordError, messageOf } from "./client.ts";
 import type { FindProgress, TileEvent } from "./client.ts";
 import { documentKey, fileNameOf, localPathOf, pageFragment } from "./detect.ts";
@@ -107,7 +108,7 @@ export const FIND_DEBOUNCE = 180;
 export const PLAN_THROTTLE = 24;
 export const SIGNATURE_WIDTH = 160;
 export const NOTICE_MS = 2400;
-export const TOP_INSET = 60;
+export const TOP_INSET = PDF_TOP - GAP;
 
 const WIDE_PAGE = 0.5;
 
@@ -583,7 +584,7 @@ export class DocumentStore {
 
   pageScroll(layout: Layout, page: number): number {
     if (!layout.rowTops.length || layout.rowTops[page] === layout.rowTops[0]) return -this.inset;
-    return layout.rowTops[page] - this.inset - 4;
+    return layout.rowTops[page] - this.inset - GAP;
   }
 
   goToPage(page: number): void {

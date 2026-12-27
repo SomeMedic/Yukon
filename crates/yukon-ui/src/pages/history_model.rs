@@ -2,9 +2,9 @@ use std::collections::{BTreeSet, HashSet};
 use std::ops::Deref;
 use std::sync::Arc;
 
+use chrono::{Datelike, Local, LocalResult, NaiveDate, TimeZone, Timelike};
 use yukon_state::history::{History, HistoryEntry, SharedEntry};
 use yukon_state::omnibox::url::{app_url_origin, display_host, display_url, host_of};
-use chrono::{Datelike, Local, LocalResult, NaiveDate, TimeZone, Timelike};
 
 pub const ROW_HEIGHT: f32 = 38.0;
 pub const DAY_HEADER: f32 = 44.0;
@@ -50,13 +50,13 @@ pub fn day_start(ms: i64) -> i64 {
         .map_or(ms, |at| at.timestamp_millis())
 }
 
-fn next_day_start(start: i64) -> i64 {
+pub(super) fn next_day_start(start: i64) -> i64 {
     let Some(next) = local_date(start).and_then(|date| date.succ_opt()) else {
-        return start + 86_400_000;
+        return start.saturating_add(86_400_000);
     };
     next.and_hms_opt(0, 0, 0)
         .and_then(|midnight| Local.from_local_datetime(&midnight).earliest())
-        .map_or(start + 86_400_000, |at| at.timestamp_millis())
+        .map_or(start.saturating_add(86_400_000), |at| at.timestamp_millis())
 }
 
 pub fn day_label(start: i64, now: i64) -> String {
@@ -78,6 +78,49 @@ pub fn day_label(start: i64, now: i64) -> String {
     } else {
         full
     }
+}
+
+pub(super) fn library_date(ms: i64, now: i64, short: bool) -> String {
+    use crate::i18n::{t, tf};
+    let Some(date) = local_date(ms) else {
+        return t("Earlier").to_owned();
+    };
+    let Some(today) = local_date(now) else {
+        return day_label(day_start(ms), now);
+    };
+    let relative = if date == today {
+        Some(t("Today"))
+    } else if Some(date) == today.pred_opt() {
+        Some(t("Yesterday"))
+    } else {
+        None
+    };
+    if short && let Some(label) = relative {
+        return label.to_owned();
+    }
+    let month = t(MONTHS[date.month0() as usize]);
+    let mut label = tf(
+        "{day} {month}",
+        &[("day", &date.day().to_string()), ("month", month)],
+    );
+    if let Some(relative) = relative {
+        return tf(
+            "{relative}, {date}",
+            &[("relative", relative), ("date", &label)],
+        );
+    }
+    if today.year() != date.year() {
+        label.push_str(&format!(" {}", date.year()));
+    }
+    label
+}
+
+pub(super) fn library_time(ms: i64) -> String {
+    Local
+        .timestamp_millis_opt(ms)
+        .earliest()
+        .map(|at| format!("{:02}:{:02}", at.hour(), at.minute()))
+        .unwrap_or_default()
 }
 
 pub fn time_label(ms: i64) -> String {
@@ -677,6 +720,25 @@ mod tests {
 
     fn urls(list: &[&str]) -> Vec<String> {
         list.iter().map(|url| (*url).to_owned()).collect()
+    }
+
+    #[test]
+    fn library_dates_use_local_midnight_and_twenty_four_hour_times() {
+        let late = Local
+            .with_ymd_and_hms(2026, 11, 26, 23, 5, 0)
+            .single()
+            .unwrap()
+            .timestamp_millis();
+        let next = next_day_start(day_start(late));
+        assert_eq!(library_time(late), "23:05");
+        assert_eq!(library_time(next), "00:00");
+        assert_eq!(library_date(late, late, true), "Today");
+        assert_eq!(library_date(late, next, true), "Yesterday");
+        assert_eq!(library_date(late, next, false), "Yesterday, 26 November");
+        assert_eq!(
+            library_date(late, next + 90 * 86_400_000, false),
+            "26 November 2026"
+        );
     }
 
     #[test]

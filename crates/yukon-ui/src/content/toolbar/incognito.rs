@@ -1,6 +1,6 @@
+use gpui::{AnyElement, Hsla, IntoElement, ParentElement, Styled, div, prelude::*};
 use yukon_state::TabId;
 use yukon_state::tabs::Tab;
-use gpui::{AnyElement, Hsla, IntoElement, ParentElement, Styled, div, prelude::*};
 
 use super::{ToolbarInk, is_new_tab_page, space};
 use crate::primitives::a11y::Accessible;
@@ -85,7 +85,7 @@ fn incognito_badge(c: &Chrome, ink: Hsla) -> crate::primitives::controls::Badge 
 }
 
 pub fn floating_incognito_overlay(c: &Chrome, card: Rect) -> Option<AnyElement> {
-    if incognito_cue_placement(c) != IncognitoCuePlacement::FloatingOverlay {
+    if c.private_home() || incognito_cue_placement(c) != IncognitoCuePlacement::FloatingOverlay {
         return None;
     }
     let trailing_edge = crate::window::caption_buttons::bar_trailing_edge(

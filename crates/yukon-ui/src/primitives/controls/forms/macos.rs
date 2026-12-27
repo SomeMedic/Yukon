@@ -5,13 +5,13 @@ use super::{Toggle, ToggleLook};
 
 fn glass_switch(look: ToggleLook) -> GlassSwitch {
     match look {
-        ToggleLook::Form => GlassSwitch::Small,
+        ToggleLook::Form | ToggleLook::Appearance => GlassSwitch::Small,
         ToggleLook::NativeForm | ToggleLook::Panel => GlassSwitch::Mini,
     }
 }
 
 pub(super) fn dimensions(look: ToggleLook, glass: bool) -> (f32, f32) {
-    if glass {
+    if glass && look != ToggleLook::Appearance {
         return glass_switch(look).dimensions();
     }
     let metrics = look.metrics();
@@ -23,7 +23,7 @@ pub(super) fn native_switch(
     window: &mut Window,
     cx: &mut App,
 ) -> Option<AnyElement> {
-    if !toggle.p.glass {
+    if !toggle.p.glass || toggle.look == ToggleLook::Appearance {
         return None;
     }
     let handler = toggle.on_toggle.clone()?;

@@ -2,12 +2,13 @@ use super::*;
 use crate::omnibox::frame::SearchFrame;
 use crate::primitives::controls::{KeyCap, PagePanel, PushButton};
 use crate::primitives::tokens::{space, type_size};
-use yukon_theme::BrowserTheme::{Carbon, Lagoon, Canoe};
+use yukon_theme::BrowserTheme::{Canoe, Carbon, Lagoon};
 use yukon_theme::RgbaColor;
 use yukon_theme::layout::search::{self, SearchLayout};
 
 pub(crate) fn enabled(c: &Chrome) -> bool {
-    c.layout.browser_theme.is_some() && !incognito(c) && !c.window.profile_id.is_incognito()
+    c.layout.browser_theme.is_some()
+        && (c.private_home() || (!incognito(c) && !c.window.profile_id.is_incognito()))
 }
 
 pub(in crate::omnibox) fn home(panel: &CommandPanel) -> bool {
@@ -59,6 +60,21 @@ pub(super) fn geometry(c: &Chrome, panel: &CommandPanel) -> SearchFrame {
 pub(crate) fn style(c: &Chrome, home: bool) -> InputStyle {
     let p = c.p;
     let metrics = SearchLayout::of(p.browser_theme);
+    if home && c.private_home() {
+        let private = c.look.private_home_palette();
+        return InputStyle {
+            text: private.text,
+            placeholder: if private.browser_theme == Lagoon {
+                private.text
+            } else {
+                private.text_secondary
+            },
+            caret: private.accent,
+            font_size: yukon_theme::layout::session_pages::HINT,
+            weight: FontWeight::MEDIUM,
+            ..InputStyle::palette(&private)
+        };
+    }
     let glass = home && p.browser_theme == Lagoon && p.glass;
     let ink = if glass {
         hsla(RgbaColor::WHITE)
@@ -91,7 +107,9 @@ pub(crate) fn style(c: &Chrome, home: bool) -> InputStyle {
 
 pub(super) fn radius(c: &Chrome, home: bool) -> f32 {
     let metrics = SearchLayout::of(c.p.browser_theme);
-    if home {
+    if home && c.private_home() {
+        yukon_theme::layout::session_pages::PrivateLayout::of(c.p.browser_theme).radius
+    } else if home {
         metrics.home_radius
     } else {
         metrics.radius
@@ -112,7 +130,29 @@ pub(super) fn shell(c: &Chrome, id: &'static str, home: bool) -> PagePanel {
             .shadow_outside_only();
     }
     let base = div().id(id).relative().rounded(px(radius));
-    let plate = if t == Lagoon && p.glass {
+    let plate = if home && c.private_home() {
+        let private = c.look.private_home_palette();
+        let fill = if t == Lagoon && private.glass && !c.look.high_contrast {
+            private
+                .panel
+                .opacity(if private.dark { 0.82 } else { 0.80 })
+        } else {
+            private.panel
+        };
+        let edge = if t == Canoe {
+            private.text.opacity(0.38)
+        } else {
+            private.divider
+        };
+        base.bg(fill).child(
+            div()
+                .absolute()
+                .inset_0()
+                .rounded(px(radius))
+                .border_1()
+                .border_color(edge),
+        )
+    } else if t == Lagoon && p.glass {
         let bar = crate::ntp::hero_geometry(c, c.layout.page(), false).bar;
         base.child(crate::window::browser_surface::water_glass(c, bar, radius))
     } else {
@@ -162,7 +202,9 @@ pub(super) fn dim(c: &Chrome, content: AnyElement) -> AnyElement {
 }
 
 fn submit(c: &Chrome, home: bool, can_go: bool) -> AnyElement {
-    let side = if home {
+    let side = if home && c.private_home() {
+        38.
+    } else if home {
         search::HERO_BUTTON
     } else {
         search::BUTTON
@@ -197,7 +239,13 @@ fn mic(c: &Chrome, home: bool, ink: Hsla, resting: bool) -> AnyElement {
     IconButton::new(id, Icon::Mic, c.p)
         .selector(id)
         .size(icon_button::L)
-        .glyph(if home { 19. } else { 16. })
+        .glyph(if home && c.private_home() {
+            17.
+        } else if home {
+            19.
+        } else {
+            16.
+        })
         .color(ink)
         .tooltip("Dictate", c.p)
         .on_click(move |_, window, cx| {
@@ -247,21 +295,29 @@ fn field(
     height: f32,
     footer: bool,
 ) -> gpui::Div {
-    let p = c.p;
+    let private = home && c.private_home();
+    let private_palette = private.then(|| c.look.private_home_palette());
+    let p = private_palette.as_ref().unwrap_or(c.p);
     let t = p.browser_theme;
     let metrics = SearchLayout::of(t);
-    let pad = if home {
+    let pad = if private {
+        21.
+    } else if home {
         metrics.home_inset
     } else {
         search::FIELD_PAD
     };
-    let right = if home && t == Canoe {
+    let right = if private {
+        if t == Canoe { 9. } else { 17. }
+    } else if home && t == Canoe {
         search::LIST_INSET
     } else {
         pad
     };
     let ink = style(c, home).placeholder;
-    let glyph = if home && t == Lagoon {
+    let glyph = if private {
+        18.
+    } else if home && t == Lagoon {
         21.
     } else if home && t == Carbon {
         19.
@@ -290,7 +346,9 @@ fn field(
         .items_center()
         .pl(px(pad))
         .pr(px(right))
-        .gap(px(if home && t == Lagoon {
+        .gap(px(if private {
+            14.
+        } else if home && t == Lagoon {
             space::XL
         } else {
             search::ICON_GAP
@@ -321,7 +379,7 @@ fn field(
 
 pub(super) fn resting(c: &Chrome, bar: Rect) -> AnyElement {
     let paint = style(c, true);
-    let label = crate::omnibox::placeholder(None, false);
+    let label = crate::omnibox::placeholder(None, c.private_home());
     let input = PushButton::surface(
         "ntp-focus",
         label.clone(),

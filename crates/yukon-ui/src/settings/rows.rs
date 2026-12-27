@@ -506,8 +506,8 @@ const BROWSER_THEMES: Cards = &[
     ("carbon", "Carbon", ""),
     ("canoe", "Canoe", ""),
 ];
-const MODES: Options = &[("auto", "System"), ("light", "Light"), ("dark", "Dark")];
-const TAB_POSITIONS: Options = &[
+pub(super) const MODES: Options = &[("auto", "System"), ("light", "Light"), ("dark", "Dark")];
+pub(super) const TAB_POSITIONS: Options = &[
     ("lagoon", "Left"),
     ("carbon", "Left, compact"),
     ("canoe", "Bottom"),
@@ -645,6 +645,7 @@ pub const BATTERY_SAVER: &[(&str, &str, &str)] = &[
 pub const LANGUAGES: Options = &[
     ("system", "System default"),
     ("en", "English"),
+    ("ru", "Русский"),
     ("zh-Hans", "简体中文"),
 ];
 const SUGGEST: Options = &[
@@ -1467,10 +1468,14 @@ fn row_words_in(locale: crate::i18n::Locale) -> Vec<RowWords> {
 
 fn row_words() -> &'static [RowWords] {
     static ENGLISH: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
+    static RUSSIAN: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
     static CHINESE: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
     match crate::i18n::active() {
         crate::i18n::Locale::English => {
             ENGLISH.get_or_init(|| row_words_in(crate::i18n::Locale::English))
+        }
+        crate::i18n::Locale::Russian => {
+            RUSSIAN.get_or_init(|| row_words_in(crate::i18n::Locale::Russian))
         }
         crate::i18n::Locale::SimplifiedChinese => {
             CHINESE.get_or_init(|| row_words_in(crate::i18n::Locale::SimplifiedChinese))
@@ -2284,11 +2289,12 @@ mod tests {
         );
     }
 
-    const SHOWN_AS_IS: [&str; 11] = [
+    const SHOWN_AS_IS: [&str; 12] = [
         "Lagoon",
         "Carbon",
         "Canoe",
         "English",
+        "Русский",
         "简体中文",
         "AI",
         "Bitbucket",

@@ -387,6 +387,7 @@ fn internal_page(url: &str) -> bool {
             yukon_ui::pages::InternalPage::History { .. }
                 | yukon_ui::pages::InternalPage::Bookmarks { .. }
                 | yukon_ui::pages::InternalPage::Downloads
+                | yukon_ui::pages::InternalPage::Appearance
                 | yukon_ui::pages::InternalPage::Plugin { key: Some(_) }
         )
     )
@@ -412,7 +413,7 @@ pub fn openable_url(value: &str) -> Result<String, String> {
         Some(parts) if parts.scheme == "http" || parts.scheme == "https" => Ok(url),
         Some(parts) if parts.scheme == "file" && parts.authority => Ok(url),
         _ => Err(format!(
-            "{}: the yukon command opens http, https and file URLs, about:blank and yukon://history, bookmarks, downloads, plugin pages and newtab.",
+            "{}: the yukon command opens http, https and file URLs, about:blank and yukon://history, bookmarks, downloads, appearance, plugin pages and newtab.",
             shown_value(value)
         )),
     }
@@ -709,6 +710,11 @@ pub(crate) mod tests {
         assert_eq!(openable_url("about:blank"), Ok("about:blank".into()));
         assert_eq!(openable_url("yukon://newtab"), Ok(String::new()));
         assert_eq!(
+            openable_url("yukon://appearance"),
+            Ok("yukon://appearance".into())
+        );
+        assert!(openable_url("yukon://appearance.example.com").is_err());
+        assert_eq!(
             openable_url("yukon://history"),
             Ok("yukon://history".into())
         );
@@ -887,6 +893,7 @@ pub(crate) mod tests {
             || url.starts_with("yukon://history")
             || url.starts_with("yukon://bookmarks")
             || url.starts_with("yukon://downloads")
+            || url.starts_with("yukon://appearance")
             || url
                 .strip_prefix("yukon://plugin/")
                 .is_some_and(yukon_state::plugin_pages::valid_key)

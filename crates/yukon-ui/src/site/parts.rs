@@ -1,12 +1,12 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use yukon_theme::layout::panel;
-use yukon_theme::tokens::{card_brand, popover_width, radius, space};
 use gpui::{
     AnyElement, App, ClickEvent, ElementId, Hsla, Image, IntoElement, ParentElement, SharedString,
     Styled, Window, div, img, prelude::*,
 };
+use yukon_theme::layout::panel;
+use yukon_theme::tokens::{card_brand, popover_width, radius, space};
 
 use crate::icon_picker::symbols::{SymbolWeight, symbol};
 use crate::primitives::a11y::Accessible;
@@ -306,6 +306,7 @@ pub fn check_row(
     let p = c.p;
     let id: SharedString = id.into();
     let label_selector = format!("{id}-label");
+    let themed = c.layout.browser_theme.is_some();
     let toggle = on_change.clone();
     let label: SharedString = label.into();
     crate::primitives::controls::Checkbox::row(ElementId::Name(id.clone()), label.clone(), value)
@@ -327,7 +328,8 @@ pub fn check_row(
                 .flex_1()
                 .min_w_0()
                 .whitespace_normal()
-                .text_size(px(type_size::small()))
+                .text_size(px(if themed { 14. } else { type_size::small() }))
+                .when(themed, |label| label.font_weight(gpui::FontWeight::MEDIUM))
                 .line_height(px(line_height::body()))
                 .text_color(p.text)
                 .child(label),

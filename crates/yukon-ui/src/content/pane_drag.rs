@@ -3,12 +3,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::scale::px;
-use yukon_state::TabId;
 use gpui::{
     AnyElement, App, DispatchPhase, Global, HitboxLayer, Hsla, IntoElement, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, RenderOnce, Styled, Window,
     WindowId, div, prelude::*,
 };
+use yukon_state::TabId;
 
 use crate::content::drag_card::{CardFrame, card_frame, drag_card};
 use crate::content::split_view::{
@@ -36,6 +36,7 @@ pub struct PaneButtonLook {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PaneDragSource {
     Toolbar,
+    Title,
     Handle,
 }
 

@@ -4,15 +4,15 @@ use std::sync::Arc;
 
 use crate::scale::px;
 use crate::sidebar::motion_clock;
-use yukon_state::model::Orientation;
-use yukon_state::splits::{SplitSide, SplitSlot, SplitView};
-use yukon_state::windows::BrowserWindow;
-use yukon_state::{Action, BrowserState, SplitId, TabId};
 use gpui::{
     AnyElement, App, CursorStyle, DispatchPhase, DragMoveEvent, Hsla, IntoElement, MouseButton,
     MouseDownEvent, MouseUpEvent, ParentElement, RenderOnce, SharedString, Styled, Window, div,
     prelude::*,
 };
+use yukon_state::model::Orientation;
+use yukon_state::splits::{SplitSide, SplitSlot, SplitView};
+use yukon_state::windows::BrowserWindow;
+use yukon_state::{Action, BrowserState, SplitId, TabId};
 
 pub use crate::content::held_viewport::{
     HeldSplit, PlacedSpan, Raster, held_split_geometry, place_held_pane, quantize_held_card,
@@ -28,10 +28,12 @@ use crate::window::layout::Rect;
 use crate::window::page_overlays::{HudShape, NOTICE_HEIGHT, hud_plate};
 
 mod motion;
+mod title;
 #[cfg(test)]
 pub(crate) use motion::moving as split_moving;
 pub use motion::{DROP_PREVIEW_FADE, LandingPresence};
 pub(crate) use motion::{animates, note_whole, settle};
+pub(crate) use title::pane_body;
 
 pub const MIN_PANE: f64 = 0.12;
 pub const MIN_PANE_POINTS: f32 = 220.0;
@@ -1305,8 +1307,16 @@ fn card_drop_targets(c: &Chrome, panes: Vec<(TabId, Rect)>) -> AnyElement {
 }
 
 fn focus_ring(c: &Chrome, frame: PaneFrame, area: Rect, pane: Rect) -> AnyElement {
-    let ring = crate::primitives::theme_bridge::hsla(c.look.theme.power_up_hue());
-    let (ring_width, outset) = focus_ring_metrics(c.layout.frame.split_gap, frame.framed);
+    let (ring, ring_width, outset) = if c.layout.browser_theme.is_some() {
+        (c.p.accent, FOCUS_RING_WIDTH, 0.)
+    } else {
+        let (width, gap) = focus_ring_metrics(c.layout.frame.split_gap, frame.framed);
+        (
+            crate::primitives::theme_bridge::hsla(c.look.theme.power_up_hue()),
+            width,
+            gap,
+        )
+    };
     let drop = crate::sidebar::tab_strip::peek_drop(&c.window.id, c.layout);
     let pane = Rect::new(pane.x, pane.y + drop, pane.w, pane.h - drop);
     let ring_box = Rect::new(
@@ -1535,6 +1545,7 @@ pub fn split_view(
             let focus = tab.clone();
             let (content, paints_top_curve) =
                 crate::content::toolbar::lower_pane(c, &tab, rect, content);
+            let content = title::frame(c, &tab, rect, radius, content);
             let clip_top = frame.toolbar <= 0.0 || (rect.y > 0.5 && !paints_top_curve);
             div()
                 .id(SharedString::from(format!("pane:{tab}")))

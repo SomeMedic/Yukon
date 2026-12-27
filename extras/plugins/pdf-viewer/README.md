@@ -14,6 +14,16 @@ offline engine and drawn with Yukon's GPUI widgets.
 - Read Mode reflows the text into a reading column with Paper, Sepia and Dark looks.
 - `yukon://plugin/pdf-viewer/open` is an empty workspace with **Open PDF…**.
 
+## Viewer layout
+
+The optional Darkline plugin uses the current browser palette for its toolbar, page rail and
+selection. The document uses its own Paper, Sepia or Dark setting. Switching the browser theme
+leaves the document colors and current page intact. The built-in Chromium viewer is unchanged.
+
+Use the sidebar button to open page thumbnails. The tabs along the bottom switch to the outline,
+notes, layers and document information. The pencil opens markup tools and reading options.
+On narrow windows the same button also reveals zoom controls. Print remains in the More menu.
+
 ## Commands
 
 | Command | Keys |

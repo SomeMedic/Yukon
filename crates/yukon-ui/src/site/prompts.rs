@@ -1,13 +1,13 @@
 use std::rc::Rc;
 
+use gpui::{
+    AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*,
+};
 use yukon_engine::{AutofillPromptAction, PasswordPromptAction, PermissionResult};
 use yukon_state::TabId;
 use yukon_state::tabs::Tab;
 use yukon_theme::layout::panel;
 use yukon_theme::tokens::{popover_width, space};
-use gpui::{
-    AnyElement, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*,
-};
 
 use crate::icon_picker::symbols::SymbolWeight;
 use crate::msg::Msg;
@@ -30,6 +30,7 @@ use crate::site::{PageAnchor, PageSurface, SiteMsg, SiteUi, page_surface_left};
 use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
 
+mod permissions;
 mod stack;
 
 pub use stack::page_prompts;
@@ -125,6 +126,9 @@ pub fn permission_prompt(
 ) -> AnyElement {
     let key = permission_key(ask);
     ui.note_visible(&key);
+    if c.layout.browser_theme.is_some() {
+        return permissions::access_prompt(c, ui, ask, showing);
+    }
     let copy = model::describe_permission(ask);
     let resolve = |result: PermissionResult| Msg::Permission {
         request: ask.id.clone(),

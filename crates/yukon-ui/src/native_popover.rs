@@ -5,13 +5,13 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use yukon_state::tabs::Tab;
-use yukon_state::windows::Popover;
-use yukon_state::{Action, TabId};
 use base64::Engine as _;
 use futures::StreamExt as _;
 use gpui::{App, Context, Image, Window};
 use serde::Serialize;
+use yukon_state::tabs::Tab;
+use yukon_state::windows::Popover;
+use yukon_state::{Action, TabId};
 
 use crate::msg::{MenuTarget, Msg};
 use crate::site::SiteUi;
@@ -58,7 +58,7 @@ impl PopoverEvent {
 
 fn fits(kind: &Popover, chrome: &Chrome, window: &Window, cx: &App) -> bool {
     match kind {
-        Popover::SiteControls => true,
+        Popover::SiteControls => chrome.layout.browser_theme.is_none(),
         Popover::Downloads => crate::popovers::downloads::native_pointer_fits(chrome, window, cx),
         _ => false,
     }

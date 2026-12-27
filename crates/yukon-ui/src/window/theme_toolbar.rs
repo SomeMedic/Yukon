@@ -23,6 +23,8 @@ use crate::window::page_overlays::HistoryDirection;
 
 mod address;
 mod geometry;
+mod private;
+pub(super) use private::private_header;
 #[cfg(all(test, target_os = "macos"))]
 mod tests;
 
@@ -330,7 +332,27 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
     if theme != BrowserTheme::Canoe {
         row = row.child(navigation(c, header, home, ink));
     }
-    if !home && let Some(tab) = c.active {
+    if crate::sidebar::search_tabs::is_open(c.window.id.as_str()) {
+        let frame = if theme == BrowserTheme::Canoe {
+            at(header.field)
+        } else {
+            address::frame(c, header)
+        };
+        row = row.child(
+            frame
+                .debug_selector(|| "theme-overview-title".into())
+                .flex()
+                .items_center()
+                .px(px(space::XL))
+                .when(theme != BrowserTheme::Carbon, |label| {
+                    label.justify_center()
+                })
+                .text_color(c.p.text)
+                .text_size(px(type_size::title()))
+                .font_weight(FontWeight::MEDIUM)
+                .child(t("Tabs")),
+        );
+    } else if !home && let Some(tab) = c.active {
         row = if theme == BrowserTheme::Canoe {
             row.child(
                 at(header.field)
@@ -340,7 +362,13 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
                     .text_color(c.p.text)
                     .text_size(px(type_size::title()))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(div().min_w_0().truncate().child(tab_title(tab)))
+                    .child(div().min_w_0().truncate().child(
+                        if c.state.split_of(tab.id.as_str()).is_some() {
+                            gpui::SharedString::new_static(t("Comparison"))
+                        } else {
+                            tab_title(tab)
+                        },
+                    ))
                     .child(address::indicators(c, tab, ink, header.field.w).0),
             )
         } else {

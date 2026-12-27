@@ -95,3 +95,52 @@ fn site_and_tab_controls_keep_their_own_hit_targets(cx: &mut TestAppContext) {
         }
     }
 }
+
+#[gpui::test]
+fn overview_releases_the_address_area_when_closed(cx: &mut TestAppContext) {
+    for theme in ["lagoon", "carbon", "canoe"] {
+        let browser = Browser::open_themed(cx);
+        browser.patch(cx, SettingsPatch::new().set("browserTheme", theme));
+        cx.simulate_window_resize(
+            browser.handle.into(),
+            gpui::size(gpui::px(1360.), gpui::px(852.)),
+        );
+        browser.redraw(cx);
+        let active = browser.active();
+        browser.keys(cx, "cmd-shift-a");
+        browser.redraw(cx);
+        browser.drawn(cx, "theme-overview-title");
+        assert_eq!(
+            browser.bounds(cx, "url-field").is_some(),
+            theme == "canoe",
+            "{theme}"
+        );
+        browser.keys(cx, "escape");
+        browser.redraw(cx);
+        assert!(browser.bounds(cx, "theme-overview-title").is_none());
+        assert_eq!(browser.active(), active);
+        browser.drawn(cx, "url-field");
+    }
+}
+
+#[test]
+fn only_native_pages_get_localized_address_labels() {
+    crate::i18n::with_locale(crate::i18n::Locale::Russian, || {
+        assert_eq!(
+            super::super::chrome::internal_title("yukon://bookmarks?q=Test"),
+            Some("Закладки")
+        );
+        assert_eq!(
+            super::super::chrome::internal_title("yukon://appearance"),
+            Some("Оформление")
+        );
+        for url in [
+            "https://yukon.example/history",
+            "yukon://history.example",
+            "yukon://extensions.evil",
+            "https://example.com/yukon://downloads",
+        ] {
+            assert!(super::super::chrome::internal_title(url).is_none());
+        }
+    });
+}

@@ -1,3 +1,4 @@
+import { PDF_TILE as THUMB_WIDTH, THUMB_GAP, THUMB_TOP, railWidth, thumbWindow } from "../chrome.ts";
 import { Icon, ScrollView } from "yukon/widgets";
 import { PAPER, PRIMARY, ROW, bytes, imageSrc, kindLabel, middleTruncate, pointsToSize, px } from "../look.ts";
 import type { DocumentStore } from "../store.ts";
@@ -7,28 +8,27 @@ import type { SetUi, Ui } from "../view-state.ts";
 type Props = { doc: DocumentStore; ui: Ui; setUi: SetUi };
 type Viewport = { scrollTop: number; viewportHeight: number };
 
-export const THUMB_WIDTH = 148;
-const LABEL_LINE = 16;
-const CARD_GAP = 8 + 4 + LABEL_LINE + 8;
+export { thumbRange, thumbWindow, PDF_TILE as THUMB_WIDTH } from "../chrome.ts";
 
 function Segmented(props: Props) {
   const { doc } = props;
-  const tabs: Array<{ id: SidebarTab; label: string }> = [
-    { id: "pages", label: "Pages" },
-    { id: "outline", label: "Outline" },
-    { id: "notes", label: "Notes" },
+  const tabs: Array<{ id: SidebarTab; label: string; icon: string }> = [
+    { id: "pages", label: "Pages", icon: "rectangle.grid.1x2" },
+    { id: "outline", label: "Outline", icon: "list.bullet.indent" },
+    { id: "notes", label: "Notes", icon: "note.text" },
   ];
-  if (doc.layers.length) tabs.push({ id: "layers", label: "Layers" });
-  tabs.push({ id: "info", label: "Info" });
+  if (doc.layers.length) tabs.push({ id: "layers", label: "Layers", icon: "square.3.layers.3d" });
+  tabs.push({ id: "info", label: "Info", icon: "info.circle" });
   return (
-    <div class="flex flex-row items-center h-8 p-0.5 mx-2 mt-2 mb-1 rounded-lg bg-background border border-border shrink-0">
+    <div class="flex flex-row items-center h-8 p-0.5 mx-2 mt-1 mb-2 rounded-lg bg-background border border-border shrink-0">
       {tabs.map((tab) => (
         <div
           key={`tab-${tab.id}`}
           class={`flex flex-1 flex-row items-center justify-center h-full rounded-md cursor-pointer ${doc.sidebarTab === tab.id ? "bg-surface-hover" : "hover:bg-surface"}`}
           onClick={() => doc.setSidebarTab(tab.id)}
+          onHover={(event: { hovered: boolean }) => props.setUi({ hint: event.hovered ? tab.label : null })}
         >
-          <div class={doc.sidebarTab === tab.id ? "text-xs text-foreground font-medium" : "text-xs text-muted"}>{tab.label}</div>
+          <Icon name={tab.icon} size={14} color={doc.sidebarTab === tab.id ? "accent" : "muted"} />
         </div>
       ))}
     </div>
@@ -37,22 +37,6 @@ function Segmented(props: Props) {
 
 function thumbHeights(doc: DocumentStore): number[] {
   return doc.sizes.map((size) => Math.round((THUMB_WIDTH * size.h) / Math.max(1, size.w)));
-}
-
-export function thumbRange(heights: number[], scrollTop: number, viewHeight: number): [number, number] {
-  let y = 8;
-  let first = -1;
-  let last = heights.length;
-  for (let i = 0; i < heights.length; i++) {
-    const bottom = y + heights[i] + CARD_GAP;
-    if (first < 0 && bottom >= scrollTop - 200) first = i;
-    if (y > scrollTop + viewHeight + 200) {
-      last = i;
-      break;
-    }
-    y = bottom;
-  }
-  return [Math.max(0, first), last];
 }
 
 function PageActions(props: { doc: DocumentStore; page: number }) {
@@ -76,20 +60,6 @@ function PageActions(props: { doc: DocumentStore; page: number }) {
   );
 }
 
-export function thumbWindow(heights: number[], scrollTop: number, viewHeight: number): { from: number; to: number; topSpacer: number; bottomSpacer: number } {
-  const [from, to] = thumbRange(heights, scrollTop, viewHeight);
-  let top = 0;
-  for (let i = 0; i < from; i++) top += heights[i] + CARD_GAP;
-  let bottom = 0;
-  for (let i = to; i < heights.length; i++) bottom += heights[i] + CARD_GAP;
-  return {
-    from,
-    to,
-    topSpacer: from > 0 ? Math.max(0, top - 8) : 0,
-    bottomSpacer: to < heights.length ? Math.max(0, bottom - 8) : 0,
-  };
-}
-
 function Pages(props: Props) {
   const { doc, ui, setUi } = props;
   const heights = thumbHeights(doc);
@@ -106,7 +76,7 @@ function Pages(props: Props) {
         if (Math.abs(event.scrollTop - ui.thumbScroll) > 40 || event.viewportHeight !== ui.thumbHeight) setUi({ thumbScroll: event.scrollTop, thumbHeight: event.viewportHeight });
       }}
     >
-      <div class="flex flex-col items-center gap-2 pt-2 pb-6">
+      <div class={`flex flex-col items-center gap-[${THUMB_GAP}px] pt-[${THUMB_TOP}px] pb-6`}>
         {topSpacer > 0 ? <div key="thumb-spacer-top" class={`w-full h-[${px(topSpacer)}] shrink-0`} /> : null}
         {visiblePages.map((page) => {
           const height = heights[page];
@@ -115,18 +85,18 @@ function Pages(props: Props) {
           return (
             <div
               key={`thumb-${page}`}
-              class="flex flex-col items-center gap-1 cursor-pointer"
+              class="flex flex-col items-center gap-[5px] cursor-pointer shrink-0"
               onClick={() => doc.goToPage(page)}
               onHover={(event: { hovered: boolean }) => setUi((current) => ({ hoveredThumb: event.hovered ? page : current.hoveredThumb === page ? null : current.hoveredThumb }))}
             >
-              <div class={`relative w-[${px(THUMB_WIDTH + 8)}] h-[${px(height + 8)}] p-[2px] rounded-[7px] ${active ? "border-2 border-accent" : "border-2 border-transparent"}`}>
+              <div class={`relative w-[${px(THUMB_WIDTH + 8)}] h-[${px(height + 8)}] p-[2px] rounded-[4px] ${active ? "border-2 border-accent" : "border-2 border-transparent"}`}>
                 <div class={`relative size-full rounded-[3px] overflow-hidden border border-border bg-[${paper.page}]`}>
                   {thumb && thumb.path ? <img src={imageSrc(thumb.path)} class="absolute left-0 top-0 size-full" /> : null}
                   {thumb && !thumb.path && thumb.solid ? <div class={`absolute inset-0 bg-[${thumb.solid}]`} /> : null}
                 </div>
                 {ui.hoveredThumb === page ? <PageActions doc={doc} page={page} /> : null}
               </div>
-              <div class={active ? "text-xs h-[16px] leading-[16px] text-accent font-medium" : "text-xs h-[16px] leading-[16px] text-muted"}>{`${page + 1}`}</div>
+              <div class={active ? "text-[13px] h-[16px] leading-[16px] text-accent font-semibold" : "text-[13px] h-[16px] leading-[16px] text-muted font-semibold"}>{`${page + 1}`}</div>
             </div>
           );
         })}
@@ -321,13 +291,13 @@ export function Sidebar(props: Props) {
   const { doc } = props;
   const tab = doc.sidebarTab === "layers" && !doc.layers.length ? "pages" : doc.sidebarTab;
   return (
-    <div class="flex flex-col w-[236px] h-full shrink-0 border-r border-border bg-surface">
-      <Segmented {...props} />
+    <div class={`flex flex-col w-[${railWidth(tab, true)}px] h-full shrink-0 border-r border-border bg-surface`}>
       {tab === "pages" ? <Pages {...props} /> : null}
       {tab === "outline" ? <Outline {...props} /> : null}
       {tab === "notes" ? <Notes {...props} /> : null}
       {tab === "layers" ? <Layers {...props} /> : null}
       {tab === "info" ? <Info {...props} /> : null}
+      <Segmented {...props} />
     </div>
   );
 }

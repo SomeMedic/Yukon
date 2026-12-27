@@ -1,5 +1,6 @@
 import type { KeyPayload, ViewContext } from "yukon/ui";
 import { active } from "yukon/tabs";
+import { PDF_BAR } from "./chrome.ts";
 import { FindBar } from "./components/FindBar.tsx";
 import { EmptyState, PasswordSheet, ProblemPill, SignatureDrawer, StatusPill } from "./components/Overlays.tsx";
 import { DocumentStatus, PageCanvas } from "./components/PageCanvas.tsx";
@@ -27,6 +28,7 @@ function handleKey(doc: DocumentStore, ui: Ui, setUi: SetUi, event: KeyPayload):
   switch (action) {
     case "escape":
       if (ui.menu || ui.colors || ui.jump) setUi({ menu: false, colors: false, jump: false });
+      else if (ui.tools) setUi({ tools: false });
       else doc.escape();
       return;
     case "find":
@@ -132,15 +134,18 @@ export default function PdfViewer(props: Props, cx: ViewContext<Props>) {
   };
   const shown = doc.status === "ready" || (doc.status === "loading" && !!doc.info);
   return (
-    <div class="relative flex flex-row size-full bg-background text-foreground overflow-hidden" onKeyDown={(event: KeyPayload) => handleKey(doc, ui, setUi, event)}>
-      {shown && doc.sidebarOpen ? <Sidebar doc={doc} ui={ui} setUi={setUi} /> : null}
-      <div class="relative flex-1 min-w-0 h-full">
-        {shown ? doc.mode === "read" ? <ReadMode doc={doc} /> : <PageCanvas doc={doc} /> : <DocumentStatus doc={doc} onOriginal={onOriginal} />}
-        {shown ? <Toolbar doc={doc} ui={ui} setUi={setUi} onOriginal={onOriginal} onOpen={onOpen} /> : null}
-        {shown && doc.find.open ? <FindBar doc={doc} /> : null}
-        <ProblemPill doc={doc} />
-        <StatusPill doc={doc} />
+    <div class="relative flex flex-col size-full bg-background text-foreground overflow-hidden" onKeyDown={(event: KeyPayload) => handleKey(doc, ui, setUi, event)}>
+      {shown ? <div class={`shrink-0 h-[${PDF_BAR + 1}px]`} /> : null}
+      <div class="relative flex flex-row flex-1 min-h-0">
+        {shown && doc.sidebarOpen ? <Sidebar doc={doc} ui={ui} setUi={setUi} /> : null}
+        <div class="relative flex-1 min-w-0 h-full">
+          {shown ? doc.mode === "read" ? <ReadMode doc={doc} /> : <PageCanvas doc={doc} /> : <DocumentStatus doc={doc} onOriginal={onOriginal} />}
+          {shown && doc.find.open ? <FindBar doc={doc} /> : null}
+          <ProblemPill doc={doc} />
+          <StatusPill doc={doc} />
+        </div>
       </div>
+      {shown ? <Toolbar doc={doc} ui={ui} setUi={setUi} onOriginal={onOriginal} onOpen={onOpen} /> : null}
       <PasswordSheet doc={doc} ui={ui} setUi={setUi} />
       <SignatureDrawer doc={doc} registry={docs} ui={ui} setUi={setUi} now={() => Date.now()} />
     </div>

@@ -57,7 +57,7 @@ impl Shelf {
             + controls * (3 + usize::from(reload) + usize::from(overview)) as f32;
         let room = (width - 2. * if small { 4. } else { 12. } - framing).max(0.);
         let address = room.min(if private_home {
-            201.
+            yukon_theme::layout::session_pages::PRIVATE_TAB_WIDTH
         } else if narrow {
             237.
         } else if home {
@@ -216,6 +216,7 @@ mod tests {
         let single = Shelf::fit(1360., false, Page::PrivateHome, 1);
         assert!(!single.overview && !single.reload);
         assert_eq!(single.visible, single.address);
+        assert_eq!(single.width, 448.);
         let many = Shelf::fit(1360., false, Page::PrivateHome, 9);
         assert!(many.overview && !many.reload);
         assert!(many.visible > single.visible);

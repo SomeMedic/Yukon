@@ -1,3 +1,5 @@
+use gpui::{Context, Window};
+use std::sync::Arc;
 use yukon_state::commands::Command;
 use yukon_state::model::{SidebarSide, TabLayout, TabPin};
 use yukon_state::settings::{AddressBar, BookmarksBar, NewTabOpens, SettingsPatch};
@@ -5,8 +7,6 @@ use yukon_state::splits::{PaneDirection, SplitSide};
 use yukon_state::tabs::Tab;
 use yukon_state::windows::{NewTabTarget, Popover, ToastKind, WindowKind};
 use yukon_state::{Action, NewTab, ProfileId, ProfilePatch, TabId};
-use gpui::{Context, Window};
-use std::sync::Arc;
 
 use crate::content::nav_buttons::back_msgs;
 use crate::host::{DevToolsPanel, HostCommand, PageCommand, UtilityWindowKind};
@@ -935,7 +935,11 @@ impl BrowserWindowView {
                     self.open_find_on(TabId::new(aimed), find, window, cx);
                 }
             }
-            Command::FindInPage => send(self, Msg::Find(FindMsg::Open), window, cx),
+            Command::FindInPage => {
+                if !crate::sidebar::search_tabs::focus_search(self.window_id.as_str(), window, cx) {
+                    send(self, Msg::Find(FindMsg::Open), window, cx);
+                }
+            }
             Command::Capture => send(
                 self,
                 Msg::Capture(crate::window::capture::CaptureMsg::Toggle),

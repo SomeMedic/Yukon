@@ -120,6 +120,16 @@ fn favorites<'a>(c: &'a Chrome, tab: &Tab, limit: usize) -> Vec<Link<'a>> {
         .collect()
 }
 
+pub(crate) fn overview_favorites(c: &Chrome, tab: &Tab, size: f32) -> Vec<AnyElement> {
+    if !c.state.settings.show_bookmarks || tab.profile_id.is_incognito() {
+        return Vec::new();
+    }
+    favorites(c, tab, 5)
+        .into_iter()
+        .map(|link| link.glyph(c, tab, size))
+        .collect()
+}
+
 fn bookmark_url(typed: &str) -> Option<String> {
     let url = fixup_url(typed)?;
     site_origin(&url)?;

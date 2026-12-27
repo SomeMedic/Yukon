@@ -1,11 +1,13 @@
+pub(crate) mod summary;
+
 use std::rc::Rc;
 
+use gpui::{AnyElement, Hsla, IntoElement, ParentElement, Styled, div, prelude::*};
 use yukon_state::TabId;
 use yukon_state::omnibox::url::display_host;
 use yukon_state::tabs::Tab;
 use yukon_theme::layout::panel;
 use yukon_theme::tokens::{radius, space};
-use gpui::{AnyElement, Hsla, IntoElement, ParentElement, Styled, div, prelude::*};
 
 use crate::msg::{MenuTarget, Msg};
 use crate::primitives::controls::{ButtonKind, IconButton, PushButton};
@@ -304,6 +306,46 @@ pub fn site_controls_panel(
     max_height: f32,
 ) -> AnyElement {
     let p = c.p;
+    let themed = c.layout.browser_theme.is_some();
+    let has_summary = themed && model::site_origin(&tab.url).is_some();
+    let width = if themed {
+        summary::WIDTH
+    } else {
+        SITE_PANEL_WIDTH
+    };
+    let corner = if themed {
+        crate::primitives::sheets::access::corner(p.browser_theme)
+    } else {
+        radius::card()
+    };
+    let panel = |content: AnyElement| {
+        p.popover_panel("site-controls", corner)
+            .debug_selector(|| "site-controls".into())
+            .when(themed, |panel| {
+                panel.children(crate::primitives::sheets::access::panel_fill(p))
+            })
+            .when(c.look.glass, |panel| {
+                panel.p(px(crate::primitives::controls::POPOVER_BORDER))
+            })
+            .w(px(width))
+            .max_w_full()
+            .max_h(px(max_height))
+            .flex()
+            .flex_col()
+            .text_color(p.text)
+            .child(
+                div()
+                    .id("site-controls-scroll")
+                    .min_h(px(0.))
+                    .overflow_y_scroll()
+                    .track_scroll(&ui.controls_scroll)
+                    .child(content),
+            )
+            .into_any_element()
+    };
+    if has_summary && !ui.show_site_details.get() {
+        return panel(summary::content(c, tab, data));
+    }
     let spec = panel_spec(c, ui, tab, data);
     let tiles: Vec<AnyElement> = spec
         .actions
@@ -394,27 +436,20 @@ pub fn site_controls_panel(
             .child(more_button(c, menu_click(c, spec.more.clone())))
             .into_any_element(),
     );
-    let content = div().flex().flex_col().pt(px(panel::INSET)).children(body);
-    p.popover_panel("site-controls", radius::card())
-        .debug_selector(|| "site-controls".into())
-        .when(c.look.glass, |panel| {
-            panel.p(px(crate::primitives::controls::POPOVER_BORDER))
-        })
-        .w(px(SITE_PANEL_WIDTH))
-        .max_w_full()
-        .max_h(px(max_height))
+    let content = div()
         .flex()
         .flex_col()
-        .text_color(p.text)
-        .child(
-            div()
-                .id("site-controls-scroll")
-                .min_h(px(0.))
-                .overflow_y_scroll()
-                .track_scroll(&ui.controls_scroll)
-                .child(content),
-        )
-        .into_any_element()
+        .pt(px(panel::INSET))
+        .when(has_summary, |content| {
+            content.child(
+                div()
+                    .px(px(panel::INSET))
+                    .pb(px(space::ML))
+                    .child(summary::details_link(c, false)),
+            )
+        })
+        .children(body);
+    panel(content.into_any_element())
 }
 
 pub(crate) fn permission_value_title(

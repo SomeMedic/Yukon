@@ -247,3 +247,40 @@ fn rust_literals_unescape_like_the_compiler() {
     assert_eq!(rust_literal("\"a \\\"b\\\"\"").as_deref(), Some("a \"b\""));
     assert_eq!(rust_literal("name").as_deref(), None);
 }
+
+#[test]
+fn russian_chrome_respects_the_explicit_language_and_leaves_real_titles_alone() {
+    for tag in ["ru", "ru-RU", "RU_by.UTF-8", "ru-KZ"] {
+        assert_eq!(locale_for_tag(tag), Locale::Russian);
+    }
+    assert_eq!(locale_for_tag("rue"), Locale::English);
+    assert_eq!(
+        resolve(Language::Russian, || Locale::English),
+        Locale::Russian
+    );
+    assert_eq!(
+        resolve(Language::English, || Locale::Russian),
+        Locale::English
+    );
+    with_locale(Locale::Russian, || {
+        assert_eq!(t("Search or enter address"), "Поиск или адрес сайта");
+        assert_eq!(t("Browser theme"), "Тема браузера");
+        assert_eq!(tr("My page from 2025 — Озеро"), "My page from 2025 — Озеро");
+        assert_eq!(t("New Tab"), "Новая вкладка");
+    });
+    assert_eq!(active(), Locale::English);
+    for (english, russian) in entries(Locale::Russian) {
+        assert!(!russian.trim().is_empty(), "{english:?}");
+        assert_eq!(placeholders(english), placeholders(russian), "{english:?}");
+        assert_eq!(
+            english.starts_with(char::is_whitespace),
+            russian.starts_with(char::is_whitespace),
+            "{english:?}"
+        );
+        assert_eq!(
+            english.ends_with(char::is_whitespace),
+            russian.ends_with(char::is_whitespace),
+            "{english:?}"
+        );
+    }
+}

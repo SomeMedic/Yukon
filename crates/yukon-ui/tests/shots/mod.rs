@@ -12,9 +12,11 @@ mod input;
 mod link_drop;
 mod little_yukon;
 mod media_pill;
+mod offline_matrix;
 mod overlay_stage;
 mod plugin_tabs;
 mod plugins;
+mod prompt_matrix;
 mod settings;
 mod sidebar;
 mod sidebar_text;
@@ -31,14 +33,14 @@ use input::*;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use yukon_state::model::TabLayout;
-use yukon_state::settings::SettingsPatch;
-use yukon_state::windows::WindowKind;
-use yukon_state::{Action, NewTab, TabId, WindowId};
 use gpui::{
     AnyWindowHandle, HeadlessAppContext, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent,
     MouseUpEvent, Pixels, PlatformInput, Point,
 };
+use yukon_state::model::TabLayout;
+use yukon_state::settings::SettingsPatch;
+use yukon_state::windows::WindowKind;
+use yukon_state::{Action, NewTab, TabId, WindowId};
 
 use yukon_ui::mock::MockUiHost;
 use yukon_ui::pages::bookmarks::edits;
@@ -315,6 +317,14 @@ fn roll(shot: &mut Shot, film: Film) {
 pub fn main() {
     if let Ok(mode) = std::env::var("YUKON_GOLDENS") {
         golden::run(&mode);
+        return;
+    }
+    if let Some(dir) = std::env::var_os("YUKON_OFFLINE_SHOTS") {
+        offline_matrix::shoot(PathBuf::from(dir));
+        return;
+    }
+    if let Some(dir) = std::env::var_os("YUKON_PROMPT_SHOTS") {
+        prompt_matrix::shoot(PathBuf::from(dir));
         return;
     }
     if std::env::var_os("YUKON_SHOTS").is_none() {

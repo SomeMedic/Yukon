@@ -1,16 +1,19 @@
+mod session;
+pub(crate) use session::Disclosure;
+
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use gpui::{
+    AnimationExt, AnyElement, App, ClickEvent, Hsla, IntoElement, ParentElement, ScrollDelta,
+    ScrollEvent, SharedString, Styled, TouchPhase, Window, div, prelude::*,
+};
 use yukon_state::omnibox::local_file::is_local_file_url;
 use yukon_state::omnibox::url::{to_app_url, url_for_display};
 use yukon_state::{Action, BrowserState, TabId, WindowId};
 use yukon_theme::layout::panel;
 use yukon_theme::tokens::{opacity, radius, space};
-use gpui::{
-    AnimationExt, AnyElement, App, ClickEvent, Hsla, IntoElement, ParentElement, ScrollDelta,
-    ScrollEvent, SharedString, Styled, TouchPhase, Window, div, prelude::*,
-};
 
 use crate::content::load_fill::{LoadFill, LoadFrame, Pace};
 use crate::host::{HostCommand, UiHost};
@@ -35,6 +38,7 @@ use crate::window::place_at::PlaceAt;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PageOverlay {
+    pub offline: Option<OfflineDocument>,
     pub status: Option<String>,
     pub status_at_top: bool,
     pub gone: Option<PageGone>,
@@ -42,6 +46,12 @@ pub struct PageOverlay {
     pub handoff: Option<HandoffCard>,
     pub agent: bool,
     pub cursor: Option<(i32, i32)>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OfflineDocument {
+    pub engine: u64,
+    pub url: Arc<str>,
 }
 
 pub const RESTART_YUKON: &str = "restartYukon";
@@ -1540,6 +1550,18 @@ fn pane_marks(
     stage: &crate::window::overlay_stage::OverlayStage,
 ) -> Vec<AnyElement> {
     let mut out = Vec::new();
+    if let Some(failed) = &overlay.offline
+        && c.layout.browser_theme.is_some()
+        && !crate::sidebar::search_tabs::is_open(c.window.id.as_str())
+        && overlay.gone.is_none()
+        && !overlay.unresponsive
+        && overlay.handoff.is_none()
+        && let Some(target) = c.state.tab(tab.as_str())
+        && !target.shows_new_tab()
+        && target.url.as_str() == failed.url.as_ref()
+    {
+        out.push(session::offline(c, page, tab, &target.url));
+    }
     if overlay.agent {
         out.push(agent_edge(c, page));
     }
