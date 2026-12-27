@@ -42,7 +42,7 @@ pub(super) fn lagoon_tile(side: f32, dark: bool) -> gpui::Div {
         .bg(hsla(if dark {
             LAGOON_DARK_TILE
         } else {
-            RgbaColor::WHITE
+            FAVORITE_LIGHT_TILE
         }))
         .shadow(tokens::shadows(&LAGOON_TILE_SHADOW, dark))
 }

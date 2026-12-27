@@ -1,5 +1,5 @@
-use yukon_theme::{LookSource, ProfileColor, Theme};
 use gpui::Hsla;
+use yukon_theme::{LookSource, ProfileColor, Theme};
 
 use super::Look;
 use crate::primitives::theme_bridge::hsla;
@@ -68,7 +68,8 @@ impl Look {
         )
     }
 
-    pub fn theme_in(&self, dark: bool) -> Theme {
+    #[cfg(test)]
+    fn theme_in(&self, dark: bool) -> Theme {
         let (color, custom) = self
             .key
             .profile
@@ -90,10 +91,10 @@ impl Look {
 mod tests {
     use super::*;
     use crate::host::UiHost as _;
-    use yukon_state::actions::{Action, ProfilePatch};
-    use yukon_theme::ProfileTheme;
     use gpui::{AppContext as _, WindowAppearance};
     use std::sync::Arc;
+    use yukon_state::actions::{Action, ProfilePatch};
+    use yukon_theme::ProfileTheme;
 
     #[test]
     fn theme_previews_follow_the_profile_color_in_both_modes() {

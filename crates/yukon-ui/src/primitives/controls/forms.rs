@@ -314,14 +314,8 @@ impl RenderOnce for Toggle {
                                     .left(px(m.inset + m.travel() * progress))
                                     .size(px(m.knob))
                                     .rounded(px(capsule(m.knob)))
-                                    .bg(if look == ToggleLook::Appearance {
-                                        if on {
-                                            self.p.on_accent
-                                        } else {
-                                            crate::primitives::theme_bridge::hsla(
-                                                yukon_theme::RgbaColor::WHITE,
-                                            )
-                                        }
+                                    .bg(if look == ToggleLook::Appearance && on {
+                                        self.p.on_accent
                                     } else {
                                         self.p.knob
                                     })

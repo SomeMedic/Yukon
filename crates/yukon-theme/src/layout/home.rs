@@ -28,6 +28,7 @@ pub const CANOE_FAVORITES_TOP: f32 = 23.0;
 pub const CANOE_ADD: f32 = 25.0;
 
 pub const LAGOON_CORNER_RATIO: f32 = 0.225;
+pub const FAVORITE_LIGHT_TILE: RgbaColor = RgbaColor::WHITE;
 pub const LAGOON_DARK_TILE: RgbaColor = RgbaColor::hex(0x17171a);
 pub const LAGOON_TILE_SHADOW: ShadowLevel = ShadowLevel {
     opacity_dark: 0.20,

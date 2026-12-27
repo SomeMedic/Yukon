@@ -54,7 +54,9 @@ pub(super) fn backdrop(c: &Chrome, theme: BrowserTheme, home: bool) -> AnyElemen
         });
         let background = match web {
             Some(tab) => {
-                let [top, bottom] = yukon_theme::lagoon_page_tint(tab.live.theme_color).map(hsla);
+                let tint =
+                    yukon_state::adaptive_dark::page_tint(c.state, tab, c.look.app_dark(c.state));
+                let [top, bottom] = yukon_theme::lagoon_page_tint(tint).map(hsla);
                 gpui::linear_gradient(
                     162.,
                     gpui::linear_color_stop(top, 0.),

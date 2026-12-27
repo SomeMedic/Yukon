@@ -225,7 +225,7 @@ impl Link<'_> {
                 .flex()
                 .items_center()
                 .justify_center()
-                .bg(hsla(RgbaColor::WHITE))
+                .bg(hsla(FAVORITE_LIGHT_TILE))
                 .rounded(px(side * LAGOON_CORNER_RATIO))
                 .child(self.draw(c, &resolved, mark, side * 0.94, false))
                 .into_any_element();
@@ -335,8 +335,17 @@ fn favorite_context(c: &Chrome, tab: &Tab) -> impl Fn(&mut App) -> Option<BarCtx
 fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> Stateful<Div> {
     let context = favorite_context(c, tab);
     let p = *c.p;
-    let white = hsla(RgbaColor::WHITE);
-    let ink = if lagoon { p.text } else { p.text.opacity(0.9) };
+    let tile = hsla(FAVORITE_LIGHT_TILE);
+    let hover = if lagoon {
+        tile.opacity(0.9)
+    } else {
+        p.control_hover
+    };
+    let ink = if lagoon {
+        hsla(RgbaColor::BLACK)
+    } else {
+        p.text.opacity(0.9)
+    };
     let side = if lagoon { LAGOON_FAVORITE } else { CANOE_ADD };
     PushButton::surface("ntp-add-favorite", "Add Bookmark", move |_, window, cx| {
         if let Some(ctx) = context(cx) {
@@ -357,7 +366,7 @@ fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> Stateful<Div> {
     }))
     .when(lagoon, |button| {
         button
-            .bg(white)
+            .bg(tile)
             .continuous_corners()
             .shadow(tokens::shadows(&LAGOON_TILE_SHADOW, p.dark))
     })
@@ -365,12 +374,8 @@ fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> Stateful<Div> {
         button.border_1().border_color(p.text.opacity(0.5))
     })
     .cursor_pointer()
-    .hover(move |style| style.bg(p.control_hover))
-    .child(icon(
-        Icon::Plus,
-        if lagoon { 22.0 } else { 15.0 },
-        if lagoon { hsla(RgbaColor::BLACK) } else { ink },
-    ))
+    .hover(move |style| style.bg(hover))
+    .child(icon(Icon::Plus, if lagoon { 22.0 } else { 15.0 }, ink))
 }
 
 fn lagoon(c: &Chrome, tab: &Tab, bar: Rect) -> AnyElement {

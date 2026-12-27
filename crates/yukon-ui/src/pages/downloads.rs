@@ -44,8 +44,6 @@ pub const MENU_WIDTH: f32 = 220.0;
 pub const FILE_ICON_GLYPH_SHARE: f32 = 0.62;
 pub const CARD_HEIGHT: f32 = 86.0;
 
-pub const TRASH: &str = crate::platform_copy::TRASH_NOUN;
-
 pub const FILE_MANAGER: &str = crate::platform_copy::FILE_MANAGER;
 
 pub use crate::popovers::downloads::{
