@@ -179,10 +179,11 @@ def binary_id(path):
     return match[1]
 
 
-def package(stage, framework, key, generation):
+def package(stage, framework, key, generation, compact=False):
+    guard = {"AC_CARGO_FLOOR_GB": "10"} if compact and "AC_CARGO_FLOOR_GB" not in os.environ else {}
     run("scripts/build-gpui-macos.sh", "--release", "--brand", "release", "--strict-engine",
         "--arch", "arm64", "--framework", framework, "--out", stage, YUKON_DEFER_SIGNING="0",
-        YUKON_WARM_SEED="0", YUKON_LOCKED_BUILD="1")
+        YUKON_WARM_SEED="0", YUKON_LOCKED_BUILD="1", **guard)
     app = stage / "Yukon.app"
     contents = app / "Contents"
     driver = contents / "MacOS/yukon"
@@ -280,7 +281,7 @@ def build(out, work, check):
         preserve_core(framework, stamp, key, generation)
     with tempfile.TemporaryDirectory(dir=out, prefix=".yukon-") as folder:
         stage = Path(folder)
-        package(stage, framework, key, generation)
+        package(stage, framework, key, generation, compact=required == 12 and space < 20)
         install(stage, out)
     print(f"Verified {out / 'Yukon.app'}\nReceipt: {out / 'Yukon-build.json'}")
 

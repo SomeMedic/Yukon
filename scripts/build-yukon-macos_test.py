@@ -58,6 +58,7 @@ class MacBuild(unittest.TestCase):
             self.assertIn("--release", args)
             self.assertIn("--strict-engine", args)
             self.assertNotIn("--no-framework", args)
+            self.guard = env.get("AC_CARGO_FLOOR_GB")
             self.assertEqual(env["YUKON_LOCKED_BUILD"], "1")
             self.packaged = args[args.index("--framework") + 1]
             self.assertEqual((self.packaged / yukon.ENGINE).read_text(), self.key)
@@ -110,6 +111,8 @@ class MacBuild(unittest.TestCase):
 
     def test_only_a_verified_repeat_package_uses_the_smaller_disk_budget(self):
         self.make()
+        self.assertIsNone(self.guard)
+        os.environ.pop("AC_CARGO_FLOOR_GB", None)
         self.available = 12
         release = self.work / "cargo/release"
         (release / "build").mkdir(parents=True)
@@ -120,6 +123,10 @@ class MacBuild(unittest.TestCase):
         driver.chmod(0o755)
         self.make()
         self.assertNotIn("scripts/agent/engine-build", self.calls)
+        self.assertEqual(self.guard, "10")
+        os.environ["AC_CARGO_FLOOR_GB"] = "16"
+        self.make()
+        self.assertIsNone(self.guard)
         self.available = 11.9
         with self.assertRaisesRegex(RuntimeError, "Insufficient space"):
             self.make()
