@@ -3,7 +3,9 @@ use crate::host::UiHost;
 use crate::i18n::t;
 use crate::keybindings::Dismiss;
 use crate::look::Palette;
-use crate::ntp::personalize::{GLYPH, INSET, PANEL_PRIORITY, PersonalizeCorner};
+use crate::ntp::personalize::{
+    BUTTON, GLYPH, INSET, PANEL_GAP_ABOVE_BUTTON, PANEL_PRIORITY, PersonalizeCorner,
+};
 use crate::primitives::controls::{ButtonKind, IconButton, PushButton, tooltip};
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::list::ListRow;
@@ -18,45 +20,9 @@ use gpui::{
 };
 use std::sync::Arc;
 use yukon_state::tabs::Tab;
-use yukon_theme::{BrowserTheme, tokens::radius};
+use yukon_theme::{BrowserTheme, layout::home::tools, tokens::radius};
 
-impl Tool {
-    fn info(self) -> (Icon, &'static str, &'static str) {
-        match self {
-            Self::Timeline => (
-                Icon::History,
-                "Time Machine",
-                t("Restore windows and tabs from this session"),
-            ),
-            Self::Tiles => (
-                Icon::Grid,
-                "Live Tiles",
-                t("Pin a selection from an open page here"),
-            ),
-            Self::Radar => (
-                Icon::Bell,
-                "Radar",
-                t("Get notified when a selection changes"),
-            ),
-            Self::Trail => (Icon::Compass, "Trail", t("Follow the path between pages")),
-            Self::Find => (
-                Icon::Search,
-                "Universal Find",
-                t("Find text across open pages"),
-            ),
-            Self::Ghost => (
-                Icon::Lock,
-                "Ghost Tabs",
-                t("Open an isolated temporary tab"),
-            ),
-            Self::Snapshots => (
-                Icon::SquareStack,
-                "Snapshots",
-                t("Read saved pages offline and compare changes"),
-            ),
-        }
-    }
-}
+mod picker;
 
 #[derive(IntoElement)]
 pub(crate) struct HomeTools {
@@ -223,64 +189,6 @@ impl HomeTools {
             .into_any_element()
     }
 
-    fn tools(&self, ui: &Entity<Hub>) -> AnyElement {
-        let p = self.p;
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(space::XS))
-            .children(Tool::ALL.into_iter().enumerate().map(|(i, tool)| {
-                let (symbol, name, description) = tool.info();
-                let ui = ui.clone();
-                ListRow::new(("home-tool", i), &p)
-                    .debug_selector(move || format!("tools-item-{i}"))
-                    .label(name)
-                    .on_click(move |_, window, cx| {
-                        ui.update(cx, |ui, cx| ui.show(tool, &p, window, cx))
-                    })
-                    .flex()
-                    .items_center()
-                    .gap(px(space::L))
-                    .rounded(px(radius::control()))
-                    .px(px(space::M))
-                    .py(px(if self.page.w < 520. {
-                        space::XS
-                    } else {
-                        space::M
-                    }))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .flex_none()
-                            .size(px(36.))
-                            .rounded(px(radius::control()))
-                            .bg(p.row_selected)
-                            .child(icon(symbol, 18., p.text)),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                TextRole::BodyStrong
-                                    .apply(div())
-                                    .text_color(p.text)
-                                    .child(name),
-                            )
-                            .child(
-                                TextRole::Supporting
-                                    .apply(div())
-                                    .text_color(p.text_secondary)
-                                    .child(description),
-                            ),
-                    )
-                    .child(icon(Icon::ChevronRight, 14., p.text_secondary))
-            }))
-            .into_any_element()
-    }
-
     fn row(&self, i: usize, row: &Row, tool: Tool, ui: &Entity<Hub>) -> AnyElement {
         let p = &self.p;
         div()
@@ -345,11 +253,16 @@ impl HomeTools {
         let outside = ui.clone();
         let back = ui.clone();
         let submit = ui.clone();
-        let name = session
-            .selected
-            .map_or(t("Yukon tools"), |tool| tool.info().1);
-        let width = (self.page.w - 2. * INSET).clamp(160., 560.);
-        let reserved = if hub.input.is_some() { 200. } else { 120. };
+        let width = (self.page.w - 2. * INSET).clamp(160., tools::MAX_WIDTH);
+        let (side, _, base) = PersonalizeCorner::button_bounds(self.theme);
+        let bottom = base + side + PANEL_GAP_ABOVE_BUTTON;
+        let header = BUTTON + space::M + 2. * space::L;
+        let controls = if hub.input.is_some() {
+            BUTTON + space::XL
+        } else {
+            0.
+        };
+        let reserved = bottom + header + controls + INSET;
         let body = div()
             .flex()
             .flex_col()
@@ -372,15 +285,7 @@ impl HomeTools {
                                 }),
                         )
                     })
-                    .child(
-                        TextRole::TitleEmphasis
-                            .apply(div())
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .text_color(p.text)
-                            .child(name),
-                    )
+                    .child(picker::heading(session.selected, p))
                     .child(
                         IconButton::new("tools-close", Icon::XMark, p)
                             .selector("tools-close")
@@ -439,7 +344,7 @@ impl HomeTools {
                                 )
                             })
                             .when(session.selected.is_none(), |body| {
-                                body.child(self.tools(ui))
+                                body.child(self.tools(ui, width))
                             })
                             .when_some(session.selected, |body, tool| {
                                 body.children(
@@ -466,12 +371,12 @@ impl HomeTools {
                 .occlude(),
             )
             .child(
-                p.popover_panel("tools-panel", radius::card())
+                p.popover_panel("tools-panel", radius::panel())
                     .animated_panel(p.panel)
                     .debug_selector(|| "tools-panel".into())
                     .absolute()
                     .right(px(INSET))
-                    .bottom(px(INSET))
+                    .bottom(px(bottom))
                     .w(px(width))
                     .occlude()
                     .track_focus(&focus)

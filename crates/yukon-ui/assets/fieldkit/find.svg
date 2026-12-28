@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64">
+<defs>
+  <linearGradient id="metal" x2=".45" y2="1">
+    <stop stop-color="#D6B3FF"/><stop offset=".52" stop-color="#9965F7"/><stop offset="1" stop-color="#643AC9"/>
+  </linearGradient>
+  <linearGradient id="lens" x1="0" y1="1" x2=".78" y2=".1">
+    <stop stop-color="#5D88F3"/><stop offset=".64" stop-color="#BBC9FF"/><stop offset="1" stop-color="#F3EBFF"/>
+  </linearGradient>
+</defs>
+<path d="m42 42 13 13" fill="none" stroke="#502A9F" stroke-width="12" stroke-linecap="round"/>
+<path d="m43 41 13 13" fill="none" stroke="url(#metal)" stroke-width="10" stroke-linecap="round"/>
+<path d="m47 43 9 9" stroke="#E3BDFF" stroke-width="1.8" stroke-linecap="round"/>
+<circle cx="27" cy="28.5" r="23" fill="#512FB9"/>
+<circle cx="27" cy="26.5" r="23" fill="url(#metal)" stroke="#E2D5FF" stroke-width="1.4"/>
+<circle cx="27" cy="26.5" r="17" fill="url(#lens)" stroke="#653DC2" stroke-width="1.5"/>
+<path d="M15 25c.6-5.6 5.3-10.1 11-10.8" stroke="#FFF" stroke-opacity=".91" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<path d="M13 32Q30 35 40 16A16.8 16.8 0 0 1 13 32Z" fill="#FFF" opacity=".24"/>
+</svg>

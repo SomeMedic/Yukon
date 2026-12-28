@@ -63,6 +63,24 @@ pub const CARBON_RECENT_WIDTH: f32 = 550.;
 pub const CARBON_RECENT_ICON: f32 = 19.;
 pub const CANOE_LINK_ICON: f32 = 18.;
 
+pub mod tools {
+    pub const MAX_WIDTH: f32 = 560.;
+    pub const GRID_MIN_WIDTH: f32 = 500.;
+    pub const SCENE_MIN_WIDTH: f32 = 340.;
+    pub const SCENE_WIDTH: f32 = 178.;
+    pub const NARROW_SCENE_WIDTH: f32 = 118.;
+    pub const SCENE_CLEARANCE: f32 = 0.72;
+
+    pub fn tile_size(grid: bool, featured: bool) -> (f32, f32) {
+        match (grid, featured) {
+            (true, true) => (96., 56.),
+            (true, false) => (86., 44.),
+            (false, true) => (72., 40.),
+            (false, false) => (48., 32.),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct HomeLayout {
     pub width: f32,
