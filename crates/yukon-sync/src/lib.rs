@@ -47,6 +47,8 @@ mod phone_interop_tests;
 #[cfg(test)]
 mod pinned_home_tests;
 #[cfg(test)]
+mod profile_exchange_tests;
+#[cfg(test)]
 mod quit_folder_tests;
 #[cfg(test)]
 mod rebase_tests;

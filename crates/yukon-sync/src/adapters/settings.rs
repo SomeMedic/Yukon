@@ -572,6 +572,37 @@ mod tests {
     }
 
     #[test]
+    fn theme_and_scheme_round_trip_independently_of_local_display_settings() {
+        for theme in ["lagoon", "carbon", "canoe"] {
+            for scheme in ["auto", "light", "dark"] {
+                let state = state_with(
+                    &["browserTheme", "appearance", "sidebarWidth", "extensionSidePanelWidth"],
+                    SettingsPatch::new()
+                        .set("browserTheme", theme)
+                        .set("appearance", scheme)
+                        .set("sidebarWidth", 312.0)
+                        .set("extensionSidePanelWidth", 424.0),
+                );
+                let values = extract_values(&state, |_| None);
+                assert_eq!(values.len(), 2);
+                assert_eq!(values["set:browserTheme"], json!({ "v": theme }));
+                assert_eq!(values["set:appearance"], json!({ "v": scheme }));
+                let mut incoming = values;
+                incoming.insert("set:sidebarWidth".into(), json!({ "v": 510 }));
+                incoming.insert("set:extensionSidePanelWidth".into(), json!({ "v": 512 }));
+                incoming.insert("set:wallpaper".into(), json!({ "v": "local.mp4" }));
+                let keys: Vec<_> = incoming.keys().cloned().collect();
+                let patch = settings_patch(&BrowserState::default(), &incoming, &keys);
+                assert_eq!(patch.get("browserTheme"), Some(&json!(theme)));
+                assert_eq!(patch.get("appearance"), Some(&json!(scheme)));
+                assert!(!patch.contains("sidebarWidth"));
+                assert!(!patch.contains("extensionSidePanelWidth"));
+                assert!(!patch.contains("wallpaper"));
+            }
+        }
+    }
+
+    #[test]
     fn records_from_a_newer_version_are_never_overwritten() {
         let state = state_with(
             &["appearance"],

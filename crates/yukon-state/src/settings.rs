@@ -474,7 +474,7 @@ settings! {
     bookmarks_import_dismissed: "bookmarksImportDismissed" => bool = false, any, false;
     copy_url_hints_shown: "copyUrlHintsShown" => u32 = 0, any, false;
     show_tab_audio_icon: "showTabAudioIcon" => bool = true, any, false;
-    browser_theme: "browserTheme" => BrowserTheme = BrowserTheme::Lagoon, any, false;
+    browser_theme: "browserTheme" => BrowserTheme = BrowserTheme::Lagoon, any, true;
     appearance: "appearance" => Appearance = Appearance::Auto, any, true;
     adaptive_dark_mode: "adaptiveDarkMode" => bool = false, any, true;
     adaptive_dark_mode_sites: "adaptiveDarkModeSites" => IndexMap<String, bool> = IndexMap::new(), any, true;
@@ -874,7 +874,7 @@ mod tests {
         }
         let info = Settings::info("browserTheme").unwrap();
         assert!(info.config_file);
-        assert!(!info.synced);
+        assert!(info.synced);
     }
 
     #[test]
