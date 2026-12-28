@@ -110,6 +110,7 @@ base::DictValue Entry(const developer::ExtensionInfo& info) {
       .Set("homepageUrl", info.home_page.url.empty()
                               ? base::Value()
                               : base::Value(info.home_page.url))
+      .Set("incognitoAllowed", info.incognito_access.is_enabled)
       .Set("incognito", info.incognito_access.is_active)
       .Set("fileAccess", info.file_access.is_active)
       .Set("userScriptsAvailable", info.user_scripts_access.is_enabled)
