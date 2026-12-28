@@ -272,7 +272,7 @@ pub fn source_tiles_on(
                 .collect();
             Some(SourceTile {
                 source: group[0].source,
-                name: families.join(" or "),
+                name: families.join(crate::i18n::t(" or ")),
                 found: false,
                 app: None,
                 import_id: None,

@@ -5,7 +5,7 @@ use crate::primitives::tokens::{space, typography::TextRole};
 use crate::settings::panes::browser_theme;
 
 impl OnboardingWindowView {
-    pub(super) fn progress(&self, ink: &Ink) -> gpui::Div {
+    pub(super) fn progress(&self, ink: &Ink) -> gpui::Stateful<gpui::Div> {
         let context = self.context();
         let current = self.flow.section_index(&context);
         let total = self.flow.sections(&context).len();
@@ -17,6 +17,8 @@ impl OnboardingWindowView {
             ],
         );
         div()
+            .id("onboarding-progress")
+            .a11y(crate::primitives::a11y::Role::Group, label.clone())
             .flex_1()
             .min_w_0()
             .flex()

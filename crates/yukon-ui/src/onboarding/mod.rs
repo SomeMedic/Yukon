@@ -38,7 +38,7 @@ use gpui::{
 };
 use serde_json::{Map, Value};
 
-use crate::host::{OnboardingSystem, OnboardingSystemChoice, UiHost, UtilityWindowKind};
+use crate::host::{OnboardingSystem, UiHost, UtilityWindowKind};
 use crate::keybindings::{Dismiss, RunCommand, RunReservedCommand};
 use crate::look::{Look, ui_font};
 use crate::ntp::mark_image;
@@ -900,31 +900,6 @@ impl OnboardingWindowView {
         }
     }
 
-    pub(crate) fn apply_system(&mut self) -> Vec<String> {
-        let extras = &self.flow.extras;
-        let set_default = extras.set_default.unwrap_or(true);
-        let trial = !self.flow.redo && extras.trial.unwrap_or(false);
-        let dock = extras.dock.unwrap_or(true);
-        let system = self.system();
-        let wants_default = !system.is_default && (set_default || trial);
-        self.host.apply_onboarding_system(OnboardingSystemChoice {
-            set_default: wants_default,
-            trial: wants_default && !set_default,
-            login: extras.login,
-            dock: dock
-                && self
-                    .probed_system
-                    .is_none_or(|probed| probed.dock_available && !probed.in_dock),
-        });
-        if !wants_default {
-            Vec::new()
-        } else if set_default {
-            vec!["Yukon is your default browser".to_owned()]
-        } else {
-            vec!["A week as your default browser".to_owned()]
-        }
-    }
-
     pub(crate) fn listen(
         &self,
         cx: &mut Context<Self>,
@@ -1048,6 +1023,7 @@ impl OnboardingWindowView {
         match keystroke.key.as_str() {
             "tab" => {
                 let scope = match self.current() {
+                    Some(QuestionId::Welcome) => &self.focus,
                     Some(QuestionId::Pins) => &self.pins_focus,
                     Some(QuestionId::Default)
                         if crate::platform::capabilities(cx).native_onboarding_desktop() =>

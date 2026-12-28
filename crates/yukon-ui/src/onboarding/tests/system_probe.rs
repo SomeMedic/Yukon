@@ -21,6 +21,9 @@ fn continuing_before_the_system_probe_lands_keeps_the_dock_choice(cx: &mut TestA
     let handle = cx.add_window(|window, cx| {
         let mut view = OnboardingWindowView::open(opened, true, window, cx);
         assert!(view.probed_system.is_none());
+        assert!(view.apply_system().is_empty());
+        assert!(dock_choices(&host).is_empty());
+        view.flow.extras.dock = Some(true);
         view.apply_system();
         view
     });
@@ -38,7 +41,7 @@ fn continuing_before_the_system_probe_lands_keeps_the_dock_choice(cx: &mut TestA
         .unwrap();
     assert_eq!(
         dock_choices(&host),
-        vec![false],
+        Vec::<bool>::new(),
         "a probe that found no Dock still leaves the Dock alone"
     );
 }

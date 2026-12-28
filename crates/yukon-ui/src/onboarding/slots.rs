@@ -46,6 +46,7 @@ impl OnboardingWindowView {
                         crate::i18n::t("Cancel"),
                         ink.subtitle,
                     )
+                    .mt(px(crate::primitives::tokens::space::XL))
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .on_click(cancel),
                 )

@@ -1906,7 +1906,10 @@ fn onboarding_continue_stays_under_the_pointer_when_back_becomes_available(
         );
         o.click("onboarding-next");
         o.settle();
-        assert_eq!(o.read(OnboardingWindowView::current), Some(QuestionId::Source));
+        assert_eq!(
+            o.read(OnboardingWindowView::current),
+            Some(QuestionId::Source)
+        );
         let at = point(next.left() + px(16.), next.center().y);
         for index in 2..=3 {
             o.click_at(at);
@@ -1949,7 +1952,10 @@ fn onboarding_actions_and_section_gaps_stay_aligned_through_both_flows(cx: &mut 
             v.flow.sections(&v.context())
         });
         let mut anchor = None;
-        for (step, sub, id) in steps.into_iter().filter(|(step, _, _)| *step != Step::Welcome) {
+        for (step, sub, id) in steps
+            .into_iter()
+            .filter(|(step, _, _)| *step != Step::Welcome)
+        {
             o.update(|v, _, cx| {
                 v.flow.go_to(step, sub);
                 cx.notify();
@@ -1990,7 +1996,6 @@ fn onboarding_setup_code_keeps_the_primary_action_in_place(cx: &mut TestAppConte
     let _clock = SteppedClock::start();
     let mut o = Win::<OnboardingWindowView>::open_with(cx, |_| {}, open_focused_picker);
     o.click("onboarding-next");
-    o.settle();
     o.settle();
     let next = o.bounds("onboarding-next").unwrap();
     o.click("onboarding-setup-code-link");
@@ -2178,7 +2183,6 @@ fn onboarding_picker_keeps_the_header_still_while_switching_browsers(cx: &mut Te
     let mut o = Win::<OnboardingWindowView>::open_with(cx, |_| {}, open_focused_picker);
     o.click("onboarding-next");
     o.settle();
-    o.settle();
     let lights = o.bounds("onboarding-preview-lights").unwrap();
     let page = o.bounds("onboarding-import-page").unwrap();
     for source in [
@@ -2258,8 +2262,15 @@ fn onboarding_welcome_keeps_the_live_theme_across_back_and_start(cx: &mut TestAp
     assert_eq!(o.read(OnboardingWindowView::step), Step::Welcome);
     o.click("onboarding-start");
     assert_eq!(o.state().settings.browser_theme, BrowserTheme::Canoe);
-    assert_eq!(o.state().settings.get("appearance"), Some(serde_json::json!("dark")));
-    assert!(o.host.onboarding_record().is_some_and(|record| record.completed));
+    assert_eq!(
+        o.state().settings.get("appearance"),
+        Some(serde_json::json!("dark"))
+    );
+    assert!(
+        o.host
+            .onboarding_record()
+            .is_some_and(|record| record.completed)
+    );
     assert!(!o.has_call(&HostCall::Sharing(true)));
 }
 
@@ -2340,6 +2351,21 @@ fn onboarding_intro_search_and_theme_fade_work_end_to_end(cx: &mut TestAppContex
 }
 
 #[gpui::test]
+fn continuing_with_untouched_plugins_skips_installation(cx: &mut TestAppContext) {
+    let cli = official_cli("Command Line", Some("0.7.0"));
+    let mut o = Win::onboarding(cx, |host| host.set_official_plugins(Some(cli), None));
+    o.update(|view, _, cx| {
+        view.flow.go_to(Step::Plugins, 0);
+        cx.notify();
+    });
+    o.settle();
+    assert!(o.has("onboarding-plugin-cli"));
+    o.click("onboarding-next");
+    o.settle();
+    assert_eq!(o.read(OnboardingWindowView::step), Step::Outro);
+}
+
+#[gpui::test]
 fn the_plugins_step_installs_the_picked_plugins_then_continues(cx: &mut TestAppContext) {
     let _clock = SteppedClock::start();
     let cli = official_cli("Drive Yukon from your terminal or an agent.", Some("0.7.0"));
@@ -2352,6 +2378,8 @@ fn the_plugins_step_installs_the_picked_plugins_then_continues(cx: &mut TestAppC
     });
     o.settle();
     assert!(o.has("onboarding-plugin-cli"));
+    o.click("onboarding-plugin-cli");
+    o.settle();
     o.click("onboarding-next");
     assert_eq!(o.read(|v| v.plugins_step.phase), Phase::Failed);
     o.settle();

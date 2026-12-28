@@ -14,7 +14,6 @@ use crate::host::{OfficialInstallPhase, OfficialPlugin, OfficialPluginState};
 use crate::icon_picker::symbols::{SymbolWeight, symbol};
 use crate::scale::px;
 
-pub const PRESELECTED: [&str; 1] = ["cli"];
 pub const SOON_OPACITY: f32 = yukon_theme::tokens::opacity::MUTED;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -118,11 +117,7 @@ pub fn working_status(progress: Option<OfficialInstallPhase>) -> String {
 impl PluginsStep {
     pub fn is_picked(&self, plugin: &OfficialPlugin) -> bool {
         plugin.state == OfficialPluginState::Available
-            && self
-                .picks
-                .get(&plugin.name)
-                .copied()
-                .unwrap_or(PRESELECTED.contains(&plugin.name.as_str()))
+            && self.picks.get(&plugin.name).copied().unwrap_or(false)
     }
 
     pub fn picked(&self, plugins: &[OfficialPlugin]) -> Vec<String> {
@@ -548,12 +543,15 @@ mod tests {
     }
 
     #[test]
-    fn the_cli_starts_picked_and_titles_follow_the_phase() {
+    fn the_cli_requires_an_explicit_choice_and_titles_follow_the_phase() {
         let plugins = vec![
             plugin("cli", OfficialPluginState::Available),
             plugin("ai", OfficialPluginState::ComingSoon),
         ];
         let mut step = PluginsStep::default();
+        assert!(step.picked(&plugins).is_empty());
+        assert_eq!(step.primary_title(&plugins), "Continue");
+        step.toggle(&plugins[0]);
         assert_eq!(step.picked(&plugins), vec!["cli".to_owned()]);
         assert_eq!(step.primary_title(&plugins), "Set up agents");
         step.toggle(&plugins[0]);
@@ -569,7 +567,6 @@ mod tests {
             plugin("other", OfficialPluginState::Available),
         ];
         let mut step = PluginsStep::default();
-        step.toggle(&plugins[0]);
         step.toggle(&plugins[1]);
         assert_eq!(step.primary_title(&plugins), "Install");
         assert_eq!(step.picked(&plugins), vec!["other"]);

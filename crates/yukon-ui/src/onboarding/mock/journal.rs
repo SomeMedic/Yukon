@@ -134,7 +134,7 @@ pub(super) fn page(
                         .text_size(px(BODY * s))
                         .line_height(px(19. * s))
                         .text_color(c(look.ink_dim))
-                        .child(a.summary),
+                        .child(crate::i18n::t(a.summary)),
                 )
                 .children(extra),
         )

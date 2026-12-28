@@ -191,7 +191,7 @@ impl OnboardingWindowView {
                                         self.demo_focus(
                                             crate::primitives::controls::inline_action(
                                                 "onboarding-replay-login",
-                                                "Replay sign-in",
+                                                crate::i18n::t("Replay sign-in"),
                                                 ink.subtitle,
                                                 self.demo_press(Action::Login, cx),
                                             )

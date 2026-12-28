@@ -795,7 +795,11 @@ impl OnboardingWindowView {
             .map(|t| (t.source, t.name.clone(), Some(t.clone())))
             .collect();
         if fresh {
-            items.push((Source::Fresh, "Starting fresh".to_owned(), None));
+            items.push((
+                Source::Fresh,
+                crate::i18n::t("Starting fresh").to_owned(),
+                None,
+            ));
         }
         let group = format!(
             "onboarding-sources:{}",
@@ -986,9 +990,9 @@ impl OnboardingWindowView {
         let system = self.system();
         let redo = self.flow.redo;
         let extras = self.flow.extras.clone();
-        let set_default = extras.set_default.unwrap_or(true);
+        let set_default = extras.set_default.unwrap_or(false);
         let trial = !redo && extras.trial.unwrap_or(false);
-        let dock = extras.dock.unwrap_or(true);
+        let dock = extras.dock.unwrap_or(false);
         let login = extras.login.unwrap_or(system.login_enabled);
         let default_on = system.is_default || set_default;
         let toggle_default = self.listen(cx, move |this, _, cx| {
@@ -1151,7 +1155,7 @@ impl OnboardingWindowView {
                     return;
                 };
                 let picked = if source == Source::Fresh {
-                    vec!["Starting fresh".to_owned()]
+                    vec![crate::i18n::t("Starting fresh").to_owned()]
                 } else {
                     let browser = self
                         .tiles

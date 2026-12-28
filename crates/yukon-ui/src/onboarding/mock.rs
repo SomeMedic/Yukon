@@ -1123,7 +1123,7 @@ impl<'a> Kit<'a> {
             .line_height(px(size * 1.3 * self.g.s))
             .font_weight(weight)
             .text_color(c(color))
-            .child(text.into())
+            .child(crate::i18n::shared(text.into()))
     }
 }
 

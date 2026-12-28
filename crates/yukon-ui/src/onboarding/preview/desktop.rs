@@ -385,7 +385,7 @@ fn text(label: &'static str, size: f32, weight: FontWeight) -> Div {
         .line_height(px(size * 1.3))
         .font_weight(weight)
         .whitespace_nowrap()
-        .child(label)
+        .child(crate::i18n::t(label))
 }
 
 impl OnboardingWindowView {
@@ -399,7 +399,7 @@ impl OnboardingWindowView {
     ) -> Frame {
         let extras = &self.flow.extras;
         let system = self.system();
-        let links = if system.is_default || extras.set_default.unwrap_or(true) {
+        let links = if system.is_default || extras.set_default.unwrap_or(false) {
             Destination::Yukon
         } else if !self.flow.redo && extras.trial.unwrap_or(false) {
             Destination::Trial
@@ -408,7 +408,7 @@ impl OnboardingWindowView {
         };
         let choices = Choices {
             links,
-            dock: system.in_dock || (system.dock_available && extras.dock.unwrap_or(true)),
+            dock: system.in_dock || (system.dock_available && extras.dock.unwrap_or(false)),
             login: extras.login.unwrap_or(system.login_enabled),
         };
         let desktop = &mut self.stage.desktop;

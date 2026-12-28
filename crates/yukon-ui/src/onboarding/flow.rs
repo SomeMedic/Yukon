@@ -85,7 +85,8 @@ const fn quick(id: QuestionId, keys: &'static [&'static str]) -> Question {
     }
 }
 
-const WELCOME_QUESTIONS: &[Question] = &[quick(QuestionId::Welcome, &["browserTheme", "appearance"])];
+const WELCOME_QUESTIONS: &[Question] =
+    &[quick(QuestionId::Welcome, &["browserTheme", "appearance"])];
 const SOURCE_QUESTIONS: &[Question] = &[quick(QuestionId::Source, &[])];
 const LAYOUT_QUESTIONS: &[Question] = &[
     ask(QuestionId::Tabs, &["tabLayout"]),
@@ -830,7 +831,10 @@ pub fn layout_tag(flow: &Flow, cx: &Context) -> String {
     [flow.preset, Source::Arc, Source::Dia]
         .into_iter()
         .find(|s| matches(*s))
-        .map_or_else(|| "Your mix".to_owned(), |s| format!("{}-style", s.name()))
+        .map_or_else(
+            || crate::i18n::t("Your mix").to_owned(),
+            |s| crate::i18n::tf("{name}-style", &[("name", s.name())]),
+        )
 }
 
 pub fn patch(pairs: &[(&str, Value)]) -> Map<String, Value> {
