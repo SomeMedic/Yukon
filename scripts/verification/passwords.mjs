@@ -137,7 +137,7 @@ async function click(page, selector) {
   }
 }
 
-async function checkForm(app, call, profile, url, state, fill) {
+export async function checkForm(app, call, profile, url, state, fill) {
   const win = await call("windows.create", { url, profile });
   assert.ok(win.id);
   const page = await app.page(t => t.url === url && t.title === "Yukon" && t.id !== state.seed);

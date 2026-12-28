@@ -576,7 +576,12 @@ mod tests {
         for theme in ["lagoon", "carbon", "canoe"] {
             for scheme in ["auto", "light", "dark"] {
                 let state = state_with(
-                    &["browserTheme", "appearance", "sidebarWidth", "extensionSidePanelWidth"],
+                    &[
+                        "browserTheme",
+                        "appearance",
+                        "sidebarWidth",
+                        "extensionSidePanelWidth",
+                    ],
                     SettingsPatch::new()
                         .set("browserTheme", theme)
                         .set("appearance", scheme)

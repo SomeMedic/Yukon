@@ -1183,6 +1183,59 @@ mod tests {
     }
 
     #[test]
+    fn a_recovered_folder_transfers_only_eligible_extensions_and_never_grants_consent() {
+        use crate::tests::{Mac, mac as device, tmp};
+
+        let attach = |m: &Mac, entries| {
+            let cx = m.engine.context(&m.engine.inner.lock(), &m.dev_id(), None);
+            let engine = fake::FakeEngine::new();
+            let list = Arc::new(Mutex::new(entries));
+            let applied = Arc::new(Mutex::new(Vec::new()));
+            serve(&engine, list.clone(), applied.clone());
+            data_engine::install(&cx, engine);
+            assert!(m.engine.set_type_synced("extensions", true));
+            (list, applied)
+        };
+        let folder = tmp();
+        let (a, b, c) = (device("First"), device("Second"), device("Restored"));
+        let path = a.turn_on_dir(folder.path());
+        let (local, _) = attach(
+            &a,
+            vec![
+                json!({ "id": E1, "syncable": true, "version": "1.0", "approved": true,
+                    "fingerprint": "fp", "pinned": true, "incognito": true }),
+                json!({ "id": E2, "syncable": false, "pinned": true }),
+            ],
+        );
+        a.cycles(2);
+        b.engine.enter_phrase(&path, &a.words()).unwrap();
+        let (received, applied) = attach(&b, Vec::new());
+        b.cycles(3);
+        {
+            let installed = received.lock();
+            assert_eq!(installed.len(), 1);
+            assert_eq!(installed[0]["id"], E1);
+            assert_eq!(installed[0]["pinned"], true);
+            assert_eq!(installed[0]["incognito"], false);
+            assert!(!installed_on(&installed[0]));
+        }
+        assert!(applied.lock().iter().all(|args| args["id"] != E2));
+        local.lock().retain(|entry| entry["id"] != E1);
+        a.engine
+            .memory
+            .lock()
+            .slot::<IntentStore>(INTENTS_SLOT)
+            .note("", E1, "uninstalled");
+        a.cycles(2);
+        b.cycles(2);
+        assert_eq!(received.lock().len(), 1);
+        c.engine.enter_phrase(&path, &a.words()).unwrap();
+        let (restored, _) = attach(&c, Vec::new());
+        c.cycles(3);
+        assert!(restored.lock().is_empty());
+    }
+
+    #[test]
     fn an_extension_installed_on_one_mac_arrives_turned_off_on_the_other_and_a_removal_is_a_live_record()
      {
         let transport = MemoryTransport::default();

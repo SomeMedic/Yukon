@@ -52,10 +52,12 @@ Yukon never creates the folder. `yukon config init` does, or the user does.
 }
 ```
 
-- `settings.browserTheme` selects the local macOS browser layout. Choose `lagoon` for the full sidebar,
+- `settings.browserTheme` selects the macOS browser layout. Choose `lagoon` for the full sidebar,
   `carbon` for the compact rail or `canoe` for the bottom tab bar in **Settings › Appearance › Browser theme**.
-  Older sessions without a selection start with Lagoon. The choice is saved locally and leaves profile colors,
-  the optional top-level `theme` file and the `interfaceStyle` preference intact.
+  Older sessions without a selection start with Lagoon. With Settings sync enabled, explicitly chosen layouts
+  and color schemes follow you independently. Each device resolves `auto` using its own system appearance.
+  Custom GIF and MP4 files, sidebar width and extension panel width stay on the device. Choosing a layout
+  leaves profile colors, the optional top-level `theme` file and the `interfaceStyle` preference intact.
 - `settings.language` accepts `system`, `en`, `ru` and `zh-Hans`. Russian is available in the desktop
   interface. Strings without a translation use the English source text. This setting leaves the web content language unchanged.
 - On Mac, open `yukon://appearance` in a tab to preview themes and adjust the color scheme and tab controls.
