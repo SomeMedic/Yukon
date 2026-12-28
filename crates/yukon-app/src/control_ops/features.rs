@@ -129,7 +129,7 @@ fn status(c: &AppCoordinator, _: u64, _: &Value) -> Result<Value, ControlError> 
             &UpdatesBuild {
                 configured: crate::updater::build_configured_peek(),
                 backend_available: crate::updater::backend_available(),
-                starts_on_launch: crate::updater::STARTS_ON_LAUNCH,
+                starts_on_launch: crate::updater::STARTS_ON_LAUNCH && crate::updater::manual_build().is_none(),
                 backend_start: crate::updater::peek_backend_start(),
             },
         ),

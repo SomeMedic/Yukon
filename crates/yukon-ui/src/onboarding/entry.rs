@@ -29,9 +29,31 @@ pub(super) fn flow(record: Option<&OnboardingRecord>, picker: bool) -> Flow {
         flow.mode = saved.mode;
     }
     if picker && flow.step == Step::Intro {
-        flow.step = Step::Source;
+        flow.step = Step::Welcome;
     }
     flow
+}
+
+impl Step {
+    pub const fn key(self) -> &'static str {
+        match self {
+            Step::Intro => "intro",
+            Step::Welcome => "welcome",
+            Step::Source => "source",
+            Step::Layout => "layout",
+            Step::Tabs => "tabs",
+            Step::Look => "look",
+            Step::SearchPrivacy => "searchPrivacy",
+            Step::Pins => "pins",
+            Step::Home => "home",
+            Step::Plugins => "plugins",
+            Step::Outro => "outro",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Step> {
+        Step::ALL.into_iter().find(|step| step.key() == key)
+    }
 }
 
 #[cfg(test)]
@@ -49,13 +71,13 @@ mod tests {
             preset: Some(Source::Chrome.key().into()),
         };
         let redo = flow(Some(&saved), true);
-        assert_eq!(redo.step, Step::Source);
+        assert_eq!(redo.step, Step::Welcome);
         assert!(redo.redo);
         assert_eq!(redo.mode, SetupMode::Quick);
         assert_eq!(redo.source, Some(Source::Chrome));
         assert_eq!(redo.preset, Source::Chrome);
         assert!(!redo.prefill_preset);
-        assert_eq!(flow(None, true).step, Step::Source);
+        assert_eq!(flow(None, true).step, Step::Welcome);
         saved.completed = false;
         assert_eq!(flow(Some(&saved), true).mode, SetupMode::Custom);
         saved.step = Some(Step::Pins.key().into());

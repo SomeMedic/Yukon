@@ -1,3 +1,43 @@
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AboutInfo {
+    pub app_version: String,
+    pub chromium_version: Option<String>,
+    pub manual_build: Option<String>,
+}
+
+impl AboutInfo {
+    const REPOSITORY: &'static str = "https://github.com/SomeMedic/Yukon";
+
+    pub fn manual_status(build: &str) -> String {
+        crate::i18n::tf(
+            "Local build {build}. Install updates manually.",
+            &[("build", build)],
+        )
+    }
+
+    pub fn source_url(&self) -> String {
+        if self.manual_build.is_some() {
+            Self::REPOSITORY.to_owned()
+        } else {
+            format!("{}/tree/v{}", Self::REPOSITORY, self.app_version)
+        }
+    }
+
+    pub fn links(&self) -> [(&'static str, String); 3] {
+        let revision = if self.manual_build.is_some() {
+            "main".to_owned()
+        } else {
+            format!("v{}", self.app_version)
+        };
+        let files = format!("{}/blob/{revision}", Self::REPOSITORY);
+        [
+            ("Source code", self.source_url()),
+            ("License", format!("{files}/LICENSE")),
+            ("Credits", format!("{files}/NOTICE")),
+        ]
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UpdateChannel {
     Stable,

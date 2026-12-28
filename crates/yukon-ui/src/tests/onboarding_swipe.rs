@@ -175,7 +175,7 @@ fn onboarding_swipe_skips_an_empty_picker_and_keeps_a_chosen_browser(cx: &mut Te
     onboarding.swipe(&[-3., -8., -16., -24., -28.]);
     onboarding.scroll(0., 0., ScrollPhase::Ended);
     onboarding.settle();
-    assert_eq!(onboarding.index(), 0);
+    assert_eq!(onboarding.index(), 1);
 }
 
 #[gpui::test]

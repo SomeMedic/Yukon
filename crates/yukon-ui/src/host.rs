@@ -1456,11 +1456,7 @@ pub struct AppIconChoice {
     pub preview: Option<Arc<Image>>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct AboutInfo {
-    pub app_version: String,
-    pub chromium_version: Option<String>,
-}
+pub use crate::updater_types::AboutInfo;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ProfileFlags {

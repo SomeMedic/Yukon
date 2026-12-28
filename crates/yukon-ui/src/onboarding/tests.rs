@@ -47,6 +47,7 @@ fn custom_setup_asks_the_whole_questionnaire_in_order() {
     assert_eq!(
         ids(&flow, &cx),
         vec![
+            QuestionId::Welcome,
             QuestionId::Source,
             QuestionId::Tabs,
             QuestionId::Color,
@@ -84,6 +85,7 @@ fn setup_modes_keep_the_same_browser_defaults_and_offer_the_right_questions() {
         assert_eq!(
             ids(&flow, &cx),
             vec![
+                QuestionId::Welcome,
                 QuestionId::Source,
                 QuestionId::Color,
                 QuestionId::Style,
@@ -99,9 +101,9 @@ fn setup_modes_keep_the_same_browser_defaults_and_offer_the_right_questions() {
         assert_eq!(
             questions.len(),
             if flow.resolve_str("tabLayout", &cx) == "top" {
-                22
-            } else {
                 23
+            } else {
+                24
             }
         );
         assert!(questions.contains(&QuestionId::Frame));
@@ -185,10 +187,13 @@ fn next_back_and_skip_walk_the_sections() {
     let mut flow = Flow::new();
     flow.mode = SetupMode::Custom;
     flow.next(&cx);
-    assert_eq!((flow.step, flow.sub), (Step::Source, 0));
+    assert_eq!((flow.step, flow.sub), (Step::Welcome, 0));
     assert!(flow.is_first(&cx));
     flow.back(&cx);
+    assert_eq!(flow.step, Step::Welcome);
+    flow.next(&cx);
     assert_eq!(flow.step, Step::Source);
+    assert!(!flow.is_first(&cx));
     flow.choose_source(Some(Source::Fresh));
     let effects = flow.confirm(
         QuestionId::Source,
@@ -416,4 +421,36 @@ fn onboarding_sees_a_pin_with_a_blank_home_by_its_page() {
     let hosts = pinned_hosts(&state, &window);
     assert!(hosts.contains("mail.google.com"), "{hosts:?}");
     assert!(!hosts.contains(""), "{hosts:?}");
+}
+
+#[test]
+fn welcome_is_the_first_reachable_step_in_every_setup_path() {
+    for mode in [SetupMode::Quick, SetupMode::Custom] {
+        for source in Source::ALL {
+            for (glass, plugins_offered) in [(false, false), (false, true), (true, false), (true, true)] {
+                let mut cx = cx();
+                cx.glass = glass;
+                cx.plugins_offered = plugins_offered;
+                cx.chosen.push("appearance".to_owned());
+                let mut flow = Flow::new();
+                flow.mode = mode;
+                flow.choose_source(Some(source));
+                assert!(!flow.source_patch(&cx).contains_key("appearance"));
+                let steps = flow.sections(&cx);
+                for (index, (step, sub, id)) in steps.iter().enumerate() {
+                    flow.next(&cx);
+                    assert_eq!((flow.step, flow.sub, flow.current(&cx)), (*step, *sub, Some(*id)));
+                    assert_eq!(flow.section_index(&cx), index);
+                    assert_eq!(flow.is_first(&cx), index == 0);
+                    assert_eq!(Step::from_key(step.key()), Some(*step));
+                }
+                for index in (0..steps.len() - 1).rev() {
+                    flow.back(&cx);
+                    assert_eq!(flow.section_index(&cx), index);
+                }
+                flow.back(&cx);
+                assert_eq!(flow.step, Step::Welcome);
+            }
+        }
+    }
 }

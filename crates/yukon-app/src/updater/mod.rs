@@ -112,6 +112,28 @@ pub fn running_build() -> Option<String> {
     platform::info_string_peek("CFBundleVersion")
 }
 
+fn manual_build_if(
+    mac: bool,
+    configured: impl FnOnce() -> bool,
+    build: impl FnOnce() -> Option<String>,
+) -> Option<String> {
+    if mac && !configured() { build() } else { None }
+}
+
+pub(crate) fn manual_build() -> Option<String> {
+    manual_build_if(
+        yukon_state::platform::Platform::current().is_mac(),
+        build_configured_peek,
+        running_build,
+    )
+}
+
+pub(crate) fn settings_state(isolated: bool, background: bool) -> Option<UpdaterState> {
+    manual_build()
+        .is_none()
+        .then(|| with(isolated, background, |updater| updater.state()))
+}
+
 fn configured_from(info: impl Fn(&str) -> Option<String>) -> bool {
     let feed = Updater::feed_override()
         .or_else(|| info("SUFeedURL"))
@@ -187,7 +209,12 @@ fn deferred_start_if(generation: u64, isolated: bool, background: bool, stopped:
 
 pub(crate) fn start_for(coordinator: &std::sync::Arc<crate::coordinator::AppCoordinator>) {
     platform::attach(coordinator);
-    CHANNEL.with(|current| current.set(saved_channel()));
+    let scratch = coordinator.config.scratch;
+    note_test_copy(scratch);
+    let manual = manual_build().is_some();
+    if !manual {
+        CHANNEL.with(|current| current.set(saved_channel()));
+    }
     let told = std::sync::Arc::downgrade(coordinator);
     on_pending_change(move || {
         if let Some(coordinator) = told.upgrade() {
@@ -197,17 +224,20 @@ pub(crate) fn start_for(coordinator: &std::sync::Arc<crate::coordinator::AppCoor
             menu_check::answer(&coordinator);
         }
     });
-    let scratch = coordinator.config.scratch;
     let background = coordinator.config.background;
-    note_test_copy(scratch);
     coordinator.after_first_windows(move |coordinator| {
-        platform::after_launch(coordinator);
+        if !manual {
+            platform::after_launch(coordinator);
+            schedule_deferred_start(scratch, background);
+        }
         apply_test_pending_update(scratch);
-        schedule_deferred_start(scratch, background);
     });
 }
 
 pub(crate) fn command(isolated: bool, background: bool, command: UpdateCommand) {
+    if manual_build().is_some() {
+        return;
+    }
     match command {
         UpdateCommand::SetAutomatic(on) => {
             with(isolated, background, |updater| updater.set_automatic(on))
@@ -543,6 +573,12 @@ pub fn check_for_updates_from_menu(coordinator: &crate::coordinator::AppCoordina
         coordinator.config().scratch,
         coordinator.config().background,
     );
+    if manual_build().is_some() {
+        if !background {
+            platform::show_not_set_up();
+        }
+        return;
+    }
     let configured = with(scratch, background, |updater| {
         let configured = updater.configured();
         updater.check_now();

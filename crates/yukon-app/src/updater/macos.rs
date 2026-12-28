@@ -245,14 +245,19 @@ pub fn show_not_set_up() {
     let Some(alert) = alert else {
         return;
     };
-    let name: Retained<NSString> = unsafe {
-        let info: Retained<AnyObject> = msg_send![class!(NSProcessInfo), processInfo];
-        msg_send![&*info, processName]
+    let (title, detail) = if let Some(build) = super::manual_build() {
+        (
+            yukon_ui::i18n::t("Updates are disabled for this local build."),
+            yukon_ui::AboutInfo::manual_status(&build),
+        )
+    } else {
+        (
+            super::NOT_SET_UP_TITLE,
+            yukon_ui::i18n::t(yukon_ui::settings::updates::NOT_SET_UP).to_owned(),
+        )
     };
-    let title = NSString::from_str(super::NOT_SET_UP_TITLE);
-    let detail = NSString::from_str(&format!(
-        "This copy of {name} doesn't have an update feed, so it can't check for new versions. Get newer versions from wherever you got this one."
-    ));
+    let title = NSString::from_str(title);
+    let detail = NSString::from_str(&detail);
     let ok = NSString::from_str("OK");
     unsafe {
         let _: () = msg_send![&*alert, setMessageText: &*title];

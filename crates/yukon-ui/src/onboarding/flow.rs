@@ -6,6 +6,7 @@ use serde_json::{Map, Value, json};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Step {
     Intro,
+    Welcome,
     Source,
     Layout,
     Tabs,
@@ -18,8 +19,9 @@ pub enum Step {
 }
 
 impl Step {
-    pub const ALL: [Step; 10] = [
+    pub const ALL: [Step; 11] = [
         Step::Intro,
+        Step::Welcome,
         Step::Source,
         Step::Layout,
         Step::Tabs,
@@ -30,29 +32,11 @@ impl Step {
         Step::Plugins,
         Step::Outro,
     ];
-
-    pub const fn key(self) -> &'static str {
-        match self {
-            Step::Intro => "intro",
-            Step::Source => "source",
-            Step::Layout => "layout",
-            Step::Tabs => "tabs",
-            Step::Look => "look",
-            Step::SearchPrivacy => "searchPrivacy",
-            Step::Pins => "pins",
-            Step::Home => "home",
-            Step::Plugins => "plugins",
-            Step::Outro => "outro",
-        }
-    }
-
-    pub fn from_key(key: &str) -> Option<Step> {
-        Step::ALL.into_iter().find(|step| step.key() == key)
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum QuestionId {
+    Welcome,
     Source,
     Tabs,
     Color,
@@ -101,6 +85,7 @@ const fn quick(id: QuestionId, keys: &'static [&'static str]) -> Question {
     }
 }
 
+const WELCOME_QUESTIONS: &[Question] = &[quick(QuestionId::Welcome, &["browserTheme", "appearance"])];
 const SOURCE_QUESTIONS: &[Question] = &[quick(QuestionId::Source, &[])];
 const LAYOUT_QUESTIONS: &[Question] = &[
     ask(QuestionId::Tabs, &["tabLayout"]),
@@ -156,6 +141,7 @@ const OUTRO_QUESTIONS: &[Question] = &[quick(QuestionId::Outro, &[])];
 pub fn all_questions(step: Step) -> &'static [Question] {
     match step {
         Step::Intro => &[],
+        Step::Welcome => WELCOME_QUESTIONS,
         Step::Source => SOURCE_QUESTIONS,
         Step::Layout => LAYOUT_QUESTIONS,
         Step::Tabs => TABS_QUESTIONS,
@@ -523,7 +509,7 @@ impl Flow {
     }
 
     pub fn resume(step: Option<Step>, source: Option<Source>, preset: Option<Source>) -> Flow {
-        let step = step.filter(|s| *s != Step::Intro).unwrap_or(Step::Source);
+        let step = step.filter(|s| *s != Step::Intro).unwrap_or(Step::Welcome);
         Flow {
             step,
             source,
@@ -705,6 +691,9 @@ impl Flow {
 
     pub fn source_patch(&self, cx: &Context) -> Map<String, Value> {
         let mut values = self.source_values();
+        if cx.chosen.iter().any(|key| key == "appearance") {
+            values.remove("appearance");
+        }
         if cx.inferred.iter().any(|k| k == "searchEngine")
             && values.remove("searchEngine").is_some()
         {

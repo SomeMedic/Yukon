@@ -294,6 +294,7 @@ impl OnboardingWindowView {
         let p = self.look.p;
         let flow = &self.flow;
         match id {
+            QuestionId::Welcome => parts::step_title("Welcome to Yukon", &ink),
             QuestionId::Source => self.source_section(cx),
             QuestionId::Tabs | QuestionId::Address | QuestionId::Cmdl => {
                 let tag = Some(flow::layout_tag(flow, fcx));
@@ -1141,6 +1142,10 @@ impl OnboardingWindowView {
         let flow = &self.flow;
         let s = |key: &str| flow.resolve_str(key, &fcx);
         let (patch, picked): (Map<String, Value>, Vec<String>) = match id {
+            QuestionId::Welcome => (
+                flow::pick(flow, &["browserTheme", "appearance"], &fcx),
+                vec![self.state.settings.browser_theme.name().to_owned()],
+            ),
             QuestionId::Source => {
                 let Some(source) = flow.source else {
                     return;

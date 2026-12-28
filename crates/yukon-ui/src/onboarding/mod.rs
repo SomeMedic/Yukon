@@ -14,6 +14,7 @@ pub mod section_pager;
 pub mod setup_code;
 mod setup_screen;
 mod slots;
+mod stepper;
 pub mod source;
 mod system_probe;
 pub mod tour;
@@ -755,12 +756,6 @@ impl OnboardingWindowView {
                 preset: Some(self.flow.source.unwrap_or(Source::Dia).key().to_owned()),
             }
         } else {
-            let extras = self.host.ntp_extras();
-            let choice = extras.telemetry;
-            if !extras.existing_user && !choice.decided && !choice.ask_done && !choice.sharing {
-                self.host
-                    .set_sharing(true, yukon_telemetry::SharingSource::Onboarding, None);
-            }
             OnboardingRecord {
                 completed: true,
                 mode: self.flow.mode,
@@ -980,7 +975,7 @@ impl OnboardingWindowView {
     }
 
     fn on_wheel(&mut self, event: &ScrollEvent, window: &mut Window, cx: &mut Context<Self>) {
-        if self.flow.step == Step::Intro {
+        if matches!(self.flow.step, Step::Intro | Step::Welcome) {
             return;
         }
         let now = crate::sidebar::motion_clock::now();
@@ -1068,6 +1063,9 @@ impl OnboardingWindowView {
                 }
             }
             "escape" => self.dismiss_preview(window, cx),
+            "enter" if self.flow.step == Step::Welcome && self.focus.is_focused(window) => {
+                self.forward(window, cx);
+            }
             "down" | "pagedown" if self.flow.step != Step::Intro => {
                 self.counted_move("onboarding_key_moves", true, window, cx)
             }
@@ -1507,8 +1505,11 @@ impl OnboardingWindowView {
                 )
                 .child(intro);
         }
-        let flow_cx = self.context();
         self.selected_preview = None;
+        if self.flow.step == Step::Welcome {
+            return root.child(self.welcome(cx));
+        }
+        let flow_cx = self.context();
         let header = self.header(cx);
         let stack = slots::questions(self.flow.step, self.section_stack(&flow_cx, window, cx));
         if std::mem::take(&mut self.wants_frame) {

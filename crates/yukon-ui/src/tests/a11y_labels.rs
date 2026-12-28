@@ -457,7 +457,16 @@ fn onboarding_speaks_like_the_old_app(cx: &mut TestAppContext) {
     let intro = onboarding_at(cx, Step::Intro, 0);
     assert_spoken(&intro, &[(Role::Group, crate::onboarding::intro::WORDMARK)]);
     let source = onboarding_at(cx, Step::Source, 0);
-    assert!(find(&source, Role::Button, "Back").disabled);
+    assert!(!find(&source, Role::Button, "Back").disabled);
+    let welcome = onboarding_at(cx, Step::Welcome, 0);
+    assert_spoken(
+        &welcome,
+        &[
+            (Role::RadioGroup, "Browser theme"),
+            (Role::Button, "Continue"),
+            (Role::Button, "Start browsing"),
+        ],
+    );
     assert_spoken(
         &source,
         &[

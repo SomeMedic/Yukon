@@ -18,7 +18,7 @@ use crate::scale::px;
 
 pub const COLUMN: f32 = 432.0;
 pub const COLUMN_PAD: f32 = yukon_theme::tokens::space::HUGE;
-pub const TITLE_BAR: f32 = 46.0;
+pub const TITLE_BAR: f32 = 76.0;
 pub const PREVIEW_BELOW: f32 = 880.0;
 pub const SECTION_GAP: f32 = 64.0;
 pub const PEEK_OPACITY: f32 = yukon_theme::tokens::opacity::TINT_HOVER;

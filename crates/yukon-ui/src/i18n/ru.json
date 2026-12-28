@@ -1,4 +1,12 @@
 {
+ "License": "Лицензия",
+ "Credits": "Благодарности",
+ "Welcome to Yukon": "Добро пожаловать в Yukon",
+ "Choose your theme. You can change it later in Settings.": "Выберите тему. Её можно сменить в настройках.",
+ "Start browsing": "Сразу в браузер",
+ "Step {current} of {total}": "Шаг {current} из {total}",
+ "Local build {build}. Install updates manually.": "Локальная сборка №{build}. Обновления устанавливаются вручную.",
+ "Updates are disabled for this local build.": "В этой локальной сборке обновления отключены.",
  " {keys} toggles it.": " Для переключения нажмите {keys}.",
  " {keys} toggles.": " Для переключения нажмите {keys}.",
  "(no username)": "(без имени пользователя)",

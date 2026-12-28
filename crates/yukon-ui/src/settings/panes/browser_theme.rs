@@ -238,6 +238,24 @@ pub(super) fn scheme(
     )
 }
 
+pub(crate) fn setup_appearance(
+    p: &Palette,
+    settings: &yukon_state::settings::Settings,
+    emit: &Emit,
+) -> gpui::Div {
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(space::XL))
+        .child(ThemePicker {
+            p: *p,
+            selected: settings.browser_theme,
+            emit: emit.clone(),
+        })
+        .child(scheme_row(p, settings, emit, rows::MODES))
+}
+
 fn scheme_row(
     p: &Palette,
     settings: &yukon_state::settings::Settings,

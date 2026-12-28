@@ -35,6 +35,7 @@ impl OnboardingWindowView {
             .flex_row()
             .items_center()
             .justify_end()
+            .child(self.progress(&ink))
             .on_mouse_down(MouseButton::Left, |_, window, _| {
                 crate::sidebar::header::move_window_natively(window)
             })

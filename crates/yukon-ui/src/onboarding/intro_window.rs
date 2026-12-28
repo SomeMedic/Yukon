@@ -634,11 +634,18 @@ mod tests {
                 view.step()
             })
             .unwrap();
-        assert_eq!(step, crate::onboarding::Step::Source);
+        assert_eq!(step, crate::onboarding::Step::Welcome);
+        onboarding
+            .update(cx, |view, window, cx| view.forward(window, cx))
+            .unwrap();
         let actual = onboarding
             .update(cx, |_, window, _| window.bounds())
             .unwrap();
-        assert_eq!(actual, expected);
+        if cx.update(|cx| crate::platform::capabilities(cx).native_onboarding_desktop()) {
+            assert_eq!(actual, cx.update(|cx| cx.primary_display().unwrap().bounds()));
+        } else {
+            assert_eq!(actual, expected);
+        }
         cx.run_until_parked();
         let target = cx
             .update(|cx| picker_frame(cx))

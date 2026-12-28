@@ -45,6 +45,7 @@ impl Setup {
         visual.run_until_parked();
         visual.update(|window, _| window.refresh());
         visual.run_until_parked();
+        setup.click(cx, "onboarding-next");
         setup
     }
 

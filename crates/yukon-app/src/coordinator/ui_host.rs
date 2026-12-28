@@ -667,6 +667,7 @@ impl UiHost for AppCoordinator {
     fn about(&self) -> Option<yukon_ui::AboutInfo> {
         Some(yukon_ui::AboutInfo {
             app_version: crate::cli::current_app_version(),
+            manual_build: crate::updater::manual_build(),
             chromium_version: self
                 .engine()
                 .and_then(|engine| engine.chromium_version().ok()),
@@ -1454,10 +1455,7 @@ impl UiHost for AppCoordinator {
     }
 
     fn updater(&self) -> Option<yukon_ui::host::UpdaterState> {
-        let (scratch, background) = (self.config.scratch, self.config.background);
-        Some(crate::updater::with(scratch, background, |updater| {
-            updater.state()
-        }))
+        crate::updater::settings_state(self.config.scratch, self.config.background)
     }
 
     fn update_command(&self, command: yukon_ui::host::UpdateCommand) {

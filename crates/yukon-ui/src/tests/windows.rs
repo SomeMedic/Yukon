@@ -1902,10 +1902,13 @@ fn onboarding_continue_stays_under_the_pointer_when_back_becomes_available(
         o.settle();
         assert_eq!(
             o.read(OnboardingWindowView::current),
-            Some(QuestionId::Source)
+            Some(QuestionId::Welcome)
         );
+        o.click("onboarding-next");
+        o.settle();
+        assert_eq!(o.read(OnboardingWindowView::current), Some(QuestionId::Source));
         let at = point(next.left() + px(16.), next.center().y);
-        for index in 1..=2 {
+        for index in 2..=3 {
             o.click_at(at);
             o.settle();
             assert_eq!(o.read(|v| v.flow.section_index(&v.context())), index);
@@ -1914,7 +1917,7 @@ fn onboarding_continue_stays_under_the_pointer_when_back_becomes_available(
         }
         o.click_at(back.center());
         o.settle();
-        assert_eq!(o.read(|v| v.flow.section_index(&v.context())), 1);
+        assert_eq!(o.read(|v| v.flow.section_index(&v.context())), 2);
     }
 }
 
@@ -1946,7 +1949,7 @@ fn onboarding_actions_and_section_gaps_stay_aligned_through_both_flows(cx: &mut 
             v.flow.sections(&v.context())
         });
         let mut anchor = None;
-        for (step, sub, id) in steps {
+        for (step, sub, id) in steps.into_iter().filter(|(step, _, _)| *step != Step::Welcome) {
             o.update(|v, _, cx| {
                 v.flow.go_to(step, sub);
                 cx.notify();
@@ -1986,6 +1989,8 @@ fn onboarding_setup_code_keeps_the_primary_action_in_place(cx: &mut TestAppConte
     use crate::onboarding::setup_code::{SetupChoices, encode};
     let _clock = SteppedClock::start();
     let mut o = Win::<OnboardingWindowView>::open_with(cx, |_| {}, open_focused_picker);
+    o.click("onboarding-next");
+    o.settle();
     o.settle();
     let next = o.bounds("onboarding-next").unwrap();
     o.click("onboarding-setup-code-link");
@@ -2018,6 +2023,8 @@ fn onboarding_choices_become_native_glass_surfaces_with_stable_bounds_when_glass
 
     let _clock = SteppedClock::start();
     let mut o = Win::<OnboardingWindowView>::open_with(cx, |_| {}, open_focused_picker);
+    o.click("onboarding-next");
+    o.settle();
     o.update(|v, _, cx| {
         v.look.glass = false;
         cx.notify();
@@ -2064,6 +2071,8 @@ fn onboarding_setup_thumb_slides_inside_the_track_and_respects_reduced_motion(
 ) {
     let _clock = SteppedClock::start();
     let mut o = Win::<OnboardingWindowView>::open_with(cx, |_| {}, open_focused_picker);
+    o.click("onboarding-next");
+    o.settle();
     o.update(|_, _, cx| cx.set_reduce_motion(false));
     o.settle();
     let track = o.bounds("onboarding-setup-mode").unwrap();
@@ -2095,6 +2104,8 @@ fn onboarding_setup_mode_changes_the_next_question_without_resetting_the_browser
     use crate::onboarding::flow::QuestionId;
     let _clock = SteppedClock::start();
     let mut o = Win::<OnboardingWindowView>::open_with(cx, |_| {}, open_focused_picker);
+    o.click("onboarding-next");
+    o.settle();
     o.update(|v, _, cx| {
         v.flow.choose_source(Some(Source::Chrome));
         cx.notify();
@@ -2124,6 +2135,8 @@ fn onboarding_setup_mode_changes_the_next_question_without_resetting_the_browser
 fn onboarding_import_exposes_only_the_selected_browser_during_fades(cx: &mut TestAppContext) {
     let _clock = SteppedClock::start();
     let mut o = Win::<OnboardingWindowView>::open_with(cx, |_| {}, open_focused_picker);
+    o.click("onboarding-next");
+    o.settle();
     o.update(|v, w, cx| {
         v.tiles = crate::onboarding::source::source_tiles_on(
             false,
@@ -2163,6 +2176,8 @@ fn onboarding_import_exposes_only_the_selected_browser_during_fades(cx: &mut Tes
 fn onboarding_picker_keeps_the_header_still_while_switching_browsers(cx: &mut TestAppContext) {
     let _clock = SteppedClock::start();
     let mut o = Win::<OnboardingWindowView>::open_with(cx, |_| {}, open_focused_picker);
+    o.click("onboarding-next");
+    o.settle();
     o.settle();
     let lights = o.bounds("onboarding-preview-lights").unwrap();
     let page = o.bounds("onboarding-import-page").unwrap();
@@ -2220,10 +2235,39 @@ fn onboarding_switching_browsers_replaces_the_previous_live_layout(cx: &mut Test
 }
 
 #[gpui::test]
-fn onboarding_only_defaults_sharing_for_new_undecided_installs(cx: &mut TestAppContext) {
+fn onboarding_welcome_keeps_the_live_theme_across_back_and_start(cx: &mut TestAppContext) {
+    use yukon_theme::BrowserTheme;
+    let _clock = SteppedClock::start();
+    let mut o = Win::<OnboardingWindowView>::open_with(cx, |_| {}, open_focused_picker);
+    o.settle();
+    assert_eq!(o.read(OnboardingWindowView::step), Step::Welcome);
+    for (choice, expected) in [
+        ("card:appearance.browserTheme:carbon", BrowserTheme::Carbon),
+        ("card:appearance.browserTheme:lagoon", BrowserTheme::Lagoon),
+        ("card:appearance.browserTheme:canoe", BrowserTheme::Canoe),
+    ] {
+        o.click(choice);
+        assert_eq!(o.state().settings.browser_theme, expected);
+    }
+    o.click("card:appearance.theme:2");
+    o.click("onboarding-next");
+    o.settle();
+    assert_eq!(o.read(OnboardingWindowView::step), Step::Source);
+    o.click("onboarding-back");
+    o.settle();
+    assert_eq!(o.read(OnboardingWindowView::step), Step::Welcome);
+    o.click("onboarding-start");
+    assert_eq!(o.state().settings.browser_theme, BrowserTheme::Canoe);
+    assert_eq!(o.state().settings.get("appearance"), Some(serde_json::json!("dark")));
+    assert!(o.host.onboarding_record().is_some_and(|record| record.completed));
+    assert!(!o.has_call(&HostCall::Sharing(true)));
+}
+
+#[gpui::test]
+fn onboarding_never_changes_telemetry_consent(cx: &mut TestAppContext) {
     use yukon_state::ntp_extras::{NtpExtras, TelemetryChoice};
     for (redo, existing_user, decided, ask_done, sharing, expected) in [
-        (false, false, false, false, false, true),
+        (false, false, false, false, false, false),
         (true, false, false, false, false, false),
         (false, true, false, false, false, false),
         (false, false, true, false, false, false),

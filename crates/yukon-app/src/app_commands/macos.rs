@@ -94,7 +94,20 @@ pub mod native {
             let _: () = msg_send![&*plain, setObject: font, forKey: &*ns("NSFont")];
             let _: () = msg_send![&*plain, setObject: color, forKey: &*ns("NSColor")];
             let _: () = msg_send![&*plain, setObject: &*centered, forKey: &*ns("NSParagraphStyle")];
-            let opening = ns(&format!("{}\n\n", crate::app_commands::ABOUT_NOTICE));
+            let about = yukon_ui::AboutInfo {
+                app_version: version.to_owned(),
+                manual_build: crate::updater::manual_build(),
+                chromium_version: None,
+            };
+            let status = about
+                .manual_build
+                .as_deref()
+                .map(|build| format!("{}\n\n", yukon_ui::AboutInfo::manual_status(build)))
+                .unwrap_or_default();
+            let opening = ns(&format!(
+                "{status}{}\n\n",
+                crate::app_commands::ABOUT_NOTICE
+            ));
             let credits: Option<Retained<NSMutableAttributedString>> = msg_send![
                 NSMutableAttributedString::alloc(),
                 initWithString: &*opening,
@@ -111,15 +124,13 @@ pub mod native {
                     credits.appendAttributedString(&part);
                 }
             };
-            for (index, (title, url)) in
-                crate::app_commands::about_links(version).iter().enumerate()
-            {
+            for (index, (title, url)) in about.links().iter().enumerate() {
                 if index > 0 {
                     append("  ·  ", &plain);
                 }
                 let linked: Retained<AnyObject> = msg_send![&*plain, mutableCopy];
                 let _: () = msg_send![&*linked, setObject: &*ns(url), forKey: &*ns("NSLink")];
-                append(title, &linked);
+                append(yukon_ui::i18n::t(title), &linked);
             }
             Some(credits)
         }

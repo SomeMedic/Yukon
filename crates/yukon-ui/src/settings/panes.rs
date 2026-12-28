@@ -670,16 +670,9 @@ pub fn title_of(view: &SettingsWindowView, row: &Row) -> SharedString {
 
 fn version_details(view: &SettingsWindowView) -> AnyElement {
     let p = view.look.p;
-    let chromium = view
-        .host
-        .about()
-        .and_then(|about| about.chromium_version)
-        .unwrap_or_else(|| "…".to_owned());
-    let version = view
-        .host
-        .about()
-        .map(|about| about.app_version)
-        .unwrap_or_default();
+    let about = view.host.about().unwrap_or_default();
+    let source = about.source_url();
+    let chromium = about.chromium_version.unwrap_or_else(|| "…".to_owned());
     let link = |id: &'static str, label: &'static str, msg: Msg| {
         crate::primitives::controls::PushButton::sized_link(
             id,
@@ -694,7 +687,10 @@ fn version_details(view: &SettingsWindowView) -> AnyElement {
     div()
         .flex()
         .flex_col()
-        .children(crate::settings::updates::status_element(view))
+        .children(crate::settings::updates::status_element(
+            view,
+            about.manual_build.as_deref(),
+        ))
         .child(
             div()
                 .mt(px(space::XXS))
@@ -710,10 +706,7 @@ fn version_details(view: &SettingsWindowView) -> AnyElement {
                 .child(link(
                     "version-source",
                     "Source code",
-                    open_page_owned(
-                        view,
-                        format!("https://github.com/SomeMedic/Yukon/tree/v{version}"),
-                    ),
+                    open_page_owned(view, source),
                 ))
                 .child(link(
                     "version-licenses",

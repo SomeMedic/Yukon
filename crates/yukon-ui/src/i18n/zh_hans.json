@@ -1,4 +1,12 @@
 {
+ "License": "许可协议",
+ "Credits": "致谢",
+ "Welcome to Yukon": "欢迎使用 Yukon",
+ "Choose your theme. You can change it later in Settings.": "选择主题。你随时可以在设置中更改。",
+ "Start browsing": "开始浏览",
+ "Step {current} of {total}": "第 {current} 步，共 {total} 步",
+ "Local build {build}. Install updates manually.": "本地构建 {build}。请手动安装更新。",
+ "Updates are disabled for this local build.": "此本地构建已停用更新。",
  "Open 1 in New Tab": "在新标签页中打开 1 个链接",
  "Open {count} in New Tabs": "在新标签页中打开 {count} 个链接",
  "Open {count} in New Window": "在新窗口中打开 {count} 个链接",

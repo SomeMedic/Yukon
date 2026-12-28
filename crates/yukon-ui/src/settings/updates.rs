@@ -1,8 +1,6 @@
 use std::time::{Duration, Instant};
 
-use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*,
-};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
 
 use crate::host::{PendingUpdate, SwitchPhase, UpdateChannel, UpdateStage, UpdaterState};
 use crate::i18n::{self, t, tf};
@@ -488,13 +486,15 @@ pub fn check_now_control(view: &SettingsWindowView) -> Option<AnyElement> {
     )
 }
 
-pub fn status_element(view: &SettingsWindowView) -> Option<AnyElement> {
-    let state = view.host.updater();
+pub fn status_element(view: &SettingsWindowView, manual_build: Option<&str>) -> Option<AnyElement> {
     let pending = view.host.pending_update();
-    let line = status_line(state.as_ref(), pending.as_ref())?;
+    let line = match manual_build {
+        Some(build) => crate::host::AboutInfo::manual_status(build),
+        None => status_line(view.host.updater().as_ref(), pending.as_ref())?,
+    };
     let bar = pending
         .as_ref()
-        .filter(|update| update.in_progress())
+        .filter(|update| manual_build.is_none() && update.in_progress())
         .map(|update| {
             let value = update.progress().unwrap_or(0.0);
             div()
@@ -632,6 +632,24 @@ fn note_channel_switch(state: Option<&UpdaterState>) {
 mod tests {
     use super::*;
     use crate::host::UpdaterReport;
+
+    #[test]
+    fn manual_updates_show_the_actual_build_without_promising_a_release_tag() {
+        let mut about = crate::host::AboutInfo {
+            app_version: "0.3.0".into(),
+            manual_build: Some("13773".into()),
+            ..Default::default()
+        };
+        assert!(crate::host::AboutInfo::manual_status("13773").contains("13773"));
+        assert_eq!(about.source_url(), "https://github.com/SomeMedic/Yukon");
+        assert!(about.links()[1].1.ends_with("/blob/main/LICENSE"));
+        about.manual_build = None;
+        assert!(about.links()[2].1.ends_with("/blob/v0.3.0/NOTICE"));
+        assert_eq!(
+            about.source_url(),
+            "https://github.com/SomeMedic/Yukon/tree/v0.3.0"
+        );
+    }
 
     fn state() -> UpdaterState {
         UpdaterState {

@@ -446,7 +446,17 @@ fn open_setup(
         cx,
     );
     options.focus = focus;
-    if let Some(browser) = onboarding::intro_window::browser_frame(host.as_ref(), cx) {
+    let browser = onboarding::intro_window::browser_frame(host.as_ref(), cx);
+    let first_run = picker && !host.onboarding_record().is_some_and(|record| record.completed);
+    if first_run
+        && platform::capabilities(cx).native_onboarding_desktop()
+        && let Some(display) = browser
+            .and_then(|frame| cx.displays().into_iter().find(|d| d.id() == frame.display))
+            .or_else(|| cx.primary_display())
+    {
+        options.window_bounds = Some(gpui::WindowBounds::Fullscreen(display.bounds()));
+        options.display_id = Some(display.id());
+    } else if let Some(browser) = browser {
         options.window_bounds = Some(gpui::WindowBounds::Windowed(browser.bounds));
         options.display_id = Some(browser.display);
     }

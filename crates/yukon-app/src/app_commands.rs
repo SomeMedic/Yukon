@@ -19,7 +19,6 @@ use crate::webkit::page_file::InspectorPanel;
 pub const IDC_DEV_TOOLS_CONSOLE: i32 = 40005;
 pub const IDC_DEV_TOOLS_INSPECT: i32 = 40023;
 pub const NO_FREEZES: &str = "No freezes since Yukon started.";
-pub const REPOSITORY: &str = "https://github.com/SomeMedic/Yukon";
 pub const ABOUT_NOTICE: &str = "© 2026 Mantra Patel. Yukon is free software under the GNU General Public License v3, with ABSOLUTELY NO WARRANTY. Its source is at the link below. It's built on Chromium and uBlock Origin, each under its own license.";
 
 pub const JUMP_TO_SELECTION_SCRIPT: &str = r#"(() => {
@@ -68,14 +67,6 @@ pub fn display_version(version: &str) -> String {
         }
         _ => version.to_owned(),
     }
-}
-
-pub fn about_links(version: &str) -> [(&'static str, String); 3] {
-    [
-        ("Source code", format!("{REPOSITORY}/tree/v{version}")),
-        ("License", format!("{REPOSITORY}/blob/v{version}/LICENSE")),
-        ("Credits", format!("{REPOSITORY}/blob/v{version}/NOTICE")),
-    ]
 }
 
 pub const RELEASE_NOTES_KEY: &str = "ACReleaseNotesURL";
@@ -489,7 +480,8 @@ mod tests {
             Some("https://github.com/SomeMedic/Yukon/releases#0.9.1")
         );
         assert_eq!(
-            release_notes_url("https://github.com/SomeMedic/Yukon/releases#old", "0.9.1").as_deref(),
+            release_notes_url("https://github.com/SomeMedic/Yukon/releases#old", "0.9.1")
+                .as_deref(),
             Some("https://github.com/SomeMedic/Yukon/releases#0.9.1")
         );
         assert_eq!(
@@ -868,7 +860,9 @@ mod tests {
                     .snapshot()
                     .active_tab(window.as_str())
                     .map(|t| t.url.clone()),
-                Some(format!("https://github.com/SomeMedic/Yukon/releases#{next_version}"))
+                Some(format!(
+                    "https://github.com/SomeMedic/Yukon/releases#{next_version}"
+                ))
             );
             wait_for_marker(&data, next_version);
             assert_eq!(

@@ -20,6 +20,30 @@ pub(super) const STABLE: UpdateChannel = UpdateChannel::Stable;
 const N1: &str = "0.2.50 Nightly 1";
 const N2: &str = "0.2.50 Nightly 2";
 
+#[test]
+fn manual_build_requires_a_mac_bundle_without_a_configured_feed() {
+    for mac in [true, false] {
+        for feed in ["", "unsafe:", "https://updates.example/feed"] {
+            for key in ["", "key"] {
+                for version in [None, Some("13773")] {
+                    let manual = manual_build_if(
+                        mac,
+                        || feed_configured(feed, key),
+                        || version.map(str::to_owned),
+                    );
+                    let expected =
+                        if mac && (feed != "https://updates.example/feed" || key.is_empty()) {
+                            version
+                        } else {
+                            None
+                        };
+                    assert_eq!(manual.as_deref(), expected);
+                }
+            }
+        }
+    }
+}
+
 pub(super) struct CleanState;
 
 impl Drop for CleanState {
