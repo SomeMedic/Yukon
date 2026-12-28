@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yukon · Веб-приложение</title>
+<style>
+body { font: 15px system-ui; margin: 12px; max-width: 960px; }
+form { display: grid; gap: 12px; }
+input { min-width: 0; max-width: 100%; }
+video { width: min(240px, 100%); }
+@media print { video, form, a { display: none; } }
+</style>
+<h1>Маршрут по Юкону</h1>
+<form autocomplete="off">
+  <input name="name" aria-label="Название" required>
+  <input name="file" aria-label="Файл" type="file" required>
+  <button>Сохранить</button>
+</form>
+<a href="download" download>Скачать копию</a>
+<video muted playsinline></video>
+<script src="app.js"></script>
+</html>
