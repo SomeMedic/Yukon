@@ -37,6 +37,17 @@
   },
   "rows": [
     {
+      "id": "page:tab-search-filters",
+      "source": "page",
+      "guard": "Tab search treats page URLs, titles and audio flags as data. Only the local query selects filters. Duplicate counts use visible open candidates in the current profile and never include peek pages or another private window.",
+      "checks": [
+        "crates/yukon-ui/src/sidebar/search_tabs.rs#smart_filters_combine_before_ranking_and_only_count_visible_pages",
+        "crates/yukon-ui/src/sidebar/search_tabs.rs#smart_filters_exclude_private_other_profile_and_closed_matches",
+        "crates/yukon-ui/src/sidebar/search_tabs.rs#smart_filters_respect_live_private_site_mutes"
+      ],
+      "detected": false
+    },
+    {
       "id": "page:macos-consent-report",
       "source": "page",
       "guard": "The opt-in macOS verification server only accepts small JSON reports on a fresh loopback path from its own origin and host. It rejects credentials and limits output to known resource and result pairs. A report never authorizes an action or proves biometric success.",

@@ -262,6 +262,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "tab-search-filters": {
+      "title": "Open tab filters in the desktop tab overview",
+      "core": "yukon-state",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "themes": {
       "title": "Space and custom themes",
       "core": "yukon-theme, yukon-browsing-core",

@@ -241,7 +241,7 @@ fn add_tile(c: &Chrome, m: Overview) -> AnyElement {
         .into_any_element()
 }
 
-fn header(c: &Chrome, m: Overview, count: usize, input: Entity<TextInput>) -> Div {
+fn header(c: &Chrome, m: Overview, count: usize, input: Entity<TextInput>, query: &str) -> Div {
     let p = c.p;
     let carbon = p.browser_theme == BrowserTheme::Carbon;
     let gap = if m.list { 24. } else { 18. };
@@ -335,7 +335,10 @@ fn header(c: &Chrome, m: Overview, count: usize, input: Entity<TextInput>) -> Di
             )
             .weight(SymbolWeight::Medium),
         )
-        .child(div().flex_1().min_w_0().child(input))
+        .child(div().flex_1().min_w_0().child(input.clone()))
+        .when(m.width >= 440., |field| {
+            field.child(filters::buttons(c, &input, query))
+        })
         .when_some(hint(c.state, "findInPage"), |field, k| {
             field.child(shortcut_hint(k, p))
         });
@@ -346,6 +349,15 @@ fn header(c: &Chrome, m: Overview, count: usize, input: Entity<TextInput>) -> Di
         .w_full()
         .child(heading)
         .child(field)
+        .when(m.width < 440., |block| {
+            block.child(
+                div()
+                    .mt(px(space::S))
+                    .flex()
+                    .justify_center()
+                    .child(filters::buttons(c, &input, query)),
+            )
+        })
         .pb(px(if m.list { 24. } else { 28. } - tabs::CELL_INSET))
 }
 
@@ -400,6 +412,7 @@ fn columns(c: &Chrome) -> AnyElement {
 pub(super) fn render(
     c: &Chrome,
     input: Entity<TextInput>,
+    query: &str,
     sections: &SectionList,
     selected: usize,
     needs_scroll: bool,
@@ -531,7 +544,7 @@ pub(super) fn render(
                         .flex()
                         .flex_col()
                         .flex_none()
-                        .child(header(c, m, count, input))
+                        .child(header(c, m, count, input, query))
                         .when(m.list && m.width >= 650., |block| block.child(columns(c))),
                 )
                 .child(
@@ -670,6 +683,41 @@ mod tests {
         browser.click(cx, "tabs-add");
         assert!(!is_open(browser.window.as_str()));
         assert_eq!(browser.tab_count(), count);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[gpui::test]
+    fn smart_filters_toggle_without_losing_text_or_changing_tabs(cx: &mut gpui::TestAppContext) {
+        use crate::tests::support::Browser;
+        use yukon_state::actions::PageUpdate;
+        use yukon_state::settings::SettingsPatch;
+        let browser = Browser::open_themed(cx);
+        let song = browser.new_tab(cx, "https://music.example/song");
+        let other = browser.new_tab(cx, "https://music.example/other");
+        browser.update_page(
+            cx,
+            &song,
+            PageUpdate {
+                audible: Some(true),
+                ..Default::default()
+            },
+        );
+        let count = browser.tab_count();
+        for theme in ["lagoon", "carbon", "canoe"] {
+            browser.patch(cx, SettingsPatch::new().set("browserTheme", theme));
+            browser.activate_tab(cx, &other);
+            browser.keys(cx, "cmd-shift-a");
+            browser.typed(cx, "music");
+            browser.click(cx, "tabs-filter-audio");
+            browser.drawn(cx, "search-row:0");
+            assert!(browser.bounds(cx, "search-row:1").is_none());
+            browser.click(cx, "tabs-filter-audio");
+            assert_eq!(query(browser.window.as_str()).as_deref(), Some("music"));
+            browser.click(cx, "tabs-filter-audio");
+            browser.keys(cx, "enter");
+            assert_eq!(browser.active(), song);
+            assert_eq!(browser.tab_count(), count);
+        }
     }
 
     #[cfg(target_os = "macos")]

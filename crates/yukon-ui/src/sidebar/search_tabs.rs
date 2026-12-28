@@ -10,6 +10,7 @@ use gpui::{
 use yukon_state::group_panel::fuzzy_score;
 use yukon_state::groups::GroupColor;
 use yukon_state::omnibox::url::{display_url, host_of};
+use yukon_state::tab_search::TabQuery;
 use yukon_state::tabs::Tab;
 use yukon_state::{Action, BrowserState, EntryId, Millis, TabId, WindowId};
 
@@ -21,6 +22,7 @@ use crate::primitives::virtual_list::{self, VirtualItem, virtual_list};
 use crate::window::browser_window::BrowserWindowView;
 use crate::window::chrome::Chrome;
 
+mod filters;
 mod overview;
 mod results;
 
@@ -197,22 +199,25 @@ pub fn rank(query: &str, rows: Vec<Row>) -> Vec<Row> {
 }
 
 fn rank_slice(query: &str, rows: &[Row], limit: Option<usize>) -> Vec<Row> {
-    let mut scored: Vec<(f64, usize)> = rows
-        .iter()
-        .enumerate()
-        .filter_map(|(order, row)| {
+    rank_rows(query, rows.iter(), limit)
+}
+
+fn rank_rows<'a>(
+    query: &str,
+    rows: impl Iterator<Item = &'a Row>,
+    limit: Option<usize>,
+) -> Vec<Row> {
+    let mut scored: Vec<_> = rows
+        .filter_map(|row| {
             let score = row_score(query, row);
-            (score > 0.0).then_some((score, order))
+            (score > 0.0).then_some((score, row))
         })
         .collect();
-    scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0));
     if let Some(limit) = limit {
         scored.truncate(limit);
     }
-    scored
-        .into_iter()
-        .map(|(_, order)| rows[order].clone())
-        .collect()
+    scored.into_iter().map(|(_, row)| row.clone()).collect()
 }
 
 fn strip_order(state: &BrowserState, window: &str) -> Vec<TabId> {
@@ -333,7 +338,12 @@ fn sections_from_candidates(
         strip.push(("Recently Closed", closed));
         return strip;
     }
-    let (open, closed) = if q.is_empty() {
+    let (open, closed) = if let Some(query) = TabQuery::parse(q) {
+        (
+            filters::matching_rows(&query, state, window, open),
+            Vec::new(),
+        )
+    } else if q.is_empty() {
         (
             open.to_vec(),
             closed.iter().take(CLOSED_SHOWN).cloned().collect(),
@@ -392,6 +402,7 @@ struct StateStamp {
     splits: Weak<yukon_state::state::SplitMap>,
     closed: Weak<yukon_state::closed::ClosedLists>,
     settings: Weak<yukon_state::settings::Settings>,
+    private_site_mutes: Weak<yukon_state::state::PrivateSiteMutes>,
 }
 
 impl StateStamp {
@@ -404,6 +415,7 @@ impl StateStamp {
             splits: Arc::downgrade(&state.splits),
             closed: Arc::downgrade(&state.closed),
             settings: Arc::downgrade(&state.settings),
+            private_site_mutes: Arc::downgrade(&state.private_site_mutes),
         }
     }
 
@@ -415,6 +427,10 @@ impl StateStamp {
             && std::ptr::eq(self.splits.as_ptr(), Arc::as_ptr(&state.splits))
             && std::ptr::eq(self.closed.as_ptr(), Arc::as_ptr(&state.closed))
             && std::ptr::eq(self.settings.as_ptr(), Arc::as_ptr(&state.settings))
+            && std::ptr::eq(
+                self.private_site_mutes.as_ptr(),
+                Arc::as_ptr(&state.private_site_mutes),
+            )
     }
 }
 
@@ -627,6 +643,18 @@ pub(crate) fn query(window: &str) -> Option<String> {
     OPEN.with(|o| o.borrow().get(window).map(|search| search.query.clone()))
 }
 
+fn update_query(key: &str, query: String) {
+    OPEN.with(|o| {
+        if let Some(search) = o.borrow_mut().get_mut(key) {
+            let scroll = virtual_list::owned_scroll_handle(list_key(key), key);
+            scroll.set_offset(point(gpui::px(0.0), gpui::px(0.0)));
+            search.query = query;
+            search.selected = 0;
+            search.needs_scroll = false;
+        }
+    });
+}
+
 pub(crate) fn focus_search(key: &str, window: &mut Window, cx: &mut App) -> bool {
     let input = OPEN.with(|state| {
         state
@@ -727,18 +755,7 @@ pub fn open(view: &BrowserWindowView, window: &mut Window, cx: &mut Context<Brow
             match event {
                 InputEvent::Changed { .. } => {
                     let query = input.read(cx).text().to_owned();
-                    OPEN.with(|o| {
-                        if let Some(search) = o.borrow_mut().get_mut(&events_key) {
-                            let scroll = virtual_list::owned_scroll_handle(
-                                list_key(&events_key),
-                                &events_key,
-                            );
-                            scroll.set_offset(point(gpui::px(0.0), gpui::px(0.0)));
-                            search.query = query;
-                            search.selected = 0;
-                            search.needs_scroll = false;
-                        }
-                    });
+                    update_query(&events_key, query);
                 }
                 InputEvent::Up | InputEvent::Down => {
                     let delta: i64 = if matches!(event, InputEvent::Up) {
@@ -885,6 +902,7 @@ pub fn panel(c: &Chrome) -> Option<AnyElement> {
         return Some(overview::render(
             c,
             input,
+            &query,
             &sections,
             selected,
             needs_scroll,
@@ -1113,6 +1131,126 @@ mod tests {
         assert!(!titles(&s, &window).contains(&"Playing"));
     }
 
+    fn edit_tab<'a>(s: &'a mut BrowserState, id: &TabId) -> &'a mut Tab {
+        Arc::make_mut(Arc::make_mut(&mut s.tabs).get_mut(id).unwrap())
+    }
+
+    #[test]
+    fn smart_filters_combine_before_ranking_and_only_count_visible_pages() {
+        use yukon_state::model::{PageKind, TabPin};
+        let (mut s, _, window, tabs) = strip_world("simple", 7);
+        let a = edit_tab(&mut s, &tabs[0]);
+        a.url = "https://example.org/song".into();
+        a.title = "Concert".into();
+        a.pin = Some(TabPin::Row);
+        a.live.audible = true;
+        edit_tab(&mut s, &tabs[1]).url = "https://example.org/song/".into();
+        edit_tab(&mut s, &tabs[2]).url = "https://example.org/song?other".into();
+        edit_tab(&mut s, &tabs[3]).page.kind = PageKind::Asleep;
+        edit_tab(&mut s, &tabs[4]).url.clear();
+        edit_tab(&mut s, &tabs[5]).url.clear();
+        let peek = edit_tab(&mut s, &tabs[6]);
+        peek.url = "https://example.org/song?other".into();
+        peek.live.peek = true;
+        let hits = |q: &str| {
+            let list = sections(&s, &window, q);
+            assert!(list[1].1.is_empty());
+            list[0]
+                .1
+                .iter()
+                .map(|row| row.url.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(hits("@дубли").len(), 2);
+        assert_eq!(hits("@duplicates @pinNED"), ["https://example.org/song"]);
+        assert_eq!(hits("concert @ЗВУК @дубли"), ["https://example.org/song"]);
+        assert_eq!(hits("@закреп @audio"), ["https://example.org/song"]);
+        assert!(hits("@звук nowhere").is_empty());
+        assert!(hits("@спят").contains(&"https://t3.example/".to_owned()));
+    }
+
+    #[test]
+    fn smart_filters_exclude_private_other_profile_and_closed_matches() {
+        use yukon_state::ProfileId;
+        let (mut s, ids, window, tabs) = strip_world("simple", 4);
+        for id in &tabs {
+            edit_tab(&mut s, id).url = "https://music.example/".into();
+        }
+        s.apply(
+            Action::CloseTabs {
+                tabs: vec![tabs[3].clone()],
+                last_closes_window: false,
+            },
+            10,
+            &ids,
+        )
+        .unwrap();
+        let private =
+            ProfileId::incognito(&WindowId::new("private"), &ProfileId::default_profile());
+        edit_tab(&mut s, &tabs[1]).profile_id = private;
+        edit_tab(&mut s, &tabs[2]).profile_id = ProfileId::new("other");
+        edit_tab(&mut s, &tabs[0]).live.audible = true;
+        assert!(!sections(&s, &window, "music")[1].1.is_empty());
+        assert!(
+            sections(&s, &window, "@дубли")
+                .iter()
+                .all(|(_, rows)| rows.is_empty())
+        );
+        let playing = sections(&s, &window, "music @звук");
+        assert_eq!(playing[0].1.len(), 1);
+        assert!(playing[1].1.is_empty());
+        let query = TabQuery::parse("@duplicates").unwrap();
+        assert!(query.matching(&s, &window, tabs.iter()).is_empty());
+    }
+
+    #[test]
+    fn smart_filters_respect_live_private_site_mutes() {
+        let (mut s, ids, _, _) = strip_world("simple", 2);
+        let private = s
+            .apply(
+                Action::OpenWindow {
+                    kind: yukon_state::windows::WindowKind::Incognito,
+                    profile: None,
+                    url: Some("https://music.example/".into()),
+                    frame: None,
+                },
+                20,
+                &ids,
+            )
+            .unwrap()
+            .window
+            .unwrap();
+        let id = s.windows[&private].tab_ids[0].clone();
+        edit_tab(&mut s, &id).live.audible = true;
+        let mut cache = SearchCache::build(&s, private.as_str(), true);
+        cache.ensure(&s, private.as_str(), "@audio");
+        assert_eq!(cache.sections().total, 1);
+        Arc::make_mut(&mut s.private_site_mutes)
+            .entry(private.clone())
+            .or_default()
+            .insert("music.example".into(), true);
+        assert!(cache.ensure(&s, private.as_str(), "@audio"));
+        assert_eq!(cache.sections().total, 0);
+    }
+
+    #[test]
+    fn smart_filters_refresh_on_playback_and_mute_changes() {
+        let (mut s, _, window, tabs) = strip_world("classic", 3);
+        let mut cache = SearchCache::build(&s, &window, true);
+        for (audible, muted, count) in [
+            (false, false, 0),
+            (true, false, 1),
+            (true, true, 0),
+            (false, false, 0),
+        ] {
+            let tab = edit_tab(&mut s, &tabs[1]);
+            tab.live.audible = audible;
+            tab.muted = muted;
+            assert!(cache.ensure(&s, &window, "@audio"));
+            assert_eq!(cache.sections().total, count);
+        }
+    }
+
     #[test]
     fn classic_keeps_the_open_tabs_list() {
         let (s, _, window, _) = strip_world("classic", 3);
@@ -1122,6 +1260,7 @@ mod tests {
 
     #[test]
     fn ranking_prefers_titles_then_hosts_then_urls() {
+        assert!(rank("", vec![row("Song", "https://example.org")]).is_empty());
         let rows = vec![
             row("Inbox", "https://mail.google.com/"),
             row("GitHub", "https://github.com/"),

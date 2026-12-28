@@ -45,6 +45,19 @@ On Linux and Windows, <kbd>Ctrl</kbd> takes the place of <kbd>⌘</kbd> and <kbd
 
 What <kbd>⌃Tab</kbd> does is up to you: **Settings › Tabs › Switching tabs** sets whether it goes to your most recent tabs or the next one down the list, and whether the switcher shows page previews, a compact list or nothing. With recent tabs, **Recent tabs come from** can list tabs from every profile in the window instead of only the current one.
 
+### Filter open tabs
+
+In builds after the personal 0.3.0 release, press <kbd>⇧⌘A</kbd> on Mac or <kbd>Ctrl+Shift+A</kbd> on Windows or Linux. Choose a filter next to the search field or type its name. Both languages work in any interface language.
+
+| English | Russian | Shows |
+| --- | --- | --- |
+| `@audio` | `@звук` | Tabs playing sound, excluding muted tabs and sites |
+| `@duplicates` | `@дубли` | Every open copy of a repeated page, including the first |
+| `@pinned` | `@закреп` | Pinned tabs and tabs in pinned groups |
+| `@sleeping` | `@спят` | Sleeping tabs |
+
+Try `@audio music` or `@duplicates @pinned`. The latter shows pinned pages that have another open copy, even if that copy is unpinned. Press Enter to switch to the selected result. Click a filter again to remove it. Filters only search open tabs visible in the current profile. Clearing all filters brings recently closed results back.
+
 ## Address bar and pages
 
 | Action | Mac | Linux and Windows |

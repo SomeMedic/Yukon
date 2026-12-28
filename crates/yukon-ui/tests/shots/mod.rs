@@ -22,6 +22,7 @@ mod sidebar;
 mod sidebar_text;
 mod site_controls;
 mod splits;
+mod tab_filters;
 mod tab_hover;
 mod tab_motion;
 mod tab_status;
@@ -335,6 +336,7 @@ pub fn main() {
     }
     let films: &[(&str, fn())] = &[
         ("design-review", design_review::shoot),
+        ("tab-filters", tab_filters::shoot),
         (
             "favicon-contrast",
             favicons::shoot_favicon_contrast_on_dark_and_tinted_sidebars,

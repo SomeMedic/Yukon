@@ -68,6 +68,7 @@ pub mod sync_api;
 pub use yukon_sync_merge as sync_engine;
 pub mod sync_writes;
 pub mod tab_map;
+pub mod tab_search;
 pub mod tab_share;
 pub mod tab_use;
 pub mod tabs;

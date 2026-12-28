@@ -17,11 +17,11 @@ use crate::shortcuts::{Platform, ShortcutMap, default_sources};
 use crate::splits::{MAX_SPLIT_PANES, SplitView};
 use crate::tabs::Tab;
 use crate::windows::{BrowserWindow, WindowKind};
-use yukon_theme::{LookSource, PageFrame, Theme};
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
+use yukon_theme::{LookSource, PageFrame, Theme};
 
 pub type HistoryMap = IndexMap<String, Arc<History>>;
 pub type BookmarkMap = IndexMap<String, Arc<BookmarkTree>>;
@@ -29,6 +29,7 @@ pub type ProfileMap = IndexMap<ProfileId, Arc<Profile>>;
 pub type WindowMap = IndexMap<WindowId, Arc<BrowserWindow>>;
 pub use crate::tab_map::TabMap;
 pub use persisted::Persisted;
+pub type PrivateSiteMutes = IndexMap<WindowId, IndexMap<String, bool>>;
 pub type SplitMap = IndexMap<SplitId, Arc<SplitView>>;
 
 type SplitLookup = OnceLock<(Arc<SplitMap>, HashMap<String, SplitId>)>;
@@ -71,7 +72,7 @@ pub struct BrowserState {
     pub typed_redirects: Arc<TypedRedirects>,
     pub air_traffic: Arc<AirTrafficConfig>,
     pub cleared: Arc<IndexMap<WindowId, ClearedTabs>>,
-    pub private_site_mutes: Arc<IndexMap<WindowId, IndexMap<String, bool>>>,
+    pub private_site_mutes: Arc<PrivateSiteMutes>,
     pub persisted: Arc<Persisted>,
     pub deselected: Arc<crate::auto_clean_up::Deselected>,
     pub last_tab_keeps_window: bool,
