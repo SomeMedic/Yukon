@@ -18,6 +18,27 @@ pub(super) struct Header {
 }
 
 impl Header {
+    fn extension_padding(&self) -> f32 {
+        if self.narrow { 0. } else { 2. * space::S }
+    }
+
+    pub fn extension_room(&self) -> f32 {
+        let available =
+            self.actions.x - self.nav.right() - self.extension_padding() - 3. * space::S;
+        let minimum =
+            (available - space::HUGE).clamp(96., crate::content::toolbar::FIELD_MIN_WIDTH);
+        (available - minimum).max(0.)
+    }
+
+    pub fn reserve_extensions(&mut self, width: f32) -> Rect {
+        let width = width + self.extension_padding();
+        let left = self.actions.x - space::S - width;
+        let right = left - space::S;
+        self.field.w = self.field.w.min(right - self.nav.right() - space::S);
+        self.field.x = self.field.x.min(right - self.field.w);
+        Rect::new(left, self.actions.y, width, self.actions.h)
+    }
+
     pub fn new(theme: BrowserTheme, width: f32, sidebar: Option<Rect>) -> Self {
         let height = theme.insets(width)[1];
         let narrow = theme.narrow(width);
@@ -97,6 +118,38 @@ impl Header {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extensions_never_cover_navigation_or_collapse_the_address() {
+        for theme in BrowserTheme::ALL {
+            for width in 320..=1680 {
+                let width = width as f32;
+                let sidebar = (theme == BrowserTheme::Lagoon && width >= 900.)
+                    .then_some(Rect::new(15., 15., 244., 822.));
+                let original = Header::new(theme, width, sidebar);
+                let room = original.extension_room();
+                if width >= 520. / 1.5 {
+                    assert!(room >= 28.);
+                }
+                for span in [28., room] {
+                    if room < span || span < 28. {
+                        continue;
+                    }
+                    let mut header = original;
+                    let strip = header.reserve_extensions(span);
+                    assert_eq!(header.nav, original.nav);
+                    assert_eq!(header.actions, original.actions);
+                    assert!(header.nav.right() < header.field.x);
+                    assert!(header.field.w >= 96.);
+                    assert!(header.field.right() < strip.x);
+                    assert!(strip.right() < header.actions.x);
+                    if width >= 1360. && span == 28. && theme != BrowserTheme::Canoe {
+                        assert_eq!(header.field, original.field);
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn reference_widths_and_page_boundaries() {

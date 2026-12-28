@@ -205,11 +205,10 @@ fn bookmark(c: &Chrome, ink: ToolbarInk, star: bool) -> IconButton {
     }
 }
 
-fn actions(c: &Chrome, header: Header, home: bool, ink: ToolbarInk) -> Div {
-    let bounds = header.actions;
-    let group = match (header.theme, header.narrow) {
-        (BrowserTheme::Lagoon, false) => plate(c, "theme-actions", bounds, home).px(px(space::M)),
-        (BrowserTheme::Canoe, false) => at(bounds).px(px(space::S)).when(home, |row| {
+fn group(c: &Chrome, header: Header, home: bool, bounds: Rect, id: &'static str) -> Div {
+    match (header.theme, header.narrow) {
+        (BrowserTheme::Lagoon, false) => plate(c, id, bounds, home),
+        (BrowserTheme::Canoe, false) => at(bounds).when(home, |row| {
             let fill = hsla(header.theme.colors(c.p.dark).chrome);
             row.rounded(px(capsule(bounds.h)))
                 .bg(fill.opacity(metrics::CANOE_HOME_FILL))
@@ -218,7 +217,18 @@ fn actions(c: &Chrome, header: Header, home: bool, ink: ToolbarInk) -> Div {
     }
     .flex()
     .items_center()
-    .justify_between();
+}
+
+fn actions(c: &Chrome, header: Header, home: bool, ink: ToolbarInk) -> Div {
+    let bounds = header.actions;
+    let padding = match (header.theme, header.narrow) {
+        (BrowserTheme::Lagoon, false) => space::M,
+        (BrowserTheme::Canoe, false) => space::S,
+        _ => 0.,
+    };
+    let group = group(c, header, home, bounds, "theme-actions")
+        .px(px(padding))
+        .justify_between();
     let share = || button(c, ink, "url-share", Command::Share, Icon::Share, space::XL);
     let add = || {
         button(
@@ -291,7 +301,7 @@ fn actions(c: &Chrome, header: Header, home: bool, ink: ToolbarInk) -> Div {
 pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) -> AnyElement {
     let theme = c.p.browser_theme;
     let width = c.layout.width;
-    let header = Header::new(theme, width, c.layout.sidebar);
+    let mut header = Header::new(theme, width, c.layout.sidebar);
     let ink = ink(c, home);
     let mut row = div()
         .absolute()
@@ -337,6 +347,16 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
     }
     if theme != BrowserTheme::Canoe {
         row = row.child(navigation(c, header, home, ink));
+    }
+    if let Some(tab) = c.active
+        && let Some(buttons) = toolbar::LittleExtensions::new(c, header.extension_room())
+    {
+        let bounds = header.reserve_extensions(buttons.width());
+        row = row.child(
+            group(c, header, home, bounds, "theme-extension-plate")
+                .justify_center()
+                .child(buttons.render_in(c, tab, ink, "theme-extensions")),
+        );
     }
     let overview = crate::sidebar::search_tabs::is_open(c.window.id.as_str());
     if overview && (theme == BrowserTheme::Canoe || c.active.is_none()) {

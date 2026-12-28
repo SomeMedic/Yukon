@@ -46,21 +46,24 @@ impl LittleExtensions {
     }
 
     pub(crate) fn render(self, c: &Chrome, tab: &Tab) -> AnyElement {
+        self.render_in(c, tab, ink_for(c, None), "little-extensions")
+    }
+
+    pub(crate) fn render_in(
+        self,
+        c: &Chrome,
+        tab: &Tab,
+        ink: super::ToolbarInk,
+        id: &'static str,
+    ) -> AnyElement {
         let bar = Bar {
             c,
-            ink: ink_for(c, None),
+            ink,
             row: &self.row,
             pressed: None,
         };
-        trailing_row(
-            &bar,
-            tab,
-            &self.actions,
-            self.items,
-            Some(0),
-            "little-extensions",
-        )
-        .flex_none()
-        .into_any_element()
+        trailing_row(&bar, tab, &self.actions, self.items, Some(0), id)
+            .flex_none()
+            .into_any_element()
     }
 }

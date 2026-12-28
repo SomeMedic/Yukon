@@ -5,6 +5,61 @@ use yukon_state::windows::Popover;
 use crate::tests::support::{Browser, popover};
 
 #[gpui::test]
+fn themed_headers_target_the_current_tab_and_keep_overflow_reachable(cx: &mut TestAppContext) {
+    use crate::host_data::ExtensionItem;
+    use crate::mock::HostCall;
+
+    let extension = |id: &str, index| ExtensionItem {
+        id: id.into(),
+        name: id.into(),
+        enabled: true,
+        pinned: true,
+        pinned_index: Some(index),
+        has_action: true,
+        action_enabled: true,
+        ..Default::default()
+    };
+    for theme in ["lagoon", "carbon", "canoe"] {
+        let browser = Browser::open_themed(cx);
+        browser.patch(cx, SettingsPatch::new().set("browserTheme", theme));
+        browser
+            .host
+            .set_extensions(vec![extension("b", 1), extension("a", 0)]);
+        cx.simulate_window_resize(
+            browser.handle.into(),
+            gpui::size(gpui::px(1360.), gpui::px(852.)),
+        );
+        browser.redraw(cx);
+        let first = browser.drawn(cx, "toolbar-action:a");
+        let second = browser.drawn(cx, "toolbar-action:b");
+        let share = browser.drawn(cx, "url-share");
+        assert!(first.right() <= second.left() && second.right() <= share.left());
+        browser.click(cx, "toolbar-action:a");
+        assert!(browser.host.calls().contains(&HostCall::Extension {
+            tab: browser.active(),
+            extension: "a".into(),
+        }));
+        browser
+            .host
+            .set_extensions((0..8).map(|i| extension(&i.to_string(), i)).collect());
+        cx.simulate_window_resize(
+            browser.handle.into(),
+            gpui::size(gpui::px(520.), gpui::px(700.)),
+        );
+        browser.redraw(cx);
+        let overflow = browser.drawn(cx, "toolbar-extensions");
+        assert!(overflow.right() <= browser.drawn(cx, "toolbar-new-tab").left());
+        assert!(browser.bounds(cx, "toolbar-action:7").is_none());
+        browser.click(cx, "toolbar-extensions");
+        browser.click(cx, "menu-extension:7");
+        assert!(browser.host.calls().contains(&HostCall::Extension {
+            tab: browser.active(),
+            extension: "7".into(),
+        }));
+    }
+}
+
+#[gpui::test]
 fn compact_menus_keep_page_actions_reachable(cx: &mut TestAppContext) {
     for theme in ["lagoon", "carbon", "canoe"] {
         let browser = Browser::open_themed(cx);
