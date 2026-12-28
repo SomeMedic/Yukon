@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Yukon QA</title>
+<form>
+  <label>Логин <input id="user" type="text" autocomplete="username"></label>
+  <label>Пароль <input id="password" type="password" autocomplete="current-password"></label>
+</form>
+<script>
+window.addEventListener("load", async () => {
+  const state = document.documentElement.dataset;
+  const deadline = performance.now() + 5000;
+  while (state.probe === "running" && performance.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  const login = document.getElementById("user").value;
+  const secret = document.getElementById("password").value;
+  await fetch(location.pathname, {
+    method: "POST", credentials: "omit",
+    body: JSON.stringify({
+      injected: !!state.probe, complete: state.probe === "done",
+      privateWindow: state.privateWindow === "true",
+      blank: !login && !secret, filled: login === "test@example.invalid" && secret === "synthetic-only",
+    }),
+  });
+});
+</script>
+</html>

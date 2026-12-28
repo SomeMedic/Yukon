@@ -470,19 +470,14 @@ read from Chromium for the call, never the cached row, makes its one write, and 
 from it, or the setting isn't exactly what was asked, the call answers `failed` and nothing else was touched. There is no rollback, so a refused or
 silently declined change can't take a user's site grants or later changes with it.
 
-`siteAccess` takes `allSites` or `onClick`. `specificSites` is `refused` ("changing to specific sites needs engine
-support") before anything is written: turning site access to specific sites makes Chromium withhold host
-permissions, and withholding removes every revocable host grant, so even a request naming exactly the sites already
-granted would lose them, and the engine's configure call can't grant sites back. The follow-up is an `engine/`
-change: `ac_extensions_configure` taking the hosts to grant.
+`siteAccess` takes `allSites` or `onClick`. The control method refuses `specificSites` before writing.
+Use the extension's page in Settings to select individual sites, where Yukon can grant or revoke each origin.
 
-Allow in Incognito is checked first for eligibility: when `incognitoAllowed` is missing (Linux and Windows rows don't
-carry it) or `null` (macOS couldn't read the manifest), any Incognito change is `refused` ("can't confirm incognito
-eligibility"), and that includes an unpacked extension whose eligibility is unknown. An unpacked extension with a
-readable manifest is then `refused` ("needs engine support"): its manifest on disk can differ from the one Chromium
-loaded, and Chromium's own eligibility flag (`incognito_access.is_enabled`) isn't exported by `ac_extensions_list`.
-A packed or Web Store extension whose manifest says `"incognito": "not_allowed"` can't turn it on. Otherwise the
-Incognito write is read back, so a change Chromium declines without an error answers `failed`.
+For private windows, YukonCore reports Chromium's eligibility flag (`incognito_access.is_enabled`) as
+`incognitoAllowed` separately from the current preference (`incognito_access.is_active`). The control
+method refuses changes when eligibility is missing or the extension is unpacked. It refuses to enable
+private access if Chromium disallows it. Yukon reads back the preference after each accepted write
+and returns `failed` if the requested state did not take effect.
 
 ### Tab diagnostics and trusted input
 

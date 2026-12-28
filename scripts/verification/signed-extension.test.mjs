@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
-import { signedFixture, signedOptions, signedVerdict } from "./signed-extension.mjs";
+import { signArchive, signedFixture, signedOptions, signedVerdict } from "./signed-extension.mjs";
 
 test("signed test releases share the publisher's extension id across versions", () => {
   const keys = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
@@ -17,6 +17,16 @@ test("signed test releases share the publisher's extension id across versions", 
     assert.equal(bytes.readUInt32LE(12 + bytes.readUInt32LE(8)), 0x04034b50);
     assert.equal(bytes.includes("PRIVATE KEY"), false);
   }
+});
+
+test("signing an extension archive preserves the ZIP and the issuer's ID", () => {
+  const keys = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const original = signedFixture({ name: "Sample", version: "2.0" }, keys);
+  const zip = original.bytes.subarray(12 + original.bytes.readUInt32LE(8));
+  const signed = signArchive(zip, keys);
+  assert.equal(signed.id, original.id);
+  assert.deepEqual(signed.bytes.subarray(12 + signed.bytes.readUInt32LE(8)), zip);
+  assert.throws(() => signArchive(Buffer.from("not a zip")));
 });
 
 test("the signed visual fixture can include a local icon", () => {

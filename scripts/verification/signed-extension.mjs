@@ -33,7 +33,7 @@ function field(n, data) {
   return Buffer.concat([varint(8 * n + 2), varint(data.length), data]);
 }
 
-export function signedFixture({ name, version, permissions = [], icon, probe }, { publicKey, privateKey } = identity()) {
+export function signedFixture({ name, version, permissions = [], icon, probe }, keys = identity()) {
   const temp = mkdtempSync(join(tmpdir(), "yu-signed-"));
   try {
     const manifest = { manifest_version: 3, name, version, permissions };
@@ -56,20 +56,25 @@ export function signedFixture({ name, version, permissions = [], icon, probe }, 
     }
     writeFileSync(join(temp, "manifest.json"), JSON.stringify(manifest), { flag: "wx" });
     const archive = execFileSync("/usr/bin/zip", ["-X", "-q", "-", ...files], { cwd: temp, env: { PATH: "/usr/bin:/bin" } });
-    const der = publicKey.export({ type: "spki", format: "der" });
-    const raw = hash("sha256", der, "buffer").subarray(0, 16);
-    const id = raw.toString("hex").replace(/./g, c => String.fromCharCode(97 + parseInt(c, 16)));
-    const signed = field(1, raw);
-    const payload = Buffer.concat([Buffer.from("CRX3 SignedData\0"), unsigned32(signed.length), signed, archive]);
-    const signature = sign("sha256", payload, privateKey);
-    assert.ok(verify("sha256", payload, publicKey, signature));
-    const proof = Buffer.concat([field(1, der), field(2, signature)]);
-    const header = Buffer.concat([field(3, proof), field(10000, signed)]);
-    const bytes = Buffer.concat([Buffer.from("Cr24"), unsigned32(3), unsigned32(header.length), header, archive]);
-    return { id, bytes };
+    return signArchive(archive, keys);
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
+}
+
+export function signArchive(archive, { publicKey, privateKey } = identity()) {
+  assert.ok(Buffer.isBuffer(archive) && archive.length > 4 && archive.readUInt32LE(0) === 0x04034b50);
+  const der = publicKey.export({ type: "spki", format: "der" });
+  const raw = hash("sha256", der, "buffer").subarray(0, 16);
+  const id = raw.toString("hex").replace(/./g, c => String.fromCharCode(97 + parseInt(c, 16)));
+  const signed = field(1, raw);
+  const payload = Buffer.concat([Buffer.from("CRX3 SignedData\0"), unsigned32(signed.length), signed, archive]);
+  const signature = sign("sha256", payload, privateKey);
+  assert.ok(verify("sha256", payload, publicKey, signature));
+  const proof = Buffer.concat([field(1, der), field(2, signature)]);
+  const header = Buffer.concat([field(3, proof), field(10000, signed)]);
+  const bytes = Buffer.concat([Buffer.from("Cr24"), unsigned32(3), unsigned32(header.length), header, archive]);
+  return { id, bytes };
 }
 
 const read = path => existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
