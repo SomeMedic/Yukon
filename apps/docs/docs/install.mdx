@@ -43,6 +43,14 @@ The first run needs network access and reserves an 80 GiB free-space budget for 
 
 Use `make check-build` to check prerequisites without compiling. To put the source tree, build outputs and app on a dedicated external disk, use `make YUKON_BUILD_DIR=/Volumes/SSD/Yukon`. Read the [macOS build guide](https://github.com/SomeMedic/Yukon/blob/main/spec/engine/build.md#one-command-on-apple-silicon) for the validation status.
 
+To produce the app and a disk image in one run, use `make dmg`. To package the existing verified app, use `make package-dmg`. The versioned folder under `build/` contains the DMG, its build record and `SHA256SUMS`. This personal build uses a local signature. See [DMG verification](https://github.com/SomeMedic/Yukon/blob/main/scripts/verification/DMG.md).
+
+## First launch on macOS
+
+The full-screen setup opens with previews of Lagoon, Carbon and Canoe. Choose a theme and a light, dark or system color scheme. **Start browsing** keeps your selection and finishes setup. **Continue** lets you choose a browser to import from or start fresh. Quick and custom setup show the current step and total for your choices. Use **Back** to revisit a step. Setup leaves diagnostic sharing unchanged.
+
+To revisit your choices, open **Settings › General › Import › Set up Yukon again**. The previous browser remains available. See [Import](/import) for supported data.
+
 ## Preview the interface on macOS
 
 Run this command from the repository root.

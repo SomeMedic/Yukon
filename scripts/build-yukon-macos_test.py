@@ -108,6 +108,26 @@ class MacBuild(unittest.TestCase):
         self.assertFalse(self.calls)
         self.assertFalse(self.out.exists())
 
+    def test_only_a_verified_repeat_package_uses_the_smaller_disk_budget(self):
+        self.make()
+        self.available = 12
+        release = self.work / "cargo/release"
+        (release / "build").mkdir(parents=True)
+        driver = release / "yukon"
+        with self.assertRaisesRegex(RuntimeError, "Insufficient space"):
+            self.make()
+        driver.write_text("warm executable")
+        driver.chmod(0o755)
+        self.make()
+        self.assertNotIn("scripts/agent/engine-build", self.calls)
+        self.available = 11.9
+        with self.assertRaisesRegex(RuntimeError, "Insufficient space"):
+            self.make()
+        self.available = 12
+        self.key = "b" * 40
+        with self.assertRaisesRegex(RuntimeError, "Insufficient space"):
+            self.make()
+
     def test_version_change_reuses_engine(self):
         self.make()
         self.assertEqual(self.calls[:3], ["seed", "warm", "scripts/agent/engine-build"])

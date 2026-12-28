@@ -73,13 +73,14 @@ The source build has no configured Yukon feedback service. If you see **Help ›
 
 ## Updates
 
-Look under **Settings › General › Updates › Version** to identify your build. This fork supplies no update feed for the channel selectors. Follow [Update a local build](/install#update-a-local-build) to refresh your source checkout and rebuild.
+Open **Settings › General › Updates** to find the app version and build number. Personal Mac builds without an update feed show a manual update notice and hide the channel selector. Follow [Update a local build](/install#update-a-local-build) to refresh your source checkout and rebuild.
 
 ## Where Yukon keeps your data
 
 <Tabs>
   <TabContent title="Mac">
-    - Profiles, tabs, history, cookies and settings: `~/Library/Application Support/com.yukon.browser`
+    - A local build with bundle ID `dev.yukon.browser` keeps its profiles, tabs, history, cookies and settings in `~/Library/Application Support/Yukon GPUI`.
+    - The bundle ID `com.yukon.browser` uses `~/Library/Application Support/com.yukon.browser`. A custom data directory takes precedence.
     - Config files and themes: `~/.config/yukon`
     - Sync: the folder you chose, by default **iCloud Drive › Yukon Sync**
   </TabContent>
@@ -124,8 +125,11 @@ Try the gentlest fix first.
 
      <Tabs>
        <TabContent title="Mac">
+         The example uses the local build. Confirm your profile path above before renaming anything.
+
          ```bash
-         mv "$HOME/Library/Application Support/com.yukon.browser" "$HOME/Library/Application Support/com.yukon.browser-old-$(date +%Y%m%d-%H%M%S)"
+         profile="$HOME/Library/Application Support/Yukon GPUI"
+         mv "$profile" "$profile-old-$(date +%Y%m%d-%H%M%S)"
          mv "$HOME/.config/yukon" "$HOME/.config/yukon-old-$(date +%Y%m%d-%H%M%S)"
          ```
        </TabContent>

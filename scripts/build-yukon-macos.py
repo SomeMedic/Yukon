@@ -243,6 +243,13 @@ def build(out, work, check):
     saved = saved_core(key, generation) if not reuse else None
     warm = (tree / ".yukon-ci-tree.json").is_file()
     required = 20 if reuse or saved else 35 if warm else 80
+    release = work / "cargo/release"
+    driver = release / "yukon"
+    last = read_record(out / "Yukon-build.json") if reuse else {}
+    if (reuse and last.get("engineKey") == key and last.get("generation") == generation
+            and (out / "Yukon.app").is_dir() and driver.resolve() == driver
+            and driver.is_file() and os.access(driver, os.X_OK) and (release / "build").is_dir()):
+        required = 12
     space = free_gib(work)
     print(f"YukonCore {key} · {generation} · {'reuse' if reuse else 'saved core' if saved else 'incremental' if warm else 'from source'}")
     print(f"{work} · {space:.1f} GiB free · {required} GiB minimum\nOutput: {out / 'Yukon.app'}", flush=True)
