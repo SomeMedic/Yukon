@@ -19,7 +19,9 @@ use crate::primitives::a11y::{Accessible, Role};
 use crate::primitives::glass_states::GLASS_CONTROL_GROUP;
 use crate::primitives::hover_fill::{Interaction, press_state, resolve_interaction, track_press};
 use crate::primitives::icons::{Icon, icon};
-use crate::primitives::tokens::press_scale::{CONTROL as CONTROL_PRESS_SCALE, ICON as ICON_PRESS_SCALE};
+use crate::primitives::tokens::press_scale::{
+    CONTROL as CONTROL_PRESS_SCALE, ICON as ICON_PRESS_SCALE,
+};
 
 use super::*;
 
@@ -54,14 +56,8 @@ fn hover_fill(shown: Interaction, color: Hsla, corner: f32) -> Option<Div> {
     (shown.fill > 0.0).then(|| fill_layer(color.opacity(shown.fill), corner))
 }
 
-fn hover_swap(shown: Interaction, rest: Hsla, color: Hsla, corner: f32) -> Vec<Div> {
-    [
-        (shown.fill < 1.0).then(|| fill_layer(rest.opacity(1.0 - shown.fill), corner)),
-        hover_fill(shown, color, corner),
-    ]
-    .into_iter()
-    .flatten()
-    .collect()
+fn hover_swap(shown: Interaction, rest: Hsla, color: Hsla, corner: f32) -> Div {
+    fill_layer(forms::tint(rest, color, shown.fill), corner)
 }
 
 fn scaled_glyph(
@@ -188,7 +184,7 @@ pub struct IconButton {
     centres_ink: bool,
     selector: Option<SharedString>,
     keyboard: Option<(gpui::FocusHandle, Hsla)>,
-    press_scale: Option<f32>,
+    shrink_surface: bool,
     bar_border: Option<Hsla>,
     ring: Hsla,
 }
@@ -352,7 +348,7 @@ impl IconButton {
             centres_ink: false,
             selector: None,
             keyboard: None,
-            press_scale: None,
+            shrink_surface: false,
             bar_border: None,
             ring: p.form_accent,
         }
@@ -381,7 +377,7 @@ impl IconButton {
     }
 
     pub fn shrinks_on_press(mut self) -> Self {
-        self.press_scale = Some(ICON_PRESS_SCALE);
+        self.shrink_surface = true;
         self
     }
 
@@ -538,12 +534,12 @@ impl IconButton {
             focused,
         } = interactive(
             self.id,
-            self.press_scale.filter(|_| enabled),
+            (enabled && (handler.is_some() || self.shrink_surface)).then_some(ICON_PRESS_SCALE),
             handler.is_some() && keyboard.is_none(),
             window,
             cx,
             |hovered, pressed| (enabled && (hovered || pressed)) || toggled.is_some(),
-            self.bar_border.is_some() || toggled.is_some(),
+            !enabled || toggled.is_some(),
         );
         let ring = match &keyboard {
             Some((focus, ring)) => (enabled && focus.is_focused(window)).then_some(*ring),
@@ -554,6 +550,7 @@ impl IconButton {
             _ if shown.pressed => self.pressed,
             _ => self.hover,
         };
+        let shrink = self.shrink_surface && shown.scale < 1.;
         let context_menu = self.on_context_menu.filter(|_| enabled);
         let tip = self.tip.as_ref().map(|(text, _)| text.clone());
         let description = tip
@@ -577,11 +574,11 @@ impl IconButton {
             .flex()
             .items_center()
             .justify_center()
-            .map(|this| press_scaled(this, shown.scale))
+            .when(shrink, |this| press_scaled(this, shown.scale))
             .map(|this| match self.bar_border {
                 Some(border) => bar_surface(this, border, fill, self.radius, shown),
                 None => match self.rest {
-                    Some(rest) => this.children(hover_swap(shown, rest, fill, self.radius)),
+                    Some(rest) => this.child(hover_swap(shown, rest, fill, self.radius)),
                     None => this.children(hover_fill(shown, fill, self.radius)),
                 },
             })
@@ -604,40 +601,48 @@ impl IconButton {
             .when_some(ring, |this, ring| {
                 this.child(focus_ring(ring, self.radius, false))
             })
-            .child(if self.activity.loading {
-                spinner(glyph_size, ink).into_any_element()
-            } else {
-                match self.symbol {
-                    Some((host, name)) => div()
-                        .relative()
-                        .when(name == "play.fill", |this| {
-                            this.left(px(PLAY_SYMBOL_OPTICAL_X))
-                        })
-                        .child(crate::icon_picker::symbols::symbol(
-                            host.as_ref(),
-                            &name,
-                            glyph_size,
-                            self.square,
-                            self.weight,
-                            ink,
-                        ))
-                        .into_any_element(),
-                    None => {
-                        let glyph = match self.symbol_name {
-                            Some(name) => crate::primitives::icons::symbol_icon(
-                                name, self.icon, glyph_size, ink,
-                            ),
-                            None => icon(self.icon, glyph_size, ink),
+            .child(
+                div()
+                    .relative()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .when(!shrink, |face| press_scaled(face, shown.scale))
+                    .child(if self.activity.loading {
+                        spinner(glyph_size, ink).into_any_element()
+                    } else {
+                        match self.symbol {
+                            Some((host, name)) => div()
+                                .relative()
+                                .when(name == "play.fill", |this| {
+                                    this.left(px(PLAY_SYMBOL_OPTICAL_X))
+                                })
+                                .child(crate::icon_picker::symbols::symbol(
+                                    host.as_ref(),
+                                    &name,
+                                    glyph_size,
+                                    self.square,
+                                    self.weight,
+                                    ink,
+                                ))
+                                .into_any_element(),
+                            None => {
+                                let glyph = match self.symbol_name {
+                                    Some(name) => crate::primitives::icons::symbol_icon(
+                                        name, self.icon, glyph_size, ink,
+                                    ),
+                                    None => icon(self.icon, glyph_size, ink),
+                                }
+                                .weight(self.weight);
+                                if self.centres_ink {
+                                    glyph.centres_ink().into_any_element()
+                                } else {
+                                    glyph.into_any_element()
+                                }
+                            }
                         }
-                        .weight(self.weight);
-                        if self.centres_ink {
-                            glyph.centres_ink().into_any_element()
-                        } else {
-                            glyph.into_any_element()
-                        }
-                    }
-                }
-            })
+                    }),
+            )
     }
 }
 
@@ -826,17 +831,17 @@ impl PillButton {
             focused,
         } = interactive(
             self.id,
-            (enabled && tone != PillTone::Bar).then_some(CONTROL_PRESS_SCALE),
+            enabled.then_some(CONTROL_PRESS_SCALE),
             handler.is_some(),
             window,
             cx,
             |hovered, pressed| enabled && (hovered || pressed),
-            tone == PillTone::Bar,
+            !enabled,
         );
-        let (pressed, hovered) = (enabled && shown.pressed, enabled && shown.hovered);
+        let pressed = enabled && shown.pressed;
         let quiet = self.quiet_bar_glyph.filter(|_| self.activity.disabled);
         let primary = self.primary && quiet.is_none();
-        let look = pill_look(&self.p, tone, primary, pressed, hovered);
+        let look = pill_look(&self.p, tone, primary, pressed, shown.fill > 0.);
         let rest = pill_look(&self.p, tone, primary, false, false);
         let ink = quiet.unwrap_or(look.text);
         let secondary = tone == PillTone::Bar && !primary;
@@ -863,7 +868,7 @@ impl PillButton {
                     };
                     bar_surface(this, self.p.chip_border, fill, corner, shown)
                 } else {
-                    this.children(hover_swap(shown, rest.fill, look.fill, corner))
+                    this.child(hover_swap(shown, rest.fill, look.fill, corner))
                 }
             })
             .text_color(ink)
@@ -871,7 +876,9 @@ impl PillButton {
             .map(|this| match tone {
                 PillTone::Chip => this
                     .px(px(space::M))
-                    .when(look.dim, |this| this.opacity(CHIP_DIM))
+                    .when(look.dim, |this| {
+                        this.opacity(1. - (1. - CHIP_DIM) * shown.fill)
+                    })
                     .text_size(px(TypeSize::Small.points()))
                     .font_weight(FontWeight::MEDIUM),
                 PillTone::Prompt => this
@@ -997,7 +1004,7 @@ impl StepperButton {
             focused,
         } = interactive(
             self.id,
-            Some(ICON_PRESS_SCALE),
+            enabled.then_some(ICON_PRESS_SCALE),
             handler.is_some(),
             window,
             cx,
@@ -1021,7 +1028,7 @@ impl StepperButton {
             .items_center()
             .justify_center()
             .when(!enabled, |this| this.opacity(DISABLED_OPACITY))
-            .children(hover_swap(shown, p.control, fill, corner))
+            .child(hover_swap(shown, p.control, fill, corner))
             .child(div().relative().child(scaled_glyph(
                 self.glyph,
                 STEPPER_GLYPH,
@@ -1471,9 +1478,9 @@ impl PushButton {
         } else {
             look.hover
         };
-        let layers = look.rest.map_or_else(Vec::new, |rest| {
-            hover_swap(shown, rest, swap.unwrap_or(rest), corner)
-        });
+        let layer = look
+            .rest
+            .map(|rest| hover_swap(shown, rest, swap.unwrap_or(rest), corner));
         let underline = link && enabled && shown.hovered;
         let body = div()
             .relative()
@@ -1483,7 +1490,7 @@ impl PushButton {
             .justify_center()
             .gap(px(space::XS))
             .when(!link, |this| this.h(px(self.height)).px(px(space::ML)))
-            .children(layers)
+            .children(layer)
             .text_size(px(text_size))
             .when_some(text_weight, |this, weight| this.font_weight(weight))
             .text_color(look.ink)

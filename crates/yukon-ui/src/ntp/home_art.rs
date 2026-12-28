@@ -4,14 +4,10 @@ pub(crate) use motion::wallpaper_motion;
 
 use std::sync::{Arc, OnceLock};
 
-use gpui::{
-    AnyElement, Image, ImageFormat, ObjectFit, div, img, linear_color_stop, linear_gradient,
-    prelude::*, relative,
-};
+use gpui::{AnyElement, Image, ImageFormat, div, linear_color_stop, linear_gradient, prelude::*};
 use yukon_theme::{BrowserTheme, RgbaColor};
 
 use crate::primitives::theme_bridge::hsla;
-use crate::scale::px;
 use yukon_theme::layout::home::CARBON_RADIUS;
 
 fn png(slot: &'static OnceLock<Arc<Image>>, bytes: &'static [u8]) -> Arc<Image> {
@@ -62,14 +58,9 @@ pub fn home_backdrop(theme: BrowserTheme, dark: bool) -> AnyElement {
         .inset_0()
         .overflow_hidden()
         .child(
-            img(wallpaper(theme, dark))
+            crate::wallpaper::fit::still(theme, dark, if carbon { CARBON_RADIUS } else { 0. })
                 .absolute()
-                .top_0()
-                .left_0()
-                .w(relative(1.0))
-                .h(relative(1.0))
-                .object_fit(ObjectFit::Cover)
-                .when(carbon, |art| art.rounded(px(CARBON_RADIUS))),
+                .inset_0(),
         )
         .child(crate::wallpaper::layer(theme, dark, 0., false))
         .when(theme == BrowserTheme::Lagoon, |layer| {

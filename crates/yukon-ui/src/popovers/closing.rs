@@ -31,18 +31,16 @@ struct PanelFade {
 }
 
 impl PanelFade {
-    fn start(
-        panel: SitePanel,
-        from: f32,
-        to: f32,
-        base: Duration,
-        now: Instant,
-        still: bool,
-    ) -> Self {
+    fn start(panel: SitePanel, from: f32, to: f32, now: Instant, still: bool) -> Self {
         let distance = (to - from).abs();
         let ms = if still || distance < 1e-4 {
             0
         } else {
+            let base = if to < from {
+                duration::base()
+            } else {
+                duration::MEDIUM
+            };
             ((base.as_millis() as f32) * distance).round().max(1.0) as u64
         };
         Self {
@@ -61,7 +59,11 @@ impl PanelFade {
         let t = (now.saturating_duration_since(self.started).as_secs_f32()
             / self.span.as_secs_f32())
         .clamp(0.0, 1.0);
-        let eased = Curve::Enter.ease(t);
+        let eased = if self.to < self.from {
+            Curve::Fade.ease(t)
+        } else {
+            Curve::Enter.ease(t)
+        };
         (self.from + (self.to - self.from) * eased).clamp(0.0, 1.0)
     }
 
@@ -101,14 +103,7 @@ impl SitePanelMotion {
             (Some(cur), Some(next)) if cur.matches(&next) => {
                 if cur.to < 0.5 || ((instant_entry || still) && cur.running(now, false)) {
                     let at = cur.value(now, still);
-                    *cur = PanelFade::start(
-                        next,
-                        at,
-                        1.0,
-                        duration::base(),
-                        now,
-                        still || instant_entry,
-                    );
+                    *cur = PanelFade::start(next, at, 1.0, now, still || instant_entry);
                 } else {
                     cur.panel = next;
                 }
@@ -121,25 +116,11 @@ impl SitePanelMotion {
                     .map_or(0.0, |leaving| leaving.value(now, still));
                 let at = cur.value(now, still);
                 if at > 0.0 && !still {
-                    self.leaving = Some(PanelFade::start(
-                        cur.panel.clone(),
-                        at,
-                        0.0,
-                        duration::fast(),
-                        now,
-                        still,
-                    ));
+                    self.leaving = Some(PanelFade::start(cur.panel.clone(), at, 0.0, now, still));
                 } else {
                     self.leaving = None;
                 }
-                *cur = PanelFade::start(
-                    next,
-                    recovered,
-                    1.0,
-                    duration::base(),
-                    now,
-                    still || instant_entry,
-                );
+                *cur = PanelFade::start(next, recovered, 1.0, now, still || instant_entry);
             }
             (None, Some(next)) => {
                 let recovered = self
@@ -150,7 +131,6 @@ impl SitePanelMotion {
                     next,
                     recovered,
                     1.0,
-                    duration::base(),
                     now,
                     still || instant_entry,
                 ));
@@ -158,8 +138,7 @@ impl SitePanelMotion {
             (Some(cur), None) => {
                 if cur.to > 0.5 {
                     let at = cur.value(now, still);
-                    *cur =
-                        PanelFade::start(cur.panel.clone(), at, 0.0, duration::fast(), now, still);
+                    *cur = PanelFade::start(cur.panel.clone(), at, 0.0, now, still);
                 }
                 if !cur.running(now, still) && cur.value(now, still) <= 0.0 {
                     self.active = None;

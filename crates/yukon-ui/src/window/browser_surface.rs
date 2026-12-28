@@ -235,11 +235,14 @@ pub(crate) fn water_glass(c: &Chrome, rect: Rect, radius: f32) -> AnyElement {
         .child(
             canvas(
                 move |_, window, cx| water_texture(dark, false, window, cx),
-                move |frame, image, window, _| {
+                move |frame, image, window, cx| {
                     let Some(image) = image else { return };
                     let origin = point(frame.origin.x - px(rect.x), frame.origin.y - px(rect.y));
-                    let painted =
-                        ObjectFit::Cover.get_bounds(Bounds::new(origin, full), image.size(0));
+                    let painted = crate::wallpaper::fit::bounds(
+                        Bounds::new(origin, full),
+                        image.size(0),
+                        crate::wallpaper::custom_lagoon(dark, cx),
+                    );
                     if let Err(error) = window.paint_image(
                         frame,
                         painted,

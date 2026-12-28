@@ -53,7 +53,7 @@ fn local_group(items: &[Suggestion]) -> Option<usize> {
     (boundary < items.len()).then_some(boundary)
 }
 
-pub(super) fn geometry(c: &Chrome, panel: &CommandPanel) -> SearchFrame {
+pub(in crate::omnibox) fn geometry(c: &Chrome, panel: &CommandPanel) -> SearchFrame {
     if home(panel) {
         return SearchFrame {
             rect: crate::ntp::hero_geometry(c, c.layout.page(), false).bar,
@@ -113,7 +113,7 @@ pub(crate) fn style(c: &Chrome, home: bool) -> InputStyle {
     }
 }
 
-pub(super) fn radius(c: &Chrome, home: bool) -> f32 {
+pub(in crate::omnibox) fn radius(c: &Chrome, home: bool) -> f32 {
     let metrics = SearchLayout::of(c.p.browser_theme);
     if home && c.private_home() {
         yukon_theme::layout::session_pages::PrivateLayout::of(c.p.browser_theme).radius
@@ -211,8 +211,9 @@ pub(super) fn shell(c: &Chrome, id: &'static str, home: bool) -> PagePanel {
     crate::content::web_slot::page_hole_shell(plate, radius)
 }
 
-pub(super) fn dim(c: &Chrome, content: AnyElement) -> AnyElement {
-    let tint = search::scrim(c.p.browser_theme, c.p.dark);
+pub(super) fn dim(c: &Chrome, content: AnyElement, shown: f32) -> AnyElement {
+    let mut tint = search::scrim(c.p.browser_theme, c.p.dark);
+    tint.a *= shown;
     div()
         .absolute()
         .inset_0()

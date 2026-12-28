@@ -1,4 +1,5 @@
 mod controls;
+pub(crate) mod fit;
 mod movie;
 mod playback;
 mod poster;
@@ -78,6 +79,12 @@ struct Library {
 }
 
 impl Global for Library {}
+
+pub(crate) fn custom_lagoon(dark: bool, cx: &App) -> bool {
+    let scene = Scene::new(BrowserTheme::Lagoon, dark);
+    cx.try_global::<Library>()
+        .is_some_and(|lib| lib.slots[scene.0].custom.is_some())
+}
 
 pub fn install(cx: &mut App, data_dir: &Path) {
     let root = data_dir.join("Wallpapers");

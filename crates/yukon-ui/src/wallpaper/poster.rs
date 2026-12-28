@@ -1,6 +1,5 @@
 use super::{Kind, Library, Problem, Scene, movie, playback, storage};
-use crate::scale::px;
-use gpui::{App, ImageSource, IntoElement, ObjectFit, RenderImage, RenderOnce, Window, img, prelude::*};
+use gpui::{App, IntoElement, RenderImage, RenderOnce, Window};
 use std::{path::Path, sync::Arc};
 use yukon_theme::BrowserTheme;
 
@@ -107,12 +106,9 @@ pub(crate) struct Poster {
 
 impl RenderOnce for Poster {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let image = resolve(Scene::new(self.theme, self.dark), false, cx)
-            .map(ImageSource::Render)
-            .unwrap_or_else(|| crate::ntp::wallpaper(self.theme, self.dark).into());
-        img(image)
-            .size_full()
-            .rounded(px(self.radius))
-            .object_fit(ObjectFit::Cover)
+        match resolve(Scene::new(self.theme, self.dark), false, cx) {
+            Some(image) => super::fit::rendered(image, None, self.radius),
+            None => super::fit::still(self.theme, self.dark, self.radius),
+        }
     }
 }

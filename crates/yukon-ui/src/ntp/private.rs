@@ -1,4 +1,4 @@
-use super::{NtpGeometry, home, wallpaper};
+use super::{NtpGeometry, home};
 use crate::i18n::t;
 use crate::icon_picker::symbols::SymbolWeight;
 use crate::primitives::a11y::{Accessible, Role};
@@ -10,9 +10,7 @@ use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
 use crate::window::page_overlays::Disclosure;
 use crate::window::place_at::PlaceAt;
-use gpui::{
-    AnyElement, FontWeight, ObjectFit, div, img, linear_color_stop, linear_gradient, prelude::*,
-};
+use gpui::{AnyElement, FontWeight, div, linear_color_stop, linear_gradient, prelude::*};
 use yukon_state::tabs::Tab;
 use yukon_theme::{BrowserTheme, RgbaColor, layout::session_pages::*};
 
@@ -57,13 +55,12 @@ fn background(theme: BrowserTheme, dark: bool, page: Rect) -> AnyElement {
         .inset_0()
         .overflow_hidden()
         .child(
-            img(wallpaper(theme, dark))
+            crate::wallpaper::fit::still(theme, dark, 0.)
                 .absolute()
                 .left_0()
                 .top(px(y))
                 .w(px(page.w))
-                .h(px((page.h - y).max(0.)))
-                .object_fit(ObjectFit::Cover),
+                .h(px((page.h - y).max(0.))),
         )
         .child(crate::wallpaper::layer(theme, dark, y, true))
         .when(theme == BrowserTheme::Lagoon, |d| {

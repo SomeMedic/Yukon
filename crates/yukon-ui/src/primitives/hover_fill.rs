@@ -41,7 +41,8 @@ pub mod press_motion {
     use yukon_theme::motion::Spring;
 
     pub const PRESS: Spring = Spring::new(0.12, 1.0);
-    pub const SETTLE: Spring = Spring::new(0.125, 1.0);
+    pub const SETTLE: Spring = Spring::new(0.175, 1.0);
+    pub const HOVER_ICON_SCALE: f32 = 1.055;
     pub const RELEASE: Spring = Spring::new(0.28, 0.55);
     pub const BOUNCE_ICON_SCALE: f32 = 0.9;
     pub const BOUNCE_CONTROL_SCALE: f32 = 0.97;
@@ -242,10 +243,29 @@ impl PressState {
         self.motion = motion;
     }
 
+    fn resting_scale(&self) -> f32 {
+        if self.hovered && self.press_scale == Some(crate::primitives::tokens::press_scale::ICON) {
+            press_motion::HOVER_ICON_SCALE
+        } else {
+            1.
+        }
+    }
+
     pub fn set_hovered(&mut self, hovered: bool, now: Instant) {
         self.hovered = hovered;
         if !hovered && self.pressed {
             self.set_pressed(false, now);
+        } else if !self.pressed
+            && self.release_at.is_none()
+            && self.scale.to != self.resting_scale()
+        {
+            self.scale.start(
+                self.resting_scale(),
+                snappy(),
+                press_motion::STILL_REST,
+                true,
+                now,
+            );
         }
     }
 
@@ -272,7 +292,7 @@ impl PressState {
         match self.motion {
             PressMotion::Still if pressed => self.scale.jump(pressed_scale),
             PressMotion::Still => self.scale.start(
-                1.0,
+                self.resting_scale(),
                 press_motion::SETTLE,
                 press_motion::STILL_REST,
                 false,
@@ -303,7 +323,7 @@ impl PressState {
         let (to, spring) = if pressed {
             (bounce_dip(pressed_scale), press_motion::PRESS)
         } else {
-            (1.0, press_motion::RELEASE)
+            (self.resting_scale(), press_motion::RELEASE)
         };
         self.scale
             .start(to, spring, press_motion::BOUNCE_REST, true, now);
@@ -316,7 +336,7 @@ impl PressState {
         self.release_at = None;
         match self.motion {
             PressMotion::Bounce => self.settle(false, at),
-            PressMotion::Still => self.scale.jump(1.0),
+            PressMotion::Still => self.scale.jump(self.resting_scale()),
         }
     }
 
@@ -544,6 +564,45 @@ mod tests {
         let mut instant = PressState::default();
         instant.resolve(false, false, start);
         assert_eq!(instant.resolve(true, true, start).fill, 1.0);
+    }
+
+    #[test]
+    fn icon_lift_follows_the_pointer_and_interrupts_without_a_jump() {
+        let start = Instant::now();
+        let mut state = PressState::default();
+        state.set_press_scale(Some(press_scale::ICON));
+        state.resolve(false, false, start);
+        state.set_hovered(true, start);
+        assert_eq!(state.resolve(true, false, start).scale, 1.);
+        let midway = start + Duration::from_millis(45);
+        let lift = state.resolve(true, false, midway).scale;
+        assert!(lift > 1. && lift < press_motion::HOVER_ICON_SCALE);
+        state.set_hovered(false, midway);
+        assert_eq!(state.resolve(false, false, midway).scale, lift);
+        let end = state.resolve(false, false, start + Duration::from_secs(1));
+        assert_eq!((end.scale, end.moving), (1., false));
+    }
+
+    #[test]
+    fn icons_return_to_hover_after_a_click_and_reset_when_disabled() {
+        let start = Instant::now();
+        for motion in [PressMotion::Still, PressMotion::Bounce] {
+            let mut state = PressState::default();
+            state.set_press_scale(Some(press_scale::ICON));
+            state.set_motion(motion);
+            state.set_hovered(true, start);
+            state.set_pressed(true, start);
+            state.set_pressed(false, start + Duration::from_millis(25));
+            let end = start + Duration::from_secs(2);
+            let hover = state.resolve(true, false, end);
+            assert_eq!(
+                (hover.scale, hover.moving),
+                (press_motion::HOVER_ICON_SCALE, false)
+            );
+            state.set_press_scale(None);
+            let disabled = state.resolve(false, true, end);
+            assert_eq!((disabled.scale, disabled.moving), (1., false));
+        }
     }
 
     #[test]

@@ -680,7 +680,10 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
     let variant = panel.variant;
     let themed = themes::enabled(c);
     let home = themes::home(panel);
-    let frame = if themed {
+    let look = super::motion::look();
+    let frame = if themed && let Some(look) = &look {
+        look.pose.frame
+    } else if themed {
         let rect = themes::geometry(c, panel).rect;
         Frame {
             left: rect.x,
@@ -708,7 +711,6 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
     let previous_emit = c.emit.clone();
     let copy_emit = c.emit.clone();
     let leaves_scope = panel.scope.is_some() && panel.typed().is_empty();
-    let look = super::motion::look();
     let live = look.as_ref().is_none_or(|look| look.live);
     let menu = panel.add_menu.filter(|_| live).map(|at| add_menu(c, at));
     let pose = look.map(|look| look.pose);
@@ -804,7 +806,7 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
         .children(menu)
         .into_any_element();
     if themed && !home {
-        themes::dim(c, element)
+        themes::dim(c, element, pose.as_ref().map_or(1., |p| p.opacity))
     } else {
         element
     }

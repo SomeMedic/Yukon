@@ -3,7 +3,6 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Instant;
 
-use crate::primitives::presence::Presence;
 use crate::primitives::tokens::{Curve, Tween, duration};
 use crate::scale::px;
 use crate::sidebar::motion_clock;
@@ -19,12 +18,16 @@ pub(crate) struct Entrance {
 }
 
 pub(crate) fn enter(id: ElementId, window: &mut Window, cx: &mut App) -> Entrance {
-    let state = window.use_keyed_state(id, cx, |_, _| Presence::<()>::default());
+    let state = window.use_keyed_state(id, cx, |_, _| Tween::at(0.));
     let now = motion_clock::now();
-    let still = cx.reduce_motion();
+    let still = cx.reduce_motion() || motion_clock::still();
     let (shown, running) = state.update(cx, |track, _| {
-        let shown = track.amount(true, now, still);
-        (shown, track.running(now))
+        if still {
+            track.jump(1.);
+        } else {
+            track.retarget(1., duration::MEDIUM, Curve::Enter, now);
+        }
+        (track.value(now), track.running(now))
     });
     if running {
         window.request_animation_frame();
@@ -115,7 +118,7 @@ impl Entrance {
         window: &Window,
         cx: &App,
     ) {
-        if cx.reduce_motion() {
+        if cx.reduce_motion() || motion_clock::still() {
             return;
         }
         let Some(stage) = cx
@@ -163,7 +166,7 @@ pub(crate) fn exits(window: &mut Window, cx: &mut App) -> AnyElement {
             let viewport = Bounds::new(Default::default(), window.viewport_size());
             let moving = stage.borrow_mut().finish(
                 motion_clock::now(),
-                cx.reduce_motion(),
+                cx.reduce_motion() || motion_clock::still(),
                 |plate, shown| {
                     if let Some(scrim) = plate.scrim {
                         window.paint_quad(fill(viewport, scrim.opacity(shown)));
@@ -217,7 +220,7 @@ impl Panel {
         }
         let entry = enter("panel-entrance".into(), window, cx);
         if entry.shown < 1.0 {
-            let scale = crate::primitives::appear::SHRUNK;
+            let scale = 0.99;
             style.scale = Some(scale + (1. - scale) * entry.shown);
             style.opacity = Some(entry.shown);
             style.opacity_group = Some(true);

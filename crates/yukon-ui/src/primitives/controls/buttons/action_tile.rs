@@ -57,7 +57,7 @@ fn lift_scale(
                 target,
                 crate::primitives::tokens::SNAPPY,
                 press_motion::STILL_REST,
-                false,
+                true,
                 now,
             );
         }
@@ -516,19 +516,19 @@ impl RenderOnce for ActionTile {
             .filter(|surface| !surface.dark)
             .map(|surface| (surface.p.pinned_resting_stroke, BORDER_WIDTH))
             .or_else(|| look.outline.map(|color| (color, hairline::PANEL)));
-        let layers = if sample.is_some() {
-            Vec::new()
+        let layer = if sample.is_some() {
+            None
         } else if let Some(look) = glass.as_ref() {
-            vec![crate::primitives::glass_states::stateful_glass(
+            Some(crate::primitives::glass_states::stateful_glass(
                 look,
                 corner,
                 crate::primitives::glass_states::GlassStates::TILE,
                 crate::primitives::glass_states::GlassBacking::Native,
-            )]
+            ))
         } else if handler.is_some() {
-            hover_swap(shown, look.rest, swap, corner)
+            Some(hover_swap(shown, look.rest, swap, corner))
         } else {
-            vec![fill_layer(look.rest, corner)]
+            Some(fill_layer(look.rest, corner))
         };
         let glyph = self
             .glyph
@@ -578,7 +578,7 @@ impl RenderOnce for ActionTile {
                 this.group(GLASS_CONTROL_GROUP)
             })
             .when_some(sample, |this, material| this.child(material.layer))
-            .children(layers)
+            .children(layer)
             .when_some(outline, |this, (color, width)| {
                 this.child(border_layer(color, width, corner))
             })

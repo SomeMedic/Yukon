@@ -4,8 +4,8 @@ use std::time::Duration;
 use crate::primitives::theme_bridge::hsla;
 use crate::scale::px;
 use gpui::{
-    AnyElement, Bounds, Easing, ObjectFit, Pixels, RenderImage, TimedTransformation,
-    Transformation, canvas, div, point, prelude::*, radians, size,
+    AnyElement, Bounds, Easing, Pixels, RenderImage, TimedTransformation, Transformation, canvas,
+    div, point, prelude::*, radians, size,
 };
 use image::{Frame, Rgba, RgbaImage};
 use yukon_theme::{BrowserTheme, RgbaColor};
@@ -30,7 +30,7 @@ pub(crate) fn wallpaper_motion(theme: BrowserTheme, dark: bool, top: f32) -> Any
                         return None;
                     }
                     let image = source.use_render_image(window, cx)?;
-                    Some(ObjectFit::Cover.get_bounds(frame, image.size(0)))
+                    Some(crate::wallpaper::fit::bounds(frame, image.size(0), false))
                 },
                 move |frame, art, window, cx| {
                     let Some(art) = art else { return };

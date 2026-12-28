@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
-use yukon_state::windows::Popover;
 use gpui::{Quad, TestAppContext};
+use yukon_state::windows::Popover;
 
 use super::support::{Browser, FRAME, InWindow, SteppedClock, send_msg as send};
 use crate::msg::Msg;
@@ -60,24 +60,24 @@ pub const GLASS_CASES: &[GlassCase] = &[
         width: SITE_PANEL_WIDTH,
         open: toggle_site_controls,
         close: close_overlays,
-        open_span: duration::BASE,
-        close_span: duration::FAST,
+        open_span: duration::MEDIUM,
+        close_span: duration::BASE,
     },
     GlassCase {
         name: "site panel closes from its button",
         width: SITE_PANEL_WIDTH,
         open: toggle_site_controls,
         close: toggle_site_controls,
-        open_span: duration::BASE,
-        close_span: duration::FAST,
+        open_span: duration::MEDIUM,
+        close_span: duration::BASE,
     },
     GlassCase {
         name: "zoom popover opens and closes with Escape",
         width: ZOOM_WIDTH,
         open: toggle_zoom,
         close: close_overlays,
-        open_span: duration::BASE,
-        close_span: duration::FAST,
+        open_span: duration::MEDIUM,
+        close_span: duration::BASE,
     },
 ];
 
@@ -169,7 +169,7 @@ fn opening(at: Duration, since: Duration, span: Duration) -> f32 {
 
 fn closing(at: Duration, since: Duration, span: Duration) -> f32 {
     let t = at.saturating_sub(since).as_secs_f32() / span.as_secs_f32();
-    1.0 - Curve::Enter.ease(t)
+    1.0 - Curve::Fade.ease(t)
 }
 
 type Phase<'a> = (&'a str, &'a Vec<Shot>, Duration, Easing);
@@ -408,16 +408,16 @@ fn a_close_that_follows_the_ease_out_curve_passes() {
     let open: Vec<Shot> = (0..=12)
         .map(|n| {
             let ms = n * 17;
-            shot(ms, Curve::Enter.ease(ms as f32 / 150.0))
+            shot(ms, Curve::Enter.ease(ms as f32 / 200.0))
         })
         .collect();
     let close: Vec<Shot> = (0..=9)
         .map(|n| {
             let ms = n * 17;
-            let shown = if ms >= 100 {
+            let shown = if ms >= 150 {
                 0.0
             } else {
-                1.0 - Curve::Enter.ease(ms as f32 / 100.0)
+                1.0 - Curve::Fade.ease(ms as f32 / 150.0)
             };
             shot(ms, shown)
         })

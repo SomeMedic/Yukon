@@ -1,7 +1,7 @@
 mod motion;
 
-use super::*;
 use super::geometry::Shelf;
+use super::*;
 use crate::primitives::appear::{SHIFT, SHRUNK};
 use crate::primitives::presence::inert;
 use crate::primitives::tokens::ShadowLevel;
@@ -310,7 +310,7 @@ pub(super) fn render(
         .id("canoe-shelf")
         .absolute()
         .left(px(shelf.left))
-        .bottom(px(shelf.bottom - (1. - showing.shown) * SHIFT))
+        .bottom(px(shelf.bottom - (1. - showing.shown) * SHIFT * 3.))
         .when(showing.shown < 1., |bar| {
             bar.opacity_group()
                 .opacity(showing.shown)

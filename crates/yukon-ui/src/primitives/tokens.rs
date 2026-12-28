@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 
 use crate::scale::px;
-use yukon_theme::motion::{CubicBezier, Spring};
 use gpui::{BoxShadow, Hsla, black, point};
+use yukon_theme::motion::{CubicBezier, Spring};
 
 pub use yukon_theme::plugin_style::spacing;
 pub use yukon_theme::tokens::{
@@ -119,8 +119,8 @@ pub mod hover_fade {
 }
 
 pub mod press_scale {
-    pub const ICON: f32 = 0.96;
-    pub const CONTROL: f32 = 0.985;
+    pub const ICON: f32 = 0.935;
+    pub const CONTROL: f32 = 0.975;
 }
 
 pub const SNAPPY: Spring = Spring::new(0.2, 0.9);

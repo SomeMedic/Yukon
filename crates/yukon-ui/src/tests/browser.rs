@@ -2,6 +2,10 @@ use std::ops::Deref;
 use std::sync::Arc;
 use std::time::Duration;
 
+use gpui::{
+    App, BackdropAppearance, Bounds, Context, Corners, Modifiers, MouseButton, MouseDownEvent,
+    Pixels, TestAppContext, Window, point, px,
+};
 use yukon_engine::{DevToolsLayout, DownloadCommand, PermissionResult, Rect};
 use yukon_state::downloads::{Download, DownloadState};
 use yukon_state::model::{EffectiveLayout, Orientation};
@@ -14,10 +18,6 @@ use yukon_state::windows::{
 };
 use yukon_state::{Action, DownloadId, NewTab, TabId};
 use yukon_theme::{ProfileColor, layout, tokens};
-use gpui::{
-    App, BackdropAppearance, Bounds, Context, Corners, Modifiers, MouseButton, MouseDownEvent,
-    Pixels, TestAppContext, Window, point, px,
-};
 
 use super::support::{Browser, OpenWindow, SteppedClock, handle_of};
 use crate::UiHost;
@@ -444,7 +444,10 @@ fn command_t_opens_a_new_tab_and_the_command_panel(cx: &mut TestAppContext) {
     let nav = calls.iter().any(|c| {
         matches!(c, HostCall::Navigate { tab: t, input, .. } if *t == tab && input.contains("yukon.invalid"))
     });
-    assert!(nav && b.tab(&tab).url.contains("yukon.invalid"), "{calls:?}");
+    assert!(
+        nav && b.tab(&tab).url.contains("yukon.invalid"),
+        "{calls:?}"
+    );
 }
 
 #[gpui::test]
@@ -1513,7 +1516,7 @@ fn popovers_open_stay_clickable_and_close_on_outside_click(cx: &mut TestAppConte
     assert!(b.shown(cx, "site-controls"));
     b.click(cx, "sidebar-empty");
     assert!(b.win().chrome.popover.is_none() && b.shown(cx, "site-controls"));
-    let wait = crate::primitives::tokens::duration::FAST + Duration::from_millis(20);
+    let wait = crate::primitives::tokens::duration::BASE + Duration::from_millis(20);
     cx.executor().advance_clock(wait);
     b.redraw(cx);
     assert!(!b.shown(cx, "site-controls") && b.active() == active);

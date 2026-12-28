@@ -1,9 +1,12 @@
+mod themed;
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
+use themed::THEMED;
 
-use yukon_state::omnibox::suggest::Suggestion;
 use gpui::{AnyElement, App, Window};
+use yukon_state::omnibox::suggest::Suggestion;
 
 use crate::omnibox::frame::{Frame, Variant};
 use crate::omnibox::{CommandPanel, view};
@@ -251,6 +254,7 @@ pub fn live() -> bool {
 }
 
 struct PanelMotion {
+    themed_owner: Option<(yukon_theme::BrowserTheme, Option<yukon_state::TabId>)>,
     presence: Follow,
     field_fade_end: f32,
     list: Follow,
@@ -418,8 +422,13 @@ pub(crate) fn panel_layer_with_owner(
                 .update(cx, |input, cx| input.set_style(style, cx));
         }
     }
-    let spec = if themed || motion_clock::still() {
+    let spec = if motion_clock::still()
+        || cx.reduce_motion()
+        || (themed && open && view::themes::home(panel))
+    {
         CURRENT
+    } else if themed {
+        THEMED
     } else {
         spec_of(variant)
     };
@@ -427,14 +436,34 @@ pub(crate) fn panel_layer_with_owner(
         PANELS.with(|panels| panels.borrow_mut().remove(key));
         return open.then(|| view::command_panel(c, panel));
     }
+    let themed_owner = themed.then(|| (c.p.browser_theme, c.active.map(|tab| tab.id.clone())));
+    let reset = PANELS.with_borrow_mut(|panels| {
+        if panels
+            .get(key)
+            .is_some_and(|state| state.themed_owner != themed_owner)
+        {
+            panels.remove(key);
+            true
+        } else {
+            false
+        }
+    });
+    if reset && !open {
+        return None;
+    }
     let now = motion_clock::now();
-    let room = view::list_room(c, variant, panel.compact_at_start(&c.state.settings));
+    let room = if themed {
+        0.
+    } else {
+        view::list_room(c, variant, panel.compact_at_start(&c.state.settings))
+    };
     let target_list = view::list_height(c, variant, panel.result.items.len()).min(room);
     let (shown, field_fade_end, look_list, moving, ghost) = PANELS.with(|panels| {
         let mut panels = panels.borrow_mut();
         let m = panels
             .entry(c.window.id.clone())
             .or_insert_with(|| PanelMotion {
+                themed_owner,
                 presence: Follow::at(0.0, now),
                 field_fade_end: 0.0,
                 list: Follow::at(target_list, now),
@@ -569,7 +598,11 @@ pub(crate) fn panel_layer_with_owner(
     if !open && shown <= 0.0 {
         return None;
     }
-    let pose = pose(c, spec, variant, (shown, field_fade_end), look_list.height);
+    let pose = if themed {
+        themed::panel(c, shown_panel, shown)
+    } else {
+        pose(c, spec, variant, (shown, field_fade_end), look_list.height)
+    };
     LOOK.with(|l| {
         *l.borrow_mut() = Some(Look {
             pose,
@@ -586,7 +619,11 @@ pub(crate) fn panel_layer_with_owner(
             }
         });
     }
-    Some(element)
+    Some(if themed && !open {
+        crate::primitives::presence::inert(element)
+    } else {
+        element
+    })
 }
 
 #[cfg(test)]

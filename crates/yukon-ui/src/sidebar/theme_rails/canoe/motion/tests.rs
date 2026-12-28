@@ -29,7 +29,8 @@ fn canoe_retargets_marker_and_hit_boxes_from_the_displayed_frame() {
     let web = fit(Page::Web, ids.len());
     let mut motion = Motion::new(home, Some(0), &ids);
     motion.update(web, Some(2), &ids, false, start);
-    let middle = start + duration::base() / 2;
+    let middle = start + duration::slow() / 2;
+    assert!(motion.progress.running(start + duration::base()));
     let before = motion.frame(middle);
     check_frame(&before);
     let marker = before.marker.unwrap();
@@ -41,7 +42,7 @@ fn canoe_retargets_marker_and_hit_boxes_from_the_displayed_frame() {
     assert_eq!(before.marker, after.marker);
     assert_eq!(before.slots, after.slots);
     assert_eq!(before.shelf.width, after.shelf.width);
-    let end = middle + duration::base();
+    let end = middle + duration::slow();
     motion.update(home, Some(1), &ids, false, end);
     assert!(!motion.progress.running(end));
     assert_eq!(
@@ -61,17 +62,17 @@ fn canoe_insert_and_close_keep_surviving_icons_in_order_without_ghost_targets() 
     assert_eq!(entering.slots[1].width, 0.);
     assert_eq!(entering.slots[1].opacity, 0.);
     for i in 0..6 {
-        check_frame(&motion.frame(start + duration::base() * i / 10));
+        check_frame(&motion.frame(start + duration::slow() * i / 10));
     }
-    let close = start + duration::base() / 2;
+    let close = start + duration::slow() / 2;
     let prior = motion.frame(close);
     motion.update(fit(Page::Home, 2), Some(1), &old, false, close);
     let exiting = motion.frame(close);
     assert_eq!(exiting.slots, [prior.slots[0], prior.slots[2]]);
     for i in 0..=10 {
-        check_frame(&motion.frame(close + duration::base() * i / 10));
+        check_frame(&motion.frame(close + duration::slow() * i / 10));
     }
-    assert!(!motion.progress.running(close + duration::base()));
+    assert!(!motion.progress.running(close + duration::slow()));
 }
 
 #[test]
@@ -104,11 +105,11 @@ fn canoe_overflow_preserves_scroll_targets_and_only_tracks_the_active_tab() {
     let mut motion = Motion::new(shelf, Some(0), &tabs);
     motion.update(shelf, Some(99), &tabs, false, now);
     assert_eq!(motion.layout.tabs, tabs[99..]);
-    let middle = motion.frame(now + duration::fast() / 2);
+    let middle = motion.frame(now + duration::base() / 2);
     assert!(middle.slots.is_empty());
     let marker = middle.marker.unwrap();
     assert!(marker.opacity > 0. && marker.opacity < 1.);
     assert_eq!(marker.width, shelf.address);
     assert_eq!(marker.left, 99. * (shelf.spacing + shelf.inactive));
-    assert!(!motion.progress.running(now + duration::fast()));
+    assert!(!motion.progress.running(now + duration::base()));
 }

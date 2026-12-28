@@ -7,8 +7,8 @@ use crate::primitives::{ambient, theme_bridge::hsla};
 use crate::scale::px;
 use futures::{SinkExt, StreamExt, channel::mpsc};
 use gpui::{
-    AnyElement, App, Context, IntoElement, ObjectFit, RenderImage, RenderOnce, SharedString,
-    StyleRefinement, Subscription, Task, Window, div, img, prelude::*,
+    AnyElement, App, Context, IntoElement, RenderImage, RenderOnce, SharedString, StyleRefinement,
+    Subscription, Task, Window, div, prelude::*,
 };
 use image::{AnimationDecoder, Frame, ImageDecoder, RgbaImage, codecs::gif::GifDecoder};
 use std::{io::Cursor, path::PathBuf, sync::Arc, time::Duration};
@@ -216,11 +216,12 @@ fn draw(source: &Source, window: &mut Window, cx: &mut App) -> AnyElement {
     let Some(image) = player.read(cx).frame.clone() else {
         return gpui::Empty.into_any_element();
     };
-    img(image)
-        .size_full()
-        .object_fit(ObjectFit::Cover)
-        .when(source.round, |item| item.rounded(px(CARBON_RADIUS)))
-        .into_any_element()
+    super::fit::rendered(
+        image,
+        source.custom.is_none().then_some(source.scene),
+        if source.round { CARBON_RADIUS } else { 0. },
+    )
+    .into_any_element()
 }
 
 #[derive(IntoElement)]

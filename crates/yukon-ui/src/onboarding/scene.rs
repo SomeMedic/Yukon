@@ -87,12 +87,10 @@ pub(super) fn paper(ink: &Ink) -> gpui::Background {
     )
 }
 
-fn image((theme, dark): Art) -> gpui::Img {
-    img(crate::ntp::wallpaper(theme, dark))
+fn image((theme, dark): Art) -> gpui::Div {
+    crate::wallpaper::fit::still(theme, dark, 0.)
         .absolute()
         .inset_0()
-        .size_full()
-        .object_fit(gpui::ObjectFit::Cover)
 }
 
 impl OnboardingWindowView {

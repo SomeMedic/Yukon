@@ -56,11 +56,9 @@ pub(super) fn page(k: Kit, theme: BrowserTheme) -> AnyElement {
     k.page_fill(TOOLBAR_H, colors.surface)
         .overflow_hidden()
         .child(
-            gpui::img(ntp::wallpaper(theme, dark))
+            crate::wallpaper::fit::still(theme, dark, 0.)
                 .absolute()
-                .inset_0()
-                .size_full()
-                .object_fit(gpui::ObjectFit::Cover),
+                .inset_0(),
         )
         .child(
             fill()

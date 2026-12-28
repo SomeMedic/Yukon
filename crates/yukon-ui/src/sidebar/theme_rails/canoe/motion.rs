@@ -203,7 +203,7 @@ impl Motion {
             if reveal {
                 self.progress.jump(0.);
                 self.progress
-                    .retarget(1., duration::fast(), Curve::Enter, now);
+                    .retarget(1., duration::base(), Curve::Enter, now);
             }
             return;
         }
@@ -243,7 +243,7 @@ impl Motion {
         };
         self.progress.jump(0.);
         self.progress
-            .retarget(1., duration::base(), Curve::Enter, now);
+            .retarget(1., duration::slow(), Curve::Enter, now);
     }
 }
 

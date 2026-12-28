@@ -21,8 +21,7 @@ pub(super) fn surface(
     let state = press_state(id, window, cx);
     let shown = resolve_interaction(
         &state,
-        (p.browser_theme == yukon_theme::BrowserTheme::Canoe && !cx.has_active_drag())
-            .then_some(press_scale::CONTROL),
+        (!cx.has_active_drag()).then_some(press_scale::CONTROL),
         |hover, pressed| hover || pressed,
         motion_clock::still() || !window.is_visible(),
         window,
@@ -57,11 +56,11 @@ impl Marker {
 
     fn offset(&mut self, index: usize, tabs: usize, instant: bool, now: Instant) -> f32 {
         let target = index as f32;
-        if instant || self.tabs != tabs || (target - self.position.to).abs() > 1. {
+        if instant || self.tabs != tabs || (target - self.position.to).abs() > 3. {
             *self = Self::new(index, tabs);
         } else {
             self.position
-                .retarget(target, duration::fast(), Curve::Enter, now);
+                .retarget(target, duration::MEDIUM, Curve::Enter, now);
         }
         self.position.value(now) - target
     }
@@ -101,12 +100,15 @@ mod tests {
         assert_eq!(marker.offset(0, 5, false, start), 0.);
         assert!(!marker.position.running(start));
         assert_eq!(marker.offset(1, 5, false, start), -1.);
-        let middle = start + duration::fast() / 2;
+        let middle = start + duration::MEDIUM / 2;
         let x = marker.offset(1, 5, false, middle) + 1.;
         assert!(x > 0. && x < 1.);
         assert!((marker.offset(0, 5, false, middle) - x).abs() < 0.001);
-        assert_eq!(marker.offset(0, 5, false, middle + duration::fast()), 0.);
-        assert!(!marker.position.running(middle + duration::fast()));
+        assert_eq!(marker.offset(0, 5, false, middle + duration::MEDIUM), 0.);
+        assert!(!marker.position.running(middle + duration::MEDIUM));
+        let next = middle + duration::MEDIUM;
+        assert_eq!(marker.offset(3, 5, false, next), -3.);
+        assert!(marker.position.running(next + duration::fast()));
     }
 
     #[test]
