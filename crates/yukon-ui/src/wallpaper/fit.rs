@@ -87,30 +87,40 @@ fn scenery(image: &RenderImage, scene: Scene, side: bool) -> Option<Arc<RenderIm
             } else {
                 0.035
             };
-            let drift = if scene.is_lagoon() {
-                (h - 1 - y) as f32 * d * 0.16
+            let lift = if scene.is_lagoon() {
+                y as f32 * d * (0.75 - 0.3 * y as f32 / h as f32)
             } else {
                 0.
             };
             (
                 ((w - 1) as f32 * d * reach).round() as u32,
-                y + drift.round() as u32,
+                y - lift.round() as u32,
             )
+        } else if canoe {
+            (x, ((h - 1) as f32 * d * 0.4).round() as u32)
         } else {
-            let reach = if canoe {
-                0.055
-            } else if scene.is_lagoon() {
-                0.42
+            let (reach, drift) = if scene.is_lagoon() {
+                (0.42, 0.3)
             } else {
-                0.085
+                (0.085, 0.14)
             };
-            let drift = if scene.is_lagoon() { 0.3 } else { 0.14 };
             (
                 (x as f32 * (1. - drift * d)).round() as u32,
                 ((h - 1) as f32 * d * reach).round() as u32,
             )
         };
         let offset = 4 * (sy * w + sx) as usize;
+        let sky_edge = w * 3 / 5;
+        if canoe && !side && sx > sky_edge {
+            let sky_x = sky_edge.saturating_sub(sx - sky_edge);
+            let sky_offset = 4 * (sy * w + sky_x) as usize;
+            let blend = (d * 8.).min(1.);
+            return Rgba(std::array::from_fn(|c| {
+                let start = pixels[offset + c] as f32;
+                let sky = pixels[sky_offset + c] as f32;
+                (start + (sky - start) * blend).round() as u8
+            }));
+        }
         Rgba(std::array::from_fn(|c| pixels[offset + c]))
     });
     Some(Arc::new(RenderImage::new([Frame::new(strip)])))
@@ -330,6 +340,19 @@ mod tests {
             )
             .is_empty()
         );
+    }
+
+    #[test]
+    fn canoe_sky_meets_the_tree_at_the_seam_without_repeating_the_moon() {
+        let image = RenderImage::new([Frame::new(RgbaImage::from_fn(13, 11, |x, y| {
+            Rgba([x as u8, y as u8, 73, 255])
+        }))]);
+        for dark in [false, true] {
+            let upper = scenery(&image, Scene::new(BrowserTheme::Canoe, dark), false).unwrap();
+            let pixels = upper.bgra8_bytes(0).unwrap();
+            assert_eq!(&pixels[pixels.len() - 4..], &[12, 0, 73, 255]);
+            assert_eq!(&pixels[48..52], &[2, 4, 73, 255]);
+        }
     }
 
     #[test]
