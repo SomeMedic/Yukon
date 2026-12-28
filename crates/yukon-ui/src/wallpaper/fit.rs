@@ -53,7 +53,7 @@ fn extension(image: &RenderImage, side: bool, end: bool) -> Option<Arc<RenderIma
             (x as usize, y as usize)
         };
         let depth = if end { d } else { DEPTH - 1 - d };
-        let radius = depth * depth;
+        let radius = depth * (depth + 2);
         let a = i.saturating_sub(radius);
         let b = (i + radius + 1).min(SAMPLES);
         Rgba(std::array::from_fn(|c| {
@@ -61,6 +61,93 @@ fn extension(image: &RenderImage, side: bool, end: bool) -> Option<Arc<RenderIma
         }))
     });
     Some(Arc::new(RenderImage::new([Frame::new(strip)])))
+}
+
+const SCENE_DEPTH: u32 = 384;
+
+fn scenery(image: &RenderImage, scene: Scene, side: bool) -> Option<Arc<RenderImage>> {
+    let pixels = image.bgra8_bytes(0)?;
+    let dimensions = image.size(0);
+    let w = dimensions.width.0 as u32;
+    let h = dimensions.height.0 as u32;
+    let canoe = scene == Scene::new(BrowserTheme::Canoe, false)
+        || scene == Scene::new(BrowserTheme::Canoe, true);
+    let (width, height) = if side {
+        (SCENE_DEPTH, h)
+    } else {
+        (w, SCENE_DEPTH)
+    };
+    let strip = RgbaImage::from_fn(width, height, |x, y| {
+        let d = 1. - (if side { x } else { y }) as f32 / (SCENE_DEPTH - 1) as f32;
+        let (sx, sy) = if side {
+            let reach = if scene.is_lagoon() {
+                0.31
+            } else if canoe {
+                0.22
+            } else {
+                0.035
+            };
+            let drift = if scene.is_lagoon() {
+                (h - 1 - y) as f32 * d * 0.16
+            } else {
+                0.
+            };
+            (
+                ((w - 1) as f32 * d * reach).round() as u32,
+                y + drift.round() as u32,
+            )
+        } else {
+            let reach = if canoe {
+                0.055
+            } else if scene.is_lagoon() {
+                0.42
+            } else {
+                0.085
+            };
+            let drift = if scene.is_lagoon() { 0.3 } else { 0.14 };
+            (
+                (x as f32 * (1. - drift * d)).round() as u32,
+                ((h - 1) as f32 * d * reach).round() as u32,
+            )
+        };
+        let offset = 4 * (sy * w + sx) as usize;
+        Rgba(std::array::from_fn(|c| pixels[offset + c]))
+    });
+    Some(Arc::new(RenderImage::new([Frame::new(strip)])))
+}
+
+fn margin_texture(
+    mut rect: Bounds<Pixels>,
+    art: Bounds<Pixels>,
+    side: bool,
+    stock: bool,
+) -> Bounds<Pixels> {
+    if stock {
+        if side {
+            let extra = (art.size.width * 0.32 - rect.size.width).max(Pixels::ZERO);
+            rect.origin.x -= extra;
+            rect.size.width += extra;
+        } else {
+            let extra = (art.size.height * 0.48 - rect.size.height).max(Pixels::ZERO);
+            rect.origin.y -= extra;
+            rect.size.height += extra;
+        }
+    }
+    let pad = if stock {
+        SCENE_DEPTH as f32
+    } else {
+        DEPTH as f32
+    } - 2.;
+    if side {
+        let inset = rect.size.width / pad;
+        rect.origin.x -= inset;
+        rect.size.width += inset * 2.;
+    } else {
+        let inset = rect.size.height / pad;
+        rect.origin.y -= inset;
+        rect.size.height += inset * 2.;
+    }
+    rect
 }
 
 fn paint(
@@ -76,8 +163,8 @@ fn paint(
     }
     let side = frame.size.width - art.size.width > frame.size.height - art.size.height;
     let mut corners = Corners::all(radius);
-    let mut draw = |rect, corners, texture| {
-        if let Err(error) = window.paint_image(rect, rect, corners, texture, 0, false) {
+    let mut draw = |rect, source, corners, texture| {
+        if let Err(error) = window.paint_image(rect, source, corners, texture, 0, false) {
             log::debug!("wallpaper unavailable: {error}");
         }
     };
@@ -95,7 +182,7 @@ fn paint(
             static EDGES: [[OnceLock<Option<Arc<RenderImage>>>; 2]; 6] =
                 [const { [const { OnceLock::new() }; 2] }; 6];
             EDGES[scene.0][side as usize]
-                .get_or_init(|| extension(&image, side, false))
+                .get_or_init(|| scenery(&image, scene, side))
                 .clone()
         } else {
             extension(&image, side, end)
@@ -151,9 +238,14 @@ fn paint(
                 size(frame.size.width, depth),
             )
         };
-        draw(rect, edge, strip);
+        draw(
+            rect,
+            margin_texture(rect, art, side, stock.is_some()),
+            edge,
+            strip,
+        );
     }
-    draw(art, corners, image);
+    draw(art, art, corners, image);
 }
 
 fn surface(
@@ -238,6 +330,30 @@ mod tests {
             )
             .is_empty()
         );
+    }
+
+    #[test]
+    fn stock_extensions_meet_the_first_scanline_and_clamp_to_the_atlas_interior() {
+        let image = RenderImage::new([Frame::new(RgbaImage::from_fn(13, 11, |x, y| {
+            Rgba([x as u8, y as u8, 73, 255])
+        }))]);
+        let rect = Bounds::new(point(px(7.), px(4.)), size(px(120.), px(300.)));
+        for scene in (0..6).map(Scene) {
+            let side = scenery(&image, scene, true).unwrap();
+            let upper = scenery(&image, scene, false).unwrap();
+            let at = (SCENE_DEPTH as usize - 1) * 4;
+            assert_eq!(&side.bgra8_bytes(0).unwrap()[at..at + 4], &[0, 0, 73, 255]);
+            assert_eq!(
+                &upper.bgra8_bytes(0).unwrap()[13 * at..13 * at + 4],
+                &[0, 0, 73, 255]
+            );
+        }
+        for stock in [true, false] {
+            let left = margin_texture(rect, rect, true, stock);
+            assert!(left.left() < rect.left() && left.right() > rect.right());
+            let top = margin_texture(rect, rect, false, stock);
+            assert!(top.top() < rect.top() && top.bottom() > rect.bottom());
+        }
     }
 
     #[test]
