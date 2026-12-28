@@ -66,16 +66,6 @@ pub fn backdrop_wash(dark: bool, alpha: f32) -> Hsla {
 }
 
 impl Colors {
-    pub fn control_palette(&self, p: &crate::look::Palette) -> crate::look::Palette {
-        crate::look::Palette {
-            form_accent: p.ring_radio_on,
-            on_accent: self.primary_text,
-            control: p.ring_radio_fill,
-            control_border: p.ring_radio_border,
-            ..*p
-        }
-    }
-
     pub fn over_backdrop(dark: bool, glass: bool) -> Self {
         let wash = |alpha| backdrop_wash(dark, alpha);
         Self {

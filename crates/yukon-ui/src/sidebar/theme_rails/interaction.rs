@@ -4,8 +4,9 @@ use std::time::Instant;
 use gpui::{App, Div, ElementId, Stateful, Window, div, prelude::*};
 
 use crate::look::Palette;
+use crate::primitives::controls::press_scaled;
 use crate::primitives::hover_fill::{bounds_probe, press_state, resolve_interaction, track_press};
-use crate::primitives::tokens::{Curve, Tween, duration};
+use crate::primitives::tokens::{Curve, Tween, duration, press_scale};
 use crate::scale::px;
 use crate::sidebar::motion_clock;
 
@@ -20,7 +21,8 @@ pub(super) fn surface(
     let state = press_state(id, window, cx);
     let shown = resolve_interaction(
         &state,
-        None,
+        (p.browser_theme == yukon_theme::BrowserTheme::Canoe && !cx.has_active_drag())
+            .then_some(press_scale::CONTROL),
         |hover, pressed| hover || pressed,
         motion_clock::still() || !window.is_visible(),
         window,
@@ -31,7 +33,7 @@ pub(super) fn surface(
     } else {
         p.tab_hover.opacity(shown.fill)
     };
-    track_press(row, &state)
+    track_press(press_scaled(row, shown.scale), &state)
         .relative()
         .child(bounds_probe(&state))
         .when(wash.a > 0., |row| {

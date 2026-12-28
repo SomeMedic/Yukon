@@ -66,11 +66,6 @@ impl Shell {
                     });
                 }
             }
-            ShellEffect::OpenUtility(
-                kind @ (UtilityWindowKind::Onboarding | UtilityWindowKind::Intro),
-            ) if !self.presented_browser => {
-                self.onboarding_waits = Some(kind);
-            }
             ShellEffect::OpenUtility(kind) => self.open_utility(kind, cx),
             ShellEffect::OpenOnboardingPicker => {
                 self.show_utility(UtilityWindowKind::Onboarding, false, cx)

@@ -572,6 +572,108 @@ fn action_names_and_replay_tab_equality() {
 }
 
 #[test]
+fn onboarding_resumes_before_native_windows_and_keeps_restored_and_incoming_tabs() {
+    let _scope = crate::control_scope::ControlScope::isolated();
+    let dir = tempfile::tempdir().unwrap();
+    crate::onboarding_doc::write(
+        dir.path(),
+        &yukon_ui::OnboardingRecord {
+            step: Some("source".into()),
+            ..Default::default()
+        },
+    );
+    let (app, mock) = unstarted_app_with(
+        "resume-onboarding",
+        CoordinatorConfig {
+            onboarding: true,
+            data_dir: Some(dir.path().to_owned()),
+            ..Default::default()
+        },
+    );
+    app.show_windows_before_tabs();
+    let restored = "https://restored.example/";
+    let external = "https://incoming.example/";
+    app.dispatch_action(Action::UpdateSettings {
+        patch: SettingsPatch::new().set("openLinksInLittleYukon", false),
+        from_sync: false,
+    })
+    .unwrap();
+    let window = open_window(&app, WindowKind::Main, None, Some(restored));
+    app.start();
+    let effects = app.take_effects();
+    assert!(effects.contains(&ShellEffect::OpenUtility(
+        yukon_ui::host::UtilityWindowKind::Onboarding,
+    )));
+    assert!(
+        !effects
+            .iter()
+            .any(|effect| matches!(effect, ShellEffect::OpenBrowserWindow { .. }))
+    );
+    assert!(app.open_url(external));
+    for _ in 0..12 {
+        app.poll_parked();
+        if app.pump().rounds == 0 && app.poll_parked() == 0 {
+            break;
+        }
+    }
+    assert!(app.engine_window(&window).is_none());
+    let profile = app.store().snapshot().last_active_profile();
+    assert!(app.engine_profile(&profile).is_some());
+    assert!(mock.live_tabs().is_empty());
+    assert!(opened_windows(&app).is_empty());
+    app.resume_after_onboarding();
+    app.pump();
+    assert_eq!(opened_windows(&app), [window.clone()]);
+    app.resume_after_onboarding();
+    app.pump();
+    assert!(opened_windows(&app).is_empty());
+    let state = app.store().snapshot();
+    for url in [restored, external] {
+        assert!(
+            state
+                .view_tabs(window.as_str(), None)
+                .iter()
+                .any(|tab| tab.url == url),
+            "{url}"
+        );
+    }
+    assert_eq!(state.active_tab(window.as_str()).unwrap().url, external);
+}
+
+#[test]
+fn onboarding_does_not_hold_background_launches_or_settings_replays() {
+    use yukon_ui::host::UtilityWindowKind;
+
+    for background in [true, false] {
+        let dir = tempfile::tempdir().unwrap();
+        if !background {
+            crate::onboarding_doc::mark_completed_for_existing_session(dir.path());
+        }
+        let (app, _) = unstarted_app_with(
+            "skip-onboarding",
+            CoordinatorConfig {
+                onboarding: true,
+                background,
+                data_dir: Some(dir.path().to_owned()),
+                ..Default::default()
+            },
+        );
+        app.start();
+        assert!(!app.waiting_for_onboarding());
+        assert_eq!(opened_windows(&app).len(), 1);
+        if !background {
+            app.open_utility_window(UtilityWindowKind::Onboarding);
+            app.pump();
+            assert!(!app.waiting_for_onboarding());
+            assert!(
+                app.take_effects()
+                    .contains(&ShellEffect::OpenUtility(UtilityWindowKind::Onboarding,))
+            );
+        }
+    }
+}
+
+#[test]
 fn launch_ordering_waits_for_focused_window_profile_and_plugin_discovery() {
     let (app, mock) = unstarted_app("unit");
     app.show_windows_before_tabs();

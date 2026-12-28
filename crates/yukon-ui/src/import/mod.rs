@@ -2,6 +2,7 @@ pub mod engine_offer;
 mod quiet;
 mod results;
 pub mod steps;
+mod transfer;
 mod window_events;
 
 pub use engine_offer::{OfferedEngine, offered_engine};
@@ -101,6 +102,7 @@ pub struct ImportWindowView {
     pub(crate) first_setup: bool,
     focus: FocusHandle,
     scroll: gpui::ScrollHandle,
+    transfer: transfer::Motion,
     backdrop: BackdropDriver,
     _store: StoreLink,
     _host: HostLink,
@@ -156,6 +158,7 @@ impl ImportWindowView {
             first_setup: cx.try_global::<FirstSetupOpen>().is_some_and(|open| open.0),
             focus: cx.focus_handle(),
             scroll: gpui::ScrollHandle::new(),
+            transfer: transfer::Motion::default(),
             backdrop: BackdropDriver::default(),
             _store: store,
             _host: host_link,
@@ -444,6 +447,8 @@ impl ImportWindowView {
         plan.first_setup = self.first_setup;
         self.preferred = None;
         self.plan_source = Some(plan.source_id.clone());
+        self.transfer = transfer::Motion::default();
+        self.scroll.set_offset(gpui::point(px(0.), px(0.)));
         let after_run = self.host.import_progress().map(|progress| progress.run);
         self.stage = Stage::Started {
             source: plan.source_name.clone(),
@@ -698,7 +703,10 @@ impl ImportWindowView {
                     self.done_ready = false;
                 }
                 "import:cancel" => {
-                    if matches!(self.stage, Stage::Started { .. }) && !self.done_ready {
+                    if matches!(self.stage, Stage::Started { .. })
+                        && !self.progress.as_ref().is_some_and(|p| p.finished)
+                    {
+                        self.stage = Stage::Choosing;
                         self.host.import_command(crate::host::ImportCommand::Cancel);
                     }
                     window.remove_window()
@@ -1371,9 +1379,7 @@ fn target_picker(view: &ImportWindowView) -> gpui::AnyElement {
 
 pub const DONE_DELAY: Duration = yukon_theme::motion::duration::SCENE;
 pub const PAD_X: f32 = 32.0;
-pub const CATEGORY_ROW: f32 = 44.0;
 pub const FOOTER_HEIGHT: f32 = 56.0;
-pub const DONE_TOP: f32 = 40.0;
 
 pub fn kind_look(key: &str) -> (&'static str, Icon) {
     match key {
@@ -1390,14 +1396,6 @@ pub fn kind_look(key: &str) -> (&'static str, Icon) {
         "linkRules" => ("Air Traffic Control", Icon::Globe),
         "archive" => ("Archived tabs", Icon::Clock),
         _ => ("Extensions", Icon::PuzzleExtension),
-    }
-}
-
-fn window_fill(dark: bool) -> gpui::Hsla {
-    if dark {
-        crate::primitives::theme_bridge::hsla(yukon_theme::tokens::system::WINDOW_GROUND_DARK)
-    } else {
-        crate::primitives::theme_bridge::hsla(yukon_theme::tokens::system::WINDOW_GROUND_LIGHT)
     }
 }
 
@@ -1433,95 +1431,6 @@ pub(crate) fn title_block(
                     ),
             )
         })
-        .into_any_element()
-}
-
-fn category_row(stage: &ImportStage, p: &crate::look::Palette) -> gpui::AnyElement {
-    let (title, glyph) = kind_look(&stage.key);
-    let pending = stage.state == StageState::Waiting;
-    let active = stage.state == StageState::Running;
-    let key = stage.key.clone();
-    PushButton::card_row_face(div(), active, p)
-        .debug_selector(move || format!("import-stage:{key}"))
-        .h(px(CATEGORY_ROW))
-        .flex()
-        .items_center()
-        .gap(px(space::L))
-        .child(
-            div()
-                .size(px(20.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(icon(
-                    glyph,
-                    13.,
-                    if pending { p.text_tertiary } else { p.icon },
-                )),
-        )
-        .child(
-            div()
-                .flex_1()
-                .text_size(px(TypeSize::Body.points()))
-                .text_color(if pending { p.text_secondary } else { p.text })
-                .child(crate::i18n::t(title)),
-        )
-        .child(match &stage.state {
-            StageState::Running => spinner(16., p.text_secondary).into_any_element(),
-            StageState::Waiting => div().into_any_element(),
-            StageState::Done => div()
-                .size(px(20.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(icon(Icon::CheckCircleFill, 15., p.success))
-                .into_any_element(),
-            StageState::Failed(_) => div()
-                .size(px(20.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(icon(Icon::WarningFill, 15., p.panel_text.warning_glyph))
-                .into_any_element(),
-        })
-        .into_any_element()
-}
-
-fn progress_body(
-    view: &ImportWindowView,
-    source: &str,
-    p: &crate::look::Palette,
-) -> gpui::AnyElement {
-    let stages: Vec<ImportStage> = view
-        .progress
-        .as_ref()
-        .map(|progress| progress.stages.clone())
-        .unwrap_or_default();
-    div()
-        .child(title_block(
-            crate::i18n::tf("Importing from {source}", &[("source", source)]),
-            Some(if view.progress.as_ref().is_some_and(|p| p.preparing > 1) {
-                "Preparing several profiles"
-            } else {
-                "Preparing your profile"
-            }),
-            true,
-            p,
-        ))
-        .child(quiet::notice(view, source, p).unwrap_or_else(|| {
-            div()
-                .mb(px(space::L))
-                .text_size(px(TypeSize::Small.points()))
-                .text_color(p.text_secondary)
-                .child(crate::i18n::t("Hold on while we fetch your data…"))
-        }))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(space::S))
-                .children(stages.iter().map(|stage| category_row(stage, p))),
-        )
         .into_any_element()
 }
 
@@ -1605,24 +1514,16 @@ fn done_body(
 ) -> gpui::AnyElement {
     let summary = summary(progress);
     let failed = failures(progress);
-    if !failed.is_empty() {
+    if transfer::failed(progress) {
         return div()
-            .child(title_block(
-                if summary.is_empty() {
-                    "Import failed".to_owned()
-                } else {
-                    "Partially imported".to_owned()
-                },
-                Some("Only some of your data imported. Please try again!"),
-                false,
-                p,
-            ))
-            .child(
-                TextRole::Label
-                    .apply(div())
-                    .mb(px(space::S))
-                    .child(crate::i18n::t("Some import steps failed:")),
-            )
+            .when(!failed.is_empty(), |this| {
+                this.child(
+                    TextRole::Label
+                        .apply(div())
+                        .mb(px(space::S))
+                        .child(crate::i18n::t("Some import steps failed:")),
+                )
+            })
             .children(failed.into_iter().map(|line| {
                 div()
                     .mb(px(space::XS))
@@ -1666,24 +1567,10 @@ fn done_body(
     }
     div()
         .debug_selector(|| "import-done".into())
-        .mt(px(DONE_TOP))
         .flex()
         .flex_col()
         .items_center()
         .gap(px(space::L))
-        .child(
-            div()
-                .size(px(60.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(icon(Icon::CheckCircleFill, 46., p.success)),
-        )
-        .child(
-            TextRole::Display
-                .apply(div())
-                .child(crate::i18n::t("You're all set")),
-        )
         .child(
             div()
                 .text_size(px(TypeSize::Body.points()))
@@ -1746,14 +1633,12 @@ impl Render for ImportWindowView {
             .place_lights(traffic_light_origin(lights::SETTINGS_CENTER), window);
         self.backdrop.apply(window, motion_clock::now());
         let p = self.look.p;
-        let canvas = window_fill(self.look.dark);
+        let canvas = p.browser_surface();
         let done = self
             .progress
             .clone()
             .filter(|progress| progress.finished && self.showing_done());
-        let failed = done
-            .as_ref()
-            .is_some_and(|progress| !failures(progress).is_empty());
+        let failed = done.as_ref().is_some_and(transfer::failed);
         let footer: Vec<gpui::AnyElement> = match (&self.stage, &done) {
             (Stage::Choosing, _) => {
                 let ready = self
@@ -1835,7 +1720,7 @@ impl Render for ImportWindowView {
                     "import-cancel",
                     "Cancel",
                     false,
-                    false,
+                    self.progress.as_ref().is_some_and(|p| p.finished),
                     "import:cancel",
                     self,
                 ),
@@ -1868,10 +1753,14 @@ impl Render for ImportWindowView {
             }
         };
         let body = match &self.stage {
-            Stage::Started { source, .. } => match &done {
-                Some(progress) => done_body(self, progress, &p),
-                None => progress_body(self, source, &p),
-            },
+            Stage::Started { source, at, .. } => {
+                let now = motion_clock::now();
+                let still = cx.reduce_motion() || motion_clock::still();
+                if self.transfer.tick(self.progress.as_ref(), now, still) && window.is_visible() {
+                    window.request_animation_frame();
+                }
+                transfer::body(self, source, *at, now, done.as_ref())
+            }
             Stage::Profiles => profiles_body(self),
             Stage::Access => steps::access_body(
                 self,

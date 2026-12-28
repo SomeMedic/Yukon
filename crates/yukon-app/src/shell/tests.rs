@@ -614,6 +614,66 @@ fn external_settings_links_only_activate_the_window_when_requested(cx: &mut gpui
 }
 
 #[gpui::test]
+fn onboarding_holds_first_browser_through_intro_handoff_and_import(cx: &mut gpui::TestAppContext) {
+    use crate::ShellEffect;
+    use yukon_ui::UiHost;
+    use yukon_ui::host::UtilityWindowKind;
+
+    let _threads = crate::test_fixtures::AppThreads::may_wake_windows(cx);
+    let (app, _) = crate::coordinator::tests::unstarted_app_with(
+        "onboarding-first",
+        crate::CoordinatorConfig {
+            onboarding: true,
+            ..Default::default()
+        },
+    );
+    let mut shell = super::Shell::new(app.clone(), super::ShellMode::Standalone);
+    app.show_windows_before_tabs();
+    app.start();
+    let effects = app.take_effects();
+    let intro = ShellEffect::OpenUtility(UtilityWindowKind::Intro);
+    assert!(effects.contains(&intro));
+    assert!(
+        !effects
+            .iter()
+            .any(|effect| matches!(effect, ShellEffect::OpenBrowserWindow { .. }))
+    );
+    let stand_in = |cx: &mut gpui::TestAppContext| {
+        cx.add_empty_window()
+            .update(|window, _| window.window_handle())
+    };
+    let splash = stand_in(cx);
+    shell.utility.insert(UtilityWindowKind::Intro, splash);
+    app.effect(intro);
+    cx.update(|cx| {
+        assert!(!shell.apply_effects(cx));
+        assert_eq!(cx.active_window(), Some(splash));
+    });
+    assert!(app.waiting_for_onboarding());
+    let picker = stand_in(cx);
+    shell.utility.insert(UtilityWindowKind::Onboarding, picker);
+    let import = stand_in(cx);
+    shell.utility.insert(UtilityWindowKind::Import, import);
+    app.open_onboarding_picker();
+    for handle in [splash, import, picker] {
+        handle
+            .update(cx, |_, window, _| window.remove_window())
+            .unwrap();
+        cx.run_until_parked();
+        cx.update(|cx| assert!(!shell.apply_effects(cx)));
+        app.pump();
+        let opened = app
+            .take_effects()
+            .into_iter()
+            .filter(|effect| matches!(effect, ShellEffect::OpenBrowserWindow { .. }))
+            .count();
+        assert_eq!(opened, usize::from(handle == picker));
+    }
+    assert!(!app.waiting_for_onboarding());
+    assert!(!app.is_shutting_down());
+}
+
+#[gpui::test]
 fn the_intro_handoff_never_activates_yukon_even_once_the_intro_has_closed(
     cx: &mut gpui::TestAppContext,
 ) {

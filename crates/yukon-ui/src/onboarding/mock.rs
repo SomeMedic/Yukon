@@ -957,7 +957,7 @@ impl MockWindow {
         };
         let base = |look: &MockLook| {
             let k = frame.with_look(look);
-            viewport.browser_content(k, &motion, shape.frame, inputs.accent)
+            viewport.browser_content(k, &motion, shape.frame, inputs.settings.browser_theme)
         };
         let mut window = fill();
         if let Some((previous, at)) = &self.fade_from {
@@ -1153,7 +1153,7 @@ impl SceneOpts<'_> {
 
 #[derive(Default)]
 struct Slots {
-    welcome: Option<ProfileColor>,
+    welcome: Option<yukon_theme::BrowserTheme>,
     rows: Option<AnyElement>,
     chips: Option<AnyElement>,
     page: Option<AnyElement>,
@@ -1638,7 +1638,7 @@ fn window_state(k: Kit, v: &Values, frame: f32, slots: Slots) -> AnyElement {
         .unwrap_or_else(|| rows(k, active, rest_row_count(g), Some(0), ROW_TOP));
     let chips_el = slots.chips.unwrap_or_else(|| rest_chips(k, v.site, active));
     let page_el = slots.page.unwrap_or_else(|| match slots.welcome {
-        Some(color) => welcome::page(ck, color),
+        Some(theme) => welcome::page(ck, theme),
         None => page(ck, &NOTES, TOOLBAR_H, card.w, None),
     });
     let crumb_el = slots

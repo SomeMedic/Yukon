@@ -66,6 +66,17 @@ impl Shell {
         self.show_utility(kind, true, cx);
     }
 
+    pub(super) fn onboarding_open(&self, cx: &App) -> bool {
+        let windows = cx.windows();
+        [UtilityWindowKind::Intro, UtilityWindowKind::Onboarding]
+            .into_iter()
+            .any(|kind| {
+                self.utility
+                    .get(&kind)
+                    .is_some_and(|handle| windows.contains(handle))
+            })
+    }
+
     pub(super) fn intro_closed(&mut self, was_active: bool, cx: &mut App) {
         let onboarding_open = self
             .utility

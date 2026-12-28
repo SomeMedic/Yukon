@@ -60,6 +60,28 @@ fn count_finished_import(
     }
 }
 
+fn publish_ready(
+    progress: &mut yukon_ui::host_data::ImportProgress,
+    tallies: &std::collections::HashMap<&'static str, Tally>,
+    pending: &std::collections::HashMap<&'static str, usize>,
+) {
+    if progress.finished {
+        return;
+    }
+    for stage in &mut progress.stages {
+        if pending.get(stage.key.as_str()).is_some_and(|n| *n > 0) {
+            continue;
+        }
+        if let Some(tally) = tallies.get(stage.key.as_str()) {
+            stage.done = tally.done;
+            stage.total = Some(tally.done);
+            stage.state = tally.state();
+        } else if stage.state == StageState::Running {
+            stage.state = StageState::Done;
+        }
+    }
+}
+
 impl AppCoordinator {
     fn installed_extension_ids(&self, profile: &ProfileId) -> HashSet<String> {
         self.bridge
@@ -107,6 +129,11 @@ impl AppCoordinator {
             self.finish_import(run, cancel, tallies, listing, adoption, consent);
             return;
         }
+        let mut pending = std::collections::HashMap::new();
+        for kind in later.iter().filter_map(|job| job.kind) {
+            *pending.entry(kind).or_default() += 1;
+        }
+        self.update_import(run, |progress| publish_ready(progress, &tallies, &pending));
         let me = self.weak();
         let cancel = Arc::clone(cancel);
         self.spawn(async move {
@@ -137,6 +164,17 @@ impl AppCoordinator {
                     let tally = tallies.entry(kind).or_default();
                     tally.done += landed;
                     tally.problems.extend(problems);
+                    if let Some(left) = pending.get_mut(kind) {
+                        *left -= 1;
+                        if *left == 0
+                            && !cancel.load(Ordering::Acquire)
+                            && let Some(coordinator) = me.upgrade()
+                        {
+                            coordinator.update_import(run, |progress| {
+                                publish_ready(progress, &tallies, &pending)
+                            });
+                        }
+                    }
                 }
             }
             if cancel.load(Ordering::Acquire) {
@@ -181,15 +219,7 @@ impl AppCoordinator {
         });
         self.update_import(run, |progress| {
             progress.search_engine = notice.clone();
-            for stage in &mut progress.stages {
-                if let Some(tally) = tallies.get(stage.key.as_str()) {
-                    stage.done = tally.done;
-                    stage.total = Some(tally.done);
-                    stage.state = tally.state();
-                } else if stage.state == StageState::Running {
-                    stage.state = StageState::Done;
-                }
-            }
+            publish_ready(progress, &tallies, &Default::default());
             progress.extensions = listing;
             progress.finished = true;
         });
@@ -201,5 +231,54 @@ impl AppCoordinator {
         {
             bridge.import_cancel = None;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+    use yukon_ui::host_data::{ImportProgress, ImportStage};
+
+    #[test]
+    fn transfer_publishes_a_category_only_after_its_last_profile() {
+        let mut progress = ImportProgress::new(
+            1,
+            "Chrome",
+            vec![
+                ImportStage::new("bookmarks", "Bookmarks"),
+                ImportStage::new("history", "History"),
+            ],
+        );
+        start_stages(&mut progress.stages);
+        let tallies = HashMap::from([
+            (
+                "bookmarks",
+                Tally {
+                    done: 20,
+                    problems: Vec::new(),
+                },
+            ),
+            (
+                "history",
+                Tally {
+                    done: 10,
+                    problems: vec!["unavailable".into()],
+                },
+            ),
+        ]);
+        publish_ready(&mut progress, &tallies, &HashMap::from([("history", 1)]));
+        assert_eq!(progress.stages[0].state, StageState::Done);
+        assert_eq!(progress.stages[0].done, 20);
+        assert_eq!(progress.stages[1].state, StageState::Running);
+        assert!(!progress.finished);
+        let mut cancelled = progress.clone();
+        cancelled.fail("Cancelled".into());
+        let snapshot = cancelled.clone();
+        publish_ready(&mut cancelled, &tallies, &HashMap::new());
+        assert_eq!(cancelled, snapshot);
+        publish_ready(&mut progress, &tallies, &HashMap::new());
+        assert!(matches!(progress.stages[1].state, StageState::Failed(_)));
+        assert_eq!(progress.stages[1].done, 10);
     }
 }

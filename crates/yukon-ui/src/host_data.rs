@@ -703,6 +703,7 @@ pub struct ImportStage {
     pub key: String,
     pub label: String,
     pub state: StageState,
+    pub source_checked: bool,
     pub done: usize,
     pub total: Option<usize>,
 }
@@ -713,6 +714,7 @@ impl ImportStage {
             key: key.to_owned(),
             label: label.to_owned(),
             state: StageState::Waiting,
+            source_checked: false,
             done: 0,
             total: None,
         }

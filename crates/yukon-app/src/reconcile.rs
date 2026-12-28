@@ -271,7 +271,7 @@ impl AppCoordinator {
         let Some(engine) = self.engine() else {
             return;
         };
-        if !engine.is_started() {
+        if !engine.is_started() || self.waiting_for_onboarding() {
             return;
         }
         if self.is_shutting_down() {

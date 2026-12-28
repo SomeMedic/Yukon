@@ -6,7 +6,7 @@ pub(super) enum Page {
     PrivateHome,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub(super) struct Shelf {
     page: Page,
     pub overview: bool,

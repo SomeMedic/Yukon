@@ -1,4 +1,11 @@
+mod motion;
+
 use super::*;
+use super::geometry::Shelf;
+use crate::primitives::appear::{SHIFT, SHRUNK};
+use crate::primitives::presence::inert;
+use crate::primitives::tokens::ShadowLevel;
+use yukon_theme::layout::session_pages::{PRIVATE_TAB_ICON, PRIVATE_TAB_LABEL};
 use yukon_theme::layout::{CANOE_PAGE_EDGE_ALPHA, navigation::toolbar::CANOE_DISABLED_HISTORY};
 
 const SHELF_SHADOW: ShadowLevel = ShadowLevel {
@@ -72,7 +79,34 @@ fn reload(c: &Chrome, tab: &Tab, compact: bool) -> IconButton {
         })
 }
 
-fn address(c: &Chrome, tab: &Tab, shelf: Shelf, window: &mut Window, cx: &mut App) -> AnyElement {
+fn address(
+    c: &Chrome,
+    tab: &Tab,
+    shelf: Shelf,
+    width: f32,
+    moving: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> Stateful<Div> {
+    let row = tab_target(c, tab, shelf.row, shelf.row / 2., true, window, cx);
+    if moving && width < shelf.inactive + shelf.controls && !shelf.private_home() {
+        return row.child(
+            div()
+                .id("rail-url")
+                .debug_selector(|| "url-field".into())
+                .size_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(favicon(c, tab, shelf.icon, false, false)),
+        );
+    }
+    let reveal = if moving && shelf.address > shelf.inactive + shelf.controls {
+        let collapsed = shelf.inactive + shelf.controls;
+        ((width - collapsed) / (shelf.address - collapsed)).clamp(0., 1.)
+    } else {
+        1.
+    };
     let p = c.p;
     let mut label = toolbar::page_host_label(&tab.url);
     if crate::sidebar::search_tabs::is_open(c.window.id.as_str()) {
@@ -104,9 +138,7 @@ fn address(c: &Chrome, tab: &Tab, shelf: Shelf, window: &mut Window, cx: &mut Ap
                 .font_weight(gpui::FontWeight::MEDIUM)
         })
         .child(SharedString::from(label));
-    tab_target(c, tab, shelf.row, shelf.row / 2., true, window, cx)
-        .w(px(shelf.address))
-        .when(shelf.centered(), |row| row.justify_center())
+    row.when(shelf.centered(), |row| row.justify_center())
         .px(px(if shelf.small { 7. } else { 11. }))
         .gap(px(if shelf.private_home() && !shelf.narrow {
             19.
@@ -116,7 +148,8 @@ fn address(c: &Chrome, tab: &Tab, shelf: Shelf, window: &mut Window, cx: &mut Ap
             8.
         }))
         .when(!shelf.private_home(), |row| {
-            TabControl::backing(row, p.row_selected).child(favicon(c, tab, shelf.icon, false, true))
+            TabControl::backing(row, (!moving).then_some(p.row_selected))
+                .child(favicon(c, tab, shelf.icon, false, true))
         })
         .when(shelf.private_home(), |row| {
             row.child(crate::primitives::icons::symbol_icon(
@@ -129,6 +162,7 @@ fn address(c: &Chrome, tab: &Tab, shelf: Shelf, window: &mut Window, cx: &mut Ap
         .child(
             div()
                 .id("rail-url")
+                .when(reveal < 1., |label| label.opacity(reveal))
                 .debug_selector(|| "url-field".into())
                 .child(crate::window::hover_hold::toolbar_field_probe(
                     c.window.id.as_str().to_owned(),
@@ -145,44 +179,115 @@ fn address(c: &Chrome, tab: &Tab, shelf: Shelf, window: &mut Window, cx: &mut Ap
                 })
                 .child(text),
         )
-        .when(shelf.narrow && toolbar::reload_enabled(tab), |row| {
-            row.child(reload(c, tab, true))
+        .child(if shelf.narrow && toolbar::reload_enabled(tab) {
+            reload(c, tab, true)
+        } else {
+            tab_row::close_button(c, tab)
         })
-        .when(!shelf.narrow || !toolbar::reload_enabled(tab), |row| {
-            row.child(tab_row::close_button(c, tab))
-        })
-        .into_any_element()
 }
 
 fn divider(p: &Palette) -> Div {
     div().flex_none().w(px(1.)).h(px(22.)).bg(p.divider)
 }
 
+fn control_slot(width: f32, full: f32) -> Div {
+    div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .w(px(width))
+        .h(px(full))
+        .when(width < full, |slot| {
+            slot.overflow_hidden().opacity(width / full)
+        })
+}
+
+fn page(c: &Chrome, home: bool) -> Page {
+    if private(c)
+        && c.active.is_some_and(|tab| {
+            tab.shows_new_tab()
+                && !c.shows_extension_new_tab_page(Some(tab))
+                && c.state.split_of(tab.id.as_str()).is_none()
+        })
+    {
+        Page::PrivateHome
+    } else if crate::sidebar::search_tabs::is_open(c.window.id.as_str())
+        || (!c.state.settings.show_full_url
+            && c.active
+                .is_some_and(|tab| crate::window::chrome::internal_title(&tab.url).is_some()))
+    {
+        Page::Internal
+    } else if home {
+        Page::Home
+    } else {
+        Page::Web
+    }
+}
+
 pub(super) fn render(
     c: &Chrome,
-    shelf: Shelf,
-    tabs: &[TabId],
-    scroll: ScrollHandle,
+    home: bool,
+    panel_shown: bool,
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
+    let Some(showing) = motion::visibility(!panel_shown, window, cx) else {
+        return div().into_any_element();
+    };
+    let (tabs, selected) = open_tabs(c);
+    let page = page(c, home);
+    let narrow = c.p.browser_theme.narrow(c.layout.width);
+    let shelf = Shelf::fit(c.layout.width, narrow, page, tabs.len());
+    let scroll = reveal_selected(c, selected, tabs.len(), page, window, cx);
+    let frame = motion::frame(shelf, selected, &tabs, window, cx);
     let p = c.p;
-    let cells = tabs
-        .iter()
-        .filter_map(|id| c.state.tab(id.as_str()))
-        .map(|tab| {
-            if c.is_active(&tab.id) {
-                return address(c, tab, shelf, window, cx);
-            }
+    let shelf = frame.shelf;
+    let moving = !frame.slots.is_empty();
+    let reveal = frame.marker.map_or(1., |marker| marker.opacity);
+    let mut previous_end = 0.;
+    let cells = tabs.iter().enumerate().filter_map(|(index, id)| {
+        let tab = c.state.tab(id.as_str())?;
+        let active = c.is_active(&tab.id);
+        let (width, gap, opacity) = if let Some(slot) = frame.slots.get(index) {
+            let gap = (slot.left - previous_end).max(0.);
+            previous_end = slot.left + slot.width;
+            (slot.width, gap, slot.opacity)
+        } else {
+            (
+                if active {
+                    shelf.address
+                } else {
+                    shelf.inactive
+                },
+                if index == 0 { 0. } else { shelf.spacing },
+                1.,
+            )
+        };
+        let row = if active {
+            address(c, tab, shelf, width, moving, window, cx)
+        } else {
             tab_target(c, tab, shelf.row, shelf.row / 2., false, window, cx)
-                .w(px(shelf.inactive))
                 .justify_center()
                 .map(|row| {
                     TabControl::backing(row, c.is_selected(&tab.id).then_some(p.row_selected))
                 })
-                .child(favicon(c, tab, shelf.icon, false, false))
-                .into_any_element()
-        });
+                .child(
+                    favicon(c, tab, shelf.icon, false, false)
+                        .when(width > shelf.inactive, |icon| {
+                            icon.right(px((width - shelf.inactive) / 2.))
+                        }),
+                )
+        };
+        Some(
+            row.w(px(width))
+                .ml(px(gap))
+                .when(moving, |row| row.overflow_hidden().opacity(opacity))
+                .when(active && reveal < 1., |row| {
+                    row.opacity(reveal).scale(SHRUNK + (1. - SHRUNK) * reveal)
+                }),
+        )
+    });
     let tabs = div()
         .id("canoe-tabs")
         .role(Role::TabList)
@@ -192,7 +297,6 @@ pub(super) fn render(
         .h(px(shelf.row))
         .flex()
         .items_center()
-        .gap(px(shelf.spacing))
         .overflow_x_scroll()
         .track_scroll(&scroll)
         .children(cells);
@@ -201,11 +305,17 @@ pub(super) fn render(
     } else {
         ink(DAY_PAPER)
     };
-    div()
+    let sliding = frame.marker.filter(|_| moving && !shelf.private_home());
+    let bar = div()
         .id("canoe-shelf")
         .absolute()
         .left(px(shelf.left))
-        .bottom(px(shelf.bottom))
+        .bottom(px(shelf.bottom - (1. - showing.shown) * SHIFT))
+        .when(showing.shown < 1., |bar| {
+            bar.opacity_group()
+                .opacity(showing.shown)
+                .scale(SHRUNK + (1. - SHRUNK) * showing.shown)
+        })
         .w(px(shelf.width))
         .h(px(shelf.height))
         .flex()
@@ -220,21 +330,49 @@ pub(super) fn render(
         })
         .child(history(c, shelf, true))
         .child(history(c, shelf, false))
-        .when(shelf.reload(), |bar| {
-            if let Some(tab) = c.active {
-                bar.child(reload(c, tab, false))
+        .when(frame.reload > 0., |bar| {
+            let slot = control_slot(frame.reload, shelf.controls);
+            bar.child(if shelf.reload() {
+                slot.children(c.active.map(|tab| reload(c, tab, false)))
             } else {
-                bar.child(div().w(px(shelf.controls)))
-            }
+                slot
+            })
         })
         .when(!shelf.narrow, |bar| {
             bar.child(divider(p).ml(px(tokens::space::M)))
         })
-        .child(div().flex_none().mx(px(shelf.gutter)).child(tabs))
+        .child(
+            div()
+                .relative()
+                .flex_none()
+                .mx(px(shelf.gutter))
+                .children(sliding.map(|slot| {
+                    TabControl::backing(
+                        div()
+                            .absolute()
+                            .left(px(slot.left))
+                            .w(px(slot.width))
+                            .h(px(shelf.row))
+                            .rounded(px(shelf.row / 2.)),
+                        p.row_selected,
+                    )
+                }))
+                .child(tabs),
+        )
         .when(!shelf.narrow, |bar| {
             bar.child(divider(p).mr(px(tokens::space::M)))
         })
         .child(plus(c, shelf.controls))
-        .when(shelf.overview, |bar| bar.child(all_tabs(c, shelf.controls)))
-        .into_any_element()
+        .when(frame.overview > 0., |bar| {
+            bar.child(
+                control_slot(frame.overview, shelf.controls).when(shelf.overview, |slot| {
+                    slot.child(all_tabs(c, shelf.controls))
+                }),
+            )
+        });
+    if showing.leaving {
+        inert(bar)
+    } else {
+        bar.into_any_element()
+    }
 }

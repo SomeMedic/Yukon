@@ -85,10 +85,6 @@ impl From<MarkLayer> for WinterMarkLayer {
     }
 }
 
-pub fn mark_layer(color: ProfileColor, layer: MarkLayer) -> Arc<Image> {
-    themed_mark_layer(color.spec().swatch, false, layer)
-}
-
 pub fn themed_mark_layer(accent: RgbaColor, dark: bool, layer: MarkLayer) -> Arc<Image> {
     crate::winter_icon::themed_mark_layer_svg(accent, dark, layer.into())
 }
@@ -603,7 +599,7 @@ mod tests {
     fn every_profile_colour_has_all_three_mark_layers() {
         for color in ProfileColor::ALL {
             for layer in MarkLayer::PAINT_ORDER {
-                let image = mark_layer(color, layer);
+                let image = themed_mark_layer(color.spec().swatch, false, layer);
                 assert_eq!(image.format(), ImageFormat::Svg, "{color:?} {layer:?}");
                 assert!(image.bytes().starts_with(b"<svg "), "{color:?} {layer:?}");
             }

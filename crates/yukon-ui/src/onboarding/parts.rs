@@ -21,7 +21,7 @@ pub const COLUMN_PAD: f32 = yukon_theme::tokens::space::HUGE;
 pub const TITLE_BAR: f32 = 76.0;
 pub const PREVIEW_BELOW: f32 = 880.0;
 pub const SECTION_GAP: f32 = 64.0;
-pub const PEEK_OPACITY: f32 = yukon_theme::tokens::opacity::TINT_HOVER;
+pub const PEEK_OPACITY: f32 = yukon_theme::tokens::opacity::STATUS_EDGE;
 pub const PANE_MARGIN: f32 = yukon_theme::tokens::space::XL;
 pub const PANE_PAD: f32 = 40.0;
 pub const MOCK_ASPECT: f32 = 1.42;
@@ -68,11 +68,19 @@ pub(super) fn shade(alpha: f32) -> Hsla {
 
 impl Ink {
     pub fn of(look: &Look) -> Ink {
-        let roles = &look.theme.roles;
-        let dark = look.dark;
-        let actions = Colors::over_backdrop(dark, look.glass);
-        let p = actions.control_palette(&look.p);
-        let choice = ChoiceMaterial::over_backdrop(look, &p);
+        let p = look.p;
+        let dark = p.dark;
+        let actions = Colors {
+            primary: p.form_accent,
+            primary_hover: p.go_hover,
+            primary_text: p.on_accent,
+            button_text: p.text,
+            no_thanks_text: p.text,
+            no_thanks_border: p.divider,
+            ..Colors::over_backdrop(dark, look.glass)
+        };
+        let mut choice = ChoiceMaterial::over_backdrop(look, &p);
+        choice.ink.edge_selected = p.form_accent;
         Ink {
             p,
             choice,
@@ -89,7 +97,13 @@ impl Ink {
             progress_track: p.progress_track,
             separator: p.divider,
             ring_on: choice.ink.radio.on,
-            stage: hsla(roles.card),
+            stage: p.browser_surface().opacity(
+                if look.high_contrast || !crate::look::glass_permitted() {
+                    1.
+                } else {
+                    yukon_theme::tokens::opacity::TINT_WASH
+                },
+            ),
             card: if dark {
                 hsla(yukon_theme::tokens::ONBOARDING_CARD_DARK)
             } else {
@@ -106,15 +120,24 @@ pub use crate::primitives::controls::flow_buttons::{BUTTON_HEIGHT, Click};
 pub const STEP_TITLE_TRACKING: f32 = -0.4;
 
 pub fn step_title(title: &str, ink: &Ink) -> AnyElement {
-    crate::primitives::tracked_text::tracked_text(
-        crate::settings::rows::shown_keys(title),
-        26.,
-        32.,
-        STEP_TITLE_TRACKING,
-    )
-    .weight(FontWeight::LIGHT)
-    .color(ink.title)
-    .into_any_element()
+    let canoe = ink.p.browser_theme == yukon_theme::BrowserTheme::Canoe;
+    div()
+        .when(canoe, |el| el.font_family("Georgia"))
+        .child(
+            crate::primitives::tracked_text::tracked_text(
+                crate::settings::rows::shown_keys(title),
+                26.,
+                32.,
+                STEP_TITLE_TRACKING,
+            )
+            .weight(if canoe {
+                FontWeight::BOLD
+            } else {
+                FontWeight::SEMIBOLD
+            })
+            .color(ink.title),
+        )
+        .into_any_element()
 }
 
 pub fn tag(title: impl Into<SharedString>, ink: &Ink) -> AnyElement {
@@ -489,31 +512,32 @@ mod tests {
     use super::*;
 
     #[test]
-    fn backdrop_choices_and_sliders_use_the_neutral_ring_in_both_appearances() {
-        let state = crate::mock::fresh_state();
-        for appearance in [gpui::WindowAppearance::Dark, gpui::WindowAppearance::Light] {
-            let mut look = Look::new(&state, "missing", appearance);
-            let neutral = look.p.ring_radio_on;
-            assert_ne!(neutral, look.p.form_accent);
-            for glass in [false, true] {
-                look.glass = glass;
-                for contrast in [false, true] {
-                    look.high_contrast = contrast;
-                    let ink = Ink::of(&look);
-                    assert_eq!(ink.p.form_accent, neutral);
-                    assert_eq!(ink.p.on_accent, ink.actions.primary_text);
-                    assert_eq!(ink.choice.ink.radio.on, neutral);
-                    assert_eq!(ink.choice.ink.radio.dot, ink.actions.primary_text);
-                    let edge = if contrast {
-                        neutral
-                    } else {
-                        neutral.opacity(yukon_theme::tokens::opacity::TINT_HOVER)
-                    };
-                    assert_eq!(ink.choice.ink.edge_selected, edge);
-                    assert_eq!(
-                        ink.choice.ink.selected,
-                        crate::primitives::controls::PushButton::card_fill(true, &ink.p)
-                    );
+    fn every_theme_carries_its_accent_into_setup_controls_and_actions() {
+        use yukon_theme::BrowserTheme;
+        let mut state = crate::mock::fresh_state();
+        for theme in [
+            BrowserTheme::Lagoon,
+            BrowserTheme::Carbon,
+            BrowserTheme::Canoe,
+        ] {
+            std::sync::Arc::make_mut(&mut state.settings).browser_theme = theme;
+            for appearance in [gpui::WindowAppearance::Dark, gpui::WindowAppearance::Light] {
+                let mut look = Look::new(&state, "missing", appearance);
+                for glass in [false, true] {
+                    look.glass = glass;
+                    for contrast in [false, true] {
+                        look.high_contrast = contrast;
+                        let ink = Ink::of(&look);
+                        let colors = theme.colors(ink.dark);
+                        assert_eq!(ink.p.browser_theme, theme);
+                        assert_eq!(ink.actions.primary, hsla(colors.accent));
+                        assert_eq!(ink.actions.primary_text, hsla(colors.on_accent));
+                        assert_eq!(ink.choice.ink.edge_selected, ink.actions.primary);
+                        assert_eq!(ink.choice.ink.radio.on, ink.actions.primary);
+                        assert_eq!(ink.choice.ink.radio.dot, ink.actions.primary_text);
+                        assert_eq!(ink.title, hsla(colors.text));
+                        assert_eq!(ink.subtitle, hsla(colors.secondary));
+                    }
                 }
             }
         }

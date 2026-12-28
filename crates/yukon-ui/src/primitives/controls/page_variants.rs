@@ -30,14 +30,6 @@ impl super::PushButton {
         Self::card(id, label, selected, p).px(px(space::L))
     }
 
-    pub(crate) fn card_row_face<E: Styled + ParentElement>(
-        face: E,
-        selected: bool,
-        p: &Palette,
-    ) -> E {
-        Self::card_face(face, selected, p).px(px(space::L))
-    }
-
     pub(crate) fn card_tile(
         id: impl Into<gpui::ElementId>,
         label: impl Into<SharedString>,

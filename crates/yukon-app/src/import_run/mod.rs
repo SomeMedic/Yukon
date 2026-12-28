@@ -206,8 +206,28 @@ fn run_locked(coordinator: &AppCoordinator, plan: ImportPlan, locked: Vec<String
                     });
                 }
             };
+            let checked = |kind: &'static str| {
+                if let Some(coordinator) = me.upgrade() {
+                    coordinator.post(move |coordinator| {
+                        coordinator.update_import(run, |progress| {
+                            if !progress.finished
+                                && let Some(stage) =
+                                    progress.stages.iter_mut().find(|s| s.key == kind)
+                                && stage.state == StageState::Running
+                            {
+                                stage.source_checked = true;
+                            }
+                        });
+                    });
+                }
+            };
             let read = yukon_telemetry::counts::counting_under(consent.clone(), || {
                 let patience = Patience::new(&cancel, waits, &tell);
+                let patience = if plan.profiles.len() == 1 {
+                    patience.report_checks(&checked)
+                } else {
+                    patience
+                };
                 read_plan_patiently(&plan, home.as_deref(), unlocked, &patience)
             });
             if cancel.load(Ordering::Acquire) {
@@ -228,6 +248,15 @@ fn run_locked(coordinator: &AppCoordinator, plan: ImportPlan, locked: Vec<String
                             .lock()
                             .imported_folders
                             .get_or_insert(folders);
+                    }
+                    if read.is_ok() && !cancel.load(Ordering::Acquire) {
+                        coordinator.update_import(run, |progress| {
+                            for stage in &mut progress.stages {
+                                if stage.state == StageState::Running {
+                                    stage.source_checked = true;
+                                }
+                            }
+                        });
                     }
                     coordinator.apply_import_after_asking(run, cancel, plan, read, consent)
                 });

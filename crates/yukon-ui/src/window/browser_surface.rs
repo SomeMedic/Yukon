@@ -153,9 +153,13 @@ pub(super) fn navigation(
             .absolute()
             .inset_0()
             .child(super::theme_toolbar::private_header(&private))
-            .when(theme == BrowserTheme::Canoe && !panel_shown, |root| {
+            .when(theme == BrowserTheme::Canoe, |root| {
                 root.child(crate::sidebar::theme_rails::render(
-                    &private, true, window, cx,
+                    &private,
+                    true,
+                    panel_shown,
+                    window,
+                    cx,
                 ))
             })
             .into_any_element();
@@ -165,8 +169,13 @@ pub(super) fn navigation(
             .layout
             .sidebar
             .map(|_| crate::sidebar::lagoon::render(c, home, window, cx)),
-        BrowserTheme::Canoe if panel_shown => None,
-        _ => Some(crate::sidebar::theme_rails::render(c, home, window, cx)),
+        _ => Some(crate::sidebar::theme_rails::render(
+            c,
+            home,
+            panel_shown,
+            window,
+            cx,
+        )),
     };
     div()
         .absolute()

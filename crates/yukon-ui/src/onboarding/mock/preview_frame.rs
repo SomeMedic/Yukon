@@ -8,6 +8,7 @@ struct SourcePage {
     height: f32,
     opacity: f32,
     target: LandingTarget,
+    colors: yukon_theme::BrowserColors,
 }
 
 pub(in crate::onboarding) struct PreviewFrame {
@@ -57,12 +58,14 @@ impl PreviewFrame {
         (body, height): (AnyElement, f32),
         opacity: f32,
         target: LandingTarget,
+        colors: yukon_theme::BrowserColors,
     ) {
         self.source = Some(SourcePage {
             body,
             height,
             opacity,
             target,
+            colors,
         });
     }
 
@@ -71,7 +74,7 @@ impl PreviewFrame {
         k: Kit,
         motion: &Values,
         inset: f32,
-        accent: RgbaColor,
+        theme: yukon_theme::BrowserTheme,
     ) -> AnyElement {
         if self.source.as_ref().is_some_and(|page| page.opacity == 1.) {
             return fill().into_any_element();
@@ -86,7 +89,7 @@ impl PreviewFrame {
                 },
                 inset,
                 Slots {
-                    welcome: Some(nearest_preset(accent)),
+                    welcome: Some(theme),
                     crumb: Some(None),
                     ..slots(BLANK)
                 },
@@ -114,6 +117,7 @@ impl PreviewFrame {
                  height,
                  opacity,
                  target,
+                 colors,
              }| {
                 let s = k.g.s;
                 let top = STRIP_H * s;
@@ -121,10 +125,14 @@ impl PreviewFrame {
                 let fit = ((self.width - 4. * inset) / crate::onboarding::source::ROW_WIDTH)
                     .min((self.height - top - 3. * inset) / height)
                     .clamp(0.01, 1.);
-                let tint = k.look.tint.map(c);
+                let tint = [colors.panel.mix(colors.accent, 0.15), colors.surface].map(c);
                 let scale = s * crate::scale::current();
                 fading_layer(opacity)
-                    .child(backdrop(k, DEFAULT_WINDOW_CORNER_RADIUS))
+                    .child(fill().rounded(radius).bg(gpui::linear_gradient(
+                        155.,
+                        gpui::linear_color_stop(tint[0], 0.),
+                        gpui::linear_color_stop(tint[1], 1.),
+                    )))
                     .child(
                         fill()
                             .debug_selector(|| "onboarding-import-page".into())
@@ -133,7 +141,7 @@ impl PreviewFrame {
                             .right(px(inset))
                             .bottom(px(inset))
                             .rounded(px(card_radius(CARD_INSET) * s))
-                            .bg(c(k.look.page))
+                            .bg(c(colors.panel))
                             .flex()
                             .items_center()
                             .justify_center()

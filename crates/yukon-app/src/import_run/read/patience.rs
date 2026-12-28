@@ -114,6 +114,7 @@ pub(crate) struct Patience<'a> {
     cancel: &'a AtomicBool,
     waits: Waits,
     tell: &'a dyn Fn(Option<QuietPart>),
+    checked: Option<&'a dyn Fn(&'static str)>,
     named: Cell<Option<&'static str>>,
     misses: Cell<u32>,
     gave_up: Cell<bool>,
@@ -130,6 +131,7 @@ impl<'a> Patience<'a> {
             cancel,
             waits,
             tell,
+            checked: None,
             named: Cell::new(None),
             misses: Cell::new(0),
             gave_up: Cell::new(false),
@@ -139,6 +141,11 @@ impl<'a> Patience<'a> {
 
     pub(crate) fn unheard(cancel: &'a AtomicBool) -> Self {
         Patience::new(cancel, Waits::Real, &|_| {})
+    }
+
+    pub(crate) fn report_checks(mut self, checked: &'a dyn Fn(&'static str)) -> Self {
+        self.checked = Some(checked);
+        self
     }
 
     pub(crate) fn cancelled(&self) -> bool {
@@ -194,6 +201,13 @@ impl<'a> Patience<'a> {
             return None;
         }
         let found = self.wait_for(part, read);
+        if found.is_some()
+            && !self.cancelled()
+            && let Some(checked) = self.checked
+            && let [kind] = part.kinds
+        {
+            checked(kind);
+        }
         if found.is_none() && !self.cancelled() {
             yukon_telemetry::counts::count("import_parts_unanswered");
             self.gave_up.set(true);
@@ -336,4 +350,18 @@ fn stood_in<T: Send + 'static>(
             None => read(),
         }
     }
+}
+
+#[test]
+fn transfer_reports_only_answered_single_category_reads() {
+    let cancel = AtomicBool::new(false);
+    let reported = RefCell::new(Vec::new());
+    let checked = |kind| reported.borrow_mut().push(kind);
+    let reader = Patience::unheard(&cancel).report_checks(&checked);
+    assert_eq!(reader.part(&HISTORY, |_| 42), Some(42));
+    assert_eq!(reader.part(&SIDEBAR, |_| 5), Some(5));
+    assert_eq!(reader.part(&PROFILES, |_| 2), Some(2));
+    cancel.store(true, Ordering::Release);
+    assert_eq!(reader.part(&BOOKMARKS, |_| 1), None);
+    assert_eq!(*reported.borrow(), ["history"]);
 }

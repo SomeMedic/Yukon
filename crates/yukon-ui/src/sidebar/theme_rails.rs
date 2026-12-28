@@ -18,11 +18,11 @@ use crate::primitives::controls::{
 use crate::primitives::favicon::{render_favicon, resolve_listed_favicon, tab_favicon_of};
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::theme_bridge::hsla as ink;
-use crate::primitives::tokens::{self, ShadowLevel, radius, typography::TextRole};
+use crate::primitives::tokens::{self, radius, typography::TextRole};
 use crate::scale::px;
 use crate::sidebar::{row_look, tab_row};
 use crate::window::chrome::{Chrome, TabDrag, TabDragGhost, tab_title};
-use geometry::{Page, Rail, Shelf};
+use geometry::{Page, Rail};
 use gpui::{
     AnyElement, App, Div, IntoElement, MouseButton, ParentElement, ScrollHandle, SharedString,
     Stateful, Styled, Window, div, prelude::*,
@@ -33,7 +33,6 @@ use yukon_state::{
     tabs::{SecurityState, Tab},
     windows::{Popover, WindowKind},
 };
-use yukon_theme::layout::session_pages::{PRIVATE_TAB_ICON, PRIVATE_TAB_LABEL};
 use yukon_theme::{BrowserTheme, RgbaColor};
 
 const ACTIVE_CARBON: RgbaColor = RgbaColor::WHITE;
@@ -41,19 +40,18 @@ const ACTIVE_INK: RgbaColor = RgbaColor::BLACK;
 const PROFILE_START: RgbaColor = RgbaColor::hex(0x86b9ff);
 const PROFILE_END: RgbaColor = RgbaColor::hex(0x4275da);
 
-pub(crate) fn render(c: &Chrome<'_>, home: bool, window: &mut Window, cx: &mut App) -> AnyElement {
+pub(crate) fn render(
+    c: &Chrome<'_>,
+    home: bool,
+    panel_shown: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
     let theme = c.p.browser_theme;
-    let mut tabs = c.sections.ordered_open_tabs();
-    if let Some(active) = c.active
-        && !active.live.peek
-        && !tabs.contains(&active.id)
-    {
-        tabs.push(active.id.clone());
-    }
-    let narrow = theme.narrow(c.layout.width);
-    let selected = tabs.iter().position(|id| c.is_active(id));
     match theme {
         BrowserTheme::Carbon => {
+            let (tabs, selected) = open_tabs(c);
+            let narrow = theme.narrow(c.layout.width);
             let scroll = reveal_selected(c, selected, tabs.len(), Page::Web, window, cx);
             let [width, top, _, _] = theme.insets(c.layout.width);
             let rail = Rail::fit(width, top, c.layout.height, narrow, tabs.len());
@@ -64,32 +62,21 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, window: &mut Window, cx: &mut A
             };
             carbon(c, rail, &tabs, scroll, marker, window, cx)
         }
-        BrowserTheme::Canoe => {
-            let page = if private(c)
-                && c.active.is_some_and(|tab| {
-                    tab.shows_new_tab()
-                        && !c.shows_extension_new_tab_page(Some(tab))
-                        && c.state.split_of(tab.id.as_str()).is_none()
-                }) {
-                Page::PrivateHome
-            } else if crate::sidebar::search_tabs::is_open(c.window.id.as_str())
-                || (!c.state.settings.show_full_url
-                    && c.active.is_some_and(|tab| {
-                        crate::window::chrome::internal_title(&tab.url).is_some()
-                    }))
-            {
-                Page::Internal
-            } else if home {
-                Page::Home
-            } else {
-                Page::Web
-            };
-            let shelf = Shelf::fit(c.layout.width, narrow, page, tabs.len());
-            let scroll = reveal_selected(c, selected, tabs.len(), page, window, cx);
-            canoe::render(c, shelf, &tabs, scroll, window, cx)
-        }
+        BrowserTheme::Canoe => canoe::render(c, home, panel_shown, window, cx),
         BrowserTheme::Lagoon => div().into_any_element(),
     }
+}
+
+fn open_tabs(c: &Chrome) -> (Vec<TabId>, Option<usize>) {
+    let mut tabs = c.sections.ordered_open_tabs();
+    if let Some(active) = c.active
+        && !active.live.peek
+        && !tabs.contains(&active.id)
+    {
+        tabs.push(active.id.clone());
+    }
+    let selected = tabs.iter().position(|id| c.is_active(id));
+    (tabs, selected)
 }
 
 fn reveal_selected(

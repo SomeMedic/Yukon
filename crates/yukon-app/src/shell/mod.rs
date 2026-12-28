@@ -180,7 +180,6 @@ pub struct Shell {
     menus: platform::MenuState,
     presented_browser: bool,
     opened_browser: bool,
-    onboarding_waits: Option<UtilityWindowKind>,
     pending_focus: Option<(WindowId, Option<String>)>,
     interface_scale: f32,
     health_refreshed: Option<std::time::Instant>,
@@ -206,7 +205,6 @@ impl Shell {
             menus: platform::MenuState::default(),
             presented_browser: false,
             opened_browser: false,
-            onboarding_waits: None,
             pending_focus: None,
             interface_scale: yukon_ui::scale::current(),
             health_refreshed: None,
@@ -302,6 +300,9 @@ impl Shell {
                 continue;
             }
             self.apply(effect, cx);
+        }
+        if self.coordinator.waiting_for_onboarding() && !self.onboarding_open(cx) {
+            self.coordinator.resume_after_onboarding();
         }
         std::mem::take(&mut self.opened_browser)
     }
@@ -415,9 +416,6 @@ impl Shell {
         }
         self.presented_browser = true;
         self.opened_browser = true;
-        if let Some(kind) = self.onboarding_waits.take() {
-            self.open_utility(kind, cx);
-        }
     }
 
     fn present(

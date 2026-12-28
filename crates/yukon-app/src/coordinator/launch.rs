@@ -124,6 +124,19 @@ impl AppCoordinator {
         }
         #[cfg(test)]
         crate::test_fixtures::app_starts();
+        let saved = self
+            .config
+            .data_dir
+            .as_deref()
+            .and_then(crate::onboarding_doc::read)
+            .map(|record| crate::onboarding_launch::SavedOnboarding::of_record(&record));
+        let onboarding = crate::onboarding_launch::launch_window(
+            self.config.onboarding,
+            self.config.background,
+            saved,
+        );
+        self.waiting_for_onboarding
+            .store(onboarding.is_some(), Ordering::Release);
         self.sync_control_server();
         self.load_last_tab_policy();
         self.report_cli_active_tab();
@@ -166,22 +179,23 @@ impl AppCoordinator {
         self.effect(ShellEffect::InstallMenu);
         self.start_live();
         self.start_tab_lifecycle();
-        let saved = self
-            .config
-            .data_dir
-            .as_deref()
-            .and_then(crate::onboarding_doc::read)
-            .map(|record| crate::onboarding_launch::SavedOnboarding::of_record(&record));
-        if let Some(kind) = crate::onboarding_launch::launch_window(
-            self.config.onboarding,
-            self.config.background,
-            saved,
-        ) {
+        if let Some(kind) = onboarding {
+            let _ = self.resolve_profile(&self.store.snapshot().last_active_profile());
             crate::app_icon_choice::warm_previews();
             self.effect(ShellEffect::OpenUtility(kind));
         }
         self.schedule_release_notes_after_update();
         self.finish_profile_deletions();
         self.mark_dirty();
+    }
+
+    pub(crate) fn waiting_for_onboarding(&self) -> bool {
+        self.waiting_for_onboarding.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn resume_after_onboarding(&self) {
+        if self.waiting_for_onboarding.swap(false, Ordering::AcqRel) {
+            self.mark_dirty();
+        }
     }
 }

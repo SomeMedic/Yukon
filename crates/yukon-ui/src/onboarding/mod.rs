@@ -9,6 +9,7 @@ pub mod parts;
 mod pins;
 pub mod plugins_step;
 pub mod preview;
+mod scene;
 mod screens;
 pub mod section_pager;
 pub mod setup_code;
@@ -116,6 +117,7 @@ pub struct OnboardingWindowView {
     pub(crate) mock: mock::MockWindow,
     pub(crate) director: mock::SceneDirector,
     pub(crate) stage: preview::Stage,
+    scene: scene::Scene,
     pub(crate) setup_code: Option<setup_screen::SetupCode>,
     pub(crate) leaving: Option<(Instant, bool)>,
     pub(crate) overlay: overlay_motion::OverlayMotion,
@@ -222,6 +224,7 @@ impl OnboardingWindowView {
             mock: mock::MockWindow::new(),
             director: mock::SceneDirector::new(None),
             stage: preview::Stage::default(),
+            scene: scene::Scene::default(),
             setup_code: None,
             leaving: None,
             overlay: if picker {
@@ -1450,7 +1453,8 @@ impl OnboardingWindowView {
         let root = div()
             .when_some(fade, |this, fade| this.opacity(fade))
             .id("onboarding-window")
-            .children(self.backdrop.fallback(window))
+            .bg(ink.p.browser_surface())
+            .child(self.scenery(&ink, window, cx, now))
             .key_context("YukonWindow OnboardingWindow")
             .track_focus(&self.focus)
             .size_full()
@@ -1513,6 +1517,17 @@ impl OnboardingWindowView {
             .child(
                 div()
                     .w(px(COLUMN.min(width)))
+                    .bg(scene::paper(&ink))
+                    .relative()
+                    .child(
+                        div()
+                            .absolute()
+                            .right_0()
+                            .top_0()
+                            .bottom_0()
+                            .w(px(parts::PANEL_BORDER))
+                            .bg(ink.separator),
+                    )
                     .flex_none()
                     .h_full()
                     .flex()

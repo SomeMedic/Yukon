@@ -226,6 +226,7 @@ impl OnboardingWindowView {
                     ),
                     source,
                     self.stage.landing.clone(),
+                    ink.p.browser_theme.colors(ink.dark),
                 );
             }
             let ending = current == Some(QuestionId::Outro);
@@ -350,6 +351,7 @@ impl OnboardingWindowView {
                 &yukon_theme::tokens::onboarding::PREVIEW_PANE_SHADOW,
                 ink.dark,
             ))
+            .shadow_outside_only()
             .child(
                 div()
                     .absolute()
