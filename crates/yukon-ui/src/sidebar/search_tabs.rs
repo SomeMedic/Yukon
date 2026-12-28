@@ -643,6 +643,19 @@ pub(crate) fn query(window: &str) -> Option<String> {
     OPEN.with(|o| o.borrow().get(window).map(|search| search.query.clone()))
 }
 
+fn apply_filter(
+    key: &str,
+    input: &Entity<TextInput>,
+    next: String,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    input.update(cx, |field, cx| field.set_text(&next, false, cx));
+    update_query(key, next);
+    focus_input(input, window, cx);
+    window.refresh();
+}
+
 fn update_query(key: &str, query: String) {
     OPEN.with(|o| {
         if let Some(search) = o.borrow_mut().get_mut(key) {

@@ -2,6 +2,7 @@ use std::cell::LazyCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use yukon_state::actions::Action;
 use yukon_state::groups::{self, GroupColor, Groups, TabGroup};
 use yukon_state::model::{PageKind, TabPage};
@@ -14,7 +15,6 @@ use yukon_state::sync_engine::{IndexMap, IndexSet, assign_positions};
 use yukon_state::tabs::Tab;
 use yukon_state::windows::WindowKind;
 use yukon_state::{BrowserState, GroupId, ProfileId, TabId, WindowId};
-use serde_json::{Value, json};
 
 use super::{home_window, keys_in_use, main_windows, new_group_id, new_tab_id, pinned_members};
 use crate::adapters::{CycleContext, PROFILE_OPEN_TABS};
@@ -113,6 +113,7 @@ pub fn regular_open_tab(s: &BrowserState, t: &Tab, members: &HashSet<TabId>) -> 
             .get(&t.window_id)
             .is_some_and(|w| w.kind == WindowKind::Main)
         && !t.live.peek
+        && !t.is_ghost()
 }
 
 pub fn synced_open_tab(s: &BrowserState, t: &Tab, members: &HashSet<TabId>) -> bool {

@@ -32,6 +32,8 @@
     "crates/yukon-app/src/extension_windows.rs": ["extension_focused_window"],
     "crates/yukon-app/src/extensions.rs": ["install_notice_window", "install_prompt_for"],
     "crates/yukon-app/src/favicons/cleanup.rs": ["listed_icons"],
+    "crates/yukon-app/src/fieldkit/timeline.rs": ["preview", "restore"],
+    "crates/yukon-app/src/fieldkit/timeline/moment.rs": ["available", "label", "weight"],
     "crates/yukon-app/src/gpu_access.rs": ["browser_windows"],
     "crates/yukon-app/src/held_windows.rs": ["at_launch", "show_held_window_in", "shown_state"],
     "crates/yukon-app/src/hidden_pages/macos.rs": ["release_closed_hidden_pages"],
@@ -116,6 +118,8 @@
   "givenShownState": {
     "crates/yukon-app/src/control_ops/menus/macos.rs": ["menu_bar_rows"],
     "crates/yukon-app/src/download_watch.rs": ["downloads_shown"],
+    "crates/yukon-app/src/fieldkit/timeline.rs": ["observe_timeline"],
+    "crates/yukon-app/src/fieldkit/trail.rs": ["observe_trail"],
     "crates/yukon-app/src/last_window.rs": ["quits_without_windows"],
     "crates/yukon-app/src/launch_journey.rs": ["launch_keys", "note_launch_keys"],
     "crates/yukon-app/src/menu_bridge/macos/mod.rs": ["menu_bookmarks", "menu_context", "menu_extensions"],

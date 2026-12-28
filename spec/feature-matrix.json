@@ -121,6 +121,15 @@
       "iphone": "implemented",
       "android": "implemented"
     },
+    "ghost-tabs": {
+      "title": "Disposable WebKit tabs inside a regular window",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "not-applicable:webkit-engine-is-macos-only",
+      "windows": "not-applicable:webkit-engine-is-macos-only",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "history": {
       "title": "Browsing history",
       "core": "yukon-browsing-core, yukon-mobile-store",
@@ -147,6 +156,15 @@
       "linux": "implemented",
       "iphone": "implemented",
       "android": "implemented"
+    },
+    "live-tiles": {
+      "title": "Live text fragments from open Chromium tabs on the new tab page",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
     },
     "media-mini-player": {
       "title": "Media Mini Player & background audio",
@@ -214,6 +232,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "radar": {
+      "title": "Local change notifications for selected text in loaded Chromium tabs",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "reader-mode": {
       "title": "Reader Mode",
       "core": "platform-native",
@@ -238,6 +265,15 @@
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
+    "snapshots": {
+      "title": "Profile-local offline text copies and comparison with an open Chromium page",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
     },
@@ -279,6 +315,33 @@
       "linux": "shared",
       "iphone": "shared",
       "android": "shared"
+    },
+    "time-machine": {
+      "title": "Session timeline of visited tabs and recovery into new windows",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
+    "trail": {
+      "title": "Tree of committed tab visits and their openers in this session",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
+    "universal-find": {
+      "title": "Find and highlight text across open Chromium documents",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
     }
   },
   "settings": {

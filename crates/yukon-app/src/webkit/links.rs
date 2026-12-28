@@ -32,7 +32,7 @@ fn action_for(
 ) -> Option<LinkAction> {
     let source = state.tab(tab.as_str())?;
     let window = state.window(source.window_id.as_str())?;
-    if window.kind != WindowKind::Main || source.live.peek || !web_url(url) {
+    if window.kind != WindowKind::Main || source.is_ghost() || source.live.peek || !web_url(url) {
         return None;
     }
     let (peek, split) = link_keys(state);

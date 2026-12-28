@@ -6,6 +6,7 @@ pub mod chrome_slots;
 mod chrome_surfaces;
 pub mod click_chain;
 pub mod content;
+pub mod fieldkit;
 pub mod file_prompt;
 pub mod host;
 pub mod host_data;
@@ -14,8 +15,8 @@ pub mod icon_picker;
 pub mod import;
 pub mod keybindings;
 pub mod launch_frames;
-pub mod little_yukon;
 pub mod little_search;
+pub mod little_yukon;
 pub mod live;
 pub mod look;
 pub mod media;
@@ -58,9 +59,9 @@ mod tests;
 use std::sync::Arc;
 
 use anyhow::Context as _;
-use yukon_state::windows::WindowKind;
 use gpui::{AnyWindowHandle, App, AppContext, px, size};
 use press_telemetry::dead_click::{self, Surface};
+use yukon_state::windows::WindowKind;
 
 pub use alert::prompt_text;
 pub use host::{
@@ -447,7 +448,10 @@ fn open_setup(
     );
     options.focus = focus;
     let browser = onboarding::intro_window::browser_frame(host.as_ref(), cx);
-    let first_run = picker && !host.onboarding_record().is_some_and(|record| record.completed);
+    let first_run = picker
+        && !host
+            .onboarding_record()
+            .is_some_and(|record| record.completed);
     if first_run
         && platform::capabilities(cx).native_onboarding_desktop()
         && let Some(display) = browser

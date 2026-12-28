@@ -43,6 +43,9 @@ pub(super) fn data_store(
     profile: &str,
     private: bool,
 ) -> Retained<WKWebsiteDataStore> {
+    if crate::page::is_ghost_profile(profile) {
+        return unsafe { WKWebsiteDataStore::nonPersistentDataStore(mtm) };
+    }
     if private {
         let base = private_base(profile).to_owned();
         return PRIVATE.with(|p| {
@@ -155,8 +158,10 @@ pub(super) fn configuration(
             &NSString::from_str("yukon"),
         );
         crate::content_rules::attach(&controller);
-        crate::plugin_scripts::attach(&controller, private);
-        crate::services::install(&controller);
+        if !crate::page::is_ghost_profile(profile) {
+            crate::plugin_scripts::attach(&controller, private);
+            crate::services::install(&controller);
+        }
         config.setUserContentController(&controller);
         config.setApplicationNameForUserAgent(Some(&NSString::from_str(&application_name(
             &safari(),
@@ -187,7 +192,9 @@ pub(super) fn prepare(web: &WKWebView, delegate: &PageDelegate, inspectable: boo
         }
     }
     delegate.watch(web);
-    crate::plugin_scripts::attach_view(web);
+    if !crate::page::is_ghost_profile(&delegate.ivars().profile.borrow()) {
+        crate::plugin_scripts::attach_view(web);
+    }
     stamp_history(delegate);
 }
 
@@ -203,6 +210,19 @@ pub(super) fn apply_mute(web: &WKWebView, on: bool) {
             let _: () = msg_send![web, _setPageMuted: next];
         }
     }
+}
+
+pub(super) fn erase_ghost_store(web: &WKWebView, profile: &str) {
+    let store = unsafe { web.configuration().websiteDataStore() };
+    if !unsafe { store.isPersistent() } {
+        remove_store_data(&store, &all_data_types(), None, Box::new(|| {}));
+    }
+    ZOOMS.with(|zooms| zooms.borrow_mut().retain(|(key, _), _| key != profile));
+    let base = private_base(profile);
+    crate::site_settings::end_private_session(base);
+    crate::certs::forget_store(&format!("private@{base}"));
+    crate::content_rules::forget_strict_passes(&format!("private@{base}"));
+    crate::downloads::release_private_hosts(base);
 }
 
 pub fn end_private_session(base_profile: &str) {

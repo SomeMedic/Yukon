@@ -55,11 +55,11 @@ impl Serialize for Session<'_> {
             "orphanedProfileData" => persisted.orphaned_profile_data,
             "settings" => state.settings,
             "settingsMeta" => state.settings_meta,
-            "windows" => Table(windows.clone().map(|w| (&w.id, w)), tables),
+            "windows" => Table(windows.clone().map(|w| (&w.id, state.window_for_session(w))), tables),
             "windowOrder" => Sequence(windows.map(|w| &w.id)),
             "focusedWindowId" => state.focus_order.iter().find(|id| saved.contains(id)),
             "lastProfileId" => state.last_profile_id,
-            "tabs" => Table(state.tabs.values().filter(|t| saved.contains(&t.window_id) && !t.profile_id.is_incognito() && !t.live.peek).map(|t| (&t.id, t.saved())), tables),
+            "tabs" => Table(state.tabs.values().filter(|t| saved.contains(&t.window_id) && !t.is_incognito() && !t.live.peek).map(|t| (&t.id, t.saved())), tables),
             "groups" => Table(state.groups.values().filter(|g| saved.contains(&g.window_id)).map(|g| (&g.id, g)), tables),
             "splits" => Table(state.splits.values().filter(|v| saved.contains(&v.window_id)).map(|v| (&v.id, v)), tables),
             "closedTabs" => Sequence(closed.tabs.iter().filter(|c| !c.tab.profile_id.is_incognito())),
@@ -84,6 +84,36 @@ const SESSION_BUDGET_BYTES: usize = crate::persistence::Limits::SESSION.max_byte
     - r#"{"backupAt":-9223372036854775808,"session":}"#.len();
 
 impl BrowserState {
+    pub fn window_for_session<'a>(
+        &self,
+        window: &'a crate::windows::BrowserWindow,
+    ) -> std::borrow::Cow<'a, crate::windows::BrowserWindow> {
+        let ordinary = |id: &crate::TabId| self.tabs.get(id).is_none_or(|t| !t.is_ghost());
+        if window.tab_ids.iter().all(ordinary) {
+            return std::borrow::Cow::Borrowed(window);
+        }
+        let mut saved = window.clone();
+        saved.tab_ids.retain(ordinary);
+        saved.active_tab_ids.retain(|profile, id| {
+            if ordinary(id) {
+                return true;
+            }
+            let fallback = saved
+                .tab_ids
+                .iter()
+                .filter_map(|tid| self.tabs.get(tid))
+                .filter(|t| &t.profile_id == profile && !t.live.peek)
+                .max_by_key(|t| t.last_active_at);
+            if let Some(next) = fallback {
+                *id = next.id.clone();
+                true
+            } else {
+                false
+            }
+        });
+        std::borrow::Cow::Owned(saved)
+    }
+
     pub fn session_json(&self) -> String {
         let json = serde_json::to_string(&Session(self)).unwrap_or_else(|_| "{}".to_owned());
         if json.len() <= SESSION_BUDGET_BYTES {

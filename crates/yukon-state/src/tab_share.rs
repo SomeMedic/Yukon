@@ -50,7 +50,7 @@ pub fn shared_tabs_in(s: &BrowserState, window: &WindowId) -> SharedTabs {
     let mut here = HashSet::new();
     let mut used: HashMap<String, Millis> = HashMap::new();
     for t in s.tabs.values() {
-        if t.pin.is_some() {
+        if t.pin.is_some() || t.is_ghost() {
             continue;
         }
         let key = family_key(t);
@@ -79,7 +79,7 @@ pub fn open_tabs_by_use<'a>(
     let view = shared_view(s, window);
     s.tabs
         .values()
-        .filter(|t| t.profile_id == *profile && !t.live.peek)
+        .filter(|t| t.profile_id == *profile && !t.live.peek && !t.is_ghost())
         .filter(|t| !view.as_ref().is_some_and(|v| v.elsewhere(t)))
         .map(|t| {
             let at = view.as_ref().map_or(t.last_active_at, |v| v.last_used(t));
@@ -100,7 +100,7 @@ pub fn command_bar_tabs<'a>(
     window: &WindowId,
 ) -> Vec<&'a Tab> {
     let mut tabs: Vec<&Tab> = s.tabs.values().map(|t| &**t).collect();
-    tabs.retain(|t| t.profile_id == *profile && !t.live.peek);
+    tabs.retain(|t| t.profile_id == *profile && !t.live.peek && !t.is_ghost());
     let here = tabs.iter().filter(|t| t.window_id == *window);
     let own: HashMap<&str, &Tab> = here.map(|t| (t.pin_key(), *t)).collect();
     tabs.retain(|t| {
@@ -141,6 +141,7 @@ pub fn tabs_handed_over(s: &BrowserState, window: &WindowId) -> Vec<TabId> {
         .values()
         .filter(|o| o.id != *window && o.kind == WindowKind::Main)
         .flat_map(|o| o.tab_ids.iter().filter_map(|t| s.tabs.get(t)))
+        .filter(|t| !t.is_ghost())
         .map(|t| &t.profile_id)
         .filter(|p| !p.is_incognito())
         .collect();
@@ -153,6 +154,7 @@ pub fn tabs_handed_over(s: &BrowserState, window: &WindowId) -> Vec<TabId> {
                     && t.live_item.is_none()
                     && !s.in_pinned_container(id.as_str())
                     && !t.live.peek
+                    && !t.is_ghost()
             })
         })
         .cloned()
@@ -167,6 +169,7 @@ pub fn shared_elsewhere(s: &BrowserState, t: &Tab) -> bool {
         || !keeps_tabs(s, &t.window_id)
         || s.in_pinned_container(t.id.as_str())
         || t.live.peek
+        || t.is_ghost()
     {
         return false;
     }

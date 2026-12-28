@@ -3,8 +3,6 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
-use yukon_engine::{ArmedPanel, NativeViewHandle};
-use yukon_state::TabId;
 use block2::RcBlock;
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject, NSObjectProtocol, ProtocolObject, Sel};
@@ -28,6 +26,8 @@ use objc2_web_kit::{
     WKUserContentController, WKUserScript, WKUserScriptInjectionTime, WKWebView,
     WKWebViewConfiguration, WKWebpagePreferences, WKWebsiteDataStore, WKWindowFeatures,
 };
+use yukon_engine::{ArmedPanel, NativeViewHandle};
+use yukon_state::TabId;
 
 use super::first_load::{
     EarlyStop, FirstLoad, FirstLoadOutcome, FirstLoadSlot, FirstLoadTarget, OwnNavigations,
@@ -401,8 +401,12 @@ impl PageDelegate {
         action: &WKNavigationAction,
         preferences: &WKWebpagePreferences,
     ) -> WKNavigationActionPolicy {
+        let ghost = crate::page::is_ghost_profile(&self.ivars().profile.borrow());
         let request = unsafe { action.request() };
         let Some(url) = request.URL() else {
+            if ghost {
+                return WKNavigationActionPolicy::Cancel;
+            }
             return WKNavigationActionPolicy::Allow;
         };
         let text = url
@@ -415,6 +419,14 @@ impl PageDelegate {
         }
         let target = unsafe { action.targetFrame() };
         let main = target.as_ref().is_some_and(|f| unsafe { f.isMainFrame() });
+        if ghost
+            && (target.is_none()
+                || (!matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https")
+                    && !(text == "about:blank"
+                        || (!main && matches!(scheme.as_str(), "blob" | "data")))))
+        {
+            return WKNavigationActionPolicy::Cancel;
+        }
         if !is_web_scheme(&scheme) {
             let source = unsafe { action.sourceFrame() };
             let from_main = source.as_ref().is_some_and(|f| unsafe { f.isMainFrame() }) || main;
@@ -427,6 +439,9 @@ impl PageDelegate {
         apply_https_policy(action, preferences, main);
         let download: bool = unsafe { msg_send![action, shouldPerformDownload] };
         if download {
+            if ghost {
+                return WKNavigationActionPolicy::Cancel;
+            }
             return WKNavigationActionPolicy::Download;
         }
         if unsafe { action.navigationType() } == WKNavigationType::LinkActivated
@@ -442,7 +457,7 @@ impl PageDelegate {
                 });
                 return WKNavigationActionPolicy::Cancel;
             }
-            if navigation::opens_beside(self, action, &text) {
+            if !ghost && navigation::opens_beside(self, action, &text) {
                 return WKNavigationActionPolicy::Cancel;
             }
         }

@@ -21,6 +21,9 @@ impl PageDelegate {
         action: &WKNavigationAction,
         features: &WKWindowFeatures,
     ) -> Option<Retained<WKWebView>> {
+        if crate::page::is_ghost_profile(&self.ivars().profile.borrow()) {
+            return None;
+        }
         let flags = unsafe { action.modifierFlags() };
         let sized = unsafe { features.width().is_some() || features.height().is_some() };
         let chosen = disposition(
@@ -74,6 +77,9 @@ impl PageDelegate {
                 .map_or(std::ptr::null_mut(), |web| Retained::as_ptr(web).cast_mut());
             handler.call((pointer,));
         });
+        if crate::page::is_ghost_profile(&self.ivars().profile.borrow()) {
+            return reply.give(None);
+        }
         let flags = unsafe { action.modifierFlags() };
         let sized = unsafe { features.width().is_some() || features.height().is_some() };
         let chosen = disposition(

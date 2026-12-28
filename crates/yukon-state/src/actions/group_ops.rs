@@ -17,7 +17,7 @@ impl Tx<'_> {
         name: &str,
         pinned: bool,
     ) -> Result<GroupId, ActionError> {
-        let tabs = &self.with_split_partners(tabs.to_vec());
+        let tabs = &self.group_candidates(tabs.to_vec())?;
         self.require_listed_tab(
             tabs.first()
                 .ok_or(ActionError::Invalid("a group needs at least one tab"))?,
@@ -776,7 +776,7 @@ impl Tx<'_> {
         group: GroupId,
         tabs: Vec<TabId>,
     ) -> Result<(), ActionError> {
-        let tabs = self.with_split_partners(tabs);
+        let tabs = self.group_candidates(tabs)?;
         let g = self
             .s
             .groups

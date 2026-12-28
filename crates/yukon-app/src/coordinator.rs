@@ -6,6 +6,7 @@ use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 
+use parking_lot::Mutex;
 use yukon_engine::{
     BrowserEngine, EngineBackend, EngineProfileId, EngineTabId, EngineWindowId, NativeView,
     NativeWindow, Rect,
@@ -13,7 +14,6 @@ use yukon_engine::{
 use yukon_state::{BrowserStore, Interest, TabId, Topics, WindowId};
 use yukon_ui::UtilityWindowKind;
 use yukon_ui::host_data::HostSignal;
-use parking_lot::Mutex;
 
 use crate::events_pump::EngineFeed;
 use crate::links::Batch;
@@ -143,6 +143,7 @@ pub const QUITS_HELD_FOR_REJECTED_UPDATE: &str = "quits_held_for_rejected_update
 pub const QUIT_HOLDS_FOR_UPDATES_TIMED_OUT: &str = "quit_holds_for_rejected_update_timed_out";
 
 pub struct AppCoordinator {
+    pub(crate) fieldkit: crate::fieldkit::Kit,
     me: Weak<AppCoordinator>,
     pub(crate) store: Arc<BrowserStore>,
     backend: EngineBackend,
@@ -268,6 +269,7 @@ impl AppCoordinator {
                     }
                 })
             }),
+            fieldkit: Default::default(),
             me: me.clone(),
             held_windows: crate::held_windows::at_launch(config.launch_window, &store.snapshot()),
             closed_window_owed: AtomicBool::new(
@@ -362,6 +364,7 @@ impl AppCoordinator {
                 }
             }
         }
+        coordinator.fieldkit.observe(&coordinator);
         coordinator.watch_control_writes();
         let weak = Arc::downgrade(&coordinator);
         let subscription =

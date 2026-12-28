@@ -293,6 +293,9 @@ pub fn driven_by_chrome(state: &BrowserState, tab: &Tab, depth: usize) -> bool {
 }
 
 fn engine_of(state: &BrowserState, tab: &Tab, depth: usize) -> PageEngine {
+    if tab.is_ghost() {
+        return PageEngine::Webkit;
+    }
     let settings = &state.settings;
     let url = page_url(tab);
     if tab.container_id.is_some() || needs_chromium(url) {
@@ -347,6 +350,9 @@ pub fn sleeps_without_loss(state: &BrowserState, tab: &Tab) -> bool {
 }
 
 pub fn engine_under_mode(state: &BrowserState, settings: &Settings, tab: &Tab) -> PageEngine {
+    if tab.is_ghost() {
+        return PageEngine::Webkit;
+    }
     if tab.container_id.is_some() {
         return PageEngine::Chromium;
     }
@@ -386,6 +392,9 @@ fn own_engine(state: &BrowserState, settings: &Settings, tab: &Tab, depth: usize
 }
 
 pub fn mode_engine_for(state: &BrowserState, tab: &Tab, url: &str) -> Option<PageEngine> {
+    if tab.is_ghost() {
+        return Some(PageEngine::Webkit);
+    }
     if tab.container_id.is_some() {
         return Some(PageEngine::Chromium);
     }
@@ -403,6 +412,9 @@ pub fn mode_engine_for(state: &BrowserState, tab: &Tab, url: &str) -> Option<Pag
 }
 
 pub fn typed_navigation_engine(state: &BrowserState, tab: &Tab, url: &str) -> PageEngine {
+    if tab.is_ghost() {
+        return PageEngine::Webkit;
+    }
     if needs_chromium(url) {
         return PageEngine::Chromium;
     }

@@ -13,9 +13,9 @@ impl Tx<'_> {
         if unique.len() < 2 || unique.len() > MAX_SPLIT_PANES {
             return Err(ActionError::Invalid("a split holds two to four tabs"));
         }
-        let first = self.require_listed_tab(&unique[0])?;
+        let first = self.require_split_tab(&unique[0])?;
         for t in &unique {
-            let tab = self.require_listed_tab(t)?;
+            let tab = self.require_split_tab(t)?;
             if tab.window_id != first.window_id || tab.profile_id != first.profile_id {
                 return Err(ActionError::Invalid(
                     "split tabs must share a window and profile",
@@ -169,7 +169,7 @@ impl Tx<'_> {
 
     pub(super) fn split_link_tab(&mut self, tab: &TabId, page: &TabId) -> Result<(), ActionError> {
         let anchor = self.s.peek_source_of(page).unwrap_or(page).clone();
-        self.require_listed_tab(tab)?;
+        self.require_split_tab(tab)?;
         let split = self.split_beside_page(tab, &anchor);
         if split.is_ok()
             && anchor != *page
@@ -185,8 +185,8 @@ impl Tx<'_> {
         if *tab == anchor {
             return Err(ActionError::Invalid("a tab can't split with itself"));
         }
-        let link = self.require_listed_tab(tab)?;
-        let lead = self.require_listed_tab(&anchor)?;
+        let link = self.require_split_tab(tab)?;
+        let lead = self.require_split_tab(&anchor)?;
         let window = lead.window_id.clone();
         if link.window_id != window || link.profile_id != lead.profile_id {
             return Err(ActionError::Invalid(
@@ -284,8 +284,8 @@ impl Tx<'_> {
         if tab == anchor {
             return Err(ActionError::Invalid("a tab can't split with itself"));
         }
-        let moving = self.require_listed_tab(tab)?;
-        let target = self.require_listed_tab(anchor)?;
+        let moving = self.require_split_tab(tab)?;
+        let target = self.require_split_tab(anchor)?;
         if moving.window_id != target.window_id || moving.profile_id != target.profile_id {
             return Err(ActionError::Invalid(
                 "split tabs must share a window and profile",
@@ -439,7 +439,7 @@ impl Tx<'_> {
         tab: &TabId,
     ) -> Result<(), ActionError> {
         let (split, held) = self.pane_taker(pane, tab)?;
-        let incoming = self.require_listed_tab(tab)?;
+        let incoming = self.require_split_tab(tab)?;
         if leaves_top_apps(&incoming, &held) {
             let copy = self.split_copy_of_top_app(tab, false)?;
             self.place_beside_panes(&held.window_id, &copy, pane);
@@ -513,7 +513,7 @@ impl Tx<'_> {
             .split_of(pane.as_str())
             .ok_or(ActionError::Invalid("the pane isn't split"))?;
         let held = self.require_tab(pane)?;
-        let incoming = self.require_listed_tab(tab)?;
+        let incoming = self.require_split_tab(tab)?;
         if split.contains(tab.as_str())
             || incoming.window_id != held.window_id
             || incoming.profile_id != held.profile_id

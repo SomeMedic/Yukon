@@ -2,6 +2,7 @@ use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use parking_lot::Mutex;
 use yukon_engine::mock::MockCall;
 use yukon_engine::{
     BrowserEngine, EngineEvent, EngineTabId, EngineWindowId, GlobalCommand, HostPolicy,
@@ -13,7 +14,6 @@ use yukon_state::tabs::FindState;
 use yukon_state::windows::WindowKind;
 use yukon_state::{Action, ProfileId, TabId, WindowId};
 use yukon_ui::{HostCommand, UiHost};
-use parking_lot::Mutex;
 
 use super::closing::same_tabs;
 use super::{AppCoordinator, ClosingPages, CoordinatorConfig, ShellEffect, action_name};
@@ -623,7 +623,10 @@ fn onboarding_resumes_before_native_windows_and_keeps_restored_and_incoming_tabs
     assert!(opened_windows(&app).is_empty());
     app.resume_after_onboarding();
     app.pump();
-    assert_eq!(opened_windows(&app), [window.clone()]);
+    assert_eq!(
+        opened_windows(&app).as_slice(),
+        std::slice::from_ref(&window)
+    );
     app.resume_after_onboarding();
     app.pump();
     assert!(opened_windows(&app).is_empty());

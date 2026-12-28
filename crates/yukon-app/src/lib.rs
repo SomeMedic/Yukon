@@ -70,11 +70,11 @@ mod extension_window_requests;
 mod extension_windows;
 pub mod extensions;
 pub mod favicons;
-pub use yukon_fs::file_coordination;
 pub use platform::file_arms;
+pub use yukon_fs::file_coordination;
 pub mod find_replace;
-pub(crate) use yukon_fs::fs_modes;
 pub use platform::folder_watch;
+pub(crate) use yukon_fs::fs_modes;
 mod front_window;
 pub mod full_screen_menu_bar;
 pub mod global_hotkey;
@@ -120,10 +120,10 @@ pub mod link_clicks;
 pub mod link_sources;
 pub mod links;
 pub mod linux_page_keys;
-#[cfg(test)]
-mod little_yukon_prompts_tests;
 mod little_downloads;
 pub mod little_handoff;
+#[cfg(test)]
+mod little_yukon_prompts_tests;
 pub mod live;
 pub mod load_focus;
 pub mod logging;
@@ -154,6 +154,7 @@ pub mod onboarding_launch;
 pub use yukon_import_readers::opened_file;
 mod mac_switcher_keys;
 pub use platform::os_secrets;
+pub(crate) mod fieldkit;
 pub mod page_actions;
 mod page_first;
 pub mod page_icons;
@@ -186,9 +187,9 @@ pub mod pointer;
 pub mod pointer_hold;
 pub use platform::policy;
 pub mod popup_host;
+pub use platform::power_up;
 #[cfg(unix)]
 pub(crate) use yukon_fs::posix;
-pub use platform::power_up;
 pub mod premain;
 pub mod private_folder;
 pub mod private_pasteboard;
@@ -230,9 +231,9 @@ mod quit_steps;
 pub mod shutdown_watchdog;
 pub mod sidebar_edge;
 pub mod site;
+pub use platform::spawn;
 #[cfg(test)]
 pub(crate) use yukon_fs::sparse_files;
-pub use platform::spawn;
 #[path = "spawn.rs"]
 mod spawn_shared;
 pub mod state_files;

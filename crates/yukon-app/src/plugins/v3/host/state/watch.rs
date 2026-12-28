@@ -75,7 +75,7 @@ impl StateWatch {
         let mut removed_tabs = Vec::new();
         if !Arc::ptr_eq(&previous.tabs, &state.tabs) {
             for (id, tab) in state.tabs.iter() {
-                if !window_visible(state, &tab.window_id, private_windows) {
+                if tab.is_ghost() || !window_visible(state, &tab.window_id, private_windows) {
                     continue;
                 }
                 if previous
@@ -87,7 +87,8 @@ impl StateWatch {
                 }
             }
             for (id, old) in previous.tabs.iter() {
-                if visible_in(&previous.windows, &old.window_id, private_windows)
+                if !old.is_ghost()
+                    && visible_in(&previous.windows, &old.window_id, private_windows)
                     && !state.tabs.contains_key(id)
                 {
                     removed_tabs.push(id.to_string());

@@ -415,6 +415,11 @@ crate::context_menu::mac::present(
                 let policy = response_policy(response, |hsts| {
                     with_safety(self, |s| s.pending_hsts = hsts);
                 });
+                if policy == WKNavigationResponsePolicy::Download
+                    && crate::page::is_ghost_profile(&self.ivars().profile.borrow())
+                {
+                    return handler.call((WKNavigationResponsePolicy::Cancel,));
+                }
                 handler.call((policy,));
             }
 

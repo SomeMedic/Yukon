@@ -521,7 +521,7 @@ impl Tx<'_> {
                 for at in std::iter::once(*first).chain(later.iter().copied()) {
                     let id = &w.tab_ids[at];
                     let tab = &self.s.tabs[id];
-                    if !tab.url.is_empty() || tab.is_pinned() {
+                    if !tab.is_ghost() && (!tab.url.is_empty() || tab.is_pinned()) {
                         let small = w.kind == WindowKind::LittleYukon;
                         let entry = if let Some(positions) = &mut positions
                             && tab.window_id == w.id
@@ -868,7 +868,11 @@ impl Tx<'_> {
         let batch = (ids.len() > 1).then(|| self.ids.next("batch"));
         let mut lists: Vec<(Option<WindowId>, Vec<ClosedTab>)> = Vec::new();
         let mut rows = WindowRows::default();
-        for tab in ids.iter().filter_map(|id| self.s.tabs.get(id)) {
+        for tab in ids
+            .iter()
+            .filter_map(|id| self.s.tabs.get(id))
+            .filter(|t| !t.is_ghost())
+        {
             let kind = self.s.windows.get(&tab.window_id).map(|w| w.kind);
             let small = kind == Some(WindowKind::LittleYukon);
             let (index, profile_index) = rows.of(self.s, tab);

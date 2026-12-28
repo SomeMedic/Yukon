@@ -80,18 +80,34 @@ fn uuid_strings_are_hyphenated_upper_hex() {
 }
 
 #[test]
-fn store_identifiers_match_the_old_app() {
+fn persistent_store_identifiers_match_yukon_0_3_0() {
     let id = store_identifier("", "");
     assert_eq!(id[6] & 0xF0, 0x50);
     assert_eq!(id[8] & 0xC0, 0x80);
+    assert_eq!(uuid_string(&id), "27CD85FB-22C0-5F3E-92E8-9B93A2F10900");
     assert_eq!(
-        store_identifier("", ""),
-        [
-            0xe7, 0x59, 0xfb, 0xd0, 0x71, 0x5c, 0x5c, 0x5c, 0xbd, 0x62, 0xf9, 0xc9, 0x6b, 0x18,
-            0x99, 0x6d
-        ]
+        uuid_string(&store_identifier("/tmp/a", "work")),
+        "E2C93740-FCE1-5202-B500-6D739C8AF8FF"
     );
     assert_ne!(store_identifier("/tmp/a", ""), store_identifier("", ""));
+}
+
+#[test]
+fn ghost_profiles_do_not_share_their_private_base_or_match_regular_profiles() {
+    let one = ghost_profile(&TabId::new("a"));
+    let two = ghost_profile(&TabId::new("b"));
+    assert!(is_ghost_profile(&one));
+    assert!(is_ghost_profile(&two));
+    assert_ne!(private_base(&one), private_base(&two));
+    for profile in [
+        "",
+        "Default",
+        "incognito:w1@Default",
+        "incognito:ghost@work",
+    ] {
+        assert!(!is_ghost_profile(profile));
+        assert_ne!(private_base(&one), private_base(profile));
+    }
 }
 
 #[test]

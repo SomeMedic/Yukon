@@ -128,8 +128,17 @@ fn bind(delegate: &PageDelegate, spec: &PageSpec) {
 }
 
 pub fn open(spec: PageSpec) -> Option<NativeViewHandle> {
+    let ghost = crate::page::is_ghost_profile(&spec.profile);
+    if ghost
+        && (!spec.private
+            || spec.profile != crate::page::ghost_profile(&spec.tab)
+            || spec.history != crate::page::OpeningHistory::Fresh
+            || yukon_state::engines::site_of(&spec.url).is_none())
+    {
+        return None;
+    }
     if let Some(handle) = view(&spec.tab) {
-        return Some(handle);
+        return (!ghost || profile_of(&spec.tab).as_ref() == Some(&spec.profile)).then_some(handle);
     }
     let mtm = MainThreadMarker::new()?;
     if pump_closed() {
@@ -137,6 +146,13 @@ pub fn open(spec: PageSpec) -> Option<NativeViewHandle> {
     }
     let config = configuration(mtm, &spec.profile, spec.private);
     let web = make_view(mtm, &config);
+    if ghost {
+        let actual = unsafe { web.configuration().websiteDataStore() };
+        let requested = unsafe { config.websiteDataStore() };
+        if unsafe { actual.isPersistent() } || !std::ptr::eq(&*actual, &*requested) {
+            return None;
+        }
+    }
     if let Some(color) = spec.backdrop.filter(|_| !spec.url.is_empty()) {
         lay_backdrop(&web, color);
     }
@@ -396,6 +412,10 @@ pub(super) fn retire(page: Page) {
         page.web.stopLoading();
     }
     quiet(&page.web);
+    let profile = page.delegate.ivars().profile.borrow().clone();
+    if crate::page::is_ghost_profile(&profile) {
+        erase_ghost_store(&page.web, &profile);
+    }
     exit_fullscreen_view(&page.web);
     end_page(&page.web);
     page.web.removeFromSuperview();

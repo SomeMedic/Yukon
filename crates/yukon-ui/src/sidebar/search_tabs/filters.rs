@@ -58,16 +58,13 @@ pub(super) fn buttons(c: &Chrome, input: &Entity<TextInput>, query: &str) -> Div
                 .square(28., radius::toolbar())
                 .glyph(15.)
                 .color(if selected { p.accent } else { p.text_secondary })
-                .toggled(selected.then_some(p.accent.opacity(0.14)))
+                .toggled(selected.then_some(p.row_selected))
                 .label(label)
                 .tooltip(format!("{label} · {}", filter.token(russian)), p)
                 .on_click(move |_, window, cx| {
                     cx.stop_propagation();
                     let next = filter.toggle(input.read(cx).text(), russian);
-                    input.update(cx, |field, cx| field.set_text(&next, false, cx));
-                    update_query(&key, next);
-                    focus_input(&input, window, cx);
-                    window.refresh();
+                    apply_filter(&key, &input, next, window, cx);
                 })
         }))
 }

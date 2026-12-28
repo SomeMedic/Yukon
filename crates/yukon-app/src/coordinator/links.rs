@@ -92,14 +92,14 @@ impl AppCoordinator {
 
     pub(super) fn load_navigation(&self, tab: &TabId) {
         let state = self.store.snapshot();
-        let Some(url) = state
-            .tab(tab.as_str())
-            .and_then(|t| t.live.navigation.clone().or_else(|| Some(t.url.clone())))
-            .filter(|url| !url.is_empty())
-        else {
+        let Some(t) = state.tab(tab.as_str()) else {
             return;
         };
-        self.load_into_tab(tab, &url);
+        if let Some(url) = &t.live.ghost_url {
+            self.webkit_load(tab, url);
+        } else {
+            self.load_into_tab(tab, t.live.navigation.as_ref().unwrap_or(&t.url));
+        }
     }
 
     pub(super) fn return_to_pinned(&self, tab: TabId) -> Result<Action, ActionError> {

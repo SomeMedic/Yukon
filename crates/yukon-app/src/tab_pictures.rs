@@ -3,11 +3,11 @@ mod capture;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use yukon_state::{BrowserState, TabId};
-use yukon_ui::host_data::HostTopics;
 use base64::Engine as _;
 use gpui::RenderImage;
 use serde_json::{Value, json};
+use yukon_state::{BrowserState, TabId};
+use yukon_ui::host_data::HostTopics;
 
 use crate::coordinator::AppCoordinator;
 
@@ -279,7 +279,7 @@ pub fn may_picture(state: &BrowserState, tab: &TabId) -> bool {
     let Some(tab) = state.tab(tab.as_str()) else {
         return false;
     };
-    if tab.profile_id.is_incognito() || tab.url.is_empty() {
+    if tab.is_incognito() || tab.url.is_empty() {
         return false;
     }
     state

@@ -7,6 +7,7 @@ pub enum NewTabSource {
     #[default]
     Elsewhere,
     NewTabCommand,
+    Ghost,
 }
 
 impl NewTab {

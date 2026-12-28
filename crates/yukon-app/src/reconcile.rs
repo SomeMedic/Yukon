@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use serde_json::{Value, json};
 use yukon_engine::{
     Adoption, BrowserEngine, EngineBackend, EngineError, EngineEvent, EngineProfileId, EngineTabId,
     EngineWindowId, OpenTab, Rect, Reply, Rgba, TabCommand,
@@ -15,7 +16,6 @@ use yukon_state::model::{PageEngine, PageKind};
 use yukon_state::windows::{BrowserWindow, WindowKind};
 use yukon_state::{BrowserState, ProfileId, TabId, WindowId};
 use yukon_ui::UtilityWindowKind;
-use serde_json::{Value, json};
 
 use crate::coordinator::{AppCoordinator, Applied, HostedWindow, ShellEffect};
 use placement::{Placement, Refusal, Refused, Slot};
@@ -2241,7 +2241,9 @@ impl AppCoordinator {
         {
             return None;
         }
-        if self.materialize_webkit(state, tab) {
+        if self.materialize_webkit(state, tab)
+            || state.tab(tab.as_str()).is_some_and(|t| t.is_ghost())
+        {
             return None;
         }
         if let Some(known) = self.engine_tab(tab) {
@@ -2865,6 +2867,9 @@ impl AppCoordinator {
         let Some(listed) = state.tab(copy.as_str()) else {
             return;
         };
+        if listed.is_ghost() || state.tab(source.as_str()).is_some_and(|t| t.is_ghost()) {
+            return;
+        }
         let source =
             yukon_state::pin_share::holder_of_page(state.tab(source.as_str()).map(|t| &**t))
                 .unwrap_or(source);
@@ -5178,14 +5183,14 @@ mod tests {
     use super::*;
     use crate::control_scope::ControlScope;
     use crate::tab_lifecycle::tests::World;
+    use parking_lot::Mutex;
+    use std::collections::VecDeque;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use yukon_engine::desktop::{DesktopEngine, DesktopTransport, Done, Sink};
     use yukon_engine::mock::MockCall;
     use yukon_engine::services::{SecretValue, ServiceArgs, ServiceName};
     use yukon_engine::{NativeWindowHandle, PageHole};
     use yukon_ui::{HostCommand, UiHost};
-    use parking_lot::Mutex;
-    use std::collections::VecDeque;
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
     #[test]
     fn page_slot_placement_retry_hide_and_opening_budget() {

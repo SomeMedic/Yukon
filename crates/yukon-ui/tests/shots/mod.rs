@@ -8,6 +8,7 @@ mod favicons;
 mod fixtures;
 mod golden;
 mod handoff;
+mod home_tools;
 mod input;
 mod link_drop;
 mod little_yukon;
@@ -337,6 +338,7 @@ pub fn main() {
     let films: &[(&str, fn())] = &[
         ("design-review", design_review::shoot),
         ("tab-filters", tab_filters::shoot),
+        ("home-tools", home_tools::shoot),
         (
             "favicon-contrast",
             favicons::shoot_favicon_contrast_on_dark_and_tinted_sidebars,

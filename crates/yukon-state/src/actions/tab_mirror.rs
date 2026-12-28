@@ -19,7 +19,7 @@ enum Leaving {
 }
 
 fn listable(t: &Tab) -> bool {
-    t.pin.is_none() && !t.url.is_empty() && t.live_item.is_none()
+    !t.is_ghost() && t.pin.is_none() && !t.url.is_empty() && t.live_item.is_none()
 }
 
 struct ListMember {

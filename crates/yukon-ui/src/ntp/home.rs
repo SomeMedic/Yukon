@@ -180,6 +180,10 @@ pub(super) fn page(
             root.child(home_links::render(c, tab, bar, below))
         })
         .child(crate::omnibox::view::hero_bar(c, bar, covered))
+        .when(
+            !tab.is_incognito() && c.window.kind == yukon_state::windows::WindowKind::Main,
+            |root| root.child(crate::fieldkit::HomeTools::new(c, tab, page)),
+        )
         .child(extras::NtpExtrasLayer::new(
             c,
             page,

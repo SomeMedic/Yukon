@@ -1257,7 +1257,11 @@ impl BrowserState {
         out.insert("settingsMeta".into(), to_json(&*self.settings_meta));
         out.insert(
             "windows".into(),
-            rows(self.saved_windows().map(|w| to_json(&**w)).collect()),
+            rows(
+                self.saved_windows()
+                    .map(|w| to_json(&self.window_for_session(w)))
+                    .collect(),
+            ),
         );
         out.insert(
             "windowOrder".into(),
@@ -1285,9 +1289,7 @@ impl BrowserState {
             rows(
                 self.tabs
                     .values()
-                    .filter(|t| {
-                        saved.contains(&t.window_id) && public(&t.profile_id) && !t.live.peek
-                    })
+                    .filter(|t| saved.contains(&t.window_id) && !t.is_incognito() && !t.live.peek)
                     .map(|t| to_json(&t.saved()))
                     .collect(),
             ),

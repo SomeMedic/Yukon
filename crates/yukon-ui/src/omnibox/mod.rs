@@ -1640,6 +1640,9 @@ impl CommandPanel {
         if self.waiting_for_keyword()
             || !state.settings.search_suggestions
             || profile.is_incognito()
+            || state
+                .active_tab(window.as_str())
+                .is_some_and(|t| t.is_ghost())
             || query.is_empty()
             || self.idle()
             || blocked_scope
@@ -1791,7 +1794,9 @@ pub fn active_providers(
 ) -> Vec<ActiveProvider> {
     let private = state.window(window.as_str()).is_some_and(|w| {
         w.kind == yukon_state::windows::WindowKind::Incognito || w.profile_id.is_incognito()
-    });
+    }) || state
+        .active_tab(window.as_str())
+        .is_some_and(|t| t.is_ghost());
     let mut out = Vec::new();
     for config in provider_configs(&state.settings.omnibox_providers) {
         let ok = !config.needs_approval() || approved(&config.approval_key);
@@ -2275,6 +2280,60 @@ mod tests {
         let engines = built_in_engines();
         assert!(force_search_url(None, " cats ", &engines[0]).is_some_and(|u| u.contains("cats")));
         assert_eq!(force_search_url(None, "  ", &engines[0]), None);
+    }
+
+    #[gpui::test]
+    fn ghost_tabs_suppress_remote_search_and_plugin_queries_until_closed(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        use yukon_state::actions::{Action, NewTab, NewTabSource};
+
+        let (mut state, ids, window, other) = start_world();
+        let plugins = [PluginProvider {
+            id: "p:ghost-test".into(),
+            title: "Test".into(),
+            keyword: None,
+            global: true,
+        }];
+        let mut panel = cx.update(CommandPanel::new);
+        panel.typed = "mountains".into();
+        let requests = |state: &BrowserState, window: &WindowId| {
+            let remote = panel.remote_request(state, window).is_some();
+            let plugin = active_providers(state, window, &plugins, &|_| true)
+                .iter()
+                .any(|p| p.id == "p:ghost-test");
+            (remote, plugin)
+        };
+        assert_eq!(requests(&state, &window), (true, true));
+        let tab = state
+            .apply(
+                Action::NewTab {
+                    window: window.clone(),
+                    tab: NewTab {
+                        url: Some("https://private.example/".into()),
+                        source: NewTabSource::Ghost,
+                        ..Default::default()
+                    },
+                },
+                20_000,
+                &ids,
+            )
+            .unwrap()
+            .tab
+            .unwrap();
+        assert_eq!(requests(&state, &window), (false, false));
+        assert_eq!(requests(&state, &other), (true, true));
+        state
+            .apply(
+                Action::CloseTabs {
+                    tabs: vec![tab],
+                    last_closes_window: false,
+                },
+                21_000,
+                &ids,
+            )
+            .unwrap();
+        assert_eq!(requests(&state, &window), (true, true));
     }
 
     #[test]

@@ -4,6 +4,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use futures::FutureExt as _;
+use futures::channel::oneshot;
+use futures::future::LocalBoxFuture;
 use yukon_engine::EngineEvent;
 use yukon_state::actions::{NewTab, PageUpdate};
 use yukon_state::engines::{
@@ -18,9 +21,6 @@ use yukon_state::windows::ToastKind;
 use yukon_state::{Action, BrowserState, ProfileId, TabId, WindowId};
 use yukon_telemetry::Consent;
 use yukon_ui::host::HostTabView;
-use futures::FutureExt as _;
-use futures::channel::oneshot;
-use futures::future::LocalBoxFuture;
 
 use super::page::{self, PageSpec};
 use super::site_sync::WebKitStoreBinding;
@@ -32,6 +32,7 @@ use crate::new_tab_pages::stale_home_placeholder;
 
 mod back;
 mod confirm;
+mod ghost;
 mod home;
 mod sleep;
 
@@ -224,6 +225,14 @@ fn mode_moves(state: &BrowserState, mode: EngineMode) -> Vec<(TabId, PageEngine,
         .collect()
 }
 
+fn webkit_profile(state: &BrowserState, tab: &yukon_state::tabs::Tab) -> String {
+    if tab.is_ghost() {
+        page::ghost_profile(&tab.id)
+    } else {
+        state.engine_profile(&tab.profile_id)
+    }
+}
+
 fn webkit_shown_tabs(state: &BrowserState) -> HashSet<TabId> {
     let mut shown: HashSet<TabId> = state
         .windows
@@ -322,11 +331,15 @@ impl AppCoordinator {
 
     fn webkit_spec(&self, state: &BrowserState, tab: &TabId) -> Option<PageSpec> {
         let listed = state.tab(tab.as_str())?;
-        let url = webkit_destination(listed).to_owned();
+        let url = listed
+            .live
+            .ghost_url
+            .clone()
+            .unwrap_or_else(|| webkit_destination(listed).to_owned());
         let generation = page::next_generation();
         Some(PageSpec {
             tab: tab.clone(),
-            profile: state.engine_profile(&listed.profile_id),
+            profile: webkit_profile(state, listed),
             private: listed.is_incognito(),
             muted: webkit_silenced(state, listed),
             url,
@@ -342,7 +355,11 @@ impl AppCoordinator {
                 self.system_dark(),
             )),
             generation,
-            history: self.opening_history(tab),
+            history: if listed.is_ghost() {
+                page::OpeningHistory::Fresh
+            } else {
+                self.opening_history(tab)
+            },
             sink: self.webkit_sink(generation),
         })
     }
@@ -492,7 +509,14 @@ impl AppCoordinator {
         };
         for tab in gone {
             self.forget_webkit_page(&tab);
-            self.leave_webkit_page(&tab);
+            if page::profile_of(&tab)
+                .as_deref()
+                .is_some_and(page::is_ghost_profile)
+            {
+                page::close(&tab);
+            } else {
+                self.leave_webkit_page(&tab);
+            }
             let mut bridge = self.bridge.lock();
             bridge.webkit.offers.remove(&tab);
             bridge.webkit.pending_moves.remove(&tab);
@@ -556,10 +580,7 @@ impl AppCoordinator {
     }
 
     fn webkit_store_changed(&self, state: &BrowserState, listed: &yukon_state::tabs::Tab) -> bool {
-        let wanted = (
-            state.engine_profile(&listed.profile_id),
-            listed.is_incognito(),
-        );
+        let wanted = (webkit_profile(state, listed), listed.is_incognito());
         self.bridge
             .lock()
             .webkit
@@ -585,6 +606,14 @@ impl AppCoordinator {
         let Some(listed) = state.tab(tab.as_str()) else {
             return false;
         };
+        if listed.is_ghost() {
+            if page::profile_of(tab).as_ref() == Some(&page::ghost_profile(tab))
+                && engines::site_of(url).is_some()
+            {
+                page::load(tab, url);
+            }
+            return true;
+        }
         let target = engines::typed_navigation_engine(&state, listed, url);
         let current = tab_engine(&state, tab.as_str());
         let live = page::has(tab) || self.engine_tab(tab).is_some();
@@ -766,6 +795,9 @@ impl AppCoordinator {
             }
             return;
         };
+        if listed.is_ghost() && self.handle_ghost_event(&tab, &event) {
+            return;
+        }
         match event {
             WebKitEvent::Navigation(nav) => {
                 let previous = listed.url.clone();
@@ -1783,8 +1815,9 @@ impl AppCoordinator {
             return None;
         };
         let url = engines::current_url(listed).to_owned();
-        let reachable =
-            can_switch_engine(&url) || (engine == PageEngine::Chromium && web_store_page(&url));
+        let reachable = !listed.is_ghost()
+            && (can_switch_engine(&url)
+                || (engine == PageEngine::Chromium && web_store_page(&url)));
         let forced = mode_engine_for(&state, listed, &url);
         if !reachable
             || forced.is_some_and(|forced| forced != engine)

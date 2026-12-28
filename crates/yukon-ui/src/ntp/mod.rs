@@ -540,6 +540,10 @@ fn stock_new_tab_page(
             )
         })
         .child(crate::omnibox::view::hero_bar(c, local, hero.is_some()))
+        .when(
+            !tab.is_incognito() && c.window.kind == yukon_state::windows::WindowKind::Main,
+            |root| root.child(crate::fieldkit::HomeTools::new(c, tab, page)),
+        )
         .child(extras::NtpExtrasLayer::new(
             c,
             page,

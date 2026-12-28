@@ -3,7 +3,7 @@ use super::*;
 impl<'a> Tx<'a> {
     pub(super) fn set_pin(&mut self, id: &TabId, pin: Option<TabPin>) -> Result<(), ActionError> {
         let tab = self.require_listed_tab(id)?;
-        if tab.profile_id.is_incognito() && pin.is_some() {
+        if tab.is_incognito() && pin.is_some() {
             return Err(ActionError::Invalid("incognito tabs can't be pinned"));
         }
         let home = pin.as_ref().map(|_| tab.pin_home().to_owned());
@@ -111,7 +111,7 @@ impl<'a> Tx<'a> {
                 Some(p) => Some(p.clone()),
             };
             if tab.pin != target {
-                if tab.profile_id.is_incognito() && target.is_some() {
+                if tab.is_incognito() && target.is_some() {
                     return Err(ActionError::Invalid("incognito tabs can't be pinned"));
                 }
                 let home = target

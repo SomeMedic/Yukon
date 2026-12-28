@@ -4,14 +4,14 @@ use std::pin::Pin;
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
+use futures::channel::oneshot;
+use serde_json::{Map, Value, json};
 use yukon_state::actions::{Action, Outcome};
 use yukon_state::air_traffic::{LinkSource, OpenAs, matches_url, parse_match_pattern};
 use yukon_state::automation_rules::{Approvals, approval_for, is_inside_downloads};
 use yukon_state::automation_rules::{HookSpec, Rewrite, parse_hooks_document};
 use yukon_state::omnibox::providers::{PluginProvider, ProviderRow};
 use yukon_state::{BrowserState, ProfileId, TabId, WindowId};
-use futures::channel::oneshot;
-use serde_json::{Map, Value, json};
 
 use crate::automation_rules::DecideRules;
 use crate::clock::Clock;
@@ -1436,7 +1436,7 @@ impl AppCoordinator {
         match action {
             Action::Navigate { tab, input } => {
                 let state = self.store().snapshot();
-                let Some(listed) = state.tab(tab.as_str()) else {
+                let Some(listed) = state.tab(tab.as_str()).filter(|t| !t.is_ghost()) else {
                     return Gated::Proceed(Box::new(Action::Navigate { tab, input }));
                 };
                 let url = yukon_state::omnibox::url::resolve_input(
@@ -1477,7 +1477,8 @@ impl AppCoordinator {
                 }
             }
             Action::NewTab { window, tab }
-                if tab.snapshot.is_none()
+                if tab.source != yukon_state::actions::NewTabSource::Ghost
+                    && tab.snapshot.is_none()
                     && tab.opener.is_none()
                     && tab.url.as_deref().is_some_and(is_gated_url) =>
             {

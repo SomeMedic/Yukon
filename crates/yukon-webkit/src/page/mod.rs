@@ -1,8 +1,8 @@
 use std::path::{Component, Path, PathBuf};
 
+use sha2::{Digest, Sha256};
 use yukon_engine::Rgba;
 use yukon_state::TabId;
-use sha2::{Digest, Sha256};
 
 use crate::WebKitSink;
 
@@ -141,6 +141,16 @@ pub fn normalized_scope(dir: Option<&str>, cwd: &Path) -> String {
         }
     }
     format!("/{}", parts.join("/"))
+}
+
+const GHOST_PROFILE: &str = "incognito:ghost@/yukon-ghost/";
+
+pub fn ghost_profile(tab: &TabId) -> String {
+    format!("{GHOST_PROFILE}{tab}")
+}
+
+pub fn is_ghost_profile(profile: &str) -> bool {
+    profile.starts_with(GHOST_PROFILE)
 }
 
 pub fn private_base(profile: &str) -> &str {

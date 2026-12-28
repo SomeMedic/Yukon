@@ -1,12 +1,12 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Weak};
 
+use parking_lot::Mutex;
+use serde_json::{Map, Value, json};
 use yukon_shell::{HostModule, Signature};
 use yukon_state::model::{EffectiveLayout, TabPin};
 use yukon_state::windows::WindowKind;
 use yukon_state::{BrowserState, ProfileId, WindowId};
-use parking_lot::Mutex;
-use serde_json::{Map, Value, json};
 
 use super::browser::{focused_window, tab_info};
 use super::{PluginCtx, STOPPED, options_arg};
@@ -127,12 +127,14 @@ pub fn state_snapshot(
         let mut windows = Map::new();
         for id in &visible_windows {
             if let Some(window) = state.window(id.as_str()) {
-                let mut val = serde_json::to_value(window.as_ref()).unwrap_or_else(|_| json!({}));
+                let mut val = serde_json::to_value(state.window_for_session(window))
+                    .unwrap_or_else(|_| json!({}));
                 if let Some(map) = val.as_object_mut() {
                     map.insert(
                         "activeTabId".into(),
                         state
                             .active_tab(window.id.as_str())
+                            .filter(|t| !t.is_ghost())
                             .map_or(Value::Null, |t| Value::String(t.id.to_string())),
                     );
                     map.insert(
@@ -155,7 +157,7 @@ pub fn state_snapshot(
     if wants("tabs") {
         let mut tabs = Map::new();
         for tab in state.tabs.values() {
-            if visible_window_set.contains(tab.window_id.as_str()) {
+            if !tab.is_ghost() && visible_window_set.contains(tab.window_id.as_str()) {
                 tabs.insert(tab.id.to_string(), serialize_tab(state, tab));
             }
         }
@@ -330,7 +332,7 @@ pub fn window_layout(
     let mut pinned_tiles = Vec::new();
     let mut pinned_rows = Vec::new();
     let mut tabs = Vec::new();
-    for (order, tab_id) in window.tab_ids.iter().enumerate() {
+    for (order, tab_id) in state.window_for_session(window).tab_ids.iter().enumerate() {
         let Some(tab) = state.tab(tab_id.as_str()) else {
             continue;
         };
@@ -364,7 +366,7 @@ pub fn window_layout(
         "profileId": window.profile_id.to_string(),
         "kind": serde_json::to_value(window.kind).unwrap_or(Value::Null),
         "private": window.kind == WindowKind::Incognito || window.profile_id.is_incognito(),
-        "activeTabId": state.active_tab(window.id.as_str()).map(|t| t.id.to_string()),
+        "activeTabId": state.active_tab(window.id.as_str()).filter(|t| !t.is_ghost()).map(|t| t.id.to_string()),
         "sidebarShown": state.sidebar_shown(window.id.as_str()),
         "effectiveLayout": effective_layout_name(state.effective_layout(window.id.as_str())),
         "pinnedTiles": pinned_tiles,

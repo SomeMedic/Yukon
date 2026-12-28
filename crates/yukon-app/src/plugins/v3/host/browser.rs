@@ -4,12 +4,12 @@ use crate::plugins::v3::host::state::window_visible;
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
+use parking_lot::Mutex;
+use serde_json::{Value, json};
 use yukon_shell::{HostModule, Signature};
 use yukon_state::model::TabPin;
 use yukon_state::windows::WindowKind;
 use yukon_state::{Action, BrowserState, NewTab, ProfileId, TabId, WindowId};
-use parking_lot::Mutex;
-use serde_json::{Value, json};
 
 use super::{PluginCtx, STOPPED, options_arg, text_arg};
 
@@ -124,7 +124,7 @@ impl TabInfo {
 }
 
 fn tab_info_with_order(state: &BrowserState, tab: &TabId, order: Option<usize>) -> Option<TabInfo> {
-    let found = state.tab(tab.as_str())?;
+    let found = state.tab(tab.as_str()).filter(|t| !t.is_ghost())?;
     let profile_name = state
         .profile(found.profile_id.as_str())
         .map(|profile| profile.name.clone())
@@ -460,13 +460,12 @@ fn checked_url(args: &[Value]) -> Result<String, String> {
 fn visible_tab(ctx: &PluginCtx, raw: &str) -> Result<TabId, String> {
     let state = ctx.env.state().ok_or(STOPPED)?;
     let tab = TabId::new(raw);
-    let found = state
-        .tab(tab.as_str())
-        .ok_or_else(|| format!("there's no tab {raw}"))?;
-    if !window_visible(&state, &found.window_id, ctx.effective.private_windows) {
-        return Err(format!("there's no tab {raw}"));
-    }
-    Ok(tab)
+    let private = ctx.effective.private_windows;
+    state
+        .tab(raw)
+        .filter(|t| !t.is_ghost() && window_visible(&state, &t.window_id, private))
+        .map(|_| tab)
+        .ok_or_else(|| format!("there's no tab {raw}"))
 }
 
 pub fn plugin_browser_url(url: &str) -> Result<String, String> {
@@ -833,6 +832,16 @@ pub(crate) fn prepare_browser_call_for(
             }
         }
     }
+    if let Some(raw) = params
+        .get("tab")
+        .or_else(|| params.get("tabId"))
+        .and_then(Value::as_str)
+        && let Some(state) = state
+        && let Some(t) = state.tab(raw)
+        && (t.is_ghost() || !private_windows && !window_visible(state, &t.window_id, false))
+    {
+        return Err(format!("there's no tab {raw}"));
+    }
     if !private_windows {
         if let Some(raw) = params
             .get("profile")
@@ -841,25 +850,14 @@ pub(crate) fn prepare_browser_call_for(
         {
             checked_profile(Some(raw), false)?;
         }
-        if let Some(state) = state {
-            if let Some(raw) = params
+        if let Some(state) = state
+            && let Some(raw) = params
                 .get("window")
                 .or_else(|| params.get("windowId"))
                 .and_then(Value::as_str)
-                && !window_visible(state, &WindowId::new(raw), false)
-            {
-                return Err(format!("there's no window {raw}"));
-            }
-            if let Some(raw) = params
-                .get("tab")
-                .or_else(|| params.get("tabId"))
-                .and_then(Value::as_str)
-                && state
-                    .tab(raw)
-                    .is_some_and(|tab| !window_visible(state, &tab.window_id, false))
-            {
-                return Err(format!("there's no tab {raw}"));
-            }
+            && !window_visible(state, &WindowId::new(raw), false)
+        {
+            return Err(format!("there's no window {raw}"));
         }
     }
     if method == "tabs.navigate"

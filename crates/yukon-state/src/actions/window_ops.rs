@@ -234,7 +234,7 @@ impl Tx<'_> {
             .tab_ids
             .iter()
             .filter_map(|t| self.s.tabs.get(t))
-            .filter(|t| !t.is_pinned() && !group_index.pinned.contains(&t.id))
+            .filter(|t| !t.is_ghost() && !t.is_pinned() && !group_index.pinned.contains(&t.id))
             .filter(|t| {
                 if t.window_id != w.id {
                     !crate::tab_share::shared_elsewhere(self.s, t)
@@ -250,9 +250,12 @@ impl Tx<'_> {
             .cloned()
             .collect();
         let keeps = keeps_last
-            && w.tab_ids
-                .iter()
-                .any(|t| self.s.tabs.get(t).is_some_and(|t| !t.url.is_empty()));
+            && w.tab_ids.iter().any(|t| {
+                self.s
+                    .tabs
+                    .get(t)
+                    .is_some_and(|t| !t.is_ghost() && !t.url.is_empty())
+            });
         if !keeps && regular.iter().all(|t| t.url.is_empty()) {
             return None;
         }

@@ -1,7 +1,9 @@
-use yukon_ui::window::swipe_overlay::{DetentWeight, PageSwipe, SwipeHaptic, SwipeList};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use yukon_ui::window::swipe_overlay::{DetentWeight, PageSwipe, SwipeHaptic, SwipeList};
 
+use futures::channel::oneshot::Receiver;
+use gpui::AnyWindowHandle;
 use yukon_engine::{EngineBackend, Rect};
 use yukon_state::actions::Action;
 use yukon_state::{BrowserStore, ProfileId, TabId, WindowId};
@@ -10,8 +12,6 @@ use yukon_ui::host_data::{
     CastPanel, ExtensionList, ExtensionPopupView, HostSignal, ImportProgress, SyncStatus,
 };
 use yukon_ui::{Confirmation, HostCommand, HostTabView, UiHost, UtilityWindowKind};
-use futures::channel::oneshot::Receiver;
-use gpui::AnyWindowHandle;
 
 use super::{AppCoordinator, PAGE_DRAW_STATE_SCRIPT, ShellEffect, platform, top_app};
 
@@ -22,6 +22,17 @@ fn plugin_route(
 }
 
 impl UiHost for AppCoordinator {
+    fn fieldkit_home(&self, origin: &yukon_ui::fieldkit::Origin) -> yukon_ui::fieldkit::Home {
+        self.home_tools(origin)
+    }
+
+    fn fieldkit_request(
+        &self,
+        request: yukon_ui::fieldkit::Request,
+    ) -> Receiver<yukon_ui::fieldkit::Panel> {
+        self.run_tool(request)
+    }
+
     fn store(&self) -> &Arc<BrowserStore> {
         &self.store
     }

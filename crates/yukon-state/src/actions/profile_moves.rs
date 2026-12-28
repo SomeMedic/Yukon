@@ -161,7 +161,7 @@ impl Tx<'_> {
         let Some(tab) = self.s.tabs.get(id).cloned() else {
             return false;
         };
-        if tab.profile_id == *profile || tab.profile_id.is_incognito() {
+        if tab.profile_id == *profile || tab.is_incognito() {
             return false;
         }
         let Some(window) = self.s.windows.get(&tab.window_id).cloned() else {
@@ -448,7 +448,7 @@ impl Tx<'_> {
     }
 
     fn droppable(&self, tab: &Tab) -> bool {
-        !tab.profile_id.is_incognito()
+        !tab.is_incognito()
             && self
                 .s
                 .windows

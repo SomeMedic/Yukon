@@ -38,6 +38,38 @@ impl Tx<'_> {
                 .filter(|p| self.s.profiles.contains_key(p))
                 .unwrap_or_else(|| w.profile_id.clone())
         };
+        let ghost = spec.source == NewTabSource::Ghost;
+        if ghost
+            && (w.kind != WindowKind::Main
+                || profile != w.profile_id
+                || profile.is_incognito()
+                || spec.snapshot.is_some()
+                || spec.container.is_some()
+                || spec.group.is_some()
+                || spec.pin.is_some()
+                || spec.opener.is_some()
+                || spec.by_page
+                || spec.opens_split
+                || spec
+                    .url
+                    .as_deref()
+                    .and_then(crate::engines::site_of)
+                    .is_none())
+        {
+            return Err(ActionError::Invalid(
+                "a ghost tab needs a web address and a normal window",
+            ));
+        }
+        if spec
+            .opener
+            .as_ref()
+            .and_then(|id| self.s.tabs.get(id))
+            .is_some_and(|t| t.is_ghost())
+        {
+            return Err(ActionError::Invalid(
+                "a ghost tab cannot open a regular tab",
+            ));
+        }
         spec.background |= spec.by_page && profile != w.profile_id;
         if spec.opener.is_some() && !spec.background {
             self.forget_openers(window, &profile);
@@ -66,6 +98,13 @@ impl Tx<'_> {
                 tab.apply_snapshot(*snapshot, self.now);
                 tab.profile_id = profile.clone();
                 tab.page = TabPage::IDLE;
+            }
+            None if ghost => {
+                tab.live.ghost_url = spec.url.take();
+                tab.url = crate::tabs::BLANK_ADDRESS.to_owned();
+                tab.title = "Ghost Tab".into();
+                tab.engine = Some(PageEngine::Webkit);
+                tab.page = TabPage::LOADED;
             }
             None => {
                 if let Some(url) = spec.url.as_deref().map(|u| self.resolve_url(u))
@@ -379,7 +418,7 @@ impl Tx<'_> {
             return Err(ActionError::Invalid("this window doesn't hold tabs"));
         }
         if target.kind == WindowKind::Incognito && !tab.profile_id.is_incognito()
-            || (tab.profile_id.is_incognito() && target.id != tab.window_id)
+            || (tab.is_incognito() && target.id != tab.window_id)
         {
             return Err(ActionError::Invalid(
                 "tabs can't move in or out of incognito windows",
@@ -468,6 +507,17 @@ impl Tx<'_> {
             };
         }
         let url = self.resolve_url(input);
+        if tab.is_ghost() {
+            if crate::engines::site_of(&url).is_none() {
+                return Err(ActionError::Invalid("ghost tabs only accept web addresses"));
+            }
+            if let Some(t) = self.tab_mut_as(id, Topics::LIVE, true) {
+                t.live.ghost_url = Some(url);
+                t.live.progress = 0.0;
+            }
+            self.out.tab = Some(id.clone());
+            return Ok(());
+        }
         if url.is_empty() {
             return Err(ActionError::Invalid("there is nothing to open"));
         }
@@ -551,6 +601,19 @@ impl Tx<'_> {
             update.new_tab_home = None;
         }
         let tab = self.require_tab(id)?;
+        if tab.is_ghost() {
+            if let Some(url) = update.url.take()
+                && crate::engines::site_of(&url).is_some()
+                && let Some(t) = self.tab_mut_as(id, Topics::LIVE, true)
+            {
+                t.live.ghost_url = Some(url);
+                t.live.navigation = None;
+            }
+            update.title = None;
+            update.favicon = None;
+            update.requested = None;
+            update.engine_tab_id = None;
+        }
         let filled_blank_little = tab.url.is_empty()
             && (update.opened_by_page == Some(true)
                 || update.url.as_deref().is_some_and(|u| !u.is_empty()))
@@ -666,6 +729,9 @@ impl Tx<'_> {
     pub(super) fn sleep_tabs(&mut self, ids: &[TabId]) {
         let listed: Vec<&TabId> = ids.iter().filter(|id| self.is_listed(id)).collect();
         for id in listed {
+            if self.s.tabs.get(id).is_some_and(|t| t.is_ghost()) {
+                continue;
+            }
             let active = self
                 .s
                 .tabs
@@ -744,6 +810,9 @@ impl Tx<'_> {
         beside_source: bool,
     ) -> Result<TabId, ActionError> {
         let tab = self.require_listed_tab(id)?;
+        if tab.is_ghost() {
+            return Err(ActionError::Invalid("a ghost tab cannot be duplicated"));
+        }
         let window = tab.window_id.clone();
         let index = self
             .s
@@ -1202,6 +1271,7 @@ enum NumberedEntry {
 fn only_page_details_changed(before: &Tab, after: &Tab) -> bool {
     before.url == after.url
         && before.page == after.page
+        && before.live.ghost_url == after.live.ghost_url
         && before.live.navigation == after.live.navigation
         && before.live.opened_by_page == after.live.opened_by_page
 }

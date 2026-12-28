@@ -7,10 +7,10 @@ use crate::json::{self, Fields};
 use crate::macros::string_enum;
 use crate::model::{LiveItem, Millis, PageEngine, TabPage, TabPin, page_from_disk, pin_from_disk};
 use crate::omnibox::url::{app_url_origin, display_host, strip_trailing_path_slash};
-use yukon_theme::{IconTheme, RgbaColor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 use std::sync::Arc;
+use yukon_theme::{IconTheme, RgbaColor};
 
 fn zoom<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {
     let value = Value::deserialize(deserializer)?;
@@ -79,6 +79,7 @@ pub enum SplitHalf {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TabLive {
+    pub ghost_url: Option<String>,
     pub new_tab_home: Option<crate::new_tab_home::NewTabHome>,
     pub window_generation: u64,
     pub engine_tab_id: Option<String>,
@@ -443,11 +444,20 @@ impl Tab {
         self.page.has_page() || (self.page.is_asleep() && self.live.discarded)
     }
 
+    pub fn is_ghost(&self) -> bool {
+        self.live.ghost_url.is_some()
+    }
+
     pub fn is_incognito(&self) -> bool {
-        self.profile_id.is_incognito()
+        self.is_ghost() || self.profile_id.is_incognito()
     }
 
     pub fn own_title(&self) -> String {
+        if let Some(url) = &self.live.ghost_url
+            && let Some(site) = crate::engines::site_of(url)
+        {
+            return format!("Ghost · {site}");
+        }
         let title = match self.custom_title.as_deref().filter(|t| !t.is_empty()) {
             Some(custom) => custom,
             None if is_placeholder_title(&self.title, &self.url) => "",

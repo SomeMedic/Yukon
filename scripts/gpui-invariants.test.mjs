@@ -450,6 +450,8 @@ test("every close Yukon dispatches says who picked the tab, and an automatic one
     "coordinator/closing.rs": 3,
     "events_pump.rs": 2,
     "extension_window_requests.rs": 1,
+    "fieldkit/ghost.rs": 1,
+    "fieldkit/timeline.rs": 1,
     "import_run/session_tabs.rs": 1,
     "ipc.rs": 1,
     "little_downloads.rs": 1,

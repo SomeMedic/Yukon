@@ -230,6 +230,17 @@ pub trait UiHost: crate::primitives::favicon::SiteIcons + Send + Sync + 'static 
     fn supports_browser_themes(&self) -> bool {
         cfg!(target_os = "macos")
     }
+    fn fieldkit_home(&self, _origin: &crate::fieldkit::Origin) -> crate::fieldkit::Home {
+        Default::default()
+    }
+
+    fn fieldkit_request(
+        &self,
+        _request: crate::fieldkit::Request,
+    ) -> futures::channel::oneshot::Receiver<crate::fieldkit::Panel> {
+        futures::channel::oneshot::channel().1
+    }
+
     fn store(&self) -> &Arc<BrowserStore>;
     fn dispatch(&self, action: Action);
     fn dispatch_batch(&self, actions: Vec<Action>) {
@@ -1834,7 +1845,9 @@ pub struct PinnedBackdrop {
     pub scale: f32,
 }
 
-pub use crate::updater_types::{PendingUpdate, SwitchPhase, UpdateChannel, UpdateStage, UpdaterReport};
+pub use crate::updater_types::{
+    PendingUpdate, SwitchPhase, UpdateChannel, UpdateStage, UpdaterReport,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct UpdaterState {

@@ -19,11 +19,11 @@ use crate::splits::{MAX_SPLIT_PANES, PaneDirection, SplitSide, SplitView, even_s
 use crate::state::{BrowserState, order_sections, section_rank};
 use crate::tabs::{FindState, SecurityState, SitePrompt, Tab, TabSnapshot};
 use crate::windows::{BrowserWindow, CommandBarState, PeekCard, Popover, Toast, WindowKind};
-use yukon_theme::{IconTheme, ProfileColor, ProfileTheme, RgbaColor};
 use indexmap::IndexMap;
 use std::collections::{HashMap, HashSet};
 use std::ops::BitOr;
 use std::sync::Arc;
+use yukon_theme::{IconTheme, ProfileColor, ProfileTheme, RgbaColor};
 
 mod action;
 mod bookmarks_edit;
@@ -32,6 +32,7 @@ mod closing;
 mod container_ops;
 mod fast_path;
 mod folder_looks;
+mod ghost;
 mod group_moves;
 mod group_ops;
 mod layout_restore;
@@ -689,26 +690,22 @@ impl<'a> Tx<'a> {
                 self.edit_tab(&tab, Topics::TABS, false, |t| t.zoom = zoom)
                     .map(|_| ())
             }
-            Action::SetEngine { tab, engine } => self
-                .edit_tab(&tab, Topics::TABS, false, |t| t.engine = engine)
-                .map(|_| ()),
-            Action::MovePage { tab, engine } => self
-                .edit_tab(&tab, Topics::TABS, false, |t| {
-                    t.engine = Some(engine);
-                    let at = if t.url.is_empty() {
-                        t.page.nav.clone()
-                    } else {
-                        Some(t.url.clone())
-                    };
-                    t.page.made_by = None;
-                    if t.page.has_page()
-                        && let Some(at) = at
-                    {
-                        t.page.request(&at);
-                        t.live.progress = 0.0;
-                    }
-                })
-                .map(|_| ()),
+            Action::SetEngine { tab, engine } => self.edit_engine(&tab, |t| t.engine = engine),
+            Action::MovePage { tab, engine } => self.edit_engine(&tab, |t| {
+                t.engine = Some(engine);
+                let at = if t.url.is_empty() {
+                    t.page.nav.clone()
+                } else {
+                    Some(t.url.clone())
+                };
+                t.page.made_by = None;
+                if t.page.has_page()
+                    && let Some(at) = at
+                {
+                    t.page.request(&at);
+                    t.live.progress = 0.0;
+                }
+            }),
             Action::MarkPageMade { tab, engine } => self
                 .edit_tab(&tab, Topics::TABS, false, |t| t.page.made_by = engine)
                 .map(|_| ()),

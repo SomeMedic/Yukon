@@ -250,7 +250,6 @@
     "crates/yukon-ui/src/chrome_slots.rs shown_dock_panels",
     "crates/yukon-ui/src/content/peek_motion.rs is_identity",
     "crates/yukon-ui/src/content/split_view.rs handle_rects",
-    "crates/yukon-ui/src/i18n/mod.rs with_locale",
     "crates/yukon-ui/src/import/mod.rs handle_command",
     "crates/yukon-ui/src/keybindings.rs SAFE_MODE_KEYS",
     "crates/yukon-ui/src/keybindings.rs command_bindings",

@@ -60,7 +60,7 @@ pub struct PersonalizeCorner {
 }
 
 impl PersonalizeCorner {
-    fn button_bounds(theme: Option<BrowserTheme>) -> (f32, f32, f32) {
+    pub(crate) fn button_bounds(theme: Option<BrowserTheme>) -> (f32, f32, f32) {
         use yukon_theme::layout::home::{
             CARBON_BADGE, CARBON_INSET, LAGOON_CUSTOMIZE, LAGOON_CUSTOMIZE_INSETS,
         };

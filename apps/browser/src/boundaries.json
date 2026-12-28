@@ -37,6 +37,66 @@
   },
   "rows": [
     {
+      "id": "page:session-tools",
+      "source": "page",
+      "guard": "Only the active new tab in its own regular profile may issue native tool requests. Session history contains bounded visited web addresses. Clearing history invalidates old actions. Restoring opens additional windows atomically.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/tests.rs#home_commands_require_the_active_tab_and_its_own_ordinary_profile",
+        "crates/yukon-app/src/fieldkit/tests.rs#only_bounded_regular_web_addresses_are_accepted",
+        "crates/yukon-app/src/fieldkit/timeline/tests.rs#private_unvisited_and_sensitive_pages_never_enter_a_moment",
+        "crates/yukon-app/src/fieldkit/timeline/tests.rs#a_bad_second_window_rolls_back_the_first_window_too",
+        "crates/yukon-app/src/fieldkit/trail/tests.rs#speculative_private_and_cross_profile_pages_do_not_create_edges",
+        "crates/yukon-app/src/fieldkit/trail/tests.rs#clearing_history_drops_even_pending_origins_and_invalidates_old_actions"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:live-fragments",
+      "source": "page",
+      "guard": "Read a selected fragment only in the isolated world of an explicitly selected live tab. Bound replies, verify profile, renderer, address and document generation and discard late updates after removal.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/watch/tests.rs#page_replies_reject_oversized_and_untrusted_values",
+        "crates/yukon-app/src/fieldkit/watch/tests.rs#removal_and_clearing_discard_late_observations",
+        "crates/yukon-app/src/fieldkit/watch/source.rs#only_a_live_matching_tab_can_supply_the_fragment"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:universal-find",
+      "source": "page",
+      "guard": "Search loaded ordinary pages of the requesting profile. Treat search strings and results as data and recheck identity and the exact match before highlighting.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/find/page.rs#browser_and_renderer_must_both_report_an_ordinary_live_tab",
+        "crates/yukon-app/src/fieldkit/find/page.rs#a_reply_must_match_the_document_range_and_jump_target",
+        "crates/yukon-app/src/fieldkit/find/page.rs#late_replies_never_restore_a_cleared_or_replaced_query"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:ghost-tabs",
+      "source": "page",
+      "guard": "An isolated tab has a disposable per-tab WebKit store. Reject non-web addresses and unavailable engines. Never bind an ordinary Chromium page or persist its navigation in restore data.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/ghost/tests.rs#typed_addresses_allow_web_pages_only",
+        "crates/yukon-app/src/fieldkit/ghost/tests.rs#every_mode_routes_ghosts_to_separate_private_webkit_pages",
+        "crates/yukon-app/src/fieldkit/ghost/tests.rs#ghost_navigation_never_reaches_regular_snapshots_history_sync_or_recovery",
+        "crates/yukon-app/src/fieldkit/ghost/tests.rs#mock_engine_never_gets_a_ghost_page"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:text-snapshots",
+      "source": "page",
+      "guard": "Capture bounded passive page text in an isolated world. Validate the originating document, scope disk reads by profile and parse stored copies as untrusted data. Offline reading never executes page code.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/snapshots/tests.rs#capture_rejects_browser_navigation_and_unbounded_payloads",
+        "crates/yukon-app/src/fieldkit/snapshots/tests.rs#copies_remain_private_to_the_original_profile_across_restarts_and_delete_cleanly",
+        "crates/yukon-app/src/fieldkit/snapshots/tests.rs#offline_reading_and_comparison_use_plain_text_and_internal_actions_only",
+        "crates/yukon-app/src/fieldkit/snapshots/tests.rs#malformed_and_future_documents_do_not_hide_other_snapshots"
+      ],
+      "detected": false
+    },
+    {
       "id": "page:tab-search-filters",
       "source": "page",
       "guard": "Tab search treats page URLs, titles and audio flags as data. Only the local query selects filters. Duplicate counts use visible open candidates in the current profile and never include peek pages or another private window.",

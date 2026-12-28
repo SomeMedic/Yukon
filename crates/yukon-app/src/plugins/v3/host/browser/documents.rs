@@ -1,5 +1,5 @@
-use yukon_state::BrowserState;
 use serde_json::{Value, json};
+use yukon_state::BrowserState;
 
 use super::super::{PluginCtx, STOPPED, fs, net::document, text_arg};
 use super::{MAX_URL_BYTES, window_visible};
@@ -21,7 +21,8 @@ fn visible_document_url(
     let tab = state
         .tab(id)
         .filter(|tab| {
-            window_visible(state, &tab.window_id, private_windows)
+            !tab.is_ghost()
+                && window_visible(state, &tab.window_id, private_windows)
                 && (private_windows || !tab.profile_id.is_incognito())
         })
         .ok_or("there's no visible tab with that id")?;

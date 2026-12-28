@@ -1,12 +1,12 @@
 use std::collections::HashSet;
 
+use serde_json::{Map, Value, json};
 use yukon_state::actions::{Action, NewTab};
 use yukon_state::sync::SyncDoc;
 use yukon_state::sync_engine::scope::{Adapter, ApplyRecords, ExtractContext, Extraction};
 use yukon_state::sync_engine::{IndexMap, IndexSet};
 use yukon_state::windows::{Toast, ToastKind, WindowKind};
 use yukon_state::{BrowserState, ProfileId, TabId, WindowId};
-use serde_json::{Map, Value, json};
 
 use super::{CycleContext, DEVICE, DEVICE_TABS, SEND};
 use crate::summary;
@@ -101,6 +101,7 @@ pub fn device_tabs_value(state: &BrowserState, profile: &ProfileId, name: &str) 
                     .get(&t.window_id)
                     .is_some_and(|w| w.kind != WindowKind::Incognito)
                 && !t.live.peek
+                && !t.is_ghost()
         })
         .collect();
     open.sort_by_key(|t| std::cmp::Reverse(t.last_active_at));
