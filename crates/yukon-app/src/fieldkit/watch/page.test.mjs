@@ -38,13 +38,16 @@ function exercise(read) {
   el("story").querySelector("b").remove();
   const gone = refresh(story);
   const refused = ["private", "hidden", "masked", "mixed", "field"].map(id => select(el(id)));
+  el("private").focus();
+  const focusedImage = select(el("cover"));
+  el("private").blur();
   const image = select(el("cover"));
   el("cover").alt = "sunset";
   const alt = refresh(image);
   el("cover").alt = "A".repeat(513);
   const tooLong = refresh(image);
   return { price: price.text, empty, updated, moved, editable, story: story.text,
-    headline, gone, refused, image: image.text, alt, tooLong };
+    headline, gone, refused, focusedImage, image: image.text, alt, tooLong };
 }
 
 test("live tiles and Radar re-read only bounded, visible selections on the original page",
@@ -76,7 +79,8 @@ test("live tiles and Radar re-read only bounded, visible selections on the origi
       assert.deepEqual(result, {
         price: "$13", empty: null, updated: "$1299", moved: null, editable: null,
         story: "News today", headline: "News tomorrow", gone: null,
-        refused: [null, null, null, null, null], image: "sunrise", alt: "sunset", tooLong: null,
+        refused: [null, null, null, null, null], focusedImage: null,
+        image: "sunrise", alt: "sunset", tooLong: null,
       });
     } finally {
       rmSync(directory, { recursive: true, force: true });
