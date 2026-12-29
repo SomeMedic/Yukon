@@ -65,6 +65,7 @@ pub const CANOE_LINK_ICON: f32 = 18.;
 
 pub mod tools {
     pub const MAX_WIDTH: f32 = 560.;
+    pub const TURN_DISTANCE: f32 = 48.;
     pub const GRID_MIN_WIDTH: f32 = 500.;
     pub const SCENE_MIN_WIDTH: f32 = 340.;
     pub const SCENE_WIDTH: f32 = 178.;

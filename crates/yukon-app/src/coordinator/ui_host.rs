@@ -15,6 +15,8 @@ use yukon_ui::{Confirmation, HostCommand, HostTabView, UiHost, UtilityWindowKind
 
 use super::{AppCoordinator, PAGE_DRAW_STATE_SCRIPT, ShellEffect, platform, top_app};
 
+mod page_slots;
+
 fn plugin_route(
     v3: Option<&Arc<crate::plugins::v3::Manager>>,
 ) -> crate::plugins::v3::settings_route::Route<'_> {
@@ -24,6 +26,14 @@ fn plugin_route(
 impl UiHost for AppCoordinator {
     fn fieldkit_home(&self, origin: &yukon_ui::fieldkit::Origin) -> yukon_ui::fieldkit::Home {
         self.home_tools(origin)
+    }
+
+    fn split_scroll_linked(&self, window: &WindowId, split: &yukon_state::SplitId) -> bool {
+        self.linked_split(window, split)
+    }
+
+    fn unlink_split_scroll(&self, window: &WindowId, split: &yukon_state::SplitId) {
+        self.unlink_split(window, split);
     }
 
     fn fieldkit_request(
@@ -284,33 +294,7 @@ impl UiHost for AppCoordinator {
         frames: Vec<(TabId, Rect)>,
         holes: Vec<(TabId, yukon_engine::PageHole)>,
     ) {
-        if self.store.snapshot().window(window.as_str()).is_none() {
-            return;
-        }
-        let holes = if crate::popup_host::needs_page_holes(self.backend()) {
-            holes
-        } else {
-            Vec::new()
-        };
-        let mut bridge = self.bridge.lock();
-        if self.is_shutting_down() && !bridge.asks_in(&frames) {
-            return;
-        }
-        let same_holes = bridge
-            .page_holes
-            .get(&window)
-            .map_or(holes.is_empty(), |known| known == &holes);
-        if bridge.page_slots.get(&window) == Some(&frames) && same_holes {
-            return;
-        }
-        bridge.page_slots.insert(window.clone(), frames);
-        if holes.is_empty() {
-            bridge.page_holes.remove(&window);
-        } else {
-            bridge.page_holes.insert(window, holes);
-        }
-        drop(bridge);
-        self.mark_dirty();
+        self.update_page_slots(window, frames, holes);
     }
 
     fn set_mounted_viewports(&self, window: WindowId, mut tabs: Vec<TabId>) {

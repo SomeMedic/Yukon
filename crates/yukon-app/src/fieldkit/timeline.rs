@@ -10,6 +10,7 @@ use crate::coordinator::AppCoordinator;
 use moment::Moment;
 
 mod capture;
+pub(super) use capture::{eligible, workbench_layout};
 mod moment;
 
 #[cfg(test)]
@@ -130,33 +131,14 @@ fn restore(
                 .ok_or(ActionError::Invalid("missing history"))?;
             let mut focus = None;
             for (index, (frame, layout)) in moment.windows.iter().enumerate() {
-                let opened = tx.run_batch_action(Action::OpenWindow {
-                    kind: WindowKind::Main,
-                    profile: Some(profile.clone()),
-                    url: None,
-                    frame: *frame,
-                })?;
-                let window = opened
-                    .window
-                    .clone()
-                    .ok_or(ActionError::Invalid("missing restored window"))?;
-                if Some(index) == moment.focused {
-                    focus = Some(window.clone());
-                }
-                let blank = opened
-                    .tab
-                    .clone()
-                    .ok_or(ActionError::Invalid("missing new tab"))?;
-                let mut layout = Box::new(layout.clone());
+                let mut layout = layout.clone();
                 for tab in &mut layout.tabs {
                     tab.title = title(history, &tab.url);
                 }
-                tx.run_batch_action(Action::RestoreLayout {
-                    window,
-                    layout,
-                    close_others: false,
-                })?;
-                tx.run_batch_action(Action::ForgetTabs { tabs: vec![blank] })?;
+                let window = add_window(tx, profile, *frame, layout)?;
+                if Some(index) == moment.focused {
+                    focus = Some(window);
+                }
             }
             if let Some(window) = focus {
                 tx.run_batch_action(Action::FocusWindow { window })?;
@@ -164,6 +146,35 @@ fn restore(
             Ok(())
         })
         .map(|_| ())
+}
+
+pub(super) fn add_window(
+    tx: &mut yukon_state::actions::Tx<'_>,
+    profile: &ProfileId,
+    frame: Option<yukon_state::model::Frame>,
+    layout: yukon_state::saved_layout::SavedLayout,
+) -> Result<WindowId, ActionError> {
+    let opened = tx.run_batch_action(Action::OpenWindow {
+        kind: WindowKind::Main,
+        profile: Some(profile.clone()),
+        url: None,
+        frame,
+    })?;
+    let window = opened
+        .window
+        .clone()
+        .ok_or(ActionError::Invalid("missing restored window"))?;
+    let blank = opened
+        .tab
+        .clone()
+        .ok_or(ActionError::Invalid("missing new tab"))?;
+    tx.run_batch_action(Action::RestoreLayout {
+        window: window.clone(),
+        layout: Box::new(layout),
+        close_others: false,
+    })?;
+    tx.run_batch_action(Action::ForgetTabs { tabs: vec![blank] })?;
+    Ok(window)
 }
 
 fn title(history: &yukon_state::history::History, url: &str) -> String {

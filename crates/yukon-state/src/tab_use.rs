@@ -97,6 +97,24 @@ impl<'a> KeptOpen<'a> {
         self.shown.contains(tab) || self.in_use(tab)
     }
 
+    pub fn close_if_all_idle(&self, tabs: &[TabId]) -> Option<Action> {
+        let mut distinct = HashSet::new();
+        if tabs.is_empty()
+            || tabs.iter().any(|id| {
+                !distinct.insert(id)
+                    || !self.state.tabs.contains_key(id)
+                    || self.state.in_pinned_container(id.as_str())
+                    || self.keeps(id)
+            })
+        {
+            return None;
+        }
+        Some(Action::CloseTabs {
+            tabs: tabs.to_vec(),
+            last_closes_window: false,
+        })
+    }
+
     pub(crate) fn not_kept(&self, tabs: &[TabId]) -> Vec<TabId> {
         tabs.iter()
             .filter(|tab| self.state.tab(tab.as_str()).is_some() && !self.keeps(tab))

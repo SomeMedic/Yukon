@@ -227,7 +227,7 @@ fn mode_moves(state: &BrowserState, mode: EngineMode) -> Vec<(TabId, PageEngine,
 
 fn webkit_profile(state: &BrowserState, tab: &yukon_state::tabs::Tab) -> String {
     if tab.is_ghost() {
-        page::ghost_profile(&tab.id)
+        page::isolated_profile(tab)
     } else {
         state.engine_profile(&tab.profile_id)
     }
@@ -607,7 +607,7 @@ impl AppCoordinator {
             return false;
         };
         if listed.is_ghost() {
-            if page::profile_of(tab).as_ref() == Some(&page::ghost_profile(tab))
+            if page::profile_of(tab).as_ref() == Some(&page::isolated_profile(listed))
                 && engines::site_of(url).is_some()
             {
                 page::load(tab, url);

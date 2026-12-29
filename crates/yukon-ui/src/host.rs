@@ -234,6 +234,12 @@ pub trait UiHost: crate::primitives::favicon::SiteIcons + Send + Sync + 'static 
         Default::default()
     }
 
+    fn split_scroll_linked(&self, _window: &WindowId, _split: &yukon_state::SplitId) -> bool {
+        false
+    }
+
+    fn unlink_split_scroll(&self, _window: &WindowId, _split: &yukon_state::SplitId) {}
+
     fn fieldkit_request(
         &self,
         _request: crate::fieldkit::Request,

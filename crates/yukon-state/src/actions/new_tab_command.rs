@@ -8,6 +8,14 @@ pub enum NewTabSource {
     Elsewhere,
     NewTabCommand,
     Ghost,
+    NewAccount,
+    JoinAccount,
+}
+
+impl NewTabSource {
+    pub fn is_isolated(self) -> bool {
+        matches!(self, Self::Ghost | Self::NewAccount | Self::JoinAccount)
+    }
 }
 
 impl NewTab {

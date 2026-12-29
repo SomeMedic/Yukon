@@ -228,3 +228,26 @@ impl MockUiHost {
         }
     }
 }
+
+impl MockUiHost {
+    pub fn reply_to_tool(&self, panel: crate::fieldkit::Panel) {
+        self.recorded.lock().tool_reply = Some(panel);
+    }
+
+    pub fn last_tool_action(&self) -> Option<String> {
+        self.recorded.lock().last_tool_action.clone()
+    }
+
+    pub(super) fn take_tool_reply(
+        &self,
+        request: crate::fieldkit::Request,
+    ) -> futures::channel::oneshot::Receiver<crate::fieldkit::Panel> {
+        let (tx, rx) = futures::channel::oneshot::channel();
+        let mut recorded = self.recorded.lock();
+        recorded.last_tool_action = Some(request.action);
+        if let Some(panel) = recorded.tool_reply.take() {
+            let _ = tx.send(panel);
+        }
+        rx
+    }
+}

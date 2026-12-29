@@ -149,8 +149,25 @@ pub fn ghost_profile(tab: &TabId) -> String {
     format!("{GHOST_PROFILE}{tab}")
 }
 
+const ACCOUNT_PROFILE: &str = "incognito:account@/yukon-account/";
+
+pub fn account_profile(owner: &TabId) -> String {
+    format!("{ACCOUNT_PROFILE}{owner}")
+}
+
+pub fn isolated_profile(tab: &yukon_state::tabs::Tab) -> String {
+    match &tab.live.account {
+        Some(account) => account_profile(&account.id),
+        None => ghost_profile(&tab.id),
+    }
+}
+
+pub fn is_account_profile(profile: &str) -> bool {
+    profile.starts_with(ACCOUNT_PROFILE)
+}
+
 pub fn is_ghost_profile(profile: &str) -> bool {
-    profile.starts_with(GHOST_PROFILE)
+    profile.starts_with(GHOST_PROFILE) || is_account_profile(profile)
 }
 
 pub fn private_base(profile: &str) -> &str {

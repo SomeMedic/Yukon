@@ -13,7 +13,7 @@ pub(super) struct State {
     opening: HashSet<WindowId>,
 }
 
-fn address(input: &str) -> Option<String> {
+pub(super) fn address(input: &str) -> Option<String> {
     let input = input.trim();
     if input.is_empty() || input.starts_with('/') {
         return None;
@@ -38,27 +38,63 @@ fn open(
     profile: &ProfileId,
     url: String,
 ) -> Option<TabId> {
-    if !app.offers_webkit() || profile.is_incognito() {
+    open_isolated(
+        app,
+        window,
+        profile,
+        NewTab {
+            source: NewTabSource::Ghost,
+            url: Some(url),
+            ..NewTab::default()
+        },
+    )
+}
+
+pub(super) fn open_isolated(
+    app: &AppCoordinator,
+    window: &WindowId,
+    profile: &ProfileId,
+    mut spec: NewTab,
+) -> Option<TabId> {
+    if !app.offers_webkit() || profile.is_incognito() || !spec.source.is_isolated() {
         return None;
     }
+    let peer = if spec.source == NewTabSource::JoinAccount {
+        let state = app.store().snapshot();
+        let tab = state.tab(spec.after.as_ref()?.as_str())?;
+        let key = page::account_profile(&tab.live.account.as_ref()?.id);
+        if page::profile_of(&tab.id).as_ref() != Some(&key) {
+            return None;
+        }
+        Some(key)
+    } else {
+        None
+    };
+    let source = spec.source;
+    spec.profile = Some(profile.clone());
+    spec.require_profile = Some(profile.clone());
     let id = app
         .dispatch_quietly(Action::NewTab {
             window: window.clone(),
-            tab: NewTab {
-                source: NewTabSource::Ghost,
-                url: Some(url),
-                profile: Some(profile.clone()),
-                require_profile: Some(profile.clone()),
-                ..NewTab::default()
-            },
+            tab: spec,
         })?
         .tab?;
     let state = app.store().snapshot();
+    let expected = peer.unwrap_or_else(|| {
+        if source == NewTabSource::NewAccount {
+            page::account_profile(&id)
+        } else {
+            page::ghost_profile(&id)
+        }
+    });
     let isolated = state.tab(id.as_str()).is_some_and(|tab| {
-        tab.is_ghost() && &tab.window_id == window && &tab.profile_id == profile
+        tab.is_ghost()
+            && &tab.window_id == window
+            && &tab.profile_id == profile
+            && page::isolated_profile(tab) == expected
     }) && app.engine_tab(&id).is_none()
         && app.materialize_webkit(&state, &id)
-        && page::profile_of(&id).as_ref() == Some(&page::ghost_profile(&id));
+        && page::profile_of(&id).as_ref() == Some(&expected);
     if !isolated {
         app.close_webkit_page(&id);
         app.dispatch_quietly(Action::ForgetTabs { tabs: vec![id] });
@@ -103,6 +139,7 @@ pub(super) async fn run(
     } else if let Some(id) = action.strip_prefix("show:")
         && let Some(tab) = state.tab(id).filter(|tab| {
             tab.is_ghost()
+                && tab.live.account.is_none()
                 && tab.profile_id == *profile
                 && tab.window_id == *window
                 && host.tab_ids.contains(&tab.id)
@@ -121,7 +158,12 @@ pub(super) async fn run(
             .tab_ids
             .iter()
             .filter_map(|id| state.tab(id.as_str()))
-            .filter(|tab| tab.is_ghost() && tab.profile_id == *profile && tab.window_id == *window)
+            .filter(|tab| {
+                tab.is_ghost()
+                    && tab.live.account.is_none()
+                    && tab.profile_id == *profile
+                    && tab.window_id == *window
+            })
         {
             panel.rows.push(
                 Row::new(tab.own_title(), t("Temporary session"))

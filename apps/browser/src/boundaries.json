@@ -37,6 +37,83 @@
   },
   "rows": [
     {
+      "id": "page:tab-islands",
+      "source": "page",
+      "guard": "Limit opener and site groups to eligible tabs in one profile. Revalidate membership before applying a split.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/islands/tests.rs#splitting_a_changed_island_is_rejected_and_whole_island_splits_are_sticky",
+        "crates/yukon-app/src/fieldkit/islands/tests.rs#private_closed_hidden_unsafe_and_other_profile_tabs_do_not_connect"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:tab-stack",
+      "source": "page",
+      "guard": "Store only tab references in memory. Resolve a card against the current window, profile and tab generation before activation.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/stack/tests.rs#only_current_cards_in_their_original_scope_can_be_activated",
+        "crates/yukon-app/src/fieldkit/stack/tests.rs#stack_excludes_temporary_foreign_and_non_web_tabs"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:workbenches",
+      "source": "page",
+      "guard": "Validate bounded, profile-scoped files and permitted web URLs. Refuse missing containers and apply the complete layout in one transaction.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/benches/tests.rs#saved_layouts_exclude_private_other_profile_internal_and_sensitive_links",
+        "crates/yukon-app/src/fieldkit/benches/tests.rs#damaged_documents_cannot_inject_profiles_actions_or_privileged_pages",
+        "crates/yukon-app/src/fieldkit/benches/tests.rs#a_stale_origin_or_removed_container_cannot_partially_restore_windows"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:branch",
+      "source": "page",
+      "guard": "Keep the source tab separate. Recheck branch membership and document identity before a confirmed close. Save only validated web addresses.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/branch/tests.rs#privacy_restores_and_explicit_separation_are_never_reversed_by_an_observation",
+        "crates/yukon-app/src/fieldkit/branch/tests.rs#a_reassigned_parent_cannot_pass_branch_membership_to_new_tabs",
+        "crates/yukon-app/src/fieldkit/branch/tests.rs#close_targets_exclude_the_original_and_refuse_changed_pinned_busy_or_edited_members"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:tab-parking",
+      "source": "page",
+      "guard": "Respect engine vetoes, validate parked records and scope the local shelf to the original profile. Never export entries as cloud tabs.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/parking/tests.rs#engine_veto_leaves_tab_and_shelf_intact_and_success_releases_page",
+        "crates/yukon-app/src/fieldkit/parking/tests.rs#local_session_keeps_shelf_out_of_settings_profiles_and_cloud_tabs",
+        "crates/yukon-app/src/fieldkit/parking/tests.rs#private_ghost_pinned_active_and_busy_tabs_stay_off_the_shelf",
+        "crates/yukon-app/src/fieldkit/parking/tests.rs#profile_reuse_malformed_data_and_unknown_versions_fail_closed"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:split-sync",
+      "source": "page",
+      "guard": "Use document-bound isolated scripts. Accept only a bounded scroll fraction from the selected pair and invalidate pending operations on unlink or navigation.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/scroll/tests.rs#both_pages_can_drive_the_other_and_only_the_other",
+        "crates/yukon-app/src/fieldkit/scroll/tests.rs#unlink_cancels_waits_and_never_dissolves_the_split",
+        "crates/yukon-app/src/fieldkit/scroll/tests.rs#an_old_choice_cannot_authorize_another_document"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:multi-account",
+      "source": "page",
+      "guard": "Bind a nonpersistent store to a live account identity. Recheck the source window and profile, fail closed without WebKit and never restore a temporary tab.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/accounts/tests.rs#separate_accounts_are_adjacent_identifiable_and_do_not_enter_ghost_or_profile_stores",
+        "crates/yukon-app/src/fieldkit/accounts/tests.rs#reuse_survives_closing_the_first_tab_and_stale_actions_cannot_target_a_new_account",
+        "crates/yukon-app/src/fieldkit/accounts/tests.rs#another_window_ordinary_tab_or_ghost_is_not_an_account_anchor",
+        "crates/yukon-app/src/fieldkit/accounts/tests.rs#malformed_input_and_missing_webkit_never_open_a_regular_page"
+      ],
+      "detected": false
+    },
+    {
       "id": "page:session-tools",
       "source": "page",
       "guard": "Only the active new tab in its own regular profile may issue native tool requests. Session history contains bounded visited web addresses. Clearing history invalidates old actions. Restoring opens additional windows atomically.",

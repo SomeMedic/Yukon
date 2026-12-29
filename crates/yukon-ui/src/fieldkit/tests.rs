@@ -23,7 +23,10 @@ fn commands_do_not_carry_text_across_tools() {
     for tool in Tool::ALL {
         assert_eq!(
             tool.submit().is_some(),
-            matches!(tool, Tool::Find | Tool::Ghost)
+            matches!(
+                tool,
+                Tool::Find | Tool::Ghost | Tool::Accounts | Tool::Benches
+            )
         );
     }
 }

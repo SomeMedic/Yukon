@@ -11,7 +11,7 @@ use yukon_state::{BrowserState, GroupId, TabId};
 
 use super::super::safe_url;
 
-fn eligible(raw: &str) -> bool {
+pub(in crate::fieldkit) fn eligible(raw: &str) -> bool {
     if !safe_url(raw) || raw.contains('#') {
         return false;
     }
@@ -107,8 +107,54 @@ pub(super) fn layout(
     window: &BrowserWindow,
     previous: Option<&SavedLayout>,
 ) -> Option<SavedLayout> {
+    let history = browser.history_of(&window.profile_id)?;
+    collect(browser, window, previous, |url| history.get(url).is_some())
+}
+
+pub(in crate::fieldkit) fn workbench_layout(
+    browser: &BrowserState,
+    window: &BrowserWindow,
+) -> Option<SavedLayout> {
+    let mut layout = collect(browser, window, None, |_| true)?;
+    let active = window.active_tab_ids.get(&window.profile_id);
+    let mut selected = None;
+    let mut recent = None;
+    for (i, tab) in layout.tabs.iter_mut().enumerate() {
+        let listed = browser.tabs.get(tab.id.as_ref()?)?;
+        if Some(&listed.id) == active {
+            selected = Some(i);
+        }
+        if recent.is_none_or(|(time, _)| listed.last_active_at > time) {
+            recent = Some((listed.last_active_at, i));
+        }
+        tab.title = listed
+            .title
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(160)
+            .collect();
+        tab.custom_title = listed
+            .custom_title
+            .as_deref()
+            .map(|s| {
+                s.chars()
+                    .filter(|c| !c.is_control())
+                    .take(160)
+                    .collect::<String>()
+            })
+            .filter(|s| !s.is_empty());
+    }
+    layout.active = selected.or_else(|| recent.map(|(_, i)| i));
+    Some(layout)
+}
+
+fn collect(
+    browser: &BrowserState,
+    window: &BrowserWindow,
+    previous: Option<&SavedLayout>,
+    keep: impl Fn(&str) -> bool,
+) -> Option<SavedLayout> {
     let profile = &window.profile_id;
-    let history = browser.history_of(profile)?;
     let mut layout = SavedLayout {
         window: Some(window.id.clone()),
         profile: Some(profile.clone()),
@@ -126,7 +172,7 @@ pub(super) fn layout(
             || tab.live.peek
             || tab.live.security == SecurityState::Dangerous
             || tab.url.len() > 8192
-            || history.get(&tab.url).is_none()
+            || !keep(&tab.url)
             || (previous
                 .and_then(|layout| layout.tabs.get(indices.len()))
                 .is_none_or(|captured| captured.url != tab.url)

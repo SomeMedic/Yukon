@@ -140,6 +140,13 @@ fn ordinary_home_dispatches_every_tool_and_rejects_stale_requests() {
         Tool::Find,
         Tool::Ghost,
         Tool::Snapshots,
+        Tool::Accounts,
+        Tool::Benches,
+        Tool::Branch,
+        Tool::Islands,
+        Tool::Parking,
+        Tool::Scroll,
+        Tool::Stack,
     ] {
         let mut response = app.fieldkit_request(request(tool));
         let panel = response.try_recv().unwrap().unwrap();
@@ -166,4 +173,87 @@ fn ordinary_home_dispatches_every_tool_and_rejects_stale_requests() {
         .unwrap();
     assert_eq!(rejected.message, stale);
     assert!(rejected.rows.is_empty());
+}
+
+#[test]
+fn parking_removes_the_same_tab_from_stack_and_branch_sources_through_the_ui_host() {
+    use yukon_ui::UiHost;
+    let _scope = crate::control_scope::ControlScope::isolated();
+    let world = crate::tab_lifecycle::tests::World::new(2);
+    let app = &world.app;
+    let original = app.store().snapshot();
+    let tab = &original.tabs[&world.hidden[0]];
+    let window = tab.window_id.clone();
+    let home = app
+        .dispatch_action(Action::NewTab {
+            window: window.clone(),
+            tab: NewTab::default(),
+        })
+        .unwrap()
+        .tab
+        .unwrap();
+    app.reconcile();
+    let origin = Origin {
+        window,
+        profile: tab.profile_id.clone(),
+        tab: home,
+    };
+    let command = |tool, action: &str| {
+        let request = Request {
+            origin: origin.clone(),
+            generation: app.fieldkit_home(&origin).generation,
+            tool,
+            action: action.to_owned(),
+            input: String::new(),
+        };
+        app.fieldkit_request(request).try_recv().unwrap().unwrap()
+    };
+    let before = command(Tool::Stack, "all:0");
+    let old_card = before
+        .cards
+        .iter()
+        .find(|c| c.site == "hidden-0.example")
+        .unwrap();
+    let branch_offers = || {
+        command(Tool::Branch, "")
+            .rows
+            .iter()
+            .any(|row| row.detail.contains("hidden-0.example"))
+    };
+    assert!(branch_offers());
+    let choices = command(Tool::Parking, "");
+    let park = choices
+        .rows
+        .iter()
+        .find(|row| row.detail == tab.url)
+        .unwrap();
+    let after = command(Tool::Parking, &park.buttons[0].action);
+    let parked = after
+        .rows
+        .iter()
+        .find(|row| row.parked && row.detail == tab.url)
+        .unwrap();
+    assert!(!branch_offers());
+    let reduced = command(Tool::Stack, &old_card.action);
+    assert_eq!(reduced.cards.len() + 1, before.cards.len());
+    assert!(reduced.cards.iter().all(|c| c.site != old_card.site));
+    assert!(valid(&app.shown_state(), &origin));
+    let _ = app
+        .fieldkit_request(Request {
+            origin: origin.clone(),
+            generation: app.fieldkit_home(&origin).generation,
+            tool: Tool::Parking,
+            action: parked.buttons[0].action.clone(),
+            input: String::new(),
+        })
+        .try_recv();
+    let state = app.shown_state();
+    assert_eq!(
+        state
+            .view_tabs(origin.window.as_str(), Some(&origin.profile))
+            .iter()
+            .filter(|page| page.url == tab.url)
+            .count(),
+        1
+    );
 }

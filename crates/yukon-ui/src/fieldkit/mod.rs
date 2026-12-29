@@ -14,10 +14,17 @@ pub enum Tool {
     Find,
     Ghost,
     Snapshots,
+    Islands,
+    Stack,
+    Benches,
+    Branch,
+    Parking,
+    Scroll,
+    Accounts,
 }
 
 impl Tool {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 14] = [
         Self::Timeline,
         Self::Tiles,
         Self::Radar,
@@ -25,12 +32,20 @@ impl Tool {
         Self::Find,
         Self::Ghost,
         Self::Snapshots,
+        Self::Islands,
+        Self::Stack,
+        Self::Benches,
+        Self::Branch,
+        Self::Parking,
+        Self::Scroll,
+        Self::Accounts,
     ];
 
     fn submit(self) -> Option<&'static str> {
         match self {
             Self::Find => Some("search"),
-            Self::Ghost => Some("open"),
+            Self::Ghost | Self::Accounts => Some("open"),
+            Self::Benches => Some("save"),
             _ => None,
         }
     }
@@ -58,8 +73,17 @@ pub struct Home {
     pub generation: u64,
 }
 
+#[derive(Clone, Debug)]
+pub struct Card {
+    pub title: String,
+    pub site: String,
+    pub action: String,
+    pub remove: String,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Panel {
+    pub cards: Vec<Card>,
     pub message: String,
     pub rows: Vec<Row>,
 }
@@ -79,6 +103,8 @@ pub struct Row {
     pub detail: String,
     pub buttons: Vec<Button>,
     pub depth: usize,
+    pub section: bool,
+    pub parked: bool,
 }
 
 impl Row {
@@ -92,6 +118,16 @@ impl Row {
 
     pub fn button(mut self, label: impl Into<String>, action: impl Into<String>) -> Self {
         self.buttons.push(Button::new(label, action));
+        self
+    }
+
+    pub fn section(mut self) -> Self {
+        self.section = true;
+        self
+    }
+
+    pub fn parked(mut self) -> Self {
+        self.parked = true;
         self
     }
 

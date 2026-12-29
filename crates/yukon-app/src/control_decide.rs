@@ -1477,7 +1477,7 @@ impl AppCoordinator {
                 }
             }
             Action::NewTab { window, tab }
-                if tab.source != yukon_state::actions::NewTabSource::Ghost
+                if !tab.source.is_isolated()
                     && tab.snapshot.is_none()
                     && tab.opener.is_none()
                     && tab.url.as_deref().is_some_and(is_gated_url) =>

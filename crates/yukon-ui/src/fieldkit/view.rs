@@ -6,11 +6,11 @@ use crate::look::Palette;
 use crate::ntp::personalize::{
     BUTTON, GLYPH, INSET, PANEL_GAP_ABOVE_BUTTON, PANEL_PRIORITY, PersonalizeCorner,
 };
-use crate::primitives::controls::{ButtonKind, IconButton, PushButton, tooltip};
+use crate::primitives::controls::{ButtonKind, IconButton, PushButton, Segmented, tooltip};
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::list::ListRow;
 use crate::primitives::text_input::{InputEvent, InputStyle, TextInput, focus_input};
-use crate::primitives::tokens::{space, typography::TextRole};
+use crate::primitives::tokens::{opacity, space, typography::TextRole};
 use crate::scale::px;
 use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
@@ -22,6 +22,7 @@ use std::sync::Arc;
 use yukon_state::tabs::Tab;
 use yukon_theme::{BrowserTheme, layout::home::tools, tokens::radius};
 
+mod deck;
 mod picker;
 
 #[derive(IntoElement)]
@@ -37,6 +38,8 @@ struct Hub {
     focus: FocusHandle,
     input: Option<Entity<TextInput>>,
     open: bool,
+    tabs: bool,
+    deck: deck::Cursor,
     session: Session,
     origin: Origin,
     generation: u64,
@@ -47,6 +50,7 @@ impl Hub {
     fn reset(&mut self, open: bool, cx: &mut Context<Self>) {
         self.session.reset();
         self.input = None;
+        self.deck = deck::Cursor::default();
         self.open = open;
         cx.notify();
     }
@@ -54,10 +58,10 @@ impl Hub {
     fn show(&mut self, tool: Tool, p: &Palette, window: &mut Window, cx: &mut Context<Self>) {
         self.reset(true, cx);
         if tool.submit().is_some() {
-            let placeholder = if tool == Tool::Find {
-                t("Search page text")
-            } else {
-                "https://example.com"
+            let placeholder = match tool {
+                Tool::Find => t("Search page text"),
+                Tool::Benches => t("Workspace name"),
+                _ => "https://example.com",
             };
             let input = cx.new(|cx| {
                 let mut field = TextInput::new(placeholder, cx);
@@ -92,8 +96,7 @@ impl Hub {
             field.read(cx).text().trim().to_owned()
         });
         let sequence = self.session.begin(tool);
-        if tool == Tool::Ghost
-            && action == "open"
+        if (tool == Tool::Accounts && !action.is_empty() || tool == Tool::Ghost && action == "open")
             && let Some(field) = &self.input
         {
             field.update(cx, |input, cx| input.clear(cx));
@@ -191,54 +194,111 @@ impl HomeTools {
 
     fn row(&self, i: usize, row: &Row, tool: Tool, ui: &Entity<Hub>) -> AnyElement {
         let p = &self.p;
-        div()
-            .ml(px(
-                (row.depth.min(6) as f32 * space::L).min(self.page.w * 0.18)
-            ))
-            .flex()
-            .flex_col()
+        let compact = matches!(tool, Tool::Parking | Tool::Islands | Tool::Stack);
+        let heading = tool == Tool::Parking && row.section;
+        let inline = compact
+            && !row.title.is_empty()
+            && (row.buttons.len() <= 1 || self.page.w >= tools::GRID_MIN_WIDTH);
+        let text = div()
             .min_w_0()
-            .gap(px(space::S))
-            .p(px(space::L))
-            .rounded(px(radius::control()))
-            .border_1()
-            .border_color(p.panel_border)
+            .flex()
+            .when(inline, |el| el.flex_1())
+            .when(heading, |el| el.items_center().gap(px(space::S)))
+            .when(!heading, |el| el.flex_col().gap(px(space::XS)))
             .when(!row.title.is_empty(), |body| {
                 body.child(
                     TextRole::BodyStrong
                         .apply(div())
                         .text_color(p.text)
+                        .when(compact, |text| text.truncate())
                         .child(row.title.clone()),
                 )
             })
             .when(!row.detail.is_empty(), |body| {
-                body.child(
+                let role = if compact {
+                    TextRole::Caption
+                } else {
                     TextRole::Body
-                        .apply(div())
+                };
+                body.child(
+                    role.apply(div())
                         .whitespace_normal()
                         .text_color(p.text_secondary)
+                        .when(compact, |text| text.truncate())
+                        .when(heading, |text| {
+                            text.flex_none()
+                                .px(px(space::S))
+                                .rounded(px(radius::control()))
+                                .bg(p.accent.opacity(opacity::WASH))
+                        })
                         .child(row.detail.clone()),
                 )
+            });
+        div()
+            .ml(px(
+                (row.depth.min(6) as f32 * space::L).min(self.page.w * 0.18)
+            ))
+            .flex()
+            .when(inline, |el| el.items_center())
+            .when(!inline, |el| el.flex_col())
+            .min_w_0()
+            .gap(px(space::M))
+            .p(px(space::L))
+            .rounded(px(radius::control()))
+            .border_1()
+            .border_color(p.panel_border)
+            .debug_selector(move || format!("tools-row-{i}"))
+            .when(row.section, |el| {
+                el.bg(p.panel.blend(p.accent.opacity(opacity::WASH)))
+                    .border_color(p.accent.opacity(opacity::MARKER))
+            })
+            .when(row.parked, |el| {
+                el.border_b_2()
+                    .border_color(p.accent.opacity(opacity::MARKER))
+            })
+            .when(inline && (row.section || tool == Tool::Parking), |el| {
+                let glyph = if row.section {
+                    Icon::Folder
+                } else {
+                    Icon::Globe
+                };
+                el.child(icon(
+                    glyph,
+                    space::XL,
+                    if row.parked || row.section {
+                        p.accent
+                    } else {
+                        p.text_secondary
+                    },
+                ))
+            })
+            .when(!row.title.is_empty() || !row.detail.is_empty(), |body| {
+                body.child(text)
             })
             .when(!row.buttons.is_empty(), |body| {
-                body.child(div().flex().flex_wrap().gap(px(space::S)).children(
-                    row.buttons.iter().enumerate().map(|(k, b)| {
-                        let ui = ui.clone();
-                        let action = b.action.clone();
-                        PushButton::new(
-                            SharedString::from(format!("tool-row-{i}-{k}")),
-                            b.label.clone(),
-                            p,
-                        )
-                        .on_click(move |_, _, cx| {
-                            ui.update(cx, |hub, cx| {
-                                if !hub.session.busy && hub.session.selected == Some(tool) {
-                                    hub.request(tool, action.clone(), cx);
-                                }
-                            });
-                        })
-                    }),
-                ))
+                body.child(
+                    div()
+                        .flex()
+                        .when(inline, |el| el.flex_none())
+                        .flex_wrap()
+                        .gap(px(space::S))
+                        .children(row.buttons.iter().enumerate().map(|(k, b)| {
+                            let ui = ui.clone();
+                            let action = b.action.clone();
+                            PushButton::new(
+                                SharedString::from(format!("tool-row-{i}-{k}")),
+                                b.label.clone(),
+                                p,
+                            )
+                            .on_click(move |_, _, cx| {
+                                ui.update(cx, |hub, cx| {
+                                    if !hub.session.busy && hub.session.selected == Some(tool) {
+                                        hub.request(tool, action.clone(), cx);
+                                    }
+                                });
+                            })
+                        })),
+                )
             })
             .into_any_element()
     }
@@ -253,6 +313,7 @@ impl HomeTools {
         let outside = ui.clone();
         let back = ui.clone();
         let submit = ui.clone();
+        let switch = ui.clone();
         let width = (self.page.w - 2. * INSET).clamp(160., tools::MAX_WIDTH);
         let (side, _, base) = PersonalizeCorner::button_bounds(self.theme);
         let bottom = base + side + PANEL_GAP_ABOVE_BUTTON;
@@ -276,6 +337,7 @@ impl HomeTools {
                     .when(session.selected.is_some(), |head| {
                         head.child(
                             IconButton::new("tools-back", Icon::ChevronLeft, p)
+                                .selector("tools-back")
                                 .label(t("Back"))
                                 .on_click(move |_, window, cx| {
                                     back.update(cx, |hub, cx| {
@@ -285,7 +347,34 @@ impl HomeTools {
                                 }),
                         )
                     })
-                    .child(picker::heading(session.selected, p))
+                    .child(picker::heading(
+                        session.selected,
+                        p,
+                        width < tools::GRID_MIN_WIDTH,
+                    ))
+                    .when(session.selected.is_none(), |head| {
+                        head.child(
+                            Segmented::new("tools-category", usize::from(hub.tabs), p)
+                                .selector("tools-category")
+                                .label(t("Yukon tools"))
+                                .option(t("Overview"), None)
+                                .option(
+                                    if width < tools::SCENE_MIN_WIDTH {
+                                        t("Tabs")
+                                    } else {
+                                        t("Tabs and windows")
+                                    },
+                                    None,
+                                )
+                                .on_select(move |index, window, cx| {
+                                    switch.update(cx, |hub, cx| {
+                                        hub.tabs = index == 1;
+                                        hub.reset(true, cx);
+                                        window.focus(&hub.focus, cx);
+                                    })
+                                }),
+                        )
+                    })
                     .child(
                         IconButton::new("tools-close", Icon::XMark, p)
                             .selector("tools-close")
@@ -296,10 +385,11 @@ impl HomeTools {
                     ),
             )
             .when_some(hub.input.clone(), |body, input| {
-                let label = if session.selected == Some(Tool::Find) {
-                    t("Search")
-                } else {
-                    t("Open")
+                let label = match session.selected {
+                    Some(Tool::Find) => t("Search"),
+                    Some(Tool::Benches) => t("Save"),
+                    Some(Tool::Accounts) => t("New account"),
+                    _ => t("Open"),
                 };
                 body.child(
                     div()
@@ -344,8 +434,9 @@ impl HomeTools {
                                 )
                             })
                             .when(session.selected.is_none(), |body| {
-                                body.child(self.tools(ui, width))
+                                body.child(self.tools(ui, width, hub.tabs))
                             })
+                            .when_some(deck::render(hub, ui, p), |body, deck| body.child(deck))
                             .when_some(session.selected, |body, tool| {
                                 body.children(
                                     session
@@ -401,6 +492,8 @@ impl RenderOnce for HomeTools {
             focus: cx.focus_handle(),
             input: None,
             open: false,
+            tabs: false,
+            deck: deck::Cursor::default(),
             session: Session::default(),
             origin: self.origin.clone(),
             generation: home.generation,

@@ -1432,6 +1432,36 @@ pub fn split_view(
 ) -> AnyElement {
     let p = c.p;
     let frame = PaneFrame::new(c.layout);
+    let unlink = dividers
+        .first()
+        .filter(|_| c.host.split_scroll_linked(&split.window_id, &split.id))
+        .map(|divider| {
+            use crate::primitives::controls::{IconButton, tooltip};
+            let label = crate::i18n::t("Unlink scrolling");
+            let host = c.host.clone();
+            let id = split.id.clone();
+            let window = split.window_id.clone();
+            let rect = divider.rect;
+            let side = space::HUGE;
+            let (x, y) = if divider.vertical {
+                (rect.x + rect.w * 0.5, rect.y + rect.h * 0.25)
+            } else {
+                (rect.x + rect.w * 0.75, rect.y + rect.h * 0.5)
+            };
+            IconButton::floating_toolbar_surface("split-unlink", label, side, true, true, p)
+                .debug_selector(|| "split-unlink".into())
+                .absolute()
+                .left(px(x - side * 0.5))
+                .top(px(y - side * 0.5))
+                .occlude()
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .on_click(move |_, _, cx| {
+                    cx.stop_propagation();
+                    host.unlink_split_scroll(&window, &id)
+                })
+                .tooltip(tooltip(label.into(), p))
+                .child(icon(Icon::Link, space::XL, p.accent))
+        });
     let rects: Vec<(TabId, Rect)> = panes.iter().map(|(t, r, _)| (t.clone(), *r)).collect();
     div()
         .id("split-view")
@@ -1482,6 +1512,7 @@ pub fn split_view(
         .children(crate::content::pane_handle::pane_handles(
             c, &rects, page, hovered,
         ))
+        .children(unlink)
         .child(motion::frames(&split.window_id))
         .child(page_drop_targets(c, rects.clone()))
         .child(crate::content::pane_drag::pane_drag_layer(

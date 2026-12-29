@@ -77,9 +77,25 @@ pub enum SplitHalf {
     Placeholder,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TabAccount {
+    pub id: TabId,
+    pub number: u32,
+    pub site: String,
+}
+
+impl TabAccount {
+    pub fn badge(&self) -> String {
+        let colors = ["🔵", "🟢", "🟠", "🟣", "🔴", "🟡", "🟤"];
+        let color = colors[self.number.saturating_sub(1) as usize % colors.len()];
+        format!("{color} #{}", self.number)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TabLive {
     pub ghost_url: Option<String>,
+    pub account: Option<TabAccount>,
     pub new_tab_home: Option<crate::new_tab_home::NewTabHome>,
     pub window_generation: u64,
     pub engine_tab_id: Option<String>,
@@ -456,6 +472,9 @@ impl Tab {
         if let Some(url) = &self.live.ghost_url
             && let Some(site) = crate::engines::site_of(url)
         {
+            if let Some(account) = &self.live.account {
+                return format!("{} · {site}", account.badge());
+            }
             return format!("Ghost · {site}");
         }
         let title = match self.custom_title.as_deref().filter(|t| !t.is_empty()) {
@@ -481,6 +500,9 @@ impl Tab {
     }
 
     pub fn label(&self) -> String {
+        if let Some(account) = &self.live.account {
+            return account.badge();
+        }
         if let Some(custom) = self.custom_title.as_deref().filter(|t| !t.is_empty()) {
             return custom.to_owned();
         }
@@ -526,7 +548,7 @@ impl Tab {
     }
 
     pub fn tooltip(&self) -> String {
-        if self.url.is_empty() {
+        if self.is_ghost() || self.url.is_empty() {
             self.display_title()
         } else {
             format!("{}\n{}", self.display_title(), self.url)

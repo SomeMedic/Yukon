@@ -13,6 +13,13 @@ impl Tool {
             Self::Find => "Universal Find",
             Self::Ghost => "Ghost Tabs",
             Self::Snapshots => "Snapshots",
+            Self::Islands => "Tab Islands",
+            Self::Stack => "Tab Stack",
+            Self::Benches => "Workbenches",
+            Self::Branch => "Branch",
+            Self::Parking => "Tab Parking",
+            Self::Scroll => "Split Sync",
+            Self::Accounts => "Multi-account",
         }
     }
 
@@ -25,6 +32,13 @@ impl Tool {
             Self::Find => t("Search text across tabs"),
             Self::Ghost => t("Open an isolated temporary tab"),
             Self::Snapshots => t("Read offline and compare versions"),
+            Self::Islands => t("Group related sites and journeys"),
+            Self::Stack => t("Flip through a stack of tabs"),
+            Self::Benches => t("Save and restore your workspace"),
+            Self::Branch => t("Explore in a temporary branch"),
+            Self::Parking => t("Set tabs aside and free memory"),
+            Self::Scroll => t("Scroll two pages together"),
+            Self::Accounts => t("Use separate accounts side by side"),
         }
     }
 
@@ -41,6 +55,13 @@ impl Tool {
                     Self::Find => include_bytes!("../../../assets/fieldkit/find.svg"),
                     Self::Ghost => include_bytes!("../../../assets/fieldkit/ghost.svg"),
                     Self::Snapshots => include_bytes!("../../../assets/fieldkit/snapshots.svg"),
+                    Self::Islands => include_bytes!("../../../assets/fieldkit/islands.svg"),
+                    Self::Stack => include_bytes!("../../../assets/fieldkit/stack.svg"),
+                    Self::Benches => include_bytes!("../../../assets/fieldkit/benches.svg"),
+                    Self::Branch => include_bytes!("../../../assets/fieldkit/branch.svg"),
+                    Self::Parking => include_bytes!("../../../assets/fieldkit/parking.svg"),
+                    Self::Scroll => include_bytes!("../../../assets/fieldkit/scroll.svg"),
+                    Self::Accounts => include_bytes!("../../../assets/fieldkit/accounts.svg"),
                 };
                 Arc::new(Image::from_bytes(ImageFormat::Svg, bytes.to_vec()))
             })
@@ -48,7 +69,7 @@ impl Tool {
     }
 }
 
-pub(super) fn heading(tool: Option<Tool>, p: &Palette) -> gpui::Div {
+pub(super) fn heading(tool: Option<Tool>, p: &Palette, compact: bool) -> gpui::Div {
     let image = tool.map_or_else(crate::ntp::yukon_logo, Tool::artwork);
     div()
         .flex()
@@ -58,14 +79,16 @@ pub(super) fn heading(tool: Option<Tool>, p: &Palette) -> gpui::Div {
         .gap(px(space::ML))
         .when(tool.is_none(), |row| row.pl(px(space::XS)))
         .child(img(image).flex_none().size(px(space::XXXL)))
-        .child(
-            TextRole::Heading
-                .apply(div())
-                .min_w_0()
-                .truncate()
-                .text_color(p.text)
-                .child(tool.map_or(t("Yukon tools"), Tool::title)),
-        )
+        .when(!compact || tool.is_some(), |row| {
+            row.child(
+                TextRole::Heading
+                    .apply(div())
+                    .min_w_0()
+                    .truncate()
+                    .text_color(p.text)
+                    .child(tool.map_or(t("Yukon tools"), Tool::title)),
+            )
+        })
 }
 
 fn landscape(p: &Palette, base: Hsla, width: f32) -> gpui::Div {
@@ -88,13 +111,13 @@ fn landscape(p: &Palette, base: Hsla, width: f32) -> gpui::Div {
 }
 
 impl HomeTools {
-    pub(super) fn tools(&self, ui: &Entity<Hub>, width: f32) -> AnyElement {
+    pub(super) fn tools(&self, ui: &Entity<Hub>, width: f32, tabs: bool) -> AnyElement {
         let two_columns = width >= tools::GRID_MIN_WIDTH;
         let gap = if two_columns { space::ML } else { space::S };
         let p = self.p;
         let tile = |index: usize| {
-            let tool = Tool::ALL[index];
-            let primary = tool == Tool::Timeline;
+            let tool = Tool::ALL[index + if tabs { 7 } else { 0 }];
+            let primary = index == 0;
             let ui = ui.clone();
             let fill = if primary {
                 p.panel.blend(p.accent.opacity(opacity::WASH))
@@ -174,11 +197,11 @@ impl HomeTools {
             .flex_col()
             .gap(px(gap))
             .child(tile(0))
-            .children((1..Tool::ALL.len()).step_by(columns).map(|i| {
+            .children((1..7).step_by(columns).map(|i| {
                 div()
                     .flex()
                     .gap(px(gap))
-                    .children((i..(i + columns).min(Tool::ALL.len())).map(&tile))
+                    .children((i..(i + columns).min(7)).map(&tile))
             }))
             .into_any_element()
     }

@@ -1,7 +1,7 @@
+use gpui::{Bounds, Hsla, Modifiers, MouseButton, Pixels, Point, TestAppContext, point};
 use yukon_state::model::Orientation;
 use yukon_state::settings::SettingsPatch;
 use yukon_state::{Action, TabId};
-use gpui::{Bounds, Hsla, Modifiers, MouseButton, Pixels, Point, TestAppContext, point};
 
 use super::support::{Browser, SteppedClock, leak, page_full_screen};
 use crate::content::split_view::HANDLE_SLOP;
@@ -373,4 +373,28 @@ fn a_frameless_single_page_stays_flush_without_a_separator(cx: &mut TestAppConte
     assert!(browser.bounds(cx, "split-view").is_none());
     assert!(browser.bounds(cx, SEPARATOR).is_none());
     assert_flush_right_and_bottom(&browser, cx, "content-card");
+}
+
+#[gpui::test]
+fn unlink_scrolling_on_the_divider_keeps_both_panes_in_place(cx: &mut TestAppContext) {
+    let _clock = SteppedClock::start();
+    for orientation in [Orientation::Horizontal, Orientation::Vertical] {
+        let browser = frameless(cx);
+        let first = split(&browser, cx, orientation);
+        browser.settle_split_motion(cx);
+        let before = browser.state().split_of(first.as_str()).unwrap().clone();
+        assert!(browser.bounds(cx, "split-unlink").is_none());
+        browser
+            .host
+            .link_scroll(before.window_id.clone(), before.id.clone());
+        browser.redraw(cx);
+        let button = browser.drawn(cx, "split-unlink");
+        let divider = browser.drawn(cx, "split-handle-0");
+        assert!(divider.contains(&button.center()));
+        browser.click(cx, "split-unlink");
+        browser.redraw(cx);
+        assert!(browser.bounds(cx, "split-unlink").is_none());
+        assert_eq!(browser.state().split_of(first.as_str()), Some(&before));
+        assert_eq!(browser.drawn(cx, "split-handle-0"), divider);
+    }
 }

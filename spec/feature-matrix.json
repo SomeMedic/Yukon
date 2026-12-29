@@ -58,6 +58,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "branch": {
+      "title": "Temporary research branches with bookmark collections",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "cloud-sync": {
       "title": "Encrypted E2E sync (Spaces, Tabs, History, Bookmarks, Logins)",
       "core": "yukon-sync-merge, yukon-sync-protocol",
@@ -175,6 +184,15 @@
       "iphone": "implemented",
       "android": "implemented"
     },
+    "multi-account": {
+      "title": "Temporary shared WebKit sessions for multiple accounts",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "not-applicable:webkit-engine-is-macos-only",
+      "windows": "not-applicable:webkit-engine-is-macos-only",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "new-tab-backgrounds": {
       "title": "New tab GIF backgrounds and local file selection (also MP4 on macOS)",
       "core": "yukon-ui",
@@ -289,6 +307,15 @@
         "op:profile.unloadIdleProfile"
       ]
     },
+    "split-sync": {
+      "title": "Two-way document scrolling in Chromium split panes",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "tab-groups-and-tidy": {
       "title": "Tab groups and Tidy Tabs",
       "core": "yukon-mobile-store",
@@ -298,12 +325,39 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "tab-islands": {
+      "title": "Connected tabs grouped by site and verified opener",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
+    "tab-parking": {
+      "title": "Local shelf for unloaded tabs with position recovery",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "tab-search-filters": {
       "title": "Open tab filters in the desktop tab overview",
       "core": "yukon-state",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
+    "tab-stack": {
+      "title": "Ordered stack of live tabs with wheel and trackpad navigation",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
     },
@@ -336,6 +390,15 @@
     },
     "universal-find": {
       "title": "Find and highlight text across open Chromium documents",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
+    "workbenches": {
+      "title": "Named local workspaces with split and window geometry",
       "core": "yukon-app, yukon-ui",
       "macos": "shared",
       "linux": "shared",

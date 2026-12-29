@@ -38,7 +38,7 @@ impl Tx<'_> {
                 .filter(|p| self.s.profiles.contains_key(p))
                 .unwrap_or_else(|| w.profile_id.clone())
         };
-        let ghost = spec.source == NewTabSource::Ghost;
+        let ghost = spec.source.is_isolated();
         if ghost
             && (w.kind != WindowKind::Main
                 || profile != w.profile_id
@@ -100,9 +100,20 @@ impl Tx<'_> {
                 tab.page = TabPage::IDLE;
             }
             None if ghost => {
+                tab.live.account = self.opening_account(
+                    &tab,
+                    spec.source,
+                    spec.after.as_ref(),
+                    spec.url.as_deref(),
+                )?;
                 tab.live.ghost_url = spec.url.take();
                 tab.url = crate::tabs::BLANK_ADDRESS.to_owned();
-                tab.title = "Ghost Tab".into();
+                tab.title = if tab.live.account.is_some() {
+                    "Account"
+                } else {
+                    "Ghost Tab"
+                }
+                .into();
                 tab.engine = Some(PageEngine::Webkit);
                 tab.page = TabPage::LOADED;
             }

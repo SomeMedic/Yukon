@@ -349,6 +349,10 @@ pub struct Staged {
 #[derive(Default)]
 struct Recorded {
     browser_themes: bool,
+    #[cfg(test)]
+    linked_scroll: Option<(WindowId, yukon_state::SplitId)>,
+    tool_reply: Option<crate::fieldkit::Panel>,
+    last_tool_action: Option<String>,
     tracks_page_slots: bool,
     page_views_never_attach: bool,
     window_corner: Option<crate::host::WindowCorner>,
@@ -1120,52 +1124,12 @@ impl MockUiHost {
         self.recorded.lock().confirm_answer = answer;
     }
 
-    pub fn set_pinned_backdrop(&self, image: Option<Arc<gpui::RenderImage>>) {
-        self.recorded.lock().backdrop = image;
-    }
-
-    pub fn retire_backdrop(&self, image: Arc<gpui::RenderImage>) {
-        self.recorded.lock().retired_backdrops.push(image);
-    }
-
-    pub fn retired_backdrops_left(&self) -> usize {
-        self.recorded.lock().retired_backdrops.len()
-    }
-
     pub fn set_report(&self, report: Option<crate::report::state::ReportView>) {
         self.recorded.lock().report = report.map(Arc::new);
     }
 
-    pub fn pinned_backdrop_warms(&self) -> Vec<(crate::primitives::favicon::Favicon, bool)> {
-        self.recorded.lock().backdrop_warms.clone()
-    }
-
-    pub fn pinned_backdrop_asks(
-        &self,
-    ) -> Vec<(
-        crate::primitives::favicon::Favicon,
-        crate::host::PinnedBackdrop,
-    )> {
-        self.recorded.lock().backdrop_asks.clone()
-    }
-
-    pub fn set_favicon_inker(&self, url: &str, inker: crate::primitives::favicon::FaviconInker) {
-        self.recorded.lock().inkers.insert(url.to_owned(), inker);
-    }
-
-    pub fn set_favicon_image(&self, url: &str, image: Arc<gpui::RenderImage>) {
-        self.recorded.lock().favicons.insert(url.to_owned(), image);
-    }
-
     pub fn set_media_artwork(&self, url: &str, image: Arc<Image>) {
         self.recorded.lock().artworks.insert(url.to_owned(), image);
-    }
-
-    pub fn set_page_favicon(&self, page: &str, image: Arc<gpui::RenderImage>) {
-        self.recorded
-            .lock()
-            .page_favicons
-            .insert(page.to_owned(), image);
     }
 
     pub fn set_reader(&self, tab: TabId, reader: ReaderStatus) {
@@ -1270,7 +1234,37 @@ impl MockUiHost {
     }
 }
 
+#[cfg(test)]
+impl MockUiHost {
+    pub(crate) fn link_scroll(&self, window: WindowId, split: yukon_state::SplitId) {
+        self.recorded.lock().linked_scroll = Some((window, split));
+    }
+}
+
 impl UiHost for MockUiHost {
+    #[cfg(test)]
+    fn split_scroll_linked(&self, window: &WindowId, split: &yukon_state::SplitId) -> bool {
+        self.recorded
+            .lock()
+            .linked_scroll
+            .as_ref()
+            .is_some_and(|(w, s)| w == window && s == split)
+    }
+
+    #[cfg(test)]
+    fn unlink_split_scroll(&self, window: &WindowId, split: &yukon_state::SplitId) {
+        if self.split_scroll_linked(window, split) {
+            self.recorded.lock().linked_scroll = None;
+        }
+    }
+
+    fn fieldkit_request(
+        &self,
+        request: crate::fieldkit::Request,
+    ) -> futures::channel::oneshot::Receiver<crate::fieldkit::Panel> {
+        self.take_tool_reply(request)
+    }
+
     fn supports_browser_themes(&self) -> bool {
         self.recorded.lock().browser_themes
     }

@@ -10,9 +10,16 @@ use yukon_ui::i18n::t;
 
 use crate::coordinator::AppCoordinator;
 
+mod accounts;
+mod benches;
+mod branch;
 mod find;
 mod ghost;
+mod islands;
+mod parking;
+mod scroll;
 mod snapshots;
+mod stack;
 #[cfg(test)]
 mod tests;
 mod timeline;
@@ -21,6 +28,12 @@ mod watch;
 
 #[derive(Default)]
 pub(crate) struct Kit {
+    accounts: Mutex<accounts::State>,
+    benches: Mutex<benches::State>,
+    branch: Mutex<branch::State>,
+    islands: Mutex<islands::State>,
+    scroll: Mutex<scroll::State>,
+    stack: Mutex<stack::State>,
     timeline: Mutex<timeline::State>,
     trail: Mutex<trail::State>,
     watch: Mutex<watch::State>,
@@ -70,6 +83,10 @@ impl Kit {
     }
 
     fn clear(&self, remove: impl Fn(&ProfileId) -> bool) {
+        islands::clear(&mut self.islands.lock(), &remove);
+        stack::clear(&mut self.stack.lock(), &remove);
+        branch::clear(&mut self.branch.lock(), &remove);
+        scroll::clear(&mut self.scroll.lock(), &remove);
         timeline::clear(&mut self.timeline.lock(), &remove);
         trail::clear(&mut self.trail.lock(), &remove);
         watch::clear(&mut self.watch.lock(), &remove);
@@ -95,6 +112,9 @@ impl Kit {
                 .profiles
                 .iter()
                 .any(|id| !state.profiles.contains_key(id));
+        if removed {
+            parking::prune(app);
+        }
         if removed || !changes.history_deleted_profiles.is_empty() {
             let owners = changes
                 .history_deleted_profiles
@@ -106,6 +126,11 @@ impl Kit {
                     || owners.contains(&state.engine_profile(profile))
             });
             return;
+        }
+        if changes.topics.intersects(
+            Topics::WINDOWS | Topics::TABS | Topics::PROFILES | Topics::SPLITS | Topics::LIVE,
+        ) {
+            scroll::observe(&mut self.scroll.lock(), state);
         }
         if changes.progress_only || changes.page_details_only || app.holds_windows() {
             return;
@@ -120,12 +145,30 @@ impl Kit {
             timeline::observe_timeline(&mut self.timeline.lock(), state, now);
         }
         if changes.topics.intersects(common | Topics::LIVE) {
+            branch::observe(&mut self.branch.lock(), state);
+            stack::observe(&mut self.stack.lock(), state);
             trail::observe_trail(&mut self.trail.lock(), state, now);
         }
     }
 }
 
 impl AppCoordinator {
+    pub(crate) fn linked_split(
+        &self,
+        window: &yukon_state::WindowId,
+        split: &yukon_state::SplitId,
+    ) -> bool {
+        scroll::linked(&self.fieldkit.scroll.lock(), window, split)
+    }
+
+    pub(crate) fn unlink_split(
+        &self,
+        window: &yukon_state::WindowId,
+        split: &yukon_state::SplitId,
+    ) {
+        scroll::unlink(self, window, split);
+    }
+
     pub(crate) fn home_tools(&self, origin: &Origin) -> Home {
         if !valid(&self.shown_state(), origin) {
             return Home::default();
@@ -158,6 +201,13 @@ impl AppCoordinator {
             let a = &request.action;
             let q = &request.input;
             let panel = match tool {
+                Tool::Accounts => accounts::run(&app, w, p, tool, a, q).await,
+                Tool::Benches => benches::run(&app, w, p, tool, a, q).await,
+                Tool::Branch => branch::run(&app, w, p, tool, a, q).await,
+                Tool::Islands => islands::run(&app, w, p, tool, a, q).await,
+                Tool::Parking => parking::run(&app, w, p, tool, a, q).await,
+                Tool::Scroll => scroll::run(&app, w, p, tool, a, q).await,
+                Tool::Stack => stack::run(&app, w, p, tool, a, q).await,
                 Tool::Timeline => timeline::run(&app, w, p, tool, a, q).await,
                 Tool::Tiles | Tool::Radar => watch::run(&app, w, p, tool, a, q).await,
                 Tool::Trail => trail::run(&app, w, p, tool, a, q).await,

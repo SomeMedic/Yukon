@@ -38,13 +38,28 @@ fn scope() -> String {
     standardized.to_string()
 }
 
+pub(super) fn account_store(profile: &str) -> Option<Retained<WKWebsiteDataStore>> {
+    if !crate::page::is_account_profile(profile) {
+        return None;
+    }
+    let web = PAGES.with(|pages| {
+        pages
+            .borrow()
+            .values()
+            .find(|p| p.delegate.ivars().profile.borrow().as_str() == profile)
+            .map(|p| p.web.clone())
+    })?;
+    Some(unsafe { web.configuration().websiteDataStore() })
+}
+
 pub(super) fn data_store(
     mtm: MainThreadMarker,
     profile: &str,
     private: bool,
 ) -> Retained<WKWebsiteDataStore> {
     if crate::page::is_ghost_profile(profile) {
-        return unsafe { WKWebsiteDataStore::nonPersistentDataStore(mtm) };
+        return account_store(profile)
+            .unwrap_or_else(|| unsafe { WKWebsiteDataStore::nonPersistentDataStore(mtm) });
     }
     if private {
         let base = private_base(profile).to_owned();
@@ -213,6 +228,9 @@ pub(super) fn apply_mute(web: &WKWebView, on: bool) {
 }
 
 pub(super) fn erase_ghost_store(web: &WKWebView, profile: &str) {
+    if account_store(profile).is_some() {
+        return;
+    }
     let store = unsafe { web.configuration().websiteDataStore() };
     if !unsafe { store.isPersistent() } {
         remove_store_data(&store, &all_data_types(), None, Box::new(|| {}));

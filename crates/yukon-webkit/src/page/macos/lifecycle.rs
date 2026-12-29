@@ -131,7 +131,8 @@ pub fn open(spec: PageSpec) -> Option<NativeViewHandle> {
     let ghost = crate::page::is_ghost_profile(&spec.profile);
     if ghost
         && (!spec.private
-            || spec.profile != crate::page::ghost_profile(&spec.tab)
+            || (!crate::page::is_account_profile(&spec.profile)
+                && spec.profile != crate::page::ghost_profile(&spec.tab))
             || spec.history != crate::page::OpeningHistory::Fresh
             || yukon_state::engines::site_of(&spec.url).is_none())
     {
@@ -144,12 +145,22 @@ pub fn open(spec: PageSpec) -> Option<NativeViewHandle> {
     if pump_closed() {
         return None;
     }
+    let peer = account_store(&spec.profile);
+    if crate::page::is_account_profile(&spec.profile)
+        && peer.is_none()
+        && spec.profile != crate::page::account_profile(&spec.tab)
+    {
+        return None;
+    }
     let config = configuration(mtm, &spec.profile, spec.private);
     let web = make_view(mtm, &config);
     if ghost {
         let actual = unsafe { web.configuration().websiteDataStore() };
         let requested = unsafe { config.websiteDataStore() };
-        if unsafe { actual.isPersistent() } || !std::ptr::eq(&*actual, &*requested) {
+        if unsafe { actual.isPersistent() }
+            || !std::ptr::eq(&*actual, &*requested)
+            || peer.is_some_and(|peer| !std::ptr::eq(&*actual, &*peer))
+        {
             return None;
         }
     }
