@@ -24,6 +24,7 @@ pub mod permissions;
 #[cfg_attr(target_os = "macos", path = "macos.rs")]
 mod platform;
 pub mod plugin_bridge;
+pub use platform::responsive;
 pub mod restricted_port;
 pub mod retiring;
 pub mod services;

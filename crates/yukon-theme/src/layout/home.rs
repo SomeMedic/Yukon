@@ -65,6 +65,12 @@ pub const CANOE_LINK_ICON: f32 = 18.;
 
 pub mod tools {
     pub const MAX_WIDTH: f32 = 560.;
+    pub const GALLERY_WIDTH: f32 = 1120.;
+    pub const GALLERY_HEIGHT: f32 = 720.;
+    pub const GALLERY_DETAILS: f32 = 240.;
+    pub const GALLERY_ZOOM_DETAILS: f32 = 156.;
+    pub const GALLERY_MIN_HEIGHT: f32 = 108.;
+    pub const GALLERY_MAX_HEIGHT: f32 = 480.;
     pub const TURN_DISTANCE: f32 = 48.;
     pub const GRID_MIN_WIDTH: f32 = 500.;
     pub const SCENE_MIN_WIDTH: f32 = 340.;
@@ -72,7 +78,10 @@ pub mod tools {
     pub const NARROW_SCENE_WIDTH: f32 = 118.;
     pub const SCENE_CLEARANCE: f32 = 0.72;
 
-    pub fn tile_size(grid: bool, featured: bool) -> (f32, f32) {
+    pub fn tile_size(grid: bool, featured: bool, dense: bool) -> (f32, f32) {
+        if dense {
+            return if featured { (56., 40.) } else { (44., 32.) };
+        }
         match (grid, featured) {
             (true, true) => (96., 56.),
             (true, false) => (86., 44.),

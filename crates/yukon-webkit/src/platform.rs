@@ -46,6 +46,9 @@ pub mod context_menu {
     include!("context_menu.rs");
 }
 
+#[path = "responsive/platform.rs"]
+pub mod responsive;
+
 #[path = "page"]
 pub mod page {
     #[cfg(any(test, kani))]

@@ -37,6 +37,60 @@
   },
   "rows": [
     {
+      "id": "page:copy-citation",
+      "source": "page",
+      "guard": "Read bounded visible text from the isolated world on an eligible tab. Verify the document and selection again before writing to the clipboard. Format untrusted text and the source separately.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/cite/tests.rs#citations_share_page_guards_with_highlights",
+        "crates/yukon-app/src/fieldkit/cite/tests.rs#menu_and_compass_recheck_the_page_and_selection_before_explicit_copy"
+      ],
+      "detected": false
+    },
+    {
+      "id": "native:localhost-hub",
+      "source": "native",
+      "guard": "Treat local listener output as untrusted. Limit runtime, bytes and process names and filter by user. Accept only loopback roots and revalidate the current list and tab ownership on activation.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/localhost/ports.rs#only_owned_web_listeners_are_discovered",
+        "crates/yukon-app/src/fieldkit/localhost/tests.rs#only_regular_loopback_tabs_in_the_active_profile_are_offered",
+        "crates/yukon-app/src/fieldkit/localhost/tests.rs#actions_require_a_current_tab_favorite_or_listener"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:environment-switcher",
+      "source": "page",
+      "guard": "Allow only explicit local or HTTPS origins. Carry the path without the query or fragment and require confirmation for the current document and settings revision.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/environments/tests.rs#accepts_explicit_loopback_or_https_origins_only",
+        "crates/yukon-app/src/fieldkit/environments/tests.rs#carries_the_path_exactly_and_never_uses_an_absolute_path_as_a_host",
+        "crates/yukon-app/src/fieldkit/environments/tests.rs#rejects_stale_configuration_and_keeps_projects_independent"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:responsive-view",
+      "source": "page",
+      "guard": "Confirm the exact address before three bounded loads in temporary WebKit stores. Refuse sensitive URLs, subframes, authentication, downloads and redirects. Stop on cancellation or document changes.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/responsive/tests.rs#filter_retains_public_articles_and_local_development_pages_only",
+        "crates/yukon-app/src/fieldkit/responsive/tests.rs#confirmation_and_reload_actions_are_bound_to_this_document_and_home_tab",
+        "crates/yukon-app/src/fieldkit/responsive/tests.rs#source_never_crosses_scope_or_captures_transient_tabs"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:visual-diff",
+      "source": "page",
+      "guard": "Limit captures to ordinary Chromium documents in this window. Check the source before capture and the destination before resuming. Bound the total size of in-memory comparisons and release them on profile or history removal.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/diff/tests.rs#the_picker_rejects_sensitive_or_stale_pages_and_never_renders_the_query",
+        "crates/yukon-app/src/fieldkit/diff/tests.rs#the_tab_switch_is_guarded_on_the_way_out_and_back",
+        "crates/yukon-app/src/fieldkit/diff/tests.rs#clearing_a_profile_forgets_pixels_pending_work_and_return_tokens"
+      ],
+      "detected": false
+    },
+    {
       "id": "page:audio-mixer",
       "source": "page",
       "guard": "Bind each media control to the current document and window. Apply solo only to ordinary tabs in that profile and retain existing user mute settings.",

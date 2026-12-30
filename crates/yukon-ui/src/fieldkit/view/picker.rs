@@ -34,6 +34,11 @@ impl Tool {
             Self::Shelf => t("Drop shelf"),
             Self::Notes => t("Site notes"),
             Self::Marker => t("Highlighter"),
+            Self::Cite => t("Copy citation"),
+            Self::Localhost => t("Localhost Hub"),
+            Self::Environments => t("Environments"),
+            Self::Responsive => t("Responsive view"),
+            Self::Diff => t("Visual diff"),
         }
     }
 
@@ -60,12 +65,16 @@ impl Tool {
             Self::Shelf => t("Drag items between sites"),
             Self::Notes => t("Write for a page or a site"),
             Self::Marker => t("Mark passages in color"),
+            Self::Cite => t("Add the title, link and date"),
+            Self::Localhost => t("Open local projects and check ports"),
+            Self::Environments => t("Switch sites and keep the path"),
+            Self::Responsive => t("Compare three screen sizes"),
+            Self::Diff => t("See what changed on the page"),
         }
     }
 
     fn artwork(self) -> Arc<Image> {
-        static ART: [OnceLock<Arc<Image>>; Tool::ALL.len()] =
-            [const { OnceLock::new() }; Tool::ALL.len()];
+        static ART: [OnceLock<Arc<Image>>; Tool::COUNT] = [const { OnceLock::new() }; Tool::COUNT];
         ART[self as usize]
             .get_or_init(|| {
                 let bytes: &[u8] = match self {
@@ -90,6 +99,13 @@ impl Tool {
                     Self::Shelf => include_bytes!("../../../assets/fieldkit/shelf.svg"),
                     Self::Notes => include_bytes!("../../../assets/fieldkit/notes.svg"),
                     Self::Marker => include_bytes!("../../../assets/fieldkit/marker.svg"),
+                    Self::Cite => include_bytes!("../../../assets/fieldkit/cite.svg"),
+                    Self::Localhost => include_bytes!("../../../assets/fieldkit/localhost.svg"),
+                    Self::Environments => {
+                        include_bytes!("../../../assets/fieldkit/environments.svg")
+                    }
+                    Self::Responsive => include_bytes!("../../../assets/fieldkit/responsive.svg"),
+                    Self::Diff => include_bytes!("../../../assets/fieldkit/diff.svg"),
                 };
                 Arc::new(Image::from_bytes(ImageFormat::Svg, bytes.to_vec()))
             })
@@ -141,10 +157,18 @@ fn landscape(p: &Palette, base: Hsla, width: f32) -> gpui::Div {
 impl HomeTools {
     pub(super) fn tools(&self, ui: &Entity<Hub>, width: f32, category: usize) -> AnyElement {
         let two_columns = width >= tools::GRID_MIN_WIDTH;
-        let gap = if two_columns { space::ML } else { space::S };
         let p = self.p;
+        let items = Tool::GROUPS[category];
+        let dense = !two_columns && items.len() > 7;
+        let gap = if two_columns {
+            space::ML
+        } else if dense {
+            space::XS
+        } else {
+            space::S
+        };
         let tile = |index: usize| {
-            let tool = Tool::ALL[index + category * 7];
+            let tool = items[index];
             let primary = index == 0;
             let ui = ui.clone();
             let fill = if primary {
@@ -158,7 +182,7 @@ impl HomeTools {
             } else {
                 tools::NARROW_SCENE_WIDTH
             };
-            let (height, icon_side) = tools::tile_size(two_columns, primary);
+            let (height, icon_side) = tools::tile_size(two_columns, primary, dense);
             let inset = if two_columns { space::L } else { space::M };
             let title = if primary {
                 TextRole::Heading
@@ -172,7 +196,16 @@ impl HomeTools {
                     ui.update(cx, |hub, cx| hub.show(tool, &p, window, cx))
                 })
                 .corner(radius::card())
-                .padding(inset, if two_columns { space::L } else { space::XS })
+                .padding(
+                    inset,
+                    if two_columns {
+                        space::L
+                    } else if dense {
+                        space::XXS
+                    } else {
+                        space::XS
+                    },
+                )
                 .min_w_0()
                 .when(!primary, |el| el.flex_1())
                 .min_h(px(height))
@@ -225,11 +258,11 @@ impl HomeTools {
             .flex_col()
             .gap(px(gap))
             .child(tile(0))
-            .children((1..7).step_by(columns).map(|i| {
+            .children((1..items.len()).step_by(columns).map(|i| {
                 div()
                     .flex()
                     .gap(px(gap))
-                    .children((i..(i + columns).min(7)).map(&tile))
+                    .children((i..(i + columns).min(items.len())).map(&tile))
             }))
             .into_any_element()
     }

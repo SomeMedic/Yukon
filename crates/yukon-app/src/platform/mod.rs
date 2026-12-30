@@ -81,6 +81,8 @@ pub(crate) mod layout_write_counts_fields;
 pub(crate) mod link_activation;
 #[path = "../link_sources/platform.rs"]
 pub(crate) mod link_sources;
+#[path = "../fieldkit/localhost/platform.rs"]
+pub(crate) mod localhost;
 #[path = "../main_thread.rs"]
 pub mod main_thread;
 #[path = "../meadow/mod.rs"]

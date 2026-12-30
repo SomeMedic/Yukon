@@ -16,7 +16,12 @@ mod tests;
 
 const PAGE: usize = 16;
 
-fn target(app: &AppCoordinator, browser: &BrowserState, origin: &Origin, tab: &Tab) -> Option<u64> {
+pub(super) fn target(
+    app: &AppCoordinator,
+    browser: &BrowserState,
+    origin: &Origin,
+    tab: &Tab,
+) -> Option<u64> {
     if tab.window_id != origin.window
         || tab.profile_id != origin.profile
         || tab.is_incognito()
@@ -47,7 +52,7 @@ fn target(app: &AppCoordinator, browser: &BrowserState, origin: &Origin, tab: &T
     Some(key.finish())
 }
 
-fn ready(app: &AppCoordinator, tab: &Tab) -> bool {
+pub(super) fn ready(app: &AppCoordinator, tab: &Tab) -> bool {
     let (Some(engine), Some(id), Some(owner)) = (
         app.engine(),
         app.engine_tab(&tab.id),

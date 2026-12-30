@@ -73,6 +73,8 @@ mod gate;
 mod leaving;
 mod lifecycle;
 mod navigation;
+#[path = "../../responsive/macos.rs"]
+pub mod responsive;
 #[cfg(test)]
 mod tests;
 mod webview;

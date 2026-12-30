@@ -90,6 +90,15 @@ fn summary(mark: &Mark) -> Row {
     )
 }
 
+pub(super) fn readable(tab: &yukon_state::tabs::Tab, profile: &ProfileId) -> bool {
+    page::ready(tab, profile) && archive::allowed(&tab.url)
+}
+
+pub(super) fn checked_stamp(app: &AppCoordinator, tab: &TabId, profile: &ProfileId) -> Option<u64> {
+    let owner = Owner::from(&app.shown_state(), profile)?;
+    Some(Source::current(app, tab, &owner)?.token(app))
+}
+
 fn panel(
     app: &AppCoordinator,
     window: &WindowId,
@@ -118,9 +127,7 @@ fn panel(
     }
     let browser = app.shown_state();
     let mut pages = browser.view_tabs(window.as_str(), Some(&owner.profile));
-    pages.retain(|tab| {
-        tab.window_id == *window && page::ready(tab, &owner.profile) && archive::allowed(&tab.url)
-    });
+    pages.retain(|tab| tab.window_id == *window && readable(tab, &owner.profile));
     pages.sort_by_key(|tab| std::cmp::Reverse(tab.last_active_at));
     let tabs = tabs.min(pages.len().saturating_sub(1) / PAGE);
     panel

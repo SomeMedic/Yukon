@@ -1,7 +1,7 @@
 use super::*;
 use yukon_ui::i18n::{self, Locale};
 
-fn check_picker(shot: &mut Shot, grid: bool) {
+pub(super) fn check_picker(shot: &mut Shot, grid: bool, count: usize) {
     let panel = drawn_now(shot, "tools-panel").unwrap();
     for button in ["ntp-tools", "ntp-customize"] {
         assert!(panel.bottom() < drawn_now(shot, button).unwrap().top());
@@ -9,7 +9,7 @@ fn check_picker(shot: &mut Shot, grid: bool) {
     let list = drawn_now(shot, "tools-list").unwrap();
     let pixel = gpui::px(1.);
     let mut previous: Option<gpui::Bounds<Pixels>> = None;
-    for index in 0..7 {
+    for index in 0..count {
         let item = drawn_now(shot, &format!("tools-item-{index}")).unwrap();
         assert!(
             item.top() >= list.top()
@@ -22,7 +22,7 @@ fn check_picker(shot: &mut Shot, grid: bool) {
         if !right_column {
             assert!(item.left() <= list.left() + pixel);
         }
-        if !grid || index == 0 || right_column {
+        if !grid || index == 0 || right_column || index + 1 == count {
             assert!(
                 item.right() >= list.right() - pixel,
                 "short row {index}: {item:?} in {list:?}"
@@ -46,10 +46,13 @@ fn check_picker(shot: &mut Shot, grid: bool) {
         }
         previous = Some(item);
     }
+    assert!(drawn_now(shot, &format!("tools-item-{count}")).is_none());
 }
 
-fn tap(shot: &mut Shot, name: &str) {
-    let at = bounds_of(shot, name).center();
+pub(super) fn tap(shot: &mut Shot, name: &str) {
+    let at = drawn_now(shot, name)
+        .unwrap_or_else(|| panic!("{name} is drawn"))
+        .center();
     click(shot, at, 1);
     shot.settle();
 }
@@ -256,16 +259,27 @@ fn exercise_panels(shot: &mut Shot, name: &str, height: u32) {
 }
 
 pub(super) fn shoot() {
-    render(false);
+    render(Series::Browser);
 }
 
 pub(super) fn materials() {
-    render(true);
+    render(Series::Materials);
 }
 
-fn render(studio: bool) {
+pub(super) fn development() {
+    render(Series::Development);
+}
+
+enum Series {
+    Browser,
+    Materials,
+    Development,
+}
+
+fn render(series: Series) {
     i18n::with_locale(Locale::Russian, || {
-        for theme in ["lagoon", "carbon", "canoe"] {
+        let galleries = matches!(series, Series::Development).then(super::development::galleries);
+        for theme in ["canoe", "carbon", "lagoon"] {
             for mode in ["light", "dark"] {
                 let mut shot = Shot::open_unsettled(|host, window| {
                     host.enable_browser_themes();
@@ -292,28 +306,39 @@ fn render(studio: bool) {
                 shot.pointer(gpui::point(gpui::px(10.), gpui::px(10.)));
                 let bounds = bounds_of(&mut shot, "tools-panel");
                 assert!(bounds.top() >= gpui::px(0.) && bounds.right() <= gpui::px(1200.));
-                check_picker(&mut shot, true);
-                if studio {
-                    tap(&mut shot, "tools-category:2");
-                    check_picker(&mut shot, true);
-                    studio_panels(&mut shot, &format!("{theme}-{mode}"), 760);
-                    shot.cx.simulate_window_resize(
-                        shot.handle,
-                        gpui::size(gpui::px(460.), gpui::px(660.)),
-                    );
-                    shot.settle();
-                    check_picker(&mut shot, false);
-                    studio_panels(&mut shot, &format!("{theme}-{mode}-narrow"), 660);
+                check_picker(&mut shot, true, 7);
+                if !matches!(series, Series::Browser) {
+                    for (grid, suffix, height) in [(true, "", 760), (false, "-narrow", 660)] {
+                        let name = format!("{theme}-{mode}{suffix}");
+                        if !grid {
+                            shot.cx.simulate_window_resize(
+                                shot.handle,
+                                gpui::size(gpui::px(460.), gpui::px(660.)),
+                            );
+                            shot.settle();
+                        }
+                        if grid || galleries.is_some() {
+                            tap(&mut shot, "tools-category:2");
+                        }
+                        check_picker(&mut shot, grid, 8);
+                        if let Some(results) = &galleries {
+                            super::development::panels(&mut shot, &name, height, results);
+                        } else {
+                            studio_panels(&mut shot, &name, height);
+                        }
+                    }
                     tap(&mut shot, "tools-close");
                     assert!(drawn_now(&mut shot, "tools-panel").is_none());
-                    check_note_focus(&mut shot);
+                    if matches!(series, Series::Materials) {
+                        check_note_focus(&mut shot);
+                    }
                     continue;
                 }
                 shot.save(&format!("tools-{theme}-{mode}"), 0, 760);
                 let at = bounds_of(&mut shot, "tools-category:1").center();
                 click(&mut shot, at, 1);
                 shot.settle();
-                check_picker(&mut shot, true);
+                check_picker(&mut shot, true, 7);
                 shot.save(&format!("windows-{theme}-{mode}"), 0, 760);
                 exercise_panels(&mut shot, &format!("{theme}-{mode}"), 760);
                 shot.cx.simulate_window_resize(
@@ -324,13 +349,13 @@ fn render(studio: bool) {
                 let bounds = bounds_of(&mut shot, "tools-panel");
                 assert!(bounds.left() >= gpui::px(0.) && bounds.right() <= gpui::px(460.));
                 assert!(bounds.top() >= gpui::px(0.) && bounds.bottom() <= gpui::px(660.));
-                check_picker(&mut shot, false);
+                check_picker(&mut shot, false, 7);
                 shot.save(&format!("windows-{theme}-{mode}-narrow"), 0, 660);
                 exercise_panels(&mut shot, &format!("{theme}-{mode}-narrow"), 660);
                 let at = bounds_of(&mut shot, "tools-category:0").center();
                 click(&mut shot, at, 1);
                 shot.settle();
-                check_picker(&mut shot, false);
+                check_picker(&mut shot, false, 7);
                 shot.save(&format!("tools-{theme}-{mode}-narrow"), 0, 660);
                 let at = bounds_of(&mut shot, "tools-close").center();
                 click(&mut shot, at, 1);

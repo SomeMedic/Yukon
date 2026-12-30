@@ -23,9 +23,11 @@ use yukon_state::tabs::Tab;
 use yukon_theme::{BrowserTheme, layout::home::tools, tokens::radius};
 
 mod deck;
+mod hub;
 mod mixer;
 mod notes;
 mod picker;
+mod preview;
 pub(crate) mod shelf;
 
 #[derive(IntoElement)]
@@ -45,116 +47,13 @@ struct Hub {
     editing: notes::Editing,
     palette: Palette,
     deck: deck::Cursor,
+    gallery: preview::Gallery,
+    pending: Option<gpui::Task<()>>,
+    compared: u64,
     session: Session,
     origin: Origin,
     generation: u64,
     host: Arc<dyn UiHost>,
-}
-
-impl Hub {
-    fn reset(&mut self, open: bool, cx: &mut Context<Self>) {
-        self.session.reset();
-        self.input = None;
-        self.editing = notes::Editing::default();
-        self.deck = deck::Cursor::default();
-        self.open = open;
-        cx.notify();
-    }
-
-    fn show(&mut self, tool: Tool, p: &Palette, window: &mut Window, cx: &mut Context<Self>) {
-        self.reset(true, cx);
-        if tool == Tool::Notes {
-            self.palette = *p;
-            self.note_input(None, cx);
-        } else if tool.submit().is_some() {
-            let placeholder = match tool {
-                Tool::Find => t("Search page text"),
-                Tool::Benches => t("Workspace name"),
-                _ => "https://example.com",
-            };
-            let input = cx.new(|cx| {
-                let mut field = TextInput::new(placeholder, cx);
-                field.set_style(InputStyle::palette(p), cx);
-                field
-            });
-            cx.subscribe(&input, |ui, _, ev: &InputEvent, cx| match ev {
-                InputEvent::Submit(_) => ui.submit(cx),
-                InputEvent::Cancel => ui.reset(false, cx),
-                _ => {}
-            })
-            .detach();
-            focus_input(&input, window, cx);
-            self.input = Some(input);
-        } else {
-            window.focus(&self.focus, cx);
-        }
-        self.request(tool, String::new(), cx);
-    }
-
-    fn submit(&mut self, cx: &mut Context<Self>) {
-        if let Some(tool) = self.session.selected
-            && let Some(action) = self
-                .session
-                .panel
-                .editor
-                .as_ref()
-                .map(|editor| editor.save.as_str())
-                .or_else(|| tool.submit())
-            && !self.session.busy
-        {
-            self.request(tool, action.to_owned(), cx);
-        }
-    }
-
-    fn request(&mut self, tool: Tool, action: String, cx: &mut Context<Self>) {
-        if tool == Tool::Notes
-            && action.is_empty()
-            && let Some(field) = &self.input
-        {
-            field.update(cx, |input, cx| input.clear(cx));
-        }
-        let input = self.input.as_ref().map_or(String::new(), |field| {
-            field.read(cx).text().trim().to_owned()
-        });
-        if input.len() > 8192 {
-            self.session.panel.message = t("Shorten the text to 8 KB or less.").to_owned();
-            cx.notify();
-            return;
-        }
-        let sequence = self.session.begin(tool);
-        if (tool == Tool::Accounts && !action.is_empty() || tool == Tool::Ghost && action == "open")
-            && let Some(field) = &self.input
-        {
-            field.update(cx, |input, cx| input.clear(cx));
-        }
-        let receiver = self.host.fieldkit_request(Request {
-            origin: self.origin.clone(),
-            generation: self.generation,
-            tool,
-            action,
-            input,
-        });
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            let result = receiver.await;
-            let _ = this.update(cx, |hub, cx| {
-                if hub.session.sequence != sequence {
-                    return;
-                }
-                let Ok(panel) = result else {
-                    hub.reset(false, cx);
-                    return;
-                };
-                if tool == Tool::Notes {
-                    hub.note_input(panel.editor.as_ref(), cx);
-                }
-                if hub.session.finish(sequence, panel) {
-                    cx.notify();
-                }
-            });
-        })
-        .detach();
-    }
 }
 
 impl HomeTools {
@@ -221,7 +120,14 @@ impl HomeTools {
             .into_any_element()
     }
 
-    fn row(&self, i: usize, row: &Row, tool: Tool, ui: &Entity<Hub>) -> AnyElement {
+    fn row(
+        &self,
+        i: usize,
+        row: &Row,
+        tool: Tool,
+        ui: &Entity<Hub>,
+        session_busy: bool,
+    ) -> AnyElement {
         let p = &self.p;
         let compact = matches!(tool, Tool::Parking | Tool::Islands | Tool::Stack);
         let heading = tool == Tool::Parking && row.section;
@@ -337,8 +243,13 @@ impl HomeTools {
                                 .tooltip(tooltip(b.label.clone().into(), p))
                                 .into_any_element();
                             }
-                            PushButton::new(id, b.label.clone(), p)
-                                .on_click(activate)
+                            div()
+                                .debug_selector(move || format!("tool-row-{i}-{k}"))
+                                .child(
+                                    PushButton::new(id, b.label.clone(), p)
+                                        .disabled(session_busy)
+                                        .on_click(activate),
+                                )
                                 .into_any_element()
                         })),
                 )
@@ -357,7 +268,13 @@ impl HomeTools {
         let back = ui.clone();
         let submit = ui.clone();
         let switch = ui.clone();
-        let width = (self.page.w - 2. * INSET).clamp(160., tools::MAX_WIDTH);
+        let expanded = !hub.gallery.is_empty();
+        let limit = if expanded {
+            tools::GALLERY_WIDTH
+        } else {
+            tools::MAX_WIDTH
+        };
+        let width = (self.page.w - 2. * INSET).clamp(160., limit);
         let (side, _, base) = PersonalizeCorner::button_bounds(self.theme);
         let bottom = base + side + PANEL_GAP_ABOVE_BUTTON;
         let header = BUTTON + space::M + 2. * space::L;
@@ -370,6 +287,14 @@ impl HomeTools {
             0.
         };
         let reserved = bottom + header + controls + INSET;
+        let height = (self.page.h - reserved).clamp(
+            96.,
+            if expanded {
+                tools::GALLERY_HEIGHT
+            } else {
+                548.
+            },
+        );
         let body = div()
             .flex()
             .flex_col()
@@ -379,6 +304,7 @@ impl HomeTools {
                 div()
                     .flex()
                     .items_center()
+                    .justify_between()
                     .gap(px(space::M))
                     .when(session.selected.is_some(), |head| {
                         head.child(
@@ -393,26 +319,26 @@ impl HomeTools {
                                 }),
                         )
                     })
-                    .child(picker::heading(
-                        session.selected,
-                        p,
-                        width < tools::GRID_MIN_WIDTH,
-                    ))
+                    .when(
+                        session.selected.is_some() || width >= tools::GRID_MIN_WIDTH,
+                        |head| head.child(picker::heading(session.selected, p, true)),
+                    )
                     .when(session.selected.is_none(), |head| {
                         head.child(
                             Segmented::new("tools-category", hub.category, p)
                                 .selector("tools-category")
                                 .label(t("Yukon tools"))
                                 .option(t("Overview"), None)
+                                .option(t("Tabs"), None)
+                                .option(t("Materials"), None)
                                 .option(
-                                    if width < tools::MAX_WIDTH {
-                                        t("Tabs")
+                                    if width < tools::GRID_MIN_WIDTH {
+                                        t("Dev")
                                     } else {
-                                        t("Tabs and windows")
+                                        t("Development")
                                     },
                                     None,
                                 )
-                                .option(t("Materials"), None)
                                 .on_select(move |index, window, cx| {
                                     switch.update(cx, |hub, cx| {
                                         hub.category = index;
@@ -435,6 +361,7 @@ impl HomeTools {
                 let label = match session.selected {
                     Some(Tool::Find | Tool::Notes) => t("Search"),
                     Some(Tool::Benches) => t("Save"),
+                    Some(Tool::Localhost) => t("Add"),
                     Some(Tool::Accounts) => t("New account"),
                     _ => t("Open"),
                 };
@@ -443,14 +370,27 @@ impl HomeTools {
                         .flex()
                         .items_center()
                         .gap(px(space::S))
-                        .child(div().flex_1().min_w_0().child(input))
                         .child(
-                            PushButton::new("tools-submit", label, p)
-                                .kind(ButtonKind::Primary)
-                                .disabled(session.busy)
-                                .on_click(move |_, _, cx| {
-                                    submit.update(cx, |ui, cx| ui.submit(cx))
-                                }),
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .debug_selector(|| "tools-prompt".into())
+                                .child(input),
+                        )
+                        .child(
+                            PushButton::new(
+                                "tools-submit",
+                                session
+                                    .panel
+                                    .prompt
+                                    .as_ref()
+                                    .map_or_else(|| label.to_owned(), |form| form.button.clone()),
+                                p,
+                            )
+                            .selector("tools-submit")
+                            .kind(ButtonKind::Primary)
+                            .disabled(session.busy)
+                            .on_click(move |_, _, cx| submit.update(cx, |ui, cx| ui.submit(cx))),
                         ),
                 )
             })
@@ -466,7 +406,7 @@ impl HomeTools {
                     )))
                     .debug_selector(|| "tools-list".into())
                     .overflow_y_scroll()
-                    .max_h(px((self.page.h - reserved).clamp(96., 548.)))
+                    .max_h(px(height))
                     .child(
                         div()
                             .flex()
@@ -491,6 +431,9 @@ impl HomeTools {
                                 body.child(self.tools(ui, width, hub.category))
                             })
                             .when_some(deck::render(hub, ui, p), |body, deck| body.child(deck))
+                            .when(expanded, |body| {
+                                body.child(hub.gallery.render(ui, p, width, height))
+                            })
                             .when_some(session.selected, |body, tool| {
                                 body.children(
                                     session
@@ -498,7 +441,7 @@ impl HomeTools {
                                         .rows
                                         .iter()
                                         .enumerate()
-                                        .map(|(i, r)| self.row(i, r, tool, ui)),
+                                        .map(|(i, r)| self.row(i, r, tool, ui, session.busy)),
                                 )
                             }),
                     ),
@@ -542,19 +485,43 @@ impl RenderOnce for HomeTools {
             "home-tools:{}:{}:{}:{}",
             self.origin.window, self.origin.profile, self.origin.tab, home.generation
         ));
-        let ui = window.use_keyed_state(key, cx, |_, cx| Hub {
-            focus: cx.focus_handle(),
-            input: None,
-            open: false,
-            category: 0,
-            editing: notes::Editing::default(),
-            palette: self.p,
-            deck: deck::Cursor::default(),
-            session: Session::default(),
-            origin: self.origin.clone(),
-            generation: home.generation,
-            host: self.host.clone(),
+        let ui = window.use_keyed_state(key, cx, |_, cx| {
+            cx.on_release(|hub: &mut Hub, cx| hub.gallery.clear(cx))
+                .detach();
+            Hub {
+                pending: None,
+                compared: 0,
+                gallery: preview::Gallery::default(),
+                focus: cx.focus_handle(),
+                input: None,
+                open: false,
+                category: 0,
+                editing: notes::Editing::default(),
+                palette: self.p,
+                deck: deck::Cursor::default(),
+                session: Session::default(),
+                origin: self.origin.clone(),
+                generation: home.generation,
+                host: self.host.clone(),
+            }
         });
+        let number = home.compare;
+        if number != 0 && ui.read(cx).compared != number {
+            let pending = ui.downgrade();
+            let palette = self.p;
+            window.defer(cx, move |window, cx| {
+                let _ = pending.update(cx, |hub, cx| {
+                    if hub.compared != number {
+                        hub.compared = number;
+                        cx.notify();
+                        if !hub.open || hub.session.selected == Some(Tool::Diff) {
+                            hub.category = 3;
+                            hub.show(Tool::Diff, &palette, window, cx);
+                        }
+                    }
+                });
+            });
+        }
         if ui.read(cx).editing.focus {
             let pending = ui.downgrade();
             window.defer(cx, move |window, cx| {

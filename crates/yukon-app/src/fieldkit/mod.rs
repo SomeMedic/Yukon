@@ -13,15 +13,20 @@ use crate::coordinator::AppCoordinator;
 mod accounts;
 mod benches;
 mod branch;
+mod cite;
 mod convert;
+mod diff;
+mod environments;
 mod find;
 mod ghost;
 mod islands;
+mod localhost;
 mod marker;
 mod mixer;
 mod notes;
 pub(crate) mod ocr;
 mod parking;
+mod responsive;
 mod scroll;
 mod shelf;
 mod shot;
@@ -49,6 +54,11 @@ pub(crate) struct Kit {
     snapshots: Mutex<snapshots::State>,
     convert: Mutex<convert::State>,
     marker: Mutex<marker::State>,
+    cite: Mutex<cite::State>,
+    localhost: Mutex<localhost::State>,
+    environments: Mutex<environments::State>,
+    responsive: Mutex<responsive::State>,
+    diff: Mutex<diff::State>,
     mixer: Mutex<mixer::State>,
     notes: Mutex<notes::State>,
     shelf: Mutex<shelf::State>,
@@ -104,6 +114,11 @@ impl Kit {
         watch::clear(&mut self.watch.lock(), &remove);
         find::clear(&mut self.find.lock(), &remove);
         marker::clear(&mut self.marker.lock(), &remove);
+        cite::clear(&mut self.cite.lock(), &remove);
+        localhost::clear(&mut self.localhost.lock(), &remove);
+        environments::clear(&mut self.environments.lock(), &remove);
+        responsive::clear(&mut self.responsive.lock(), &remove);
+        diff::clear(&mut self.diff.lock(), &remove);
         mixer::clear(&mut self.mixer.lock(), &remove);
         notes::clear(&mut self.notes.lock(), &remove);
         shelf::clear(&mut self.shelf.lock(), &remove);
@@ -117,6 +132,7 @@ impl Kit {
         let state = &app.shown_state();
         let now = yukon_state::store::now_ms();
         marker::observe(app, state);
+        responsive::observe(app, state);
         notes::observe(app);
         timeline::observe_timeline(&mut self.timeline.lock(), state, now);
         trail::observe_trail(&mut self.trail.lock(), state, now);
@@ -154,6 +170,7 @@ impl Kit {
                 app.mark_dirty();
             }
             marker::observe(app, state);
+            responsive::observe(app, state);
         }
         if changes.progress_only || changes.page_details_only || app.holds_windows() {
             return;
@@ -199,6 +216,7 @@ impl AppCoordinator {
         }
         Home {
             generation: self.fieldkit.generation(),
+            compare: diff::resume(self, origin),
             tiles: watch::tiles(&self.fieldkit.watch.lock(), &origin.profile),
         }
     }
@@ -211,7 +229,7 @@ impl AppCoordinator {
     }
 
     pub(crate) fn run_tool(&self, request: Request) -> oneshot::Receiver<Panel> {
-        let (sender, receiver) = oneshot::channel();
+        let (mut sender, receiver) = oneshot::channel();
         let weak = self.weak();
         self.spawn(async move {
             let Some(app) = weak.upgrade() else { return };
@@ -231,6 +249,22 @@ impl AppCoordinator {
                 Tool::Shelf => shelf::run(&app, w, p, tool, a, q).await,
                 Tool::Notes => notes::run(&app, w, p, tool, a, q).await,
                 Tool::Marker => marker::run(&app, w, p, tool, a, q).await,
+                Tool::Cite => cite::run(&app, w, p, tool, a, q).await,
+                Tool::Localhost => localhost::run(&app, w, p, tool, a, q).await,
+                Tool::Environments => environments::run(&app, w, p, tool, a, q).await,
+                Tool::Responsive => {
+                    let capture = responsive::run(&app, w, p, tool, a, q);
+                    match futures::future::select(
+                        std::pin::pin!(capture),
+                        std::pin::pin!(sender.cancellation()),
+                    )
+                    .await
+                    {
+                        futures::future::Either::Left((panel, _)) => panel,
+                        futures::future::Either::Right(_) => return,
+                    }
+                }
+                Tool::Diff => diff::run(&app, w, p, tool, a, q).await,
                 Tool::Accounts => accounts::run(&app, w, p, tool, a, q).await,
                 Tool::Benches => benches::run(&app, w, p, tool, a, q).await,
                 Tool::Branch => branch::run(&app, w, p, tool, a, q).await,

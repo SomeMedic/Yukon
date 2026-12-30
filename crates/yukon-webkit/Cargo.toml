@@ -8,6 +8,10 @@ publish.workspace = true
 [lib]
 doctest = false
 
+[[example]]
+name = "responsive"
+path = "../../scripts/verification/responsive/main.rs"
+
 [dependencies]
 yukon-state.workspace = true
 yukon-engine.workspace = true

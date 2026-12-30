@@ -3,6 +3,7 @@ mod command_bar;
 mod containers;
 mod copy_url;
 mod design_review;
+mod development;
 mod drag_and_drop;
 mod drop_shelf;
 mod edge_reveal;
@@ -342,6 +343,7 @@ pub fn main() {
         ("tab-filters", tab_filters::shoot),
         ("home-tools", home_tools::shoot),
         ("materials", home_tools::materials),
+        ("development", home_tools::development),
         ("drop-shelf", drop_shelf::shoot),
         ("capture-editor", capture_editor::shoot),
         (

@@ -79,7 +79,10 @@ pub mod context_menu {
     include!("context_menu.rs");
 }
 
+pub use page::responsive;
+
 pub mod page {
+    pub use platform::responsive;
     mod first_load;
     mod history_step;
     mod picture_queue;

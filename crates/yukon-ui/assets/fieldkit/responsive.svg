@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64">
+<defs>
+<linearGradient id="front" x1=".2" x2=".8" y2="1">
+<stop stop-color="#81D9FF"/><stop offset="1" stop-color="#4675ED"/>
+</linearGradient>
+<linearGradient id="side" x1="0" x2=".65" y2="1">
+<stop stop-color="#4675ED"/><stop offset="1" stop-color="#202B8B"/>
+</linearGradient>
+</defs>
+<path d="M25 42h14l2 9h6v4H17v-4h6Z" fill="url(#side)"/>
+<rect x="2" y="5" width="60" height="41" rx="7" fill="url(#side)" stroke="#8ADFFF" stroke-width="1.5"/>
+<rect x="6" y="9" width="52" height="32" rx="4" fill="url(#front)"/>
+<path d="M6 36 22 17l11 12 7-8 18 15v5H6Z" fill="#DFFBFF" fill-opacity=".72"/>
+<circle cx="31" cy="17" r="4" fill="#FFF39F"/>
+<rect x="36" y="22" width="25" height="37" rx="5" fill="#193D75" stroke="#CDFAFF" stroke-width="2"/>
+<rect x="39" y="25" width="19" height="28" rx="3" fill="url(#front)"/>
+<rect x="5" y="29" width="16" height="30" rx="4" fill="#14575F" stroke="#DDFFF7" stroke-width="2"/><rect x="8" y="32" width="10" height="22" rx="2" fill="#51E7BC"/>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "source": "crates/yukon-app/src/fieldkit/localhost/platform.rs",
+  "stubs": {
+    "collect": "desktop-only:macos-lsof-listener-discovery"
+  }
+}

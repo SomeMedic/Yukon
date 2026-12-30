@@ -94,6 +94,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "copy-citation": {
+      "title": "Copy selected page text with source, title and access date as text or Markdown",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "custom-site-searches": {
       "title": "Custom site searches & bangs",
       "core": "yukon-omnibox",
@@ -138,6 +147,15 @@
       "linux": "implemented",
       "iphone": "shared",
       "android": "shared"
+    },
+    "environment-switcher": {
+      "title": "Switch an open page between configured site origins after previewing the destination",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
     },
     "file-converter": {
     "title": "Convert downloaded images, including PDF export and macOS PDF rasterization",
@@ -201,6 +219,15 @@
       "windows": "shared",
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
+    "localhost-hub": {
+      "title": "Open and save loopback projects, with optional macOS listener discovery",
+      "core": "yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
     },
     "media-mini-player": {
       "title": "Media Mini Player & background audio",
@@ -312,6 +339,19 @@
       "linux": "tracked:#11987",
       "iphone": "shared",
       "android": "shared"
+    },
+    "responsive-view": {
+      "title": "Three isolated WebKit viewport snapshots on explicit request",
+      "core": "yukon-app, yukon-ui, yukon-webkit",
+      "macos": "implemented",
+      "linux": "not-applicable:webkit-engine-is-macos-only",
+      "windows": "not-applicable:webkit-engine-is-macos-only",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine",
+      "needs": [
+        "stub:yukon-webkit.responsive#AVAILABLE",
+        "stub:yukon-webkit.responsive#snapshot"
+      ]
     },
     "sidebar-library": {
       "title": "Library page past the first Space",
@@ -465,6 +505,15 @@
       "windows": "shared",
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
+    "visual-diff": {
+      "title": "Compare two visible Chromium frames against a profile-local reference",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
     },
     "workbenches": {
       "title": "Named local workspaces with split and window geometry",

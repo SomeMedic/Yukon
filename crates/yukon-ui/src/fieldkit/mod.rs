@@ -30,38 +30,63 @@ pub enum Tool {
     Shelf,
     Notes,
     Marker,
+    Cite,
+    Localhost,
+    Environments,
+    Responsive,
+    Diff,
 }
 
 impl Tool {
-    const ALL: [Self; 21] = [
-        Self::Timeline,
-        Self::Tiles,
-        Self::Radar,
-        Self::Trail,
-        Self::Find,
-        Self::Ghost,
-        Self::Snapshots,
-        Self::Islands,
-        Self::Stack,
-        Self::Benches,
-        Self::Branch,
-        Self::Parking,
-        Self::Scroll,
-        Self::Accounts,
-        Self::Mixer,
-        Self::Ocr,
-        Self::Shot,
-        Self::Convert,
-        Self::Shelf,
-        Self::Notes,
-        Self::Marker,
+    const GROUPS: [&[Self]; 4] = [
+        &[
+            Self::Timeline,
+            Self::Tiles,
+            Self::Radar,
+            Self::Trail,
+            Self::Find,
+            Self::Ghost,
+            Self::Snapshots,
+        ],
+        &[
+            Self::Islands,
+            Self::Stack,
+            Self::Benches,
+            Self::Branch,
+            Self::Parking,
+            Self::Scroll,
+            Self::Accounts,
+        ],
+        &[
+            Self::Mixer,
+            Self::Ocr,
+            Self::Shot,
+            Self::Convert,
+            Self::Shelf,
+            Self::Notes,
+            Self::Marker,
+            Self::Cite,
+        ],
+        &[
+            Self::Localhost,
+            Self::Environments,
+            Self::Responsive,
+            Self::Diff,
+        ],
     ];
+    const COUNT: usize = Self::Diff as usize + 1;
+
+    #[cfg(test)]
+    fn all() -> impl Iterator<Item = Self> {
+        Self::GROUPS.into_iter().flatten().copied()
+    }
 
     fn submit(self) -> Option<&'static str> {
         match self {
             Self::Find | Self::Notes => Some("search"),
             Self::Ghost | Self::Accounts => Some("open"),
             Self::Benches => Some("save"),
+            Self::Localhost => Some("add"),
             _ => None,
         }
     }
@@ -85,6 +110,7 @@ pub struct Request {
 
 #[derive(Clone, Debug, Default)]
 pub struct Home {
+    pub compare: u64,
     pub tiles: Vec<Row>,
     pub generation: u64,
 }
@@ -104,7 +130,27 @@ pub struct Editor {
 }
 
 #[derive(Clone, Debug, Default)]
+pub struct Prompt {
+    pub placeholder: String,
+    pub value: String,
+    pub submit: String,
+    pub button: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct Preview {
+    pub title: String,
+    pub detail: String,
+    pub width: u32,
+    pub height: u32,
+    pub bgra: std::sync::Arc<[u8]>,
+}
+
+#[derive(Clone, Debug, Default)]
 pub struct Panel {
+    pub prompt: Option<Prompt>,
+    pub previews: Vec<Preview>,
+    pub clear_input: bool,
     pub editor: Option<Editor>,
     pub cards: Vec<Card>,
     pub message: String,
@@ -207,7 +253,9 @@ struct Session {
 
 impl Session {
     fn begin(&mut self, tool: Tool) -> u64 {
-        if matches!(tool, Tool::Mixer | Tool::Notes) && self.selected == Some(tool) {
+        if matches!(tool, Tool::Mixer | Tool::Notes | Tool::Environments)
+            && self.selected == Some(tool)
+        {
             self.sequence = self.sequence.wrapping_add(1);
         } else {
             self.reset();

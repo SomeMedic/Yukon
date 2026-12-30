@@ -1,0 +1,7 @@
+{
+  "source": "crates/yukon-webkit/src/responsive/platform.rs",
+  "stubs": {
+    "AVAILABLE": "desktop-only:webkit-engine-is-macos-only",
+    "snapshot": "desktop-only:webkit-engine-is-macos-only"
+  }
+}

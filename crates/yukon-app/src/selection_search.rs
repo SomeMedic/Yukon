@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use serde_json::Value;
 use yukon_engine::{
     BrowserEngine, ContextMenuItem, ContextMenuTarget, EngineBackend, EngineError, EngineTabId,
     GlobalCommand,
@@ -7,7 +8,6 @@ use yukon_engine::{
 use yukon_state::BrowserState;
 use yukon_state::omnibox::engines::engine_by_id;
 use yukon_ui::UiHost;
-use serde_json::Value;
 
 use crate::coordinator::AppCoordinator;
 
@@ -86,7 +86,11 @@ impl AppCoordinator {
     ) -> Vec<ContextMenuItem> {
         match target {
             ContextMenuTarget::Page(_) => self.page_menu_items(tab),
-            ContextMenuTarget::Selection(_) => selection_items(&self.store().snapshot(), target),
+            ContextMenuTarget::Selection(text) => {
+                let mut items = self.cite_menu_items(tab, text);
+                items.extend(selection_items(&self.store().snapshot(), target));
+                items
+            }
         }
     }
 
@@ -130,6 +134,9 @@ impl AppCoordinator {
         text: &str,
         modifiers: &Value,
     ) {
+        if self.cite_menu_command(tab, item, text) {
+            return;
+        }
         if item == PLUGIN_MENU {
             if let Some(tab) = self.state_tab(tab) {
                 self.effect(crate::coordinator::ShellEffect::PluginPageMenu(tab));

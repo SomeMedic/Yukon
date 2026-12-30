@@ -157,22 +157,33 @@ fn ordinary_home_dispatches_every_tool_and_rejects_stale_requests() {
         );
     }
     app.held_windows.lock().insert(origin.window.clone());
-    let hidden = app
-        .fieldkit_request(request(Tool::Find))
-        .try_recv()
-        .unwrap()
-        .unwrap();
-    assert_eq!(hidden.message, stale);
-    assert!(hidden.rows.is_empty());
+    let expect_stale = |tool| {
+        let response = app
+            .fieldkit_request(request(tool))
+            .try_recv()
+            .unwrap()
+            .unwrap();
+        assert_eq!(response.message, stale, "{tool:?}");
+        assert!(response.rows.is_empty());
+        assert!(response.previews.is_empty() && response.prompt.is_none());
+    };
+    let additions = [
+        Tool::Cite,
+        Tool::Localhost,
+        Tool::Environments,
+        Tool::Responsive,
+        Tool::Diff,
+    ];
+    expect_stale(Tool::Find);
+    for tool in additions {
+        expect_stale(tool);
+    }
     app.held_windows.lock().clear();
     app.fieldkit.clear(|_| true);
-    let rejected = app
-        .fieldkit_request(request(Tool::Timeline))
-        .try_recv()
-        .unwrap()
-        .unwrap();
-    assert_eq!(rejected.message, stale);
-    assert!(rejected.rows.is_empty());
+    expect_stale(Tool::Timeline);
+    for tool in additions {
+        expect_stale(tool);
+    }
 }
 
 #[test]
