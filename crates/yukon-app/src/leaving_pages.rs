@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use futures::channel::oneshot;
 use yukon_engine::{BrowserEngine, EngineTabId, ViewToken};
 use yukon_state::{TabId, WindowId};
 
@@ -23,14 +24,56 @@ struct Leaving {
     until: Instant,
 }
 
+struct FirstFrame {
+    id: u64,
+    tab: TabId,
+    signal: oneshot::Sender<()>,
+}
+
 #[derive(Default)]
 pub(crate) struct LeavingPages {
+    waiting: HashMap<WindowId, FirstFrame>,
     on_screen: HashMap<WindowId, Vec<ViewToken>>,
     leaving: Vec<Leaving>,
     last: u64,
 }
 
 impl LeavingPages {
+    pub(crate) fn await_page(
+        &mut self,
+        window: &WindowId,
+        tab: &TabId,
+    ) -> (u64, oneshot::Receiver<()>) {
+        self.last += 1;
+        let (signal, ready) = oneshot::channel();
+        self.waiting.insert(
+            window.clone(),
+            FirstFrame {
+                id: self.last,
+                tab: tab.clone(),
+                signal,
+            },
+        );
+        (self.last, ready)
+    }
+
+    fn take_waiter(&mut self, window: &WindowId, id: u64) -> Option<FirstFrame> {
+        if self.waiting.get(window)?.id != id {
+            return None;
+        }
+        self.waiting.remove(window)
+    }
+
+    pub(crate) fn forget_page(&mut self, window: &WindowId, id: u64) {
+        let _ = self.take_waiter(window, id);
+    }
+
+    fn presented_in(&self, window: &WindowId, view: ViewToken) -> bool {
+        self.on_screen
+            .get(window)
+            .is_some_and(|shown| shown.contains(&view))
+    }
+
     fn on_screen(&self, view: ViewToken) -> bool {
         self.on_screen.values().any(|shown| shown.contains(&view))
     }
@@ -142,8 +185,39 @@ impl AppCoordinator {
         }
     }
 
+    pub(crate) fn page_presented_in(&self, window: &WindowId, tab: &TabId) -> bool {
+        self.engine_tab(tab)
+            .and_then(|id| self.held_page_view(id))
+            .is_some_and(|view| {
+                self.bridge
+                    .lock()
+                    .leaving_pages
+                    .presented_in(window, view.token())
+            })
+    }
+
     pub(crate) fn note_pages_on_screen(&self, window: &WindowId, shown: Vec<ViewToken>) {
-        let gone = self.bridge.lock().leaving_pages.show(window, shown);
+        let (gone, wanted) = {
+            let mut bridge = self.bridge.lock();
+            let pages = &mut bridge.leaving_pages;
+            let gone = pages.show(window, shown);
+            let wanted = pages.waiting.get(window).map(|w| (w.id, w.tab.clone()));
+            (gone, wanted)
+        };
+        if let Some((id, tab)) = wanted {
+            let current = self
+                .shown_state()
+                .active_tab(window.as_str())
+                .is_some_and(|t| t.id == tab);
+            if !current {
+                self.bridge.lock().leaving_pages.forget_page(window, id);
+            } else if self.page_presented_in(window, &tab) {
+                let frame = self.bridge.lock().leaving_pages.take_waiter(window, id);
+                if let Some(frame) = frame {
+                    let _ = frame.signal.send(());
+                }
+            }
+        }
         for left in gone {
             self.close_leaving_page(left);
         }

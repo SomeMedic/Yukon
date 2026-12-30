@@ -6174,6 +6174,10 @@ impl BrowserWindowView {
                         cx
                     ))
                     .children(content_overlay)
+                    .when(
+                        !private && !page_full && peek_tab.is_none() && !overlay_occludes,
+                        |this| this.children(crate::fieldkit::shelf_overlay(&chrome)),
+                    )
                 };
                 let Some(clip) = beside_peek.filter(|_| layout.float_morph > 0.0) else {
                     return over(under.child(page_layer));

@@ -1,3 +1,4 @@
+use crate::window::capture::{CaptureEdit, CaptureMode, CaptureRect};
 use crate::window::swipe_overlay::{DetentWeight, PageSwipe, SwipeHaptic, SwipeList};
 use std::sync::Arc;
 
@@ -145,17 +146,7 @@ pub enum SyncCommand {
     SetProfileTabs { profile: ProfileId, on: bool },
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum CaptureCommand {
-    End(WindowId),
-    Scrolled(WindowId),
-    Refresh(WindowId),
-    Lookup {
-        window: WindowId,
-        ask: u64,
-        point: (f32, f32),
-    },
-}
+pub use crate::window::capture::CaptureCommand;
 
 pub enum HostCommand {
     SleepTabsFromMenu(Vec<TabId>),
@@ -239,6 +230,14 @@ pub trait UiHost: crate::primitives::favicon::SiteIcons + Send + Sync + 'static 
     }
 
     fn unlink_split_scroll(&self, _window: &WindowId, _split: &yukon_state::SplitId) {}
+
+    fn fieldkit_shelf(
+        &self,
+        _origin: &crate::fieldkit::Origin,
+        _action: crate::fieldkit::ShelfAction,
+    ) -> crate::fieldkit::ShelfSnapshot {
+        Default::default()
+    }
 
     fn fieldkit_request(
         &self,
@@ -1034,21 +1033,19 @@ pub trait UiHost: crate::primitives::favicon::SiteIcons + Send + Sync + 'static 
 
     fn capture_command(&self, _command: CaptureCommand) {}
 
-    fn capture_area(
-        &self,
-        _window_id: &WindowId,
-        _frame: u64,
-        _area: crate::window::capture::CaptureRect,
-    ) -> bool {
+    fn capture_mode(&self, _window: &WindowId) -> CaptureMode {
+        CaptureMode::Copy
+    }
+
+    fn capture_edit(&self, _window: &WindowId, _frame: u64, _edit: CaptureEdit) -> bool {
         false
     }
 
-    fn capture_block(
-        &self,
-        _window_id: &WindowId,
-        _frame: u64,
-        _block: crate::window::capture::CaptureRect,
-    ) -> bool {
+    fn capture_area(&self, _window: &WindowId, _frame: u64, _area: CaptureRect) -> bool {
+        false
+    }
+
+    fn capture_block(&self, _window: &WindowId, _frame: u64, _block: CaptureRect) -> bool {
         false
     }
 

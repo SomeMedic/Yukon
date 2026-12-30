@@ -25,7 +25,7 @@ fn commands_do_not_carry_text_across_tools() {
             tool.submit().is_some(),
             matches!(
                 tool,
-                Tool::Find | Tool::Ghost | Tool::Accounts | Tool::Benches
+                Tool::Notes | Tool::Find | Tool::Ghost | Tool::Accounts | Tool::Benches
             )
         );
     }

@@ -230,6 +230,10 @@ impl MockUiHost {
 }
 
 impl MockUiHost {
+    pub fn set_shelf(&self, shelf: crate::fieldkit::ShelfSnapshot) {
+        self.recorded.lock().shelf = shelf;
+    }
+
     pub fn reply_to_tool(&self, panel: crate::fieldkit::Panel) {
         self.recorded.lock().tool_reply = Some(panel);
     }

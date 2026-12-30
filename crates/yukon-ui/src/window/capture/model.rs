@@ -1,6 +1,41 @@
 use std::sync::Arc;
 
-use yukon_state::TabId;
+use yukon_state::{TabId, WindowId};
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum CaptureCommand {
+    End(WindowId),
+    Scrolled(WindowId),
+    Refresh(WindowId),
+    Lookup {
+        window: WindowId,
+        ask: u64,
+        point: (f32, f32),
+    },
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub enum CaptureMode {
+    #[default]
+    Copy,
+    Shot,
+    Ocr,
+}
+
+pub enum CaptureEdit {
+    Select(
+        CaptureRect,
+        futures::channel::oneshot::Sender<image::RgbaImage>,
+    ),
+    Recognize(
+        CaptureRect,
+        futures::channel::oneshot::Sender<Result<String, &'static str>>,
+    ),
+    Export {
+        picture: Arc<gpui::RenderImage>,
+        save: bool,
+    },
+}
 
 pub const SMALLEST_DRAG: f32 = 30.0;
 pub const DRAG_SLOP: f32 = 4.0;
@@ -32,6 +67,40 @@ pub struct CaptureLookup {
 }
 
 impl CaptureShown {
+    pub fn crop_bgra(&self, rect: CaptureRect) -> Option<image::RgbaImage> {
+        let picture = self.picture.as_ref()?;
+        if !self.current || picture.frame_count() != 1 {
+            return None;
+        }
+        let size = picture.size(0);
+        let (width, height) = (size.width.0 as u32, size.height.0 as u32);
+        let bounds = |start: f32, extent: f32, points: f32, pixels: u32| {
+            if ![start, extent, points].into_iter().all(f32::is_finite)
+                || points <= 0.
+                || extent <= 0.
+            {
+                return None;
+            }
+            let scale = f64::from(pixels) / f64::from(points);
+            let edge = |x: f32| (f64::from(x) * scale).round().clamp(0., f64::from(pixels)) as u32;
+            let (from, to) = (edge(start), edge(start + extent));
+            (to > from).then_some((from, to))
+        };
+        let (x, right) = bounds(rect.x, rect.w, self.picture_points.0, width)?;
+        let (y, bottom) = bounds(rect.y, rect.h, self.picture_points.1, height)?;
+        let count = u64::from(right - x) * u64::from(bottom - y);
+        if count > 32 * 1024 * 1024 || (right - x).max(bottom - y) > 16_096 {
+            return None;
+        }
+        let bytes = picture.bgra8_bytes(0)?;
+        let mut out = Vec::with_capacity(count as usize * 4);
+        for row in y..bottom {
+            let start = (row as usize * width as usize + x as usize) * 4;
+            out.extend_from_slice(bytes.get(start..start + (right - x) as usize * 4)?);
+        }
+        image::RgbaImage::from_raw(right - x, bottom - y, out)
+    }
+
     pub fn is_up(&self) -> bool {
         self.picture.is_some()
     }

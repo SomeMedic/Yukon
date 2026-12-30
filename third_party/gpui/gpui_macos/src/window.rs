@@ -794,6 +794,7 @@ pub(crate) struct MacWindowState {
     last_key_equivalent: Option<SeenKeyEquivalent>,
     frame_wakes: u64,
     last_left_mouse_down_event: Option<Retained<AnyObject>>,
+    dropping: Option<Retained<objc2_app_kit::NSPasteboard>>,
     pub(crate) handed_window_move: Option<crate::fast::composition::HandedWindowMove>,
     pub(crate) window_move_serial: u64,
     pub(crate) synthetic_drag_counter: usize,
@@ -2044,6 +2045,7 @@ impl MacWindow {
                 last_key_equivalent: None,
                 frame_wakes: 0,
                 last_left_mouse_down_event: None,
+                dropping: None,
                 handed_window_move: None,
                 window_move_serial: 0,
                 synthetic_drag_counter: 0,
@@ -3773,10 +3775,7 @@ impl PlatformWindow for MacWindow {
             lock.present_mode.detached();
         }
         lock.stop_display_link();
-        if lock
-            .silent_links
-            .needs_new_layer(std::time::Instant::now())
-        {
+        if lock.silent_links.needs_new_layer(std::time::Instant::now()) {
             lock.renew_layer();
         }
         lock.start_display_link(&self.0);
@@ -4166,6 +4165,11 @@ impl PlatformWindow for MacWindow {
         true
     }
 
+    fn dropped_image(&self, limit: usize) -> Option<gpui::Image> {
+        let pasteboard = self.0.lock().dropping.clone()?;
+        external_drop::image_from_drop(&pasteboard, limit)
+    }
+
     fn primary_mouse_button_held(&self) -> bool {
         let pressed: NSUInteger = unsafe { msg_send![class!(NSEvent), pressedMouseButtons] };
         synthetic_drag_button_is_pressed(Some(MouseButton::Left), pressed)
@@ -4174,7 +4178,8 @@ impl PlatformWindow for MacWindow {
     fn start_external_drag(&self, payload: &ExternalDragPayload) -> bool {
         let is_empty = match payload {
             ExternalDragPayload::Files(paths) => paths.entries().is_empty(),
-            ExternalDragPayload::Text(text) => text.is_empty(),
+            ExternalDragPayload::Text(text) | ExternalDragPayload::Url(text) => text.is_empty(),
+            ExternalDragPayload::Image(image) => image.bytes.is_empty(),
         };
         if is_empty {
             log::warn!("start_external_drag declined: empty payload");
@@ -4262,6 +4267,19 @@ impl PlatformWindow for MacWindow {
                 ExternalDragPayload::Text(text) => {
                     add_dragging_item(dragging_items, &text_drag_writer(text), frame, || {
                         UTTypePlainText.retain()
+                    });
+                }
+                ExternalDragPayload::Url(_) | ExternalDragPayload::Image(_) => {
+                    let Some(writer) = external_drop::drag_writer(payload) else {
+                        return false;
+                    };
+                    let is_url = matches!(payload, ExternalDragPayload::Url(_));
+                    add_dragging_item(dragging_items, &writer, frame, move || {
+                        if is_url {
+                            objc2_uniform_type_identifiers::UTTypeURL.retain()
+                        } else {
+                            objc2_uniform_type_identifiers::UTTypeImage.retain()
+                        }
                     });
                 }
             }
@@ -4910,7 +4928,11 @@ pub(crate) fn keep_link_drawables(window: &dyn PlatformWindow, count: usize) -> 
 
 #[cfg(feature = "test-support")]
 pub(crate) fn kept_link_drawables(window: &dyn PlatformWindow) -> Result<usize> {
-    Ok(test_window_state(window)?.lock().kept_link_drawables.1.len())
+    Ok(test_window_state(window)?
+        .lock()
+        .kept_link_drawables
+        .1
+        .len())
 }
 
 #[cfg(feature = "test-support")]
@@ -7269,7 +7291,11 @@ extern "C" fn perform_drag_operation(
 ) -> Bool {
     let window_state = unsafe { get_window_state(this) };
     let position = drag_event_position(&window_state, dragging_info);
-    send_file_drop_event(window_state, FileDropEvent::Submit { position }).to_objc()
+    let pasteboard = unsafe { msg_send![dragging_info, draggingPasteboard] };
+    window_state.lock().dropping = pasteboard;
+    let accepted = send_file_drop_event(window_state.clone(), FileDropEvent::Submit { position });
+    window_state.lock().dropping = None;
+    accepted.to_objc()
 }
 
 extern "C" fn conclude_drag_operation(this: &AnyObject, _: Sel, _: *mut AnyObject) {

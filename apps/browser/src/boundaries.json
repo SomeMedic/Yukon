@@ -37,6 +37,77 @@
   },
   "rows": [
     {
+      "id": "page:audio-mixer",
+      "source": "page",
+      "guard": "Bind each media control to the current document and window. Apply solo only to ordinary tabs in that profile and retain existing user mute settings.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/mixer/tests.rs#navigation_releases_solo_and_stale_controls_cannot_touch_a_new_document",
+        "crates/yukon-app/src/fieldkit/mixer/tests.rs#solo_never_reaches_private_tabs_or_a_different_profile"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:text-from-image",
+      "source": "page",
+      "guard": "Check frame, tab and profile before and after bounded local recognition. Return text to the selection overlay only. Require an explicit action to copy it.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/ocr/tests.rs#only_the_current_frame_of_the_same_regular_tab_can_publish_text",
+        "crates/yukon-app/src/fieldkit/ocr/tests.rs#malformed_frames_do_not_reach_the_system_reader"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:smart-screenshots",
+      "source": "page",
+      "guard": "Accept a live regular Chromium document from this window. Revalidate the target at capture and bind editing to the frozen frame.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/shot/tests.rs#only_live_pages_in_the_same_window_and_profile_are_eligible",
+        "crates/yukon-app/src/fieldkit/shot/tests.rs#the_picker_does_not_expose_a_query_or_accept_an_outdated_target"
+      ],
+      "detected": false
+    },
+    {
+      "id": "import:file-converter",
+      "source": "import",
+      "guard": "Use opaque actions bound to completed downloads in this profile. Recheck the file identity and decode bounded content locally. Preserve the source and reject conflicting destinations.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/convert/tests.rs#only_finished_regular_safe_downloads_in_the_selected_profile_are_offered",
+        "crates/yukon-app/src/fieldkit/convert/tests.rs#panel_tokens_bind_the_picked_file_and_cannot_take_a_path_or_a_stale_request"
+      ],
+      "detected": false
+    },
+    {
+      "id": "other-app:drop-shelf",
+      "source": "other-app",
+      "guard": "Accept bounded drops in a visible opted-in profile. Refuse unsafe URLs and invalid file identities. Expire drag sessions on clear and never write shelf contents into browser storage.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/shelf/tests.rs#over_budget_batches_and_unsafe_links_leave_existing_items_untouched",
+        "crates/yukon-app/src/fieldkit/shelf/tests.rs#all_short_edit_sequences_preserve_contents_on_hide_and_reject_late_drops"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:site-notes",
+      "source": "page",
+      "guard": "Scope local notes to the active regular profile. Match exact origins and hashed full addresses, reject stale source tabs and require the current note revision on save or delete.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/notes/tests.rs#site_and_page_match_only_the_intended_scope",
+        "crates/yukon-app/src/fieldkit/notes/tests.rs#source_identity_includes_window_profile_navigation_and_privacy",
+        "crates/yukon-app/src/fieldkit/notes/tests.rs#saves_reloads_finds_edits_and_deletes_without_overwriting_other_windows"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:page-highlighter",
+      "source": "page",
+      "guard": "Use an isolated execution world. Exclude editable content and sensitive addresses and bind bounded anchors to the current profile, document and address.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/marker/tests.rs#source_guards_cover_private_stale_and_sensitive_pages",
+        "crates/yukon-app/src/fieldkit/marker/tests.rs#tool_reads_only_an_isolated_world_then_restores_recolors_and_removes"
+      ],
+      "detected": false
+    },
+    {
       "id": "page:tab-islands",
       "source": "page",
       "guard": "Limit opener and site groups to eligible tabs in one profile. Revalidate membership before applying a split.",
@@ -2207,6 +2278,26 @@
         "crates/yukon-app/src/password_app_pairing.rs#the_told_file_is_read_only_as_a_small_regular_file",
         "crates/yukon-app/src/password_app_pairing.rs#saving_the_told_file_replaces_a_link_instead_of_writing_through_it"
       ]
+    },
+    {
+      "id": "rust-external-drop:yukon-ui/src/fieldkit/view/shelf.rs",
+      "source": "other-app",
+      "guard": "Handle native drops inside the visible shelf only. Validate profile, current session, batch size, media type and byte budget before adding items.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/shelf/tests.rs#over_budget_batches_and_unsafe_links_leave_existing_items_untouched",
+        "crates/yukon-app/src/fieldkit/shelf/tests.rs#only_live_web_tabs_in_the_right_regular_profile_can_see_the_shelf"
+      ],
+      "count": 6
+    },
+    {
+      "id": "rust-external-drop:yukon-ui/src/fieldkit/view/shelf/transfer.rs",
+      "source": "other-app",
+      "guard": "Handle each external item once. Keep the original payload type, revalidate file identities on export and reject replaced paths.",
+      "checks": [
+        "crates/yukon-ui/src/fieldkit/view/shelf/transfer.rs#drag_preserves_each_native_type_without_duplicating_link_text",
+        "crates/yukon-ui/src/fieldkit/view/shelf/transfer.rs#replaced_paths_and_unverified_drags_are_blocked"
+      ],
+      "count": 6
     },
     {
       "id": "rust-external-drop:yukon-ui/src/window/file_drop.rs",

@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use gpui::RenderImage;
 use yukon_engine::CaptureArea;
 use yukon_state::{TabId, WindowId};
-use yukon_ui::window::capture::{CaptureLookup, CaptureRect, CaptureShown};
-use gpui::RenderImage;
+use yukon_ui::window::capture::{CaptureLookup, CaptureMode, CaptureRect, CaptureShown};
 
 use crate::counted::Token;
 
@@ -20,6 +20,8 @@ pub struct Captures {
 }
 
 struct Session {
+    mode: CaptureMode,
+    editing: bool,
     tab: TabId,
     consent: Token,
     attempt: u64,
@@ -84,12 +86,24 @@ pub fn pixel_area(
 
 impl Captures {
     pub fn begin(&mut self, window: &WindowId, tab: &TabId, consent: Token) -> bool {
+        self.begin_as(window, tab, consent, CaptureMode::Copy)
+    }
+
+    pub fn begin_as(
+        &mut self,
+        window: &WindowId,
+        tab: &TabId,
+        consent: Token,
+        mode: CaptureMode,
+    ) -> bool {
         if self.sessions.contains_key(window) {
             return false;
         }
         self.sessions.insert(
             window.clone(),
             Session {
+                mode,
+                editing: false,
                 tab: tab.clone(),
                 consent,
                 attempt: 0,
@@ -103,6 +117,41 @@ impl Captures {
             },
         );
         true
+    }
+
+    pub fn mode(&self, window: &WindowId) -> CaptureMode {
+        self.sessions
+            .get(window)
+            .map_or(CaptureMode::Copy, |s| s.mode)
+    }
+
+    pub(super) fn freeze(
+        &mut self,
+        window: &WindowId,
+        frame: u64,
+        mode: CaptureMode,
+    ) -> Option<CaptureShown> {
+        let session = self.sessions.get_mut(window)?;
+        let shown = session.shown.as_ref()?;
+        if session.mode != mode
+            || session.editing
+            || shown.frame != frame
+            || session.scrolls != shown.scroll
+        {
+            return None;
+        }
+        session.editing = true;
+        session.take_again = false;
+        session.taking = false;
+        self.shown(window)
+    }
+
+    pub(super) fn editing(&self, window: &WindowId, frame: u64, mode: CaptureMode) -> bool {
+        self.sessions.get(window).is_some_and(|s| {
+            s.editing
+                && s.mode == mode
+                && s.shown.as_ref().is_some_and(|shown| shown.frame == frame)
+        })
     }
 
     pub fn shown(&self, window: &WindowId) -> Option<CaptureShown> {
@@ -174,6 +223,9 @@ impl Captures {
         self.next_attempt += 1;
         let attempt = self.next_attempt;
         let session = self.sessions.get_mut(window)?;
+        if session.editing {
+            return None;
+        }
         if session.taking {
             session.take_again = true;
             return None;
@@ -392,6 +444,41 @@ mod tests {
         captures.begin(&window(), &tab(), None);
         assert_eq!(captures.windows_of(&tab()), vec![window()]);
         assert!(captures.windows_of(&TabId::new("other")).is_empty());
+    }
+
+    #[test]
+    fn an_editor_freezes_exactly_the_displayed_frame_and_releases_late_work() {
+        for mode in [CaptureMode::Shot, CaptureMode::Ocr] {
+            let mut captures = Captures::default();
+            captures.begin_as(&window(), &tab(), None, mode);
+            let (_, first) = captures.ask_frame(&window()).unwrap();
+            captures.frame_arrived(&window(), first, taken(4));
+            let (_, pending) = captures.ask_frame(&window()).unwrap();
+            assert!(captures.freeze(&window(), 4, CaptureMode::Copy).is_none());
+            assert!(captures.freeze(&window(), 5, mode).is_none());
+            assert!(captures.freeze(&window(), 4, mode).is_some());
+            assert!(captures.freeze(&window(), 4, mode).is_none());
+            assert!(captures.editing(&window(), 4, mode));
+            assert!(captures.ask_frame(&window()).is_none());
+            assert_eq!(
+                captures
+                    .frame_arrived(&window(), pending, taken(5))
+                    .released,
+                vec![5]
+            );
+            assert_eq!(captures.end(&window()).unwrap().frame, Some(4));
+            assert!(!captures.editing(&window(), 4, mode));
+        }
+    }
+
+    #[test]
+    fn an_unsettled_frame_cannot_start_recognition() {
+        let mut captures = Captures::default();
+        captures.begin_as(&window(), &tab(), None, CaptureMode::Ocr);
+        let (_, first) = captures.ask_frame(&window()).unwrap();
+        captures.frame_arrived(&window(), first, taken(4));
+        captures.note_scroll(&window());
+        assert!(captures.freeze(&window(), 4, CaptureMode::Ocr).is_none());
     }
 
     #[test]

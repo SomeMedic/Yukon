@@ -122,7 +122,52 @@ fn promised_file_drag_types() -> Vec<Retained<NSString>> {
 pub(super) fn payload_from_dragging_info(dragging_info: *mut AnyObject) -> Option<DroppedPayload> {
     let pasteboard: *mut NSPasteboard = unsafe { msg_send![dragging_info, draggingPasteboard] };
     let pasteboard = unsafe { pasteboard.as_ref() }?;
-    decode_dragged_contents(read_pasteboard(pasteboard))
+    decode_dragged_contents(read_pasteboard(pasteboard)).or_else(|| {
+        image_format(pasteboard).map(|_| DroppedPayload::Items(ExternalItems::default()))
+    })
+}
+
+fn image_format(board: &NSPasteboard) -> Option<gpui::ImageFormat> {
+    use gpui::ImageFormat::{Gif, Jpeg, Png, Tiff, Webp};
+    let types = board.types()?;
+    [Png, Jpeg, Webp, Gif, Tiff]
+        .into_iter()
+        .find(|format| types.containsObject(crate::pasteboard::UTType::from(*format).inner()))
+}
+
+pub(super) fn image_from_drop(board: &NSPasteboard, limit: usize) -> Option<gpui::Image> {
+    let format = image_format(board)?;
+    let data = board.dataForType(crate::pasteboard::UTType::from(format).inner())?;
+    (1..=limit)
+        .contains(&data.len())
+        .then(|| gpui::Image::from_bytes(format, data.to_vec()))
+}
+
+pub(super) fn drag_writer(
+    payload: &gpui::ExternalDragPayload,
+) -> Option<Retained<objc2::runtime::ProtocolObject<dyn objc2_app_kit::NSPasteboardWriting>>> {
+    let item: Retained<AnyObject> = unsafe { msg_send![class!(NSPasteboardItem), new] };
+    match payload {
+        gpui::ExternalDragPayload::Url(url) => {
+            let value = NSString::from_str(url);
+            for kind in unsafe { [NSPasteboardTypeURL, NSPasteboardTypeString] } {
+                let ok: Bool = unsafe { msg_send![&*item, setString: &*value, forType: kind] };
+                if !ok.as_bool() {
+                    return None;
+                }
+            }
+        }
+        gpui::ExternalDragPayload::Image(image) => {
+            let kind = crate::pasteboard::UTType::from(image.format);
+            let data = objc2_foundation::NSData::with_bytes(&image.bytes);
+            let ok: Bool = unsafe { msg_send![&*item, setData: &*data, forType: kind.inner()] };
+            if !ok.as_bool() {
+                return None;
+            }
+        }
+        _ => return None,
+    }
+    Some(unsafe { Retained::cast_unchecked(item) })
 }
 
 pub(crate) fn read_pasteboard(pasteboard: &NSPasteboard) -> DraggedContents {
@@ -702,6 +747,28 @@ mod tests {
             .is_some_and(|types| types.iter().any(|kind| registered.containsObject(&kind)));
         let () = unsafe { msg_send![&*pasteboard, releaseGlobally] };
         reaches
+    }
+
+    #[test]
+    fn image_bytes_are_requested_only_at_drop_with_a_size_limit() {
+        let board = pasteboard_with(&[image("public.png")]);
+        assert!(image_from_drop(&board, 10).is_none());
+        let value = image_from_drop(&board, 11).unwrap();
+        assert_eq!(value.bytes, b"image bytes");
+        assert_eq!(value.format, gpui::ImageFormat::Png);
+        let () = unsafe { msg_send![&*board, releaseGlobally] };
+        let writer = drag_writer(&gpui::ExternalDragPayload::Image(value.into())).unwrap();
+        let board = pasteboard_with(&[unsafe { Retained::cast_unchecked(writer) }]);
+        assert_eq!(image_from_drop(&board, 11).unwrap().bytes, b"image bytes");
+        let () = unsafe { msg_send![&*board, releaseGlobally] };
+    }
+
+    #[test]
+    fn dragged_web_links_offer_both_url_and_plain_text() {
+        let link = "https://example.test/a";
+        let writer = drag_writer(&gpui::ExternalDragPayload::Url(link.into())).unwrap();
+        let payload = read(&[unsafe { Retained::cast_unchecked(writer) }]);
+        assert_eq!(payload, items(&[link], Some(link)));
     }
 
     #[test]

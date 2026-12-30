@@ -13,11 +13,18 @@ use crate::coordinator::AppCoordinator;
 mod accounts;
 mod benches;
 mod branch;
+mod convert;
 mod find;
 mod ghost;
 mod islands;
+mod marker;
+mod mixer;
+mod notes;
+pub(crate) mod ocr;
 mod parking;
 mod scroll;
+mod shelf;
+mod shot;
 mod snapshots;
 mod stack;
 #[cfg(test)]
@@ -40,6 +47,11 @@ pub(crate) struct Kit {
     find: Mutex<find::State>,
     ghost: Mutex<ghost::State>,
     snapshots: Mutex<snapshots::State>,
+    convert: Mutex<convert::State>,
+    marker: Mutex<marker::State>,
+    mixer: Mutex<mixer::State>,
+    notes: Mutex<notes::State>,
+    shelf: Mutex<shelf::State>,
     epoch: AtomicU64,
     scheduled: AtomicBool,
 }
@@ -91,6 +103,10 @@ impl Kit {
         trail::clear(&mut self.trail.lock(), &remove);
         watch::clear(&mut self.watch.lock(), &remove);
         find::clear(&mut self.find.lock(), &remove);
+        marker::clear(&mut self.marker.lock(), &remove);
+        mixer::clear(&mut self.mixer.lock(), &remove);
+        notes::clear(&mut self.notes.lock(), &remove);
+        shelf::clear(&mut self.shelf.lock(), &remove);
         self.epoch.fetch_add(1, Ordering::AcqRel);
     }
 
@@ -100,6 +116,8 @@ impl Kit {
         }
         let state = &app.shown_state();
         let now = yukon_state::store::now_ms();
+        marker::observe(app, state);
+        notes::observe(app);
         timeline::observe_timeline(&mut self.timeline.lock(), state, now);
         trail::observe_trail(&mut self.trail.lock(), state, now);
     }
@@ -125,12 +143,17 @@ impl Kit {
                 !state.profiles.contains_key(profile)
                     || owners.contains(&state.engine_profile(profile))
             });
+            app.mark_dirty();
             return;
         }
         if changes.topics.intersects(
             Topics::WINDOWS | Topics::TABS | Topics::PROFILES | Topics::SPLITS | Topics::LIVE,
         ) {
             scroll::observe(&mut self.scroll.lock(), state);
+            if mixer::observe(&mut self.mixer.lock(), state) {
+                app.mark_dirty();
+            }
+            marker::observe(app, state);
         }
         if changes.progress_only || changes.page_details_only || app.holds_windows() {
             return;
@@ -142,6 +165,7 @@ impl Kit {
             .topics
             .intersects(common | Topics::GROUPS | Topics::SPLITS | Topics::FOCUS)
         {
+            notes::observe(app);
             timeline::observe_timeline(&mut self.timeline.lock(), state, now);
         }
         if changes.topics.intersects(common | Topics::LIVE) {
@@ -201,6 +225,12 @@ impl AppCoordinator {
             let a = &request.action;
             let q = &request.input;
             let panel = match tool {
+                Tool::Mixer => mixer::run(&app, w, p, tool, a, q).await,
+                Tool::Ocr | Tool::Shot => shot::run(&app, w, p, tool, a, q).await,
+                Tool::Convert => convert::run(&app, w, p, tool, a, q).await,
+                Tool::Shelf => shelf::run(&app, w, p, tool, a, q).await,
+                Tool::Notes => notes::run(&app, w, p, tool, a, q).await,
+                Tool::Marker => marker::run(&app, w, p, tool, a, q).await,
                 Tool::Accounts => accounts::run(&app, w, p, tool, a, q).await,
                 Tool::Benches => benches::run(&app, w, p, tool, a, q).await,
                 Tool::Branch => branch::run(&app, w, p, tool, a, q).await,

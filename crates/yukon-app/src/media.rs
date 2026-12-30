@@ -438,6 +438,7 @@ impl AppCoordinator {
             }
             (media.book.apply(&state, tab, report, now), resume)
         };
+        self.mixer_now_playing(&state, tab);
         for command in resume.unwrap_or_default() {
             self.send_media_command(tab, command);
         }
@@ -505,6 +506,9 @@ impl AppCoordinator {
         let Some(command) = command else {
             return;
         };
+        if let MediaCommand::SetVolume(level) = command {
+            self.mixer_player_volume(&tab, level);
+        }
         self.signal.emit(HostTopics::PAGE);
         self.wake_lifecycle();
         if !asleep {

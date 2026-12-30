@@ -868,6 +868,10 @@ pub enum ExternalDragPayload {
     /// `public.utf8-plain-text` pasteboard item on macOS). Platforms that
     /// can't drag text out of a window decline it, and the drag stays inside.
     Text(String),
+    #[doc(hidden)]
+    Url(String),
+    #[doc(hidden)]
+    Image(Arc<crate::Image>),
 }
 
 /// Paths handed to the platform for a native file drag. Directory metadata is

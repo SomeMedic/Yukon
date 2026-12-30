@@ -23,7 +23,10 @@ use yukon_state::tabs::Tab;
 use yukon_theme::{BrowserTheme, layout::home::tools, tokens::radius};
 
 mod deck;
+mod mixer;
+mod notes;
 mod picker;
+pub(crate) mod shelf;
 
 #[derive(IntoElement)]
 pub(crate) struct HomeTools {
@@ -38,7 +41,9 @@ struct Hub {
     focus: FocusHandle,
     input: Option<Entity<TextInput>>,
     open: bool,
-    tabs: bool,
+    category: usize,
+    editing: notes::Editing,
+    palette: Palette,
     deck: deck::Cursor,
     session: Session,
     origin: Origin,
@@ -50,6 +55,7 @@ impl Hub {
     fn reset(&mut self, open: bool, cx: &mut Context<Self>) {
         self.session.reset();
         self.input = None;
+        self.editing = notes::Editing::default();
         self.deck = deck::Cursor::default();
         self.open = open;
         cx.notify();
@@ -57,7 +63,10 @@ impl Hub {
 
     fn show(&mut self, tool: Tool, p: &Palette, window: &mut Window, cx: &mut Context<Self>) {
         self.reset(true, cx);
-        if tool.submit().is_some() {
+        if tool == Tool::Notes {
+            self.palette = *p;
+            self.note_input(None, cx);
+        } else if tool.submit().is_some() {
             let placeholder = match tool {
                 Tool::Find => t("Search page text"),
                 Tool::Benches => t("Workspace name"),
@@ -84,7 +93,13 @@ impl Hub {
 
     fn submit(&mut self, cx: &mut Context<Self>) {
         if let Some(tool) = self.session.selected
-            && let Some(action) = tool.submit()
+            && let Some(action) = self
+                .session
+                .panel
+                .editor
+                .as_ref()
+                .map(|editor| editor.save.as_str())
+                .or_else(|| tool.submit())
             && !self.session.busy
         {
             self.request(tool, action.to_owned(), cx);
@@ -92,9 +107,20 @@ impl Hub {
     }
 
     fn request(&mut self, tool: Tool, action: String, cx: &mut Context<Self>) {
+        if tool == Tool::Notes
+            && action.is_empty()
+            && let Some(field) = &self.input
+        {
+            field.update(cx, |input, cx| input.clear(cx));
+        }
         let input = self.input.as_ref().map_or(String::new(), |field| {
             field.read(cx).text().trim().to_owned()
         });
+        if input.len() > 8192 {
+            self.session.panel.message = t("Shorten the text to 8 KB or less.").to_owned();
+            cx.notify();
+            return;
+        }
         let sequence = self.session.begin(tool);
         if (tool == Tool::Accounts && !action.is_empty() || tool == Tool::Ghost && action == "open")
             && let Some(field) = &self.input
@@ -119,6 +145,9 @@ impl Hub {
                     hub.reset(false, cx);
                     return;
                 };
+                if tool == Tool::Notes {
+                    hub.note_input(panel.editor.as_ref(), cx);
+                }
                 if hub.session.finish(sequence, panel) {
                     cx.notify();
                 }
@@ -275,6 +304,9 @@ impl HomeTools {
             .when(!row.title.is_empty() || !row.detail.is_empty(), |body| {
                 body.child(text)
             })
+            .when(row.volume.is_some() && tool == Tool::Mixer, |body| {
+                body.child(self.volume_control(i, row, ui))
+            })
             .when(!row.buttons.is_empty(), |body| {
                 body.child(
                     div()
@@ -285,18 +317,29 @@ impl HomeTools {
                         .children(row.buttons.iter().enumerate().map(|(k, b)| {
                             let ui = ui.clone();
                             let action = b.action.clone();
-                            PushButton::new(
-                                SharedString::from(format!("tool-row-{i}-{k}")),
-                                b.label.clone(),
-                                p,
-                            )
-                            .on_click(move |_, _, cx| {
-                                ui.update(cx, |hub, cx| {
-                                    if !hub.session.busy && hub.session.selected == Some(tool) {
-                                        hub.request(tool, action.clone(), cx);
-                                    }
-                                });
-                            })
+                            let id = SharedString::from(format!("tool-row-{i}-{k}"));
+                            let activate =
+                                move |_: &gpui::ClickEvent, _: &mut Window, cx: &mut App| {
+                                    ui.update(cx, |hub, cx| {
+                                        if !hub.session.busy && hub.session.selected == Some(tool) {
+                                            hub.request(tool, action.clone(), cx);
+                                        }
+                                    });
+                                };
+                            if let Some(color) = b.swatch.and_then(picker::highlight_color) {
+                                return crate::primitives::controls::color_swatch(
+                                    id,
+                                    b.label.clone(),
+                                    color,
+                                    false,
+                                )
+                                .on_click(activate)
+                                .tooltip(tooltip(b.label.clone().into(), p))
+                                .into_any_element();
+                            }
+                            PushButton::new(id, b.label.clone(), p)
+                                .on_click(activate)
+                                .into_any_element()
                         })),
                 )
             })
@@ -318,7 +361,10 @@ impl HomeTools {
         let (side, _, base) = PersonalizeCorner::button_bounds(self.theme);
         let bottom = base + side + PANEL_GAP_ABOVE_BUTTON;
         let header = BUTTON + space::M + 2. * space::L;
-        let controls = if hub.input.is_some() {
+        let editing = session.panel.editor.is_some();
+        let working = session.busy
+            && (session.selected != Some(Tool::Mixer) || session.panel.rows.is_empty());
+        let controls = if hub.input.is_some() && !editing {
             BUTTON + space::XL
         } else {
             0.
@@ -341,7 +387,7 @@ impl HomeTools {
                                 .label(t("Back"))
                                 .on_click(move |_, window, cx| {
                                     back.update(cx, |hub, cx| {
-                                        hub.reset(true, cx);
+                                        hub.dismiss(true, cx);
                                         window.focus(&hub.focus, cx);
                                     });
                                 }),
@@ -354,21 +400,22 @@ impl HomeTools {
                     ))
                     .when(session.selected.is_none(), |head| {
                         head.child(
-                            Segmented::new("tools-category", usize::from(hub.tabs), p)
+                            Segmented::new("tools-category", hub.category, p)
                                 .selector("tools-category")
                                 .label(t("Yukon tools"))
                                 .option(t("Overview"), None)
                                 .option(
-                                    if width < tools::SCENE_MIN_WIDTH {
+                                    if width < tools::MAX_WIDTH {
                                         t("Tabs")
                                     } else {
                                         t("Tabs and windows")
                                     },
                                     None,
                                 )
+                                .option(t("Materials"), None)
                                 .on_select(move |index, window, cx| {
                                     switch.update(cx, |hub, cx| {
-                                        hub.tabs = index == 1;
+                                        hub.category = index;
                                         hub.reset(true, cx);
                                         window.focus(&hub.focus, cx);
                                     })
@@ -380,13 +427,13 @@ impl HomeTools {
                             .selector("tools-close")
                             .label(t("Close"))
                             .on_click(move |_, _, cx| {
-                                close.update(cx, |ui, cx| ui.reset(false, cx))
+                                close.update(cx, |ui, cx| ui.dismiss(false, cx))
                             }),
                     ),
             )
-            .when_some(hub.input.clone(), |body, input| {
+            .when_some(hub.input.clone().filter(|_| !editing), |body, input| {
                 let label = match session.selected {
-                    Some(Tool::Find) => t("Search"),
+                    Some(Tool::Find | Tool::Notes) => t("Search"),
                     Some(Tool::Benches) => t("Save"),
                     Some(Tool::Accounts) => t("New account"),
                     _ => t("Open"),
@@ -411,7 +458,11 @@ impl HomeTools {
                 div()
                     .id(SharedString::from(format!(
                         "tool-scroll-{}",
-                        session.sequence
+                        if session.selected == Some(Tool::Mixer) {
+                            0
+                        } else {
+                            session.sequence
+                        }
                     )))
                     .debug_selector(|| "tools-list".into())
                     .overflow_y_scroll()
@@ -421,20 +472,23 @@ impl HomeTools {
                             .flex()
                             .flex_col()
                             .gap(px(space::M))
-                            .when(session.busy || !session.panel.message.is_empty(), |body| {
+                            .when(working || !session.panel.message.is_empty(), |body| {
                                 body.child(
                                     TextRole::Body
                                         .apply(div())
                                         .text_color(p.text_secondary)
-                                        .child(if session.busy {
+                                        .child(if working {
                                             t("Working…").to_owned()
                                         } else {
                                             session.panel.message.clone()
                                         }),
                                 )
                             })
+                            .when_some(notes::editor(hub, ui, p, cx), |body, editor| {
+                                body.child(editor)
+                            })
                             .when(session.selected.is_none(), |body| {
-                                body.child(self.tools(ui, width, hub.tabs))
+                                body.child(self.tools(ui, width, hub.category))
                             })
                             .when_some(deck::render(hub, ui, p), |body, deck| body.child(deck))
                             .when_some(session.selected, |body, tool| {
@@ -455,7 +509,7 @@ impl HomeTools {
             .child(
                 PushButton::press_target("tools-catcher", t("Close"), move |_, _, cx| {
                     cx.stop_propagation();
-                    outside.update(cx, |ui, cx| ui.reset(false, cx));
+                    outside.update(cx, |ui, cx| ui.dismiss(false, cx));
                 })
                 .absolute()
                 .inset_0()
@@ -472,7 +526,7 @@ impl HomeTools {
                     .occlude()
                     .track_focus(&focus)
                     .on_action(move |_: &Dismiss, _, cx| {
-                        dismiss.update(cx, |ui, cx| ui.reset(false, cx))
+                        dismiss.update(cx, |ui, cx| ui.dismiss(false, cx))
                     })
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(body),
@@ -492,13 +546,29 @@ impl RenderOnce for HomeTools {
             focus: cx.focus_handle(),
             input: None,
             open: false,
-            tabs: false,
+            category: 0,
+            editing: notes::Editing::default(),
+            palette: self.p,
             deck: deck::Cursor::default(),
             session: Session::default(),
             origin: self.origin.clone(),
             generation: home.generation,
             host: self.host.clone(),
         });
+        if ui.read(cx).editing.focus {
+            let pending = ui.downgrade();
+            window.defer(cx, move |window, cx| {
+                let _ = pending.update(cx, |hub, cx| {
+                    if hub.open && hub.editing.focus {
+                        hub.editing.focus = false;
+                        if let Some(input) = &hub.input {
+                            focus_input(input, window, cx);
+                        }
+                        cx.notify();
+                    }
+                });
+            });
+        }
         let open = ui.read(cx).open;
         let toggle = ui.clone();
         let p = &self.p;
@@ -519,7 +589,7 @@ impl RenderOnce for HomeTools {
                     .on_click(move |_, window, cx| {
                         cx.stop_propagation();
                         toggle.update(cx, |hub, cx| {
-                            hub.reset(!open, cx);
+                            hub.dismiss(!open, cx);
                             window.focus(&hub.focus, cx);
                         });
                     })

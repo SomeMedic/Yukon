@@ -1,22 +1,25 @@
 pub mod blocks;
+mod editor;
 mod hover;
 pub mod lens;
 pub mod model;
+mod ocr;
 mod overlay;
 
 pub use model::{
-    CaptureLookup, CaptureMsg, CapturePress, CaptureRect, CaptureShown, DRAG_SLOP, SMALLEST_DRAG,
+    CaptureCommand, CaptureEdit, CaptureLookup, CaptureMode, CaptureMsg, CapturePress, CaptureRect,
+    CaptureShown, DRAG_SLOP, SMALLEST_DRAG,
 };
 pub use overlay::{CAPTURE_HINT, CaptureScene, LensScene, capture_block_hint_on};
 
 use std::sync::Arc;
 use std::time::Instant;
 
-use yukon_state::TabId;
 use gpui::{
     Context, FocusHandle, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
     RenderImage, ScrollDelta, ScrollEvent, ScrollPhase, Task, Window,
 };
+use yukon_state::TabId;
 
 use crate::window::browser_window::BrowserWindowView;
 use crate::window::layout::Rect;
@@ -29,6 +32,9 @@ struct Painted {
 
 pub struct CaptureUi {
     focus: FocusHandle,
+    mode: CaptureMode,
+    editor: Option<editor::Editor>,
+    ocr: Option<ocr::ResultView>,
     press: Option<CapturePress>,
     held_focus: bool,
     ending: bool,
@@ -46,6 +52,9 @@ impl CaptureUi {
     pub fn new(focus: FocusHandle) -> CaptureUi {
         CaptureUi {
             focus,
+            mode: CaptureMode::Copy,
+            editor: None,
+            ocr: None,
             press: None,
             held_focus: false,
             ending: false,
@@ -58,6 +67,17 @@ impl CaptureUi {
             lookup_timer: None,
             clock: None,
         }
+    }
+
+    fn close_preview(&mut self, window: &mut Window) {
+        self.ocr = None;
+        if let Some(editor) = self.editor.take() {
+            editor.close(window);
+        }
+    }
+
+    fn preview_open(&self) -> bool {
+        self.editor.is_some() || self.ocr.is_some()
     }
 
     fn forget_blocks(&mut self) {
@@ -123,6 +143,7 @@ impl BrowserWindowView {
             self.capture.press = None;
             self.capture.ending = false;
             self.capture.refreshes.settled();
+            self.capture.close_preview(window);
             self.capture.forget_blocks();
             self.forget_painted(window);
             self.give_back_capture_focus(window, cx);
@@ -133,12 +154,37 @@ impl BrowserWindowView {
             self.end_capture();
         }
         if self.capture.ending {
+            self.capture.close_preview(window);
             self.forget_painted(window);
             self.give_back_capture_focus(window, cx);
             return None;
         }
         let picture = shown.picture.clone()?;
         let pane = self.capture_viewport(page, &shown.tab);
+        if self.capture.preview_open() {
+            if self
+                .capture
+                .painted
+                .as_ref()
+                .is_none_or(|painted| painted.frame != shown.frame)
+            {
+                self.capture.close_preview(window);
+            } else {
+                if let Some(ocr) = &mut self.capture.ocr {
+                    ocr.sync(&self.look, window, cx);
+                }
+                if let Some(editor) = &mut self.capture.editor {
+                    editor.release_old(window);
+                }
+                return Some(CaptureScene {
+                    pane,
+                    picture,
+                    lens: None,
+                    blocks_hint: false,
+                });
+            }
+        }
+        self.capture.mode = self.host.capture_mode(&self.window_id);
         let size = pane_points(pane);
         let fits = model::frame_fits(size, shown.picture_points);
         if fits {
@@ -223,7 +269,9 @@ impl BrowserWindowView {
     }
 
     fn give_back_capture_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.capture.held_focus) && self.capture.focus.is_focused(window) {
+        if std::mem::take(&mut self.capture.held_focus)
+            && self.capture.focus.contains_focused(window, cx)
+        {
             self.refocus_page(window, cx);
         }
     }
@@ -281,16 +329,12 @@ impl BrowserWindowView {
             .painted
             .as_ref()
             .map(|painted| (painted.frame, painted.points));
-        if let Some(rect) = press.rect().filter(CaptureRect::copies) {
-            if let Some((frame, points)) = painted
-                && self.host.capture_area(
-                    &self.window_id,
-                    frame,
-                    rect.in_frame(press.bounds, points),
-                )
-            {
-                self.capture.ending = true;
-                self.capture.lookup_timer = None;
+        if let Some(rect) = press.rect().filter(|rect| match self.capture.mode {
+            CaptureMode::Copy => rect.copies(),
+            _ => rect.w >= DRAG_SLOP && rect.h >= DRAG_SLOP,
+        }) {
+            if let Some((frame, points)) = painted {
+                self.select_capture(frame, rect.in_frame(press.bounds, points), false, cx);
             }
         } else {
             if press.dragging {
@@ -300,6 +344,55 @@ impl BrowserWindowView {
             self.apply_blocks(outcome, cx);
         }
         cx.notify();
+    }
+
+    fn select_capture(
+        &mut self,
+        frame: u64,
+        rect: CaptureRect,
+        block: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if self.capture.preview_open() || self.capture.ending {
+            return;
+        }
+        match self.capture.mode {
+            CaptureMode::Copy => {
+                let copied = if block {
+                    self.host.capture_block(&self.window_id, frame, rect)
+                } else {
+                    self.host.capture_area(&self.window_id, frame, rect)
+                };
+                if !copied {
+                    return;
+                }
+                self.capture.ending = true;
+            }
+            CaptureMode::Shot => {
+                let (send, receive) = futures::channel::oneshot::channel();
+                if !self
+                    .host
+                    .capture_edit(&self.window_id, frame, CaptureEdit::Select(rect, send))
+                {
+                    return;
+                }
+                self.capture.editor = Some(editor::Editor::new(frame, receive, cx));
+                self.capture.forget_blocks();
+            }
+            CaptureMode::Ocr => {
+                let (send, receive) = futures::channel::oneshot::channel();
+                if !self.host.capture_edit(
+                    &self.window_id,
+                    frame,
+                    CaptureEdit::Recognize(rect, send),
+                ) {
+                    return;
+                }
+                self.capture.ocr = Some(ocr::ResultView::new(receive, cx));
+                self.capture.forget_blocks();
+            }
+        }
+        self.capture.lookup_timer = None;
     }
 
     pub(crate) fn capture_scrolled(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {

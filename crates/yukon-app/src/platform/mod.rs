@@ -39,6 +39,8 @@ pub(crate) mod close_warnings;
 pub(crate) mod context_menu_share;
 #[path = "../control_signals/platform.rs"]
 pub(crate) mod control_signals;
+#[path = "../fieldkit/convert/desktop.rs"]
+pub(crate) mod convert_pdf;
 #[path = "../import_readers/dia_tabs.rs"]
 pub mod dia_tabs;
 #[path = "../library_actions/dialogs/platform.rs"]
@@ -97,6 +99,8 @@ pub(crate) mod mouse_shortcuts;
 pub(crate) mod native_shell;
 #[path = "../native_ui/platform.rs"]
 pub(crate) mod native_ui;
+#[path = "../fieldkit/ocr/platform.rs"]
+pub(crate) mod ocr;
 #[path = "../control_ops/offscreen/host.rs"]
 pub(crate) mod offscreen;
 #[path = "../page_swipe/platform.rs"]

@@ -256,6 +256,14 @@ fn exercise_panels(shot: &mut Shot, name: &str, height: u32) {
 }
 
 pub(super) fn shoot() {
+    render(false);
+}
+
+pub(super) fn materials() {
+    render(true);
+}
+
+fn render(studio: bool) {
     i18n::with_locale(Locale::Russian, || {
         for theme in ["lagoon", "carbon", "canoe"] {
             for mode in ["light", "dark"] {
@@ -285,6 +293,22 @@ pub(super) fn shoot() {
                 let bounds = bounds_of(&mut shot, "tools-panel");
                 assert!(bounds.top() >= gpui::px(0.) && bounds.right() <= gpui::px(1200.));
                 check_picker(&mut shot, true);
+                if studio {
+                    tap(&mut shot, "tools-category:2");
+                    check_picker(&mut shot, true);
+                    studio_panels(&mut shot, &format!("{theme}-{mode}"), 760);
+                    shot.cx.simulate_window_resize(
+                        shot.handle,
+                        gpui::size(gpui::px(460.), gpui::px(660.)),
+                    );
+                    shot.settle();
+                    check_picker(&mut shot, false);
+                    studio_panels(&mut shot, &format!("{theme}-{mode}-narrow"), 660);
+                    tap(&mut shot, "tools-close");
+                    assert!(drawn_now(&mut shot, "tools-panel").is_none());
+                    check_note_focus(&mut shot);
+                    continue;
+                }
                 shot.save(&format!("tools-{theme}-{mode}"), 0, 760);
                 let at = bounds_of(&mut shot, "tools-category:1").center();
                 click(&mut shot, at, 1);
@@ -315,4 +339,170 @@ pub(super) fn shoot() {
             }
         }
     });
+}
+
+fn check_note_focus(shot: &mut Shot) {
+    use yukon_ui::fieldkit::{Editor, Panel};
+
+    tap(shot, "ntp-tools");
+    tap(shot, "tools-category:2");
+    let mut editor = Panel::new("https://parks.example.org");
+    editor.editor = Some(Editor {
+        text: String::new(),
+        save: "create:note".into(),
+    });
+    shot.host.reply_to_tool(editor);
+    tap(shot, "tools-item-5");
+    assert!(drawn_now(shot, "tools-note-editor").is_some());
+    shot.cx
+        .update_window(shot.handle, |_, window, cx| {
+            assert!(window.dispatch_keystroke(gpui::Keystroke::parse("q").unwrap(), cx));
+        })
+        .expect("note window");
+    shot.settle();
+    tap(shot, "tools-close");
+    assert!(drawn_now(shot, "tools-note-editor").is_some());
+}
+
+fn studio_panels(shot: &mut Shot, name: &str, height: u32) {
+    use yukon_ui::fieldkit::{Editor, Panel, Row};
+    use yukon_ui::i18n::t;
+    shot.save(&format!("materials-{name}"), 0, height);
+    let mut mixer = Panel::new(t(
+        "Set the volume of media in this window. Levels last until you close the tabs.",
+    ));
+    for (i, (label, volume)) in [
+        ("Голоса северного леса", 68),
+        ("Дождь на берегу озера", 27),
+        ("Путешествие по Аляске", 0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        mixer.rows.push(
+            Row::new(
+                label,
+                if volume == 0 {
+                    t("Muted")
+                } else {
+                    t("Playing")
+                },
+            )
+            .volume(volume, format!("level:{i}:"))
+            .button(t("Listen only to this tab"), format!("solo:{i}")),
+        );
+    }
+    let mut read = Panel::new(t(
+        "Choose a page, then click an image or drag over text. Recognition runs on this Mac.",
+    ));
+    let mut shot_panel = Panel::new(t(
+        "Choose a page, then click an element or drag an area to annotate it.",
+    ));
+    for title in ["Путеводитель по Клуэйну", "Перевалы и горные озёра"]
+    {
+        let row = Row::new(title, "https://parks.example.org");
+        read.rows.push(row.clone().button(t("Read text"), "read"));
+        shot_panel.rows.push(row.button(t("Capture"), "capture"));
+    }
+    let mut convert = Panel::new(t(
+        "Choose a format to save a copy beside the original. Each PDF page becomes a separate image.",
+    ));
+    convert.rows.push(
+        Row::new("Kluane.png", "PNG · 2,4 МБ")
+            .button("JPEG", "jpg")
+            .button("WebP", "webp")
+            .button("PDF", "pdf"),
+    );
+    convert.rows.push(
+        Row::new("Карта маршрута.pdf", "PDF · 1,3 МБ")
+            .button("PNG", "png")
+            .button("JPEG", "jpg")
+            .button("WebP", "webp"),
+    );
+    let mut shelf = Panel::new(t(
+        "Drag links, images, text or files onto the shelf. Switch sites and drag an item off the shelf to use it.",
+    ));
+    shelf.rows.push(Row::new("3 / 24", t("Only in this profile until you quit. Hiding keeps the items. Clearing leaves the original files untouched."))
+        .button(t("Hide shelf"),"hide").button(t("Clear shelf"),"clear"));
+    let mut notes = Panel::new(t(
+        "Notes stay on this device. Page notes match one address. Site notes match the whole origin.",
+    ));
+    notes
+        .rows
+        .push(Row::new(t("Notes for open tabs"), "1").section());
+    notes.rows.push(
+        Row::new(
+            "В июне здесь хорошо видно ледник с перевала.",
+            "https://parks.example.org",
+        )
+        .button(t("Read and edit"), "edit")
+        .button(t("Delete"), "delete"),
+    );
+    notes.rows.push(
+        Row::new("Озеро Кэтлин", "https://parks.example.org")
+            .button(t("This page"), "new")
+            .button(t("Entire site"), "site"),
+    );
+    let mut marker = Panel::new(t(
+        "Select text on a website, then choose a color next to its tab. Highlights are saved in this profile.",
+    ));
+    marker
+        .rows
+        .push(Row::new(t("Saved highlights"), "1").section());
+    marker.rows.push(
+        Row::new(
+            "Тропа проходит над границей леса.",
+            "https://parks.example.org",
+        )
+        .button(t("Go to highlight"), "go")
+        .button(t("Change color"), "color")
+        .button(t("Delete"), "delete"),
+    );
+    marker.rows.push(
+        [t("Yellow"), t("Green"), t("Blue"), t("Pink")]
+            .into_iter()
+            .enumerate()
+            .fold(
+                Row::new("Горные маршруты", "https://parks.example.org"),
+                |row, (i, label)| row.highlight(label, format!("mark:{i}"), i),
+            ),
+    );
+    for (index, (kind, panel)) in [
+        ("mixer", mixer),
+        ("read", read),
+        ("shot", shot_panel),
+        ("convert", convert),
+        ("shelf", shelf),
+        ("notes", notes),
+        ("marker", marker),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        shot.host.reply_to_tool(panel);
+        tap(shot, &format!("tools-item-{index}"));
+        let list = bounds_of(shot, "tools-list");
+        let first = bounds_of(shot, "tools-row-0");
+        assert!(
+            first.left() >= list.left() && first.right() <= list.right() + gpui::px(1.),
+            "{kind} {first:?} in {list:?}"
+        );
+        if index == 0 {
+            let volume = bounds_of(shot, "tools-volume-0");
+            assert!(list.contains(&volume.center()));
+        }
+        shot.save(&format!("{kind}-{name}"), 0, height);
+        tap(shot, "tools-back");
+    }
+    let mut editor = Panel::new("https://parks.example.org · Озеро Кэтлин");
+    editor.editor = Some(Editor {
+        text: "День 3. Озеро Кэтлин\n\nВыйти на тропу пораньше. Взять воду и карту высот."
+            .to_owned(),
+        save: "update:note".into(),
+    });
+    shot.host.reply_to_tool(editor);
+    tap(shot, "tools-item-5");
+    assert!(drawn_now(shot, "tools-note-editor").is_some());
+    shot.save(&format!("writing-{name}"), 0, height);
+    tap(shot, "tools-back");
 }

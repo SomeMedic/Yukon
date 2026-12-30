@@ -341,7 +341,7 @@ impl AppCoordinator {
             tab: tab.clone(),
             profile: webkit_profile(state, listed),
             private: listed.is_incognito(),
-            muted: webkit_silenced(state, listed),
+            muted: webkit_silenced(state, listed) || self.mixer_silenced(state, listed),
             url,
             zoom: listed.zoom,
             inspectable: true,
@@ -568,7 +568,12 @@ impl AppCoordinator {
                     .applied_zoom
                     .insert(tab.clone(), listed.zoom);
             }
-            if let Some(silenced) = webkit_mute_change(state, listed, muted) {
+            let change = if self.mixer_silenced(state, listed) {
+                (muted != Some(true)).then_some(true)
+            } else {
+                webkit_mute_change(state, listed, muted)
+            };
+            if let Some(silenced) = change {
                 page::set_muted(&tab, silenced);
                 self.bridge
                     .lock()

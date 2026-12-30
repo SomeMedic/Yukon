@@ -19,11 +19,8 @@ impl BrowserWindowView {
         if let Some(block) = outcome.copy {
             self.capture.press = None;
             let painted = self.capture.painted.as_ref().map(|painted| painted.frame);
-            if let Some(frame) = painted
-                && self.host.capture_block(&self.window_id, frame, block)
-            {
-                self.capture.ending = true;
-                self.capture.lookup_timer = None;
+            if let Some(frame) = painted {
+                self.select_capture(frame, block, true, cx);
             }
             cx.notify();
             return;

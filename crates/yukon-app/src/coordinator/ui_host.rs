@@ -1,5 +1,6 @@
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use yukon_ui::window::capture::{CaptureEdit, CaptureMode, CaptureRect, CaptureShown};
 use yukon_ui::window::swipe_overlay::{DetentWeight, PageSwipe, SwipeHaptic, SwipeList};
 
 use futures::channel::oneshot::Receiver;
@@ -34,6 +35,14 @@ impl UiHost for AppCoordinator {
 
     fn unlink_split_scroll(&self, window: &WindowId, split: &yukon_state::SplitId) {
         self.unlink_split(window, split);
+    }
+
+    fn fieldkit_shelf(
+        &self,
+        origin: &yukon_ui::fieldkit::Origin,
+        action: yukon_ui::fieldkit::ShelfAction,
+    ) -> yukon_ui::fieldkit::ShelfSnapshot {
+        self.shelf_action(origin, action)
     }
 
     fn fieldkit_request(
@@ -1310,11 +1319,16 @@ impl UiHost for AppCoordinator {
         });
     }
 
-    fn capture_shown(
-        &self,
-        window_id: &WindowId,
-    ) -> Option<yukon_ui::window::capture::CaptureShown> {
-        self.capture_shown_in(window_id)
+    fn capture_shown(&self, window: &WindowId) -> Option<CaptureShown> {
+        self.capture_shown_in(window)
+    }
+
+    fn capture_mode(&self, window: &WindowId) -> CaptureMode {
+        self.bridge.lock().capture.mode(window)
+    }
+
+    fn capture_edit(&self, window: &WindowId, frame: u64, edit: CaptureEdit) -> bool {
+        self.edit_capture_in(window, frame, edit)
     }
 
     fn start_capture(&self, window_id: &WindowId, tab_id: &TabId) -> bool {
@@ -1333,22 +1347,12 @@ impl UiHost for AppCoordinator {
         }
     }
 
-    fn capture_area(
-        &self,
-        window_id: &WindowId,
-        frame: u64,
-        area: yukon_ui::window::capture::CaptureRect,
-    ) -> bool {
-        self.copy_shown_capture_in(window_id, frame, area, crate::capture::OF_AREAS)
+    fn capture_area(&self, window: &WindowId, frame: u64, area: CaptureRect) -> bool {
+        self.copy_shown_capture_in(window, frame, area, crate::capture::OF_AREAS)
     }
 
-    fn capture_block(
-        &self,
-        window_id: &WindowId,
-        frame: u64,
-        block: yukon_ui::window::capture::CaptureRect,
-    ) -> bool {
-        self.copy_shown_capture_in(window_id, frame, block, crate::capture::OF_BLOCKS)
+    fn capture_block(&self, window: &WindowId, frame: u64, block: CaptureRect) -> bool {
+        self.copy_shown_capture_in(window, frame, block, crate::capture::OF_BLOCKS)
     }
 
     fn switcher_keys_held(&self, binding: yukon_state::shortcuts::Modifiers) -> bool {

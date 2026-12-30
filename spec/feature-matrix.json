@@ -40,6 +40,15 @@
         "stub:yukon-app.link_sources#current_sender"
       ]
     },
+    "audio-mixer": {
+    "title": "Window tab media level controls and temporary solo playback",
+    "core": "yukon-app, yukon-ui",
+    "macos": "shared",
+    "linux": "shared",
+    "windows": "shared",
+    "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+    "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+  },
     "auto-archive-tabs": {
       "title": "Auto-archive inactive tabs",
       "core": "yukon-browsing-core",
@@ -103,6 +112,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "drop-shelf": {
+    "title": "Profile-scoped shelf and local file drops (native text, image and URL drag on macOS)",
+    "core": "yukon-app, yukon-ui",
+    "macos": "shared",
+    "linux": "shared",
+    "windows": "shared",
+    "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+    "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+  },
     "duplicate-tabs": {
       "title": "Duplicate tab detection",
       "core": "yukon-browsing-core",
@@ -121,6 +139,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "file-converter": {
+    "title": "Convert downloaded images, including PDF export and macOS PDF rasterization",
+    "core": "yukon-app, yukon-ui",
+    "macos": "shared",
+    "linux": "shared",
+    "windows": "shared",
+    "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+    "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+  },
     "find-in-page": {
       "title": "Find in Page",
       "core": "platform-native",
@@ -211,6 +238,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "page-highlighter": {
+    "title": "Persistent text highlights in ordinary Chromium tabs",
+    "core": "yukon-app, yukon-ui",
+    "macos": "shared",
+    "linux": "shared",
+    "windows": "shared",
+    "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+    "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+  },
     "page-translation": {
       "title": "Page translation",
       "core": "platform-native",
@@ -286,6 +322,27 @@
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
     },
+    "site-notes": {
+    "title": "Local notes for individual web pages and site origins",
+    "core": "yukon-app, yukon-ui",
+    "macos": "shared",
+    "linux": "shared",
+    "windows": "shared",
+    "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+    "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+  },
+    "smart-screenshots": {
+    "title": "Region and element captures with a local annotation editor",
+    "core": "yukon-app, yukon-ui",
+    "macos": "implemented",
+    "linux": "tracked:#12460",
+    "windows": "tracked:#12460",
+    "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+    "android": "desktop-only:desktop-sidebar-and-desktop-tabs",
+    "needs": [
+      "stub:yukon-app.capture#AppCopies::takes_frames"
+    ]
+  },
     "snapshots": {
       "title": "Profile-local offline text copies and comparison with an open Chromium page",
       "core": "yukon-app, yukon-ui",
@@ -361,6 +418,18 @@
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
     },
+    "text-from-image": {
+    "title": "Local Vision OCR for a selected region of a captured Chromium frame",
+    "core": "yukon-app, yukon-ui",
+    "macos": "implemented",
+    "linux": "tracked:#12460",
+    "windows": "tracked:#12460",
+    "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+    "android": "desktop-only:desktop-sidebar-and-desktop-tabs",
+    "needs": [
+      "stub:yukon-app.capture#AppCopies::takes_frames"
+    ]
+  },
     "themes": {
       "title": "Space and custom themes",
       "core": "yukon-theme, yukon-browsing-core",

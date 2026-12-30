@@ -3120,9 +3120,14 @@ mod tests {
                                     resolved.set(resolved.get() + 1);
                                     ready.get().then(|| files.clone())
                                 }),
-                            text => source.external_drag_payload(move |_: &(), _, _| {
+                            text @ crate::ExternalDragPayload::Text(_) => source
+                                .external_drag_payload(move |_: &(), _, _| {
+                                    resolved.set(resolved.get() + 1);
+                                    ready.get().then(|| text.clone())
+                                }),
+                            item => source.native_drag_payload(move |_: &(), _, _| {
                                 resolved.set(resolved.get() + 1);
-                                ready.get().then(|| text.clone())
+                                ready.get().then(|| item.clone())
                             }),
                         }),
                 )
@@ -3314,6 +3319,23 @@ mod tests {
             vec![(path, false)],
             "the preview drawn under the pointer doesn't count as covering the page"
         );
+    }
+
+    #[gpui::test]
+    fn opt_in_payloads_reach_native_views_without_leaving_the_window(cx: &mut TestAppContext) {
+        let link = "https://example.test/a";
+        let (window, platform, resolved) =
+            drag_toward_native_view(cx, crate::ExternalDragPayload::Url(link.into()));
+        drag_to(cx, window, point(px(150.), px(50.)));
+        assert_eq!(platform.external_drag_texts(), vec![link]);
+        assert_eq!(resolved.get(), 1);
+        let image = crate::Image::from_bytes(crate::ImageFormat::Png, vec![1, 2]);
+        let id = image.id;
+        let (window, platform, resolved) =
+            drag_toward_native_view(cx, crate::ExternalDragPayload::Image(image.into()));
+        drag_to(cx, window, point(px(150.), px(50.)));
+        assert_eq!(platform.external_drag_images(), vec![id]);
+        assert_eq!(resolved.get(), 1);
     }
 
     #[gpui::test]

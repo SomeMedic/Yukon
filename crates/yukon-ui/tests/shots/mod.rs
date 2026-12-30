@@ -1,8 +1,10 @@
+mod capture_editor;
 mod command_bar;
 mod containers;
 mod copy_url;
 mod design_review;
 mod drag_and_drop;
+mod drop_shelf;
 mod edge_reveal;
 mod favicons;
 mod fixtures;
@@ -339,6 +341,9 @@ pub fn main() {
         ("design-review", design_review::shoot),
         ("tab-filters", tab_filters::shoot),
         ("home-tools", home_tools::shoot),
+        ("materials", home_tools::materials),
+        ("drop-shelf", drop_shelf::shoot),
+        ("capture-editor", capture_editor::shoot),
         (
             "favicon-contrast",
             favicons::shoot_favicon_contrast_on_dark_and_tinted_sidebars,

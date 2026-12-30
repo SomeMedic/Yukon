@@ -1794,6 +1794,20 @@ pub trait StatefulInteractiveElement: InteractiveElement {
         self
     }
 
+    #[doc(hidden)]
+    fn native_drag_payload<T>(
+        mut self,
+        resolver: impl Fn(&T, &mut Window, &mut App) -> Option<ExternalDragPayload> + 'static,
+    ) -> Self
+    where
+        Self: Sized,
+        T: 'static,
+    {
+        self.interactivity()
+            .set_external_drag_payload(resolver, true);
+        self
+    }
+
     /// Registers a callback resolving the files to offer the platform for a drag started by this
     /// element, handed over when the pointer leaves the window or is over a native view.
     /// The fluent API equivalent to [`Interactivity::external_file_drag_payload`].

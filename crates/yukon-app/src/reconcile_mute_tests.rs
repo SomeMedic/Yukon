@@ -260,14 +260,23 @@ fn a_muted_tab_whose_page_unmutes_itself_while_asleep_is_muted_again() {
 #[test]
 fn muting_an_already_muted_tab_again_mutes_a_page_that_lost_its_mute_unreported() {
     let (world, tab, page) = muted_world();
+    let command = json!({ "ops": [{ "op": "tab.mute", "tabs": [tab.as_str()] }] });
+    let denied = world.app.control_apply(&command).expect("a control result");
+    assert_eq!(denied["error"]["message"], json!(crate::ipc::CONTROL_OFF));
+    assert_eq!(muted_calls(&world.engine, page), [true]);
+    act(
+        &world.app,
+        Action::UpdateSettings {
+            patch: yukon_state::settings::SettingsPatch::new().set("cliControl", true),
+            from_sync: false,
+        },
+    );
+    world.pump();
     world
         .engine
         .lose_page_mute_report(page, false)
         .expect("the page drops its mute");
-    let applied = world
-        .app
-        .control_apply(&json!({ "ops": [{ "op": "tab.mute", "tabs": [tab.as_str()] }] }))
-        .expect("the mute applies");
+    let applied = world.app.control_apply(&command).expect("the mute applies");
     assert_eq!(applied["ok"], json!(true), "{applied}");
     world.pump();
     assert_eq!(muted_calls(&world.engine, page), [true, true]);

@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use yukon_theme::tokens::space;
 use gpui::{
     AnyElement, App, Context, CursorStyle, DispatchPhase, ImageSource, KeyDownEvent, MouseButton,
     MouseExitEvent, MouseMoveEvent, MouseUpEvent, ObjectFit, RenderImage, ScrollEvent,
     SharedString, Window, canvas, div, img, prelude::*,
 };
+use yukon_theme::tokens::space;
 
 use crate::keybindings::Dismiss;
 use crate::primitives::tokens::type_size;
@@ -18,8 +18,9 @@ use crate::window::page_overlays::{
 };
 use crate::window::place_at::PlaceAt;
 
-use super::model::{CaptureMsg, CaptureRect};
+use super::model::{CaptureMode, CaptureMsg, CaptureRect};
 use super::pane_points;
+use crate::i18n::t;
 
 pub const CAPTURE_HINT: &str = "Drag to capture \u{b7} Esc to cancel";
 pub const CAPTURE_BLOCK_HINT_MAC: &str = "Click or drag to capture \u{b7} \u{2318}-scroll for a bigger or smaller block \u{b7} Esc to cancel";
@@ -56,7 +57,7 @@ fn page_px(points: f32) -> gpui::Pixels {
     gpui::px(points)
 }
 
-fn pane_corners<E: Styled>(element: E, c: &Chrome) -> E {
+pub(super) fn pane_corners<E: Styled>(element: E, c: &Chrome) -> E {
     let corner = px(c.layout.frame.radius);
     let element = element.rounded_bl(corner).rounded_br(corner);
     if c.layout.toolbar > 0.0 {
@@ -74,6 +75,23 @@ impl BrowserWindowView {
         cx: &Context<Self>,
     ) -> AnyElement {
         let pane = scene.pane;
+        if self.capture.ocr.is_some() {
+            return div()
+                .absolute()
+                .inset_0()
+                .child(pane_corners(
+                    img(ImageSource::Render(scene.picture))
+                        .place_at(pane)
+                        .bg(c.p.panel)
+                        .object_fit(ObjectFit::Contain),
+                    c,
+                ))
+                .child(super::ocr::present(self, c, pane, cx))
+                .into_any_element();
+        }
+        if let Some(editor) = &self.capture.editor {
+            return editor.present(self, c, pane, cx);
+        }
         let size = pane_points(pane);
         div()
             .id("capture-overlay")
@@ -126,7 +144,7 @@ impl BrowserWindowView {
                 c,
             ))
             .children(scene.lens.map(|shown| lens(c, &scene.picture, shown, size)))
-            .child(hint(c, scene.blocks_hint))
+            .child(hint(c, scene.blocks_hint, self.capture.mode))
             .child(input_tracker(pane, cx))
             .into_any_element()
     }
@@ -225,7 +243,7 @@ fn size_badge(c: &Chrome, rect: CaptureRect, pane: (f32, f32), label: String) ->
         .into_any_element()
 }
 
-fn hint(c: &Chrome, blocks: bool) -> AnyElement {
+fn hint(c: &Chrome, blocks: bool, mode: CaptureMode) -> AnyElement {
     div()
         .absolute()
         .top(px(HINT_TOP))
@@ -251,10 +269,17 @@ fn hint(c: &Chrome, blocks: bool) -> AnyElement {
                     .items_center()
                     .text_color(c.p.text)
                     .whitespace_nowrap()
-                    .child(if blocks {
-                        capture_block_hint_on(yukon_state::shortcuts::Platform::current())
-                    } else {
-                        CAPTURE_HINT
+                    .child(match (mode, blocks) {
+                        (CaptureMode::Shot, _) => {
+                            t("Click an element or drag to annotate · Esc to cancel")
+                        }
+                        (CaptureMode::Ocr, _) => {
+                            t("Click an image or drag to read text · Esc to cancel")
+                        }
+                        (CaptureMode::Copy, true) => {
+                            capture_block_hint_on(yukon_state::shortcuts::Platform::current())
+                        }
+                        (CaptureMode::Copy, false) => CAPTURE_HINT,
                     }),
             ),
         )

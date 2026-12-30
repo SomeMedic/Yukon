@@ -94,6 +94,7 @@ pub(crate) struct TestWindowState {
     decorations: Decorations,
     external_drag_files: Vec<(PathBuf, bool)>,
     external_drag_texts: Vec<String>,
+    external_drag_images: Vec<u64>,
     start_external_drag_result: bool,
     primary_mouse_button_held: bool,
     skips_draws: bool,
@@ -225,6 +226,7 @@ impl TestWindow {
             },
             external_drag_files: Vec::new(),
             external_drag_texts: Vec::new(),
+            external_drag_images: Vec::new(),
             start_external_drag_result: false,
             primary_mouse_button_held: true,
             skips_draws: false,
@@ -600,6 +602,11 @@ impl TestWindow {
 
     pub fn external_drag_texts(&self) -> Vec<String> {
         self.0.lock().external_drag_texts.clone()
+    }
+
+    #[doc(hidden)]
+    pub fn external_drag_images(&self) -> Vec<u64> {
+        self.0.lock().external_drag_images.clone()
     }
 
     pub fn set_start_external_drag_result(&self, result: bool) {
@@ -1236,8 +1243,11 @@ impl PlatformWindow for TestWindow {
             crate::ExternalDragPayload::Files(paths) => {
                 state.external_drag_files.extend_from_slice(paths.entries());
             }
-            crate::ExternalDragPayload::Text(text) => {
+            crate::ExternalDragPayload::Text(text) | crate::ExternalDragPayload::Url(text) => {
                 state.external_drag_texts.push(text.clone());
+            }
+            crate::ExternalDragPayload::Image(image) => {
+                state.external_drag_images.push(image.id);
             }
         }
         state.start_external_drag_result

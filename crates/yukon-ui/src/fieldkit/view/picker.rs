@@ -3,6 +3,13 @@ use crate::primitives::tokens::opacity;
 use gpui::{Hsla, Image, ImageFormat, img, linear_color_stop, linear_gradient};
 use std::sync::OnceLock;
 
+pub(super) fn highlight_color(index: usize) -> Option<Hsla> {
+    use yukon_theme::ProfileColor::{Blue, Green, Pink, Yellow};
+    [Yellow, Green, Blue, Pink]
+        .get(index)
+        .map(|color| crate::primitives::theme_bridge::hsla(color.spec().swatch))
+}
+
 impl Tool {
     pub(super) fn title(self) -> &'static str {
         match self {
@@ -20,6 +27,13 @@ impl Tool {
             Self::Parking => "Tab Parking",
             Self::Scroll => "Split Sync",
             Self::Accounts => "Multi-account",
+            Self::Mixer => t("Audio mixer"),
+            Self::Ocr => t("Text from image"),
+            Self::Shot => t("Smart screenshots"),
+            Self::Convert => t("File converter"),
+            Self::Shelf => t("Drop shelf"),
+            Self::Notes => t("Site notes"),
+            Self::Marker => t("Highlighter"),
         }
     }
 
@@ -39,6 +53,13 @@ impl Tool {
             Self::Parking => t("Set tabs aside and free memory"),
             Self::Scroll => t("Scroll two pages together"),
             Self::Accounts => t("Use separate accounts side by side"),
+            Self::Mixer => t("Adjust each tab or listen to one"),
+            Self::Ocr => t("Read a picture or video frame"),
+            Self::Shot => t("Annotate or blur a capture"),
+            Self::Convert => t("Convert images and PDFs"),
+            Self::Shelf => t("Drag items between sites"),
+            Self::Notes => t("Write for a page or a site"),
+            Self::Marker => t("Mark passages in color"),
         }
     }
 
@@ -62,6 +83,13 @@ impl Tool {
                     Self::Parking => include_bytes!("../../../assets/fieldkit/parking.svg"),
                     Self::Scroll => include_bytes!("../../../assets/fieldkit/scroll.svg"),
                     Self::Accounts => include_bytes!("../../../assets/fieldkit/accounts.svg"),
+                    Self::Mixer => include_bytes!("../../../assets/fieldkit/mixer.svg"),
+                    Self::Ocr => include_bytes!("../../../assets/fieldkit/ocr.svg"),
+                    Self::Shot => include_bytes!("../../../assets/fieldkit/shot.svg"),
+                    Self::Convert => include_bytes!("../../../assets/fieldkit/convert.svg"),
+                    Self::Shelf => include_bytes!("../../../assets/fieldkit/shelf.svg"),
+                    Self::Notes => include_bytes!("../../../assets/fieldkit/notes.svg"),
+                    Self::Marker => include_bytes!("../../../assets/fieldkit/marker.svg"),
                 };
                 Arc::new(Image::from_bytes(ImageFormat::Svg, bytes.to_vec()))
             })
@@ -111,12 +139,12 @@ fn landscape(p: &Palette, base: Hsla, width: f32) -> gpui::Div {
 }
 
 impl HomeTools {
-    pub(super) fn tools(&self, ui: &Entity<Hub>, width: f32, tabs: bool) -> AnyElement {
+    pub(super) fn tools(&self, ui: &Entity<Hub>, width: f32, category: usize) -> AnyElement {
         let two_columns = width >= tools::GRID_MIN_WIDTH;
         let gap = if two_columns { space::ML } else { space::S };
         let p = self.p;
         let tile = |index: usize| {
-            let tool = Tool::ALL[index + if tabs { 7 } else { 0 }];
+            let tool = Tool::ALL[index + category * 7];
             let primary = index == 0;
             let ui = ui.clone();
             let fill = if primary {

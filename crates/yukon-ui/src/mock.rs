@@ -1,3 +1,4 @@
+mod capture;
 mod display;
 mod extensions;
 pub(crate) mod keyboard;
@@ -30,6 +31,7 @@ use crate::host_data::{
     SyncStatus,
 };
 use crate::pages::reader::ReaderStatus;
+use crate::window::capture::{CaptureEdit, CaptureMode};
 use crate::window::lost_screen::{Sighting, WindowSight};
 
 mod find;
@@ -352,6 +354,7 @@ struct Recorded {
     #[cfg(test)]
     linked_scroll: Option<(WindowId, yukon_state::SplitId)>,
     tool_reply: Option<crate::fieldkit::Panel>,
+    shelf: crate::fieldkit::ShelfSnapshot,
     last_tool_action: Option<String>,
     tracks_page_slots: bool,
     page_views_never_attach: bool,
@@ -478,6 +481,8 @@ struct Recorded {
     suggestion_asks: Vec<SuggestionAsk>,
     downloads: Option<crate::host::DownloadSettings>,
     capture_shown: Option<crate::window::capture::CaptureShown>,
+    capture_mode: CaptureMode,
+    capture_text: String,
     #[cfg(test)]
     scrolled_down: std::collections::HashSet<TabId>,
     picker: display::DisplayPicker,
@@ -586,27 +591,6 @@ impl MockUiHost {
             let retired = recorded.tab_pictures.remove(&tab);
             recorded.retired_tab_pictures.extend(retired);
         }
-    }
-
-    pub fn set_capture_shown(&self, shown: Option<crate::window::capture::CaptureShown>) {
-        self.recorded.lock().capture_shown = shown;
-        self.signal.emit(HostTopics::PAGE | HostTopics::PICTURES);
-    }
-
-    pub fn answer_capture_lookup(&self, lookup: crate::window::capture::CaptureLookup) {
-        if let Some(shown) = self.recorded.lock().capture_shown.as_mut() {
-            shown.lookup = Some(lookup);
-        }
-        self.signal.emit(HostTopics::PAGE | HostTopics::PICTURES);
-    }
-
-    fn close_capture(&self, call: HostCall) {
-        {
-            let mut recorded = self.recorded.lock();
-            recorded.capture_shown = None;
-            recorded.calls.push(call);
-        }
-        self.signal.emit(HostTopics::PAGE | HostTopics::PICTURES);
     }
 
     pub fn remembered_pictures(&self) -> Vec<TabId> {
@@ -1258,6 +1242,14 @@ impl UiHost for MockUiHost {
         }
     }
 
+    fn fieldkit_shelf(
+        &self,
+        _origin: &crate::fieldkit::Origin,
+        _action: crate::fieldkit::ShelfAction,
+    ) -> crate::fieldkit::ShelfSnapshot {
+        self.recorded.lock().shelf.clone()
+    }
+
     fn fieldkit_request(
         &self,
         request: crate::fieldkit::Request,
@@ -1447,24 +1439,15 @@ impl UiHost for MockUiHost {
     }
 
     fn capture_command(&self, command: crate::host::CaptureCommand) {
-        use crate::host::CaptureCommand;
-        match command {
-            CaptureCommand::End(window) => {
-                self.close_capture(HostCall::EndCapture(window));
-            }
-            CaptureCommand::Scrolled(window) => {
-                if let Some(shown) = self.recorded.lock().capture_shown.as_mut() {
-                    shown.current = false;
-                }
-                self.record(HostCall::CaptureScrolled(window));
-            }
-            CaptureCommand::Refresh(window) => {
-                self.record(HostCall::RefreshCapture(window));
-            }
-            CaptureCommand::Lookup { window, ask, point } => {
-                self.record(HostCall::CaptureLookup { window, ask, point });
-            }
-        }
+        self.handle_capture_command(command);
+    }
+
+    fn capture_mode(&self, _window: &WindowId) -> CaptureMode {
+        self.recorded.lock().capture_mode
+    }
+
+    fn capture_edit(&self, _window: &WindowId, frame: u64, edit: CaptureEdit) -> bool {
+        self.reply_to_capture(frame, edit)
     }
 
     fn capture_area(

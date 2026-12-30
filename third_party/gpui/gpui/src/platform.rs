@@ -1820,6 +1820,9 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     fn can_start_external_drag(&self) -> bool {
         false
     }
+    fn dropped_image(&self, _limit: usize) -> Option<Image> {
+        None
+    }
     fn start_external_drag(&self, _payload: &ExternalDragPayload) -> bool {
         false
     }

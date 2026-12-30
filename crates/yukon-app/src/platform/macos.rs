@@ -55,6 +55,8 @@ mod context_menu_share_tests;
 pub(crate) mod control_peer;
 #[path = "../control_signals/macos.rs"]
 pub(crate) mod control_signals;
+#[path = "../fieldkit/convert/macos.rs"]
+pub(crate) mod convert_pdf;
 #[cfg(test)]
 #[path = "../system_contrast/desktop.rs"]
 mod desktop_contrast;
@@ -164,6 +166,8 @@ pub(crate) mod native_shell;
 pub(crate) mod native_ui;
 #[path = "../notifications/macos.rs"]
 pub(crate) mod notifications;
+#[path = "../fieldkit/ocr/platform/macos.rs"]
+pub(crate) mod ocr;
 #[path = "../control_ops/offscreen/macos.rs"]
 pub(crate) mod offscreen;
 #[path = "../os_secrets/mod.rs"]

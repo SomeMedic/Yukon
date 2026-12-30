@@ -10953,6 +10953,11 @@ impl Window {
         }
     }
 
+    #[doc(hidden)]
+    pub fn dropped_image(&self, limit: usize) -> Option<crate::Image> {
+        self.platform_window.dropped_image(limit)
+    }
+
     fn promote_external_drag_to_platform(&mut self, event: &PlatformInput, cx: &mut App) {
         let PlatformInput::MouseMove(mouse_move) = event else {
             return;

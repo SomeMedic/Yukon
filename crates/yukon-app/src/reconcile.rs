@@ -2951,9 +2951,9 @@ impl AppCoordinator {
                     next.contents_background = Some(color);
                 }
             }
-            if let Some(muted) = applied
-                .muted
-                .to_send(yukon_state::mute::silenced(state, listed))
+            let silenced =
+                yukon_state::mute::silenced(state, listed) || self.mixer_silenced(state, listed);
+            if let Some(muted) = applied.muted.to_send(silenced)
                 && engine.set_muted(engine_tab, muted).is_ok()
             {
                 next.muted.sent(muted);

@@ -2,6 +2,8 @@ use yukon_state::{ProfileId, TabId, WindowId};
 
 mod view;
 pub(crate) use view::HomeTools;
+pub(crate) use view::shelf::shelf_overlay;
+pub use view::shelf::{ShelfAction, ShelfSnapshot, ShelfValue};
 #[cfg(test)]
 mod tests;
 
@@ -21,10 +23,17 @@ pub enum Tool {
     Parking,
     Scroll,
     Accounts,
+    Mixer,
+    Ocr,
+    Shot,
+    Convert,
+    Shelf,
+    Notes,
+    Marker,
 }
 
 impl Tool {
-    const ALL: [Self; 14] = [
+    const ALL: [Self; 21] = [
         Self::Timeline,
         Self::Tiles,
         Self::Radar,
@@ -39,11 +48,18 @@ impl Tool {
         Self::Parking,
         Self::Scroll,
         Self::Accounts,
+        Self::Mixer,
+        Self::Ocr,
+        Self::Shot,
+        Self::Convert,
+        Self::Shelf,
+        Self::Notes,
+        Self::Marker,
     ];
 
     fn submit(self) -> Option<&'static str> {
         match self {
-            Self::Find => Some("search"),
+            Self::Find | Self::Notes => Some("search"),
             Self::Ghost | Self::Accounts => Some("open"),
             Self::Benches => Some("save"),
             _ => None,
@@ -82,7 +98,14 @@ pub struct Card {
 }
 
 #[derive(Clone, Debug, Default)]
+pub struct Editor {
+    pub text: String,
+    pub save: String,
+}
+
+#[derive(Clone, Debug, Default)]
 pub struct Panel {
+    pub editor: Option<Editor>,
     pub cards: Vec<Card>,
     pub message: String,
     pub rows: Vec<Row>,
@@ -105,6 +128,8 @@ pub struct Row {
     pub depth: usize,
     pub section: bool,
     pub parked: bool,
+    pub volume: Option<u8>,
+    pub level_action: String,
 }
 
 impl Row {
@@ -118,6 +143,24 @@ impl Row {
 
     pub fn button(mut self, label: impl Into<String>, action: impl Into<String>) -> Self {
         self.buttons.push(Button::new(label, action));
+        self
+    }
+
+    pub fn highlight(
+        mut self,
+        label: impl Into<String>,
+        action: impl Into<String>,
+        color: usize,
+    ) -> Self {
+        let mut button = Button::new(label, action);
+        button.swatch = Some(color);
+        self.buttons.push(button);
+        self
+    }
+
+    pub fn volume(mut self, level: u8, action_prefix: impl Into<String>) -> Self {
+        self.volume = Some(level.min(100));
+        self.level_action = action_prefix.into();
         self
     }
 
@@ -139,6 +182,7 @@ impl Row {
 
 #[derive(Clone, Debug, Default)]
 pub struct Button {
+    swatch: Option<usize>,
     pub label: String,
     pub action: String,
 }
@@ -146,6 +190,7 @@ pub struct Button {
 impl Button {
     pub fn new(label: impl Into<String>, action: impl Into<String>) -> Self {
         Self {
+            swatch: None,
             label: label.into(),
             action: action.into(),
         }
@@ -162,7 +207,11 @@ struct Session {
 
 impl Session {
     fn begin(&mut self, tool: Tool) -> u64 {
-        self.reset();
+        if matches!(tool, Tool::Mixer | Tool::Notes) && self.selected == Some(tool) {
+            self.sequence = self.sequence.wrapping_add(1);
+        } else {
+            self.reset();
+        }
         self.selected = Some(tool);
         self.busy = true;
         self.sequence

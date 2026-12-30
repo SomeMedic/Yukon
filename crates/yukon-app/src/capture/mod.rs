@@ -2,6 +2,7 @@ mod full_page;
 mod lookup;
 mod save;
 mod sessions;
+mod studio;
 mod visible_page;
 
 use crate::platform::capture::PAGES;
@@ -9,12 +10,12 @@ use crate::platform::capture::PAGES;
 use std::sync::Arc;
 use std::time::Duration;
 
+use gpui::RenderImage;
 use yukon_engine::{BrowserEngine, CaptureFrame, CapturedImage, Reply};
 use yukon_state::windows::ToastKind;
 use yukon_state::{Action, TabId, WindowId};
 use yukon_ui::host_data::HostTopics;
-use yukon_ui::window::capture::{CaptureRect, CaptureShown};
-use gpui::RenderImage;
+use yukon_ui::window::capture::{CaptureMode, CaptureRect, CaptureShown};
 
 pub use save::{SAVE_FAILED, SAVED_TITLE, capture_file_name};
 pub use sessions::{Captures, pixel_area};
@@ -116,6 +117,15 @@ impl AppCoordinator {
     }
 
     pub(crate) fn start_capture_in(&self, window: &WindowId, tab: &TabId) -> bool {
+        self.start_capture_as(window, tab, CaptureMode::Copy)
+    }
+
+    pub(crate) fn start_capture_as(
+        &self,
+        window: &WindowId,
+        tab: &TabId,
+        mode: CaptureMode,
+    ) -> bool {
         let state = self.store.snapshot();
         let Some(listed) = state.tab(tab.as_str()) else {
             return false;
@@ -127,12 +137,14 @@ impl AppCoordinator {
             return false;
         }
         let consent = crate::counted::token();
-        if !self
-            .bridge
-            .lock()
-            .capture
-            .begin(window, tab, consent.clone())
-        {
+        let began = {
+            let capture = &mut self.bridge.lock().capture;
+            match mode {
+                CaptureMode::Copy => capture.begin(window, tab, consent.clone()),
+                _ => capture.begin_as(window, tab, consent.clone(), mode),
+            }
+        };
+        if !began {
             return false;
         }
         yukon_telemetry::counts::add_for(consent.as_ref(), STARTED, 1);
@@ -207,6 +219,9 @@ impl AppCoordinator {
         rect: CaptureRect,
         copied_field: &'static str,
     ) -> bool {
+        if self.bridge.lock().capture.mode(window) != CaptureMode::Copy {
+            return false;
+        }
         let Some(ended) = self.bridge.lock().capture.end_showing(window, shown) else {
             return false;
         };
@@ -307,10 +322,14 @@ impl AppCoordinator {
     pub(crate) fn capture_toast(
         &self,
         window: &WindowId,
-        message: String,
+        mut message: String,
         symbol: &str,
         action: Option<String>,
     ) {
+        let end = message.find('\n').unwrap_or(message.len());
+        if let Some(title) = yukon_ui::i18n::lookup(yukon_ui::i18n::active(), &message[..end]) {
+            message.replace_range(..end, title);
+        }
         let now = yukon_state::store::now_ms();
         let mut toast =
             yukon_ui::popovers::toast::toast(message, ToastKind::Info, action.as_deref(), now);

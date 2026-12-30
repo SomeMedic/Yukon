@@ -525,7 +525,7 @@ impl UTType {
         Self(NSString::from_str("public.pbm"))
     }
 
-    fn inner(&self) -> &NSString {
+    pub(crate) fn inner(&self) -> &NSString {
         &self.0
     }
 }
