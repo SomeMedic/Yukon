@@ -1,9 +1,9 @@
+use super::{available, coordinator, coordinator_cell};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
-use std::sync::{Arc, OnceLock, Weak};
+use std::sync::Arc;
 use std::time::Duration;
 
-use yukon_state::{BrowserState, WindowId};
 use futures::StreamExt;
 use futures::channel::mpsc::{UnboundedSender, unbounded};
 use futures::future::LocalBoxFuture;
@@ -13,6 +13,7 @@ use objc2::runtime::{AnyClass, AnyObject, ClassBuilder, Imp, NSObject, Sel};
 use objc2::{AnyThread, ClassType, DefinedClass, class, define_class, msg_send, sel};
 use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString};
 use parking_lot::Mutex;
+use yukon_state::{BrowserState, WindowId};
 
 use super::{
     MISSING_JAVASCRIPT, NOT_READY, REPLY_DEADLINE, ScriptError, ScriptReply, ScriptRequest,
@@ -46,15 +47,6 @@ impl Answer {
 }
 
 static QUEUE: Mutex<Option<UnboundedSender<Pending>>> = Mutex::new(None);
-
-fn coordinator_cell() -> &'static OnceLock<Weak<AppCoordinator>> {
-    static COORDINATOR: OnceLock<Weak<AppCoordinator>> = OnceLock::new();
-    &COORDINATOR
-}
-
-fn coordinator() -> Option<Arc<AppCoordinator>> {
-    coordinator_cell().get().and_then(Weak::upgrade)
-}
 
 fn state() -> Option<Arc<BrowserState>> {
     coordinator().map(|c| c.store().snapshot())
@@ -911,7 +903,7 @@ pub fn serve(coordinator: &Arc<AppCoordinator>, spawn: LocalSpawn, deadline: Dea
     let runner = spawn.clone();
     spawn(Box::pin(async move {
         while let Some(Pending { request, answer }) = receiver.next().await {
-            let Some(coordinator) = weak.upgrade() else {
+            let Some(coordinator) = weak.upgrade().filter(|app| available(app)) else {
                 answer.give(Err(ScriptError::failed(NOT_READY)));
                 continue;
             };
@@ -926,7 +918,11 @@ pub fn serve(coordinator: &Arc<AppCoordinator>, spawn: LocalSpawn, deadline: Dea
                     futures::future::Either::Left((result, _)) => result,
                     futures::future::Either::Right(_) => Err(ScriptError::failed(TIMED_OUT)),
                 };
-                answer.give(result);
+                answer.give(if available(&coordinator) {
+                    result
+                } else {
+                    Err(ScriptError::failed(NOT_READY))
+                });
             }));
         }
     }));

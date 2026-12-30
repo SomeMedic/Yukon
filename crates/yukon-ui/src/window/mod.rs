@@ -1,5 +1,6 @@
 pub(crate) mod active_switch;
 mod agent_mark;
+mod ambient;
 pub mod backdrop;
 pub mod backdrop_fallback;
 pub(crate) mod browser_surface;
@@ -9,7 +10,6 @@ pub mod caption_fit;
 pub mod capture;
 mod card_change;
 pub mod chrome;
-pub(crate) mod theme_toolbar;
 pub mod chrome_look;
 pub mod client_frame;
 pub mod close_question;
@@ -55,19 +55,21 @@ pub(crate) mod swipe_done;
 pub mod swipe_overlay;
 pub mod swipe_tracker;
 pub mod switch_hold;
+pub(crate) mod theme_toolbar;
 pub mod viewport_devtools;
 pub mod viewport_focus;
 pub mod viewport_release;
 pub mod viewports;
+pub(crate) mod wheel;
 
 use std::collections::HashMap;
 
-use yukon_state::WindowId;
-use yukon_state::model::Frame;
 use gpui::{
     App, Bounds, ExternalWindowHandle, Global, Pixels, Point, Size, TitlebarOptions,
     WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowOptions, point, px, size,
 };
+use yukon_state::WindowId;
+use yukon_state::model::Frame;
 
 use crate::window::browser_window::BrowserWindowView;
 
@@ -353,8 +355,8 @@ mod tests {
     #[test]
     fn little_yukon_is_a_regular_window_that_keep_on_top_can_pin_and_its_popups_are_its_dialogs() {
         use Platform::{Linux, Mac, Windows};
-        use yukon_state::shortcuts::Platform;
         use gpui::WindowKind::{Floating, Normal};
+        use yukon_state::shortcuts::Platform;
         assert_eq!(little_yukon_kind_on(Linux, false, false), Normal);
         assert_eq!(
             little_yukon_kind_on(Linux, false, true),

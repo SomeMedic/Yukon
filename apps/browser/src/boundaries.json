@@ -141,6 +141,59 @@
       "detected": false
     },
     {
+      "id": "page:presentation",
+      "source": "page",
+      "guard": "Present only the chosen ordinary document. Identity, committed navigation and native view must still match. Shield other windows and require confirmation before revealing the browser.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/curtain/tests.rs#only_regular_single_ready_web_pages_can_be_presented",
+        "crates/yukon-app/src/fieldkit/curtain/tests.rs#one_document_only_until_explicit_reveal_even_after_switch_reload_or_clear"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:site-reset",
+      "source": "page",
+      "guard": "Review the site and storage scope. Require explicit one-use confirmation bound to this document, container and unshared profile. Treat incomplete clearing as partial.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/reset/tests.rs#scope_is_a_whole_site_and_never_a_suffix_or_part_of_an_ip",
+        "crates/yukon-app/src/fieldkit/reset/tests.rs#cancelled_dismissed_or_replaced_documents_cannot_clear_data",
+        "crates/yukon-app/src/fieldkit/reset/tests.rs#approved_reset_only_targets_the_reviewed_site_and_storage_once"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:private-lock",
+      "source": "page",
+      "guard": "Require fresh device authentication and a current target before changing a local lock. Reject expired, cancelled or stale replies.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/lock/tests.rs#private_tab_lock_survives_restart_without_synchronizing_the_lock_or_copying_page_data",
+        "crates/yukon-app/src/fieldkit/lock/tests.rs#late_or_denied_answers_cannot_unlock_a_different_tab_or_reuse_an_old_request",
+        "crates/yukon-app/src/fieldkit/lock/tests.rs#a_canceled_or_expired_response_keeps_the_cover_and_releases_the_prompt_slot"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:cinema-video",
+      "source": "page",
+      "guard": "Read only a bounded player rectangle in an isolated world on an eligible foreground Chromium page. Check the document and profile again before using it. Stop on navigation, split view or a privacy lock.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/cinema/tests.rs#the_only_page_reply_is_a_nonempty_rectangle_inside_the_viewport",
+        "crates/yukon-app/src/fieldkit/cinema/tests.rs#the_probe_reads_only_the_presented_document_in_an_isolated_world",
+        "crates/yukon-app/src/fieldkit/cinema/tests.rs#a_same_url_reload_invalidates_an_inflight_sample_and_split_view_stops_sampling"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:ambient-colors",
+      "source": "page",
+      "guard": "Opt in per profile. Accept only three local RGB values and a playback flag from the current regular page. Recheck document identity and exclude private, locked and shared-screen sessions.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/ambient/tests.rs#accepts_only_three_packed_colors_and_a_playback_flag",
+        "crates/yukon-app/src/fieldkit/ambient/tests.rs#refuses_stale_or_sensitive_sources_and_defaults_to_off"
+      ],
+      "detected": false
+    },
+    {
       "id": "page:visual-diff",
       "source": "page",
       "guard": "Limit captures to ordinary Chromium documents in this window. Check the source before capture and the destination before resuming. Bound the total size of in-memory comparisons and release them on profile or history removal.",

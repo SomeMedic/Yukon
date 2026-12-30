@@ -1256,6 +1256,9 @@ impl UiHost for AppCoordinator {
     }
 
     fn frozen_picture(&self, window_id: &WindowId) -> Option<Arc<gpui::Image>> {
+        if self.private_lock(window_id).is_some() {
+            return None;
+        }
         self.frozen_picture_in(window_id)
     }
 
@@ -1264,10 +1267,16 @@ impl UiHost for AppCoordinator {
         _window_id: &WindowId,
         tab_id: &TabId,
     ) -> Option<Arc<gpui::Image>> {
+        if self.private_tab_locked(tab_id) {
+            return None;
+        }
         self.frozen_picture_of_tab(tab_id)
     }
 
     fn tab_picture(&self, tab_id: &TabId) -> Option<Arc<gpui::RenderImage>> {
+        if self.private_tab_locked(tab_id) {
+            return None;
+        }
         self.picture_of(tab_id)
     }
 

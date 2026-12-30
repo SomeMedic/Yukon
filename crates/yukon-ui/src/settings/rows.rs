@@ -1175,7 +1175,7 @@ pub const ROWS: &[Row] = &[
         .says("Opens the tab in a group with the current tab.")
         .keys("option shift click split"),
     row("shortcuts.mouseGestures", Shortcuts, "Clicks", "Mouse gestures", Toggle("mouseGestures"))
-        .explains("Hold the right button and draw on a page: ← Back, → Forward, ↑↓ Reload, ↓→ Close Tab, ←↑ Reopen Closed Tab, →↑ New Tab, ↑← and ↑→ switch tabs. A right-click without drawing still opens the menu.")
+        .explains("Hold the right button and draw on a page. Customize gestures in the Style section of Yukon tools. A right-click without drawing still opens the menu.")
         .keys("mouse gesture gestures right click drag right drag draw edge vivaldi opera"),
     row("shortcuts.middleClickAutoscroll", Shortcuts, "Clicks", "Middle-click autoscroll", Toggle("middleClickAutoscroll"))
         .explains("Press the middle button on a page, then move the pointer to scroll. Click to stop. Takes effect after you quit and reopen Yukon.")
@@ -1470,7 +1470,7 @@ mod tests {
         );
         assert_eq!(
             g.description,
-            "Hold the right button and draw on a page: ← Back, → Forward, ↑↓ Reload, ↓→ Close Tab, ←↑ Reopen Closed Tab, →↑ New Tab, ↑← and ↑→ switch tabs. A right-click without drawing still opens the menu."
+            "Hold the right button and draw on a page. Customize gestures in the Style section of Yukon tools. A right-click without drawing still opens the menu."
         );
         assert!(g.shown(&settings));
 

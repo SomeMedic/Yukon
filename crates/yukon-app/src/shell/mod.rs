@@ -3,6 +3,11 @@ use std::ffi::c_void;
 use std::ptr::NonNull;
 use std::sync::Arc;
 
+use gpui::{
+    AnyWindowHandle, App, AppContext as _, Bounds, Context, ExternalWindowHandle, IntoElement,
+    ParentElement, Render, SharedString, Styled, TitlebarOptions, Window, WindowBounds,
+    WindowOptions, div, px, size,
+};
 use yukon_state::WindowId;
 use yukon_state::windows::WindowKind;
 use yukon_theme::tokens::{self, space};
@@ -10,11 +15,6 @@ use yukon_ui::look::system_dark;
 use yukon_ui::primitives::theme_bridge::hsla;
 use yukon_ui::primitives::tokens::typography::TextRole;
 use yukon_ui::{OpenWindowTarget, UiHost, UtilityWindowKind};
-use gpui::{
-    AnyWindowHandle, App, AppContext as _, Bounds, Context, ExternalWindowHandle, IntoElement,
-    ParentElement, Render, SharedString, Styled, TitlebarOptions, Window, WindowBounds,
-    WindowOptions, div, px, size,
-};
 
 use crate::coordinator::{AppCoordinator, HostedWindow, ShellEffect};
 
@@ -471,6 +471,7 @@ pub fn install(
         .set(cx.background_executor().clone());
     let executor = cx.foreground_executor().clone();
     coordinator.attach_spawner(move |task| executor.spawn(task).detach());
+    coordinator.after_first_windows(crate::fieldkit::start_snooze);
     crate::dev_hot_tokens::install(cx, coordinator.config().data_dir.as_deref());
     Shell::install_controls(cx, mode, &coordinator);
     yukon_ui::bind_global_keybindings(cx);

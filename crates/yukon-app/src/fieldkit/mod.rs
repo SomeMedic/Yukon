@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -11,32 +12,42 @@ use yukon_ui::i18n::t;
 use crate::coordinator::AppCoordinator;
 
 mod accounts;
+mod ambient;
 mod assets;
+mod atmosphere;
 mod benches;
 mod branch;
+mod cinema;
 mod cite;
 mod cleaner;
+mod collections;
 mod convert;
+mod curtain;
 mod diff;
 mod environments;
 mod find;
+pub(crate) mod gestures;
 mod ghost;
 mod islands;
 mod json;
 mod localhost;
+mod lock;
 mod marker;
 mod mixer;
 mod notes;
 pub(crate) mod ocr;
+mod pairs;
 mod parking;
 mod permissions;
 mod privacy;
 mod requests;
+mod reset;
 mod responsive;
 mod scroll;
 mod shelf;
 mod shot;
 mod snapshots;
+mod spatial;
 mod stack;
 #[cfg(test)]
 mod tests;
@@ -47,6 +58,9 @@ mod watch;
 #[derive(Default)]
 pub(crate) struct Kit {
     accounts: Mutex<accounts::State>,
+    curtain: Mutex<curtain::State>,
+    lock: Mutex<lock::State>,
+    reset: Mutex<reset::State>,
     benches: Mutex<benches::State>,
     branch: Mutex<branch::State>,
     islands: Mutex<islands::State>,
@@ -69,11 +83,20 @@ pub(crate) struct Kit {
     requests: Mutex<requests::State>,
     assets: Mutex<assets::State>,
     cleaner: Mutex<cleaner::State>,
+    collections: Mutex<collections::State>,
+    pairs: Mutex<pairs::State>,
+    snooze: Mutex<parking::snooze::Timer>,
     mixer: Mutex<mixer::State>,
     notes: Mutex<notes::State>,
     shelf: Mutex<shelf::State>,
     epoch: AtomicU64,
     scheduled: AtomicBool,
+}
+
+pub(crate) fn start_snooze(app: &AppCoordinator) {
+    if !app.holds_windows() && !app.is_shutting_down() {
+        parking::snooze::start(app);
+    }
 }
 
 fn safe_url(url: &str) -> bool {
@@ -132,7 +155,9 @@ impl Kit {
         json::clear(&mut self.json.lock(), &remove);
         requests::clear(&mut self.requests.lock(), &remove);
         assets::clear(&mut self.assets.lock(), &remove);
+        reset::clear(&mut self.reset.lock(), &remove);
         cleaner::clear(&mut self.cleaner.lock(), &remove);
+        collections::clear(&mut self.collections.lock(), &remove);
         mixer::clear(&mut self.mixer.lock(), &remove);
         notes::clear(&mut self.notes.lock(), &remove);
         shelf::clear(&mut self.shelf.lock(), &remove);
@@ -149,11 +174,13 @@ impl Kit {
         responsive::observe(app, state);
         json::observe(app, state);
         notes::observe(app);
+        start_snooze(app);
         timeline::observe_timeline(&mut self.timeline.lock(), state, now);
         trail::observe_trail(&mut self.trail.lock(), state, now);
     }
 
     pub(crate) fn updated(&self, app: &AppCoordinator, update: &Update) {
+        lock::updated(app, update);
         let changes = &update.changes;
         let state = &update.state;
         let removed = changes.topics.contains(Topics::PROFILES)
@@ -163,6 +190,12 @@ impl Kit {
                 .any(|id| !state.profiles.contains_key(id));
         if removed {
             parking::prune(app);
+        }
+        if changes
+            .topics
+            .intersects(Topics::FOCUS | Topics::WINDOWS | Topics::PROFILES)
+        {
+            start_snooze(app);
         }
         if removed || !changes.history_deleted_profiles.is_empty() {
             let owners = changes
@@ -228,7 +261,10 @@ impl AppCoordinator {
 
     pub(crate) fn home_tools(&self, origin: &Origin) -> Home {
         let state = self.shown_state();
-        if !valid(&state, origin) {
+        if !valid(&state, origin)
+            || self.curtain_active()
+            || self.private_lock(&origin.window).is_some()
+        {
             return Home::default();
         }
         Home {
@@ -248,6 +284,8 @@ impl AppCoordinator {
             && request.action.len() <= 16384
             && request.input.len() <= 8192
             && valid(&state, &request.origin)
+            && !self.curtain_active()
+            && self.private_lock(&request.origin.window).is_none()
             && state.tabs[&request.origin.tab].page.nav_seq == request.navigation
     }
 
@@ -266,6 +304,12 @@ impl AppCoordinator {
             let a = &request.action;
             let q = &request.input;
             let panel = match tool {
+                Tool::Gestures => gestures::run(&app, &request),
+                Tool::Cinema => cinema::run(&app, &request).await,
+                Tool::Spatial => spatial::run(&app, &request).await,
+                Tool::Snooze => parking::snooze::run(&app, &request).await,
+                Tool::Pairs => pairs::run(&app, &request).await,
+                Tool::Collections => collections::run(&app, &request).await,
                 Tool::Mixer => mixer::run(&app, w, p, tool, a, q).await,
                 Tool::Ocr | Tool::Shot => shot::run(&app, w, p, tool, a, q).await,
                 Tool::Convert => convert::run(&app, w, p, tool, a, q).await,
@@ -293,6 +337,12 @@ impl AppCoordinator {
                 Tool::Assets => assets::run(&app, w, p, tool, a, q).await,
                 Tool::Privacy => privacy::run(&app, w, p, tool, a, q).await,
                 Tool::Permissions => permissions::run(&app, w, p, tool, a, q).await,
+                Tool::Curtain => curtain::run(&app, &request).await,
+                Tool::Reset => reset::run(&app, &request, &sender).await,
+                Tool::Lock => lock::run(&app, &request, &sender).await,
+                Tool::Landscapes | Tool::Weather | Tool::Ambient | Tool::Wheel => {
+                    atmosphere::run(&app, &request)
+                }
                 Tool::Cleaner => cleaner::run(&app, w, p, tool, a, q).await,
                 Tool::Accounts => accounts::run(&app, w, p, tool, a, q).await,
                 Tool::Benches => benches::run(&app, w, p, tool, a, q).await,
@@ -386,5 +436,50 @@ impl AppCoordinator {
                 }
             }
         });
+    }
+}
+
+impl yukon_ui::fieldkit::WindowTools for AppCoordinator {
+    fn atmosphere(&self, profile: &ProfileId) -> yukon_ui::fieldkit::Atmosphere {
+        AppCoordinator::atmosphere(self, profile)
+    }
+
+    fn cinema_video(&self, origin: Origin, navigation: u64) -> yukon_ui::fieldkit::CinemaSample {
+        AppCoordinator::cinema_video(self, origin, navigation)
+    }
+
+    fn sample_ambient(
+        &self,
+        origin: yukon_ui::fieldkit::Origin,
+        navigation: u64,
+    ) -> yukon_ui::fieldkit::AmbientSample {
+        self.ambient_colors(origin, navigation)
+    }
+
+    fn curtain(&self, window: &yukon_state::WindowId) -> Option<yukon_ui::fieldkit::Curtain> {
+        AppCoordinator::curtain(self, window)
+    }
+
+    fn end_curtain(&self) {
+        AppCoordinator::end_curtain(self);
+    }
+
+    fn private_lock(
+        &self,
+        window: &yukon_state::WindowId,
+    ) -> Option<yukon_ui::fieldkit::LockScope> {
+        AppCoordinator::private_lock(self, window)
+    }
+
+    fn protect_tab_details(&self, state: Arc<BrowserState>) -> Arc<BrowserState> {
+        lock::protect_tab_details(state)
+    }
+
+    fn private_tab_locked(&self, tab: &yukon_state::TabId) -> bool {
+        AppCoordinator::private_tab_locked(self, tab)
+    }
+
+    fn unlock_private(&self, window: &yukon_state::WindowId) -> oneshot::Receiver<bool> {
+        AppCoordinator::unlock_private(self, window)
     }
 }

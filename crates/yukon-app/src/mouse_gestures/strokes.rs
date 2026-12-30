@@ -28,6 +28,7 @@ impl Point {
 
 pub const STEP_DISTANCE: f64 = 24.0;
 pub const MAX_STROKES: usize = 2;
+const TRAIL_POINTS: usize = 512;
 pub const DOMINANCE: f64 = 1.5;
 pub const STRAYING_DISTANCE: f64 = 2.0 * STEP_DISTANCE;
 
@@ -144,19 +145,29 @@ impl Strokes {
         self.strayed
     }
 
+    pub(super) fn recognized(&self) -> Option<&[Direction]> {
+        (!self.strayed && self.directions.len() <= MAX_STROKES)
+            .then_some(self.directions.as_slice())
+    }
+
     pub fn action(&self) -> Option<GestureAction> {
-        if self.strayed || self.directions.len() > MAX_STROKES {
-            return None;
-        }
+        let path = self.recognized()?;
         ACTIONS
             .iter()
-            .find(|(shape, _)| *shape == self.directions.as_slice())
+            .find(|(shape, _)| *shape == path)
             .map(|(_, action)| *action)
     }
 
     pub fn add(&mut self, point: Point) -> bool {
         if !point.x.is_finite() || !point.y.is_finite() || self.points.last() == Some(&point) {
             return false;
+        }
+        if self.points.len() == TRAIL_POINTS {
+            let mut index = 0;
+            self.points.retain(|_| {
+                index += 1;
+                index % 2 == 1
+            });
         }
         self.points.push(point);
         let dx = point.x - self.anchor.x;
@@ -181,7 +192,7 @@ impl Strokes {
         } else {
             Down
         };
-        if self.directions.last() != Some(&direction) {
+        if self.directions.len() <= MAX_STROKES && self.directions.last() != Some(&direction) {
             self.directions.push(direction);
         }
         true
@@ -333,6 +344,25 @@ mod tests {
         let too_long = strokes(&[(0.0, -100.0), (100.0, 0.0), (0.0, 100.0)]);
         assert!(too_long.is_gesture());
         assert_eq!(too_long.action(), None);
+    }
+
+    #[test]
+    fn long_drags_bound_the_trail_without_changing_the_action_or_resurrecting_bad_shapes() {
+        let mut path = Strokes::new(Point::new(0., 0.));
+        for n in 1..=12_000 {
+            path.add(Point::new(n as f64, 0.));
+            assert!(path.points().len() <= TRAIL_POINTS);
+        }
+        assert_eq!(path.points().first(), Some(&Point::new(0., 0.)));
+        assert_eq!(path.points().last(), Some(&Point::new(12_000., 0.)));
+        assert_eq!(command(&path), Some("forward"));
+        for n in 1..=12_000 {
+            path.add(Point::new(12_000., if n % 2 == 0 { 0. } else { 200. }));
+            assert!(path.directions().len() <= MAX_STROKES + 1);
+            if n > 1 {
+                assert!(path.recognized().is_none());
+            }
+        }
     }
 
     #[test]

@@ -1,6 +1,9 @@
 mod motion;
+mod scenery;
 
 pub(crate) use motion::wallpaper_motion;
+pub(super) use scenery::scene_palette;
+pub(crate) use scenery::{Scene, scene_backdrop, scene_dark};
 
 use std::sync::{Arc, OnceLock};
 
@@ -52,26 +55,39 @@ fn shade(vertical: bool, stops: [f32; 4]) -> gpui::Div {
 }
 
 pub fn home_backdrop(theme: BrowserTheme, dark: bool) -> AnyElement {
+    background(theme, dark, f32::from(dark)).into_any_element()
+}
+
+fn background(theme: BrowserTheme, dark: bool, night: f32) -> gpui::Div {
     let carbon = theme == BrowserTheme::Carbon;
+    let radius = if carbon { CARBON_RADIUS } else { 0. };
+    let blend = if dark { 1. - night } else { night };
     div()
         .absolute()
         .inset_0()
         .overflow_hidden()
-        .child(
-            crate::wallpaper::fit::still(theme, dark, if carbon { CARBON_RADIUS } else { 0. })
-                .absolute()
-                .inset_0(),
-        )
-        .child(crate::wallpaper::layer(theme, dark, 0., false))
+        .when(blend < 1., |layer| {
+            layer
+                .child(
+                    crate::wallpaper::fit::still(theme, dark, radius)
+                        .absolute()
+                        .inset_0(),
+                )
+                .child(crate::wallpaper::layer(theme, dark, 0., false))
+        })
+        .when(blend > 0., |layer| {
+            layer.child(
+                crate::wallpaper::fit::still(theme, !dark, radius)
+                    .absolute()
+                    .inset_0()
+                    .opacity(blend),
+            )
+        })
         .when(theme == BrowserTheme::Lagoon, |layer| {
             layer
-                .child(shade(
-                    false,
-                    [if dark { 0.13 } else { 0.41 }, 0.13, 0.12, 0.09],
-                ))
+                .child(shade(false, [0.41 - 0.28 * night, 0.13, 0.12, 0.09]))
                 .child(shade(true, [0.23, 0.0, 0.15, 0.0]))
         })
-        .into_any_element()
 }
 
 #[cfg(test)]

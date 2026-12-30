@@ -4,6 +4,7 @@ mod extensions;
 pub(crate) mod keyboard;
 mod menus;
 mod site_icons;
+mod window_tools;
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
@@ -353,6 +354,12 @@ struct Recorded {
     browser_themes: bool,
     #[cfg(test)]
     linked_scroll: Option<(WindowId, yukon_state::SplitId)>,
+    curtain: Option<crate::fieldkit::Curtain>,
+    private_lock: Option<crate::fieldkit::LockScope>,
+    atmosphere: crate::fieldkit::Atmosphere,
+    landscape_minute: Option<u16>,
+    ambient: Option<([u32; 3], bool)>,
+    cinema_video: Option<[u16; 4]>,
     tool_reply: Option<crate::fieldkit::Panel>,
     shelf: crate::fieldkit::ShelfSnapshot,
     last_tool_action: Option<String>,

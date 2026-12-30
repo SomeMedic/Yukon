@@ -8,6 +8,7 @@ impl Hub {
         self.input = None;
         self.editing = notes::Editing::default();
         self.deck = deck::Cursor::default();
+        self.spatial = spatial::Camera::default();
         self.open = open;
         cx.notify();
     }
@@ -156,7 +157,13 @@ impl Hub {
                 }
                 if matches!(
                     tool,
-                    Tool::Environments | Tool::Json | Tool::Requests | Tool::Assets
+                    Tool::Environments
+                        | Tool::Json
+                        | Tool::Requests
+                        | Tool::Assets
+                        | Tool::Snooze
+                        | Tool::Pairs
+                        | Tool::Collections
                 ) {
                     hub.set_prompt(panel.prompt.as_ref(), cx);
                 }
@@ -167,6 +174,9 @@ impl Hub {
                     field.update(cx, |input, cx| input.clear(cx));
                 }
                 if hub.session.finish(sequence, panel) {
+                    if tool == Tool::Spatial {
+                        hub.spatial = spatial::Camera::load(&hub.session.panel.spatial);
+                    }
                     hub.gallery = gallery;
                     cx.notify();
                 }

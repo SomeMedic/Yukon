@@ -64,7 +64,13 @@ fn plate(c: &Chrome, id: &'static str, rect: Rect, clear: bool) -> Div {
 fn ink(c: &Chrome, home: bool) -> ToolbarInk {
     let mut ink = toolbar::ink_for(c, None);
     let light = c.p.browser_theme == BrowserTheme::Lagoon && home && c.p.glass;
-    ink.icon = if light {
+    ink.icon = if home
+        && !c.look.high_contrast
+        && c.p.browser_theme != BrowserTheme::Lagoon
+        && crate::ntp::scene_dark(c) != c.p.dark
+    {
+        neutral_ink(!c.p.dark)
+    } else if light {
         neutral_ink(true)
     } else if c.p.browser_theme == BrowserTheme::Carbon && !c.look.high_contrast {
         c.p.text.opacity(metrics::CARBON_ICON)
@@ -209,7 +215,12 @@ fn group(c: &Chrome, header: Header, home: bool, bounds: Rect, id: &'static str)
     match (header.theme, header.narrow) {
         (BrowserTheme::Lagoon, false) => plate(c, id, bounds, home),
         (BrowserTheme::Canoe, false) => at(bounds).when(home, |row| {
-            let fill = hsla(header.theme.colors(c.p.dark).chrome);
+            let dark = if c.look.high_contrast {
+                c.p.dark
+            } else {
+                crate::ntp::scene_dark(c)
+            };
+            let fill = hsla(header.theme.colors(dark).chrome);
             row.rounded(px(capsule(bounds.h)))
                 .bg(fill.opacity(metrics::CANOE_HOME_FILL))
         }),
@@ -347,7 +358,7 @@ pub(crate) fn render(
     }
     if theme == BrowserTheme::Carbon && !header.narrow {
         row = row.child(
-            at(Rect::new(96., 21., 1., space::XL)).bg(c.p.text.opacity(metrics::CARBON_DIVIDER)),
+            at(Rect::new(96., 21., 1., space::XL)).bg(ink.icon.opacity(metrics::CARBON_DIVIDER)),
         );
     }
     if theme != BrowserTheme::Canoe {

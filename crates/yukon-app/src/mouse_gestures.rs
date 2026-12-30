@@ -8,13 +8,14 @@ mod tests;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{OnceLock, Weak};
 
+use serde_json::{Value, json};
 use yukon_state::commands::Command;
 use yukon_state::windows::WindowKind;
 use yukon_state::{BrowserState, TabId, WindowId};
-use serde_json::{Value, json};
 
 use crate::control_scope::PerScope;
 use crate::coordinator::AppCoordinator;
+use crate::fieldkit::gestures::Bindings;
 pub use platform::{cancel, driving, shut_down};
 pub use strokes::{GestureAction, Point, Strokes};
 
@@ -110,9 +111,22 @@ struct Tracking {
     at: Point,
     timestamp: f64,
     strokes: Strokes,
+    bindings: Option<Box<Bindings>>,
     cancelled: bool,
     driven: bool,
     released_since: Option<f64>,
+}
+
+impl Tracking {
+    fn action(&self) -> Option<GestureAction> {
+        if let Some(bindings) = &self.bindings {
+            self.strokes
+                .recognized()
+                .and_then(|path| bindings.action(path))
+        } else {
+            self.strokes.action()
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -180,12 +194,19 @@ impl Tracker {
             at,
             timestamp,
             strokes: Strokes::new(screen),
+            bindings: None,
             cancelled: false,
             driven,
             released_since: None,
         });
         self.outcome = Outcome::Tracking;
         Verdict::Swallow
+    }
+
+    pub(crate) fn bind(&mut self, bindings: Bindings) {
+        if let Some(tracking) = self.tracking.as_mut() {
+            tracking.bindings = Some(Box::new(bindings));
+        }
     }
 
     pub fn drag(&mut self, screen: Point) -> Verdict {
@@ -197,7 +218,7 @@ impl Tracker {
         }
         Verdict::Draw {
             points: tracking.strokes.points().to_vec(),
-            title: tracking.strokes.action().map(|action| action.title),
+            title: tracking.action().map(|action| action.title),
         }
     }
 
@@ -227,7 +248,7 @@ impl Tracker {
             self.replays.push((Kind::Up, timestamp));
             return Release::Replay;
         }
-        match tracking.strokes.action() {
+        match tracking.action() {
             Some(action) => Release::Run {
                 site: tracking.site,
                 action,

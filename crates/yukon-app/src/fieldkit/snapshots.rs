@@ -207,6 +207,33 @@ fn sources(
     }
 }
 
+pub(super) fn summaries(
+    root: &std::path::Path,
+    profile: &ProfileId,
+    created: i64,
+) -> io::Result<(Vec<super::spatial::Saved>, bool)> {
+    let folder = match archive::existing(root, profile, created) {
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok((Vec::new(), false)),
+        other => other?,
+    };
+    let ids = archive::list(&folder)?;
+    let total = ids.len();
+    let mut items = Vec::new();
+    for id in ids.into_iter().take(archive::MAX_RECORDS) {
+        if let Ok(copy) = archive::read(&folder, id)
+            && let Ok(url) = url::Url::parse(&copy.url)
+        {
+            items.push(super::spatial::Saved {
+                title: copy.title,
+                site: url.origin().ascii_serialization(),
+                reference: super::spatial::Reference::Snapshot(id),
+            });
+        }
+    }
+    let partial = items.len() != total;
+    Ok((items, partial))
+}
+
 fn library(folder: &Folder, page: usize) -> io::Result<Panel> {
     let ids = archive::list(folder)?;
     let page = page.min(ids.len().saturating_sub(1) / LIST_PAGE);

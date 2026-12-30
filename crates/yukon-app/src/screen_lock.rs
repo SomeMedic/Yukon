@@ -11,6 +11,7 @@ pub fn install(coordinator: &Arc<AppCoordinator>) {
     let weak = Arc::downgrade(coordinator);
     crate::platform::observe_screen_lock(move || {
         if let Some(coordinator) = weak.upgrade() {
+            coordinator.invalidate_private_auth();
             coordinator.effect(ShellEffect::ScreenLocked);
         }
     });

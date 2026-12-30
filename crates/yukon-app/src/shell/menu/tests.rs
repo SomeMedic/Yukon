@@ -1,4 +1,57 @@
 #[gpui::test]
+fn protected_menu_omits_personal_entries_and_refuses_page_commands(cx: &mut gpui::TestAppContext) {
+    let _threads = crate::test_fixtures::AppThreads::may_wake_windows(cx);
+    let _scope = crate::control_scope::ControlScope::isolated();
+    let world = crate::tab_lifecycle::tests::World::new(1);
+    let app = &world.app;
+    let mut shell = super::Shell::new(app.clone(), super::ShellMode::Hosted);
+    let window = &app.store().snapshot().tabs[&world.front].window_id;
+    assert!(app.seed_private_lock(window, yukon_ui::fieldkit::LockScope::Tab));
+    let mut installed = false;
+    cx.update(|cx| {
+        shell.sync_menu_with(cx, Some(true), |bar, dock, _, _| {
+            use yukon_engine::macos::menu::MenuItem;
+            assert!(dock.items.is_empty());
+            assert_eq!(bar.menus.len(), 1);
+            assert!(
+                bar.menus[0]
+                    .items
+                    .iter()
+                    .all(|item| matches!(item, MenuItem::Standard(_))
+                        || matches!(item, MenuItem::Command(command) if command.command == "quit"))
+            );
+            assert!(bar.menus[0].items.iter().any(
+                |item| matches!(item, MenuItem::Command(command) if command.command == "quit")
+            ));
+            installed = true;
+            true
+        })
+    });
+    assert!(installed);
+    assert!(app.command_enabled("quit", None));
+    for command in [
+        "copyUrl",
+        "print",
+        "savePage",
+        "openSettings",
+        "toggleDevTools",
+        "closeTab",
+        "duplicateTab",
+    ] {
+        assert!(!app.command_enabled(command, None));
+        assert!(
+            app.run_command_at(
+                command,
+                None,
+                Some(window.clone()),
+                Some(world.front.clone())
+            )
+            .is_err()
+        );
+    }
+}
+
+#[gpui::test]
 fn opening_during_the_pump_leaves_menu_sync_for_the_next_turn(cx: &mut gpui::TestAppContext) {
     let _threads = crate::test_fixtures::AppThreads::may_wake_windows(cx);
     let _scope = crate::control_scope::ControlScope::isolated();
@@ -121,9 +174,9 @@ fn hosted_menu_restores_option_shortcuts_when_no_page_can_receive_keys(
 #[gpui::test]
 fn hosted_menu_coalesces_switches_and_reuses_only_current_shortcuts(cx: &mut gpui::TestAppContext) {
     let _threads = crate::test_fixtures::AppThreads::may_wake_windows(cx);
+    use std::time::Duration;
     use yukon_state::actions::Action;
     use yukon_state::settings::SettingsPatch;
-    use std::time::Duration;
 
     let _scope = crate::control_scope::ControlScope::isolated();
     let world = crate::tab_lifecycle::tests::World::new(10);
@@ -775,6 +828,7 @@ fn sync_menu_skips_scroll_progress_ticks_and_updates_on_real_changes(
     );
 
     let key_off = super::MenuSyncKey {
+        privacy: super::MenuPrivacy::Ordinary,
         menu_revision: 1,
         live_revision: 1,
         extension_lists_revision: 0,

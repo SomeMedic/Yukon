@@ -2,6 +2,7 @@
 pub(crate) mod host;
 #[path = "../owner_check/macos.rs"]
 pub(crate) mod owner_check;
+pub(crate) const OWNER_CHECK_SUPPORTED: bool = true;
 #[path = "../store/durable/macos.rs"]
 pub(crate) mod sync;
 #[path = "../drive/oauth/macos.rs"]

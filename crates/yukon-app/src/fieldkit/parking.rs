@@ -14,6 +14,7 @@ use super::{Panel, Row, Tool, safe_url};
 use crate::coordinator::AppCoordinator;
 use crate::webkit::page;
 
+pub(super) mod snooze;
 #[cfg(test)]
 mod tests;
 
@@ -34,6 +35,8 @@ struct Shelf {
 struct Parked {
     owner_created_at: i64,
     closed: ClosedTab,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    wake: Option<snooze::Wake>,
     before: Option<TabId>,
     after: Option<TabId>,
 }
@@ -170,6 +173,7 @@ fn eligible(state: &BrowserState, window: &WindowId, profile: &ProfileId, tab: &
         && &tab.window_id == window
         && &tab.profile_id == profile
         && !tab.is_incognito()
+        && !AppCoordinator::private_tab_locked_in(state, &tab.id)
         && !tab.is_pinned()
         && !state.in_pinned_container(tab.id.as_str())
         && !state.tab_is_active_or_peek(window.as_str(), &tab.id)
@@ -196,6 +200,16 @@ fn key(tab: &Tab) -> String {
 }
 
 fn parked(state: &BrowserState, tab: &Tab, ids: &IdGen, now: i64) -> Option<BrowserState> {
+    parked_until(state, tab, ids, now, None)
+}
+
+fn parked_until(
+    state: &BrowserState,
+    tab: &Tab,
+    ids: &IdGen,
+    now: i64,
+    wake: Option<snooze::Wake>,
+) -> Option<BrowserState> {
     let mut shelf = Shelf::load(state)?;
     let tabs = state.view_tabs(tab.window_id.as_str(), Some(&tab.profile_id));
     let at = tabs.iter().position(|t| t.id == tab.id)?;
@@ -226,6 +240,7 @@ fn parked(state: &BrowserState, tab: &Tab, ids: &IdGen, now: i64) -> Option<Brow
     shelf.entries.push(Parked {
         owner_created_at: state.profile(tab.profile_id.as_str())?.created_at,
         closed,
+        wake,
         before: tabs[..at]
             .iter()
             .rev()
@@ -310,6 +325,18 @@ fn restored(
     ids: &IdGen,
     now: i64,
 ) -> Option<BrowserState> {
+    restore_entry(state, window, profile, token, ids, now, false)
+}
+
+fn restore_entry(
+    state: &BrowserState,
+    window: &WindowId,
+    profile: &ProfileId,
+    token: &str,
+    ids: &IdGen,
+    now: i64,
+    background: bool,
+) -> Option<BrowserState> {
     if !in_scope(state, window, profile) {
         return None;
     }
@@ -345,21 +372,26 @@ fn restored(
     {
         closed.group = None;
     }
-    let id = closed.id.clone();
     let old = closed.tab_id.clone()?;
-    let mut staged = state.clone();
-    Arc::make_mut(&mut staged.closed).push_tabs([closed.clone()]);
-    let (mut next, _) = staged
-        .reduce(
-            Action::RestoreClosed {
-                id,
-                window: Some(dest.clone()),
-            },
-            now,
-            ids,
-        )
-        .ok()?;
-    let new = next.active_tab(dest.as_str())?;
+    let (mut next, new_id) = if background {
+        snooze::background_tab(state, &closed, ids, now)?
+    } else {
+        let mut staged = state.clone();
+        Arc::make_mut(&mut staged.closed).push_tabs([closed.clone()]);
+        let (next, _) = staged
+            .reduce(
+                Action::RestoreClosed {
+                    id: closed.id,
+                    window: Some(dest.clone()),
+                },
+                now,
+                ids,
+            )
+            .ok()?;
+        let new_id = next.active_tab(dest.as_str())?.id.clone();
+        (next, new_id)
+    };
+    let new = next.tabs.get(&new_id)?;
     if new.is_incognito()
         || &new.profile_id != profile
         || new.url != snapshot.url
@@ -418,7 +450,7 @@ fn list(
         .entries
         .iter()
         .rev()
-        .filter(|e| e.owned_by(state, profile))
+        .filter(|e| e.wake.is_none() && e.owned_by(state, profile))
         .collect::<Vec<_>>();
     let from = section(&mut panel, t("Parked tabs"), "saved", saved, parked.len());
     for item in parked.into_iter().skip(from).take(PAGE) {

@@ -7,16 +7,25 @@ use yukon_state::ProfileId;
 
 use super::{Snapshot, digest, safe_url};
 
-const MAX_RECORDS: usize = 96;
+pub(super) const MAX_RECORDS: usize = 96;
 const MAX_BYTES: usize = 512 * 1024;
 pub(super) const MAX_TEXT: usize = 320 * 1024;
 pub(super) const SCHEMA: u8 = 1;
 
-pub(super) fn open(root: &Path, profile: &ProfileId, created: i64) -> io::Result<Folder> {
+fn owner(profile: &ProfileId, created: i64) -> io::Result<String> {
     if profile.is_incognito() || profile.as_str().is_empty() {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
-    let key = digest(&format!("{created}/{profile}"));
+    Ok(digest(&format!("{created}/{profile}")))
+}
+
+pub(super) fn existing(root: &Path, profile: &ProfileId, created: i64) -> io::Result<Folder> {
+    let key = owner(profile, created)?;
+    Folder::open(root)?.folder_at("Snapshots")?.folder_at(&key)
+}
+
+pub(super) fn open(root: &Path, profile: &ProfileId, created: i64) -> io::Result<Folder> {
+    let key = owner(profile, created)?;
     let root = Folder::open(root)?;
     root.create_folder("Snapshots")?;
     let copies = root.folder_at("Snapshots")?;

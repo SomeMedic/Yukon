@@ -679,13 +679,6 @@ impl AppCoordinator {
         }
     }
 
-    pub fn command_enabled(&self, command: &str, arg: Option<&str>) -> bool {
-        let state = self.shown_state();
-        let window = self.command_window(&state);
-        let marks = self.menu_marks(&state);
-        self.command_enabled_in(&state, window.as_ref(), &marks, command, arg)
-    }
-
     pub(crate) fn command_enabled_in(
         &self,
         state: &yukon_state::BrowserState,
@@ -694,6 +687,9 @@ impl AppCoordinator {
         command: &str,
         arg: Option<&str>,
     ) -> bool {
+        if self.curtain_active() || window.is_some_and(|id| self.private_lock(id).is_some()) {
+            return command == "quit";
+        }
         let peek = window
             .and_then(|w| state.shown_peek(w.as_str()))
             .and_then(|card| state.tab(card.tab_id.as_str()))

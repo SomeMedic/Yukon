@@ -2,7 +2,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use chrono::{DateTime, Datelike, Local};
-use gpui::{App, FontWeight, SharedString, Task, Window, div, prelude::*};
+use gpui::{App, FontWeight, SharedString, Subscription, Task, Window, div, prelude::*};
 use yukon_state::settings::Language;
 
 use super::home::tracked;
@@ -17,7 +17,8 @@ use yukon_theme::layout::home::{
 };
 
 struct MinuteTimer {
-    _task: Task<()>,
+    task: Option<Task<()>>,
+    _visibility: Subscription,
 }
 
 fn until_next_minute(ms: i64) -> Duration {
@@ -25,8 +26,22 @@ fn until_next_minute(ms: i64) -> Duration {
 }
 
 impl MinuteTimer {
-    fn new(cx: &mut Context<Self>) -> Self {
-        let task = cx.spawn(async move |this, cx| {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let task = window.is_visible().then(|| Self::tick(cx));
+        let visibility = cx.observe_window_visibility(window, |timer, visibility, _, cx| {
+            timer.task = visibility.is_visible().then(|| Self::tick(cx));
+            if visibility.is_visible() {
+                cx.notify();
+            }
+        });
+        Self {
+            task,
+            _visibility: visibility,
+        }
+    }
+
+    fn tick(cx: &mut Context<Self>) -> Task<()> {
+        cx.spawn(async move |this, cx| {
             loop {
                 let sleep = until_next_minute(Local::now().timestamp_millis());
                 cx.background_executor().timer(sleep).await;
@@ -34,14 +49,18 @@ impl MinuteTimer {
                     break;
                 }
             }
-        });
-        Self { _task: task }
+        })
     }
+}
+
+pub(super) fn watch_minutes(key: &'static str, window: &mut Window, cx: &mut App) {
+    window.use_keyed_state(key, cx, MinuteTimer::new);
 }
 
 #[derive(IntoElement)]
 pub(super) struct Clock {
     pub(super) p: Palette,
+    pub(super) watch: bool,
     pub(super) language: Language,
     pub(super) frame: Rect,
 }
@@ -102,7 +121,9 @@ fn date(now: &DateTime<Local>, tag: &str) -> (String, String) {
 
 impl RenderOnce for Clock {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        window.use_keyed_state("ntp-minute", cx, |_, cx| MinuteTimer::new(cx));
+        if self.watch {
+            watch_minutes("ntp-minute", window, cx);
+        }
         let now = Local::now();
         let hours = now.format("%H").to_string();
         let minutes = now.format("%M").to_string();

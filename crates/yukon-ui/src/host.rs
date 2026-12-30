@@ -217,7 +217,9 @@ pub enum HostCommand {
 pub type ConditionalDispatch =
     Box<dyn FnOnce(Action, Box<dyn FnOnce(&yukon_state::BrowserState) -> bool>) -> bool>;
 
-pub trait UiHost: crate::primitives::favicon::SiteIcons + Send + Sync + 'static {
+pub trait UiHost:
+    crate::fieldkit::WindowTools + crate::primitives::favicon::SiteIcons + Send + Sync + 'static
+{
     fn supports_browser_themes(&self) -> bool {
         cfg!(target_os = "macos")
     }

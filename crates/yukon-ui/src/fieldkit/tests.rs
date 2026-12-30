@@ -39,7 +39,7 @@ fn commands_do_not_carry_text_across_tools() {
 #[test]
 fn the_picker_routes_each_tool_once_in_display_order() {
     let sections = Tool::GROUPS;
-    assert_eq!(sections.map(<[Tool]>::len), [7, 7, 8, 7, 3]);
+    assert_eq!(sections.map(<[Tool]>::len), [7, 7, 8, 7, 6, 7, 3]);
     for (index, tool) in Tool::all().enumerate() {
         assert_eq!(tool as usize, index);
     }

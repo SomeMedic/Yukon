@@ -52,7 +52,8 @@ pub(super) fn lagoon_tile(side: f32, dark: bool) -> gpui::Div {
 }
 
 fn title(c: &Chrome, frame: Rect) -> AnyElement {
-    let theme = c.p.browser_theme;
+    let palette = home_art::scene_palette(c);
+    let theme = palette.browser_theme;
     let lagoon = theme == BrowserTheme::Lagoon;
     let carbon = theme == BrowserTheme::Carbon;
     let (badge, size, tracking, gap, weight) = match theme {
@@ -80,9 +81,9 @@ fn title(c: &Chrome, frame: Rect) -> AnyElement {
     let ink = if lagoon {
         hsla(RgbaColor::WHITE)
     } else if carbon {
-        c.p.text.opacity(CARBON_MARK_ALPHA)
+        palette.text.opacity(CARBON_MARK_ALPHA)
     } else {
-        c.p.text
+        palette.text
     };
     div()
         .id("ntp-mark")
@@ -143,7 +144,7 @@ pub(super) fn page(
         .when(
             (carbon || !c.wallpaper_home())
                 && !crate::sidebar::search_tabs::is_open(c.window.id.as_str()),
-            |root| root.child(home_art::home_backdrop(theme, c.p.dark)),
+            |root| root.child(home_art::scene_backdrop(c, theme)),
         )
         .when(carbon, |root| {
             root.child(
@@ -156,7 +157,8 @@ pub(super) fn page(
             )
             .when(head.h > space::XL, |body| {
                 body.child(Clock {
-                    p: *c.p,
+                    p: home_art::scene_palette(c),
+                    watch: !home_art::Scene::ticks(c),
                     language: c.state.settings.language,
                     frame: head,
                 })

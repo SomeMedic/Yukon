@@ -14,6 +14,7 @@ const json = '{"routes":[{"title":"Kluane","points":102}]}';
 const fixtures = new Map([
   [origin + "/", [200, "text/html", [
     '<!doctype html><meta charset="utf-8"><title>Kluane</title><link rel="icon" href="data:,">',
+    '<style>html,body{background:rgb(24,92,146);margin:0;min-height:100vh}</style>',
     '<img src="/mountain.svg?private=hidden"><svg width="20" height="12"></svg>',
     '<script>fetch("/missing?token=hidden").then(r=>document.body.dataset.loaded=r.status)</script>',
   ].join("")]],
@@ -87,6 +88,54 @@ async function privacy(app, bundle, page) {
   } finally { background.close(); }
 }
 
+async function cinema(page, context) {
+  const locate = (site = origin) => evaluate(page, context, "cinema", site);
+  assert.equal(await locate(), null);
+  const visible = await page.eval(`(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 480;
+    canvas.height = 270;
+    const ctx = canvas.getContext("2d");
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.style.cssText = "position:fixed;left:10vw;top:15vh;width:60vw;height:50vh;z-index:10";
+    document.body.append(video);
+    video.srcObject = canvas.captureStream(0);
+    ctx.fillStyle = "#316873";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    video.srcObject.getVideoTracks()[0].requestFrame();
+    video.play().catch(() => {});
+    return document.visibilityState === "visible";
+  })()`);
+  try {
+    assert.equal(await locate("https://other.invalid"), null);
+    if (!visible) {
+      assert.equal(await locate(), null);
+      return "скрытый плеер";
+    }
+    const check = async expected => {
+      for (let i = 0; i < 50; i++) {
+        const rect = await locate();
+        if (rect?.length === 4 && rect.every((n, j) => Number.isInteger(n) && Math.abs(n - expected[j]) <= 25)) return;
+        await sleep(100);
+      }
+      assert.fail("Положение тестового видео не совпадает с видимой частью плеера");
+    };
+    await check([1000, 1500, 6000, 5000]);
+    await page.eval('document.querySelector("video").style.left = "70vw"');
+    await check([7000, 1500, 3000, 5000]);
+    return "координаты и перемещение плеера";
+  } finally {
+    await page.eval(`(() => {
+      const video = document.querySelector("video");
+      video.srcObject.getTracks().forEach(track => track.stop());
+      video.remove();
+    })()`);
+    assert.equal(await locate(), null);
+  }
+}
+
 async function inspect(page, app, bundle) {
   const calls = [];
   const failures = [];
@@ -105,6 +154,25 @@ async function inspect(page, app, bundle) {
 
   const first = await open(page, origin + "/", 'document.body.dataset.loaded==="404" && document.images[0].naturalWidth===72');
   const count = calls.length;
+  assert.equal(await evaluate(page, first, "ambient", "https://other.invalid"), null);
+  const colors = await evaluate(page, first, "ambient", origin);
+  if (await page.eval('document.visibilityState === "visible"')) {
+    const canvasNoiseLimit = 2;
+    const [palette, playing] = colors;
+    assert.equal(playing, false);
+    assert.equal(palette.length, 3);
+    for (const color of palette) {
+      assert.ok(Number.isInteger(color) && color >= 0 && color <= 0xffffff);
+      for (const shift of [16, 8, 0]) {
+        const channel = (color >>> shift) & 255;
+        const expected = (0x185c92 >>> shift) & 255;
+        assert.ok(Math.abs(channel - expected) <= canvasNoiseLimit, "ambient channel outside YukonCore canvas noise range");
+      }
+    }
+  } else {
+    assert.equal(colors, null);
+  }
+  assert.equal(calls.length, count);
   const requests = await evaluate(page, first, "requests", { origin, assets: false });
   assert.ok(requests.rows.some(r => r.path === origin + "/missing" && r.status === 404 && r.kind === "fetch"));
   assert.ok(!JSON.stringify(requests).includes("hidden"));
@@ -119,11 +187,14 @@ async function inspect(page, app, bundle) {
 
   await privacy(app, bundle, page);
   assert.equal(calls.length, count);
+  const player = await cinema(page, first);
+  assert.equal(calls.length, count);
   const second = await open(page, origin + "/sample.json", '!!document.querySelector("pre")');
   assert.equal(await evaluate(page, second, "json", origin + "/sample.json", 524288), json);
   assert.equal(await evaluate(page, second, "json", origin + "/sample.json", 12), false);
   assert.equal(await evaluate(page, second, "json", origin + "/", 524288), null);
   assert.deepEqual(failures, []);
+  return player;
 }
 
 async function run() {
@@ -136,12 +207,13 @@ async function run() {
   writeFileSync(file, "<!doctype html><title>Kluane</title><p>Yukon</p>");
   const url = pathToFileURL(file).href;
   const app = await launch(bundle, { ...opts, urls: [url], onboarded: true });
+  let player;
   await withCleanup(async () => {
     assertEngine(await engineCommandLine(app), opts.data);
     const page = await app.page(url, { timeout: 20000 });
     try {
       await uboReady(app.port, { seconds: 35 });
-      await inspect(page, app, bundle);
+      player = await inspect(page, app, bundle);
     }
     finally { page.close(); }
   }, async () => {
@@ -150,7 +222,7 @@ async function run() {
     assert.ok(app.exited && !existsSync(join(opts.data, "Chromium", "SingletonLock")));
     rmSync(root, { recursive: true });
   });
-  console.log("Проверены JSON, HTTP 404, SVG, миниатюры, смена документа, скрытие параметров и блокировка стороннего запроса через uBlock в изолированном Chromium.");
+  console.log(`В изолированном Chromium проверены ${player}, подсветка, JSON, HTTP 404, SVG, миниатюры, смена документа, скрытие параметров и блокировка стороннего запроса через uBlock.`);
 }
 
 if (process.argv[1] === import.meta.filename) {

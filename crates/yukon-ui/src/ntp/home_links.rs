@@ -148,8 +148,9 @@ impl Link<'_> {
 
     fn glyph(self, c: &Chrome, tab: &Tab, side: f32) -> AnyElement {
         let resolved = self.resolve(c.host.as_ref(), &tab.profile_id);
-        visible_mark(&resolved, side, c.p, c.p.dark)
-            .unwrap_or_else(|| self.draw(c, &resolved, side, c.p.dark))
+        let p = super::home_art::scene_palette(c);
+        visible_mark(&resolved, side, &p, p.dark)
+            .unwrap_or_else(|| self.draw(c, &resolved, side, p.dark))
     }
 
     fn draw(self, c: &Chrome, resolved: &Favicon, side: f32, dark: bool) -> AnyElement {
@@ -241,10 +242,13 @@ fn favorite_context(c: &Chrome, tab: &Tab) -> impl Fn(&mut App) -> Option<BarCtx
 
 fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> AnyElement {
     let context = favorite_context(c, tab);
-    let p = *c.p;
+    let p = super::home_art::scene_palette(c);
     let tile = hsla(FAVORITE_LIGHT_TILE);
+    let active = !lagoon && super::home_art::Scene::active(c);
     let (hover, ink) = if lagoon {
         (tile.opacity(opacity::NEAR_OPAQUE), hsla(RgbaColor::BLACK))
+    } else if active {
+        (p.text, hsla(p.browser_theme.colors(p.dark).surface))
     } else {
         (p.control_hover, p.text.opacity(opacity::NEAR_OPAQUE))
     };
@@ -255,7 +259,7 @@ fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> AnyElement {
         }
     })
     .debug_selector(|| "ntp-add-favorite".into())
-    .tooltip(tooltip("Add Bookmark".into(), &p))
+    .tooltip(tooltip("Add Bookmark".into(), c.p))
     .flex_none()
     .size(px(side))
     .flex()
@@ -274,6 +278,14 @@ fn add(c: &Chrome, tab: &Tab, lagoon: bool) -> AnyElement {
                 .continuous_corners()
                 .shadow(tokens::shadows(&LAGOON_TILE_SHADOW, p.dark));
             PushButton::plate_feedback(target, tile, hover, tile.opacity(opacity::STRONG), None)
+        } else if active {
+            PushButton::plate_feedback(
+                target,
+                hover.opacity(opacity::NEAR_OPAQUE),
+                hover,
+                hover.opacity(opacity::STRONG),
+                Some(ink.opacity(opacity::HALF)),
+            )
         } else {
             PushButton::plate_feedback(
                 target,
@@ -322,6 +334,7 @@ fn lagoon(c: &Chrome, tab: &Tab, bar: Rect) -> AnyElement {
 }
 
 fn compact_favorites(c: &Chrome, tab: &Tab, bar: Rect, top: f32) -> AnyElement {
+    let p = super::home_art::scene_palette(c);
     let gap = CANOE_FAVORITES_TOP;
     let inset = if c.p.browser_theme == BrowserTheme::Carbon {
         0.
@@ -350,7 +363,7 @@ fn compact_favorites(c: &Chrome, tab: &Tab, bar: Rect, top: f32) -> AnyElement {
                         .apply(div())
                         .truncate()
                         .min_w_0()
-                        .text_color(c.p.text)
+                        .text_color(p.text)
                         .child(SharedString::from(link.label())),
                 )
                 .map(|button| PushButton::row_feedback(button, c.p))
@@ -426,7 +439,7 @@ fn recents(
         .flatten()
         .take(max_rows)
         .filter_map(|slot| history.entry_at(slot));
-    let p = *c.p;
+    let p = super::home_art::scene_palette(c);
     let label = p.text.opacity(opacity::SLEEPING_TITLE_OPACITY);
     let shortcuts = crate::sidebar::search_tabs::shortcuts(c);
     div()

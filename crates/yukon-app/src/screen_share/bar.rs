@@ -2,6 +2,10 @@ use yukon_ui::host::ScreenShareCommand;
 
 use super::*;
 
+pub(super) fn may_share(state: &yukon_state::BrowserState, tab: &TabId) -> bool {
+    state.tabs.contains_key(tab) && !AppCoordinator::private_tab_locked_in(state, tab)
+}
+
 impl AppCoordinator {
     pub(crate) fn run_screen_share_command(&self, command: ScreenShareCommand) {
         match command {
@@ -56,6 +60,10 @@ impl AppCoordinator {
         };
         if webkit {
             yukon_telemetry::counts::count("webkit_tab_shares_refused");
+            self.answer_display_request(tab, shown, None, false);
+            return;
+        }
+        if self.private_tab_locked(shared) || self.private_tab_locked(tab) {
             self.answer_display_request(tab, shown, None, false);
             return;
         }
@@ -277,7 +285,10 @@ impl AppCoordinator {
         let Some(page) = self.sharing_page(capturer, shown) else {
             return;
         };
-        if self.live_shares(capturer, page) > 1 {
+        if self.private_tab_locked(tab)
+            || self.private_tab_locked(capturer)
+            || self.live_shares(capturer, page) > 1
+        {
             return;
         }
         let capturing = match page {

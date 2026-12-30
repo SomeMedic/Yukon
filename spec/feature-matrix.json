@@ -40,6 +40,15 @@
         "stub:yukon-app.link_sources#current_sender"
       ]
     },
+    "ambient-mode": {
+      "title": "Tint the window edges locally from page and video colors",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "audio-mixer": {
     "title": "Window tab media level controls and temporary solo playback",
     "core": "yukon-app, yukon-ui",
@@ -76,6 +85,15 @@
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
     },
+    "cinema-mode": {
+      "title": "Dim the page around the visible video while hiding browser controls",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "clean-link": {
       "title": "Copy a link without recognized tracking parameters",
       "core": "yukon-app, yukon-ui, yukon-omnibox",
@@ -93,6 +111,15 @@
       "linux": "shared",
       "iphone": "shared",
       "android": "shared"
+    },
+    "command-wheel": {
+      "title": "Choose contextual actions in a radial menu at the pointer",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
     },
     "content-blocking": {
       "title": "Ad, tracker, and cookie banner blocking",
@@ -147,6 +174,15 @@
       "linux": "shared",
       "iphone": "shared",
       "android": "shared"
+    },
+    "dynamic-landscapes": {
+      "title": "Light new tab landscapes according to the local time of day",
+      "core": "yukon-app, yukon-ui, yukon-theme",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
     },
     "element-zap": {
       "title": "Hide Distracting Items (Element Zap)",
@@ -256,6 +292,18 @@
       "iphone": "implemented",
       "android": "implemented"
     },
+    "mouse-gesture-bindings": {
+      "title": "Assign mouse gestures per profile with a trail and a command preview",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine",
+      "needs": [
+        "stub:yukon-app.mouse_gestures#install"
+      ]
+    },
     "multi-account": {
       "title": "Temporary shared WebKit sessions for multiple accounts",
       "core": "yukon-app, yukon-ui",
@@ -340,9 +388,27 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "privacy-curtain": {
+      "title": "Present only a chosen document and conceal other browser windows",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "privacy-dashboard": {
       "title": "Local protection counts from the bundled uBlock extension",
       "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
+    "private-lock": {
+      "title": "Lock a tab or workspace behind fresh device authentication",
+      "core": "yukon-app, yukon-ui, yukon-sync",
       "macos": "implemented",
       "linux": "tracked:#12460",
       "windows": "tracked:#12460",
@@ -398,6 +464,15 @@
         "stub:yukon-webkit.responsive#snapshot"
       ]
     },
+    "saved-pairs": {
+      "title": "Reopen saved page pairs with their split layout",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "sidebar-library": {
       "title": "Library page past the first Space",
       "core": "platform-native",
@@ -416,6 +491,15 @@
     "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
     "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
   },
+    "site-reset": {
+      "title": "Review and clear storage for one site in the current profile or container",
+      "core": "yukon-app, yukon-ui, yukon-webkit",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "smart-screenshots": {
     "title": "Region and element captures with a local annotation editor",
     "core": "yukon-app, yukon-ui",
@@ -437,6 +521,15 @@
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
     },
+    "snooze-tabs": {
+      "title": "Schedule background tabs to return at a chosen time",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "spaces": {
       "title": "Spaces / Profiles",
       "core": "yukon-sync-merge, yukon-mobile-store",
@@ -449,6 +542,15 @@
         "op:profile.unloadIdleProfile"
       ]
     },
+    "spatial-overview": {
+      "title": "Navigate profile tabs, documents and notes in a zoomable map",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "split-sync": {
       "title": "Two-way document scrolling in Chromium split panes",
       "core": "yukon-app, yukon-ui",
@@ -457,6 +559,15 @@
       "windows": "shared",
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
+    "tab-collections": {
+      "title": "Collect tabs and notes and preview links or Markdown before copying",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
     },
     "tab-groups-and-tidy": {
       "title": "Tab groups and Tidy Tabs",
@@ -563,6 +674,15 @@
     "visual-diff": {
       "title": "Compare two visible Chromium frames against a profile-local reference",
       "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
+    "weather-engine": {
+      "title": "Choose rain, snow, fog or clouds for new tabs without location access",
+      "core": "yukon-app, yukon-ui, yukon-theme",
       "macos": "implemented",
       "linux": "tracked:#12460",
       "windows": "tracked:#12460",

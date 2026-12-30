@@ -1,5 +1,7 @@
 use crate::{BrowserTheme, RgbaColor, tokens::ShadowLevel};
 
+pub mod scenes;
+
 pub const CUSTOM_GLASS_BRIGHTNESS: f32 = 0.58;
 
 pub fn custom_wallpaper_wash(theme: BrowserTheme, dark: bool) -> (f32, RgbaColor, RgbaColor) {

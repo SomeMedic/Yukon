@@ -61,7 +61,7 @@ impl Chrome<'_> {
 pub(super) fn backdrop(c: &Chrome, theme: BrowserTheme, home: bool) -> AnyElement {
     let colors = theme.colors(c.p.dark);
     if home && theme != BrowserTheme::Carbon {
-        return crate::ntp::home_backdrop(theme, c.p.dark);
+        return crate::ntp::scene_backdrop(c, theme);
     }
     if theme == BrowserTheme::Lagoon
         && c.p.glass

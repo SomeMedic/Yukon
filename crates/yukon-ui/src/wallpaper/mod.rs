@@ -81,7 +81,11 @@ struct Library {
 impl Global for Library {}
 
 pub(crate) fn custom_lagoon(dark: bool, cx: &App) -> bool {
-    let scene = Scene::new(BrowserTheme::Lagoon, dark);
+    has_custom(BrowserTheme::Lagoon, dark, cx)
+}
+
+pub(crate) fn has_custom(theme: BrowserTheme, dark: bool, cx: &App) -> bool {
+    let scene = Scene::new(theme, dark);
     cx.try_global::<Library>()
         .is_some_and(|lib| lib.slots[scene.0].custom.is_some())
 }

@@ -157,6 +157,23 @@ fn failure(action: &str, message: &str) -> Panel {
     panel
 }
 
+pub(super) fn summaries(
+    root: &std::path::Path,
+    state: &BrowserState,
+    profile: &ProfileId,
+) -> std::io::Result<Vec<super::spatial::Saved>> {
+    let key = owner(state, profile).ok_or(std::io::ErrorKind::PermissionDenied)?;
+    Ok(Book::read(root, key)?
+        .notes
+        .into_iter()
+        .map(|note| super::spatial::Saved {
+            title: note.text,
+            site: note.site,
+            reference: super::spatial::Reference::Note(note.revision),
+        })
+        .collect())
+}
+
 pub(super) async fn run(
     app: &AppCoordinator,
     window: &WindowId,

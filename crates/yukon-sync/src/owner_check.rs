@@ -6,6 +6,7 @@ use parking_lot::Mutex;
 
 use crate::platform::owner_check as platform;
 
+pub const SUPPORTED: bool = crate::platform::OWNER_CHECK_SUPPORTED;
 pub const VALIDITY: Duration = Duration::from_secs(60);
 pub const REASON: &str = "show your sync recovery phrase";
 
@@ -25,6 +26,14 @@ pub fn test_grant(test: Option<&str>) -> bool {
 
 pub fn background() -> bool {
     std::env::var("YUKON_BACKGROUND").is_ok_and(|v| matches!(v.trim(), "1" | "true" | "yes"))
+}
+
+pub fn confirm_fresh(reason: &str) -> bool {
+    fresh_with(reason, background(), platform::evaluate)
+}
+
+fn fresh_with(reason: &str, hidden: bool, evaluate: impl FnOnce(&str) -> bool) -> bool {
+    !hidden && evaluate(reason)
 }
 
 pub fn confirm(reason: &str) -> bool {
@@ -90,7 +99,12 @@ mod tests {
             never
         ));
         assert!(confirm_with(REASON, false, None, never));
+        assert!(!fresh_with(REASON, true, never));
+        assert!(!fresh_with(REASON, false, |_| false));
         revoke();
+        assert!(fresh_with(REASON, false, yes));
+        assert!(!fresh_with(REASON, false, |_| false));
+        assert!(!confirm_with(REASON, true, None, never));
         assert!(!confirm_with(REASON, false, None, |_| {
             revoke();
             true

@@ -6,7 +6,7 @@ mod home_layout;
 mod home_links;
 mod private;
 pub(crate) use home::tracked;
-pub(crate) use home_art::wallpaper_motion;
+pub(crate) use home_art::{Scene, scene_backdrop, scene_dark, wallpaper_motion};
 pub use home_art::{home_backdrop, wallpaper, yukon_logo};
 pub(crate) use home_links::overview_favorites;
 pub mod motion;

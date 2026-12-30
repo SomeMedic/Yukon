@@ -88,6 +88,23 @@ pub const fn alt_key_label(platform: Platform) -> &'static str {
     }
 }
 
+pub fn command_wheel_label() -> String {
+    command_wheel_shortcut().format(PLATFORM)
+}
+
+pub fn command_wheel_shortcut() -> crate::shortcuts::Shortcut {
+    use crate::shortcuts::{Key, Modifiers, Shortcut};
+
+    Shortcut::new(
+        Key::Char('y'),
+        Modifiers {
+            option: true,
+            command: true,
+            ..Default::default()
+        },
+    )
+}
+
 pub const fn extension_folder_stays(platform: Platform) -> &'static str {
     match platform {
         Platform::Mac => "The extension's folder stays on your Mac.",

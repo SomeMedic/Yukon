@@ -4,6 +4,7 @@ pub(crate) mod host;
 #[cfg_attr(windows, path = "../owner_check/windows.rs")]
 #[cfg_attr(not(windows), path = "../owner_check/platform.rs")]
 pub(crate) mod owner_check;
+pub(crate) const OWNER_CHECK_SUPPORTED: bool = cfg!(windows);
 #[path = "../store/durable/sync.rs"]
 pub(crate) mod sync;
 #[path = "../drive/oauth/token_store.rs"]

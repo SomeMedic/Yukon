@@ -29,6 +29,7 @@ mod notes;
 mod picker;
 mod preview;
 pub(crate) mod shelf;
+mod spatial;
 
 struct HomeTools {
     home_page: bool,
@@ -45,6 +46,7 @@ struct Hub {
     editing: notes::Editing,
     palette: Palette,
     deck: deck::Cursor,
+    spatial: spatial::Camera,
     gallery: preview::Gallery,
     pending: Option<gpui::Task<()>>,
     compared: u64,
@@ -114,16 +116,21 @@ impl HomeTools {
         session_busy: bool,
     ) -> AnyElement {
         let p = &self.p;
-        let compact = matches!(tool, Tool::Parking | Tool::Islands | Tool::Stack)
-            || tool == Tool::Json && !row.section
+        let compact = matches!(
+            tool,
+            Tool::Parking | Tool::Islands | Tool::Stack | Tool::Gestures
+        ) || tool == Tool::Json && !row.section
             || matches!(tool, Tool::Requests | Tool::Assets)
                 && !row.section
                 && row.buttons.len() == 1
                 && row.buttons[0].action.starts_with("detail:");
         let heading = tool == Tool::Parking && row.section;
-        let inline = compact
-            && !row.title.is_empty()
-            && (row.buttons.len() <= 1 || self.page.w >= tools::GRID_MIN_WIDTH);
+        let single_action = matches!(tool, Tool::Collections | Tool::Pairs | Tool::Snooze)
+            && !row.section
+            && row.buttons.len() == 1;
+        let inline = !row.title.is_empty()
+            && (single_action
+                || compact && (row.buttons.len() <= 1 || self.page.w >= tools::GRID_MIN_WIDTH));
         let text = div()
             .min_w_0()
             .flex()
@@ -192,7 +199,9 @@ impl HomeTools {
                     .border_color(p.accent.opacity(opacity::MARKER))
             })
             .when(inline && (row.section || tool == Tool::Parking), |el| {
-                let glyph = if row.section {
+                let glyph = if tool == Tool::Gestures {
+                    Icon::Compass
+                } else if row.section {
                     Icon::Folder
                 } else {
                     Icon::Globe
@@ -225,10 +234,29 @@ impl HomeTools {
                             let action = b.action.clone();
                             let id = SharedString::from(format!("tool-row-{i}-{k}"));
                             let activate =
-                                move |_: &gpui::ClickEvent, _: &mut Window, cx: &mut App| {
+                                move |_: &gpui::ClickEvent, window: &mut Window, cx: &mut App| {
                                     ui.update(cx, |hub, cx| {
                                         if !hub.session.busy && hub.session.selected == Some(tool) {
-                                            hub.request(tool, action.clone(), cx);
+                                            if tool == Tool::Wheel && action == "wheel:open" {
+                                                hub.reset(false, cx);
+                                                window.dispatch_action(
+                                                    Box::new(crate::window::wheel::OpenWheel),
+                                                    cx,
+                                                );
+                                            } else if tool == Tool::Cinema && action == "cinema:enter" {
+                                                if let Some(video) = hub.session.panel.video {
+                                                    let start = crate::window::browser_window::StartCinema {
+                                                        tab: hub.origin.tab.clone(),
+                                                        navigation: hub.navigation,
+                                                        generation: hub.generation,
+                                                        video,
+                                                    };
+                                                    hub.reset(false, cx);
+                                                    window.dispatch_action(Box::new(start), cx);
+                                                }
+                                            } else {
+                                                hub.request(tool, action.clone(), cx);
+                                            }
                                         }
                                     });
                                 };
@@ -277,7 +305,7 @@ impl HomeTools {
             INSET
         };
         let narrow = width < tools::GRID_MIN_WIDTH;
-        let tight = width < 410.;
+        let tight = width < 520.;
         let header = BUTTON + space::M + 2. * space::L;
         let editing = session.panel.editor.is_some();
         let working = session.busy
@@ -320,10 +348,9 @@ impl HomeTools {
                                 }),
                         )
                     })
-                    .when(
-                        session.selected.is_some() || width >= tools::MAX_WIDTH,
-                        |head| head.child(picker::heading(session.selected, p, true)),
-                    )
+                    .when_some(session.selected, |head, tool| {
+                        head.child(picker::heading(tool, p))
+                    })
                     .when(session.selected.is_none(), |head| {
                         head.child(
                             Segmented::new("tools-category", hub.category, p)
@@ -337,6 +364,8 @@ impl HomeTools {
                                     tight.then_some(Icon::Hammer),
                                 )
                                 .option(t("Protection"), tight.then_some(Icon::Shield))
+                                .option(t("Style"), tight.then_some(Icon::Palette))
+                                .option(t("Sessions"), tight.then_some(Icon::Briefcase))
                                 .on_select(move |index, window, cx| {
                                     switch.update(cx, |hub, cx| {
                                         hub.category = index;

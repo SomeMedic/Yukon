@@ -51,6 +51,7 @@ impl ToolMount {
                 editing: notes::Editing::default(),
                 palette: p,
                 deck: deck::Cursor::default(),
+                spatial: spatial::Camera::default(),
                 session: Session::default(),
                 origin: origin.clone(),
                 navigation,
@@ -133,6 +134,13 @@ impl ToolMount {
                     }
                 });
             });
+        }
+        if let Some(map) = spatial::overlay(ui, c.p, c.layout.width, c.layout.height, cx) {
+            return div()
+                .absolute()
+                .inset_0()
+                .child(gpui::deferred(map).with_priority(PANEL_PRIORITY))
+                .into_any_element();
         }
         let page = c.layout.page();
         let theme = c.layout.browser_theme;

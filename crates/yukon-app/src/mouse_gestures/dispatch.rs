@@ -6,6 +6,12 @@ use crate::mouse_gestures::{GestureAction, Route, Site, little_target, route};
 impl AppCoordinator {
     pub(crate) fn run_mouse_gesture(&self, site: &Site, action: GestureAction) -> bool {
         let state = self.store().snapshot();
+        if self.curtain_active()
+            || self.private_lock(&site.window).is_some()
+            || AppCoordinator::private_tab_locked_in(&state, &site.tab)
+        {
+            return false;
+        }
         let route = route(&state, &site.window, &site.tab, action.command);
         match route {
             Route::Drop => return false,

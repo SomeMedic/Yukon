@@ -22,6 +22,13 @@ struct CommandTarget<'a> {
 }
 
 impl AppCoordinator {
+    pub fn command_enabled(&self, command: &str, arg: Option<&str>) -> bool {
+        let state = self.shown_state();
+        let window = self.command_window(&state);
+        let marks = self.menu_marks(&state);
+        self.command_enabled_in(&state, window.as_ref(), &marks, command, arg)
+    }
+
     fn menu_action(&self, action: Action) -> Result<CommandOutcome, String> {
         self.dispatch_action(action)
             .map(|_| CommandOutcome::Ran)
@@ -104,6 +111,20 @@ impl AppCoordinator {
             .cloned();
         *on_peek = untargeted && peek_page.is_some();
         let tab = target_tab.or(front_page);
+        if command != "quit"
+            && (self.curtain_active()
+                || window
+                    .as_ref()
+                    .is_some_and(|id| self.private_lock(id).is_some())
+                || tab
+                    .as_ref()
+                    .is_some_and(|id| AppCoordinator::private_tab_locked_in(&state, id)))
+        {
+            return Err(yukon_ui::i18n::t(
+                "This command is unavailable while the window is protected.",
+            )
+            .to_owned());
+        }
         let run_window = window.clone();
         let need_window = || window.clone().ok_or_else(|| "there's no window".to_owned());
         let need_tab = || tab.clone().ok_or_else(|| "there's no tab".to_owned());

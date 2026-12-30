@@ -1,6 +1,41 @@
-use yukon_state::{ProfileId, TabId, WindowId};
+use std::sync::Arc;
+use yukon_state::{BrowserState, ProfileId, TabId, WindowId};
 
 mod view;
+pub type AmbientSample = futures::channel::oneshot::Receiver<Option<([u32; 3], bool)>>;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub struct Atmosphere {
+    pub dynamic: bool,
+    pub weather: Weather,
+    pub ambient: bool,
+    pub wheel: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Weather {
+    #[default]
+    Off,
+    Rain,
+    Snow,
+    Fog,
+    Clouds,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Curtain {
+    Present(TabId, u64),
+    Hidden,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LockScope {
+    Tab,
+    Workspace,
+}
+
 pub(crate) use view::mount::ToolMount;
 pub(crate) use view::shelf::shelf_overlay;
 pub use view::shelf::{ShelfAction, ShelfSnapshot, ShelfValue};
@@ -41,10 +76,23 @@ pub enum Tool {
     Privacy,
     Permissions,
     Cleaner,
+    Curtain,
+    Reset,
+    Lock,
+    Landscapes,
+    Weather,
+    Ambient,
+    Wheel,
+    Gestures,
+    Cinema,
+    Spatial,
+    Snooze,
+    Pairs,
+    Collections,
 }
 
 impl Tool {
-    const GROUPS: [&[Self]; 5] = [
+    const GROUPS: [&[Self]; 7] = [
         &[
             Self::Timeline,
             Self::Tiles,
@@ -82,9 +130,26 @@ impl Tool {
             Self::Requests,
             Self::Assets,
         ],
-        &[Self::Privacy, Self::Permissions, Self::Cleaner],
+        &[
+            Self::Privacy,
+            Self::Permissions,
+            Self::Cleaner,
+            Self::Curtain,
+            Self::Reset,
+            Self::Lock,
+        ],
+        &[
+            Self::Landscapes,
+            Self::Weather,
+            Self::Ambient,
+            Self::Wheel,
+            Self::Gestures,
+            Self::Cinema,
+            Self::Spatial,
+        ],
+        &[Self::Snooze, Self::Pairs, Self::Collections],
     ];
-    const COUNT: usize = Self::Cleaner as usize + 1;
+    const COUNT: usize = Self::Collections as usize + 1;
 
     #[cfg(test)]
     fn all() -> impl Iterator<Item = Self> {
@@ -157,8 +222,27 @@ pub struct Preview {
     pub bgra: std::sync::Arc<[u8]>,
 }
 
+pub type CinemaSample = futures::channel::oneshot::Receiver<Option<[u16; 4]>>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpatialKind {
+    Tab,
+    Document,
+    Note,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpatialItem {
+    pub kind: SpatialKind,
+    pub title: String,
+    pub detail: String,
+    pub action: String,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Panel {
+    pub spatial: Vec<SpatialItem>,
+    pub video: Option<[u16; 4]>,
     pub prompt: Option<Prompt>,
     pub previews: Vec<Preview>,
     pub dismiss: bool,
@@ -297,5 +381,49 @@ impl Session {
         self.busy = false;
         self.panel = panel;
         true
+    }
+}
+
+pub trait WindowTools {
+    fn atmosphere(&self, _profile: &ProfileId) -> crate::fieldkit::Atmosphere {
+        Default::default()
+    }
+
+    fn cinema_video(&self, _origin: Origin, _navigation: u64) -> CinemaSample {
+        futures::channel::oneshot::channel().1
+    }
+
+    fn landscape_minute(&self) -> Option<u16> {
+        None
+    }
+
+    fn sample_ambient(
+        &self,
+        _origin: crate::fieldkit::Origin,
+        _navigation: u64,
+    ) -> crate::fieldkit::AmbientSample {
+        futures::channel::oneshot::channel().1
+    }
+
+    fn curtain(&self, _window: &WindowId) -> Option<crate::fieldkit::Curtain> {
+        None
+    }
+
+    fn end_curtain(&self) {}
+
+    fn private_lock(&self, _window: &WindowId) -> Option<crate::fieldkit::LockScope> {
+        None
+    }
+
+    fn protect_tab_details(&self, state: Arc<BrowserState>) -> Arc<BrowserState> {
+        state
+    }
+
+    fn private_tab_locked(&self, _tab: &TabId) -> bool {
+        false
+    }
+
+    fn unlock_private(&self, _window: &WindowId) -> futures::channel::oneshot::Receiver<bool> {
+        futures::channel::oneshot::channel().1
     }
 }

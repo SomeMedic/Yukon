@@ -59,7 +59,7 @@ pub(super) fn shoot() {
     });
 }
 
-fn page_image(width: u32, height: u32) -> Arc<gpui::Image> {
+pub(super) fn page_image(width: u32, height: u32) -> Arc<gpui::Image> {
     let mut image =
         image::RgbaImage::from_raw(width, height, trail_page(width, height, true).to_vec())
             .unwrap();
@@ -119,7 +119,7 @@ fn inspect_site(shot: &mut Shot, name: &str, width: f32, height: u32) {
         (
             4,
             "privacy-tools",
-            3,
+            6,
             [
                 (0, "privacy", privacy()),
                 (1, "permissions", permissions()),
@@ -136,7 +136,7 @@ fn inspect_site(shot: &mut Shot, name: &str, width: f32, height: u32) {
         assert!(panel.left() <= sections.left() && sections.right() <= close.left());
         assert!(close.right() <= panel.right() && panel.right() <= gpui::px(width));
         let mut edge = sections.left();
-        for index in 0..5 {
+        for index in 0..6 {
             let item = drawn_now(shot, &format!("tools-category:{index}")).unwrap();
             assert!(
                 item.left() >= edge && item.right() <= close.left(),

@@ -1,3 +1,5 @@
+mod atlas;
+mod atmosphere;
 mod capture_editor;
 mod command_bar;
 mod containers;
@@ -345,6 +347,8 @@ pub fn main() {
         ("home-tools", home_tools::shoot),
         ("materials", home_tools::materials),
         ("development", home_tools::development),
+        ("atmosphere", atmosphere::shoot),
+        ("atlas", atlas::shoot),
         ("inspection", inspection::shoot),
         ("drop-shelf", drop_shelf::shoot),
         ("capture-editor", capture_editor::shoot),

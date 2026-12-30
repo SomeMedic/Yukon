@@ -22,7 +22,35 @@ use crate::mouse_gestures::{
 
 const RIGHT_BUTTON: usize = 1 << 1;
 
+#[derive(PartialEq, Eq)]
+struct Source {
+    profile: yukon_state::ProfileId,
+    generation: u64,
+    navigation: u64,
+    assignments: crate::fieldkit::gestures::Bindings,
+}
+
+fn source(app: &AppCoordinator, site: &Site) -> Option<Source> {
+    let state = app.store().snapshot();
+    let tab = state.tabs.get(&site.tab)?;
+    if !state.settings.mouse_gestures
+        || tab.window_id != site.window
+        || app.curtain_active()
+        || app.private_lock(&site.window).is_some()
+        || AppCoordinator::private_tab_locked_in(&state, &site.tab)
+    {
+        return None;
+    }
+    Some(Source {
+        profile: tab.profile_id.clone(),
+        generation: tab.profile_generation,
+        navigation: tab.page.nav_seq,
+        assignments: crate::fieldkit::gestures::bindings(&state, &tab.profile_id),
+    })
+}
+
 thread_local! {
+    static SOURCE: RefCell<Option<Source>> = const { RefCell::new(None) };
     static PRESS: RefCell<Option<Retained<NSEvent>>> = const { RefCell::new(None) };
     static PAGE: RefCell<Option<objc2::rc::Weak<AnyObject>>> = const { RefCell::new(None) };
     static WINDOW: RefCell<Option<Retained<AnyObject>>> = const { RefCell::new(None) };
@@ -199,7 +227,21 @@ fn began(me: &AppCoordinator, event: NonNull<NSEvent>) -> bool {
         .and_then(|window| site_at(me, window, at));
     let screen = screen_point(shown);
     let driving = DRIVING.get();
-    let verdict = tracker(|t| t.press(shown.timestamp(), site, point(at), screen, driving));
+    let snapshot = site.as_ref().and_then(|site| source(me, site));
+    let verdict = tracker(|t| {
+        let verdict = t.press(
+            shown.timestamp(),
+            site.filter(|_| snapshot.is_some()),
+            point(at),
+            screen,
+            driving,
+        );
+        if let Some(source) = &snapshot {
+            t.bind(source.assignments.clone());
+        }
+        verdict
+    });
+    SOURCE.set(snapshot);
     if verdict == Verdict::Pass {
         return true;
     }
@@ -233,7 +275,7 @@ fn moved(event: &NSEvent) -> bool {
         Verdict::Pass => true,
         Verdict::Swallow => false,
         Verdict::Draw { points, title } => {
-            draw(&points, title);
+            draw(&points, title.map(yukon_ui::i18n::t));
             false
         }
     }
@@ -263,9 +305,13 @@ fn ended(me: &AppCoordinator, event: &NSEvent) -> bool {
     let screen = screen_point(event);
     let serial = GESTURE.get();
     let pressed = tracker(|t| t.pressed());
-    let there = pressed
-        .as_ref()
-        .is_some_and(|(site, at)| still_there(me, window.as_deref(), site, *at));
+    let there = pressed.as_ref().is_some_and(|(site, at)| {
+        if !still_there(me, window.as_deref(), site, *at) {
+            return false;
+        }
+        source(me, site)
+            .is_some_and(|live| SOURCE.with_borrow(|saved| saved.as_ref() == Some(&live)))
+    });
     if GESTURE.get() != serial {
         return false;
     }
@@ -336,6 +382,7 @@ fn shut_down_on_main() {
 }
 
 fn finish() {
+    SOURCE.set(None);
     WINDOW.set(None);
     PRESS.set(None);
     PAGE.set(None);

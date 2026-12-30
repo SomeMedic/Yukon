@@ -6,7 +6,15 @@ use std::time::Duration;
 const PAGER_RECHECK: Duration = Duration::from_millis(100);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+enum MenuPrivacy {
+    Ordinary,
+    Redacted,
+    Shielded,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct MenuSyncKey {
+    privacy: MenuPrivacy,
     menu_revision: u64,
     live_revision: u64,
     extension_lists_revision: u64,
@@ -192,7 +200,19 @@ impl Shell {
                 peek_tab.map(|id| bridge.readers.status(id)),
             )
         };
+        let presenting = self.coordinator.curtain_active();
+        let shield = presenting
+            || command_window
+                .as_ref()
+                .is_some_and(|id| self.coordinator.private_lock(id).is_some());
         MenuSyncKey {
+            privacy: if shield {
+                MenuPrivacy::Shielded
+            } else if self.coordinator.has_private_locks() {
+                MenuPrivacy::Redacted
+            } else {
+                MenuPrivacy::Ordinary
+            },
             menu_revision,
             live_revision: crate::live::hub().map_or(0, |hub| hub.revision()),
             extension_lists_revision,
@@ -280,6 +300,7 @@ impl Shell {
         if self.mode == ShellMode::Hosted
             && (self.menus.signature.is_some() || self.presented_browser)
             && !window_changed
+            && key.privacy == MenuPrivacy::Ordinary
             && (self.menu_waits_for_pager(&key, &state, cx) || !self.menu_idle(&key, cx))
         {
             self.menus.deferred = true;
@@ -288,8 +309,16 @@ impl Shell {
         self.menus.pending = None;
         self.menus.deferred = false;
         self.menus.rebuilds = self.menus.rebuilds.wrapping_add(1);
-        let mut context = native::menu_context(&state, &self.coordinator.recently_closed());
-        context.extensions = self.coordinator.menu_extensions(&state);
+        let context = if key.privacy != MenuPrivacy::Ordinary {
+            yukon_engine::macos::menu::MenuContext {
+                app_name: "Yukon".into(),
+                ..Default::default()
+            }
+        } else {
+            let mut context = native::menu_context(&state, &self.coordinator.recently_closed());
+            context.extensions = self.coordinator.menu_extensions(&state);
+            context
+        };
         let live_marks = self.coordinator.menu_marks(&state);
         let coordinator = &self.coordinator;
         let available = |command: &str, arg: Option<&str>| {
@@ -318,6 +347,7 @@ impl Shell {
             .map_or(0, |bar| native::availability_signature(bar, &available));
         let signature = native::titled_signature(&context, &titles)
             .wrapping_add(u64::from(on_top))
+            .wrapping_add(u64::from(key.privacy == MenuPrivacy::Shielded) << 50)
             .wrapping_add(native::marks_signature(&marks))
             .wrapping_add(availability)
             .wrapping_add(yukon_ui::i18n::active().index() << 48);
@@ -360,6 +390,17 @@ impl Shell {
         localize_menus(&mut bar.menus);
         let mut dock = yukon_engine::macos::dock_menu::dock_menu(&context);
         localize_menus(std::slice::from_mut(&mut dock));
+        if key.privacy == MenuPrivacy::Shielded {
+            use yukon_engine::macos::menu::MenuItem;
+            bar.menus.truncate(1);
+            if let Some(app) = bar.menus.first_mut() {
+                app.items.retain(|item| {
+                    matches!(item, MenuItem::Standard(_))
+                        || matches!(item, MenuItem::Command(command) if command.command == "quit")
+                });
+            }
+            dock.items.clear();
+        }
         if context.profiles.len() == 2 {
             for item in &mut dock.items {
                 if let yukon_engine::macos::menu::MenuItem::Command(command) = item

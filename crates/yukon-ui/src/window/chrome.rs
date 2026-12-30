@@ -119,6 +119,8 @@ impl ChromeUi {
 #[derive(Clone, Default)]
 pub(crate) struct RenderMemo {
     pip: std::cell::OnceCell<crate::host::PipTabs>,
+    pub(crate) custom_wallpaper: bool,
+    pub(crate) scenery: std::cell::OnceCell<crate::ntp::Scene>,
     pub(crate) drops: std::cell::OnceCell<crate::sidebar::drag::DropContext>,
 }
 

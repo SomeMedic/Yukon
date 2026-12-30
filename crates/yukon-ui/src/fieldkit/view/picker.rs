@@ -45,6 +45,19 @@ impl Tool {
             Self::Privacy => t("Protection report"),
             Self::Permissions => t("Temporary access"),
             Self::Cleaner => t("Clean link"),
+            Self::Curtain => t("Presentation mode"),
+            Self::Reset => t("Reset site"),
+            Self::Lock => t("Private lock"),
+            Self::Landscapes => t("Dynamic landscapes"),
+            Self::Weather => t("Weather"),
+            Self::Ambient => t("Ambient light"),
+            Self::Wheel => t("Command wheel"),
+            Self::Gestures => t("Mouse gestures"),
+            Self::Cinema => t("Cinema mode"),
+            Self::Spatial => t("Spatial overview"),
+            Self::Snooze => t("Snooze tabs"),
+            Self::Pairs => t("Saved pairs"),
+            Self::Collections => t("Tab collections"),
         }
     }
 
@@ -82,6 +95,19 @@ impl Tool {
             Self::Privacy => t("See what uBlock blocked"),
             Self::Permissions => t("Manage camera, mic and location"),
             Self::Cleaner => t("Remove tracking tags before copying"),
+            Self::Curtain => t("Share just the current page"),
+            Self::Reset => t("Clear cookies and site data"),
+            Self::Lock => t("Lock a tab or workspace"),
+            Self::Landscapes => t("Follow the local time of day"),
+            Self::Weather => t("Rain, snow, fog or clouds"),
+            Self::Ambient => t("Match the page or video"),
+            Self::Wheel => t("Quick actions at the pointer"),
+            Self::Gestures => t("Draw shortcuts on a page"),
+            Self::Cinema => t("Dim everything around a video"),
+            Self::Spatial => t("Explore tabs, documents and notes"),
+            Self::Snooze => t("Bring pages back at a chosen time"),
+            Self::Pairs => t("Reopen two pages side by side"),
+            Self::Collections => t("Gather links and notes to share"),
         }
     }
 
@@ -124,6 +150,19 @@ impl Tool {
                     Self::Privacy => include_bytes!("../../../assets/fieldkit/privacy.svg"),
                     Self::Permissions => include_bytes!("../../../assets/fieldkit/permissions.svg"),
                     Self::Cleaner => include_bytes!("../../../assets/fieldkit/cleaner.svg"),
+                    Self::Curtain => include_bytes!("../../../assets/fieldkit/curtain.svg"),
+                    Self::Reset => include_bytes!("../../../assets/fieldkit/reset.svg"),
+                    Self::Lock => include_bytes!("../../../assets/fieldkit/lock.svg"),
+                    Self::Landscapes => include_bytes!("../../../assets/fieldkit/landscapes.svg"),
+                    Self::Weather => include_bytes!("../../../assets/fieldkit/weather.svg"),
+                    Self::Ambient => include_bytes!("../../../assets/fieldkit/ambient.svg"),
+                    Self::Wheel => include_bytes!("../../../assets/fieldkit/wheel.svg"),
+                    Self::Gestures => include_bytes!("../../../assets/fieldkit/gestures.svg"),
+                    Self::Cinema => include_bytes!("../../../assets/fieldkit/cinema.svg"),
+                    Self::Spatial => include_bytes!("../../../assets/fieldkit/spatial.svg"),
+                    Self::Snooze => include_bytes!("../../../assets/fieldkit/snooze.svg"),
+                    Self::Pairs => include_bytes!("../../../assets/fieldkit/pairs.svg"),
+                    Self::Collections => include_bytes!("../../../assets/fieldkit/collections.svg"),
                 };
                 Arc::new(Image::from_bytes(ImageFormat::Svg, bytes.to_vec()))
             })
@@ -131,26 +170,22 @@ impl Tool {
     }
 }
 
-pub(super) fn heading(tool: Option<Tool>, p: &Palette, compact: bool) -> gpui::Div {
-    let image = tool.map_or_else(crate::ntp::yukon_logo, Tool::artwork);
+pub(super) fn heading(tool: Tool, p: &Palette) -> gpui::Div {
     div()
         .flex()
         .flex_1()
         .min_w_0()
         .items_center()
         .gap(px(space::ML))
-        .when(tool.is_none(), |row| row.pl(px(space::XS)))
-        .child(img(image).flex_none().size(px(space::XXXL)))
-        .when(!compact || tool.is_some(), |row| {
-            row.child(
-                TextRole::Heading
-                    .apply(div())
-                    .min_w_0()
-                    .truncate()
-                    .text_color(p.text)
-                    .child(tool.map_or(t("Yukon tools"), Tool::title)),
-            )
-        })
+        .child(img(tool.artwork()).flex_none().size(px(space::XXXL)))
+        .child(
+            TextRole::Heading
+                .apply(div())
+                .min_w_0()
+                .truncate()
+                .text_color(p.text)
+                .child(tool.title()),
+        )
 }
 
 fn landscape(p: &Palette, base: Hsla, width: f32) -> gpui::Div {

@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
+use serde_json::{Value, json};
 use yukon_engine::{
     EngineEvent, EngineQuery, EngineTabId, EngineWindowId, GlobalCommand, PageMessage, TabAction,
     TabCommand,
@@ -9,7 +10,6 @@ use yukon_state::actions::Action;
 use yukon_state::model::PageEngine;
 use yukon_ui::host_data::HostTopics;
 use yukon_ui::media::share::{AudioOffer, DisplayRequest, TabShare};
-use serde_json::{Value, json};
 
 use crate::coordinator::{AppCoordinator, ShellEffect};
 
@@ -94,7 +94,7 @@ impl ShareState {
     ) {
         self.previews.retain(|tab, (_, at)| {
             now.saturating_duration_since(*at) < TAB_PREVIEW_TTL
-                && open.is_none_or(|state| state.tab(tab.as_str()).is_some())
+                && open.is_none_or(|state| bar::may_share(state, tab))
         });
     }
 
@@ -106,7 +106,7 @@ impl ShareState {
         now: std::time::Instant,
     ) {
         self.prune_previews(open, now);
-        if open.is_some_and(|state| state.tab(tab.as_str()).is_none()) {
+        if open.is_some_and(|state| !bar::may_share(state, &tab)) {
             return;
         }
         if let Some((existing, at)) = self.previews.get_mut(&tab)
@@ -145,7 +145,7 @@ impl ShareState {
             priority || known.is_some() || self.previews.len() + self.previewing.len() < limit;
         let stale = within_cap
             && !self.previewing.contains(tab)
-            && state.tab(tab.as_str()).is_some()
+            && bar::may_share(state, tab)
             && known
                 .as_ref()
                 .is_none_or(|(_, at)| now.saturating_duration_since(*at) >= TAB_PREVIEW_REFRESH);
@@ -1299,6 +1299,14 @@ mod tests {
         engine: &yukon_engine::MockBrowserEngine,
         popup: yukon_engine::EngineTabId,
     ) -> Vec<Value> {
+        answers_in_frame(engine, popup, "popup-frame")
+    }
+
+    fn answers_in_frame(
+        engine: &yukon_engine::MockBrowserEngine,
+        page: yukon_engine::EngineTabId,
+        expected: &str,
+    ) -> Vec<Value> {
         engine
             .calls()
             .into_iter()
@@ -1306,7 +1314,7 @@ mod tests {
                 yukon_engine::mock::MockCall::Tab(
                     tab,
                     TabCommand::CallFrame { frame, kind, json },
-                ) if tab == popup && frame == "popup-frame" && kind == "displayMedia" => {
+                ) if tab == page && frame == expected && kind == "displayMedia" => {
                     serde_json::from_str(&json).ok()
                 }
                 _ => None,
@@ -1743,6 +1751,36 @@ mod tests {
         assert!(
             !app.capture_possible
                 .load(std::sync::atomic::Ordering::Acquire)
+        );
+    }
+
+    #[test]
+    fn a_private_tab_cannot_supply_a_preview_or_start_a_new_share() {
+        let (_scope, app, engine, tab) = share_test_app();
+        let other = second_tab(&app, "https://docs.example/");
+        let page = app.engine_tab(&tab).unwrap();
+        engine
+            .set_capture_source(
+                app.engine_tab(&other).unwrap(),
+                Some("web-contents-media-stream://9:9"),
+            )
+            .unwrap();
+        app.dispatch_quietly(Action::ActivateTab { tab: other.clone() });
+        let owner = app.window_of(&other).unwrap();
+        assert!(app.seed_private_lock(&owner, yukon_ui::fieldkit::LockScope::Tab));
+        assert!(app.private_tab_locked(&other));
+        app.dispatch_quietly(Action::ActivateTab { tab: tab.clone() });
+        pump_share(&app);
+        send_display_request(&app, &tab, 36);
+        seed_preview(&app, &other);
+        assert!(app.tab_preview_for(&other, true).is_none());
+        assert!(!app.bridge.lock().share.previews.contains_key(&other));
+        assert!(!app.bridge.lock().share.previewing.contains(&other));
+        app.share_tab_with(&tab, None, &other, false);
+        pump_share(&app);
+        assert_eq!(
+            answers_in_frame(&engine, page, "frame-1"),
+            [json!({"id": 36, "sourceId": null, "audio": false})]
         );
     }
 
