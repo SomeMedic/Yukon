@@ -1,7 +1,7 @@
 use yukon_state::{ProfileId, TabId, WindowId};
 
 mod view;
-pub(crate) use view::HomeTools;
+pub(crate) use view::mount::ToolMount;
 pub(crate) use view::shelf::shelf_overlay;
 pub use view::shelf::{ShelfAction, ShelfSnapshot, ShelfValue};
 #[cfg(test)]
@@ -35,10 +35,16 @@ pub enum Tool {
     Environments,
     Responsive,
     Diff,
+    Json,
+    Requests,
+    Assets,
+    Privacy,
+    Permissions,
+    Cleaner,
 }
 
 impl Tool {
-    const GROUPS: [&[Self]; 4] = [
+    const GROUPS: [&[Self]; 5] = [
         &[
             Self::Timeline,
             Self::Tiles,
@@ -72,9 +78,13 @@ impl Tool {
             Self::Environments,
             Self::Responsive,
             Self::Diff,
+            Self::Json,
+            Self::Requests,
+            Self::Assets,
         ],
+        &[Self::Privacy, Self::Permissions, Self::Cleaner],
     ];
-    const COUNT: usize = Self::Diff as usize + 1;
+    const COUNT: usize = Self::Cleaner as usize + 1;
 
     #[cfg(test)]
     fn all() -> impl Iterator<Item = Self> {
@@ -101,6 +111,7 @@ pub struct Origin {
 
 #[derive(Debug)]
 pub struct Request {
+    pub navigation: u64,
     pub origin: Origin,
     pub generation: u64,
     pub tool: Tool,
@@ -150,6 +161,7 @@ pub struct Preview {
 pub struct Panel {
     pub prompt: Option<Prompt>,
     pub previews: Vec<Preview>,
+    pub dismiss: bool,
     pub clear_input: bool,
     pub editor: Option<Editor>,
     pub cards: Vec<Card>,
@@ -168,6 +180,7 @@ impl Panel {
 
 #[derive(Clone, Debug, Default)]
 pub struct Row {
+    pub meter: Option<u8>,
     pub title: String,
     pub detail: String,
     pub buttons: Vec<Button>,
@@ -253,8 +266,15 @@ struct Session {
 
 impl Session {
     fn begin(&mut self, tool: Tool) -> u64 {
-        if matches!(tool, Tool::Mixer | Tool::Notes | Tool::Environments)
-            && self.selected == Some(tool)
+        if matches!(
+            tool,
+            Tool::Mixer
+                | Tool::Notes
+                | Tool::Environments
+                | Tool::Json
+                | Tool::Requests
+                | Tool::Assets
+        ) && self.selected == Some(tool)
         {
             self.sequence = self.sequence.wrapping_add(1);
         } else {

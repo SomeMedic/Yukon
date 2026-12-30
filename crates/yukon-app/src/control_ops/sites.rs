@@ -1,6 +1,6 @@
+use serde_json::{Map, Value, json};
 use yukon_engine::{EngineError, Services};
 use yukon_ui::site::model::ContentBlockerCommand;
-use serde_json::{Map, Value, json};
 
 use super::kit::{
     bad, didnt, engine_failed, engine_target, failed, later, or_done, refused, shown,
@@ -103,7 +103,7 @@ fn set(c: &AppCoordinator, _: u64, p: Value, done: Done) {
     let t = or_done!(engine_target(c, &p), done);
     let kind = p["type"].as_str().unwrap_or_default().to_owned();
     let value = p["value"].as_str().unwrap_or_default().to_owned();
-    let write = c.write_site_setting(
+    let write = c.save_site_setting(
         Services::new(t.engine.as_ref(), &t.dir),
         &origin,
         Some((&kind, &value)),
@@ -135,7 +135,7 @@ fn set(c: &AppCoordinator, _: u64, p: Value, done: Done) {
 fn reset(c: &AppCoordinator, _: u64, p: Value, done: Done) {
     let origin = or_done!(origin_of(p.get("origin")), done);
     let t = or_done!(engine_target(c, &p), done);
-    let reply = c.write_site_setting(Services::new(t.engine.as_ref(), &t.dir), &origin, None);
+    let reply = c.save_site_setting(Services::new(t.engine.as_ref(), &t.dir), &origin, None);
     later(c, done, async move {
         reply.await.map_err(engine_failed)?;
         Ok(json!({ "ok": true }))

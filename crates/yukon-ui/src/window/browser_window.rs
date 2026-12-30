@@ -5644,8 +5644,19 @@ impl BrowserWindowView {
             || crate::sidebar::icon_picker::is_open(key)
             || crate::sidebar::tile_letters::open_tab(key).is_some();
         let bar_behind_search = command_bar_open && crate::sidebar::search_tabs::is_open(key);
-        let keyboard_overlay_open =
-            sidebar_editor_open || crate::bookmarks_bar::holds_keyboard(&self.window_id, cx);
+        let tools = crate::fieldkit::ToolMount::for_tab(
+            &self.host,
+            active.as_deref(),
+            self.look.p,
+            &browser,
+            stock_shown && !page_full,
+            window,
+            cx,
+        );
+        let tools_open = tools.as_ref().is_some_and(|tools| tools.is_open(cx));
+        let keyboard_overlay_open = tools_open
+            || sidebar_editor_open
+            || crate::bookmarks_bar::holds_keyboard(&self.window_id, cx);
         if self.overlay_state.keyboard_overlay_open && !keyboard_overlay_open {
             cx.defer_in(window, |view, window, cx| {
                 if view.overlay_state.keyboard_overlay_open
@@ -5670,7 +5681,8 @@ impl BrowserWindowView {
         pane_overlay.unresponsive &= !window_dialog;
         let modal_occludes =
             window_dialog || crate::sidebar::tab_switcher::is_open(key) || sidebar_editor_open;
-        let overlay_occludes = catcher_occludes
+        let overlay_occludes = tools_open
+            || catcher_occludes
             || command_bar_open
             || modal_occludes
             || matches!(popover, Some(Popover::Downloads));
@@ -6120,10 +6132,14 @@ impl BrowserWindowView {
                 theme,
                 wallpaper,
                 panel_shown,
+                tools.as_ref(),
                 window,
                 cx,
             )
         });
+        let tool_layer = tools
+            .as_ref()
+            .map(|tools| tools.overlay(&chrome, window, cx));
         let stock_chrome = div()
             .absolute()
             .inset_0()
@@ -6200,6 +6216,7 @@ impl BrowserWindowView {
                 }
             })
             .children(navigation)
+            .children(tool_layer)
             .into_any_element();
         let chrome_root = if root_layered {
             let mut portal = Portal::new(crate::chrome_slots::compose(

@@ -95,10 +95,20 @@ pub(super) fn access_prompt(
     } else {
         copy.question
     };
-    let description = match (location, temporary(ask)) {
-        (true, _) => t("This site is asking for your current location."),
-        (_, true) => t("Your choice applies to this request only unless you remember it."),
-        _ => t("Click the lock to change this any time"),
+    let once = temporary(ask) && ui.permission_remember.as_ref() != Some(ask);
+    let description = if once
+        && c.active
+            .is_none_or(|tab| tab.is_incognito() || tab.container_id.is_some())
+    {
+        t("The browser engine manages temporary access. Other tabs on this site may share it.")
+    } else if once {
+        t(
+            "On leaving the site or closing this tab, Yukon requests revocation. Chromium may share access with other tabs on this site.",
+        )
+    } else if location {
+        t("This site is asking for your current location.")
+    } else {
+        t("Click the lock to change this any time")
     };
     let prompt = AccessPrompt {
         id: "permission-prompt",
@@ -109,7 +119,11 @@ pub(super) fn access_prompt(
         description: description.into(),
         detail,
         decline: ("prompt-block", "Deny", resolve(PermissionResult::Deny)),
-        accept: ("prompt-allow", "Allow", resolve(PermissionResult::Accept)),
+        accept: (
+            "prompt-allow",
+            if once { "Allow temporarily" } else { "Allow" },
+            resolve(PermissionResult::Accept),
+        ),
         dismiss: resolve(PermissionResult::Dismiss),
     };
     div()

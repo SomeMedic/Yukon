@@ -127,7 +127,7 @@ fn picking_a_current_page_activates_it_for_both_capture_tools() {
         let choice = panel(&app, &origin, tool, "");
         let button = &choice.rows[0].buttons[0].action;
         let result = panel(&app, &origin, tool, button);
-        assert!(result.message.is_empty(), "{}", result.message);
+        assert!(result.dismiss, "{}", result.message);
         assert_eq!(
             app.shown_state()
                 .active_tab(origin.window.as_str())
@@ -136,6 +136,25 @@ fn picking_a_current_page_activates_it_for_both_capture_tools() {
             page,
         );
         assert!(app.queued_jobs() > 0);
+    }
+}
+
+#[test]
+fn both_capture_modes_dismiss_the_compass_when_the_source_is_already_active() {
+    if !crate::capture::captures_frames("https://capture.test/") {
+        return;
+    }
+    let _scope = crate::control_scope::ControlScope::isolated();
+    for tool in [Tool::Shot, Tool::Ocr] {
+        let (app, mut origin, page) = fixture();
+        app.dispatch_action(Action::ActivateTab { tab: page.clone() })
+            .unwrap();
+        origin.tab = page;
+        let choice = panel(&app, &origin, tool, "");
+        assert!(!choice.dismiss);
+        assert!(!panel(&app, &origin, tool, "select/invalid").dismiss);
+        let picked = panel(&app, &origin, tool, &choice.rows[0].buttons[0].action);
+        assert!(picked.dismiss, "{}", picked.message);
     }
 }
 

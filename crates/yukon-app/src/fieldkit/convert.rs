@@ -212,7 +212,7 @@ pub(super) async fn run(
         .active_tab(window.as_str())
         .map(|tab| tab.id.clone())
     else {
-        return Panel::new(t("Reopen this tool from a new tab."));
+        return Panel::new(t("Reopen this tool from the compass."));
     };
     let origin = Origin {
         window: window.clone(),

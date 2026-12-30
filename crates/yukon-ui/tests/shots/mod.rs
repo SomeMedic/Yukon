@@ -13,6 +13,7 @@ mod golden;
 mod handoff;
 mod home_tools;
 mod input;
+mod inspection;
 mod link_drop;
 mod little_yukon;
 mod media_pill;
@@ -344,6 +345,7 @@ pub fn main() {
         ("home-tools", home_tools::shoot),
         ("materials", home_tools::materials),
         ("development", home_tools::development),
+        ("inspection", inspection::shoot),
         ("drop-shelf", drop_shelf::shoot),
         ("capture-editor", capture_editor::shoot),
         (

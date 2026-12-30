@@ -117,6 +117,7 @@ impl Hub {
         }
         let receiver = self.host.fieldkit_request(Request {
             origin: self.origin.clone(),
+            navigation: self.navigation,
             generation: self.generation,
             tool,
             action,
@@ -146,14 +147,17 @@ impl Hub {
                 if hub.session.sequence != sequence {
                     return;
                 }
-                let Ok(panel) = result else {
+                let Some(panel) = result.ok().filter(|panel| !panel.dismiss) else {
                     hub.reset(false, cx);
                     return;
                 };
                 if tool == Tool::Notes {
                     hub.note_input(panel.editor.as_ref(), cx);
                 }
-                if tool == Tool::Environments {
+                if matches!(
+                    tool,
+                    Tool::Environments | Tool::Json | Tool::Requests | Tool::Assets
+                ) {
                     hub.set_prompt(panel.prompt.as_ref(), cx);
                 }
                 if panel.clear_input

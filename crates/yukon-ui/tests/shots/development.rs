@@ -27,7 +27,7 @@ pub(super) fn panels(shot: &mut Shot, name: &str, height: u32, results: &[Panel;
     tap(shot, "tools-back");
 
     tap(shot, "tools-category:3");
-    check_picker(shot, grid, 4);
+    check_picker(shot, grid, 7);
     shot.save(&format!("development-{name}"), 0, height);
     request(shot, "tools-item-0", "", localhost());
     save(shot, "localhost", name, height);
@@ -95,11 +95,11 @@ pub(super) fn panels(shot: &mut Shot, name: &str, height: u32, results: &[Panel;
         tap(shot, "tools-preview-all");
         check_gallery(shot);
         tap(shot, "tools-back");
-        check_picker(shot, grid, 4);
+        check_picker(shot, grid, 7);
     }
 }
 
-fn request(shot: &mut Shot, selector: &str, action: &str, panel: Panel) {
+pub(super) fn request(shot: &mut Shot, selector: &str, action: &str, panel: Panel) {
     shot.host.reply_to_tool(panel);
     tap(shot, selector);
     assert_eq!(
@@ -110,7 +110,7 @@ fn request(shot: &mut Shot, selector: &str, action: &str, panel: Panel) {
     assert!(drawn_now(shot, "tools-back").is_some());
 }
 
-fn save(shot: &mut Shot, kind: &str, name: &str, height: u32) {
+pub(super) fn save(shot: &mut Shot, kind: &str, name: &str, height: u32) {
     let panel = drawn_now(shot, "tools-panel").unwrap();
     let list = drawn_now(shot, "tools-list").unwrap();
     let first = drawn_now(shot, "tools-row-0").unwrap();
@@ -348,7 +348,7 @@ fn difference() -> Panel {
     panel
 }
 
-fn trail_page(width: u32, height: u32, updated: bool) -> Arc<[u8]> {
+pub(super) fn trail_page(width: u32, height: u32, updated: bool) -> Arc<[u8]> {
     let (viewport, menu, cover, title, cards) = if width < 600 {
         (
             "390 844",

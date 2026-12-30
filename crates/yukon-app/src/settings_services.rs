@@ -814,14 +814,14 @@ impl AppCoordinator {
                     ..
                 } => match me.upgrade() {
                     Some(me) => me
-                        .write_site_setting(services, &origin, Some((&kind, &value)))
+                        .save_site_setting(services, &origin, Some((&kind, &value)))
                         .await
                         .map_err(shown_error),
                     None => Err("the profile isn't open".to_owned()),
                 },
                 SettingsCall::ResetSite { origin, .. } => match me.upgrade() {
                     Some(me) => me
-                        .write_site_setting(services, &origin, None)
+                        .save_site_setting(services, &origin, None)
                         .await
                         .map_err(shown_error),
                     None => Err("the profile isn't open".to_owned()),

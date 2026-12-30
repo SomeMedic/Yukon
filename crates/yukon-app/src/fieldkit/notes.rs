@@ -88,12 +88,22 @@ fn page_for(tab: &Tab, window: &WindowId, profile: &ProfileId) -> Option<Page> {
 }
 
 fn sources(state: &BrowserState, window: &WindowId, profile: &ProfileId) -> Vec<Page> {
+    let Some(active) = state.active_tab(window.as_str()) else {
+        return Vec::new();
+    };
     let mut tabs = state.view_tabs(window.as_str(), Some(profile));
     tabs.sort_by_key(|tab| std::cmp::Reverse(tab.last_active_at));
     let mut seen = HashSet::new();
     tabs.into_iter()
         .filter_map(|tab| page_for(tab, window, profile))
         .filter(|item| seen.insert(item.page.clone()))
+        .map(|mut item| {
+            item.key = digest(&format!(
+                "{}:{}:{}",
+                active.id, active.page.nav_seq, item.key
+            ));
+            item
+        })
         .collect()
 }
 
@@ -160,6 +170,7 @@ pub(super) async fn run(
     let Some(tab) = browser.active_tab(window.as_str()) else {
         return failure(action, unavailable);
     };
+    let navigation = tab.page.nav_seq;
     let origin = super::Origin {
         window: window.clone(),
         profile: profile.clone(),
@@ -188,6 +199,7 @@ pub(super) async fn run(
             if app.fieldkit.generation() != generation
                 || owner(&browser, &profile).as_ref() != Some(&key)
                 || !super::valid(&browser, &origin)
+                || browser.tabs[&origin.tab].page.nav_seq != navigation
             {
                 return Err(unavailable);
             }

@@ -1,8 +1,10 @@
 pub(crate) mod changes;
+pub(crate) mod temporary;
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use serde_json::Value;
 use yukon_engine::{
     DeviceChooser, DevicePickerAction, EngineEvent, EngineTabId, PermissionResult, SecurityInfo,
     SecurityLevel, Services,
@@ -17,7 +19,6 @@ use yukon_ui::site::model::{
 };
 use yukon_ui::site::{SiteAnswer, SitePage, SitePanel};
 use yukon_ui::{Confirmation, HostCommand, UiHost as _};
-use serde_json::Value;
 
 use crate::coordinator::AppCoordinator;
 use crate::prompts::{PromptEntry, RequestKind};
@@ -29,6 +30,7 @@ pub struct SiteBook {
     panels: HashMap<TabId, PagePanel>,
     selections: HashMap<TabId, PageSelection>,
     auto_pip_turn_on: u64,
+    temporary: temporary::Grants,
 }
 
 #[derive(Default)]
@@ -572,7 +574,7 @@ impl AppCoordinator {
         let (Some(engine), Some((origin, dir))) = (self.engine(), self.origin_and_dir(tab)) else {
             return;
         };
-        let reply = self.write_site_setting(
+        let reply = self.save_site_setting(
             Services::new(engine.as_ref(), &dir),
             &origin,
             Some((kind, value)),
@@ -721,7 +723,7 @@ impl AppCoordinator {
                             .tab(tab.as_str())
                             .and_then(|t| self.service_profile_dir(&t.profile_id)),
                     ) {
-                        let reply = self.write_site_setting(
+                        let reply = self.save_site_setting(
                             Services::new(engine.as_ref(), &dir),
                             &origin,
                             Some(("popups", "block")),

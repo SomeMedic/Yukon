@@ -1,5 +1,8 @@
 use std::borrow::Cow;
 mod app_route;
+mod cleanup;
+
+pub use cleanup::{LinkCleanup, clean_url, clean_url_report, navigation_url};
 
 pub use app_route::{AppRoute, app_url_route};
 
@@ -917,56 +920,6 @@ const SITE_TRACKERS: [(&[&str], &[&str], &[&str]); 11] = [
     ),
 ];
 
-fn tracks(name: &str, host: &str) -> bool {
-    let key = percent_encoding::percent_decode_str(&name.replace('+', " "))
-        .decode_utf8_lossy()
-        .to_lowercase();
-    if TRACKING_PARAMS.contains(&key.as_str())
-        || TRACKING_PREFIXES.iter().any(|p| key.starts_with(p))
-    {
-        return true;
-    }
-    let host = host.strip_prefix("www.").unwrap_or(host);
-    SITE_TRACKERS.iter().any(|(hosts, params, prefixes)| {
-        hosts
-            .iter()
-            .any(|h| host == *h || host.ends_with(&format!(".{h}")))
-            && (params.contains(&key.as_str()) || prefixes.iter().any(|p| key.starts_with(p)))
-    })
-}
-
-pub fn clean_url(url: &str) -> String {
-    let Some((base, rest)) = url.split_once('?').filter(|(base, _)| !base.contains('#')) else {
-        return url.to_owned();
-    };
-    let Ok(parsed) = url::Url::parse(url) else {
-        return url.to_owned();
-    };
-    if !matches!(parsed.scheme(), "http" | "https") {
-        return url.to_owned();
-    }
-    let host = parsed.host_str().unwrap_or("").to_lowercase();
-    let (params, fragment) = rest
-        .find('#')
-        .and_then(|at| rest.split_at_checked(at))
-        .unwrap_or((rest, ""));
-    let pairs: Vec<&str> = params.split('&').collect();
-    let kept: Vec<&str> = pairs
-        .iter()
-        .copied()
-        .filter(|pair| !pair.is_empty() && !tracks(pair.split('=').next().unwrap_or(""), &host))
-        .collect();
-    if kept.len() == pairs.len() {
-        return url.to_owned();
-    }
-    let query = if kept.is_empty() {
-        String::new()
-    } else {
-        format!("?{}", kept.join("&"))
-    };
-    format!("{base}{query}{fragment}")
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PasteAction {
     Go(String),
@@ -990,7 +943,7 @@ pub fn classify_paste(text: &str) -> Option<PasteAction> {
     };
     match url {
         Some(url) if !starts_with_ci(&url, "about:") && !starts_with_ci(&url, "data:") => {
-            Some(PasteAction::Go(clean_url(&url)))
+            Some(PasteAction::Go(navigation_url(&url)))
         }
         _ => Some(PasteAction::Search(
             trimmed

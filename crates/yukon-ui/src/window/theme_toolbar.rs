@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use gpui::{AnyElement, App, Div, Window, div, point, prelude::*};
+use gpui::{AnyElement, App, Div, div, point, prelude::*};
 use yukon_state::commands::Command;
 use yukon_theme::BrowserTheme;
 use yukon_theme::layout::navigation::toolbar as metrics;
@@ -298,7 +298,12 @@ fn actions(c: &Chrome, header: Header, home: bool, ink: ToolbarInk) -> Div {
     }
 }
 
-pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) -> AnyElement {
+pub(crate) fn render(
+    c: &Chrome<'_>,
+    home: bool,
+    tools: Option<&crate::fieldkit::ToolMount>,
+    cx: &App,
+) -> AnyElement {
     let theme = c.p.browser_theme;
     let width = c.layout.width;
     let mut header = Header::new(theme, width, c.layout.sidebar);
@@ -348,15 +353,24 @@ pub(crate) fn render(c: &Chrome<'_>, home: bool, _: &mut Window, _: &mut App) ->
     if theme != BrowserTheme::Canoe {
         row = row.child(navigation(c, header, home, ink));
     }
-    if let Some(tab) = c.active
-        && let Some(buttons) = toolbar::LittleExtensions::new(c, header.extension_room())
-    {
-        let bounds = header.reserve_extensions(buttons.width());
-        row = row.child(
-            group(c, header, home, bounds, "theme-extension-plate")
-                .justify_center()
-                .child(buttons.render_in(c, tab, ink, "theme-extensions")),
-        );
+    if let Some(tab) = c.active {
+        let compass = if tools.is_some() { space::HUGE } else { 0. };
+        let gap = if tools.is_some() { space::XS } else { 0. };
+        let room = (header.extension_room() - compass - gap).max(0.);
+        let buttons = toolbar::LittleExtensions::new(c, room);
+        let width = compass + buttons.as_ref().map_or(0., |buttons| buttons.width() + gap);
+        if width > 0. {
+            let bounds = header.reserve_extensions(width);
+            row = row.child(
+                group(c, header, home, bounds, "theme-extension-plate")
+                    .justify_center()
+                    .gap(px(gap))
+                    .children(
+                        buttons.map(|buttons| buttons.render_in(c, tab, ink, "theme-extensions")),
+                    )
+                    .children(tools.map(|tools| tools.button(c.p, cx))),
+            );
+        }
     }
     let overview = crate::sidebar::search_tabs::is_open(c.window.id.as_str());
     if overview && (theme == BrowserTheme::Canoe || c.active.is_none()) {

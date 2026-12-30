@@ -234,7 +234,10 @@ pub(super) async fn run(
             && let Some((tab, _)) = tabs.iter().find(|(_, id)| *id == key)
             && launch(app, &origin, tab, key, mode)
         {
-            return Panel::default();
+            return Panel {
+                dismiss: true,
+                ..Panel::default()
+            };
         }
         return Panel::new(t("The page changed. Choose it again to capture."));
     }

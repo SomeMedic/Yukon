@@ -130,9 +130,9 @@ pub(super) async fn request(
         return protected(app, profile, id);
     };
     let browser = app.shown_state();
-    let Some(home) = browser
+    let Some((home, navigation)) = browser
         .active_tab(window.as_str())
-        .map(|tab| tab.id.clone())
+        .map(|tab| (tab.id.clone(), tab.page.nav_seq))
     else {
         return unavailable();
     };
@@ -163,10 +163,9 @@ pub(super) async fn request(
     }
     let unchanged = || {
         let current = app.shown_state();
-        current
-            .active_tab(window.as_str())
-            .is_some_and(|tab| tab.id == home && tab.shows_new_tab() && ordinary(tab, profile))
-            && plan(app, profile, id).as_ref() == Some(&before)
+        current.active_tab(window.as_str()).is_some_and(|tab| {
+            tab.id == home && tab.page.nav_seq == navigation && ordinary(tab, profile)
+        }) && plan(app, profile, id).as_ref() == Some(&before)
     };
     if !unchanged() {
         return unavailable();

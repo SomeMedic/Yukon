@@ -199,12 +199,23 @@ impl AppCoordinator {
     }
 
     fn resolve_request(&self, request_id: &str, result: PermissionResult, remember: bool) {
+        let temporary = self.temporary_choice(request_id, result, remember);
+        let result = if temporary.is_err() {
+            PermissionResult::Dismiss
+        } else {
+            result
+        };
         if result == PermissionResult::Accept {
             self.ensure_system_access_for(request_id);
         }
-        if self.webkit_resolve_notification_permission(request_id, result, remember)
-            || self.webkit_resolve_capture_permission(request_id, result, remember)
-        {
+        let webkit = self
+            .webkit_resolve_notification_permission(request_id, result, remember)
+            .then_some(false)
+            .or_else(|| self.webkit_resolve_capture_permission(request_id, result, remember));
+        if let Some(resolved) = webkit {
+            if resolved && let Ok(Some(choice)) = temporary {
+                self.record_tab_permission(choice);
+            }
             let tab = self.bridge.lock().prompts.settle_request(request_id);
             if let Some(tab) = tab {
                 self.publish_prompts(&tab);
@@ -231,6 +242,8 @@ impl AppCoordinator {
         };
         if let Err(problem) = outcome {
             log::warn!("couldn't answer {request_id}: {problem}");
+        } else if let Ok(Some(choice)) = temporary {
+            self.record_tab_permission(choice);
         }
         let tab = self.bridge.lock().prompts.settle_request(request_id);
         if let Some(tab) = tab {

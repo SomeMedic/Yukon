@@ -30,8 +30,8 @@ pub fn left_pinned_page(url: &str, home: &str) -> bool {
     if url.is_empty() || home.is_empty() {
         return false;
     }
-    let url = crate::omnibox::url::clean_url(url);
-    let home = crate::omnibox::url::clean_url(home);
+    let url = crate::omnibox::url::navigation_url(url);
+    let home = crate::omnibox::url::navigation_url(home);
     if !crate::tabs::same_page_key(&url, &home) {
         return true;
     }

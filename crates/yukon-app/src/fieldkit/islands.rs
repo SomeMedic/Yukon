@@ -237,7 +237,9 @@ pub(super) async fn run(
 ) -> Panel {
     let generation = app.fieldkit.generation();
     let before = app.shown_state();
-    let origin = before.active_tab(window.as_str()).map(|tab| tab.id.clone());
+    let origin = before
+        .active_tab(window.as_str())
+        .map(|tab| (tab.id.clone(), tab.page.nav_seq));
     let hosts = eligible(&before, profile)
         .map(|tab| host_of(&tab.url))
         .collect::<Vec<_>>();
@@ -251,10 +253,12 @@ pub(super) async fn run(
     let browser = app.shown_state();
     if generation != app.fieldkit.generation()
         || !browser.active_tab(window.as_str()).is_some_and(|tab| {
-            Some(&tab.id) == origin.as_ref()
+            origin
+                .as_ref()
+                .is_some_and(|(id, nav)| &tab.id == id && tab.page.nav_seq == *nav)
                 && tab.profile_id == *profile
                 && !tab.is_incognito()
-                && tab.shows_new_tab()
+                && !tab.live.peek
         })
     {
         return changed();

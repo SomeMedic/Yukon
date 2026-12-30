@@ -1,5 +1,5 @@
-pub use yukon_webkit::site_settings::*;
 use serde_json::Value;
+pub use yukon_webkit::site_settings::*;
 
 impl crate::coordinator::AppCoordinator {
     pub(crate) fn load_webkit_policies(&self) {
@@ -76,6 +76,7 @@ impl crate::coordinator::AppCoordinator {
             return false;
         }
         self.invalidate_autoplay();
+        self.forget_webkit_permission(&profile, &origin, Some(kind));
         set_private_choice(&profile, &origin, kind, value);
         true
     }

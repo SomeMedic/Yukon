@@ -3,6 +3,7 @@ use crate::i18n::tf;
 use crate::primitives::a11y::{Accessible, Role};
 use crate::primitives::controls::{CloseButton, popover};
 use crate::primitives::list::ListRowDensity;
+use crate::window::chrome::Chrome;
 use gpui::{ExternalItems, ExternalPaths, Image};
 use std::path::PathBuf;
 use yukon_state::downloads::FileIdentity;

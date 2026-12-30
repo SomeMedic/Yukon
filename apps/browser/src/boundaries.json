@@ -80,6 +80,67 @@
       "detected": false
     },
     {
+      "id": "page:tool-dispatch",
+      "source": "page",
+      "guard": "Check the active ordinary window, profile, tab, navigation sequence and profile generation before starting and before delivering a result.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/tests.rs#tools_require_the_active_tab_and_its_own_ordinary_profile",
+        "crates/yukon-app/src/fieldkit/tests.rs#ordinary_home_dispatches_every_tool_and_rejects_stale_requests"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:json-viewer",
+      "source": "page",
+      "guard": "Read a bounded JSON document on demand in an isolated world. Validate the tab again before copying a path. Limit depth, node count and document retention.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/json/tests.rs#json_uses_the_active_document_or_a_selected_tab_and_rechecks_before_copy",
+        "crates/yukon-app/src/fieldkit/json/tests.rs#bounded_input_size_width_and_depth"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:resource-inspector",
+      "source": "page",
+      "guard": "Read timings and DOM resource metadata on demand in an isolated world. Bound the payload, strip query strings and credentials, validate local previews and recheck the document before copying.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/requests/tests.rs#rejects_malformed_untrusted_page_payloads_and_hides_sensitive_paths",
+        "crates/yukon-app/src/fieldkit/requests/tests.rs#assets_keep_groups_distinct_and_preview_only_bounded_local_pixels",
+        "crates/yukon-app/src/fieldkit/requests/tests.rs#tools_read_the_current_document_in_isolation_and_recheck_before_copying"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:privacy-counts",
+      "source": "page",
+      "guard": "Request only counts for current regular tabs from the bundled blocker. Reject inconsistent reports and stale tabs.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/privacy/tests.rs#report_accepts_only_consistent_anonymous_counts",
+        "crates/yukon-app/src/fieldkit/privacy/tests.rs#snapshot_sends_only_tab_ids_and_invalidates_after_a_same_url_reload"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:temporary-access",
+      "source": "page",
+      "guard": "Track explicit temporary choices for camera, microphone and location. Match the requesting tab, origin, profile and permission type before attempting a reset.",
+      "checks": [
+        "crates/yukon-app/src/site/temporary/tests.rs#only_a_current_explicit_temporary_acceptance_can_create_a_grant",
+        "crates/yukon-app/src/site/temporary/tests.rs#closing_the_originating_tab_retires_access_even_if_a_second_tab_remains_open"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:clean-link",
+      "source": "page",
+      "guard": "Only copy on request. Exclude private and foreign tabs and preserve signed addresses.",
+      "checks": [
+        "crates/yukon-app/src/fieldkit/cleaner/tests.rs#picker_never_includes_private_foreign_or_unavailable_pages",
+        "crates/yukon-app/src/fieldkit/cleaner/tests.rs#signed_and_untagged_links_only_offer_the_original"
+      ],
+      "detected": false
+    },
+    {
       "id": "page:visual-diff",
       "source": "page",
       "guard": "Limit captures to ordinary Chromium documents in this window. Check the source before capture and the destination before resuming. Bound the total size of in-memory comparisons and release them on profile or history removal.",
@@ -241,9 +302,9 @@
     {
       "id": "page:session-tools",
       "source": "page",
-      "guard": "Only the active new tab in its own regular profile may issue native tool requests. Session history contains bounded visited web addresses. Clearing history invalidates old actions. Restoring opens additional windows atomically.",
+      "guard": "Only the current document of an active regular tab in its own window and profile may issue native tool requests. Session history contains bounded visited web addresses. Clearing history invalidates old actions. Restoring opens additional windows atomically.",
       "checks": [
-        "crates/yukon-app/src/fieldkit/tests.rs#home_commands_require_the_active_tab_and_its_own_ordinary_profile",
+        "crates/yukon-app/src/fieldkit/tests.rs#tools_require_the_active_tab_and_its_own_ordinary_profile",
         "crates/yukon-app/src/fieldkit/tests.rs#only_bounded_regular_web_addresses_are_accepted",
         "crates/yukon-app/src/fieldkit/timeline/tests.rs#private_unvisited_and_sensitive_pages_never_enter_a_moment",
         "crates/yukon-app/src/fieldkit/timeline/tests.rs#a_bad_second_window_rolls_back_the_first_window_too",

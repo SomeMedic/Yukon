@@ -4,7 +4,7 @@ use crate::i18n::t;
 use crate::keybindings::Dismiss;
 use crate::look::Palette;
 use crate::ntp::personalize::{
-    BUTTON, GLYPH, INSET, PANEL_GAP_ABOVE_BUTTON, PANEL_PRIORITY, PersonalizeCorner,
+    BUTTON, INSET, PANEL_GAP_ABOVE_BUTTON, PANEL_PRIORITY, PersonalizeCorner,
 };
 use crate::primitives::controls::{ButtonKind, IconButton, PushButton, Segmented, tooltip};
 use crate::primitives::icons::{Icon, icon};
@@ -12,11 +12,10 @@ use crate::primitives::list::ListRow;
 use crate::primitives::text_input::{InputEvent, InputStyle, TextInput, focus_input};
 use crate::primitives::tokens::{opacity, space, typography::TextRole};
 use crate::scale::px;
-use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
 use gpui::{
-    AnyElement, App, Context, Entity, FocusHandle, IntoElement, MouseButton, RenderOnce,
-    SharedString, Window, div, prelude::*,
+    AnyElement, App, Context, Entity, FocusHandle, IntoElement, MouseButton, SharedString, Window,
+    div, prelude::*,
 };
 use std::sync::Arc;
 use yukon_state::tabs::Tab;
@@ -25,15 +24,14 @@ use yukon_theme::{BrowserTheme, layout::home::tools, tokens::radius};
 mod deck;
 mod hub;
 mod mixer;
+pub(super) mod mount;
 mod notes;
 mod picker;
 mod preview;
 pub(crate) mod shelf;
 
-#[derive(IntoElement)]
-pub(crate) struct HomeTools {
-    host: Arc<dyn UiHost>,
-    origin: Origin,
+struct HomeTools {
+    home_page: bool,
     theme: Option<BrowserTheme>,
     p: Palette,
     page: Rect,
@@ -52,25 +50,12 @@ struct Hub {
     compared: u64,
     session: Session,
     origin: Origin,
+    navigation: u64,
     generation: u64,
     host: Arc<dyn UiHost>,
 }
 
 impl HomeTools {
-    pub(crate) fn new(c: &Chrome, tab: &Tab, page: Rect) -> Self {
-        Self {
-            host: c.host.clone(),
-            p: *c.p,
-            theme: c.layout.browser_theme,
-            page,
-            origin: Origin {
-                window: c.window.id.clone(),
-                profile: c.window.profile_id.clone(),
-                tab: tab.id.clone(),
-            },
-        }
-    }
-
     fn tiles(&self, home: &Home, ui: &Entity<Hub>, bottom: f32) -> AnyElement {
         let p = &self.p;
         let limit = if self.page.h < 430. {
@@ -129,7 +114,12 @@ impl HomeTools {
         session_busy: bool,
     ) -> AnyElement {
         let p = &self.p;
-        let compact = matches!(tool, Tool::Parking | Tool::Islands | Tool::Stack);
+        let compact = matches!(tool, Tool::Parking | Tool::Islands | Tool::Stack)
+            || tool == Tool::Json && !row.section
+            || matches!(tool, Tool::Requests | Tool::Assets)
+                && !row.section
+                && row.buttons.len() == 1
+                && row.buttons[0].action.starts_with("detail:");
         let heading = tool == Tool::Parking && row.section;
         let inline = compact
             && !row.title.is_empty()
@@ -167,6 +157,16 @@ impl HomeTools {
                                 .bg(p.accent.opacity(opacity::WASH))
                         })
                         .child(row.detail.clone()),
+                )
+            })
+            .when_some(row.meter, |body, level| {
+                body.child(
+                    crate::primitives::controls::progress_bar(
+                        f32::from(level.min(100)) / 100.,
+                        p.control,
+                        p.accent,
+                    )
+                    .height(space::XS),
                 )
             });
         div()
@@ -269,14 +269,15 @@ impl HomeTools {
         let submit = ui.clone();
         let switch = ui.clone();
         let expanded = !hub.gallery.is_empty();
-        let limit = if expanded {
-            tools::GALLERY_WIDTH
-        } else {
-            tools::MAX_WIDTH
-        };
-        let width = (self.page.w - 2. * INSET).clamp(160., limit);
+        let width = self.page.w;
         let (side, _, base) = PersonalizeCorner::button_bounds(self.theme);
-        let bottom = base + side + PANEL_GAP_ABOVE_BUTTON;
+        let bottom = if self.home_page {
+            base + side + PANEL_GAP_ABOVE_BUTTON
+        } else {
+            INSET
+        };
+        let narrow = width < tools::GRID_MIN_WIDTH;
+        let tight = width < 410.;
         let header = BUTTON + space::M + 2. * space::L;
         let editing = session.panel.editor.is_some();
         let working = session.busy
@@ -286,7 +287,7 @@ impl HomeTools {
         } else {
             0.
         };
-        let reserved = bottom + header + controls + INSET;
+        let reserved = bottom + header + controls;
         let height = (self.page.h - reserved).clamp(
             96.,
             if expanded {
@@ -320,7 +321,7 @@ impl HomeTools {
                         )
                     })
                     .when(
-                        session.selected.is_some() || width >= tools::GRID_MIN_WIDTH,
+                        session.selected.is_some() || width >= tools::MAX_WIDTH,
                         |head| head.child(picker::heading(session.selected, p, true)),
                     )
                     .when(session.selected.is_none(), |head| {
@@ -328,17 +329,14 @@ impl HomeTools {
                             Segmented::new("tools-category", hub.category, p)
                                 .selector("tools-category")
                                 .label(t("Yukon tools"))
-                                .option(t("Overview"), None)
-                                .option(t("Tabs"), None)
-                                .option(t("Materials"), None)
+                                .option(t("Overview"), tight.then_some(Icon::Grid))
+                                .option(t("Tabs"), tight.then_some(Icon::Tabs))
+                                .option(t("Materials"), tight.then_some(Icon::Folder))
                                 .option(
-                                    if width < tools::GRID_MIN_WIDTH {
-                                        t("Dev")
-                                    } else {
-                                        t("Development")
-                                    },
-                                    None,
+                                    if narrow { t("Dev") } else { t("Development") },
+                                    tight.then_some(Icon::Hammer),
                                 )
+                                .option(t("Protection"), tight.then_some(Icon::Shield))
                                 .on_select(move |index, window, cx| {
                                     switch.update(cx, |hub, cx| {
                                         hub.category = index;
@@ -464,7 +462,7 @@ impl HomeTools {
                     .debug_selector(|| "tools-panel".into())
                     .absolute()
                     .right(px(INSET))
-                    .bottom(px(bottom))
+                    .top(px(self.page.y))
                     .w(px(width))
                     .occlude()
                     .track_focus(&focus)
@@ -475,96 +473,5 @@ impl HomeTools {
                     .child(body),
             )
             .into_any_element()
-    }
-}
-
-impl RenderOnce for HomeTools {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let home = self.host.fieldkit_home(&self.origin);
-        let key = SharedString::from(format!(
-            "home-tools:{}:{}:{}:{}",
-            self.origin.window, self.origin.profile, self.origin.tab, home.generation
-        ));
-        let ui = window.use_keyed_state(key, cx, |_, cx| {
-            cx.on_release(|hub: &mut Hub, cx| hub.gallery.clear(cx))
-                .detach();
-            Hub {
-                pending: None,
-                compared: 0,
-                gallery: preview::Gallery::default(),
-                focus: cx.focus_handle(),
-                input: None,
-                open: false,
-                category: 0,
-                editing: notes::Editing::default(),
-                palette: self.p,
-                deck: deck::Cursor::default(),
-                session: Session::default(),
-                origin: self.origin.clone(),
-                generation: home.generation,
-                host: self.host.clone(),
-            }
-        });
-        let number = home.compare;
-        if number != 0 && ui.read(cx).compared != number {
-            let pending = ui.downgrade();
-            let palette = self.p;
-            window.defer(cx, move |window, cx| {
-                let _ = pending.update(cx, |hub, cx| {
-                    if hub.compared != number {
-                        hub.compared = number;
-                        cx.notify();
-                        if !hub.open || hub.session.selected == Some(Tool::Diff) {
-                            hub.category = 3;
-                            hub.show(Tool::Diff, &palette, window, cx);
-                        }
-                    }
-                });
-            });
-        }
-        if ui.read(cx).editing.focus {
-            let pending = ui.downgrade();
-            window.defer(cx, move |window, cx| {
-                let _ = pending.update(cx, |hub, cx| {
-                    if hub.open && hub.editing.focus {
-                        hub.editing.focus = false;
-                        if let Some(input) = &hub.input {
-                            focus_input(input, window, cx);
-                        }
-                        cx.notify();
-                    }
-                });
-            });
-        }
-        let open = ui.read(cx).open;
-        let toggle = ui.clone();
-        let p = &self.p;
-        let (size, right, bottom) = PersonalizeCorner::button_bounds(self.theme);
-        let label = t("Yukon tools");
-        div()
-            .absolute()
-            .inset_0()
-            .child(self.tiles(&home, &ui, bottom + size + space::M))
-            .child(
-                IconButton::floating_toolbar_surface("ntp-tools", label, size, open, true, p)
-                    .aria_expanded(open)
-                    .debug_selector(|| "ntp-tools".into())
-                    .absolute()
-                    .right(px(right + size + space::M))
-                    .bottom(px(bottom))
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .on_click(move |_, window, cx| {
-                        cx.stop_propagation();
-                        toggle.update(cx, |hub, cx| {
-                            hub.dismiss(!open, cx);
-                            window.focus(&hub.focus, cx);
-                        });
-                    })
-                    .tooltip(tooltip(label.into(), p))
-                    .child(icon(Icon::Compass, GLYPH, p.text)),
-            )
-            .when(open, |body| {
-                body.child(gpui::deferred(self.panel(&ui, cx)).with_priority(PANEL_PRIORITY))
-            })
     }
 }

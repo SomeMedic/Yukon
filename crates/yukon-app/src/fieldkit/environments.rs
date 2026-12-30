@@ -1,6 +1,7 @@
 use super::{Origin, Panel, Row, Tool, valid};
 use crate::coordinator::AppCoordinator;
 use catalog::Book;
+pub(super) use route::allowed_path;
 use route::{Page, Slot};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;

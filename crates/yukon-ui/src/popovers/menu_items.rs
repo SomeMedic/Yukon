@@ -7,7 +7,7 @@ use yukon_state::groups::GroupColor;
 use yukon_state::live::{LiveCommand, LiveFolderKind};
 use yukon_state::model::{PageKind, TabLayout, TabPin};
 use yukon_state::omnibox::copied_link::copied_links;
-use yukon_state::omnibox::url::clean_url;
+use yukon_state::omnibox::url::clean_url_report;
 use yukon_state::settings::{AddressBar, BookmarksBar, SettingsPatch};
 use yukon_state::splits::SplitSide;
 use yukon_state::tabs::Tab;
@@ -43,7 +43,7 @@ pub(crate) fn plural(n: usize, word: &str) -> String {
 }
 
 pub fn copied_link_message(url: &str) -> &'static str {
-    if clean_url(url) != url {
+    if clean_url_report(url).removed > 0 {
         crate::i18n::t("Copied a clean link without trackers")
     } else {
         crate::i18n::t("Copied Current URL")
@@ -66,23 +66,16 @@ pub fn link_text(tabs: &[&Tab], markdown: bool) -> Option<String> {
 
 fn copy_items(tabs: &[&Tab], titles: (&str, &str), shortcuts: [Option<String>; 2]) -> MenuEntry {
     let [plain_hint, markdown_hint] = shortcuts;
-    let plain = link_text(tabs, false);
-    let markdown = link_text(tabs, true);
-    let mut primary = MenuItem::new("copy", titles.0)
-        .icon(Icon::Link)
-        .enabled(plain.is_some())
-        .shortcut(plain_hint);
-    if let Some(text) = plain {
-        primary = primary.msg(Msg::Copy(text));
-    }
-    let mut alternate = MenuItem::new("copyMd", titles.1)
-        .icon(Icon::Link)
-        .enabled(markdown.is_some())
-        .shortcut(markdown_hint);
-    if let Some(text) = markdown {
-        alternate = alternate.msg(Msg::Copy(text));
-    }
-    primary.alternate(alternate).entry()
+    let item = |id, title: &str, hint, markdown| {
+        let button = MenuItem::new(id, title).icon(Icon::Link).shortcut(hint);
+        match link_text(tabs, markdown) {
+            Some(text) => button.msg(Msg::Copy(text)),
+            None => button.enabled(false),
+        }
+    };
+    item("copy", titles.0, plain_hint, false)
+        .alternate(item("copyMd", titles.1, markdown_hint, true))
+        .entry()
 }
 
 fn pinned_section_title(state: &BrowserState, tab: &Tab) -> String {
@@ -324,6 +317,7 @@ pub fn tab_or_selection_full(
 pub const TAB_SYMBOLS: &[(&str, &str)] = &[
     ("copy", "link"),
     ("copyMd", "link"),
+    ("copyOriginal", "doc.on.doc"),
     ("duplicate", "plus.square.on.square"),
     ("unsplit", "rectangle.split.2x1.slash"),
     ("split", "rectangle.split.2x1"),
@@ -1006,6 +1000,14 @@ pub fn tab_menu_full(
             hint_when(f.active, state, "copyUrlAsMarkdown"),
         ],
     )];
+    if clean_url_report(&tab.url).removed > 0 {
+        quick.push(
+            MenuItem::new("copyOriginal", "Copy Original Link")
+                .icon(Icon::Copy)
+                .msg(Msg::Copy(tab.url.clone()))
+                .entry(),
+        );
+    }
     quick.push(
         MenuItem::new("duplicate", "Duplicate")
             .icon(Icon::Copy)

@@ -39,7 +39,7 @@ fn commands_do_not_carry_text_across_tools() {
 #[test]
 fn the_picker_routes_each_tool_once_in_display_order() {
     let sections = Tool::GROUPS;
-    assert_eq!(sections.map(<[Tool]>::len), [7, 7, 8, 4]);
+    assert_eq!(sections.map(<[Tool]>::len), [7, 7, 8, 7, 3]);
     for (index, tool) in Tool::all().enumerate() {
         assert_eq!(tool as usize, index);
     }
@@ -50,7 +50,10 @@ fn the_picker_routes_each_tool_once_in_display_order() {
             Tool::Localhost,
             Tool::Environments,
             Tool::Responsive,
-            Tool::Diff
+            Tool::Diff,
+            Tool::Json,
+            Tool::Requests,
+            Tool::Assets
         ]
     );
     assert_eq!(Tool::all().count(), Tool::COUNT);

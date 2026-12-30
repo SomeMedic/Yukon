@@ -276,6 +276,14 @@ pub fn resolve(request_id: &str, allowed: bool) -> Option<(String, String, Vec<S
     Some((pending.profile, pending.origin, pending.kinds))
 }
 
+pub fn pending_for(request_id: &str, tab: &TabId, profile: &str, origin: &str) -> bool {
+    with_book(|book| {
+        book.pending.get(request_id).is_some_and(|pending| {
+            &pending.tab == tab && pending.profile == profile && pending.origin == origin
+        })
+    })
+}
+
 pub fn pending_count() -> usize {
     with_book(|book| book.pending.len())
 }
@@ -533,7 +541,17 @@ mod tests {
             Settled::Joined
         ));
         assert_eq!(*seen.borrow(), vec![false, true]);
+        assert!(pending_for(&id, &tab, "p", "https://a.com"));
+        assert!(!pending_for(&id, &tab, "other", "https://a.com"));
+        assert!(!pending_for(&id, &tab, "p", "https://a.com:8080"));
+        assert!(!pending_for(
+            &id,
+            &TabId::new("other"),
+            "p",
+            "https://a.com"
+        ));
         assert!(resolve(&id, true).is_some());
+        assert!(!pending_for(&id, &tab, "p", "https://a.com"));
         assert_eq!(*seen.borrow(), vec![false, true, true, true]);
         assert!(resolve(&id, true).is_none());
     }

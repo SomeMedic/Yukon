@@ -112,7 +112,7 @@ pub(super) fn editable_draft(value: &str, address: bool) -> bool {
     allowed_path(&format!("/{rest}"))
 }
 
-fn allowed_path(path: &str) -> bool {
+pub(in crate::fieldkit) fn allowed_path(path: &str) -> bool {
     if path.len() > 4096
         || path.as_bytes().iter().enumerate().any(|(i, &byte)| {
             byte == b'%'

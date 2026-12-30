@@ -157,7 +157,7 @@ impl Workbench {
                         .get(origin)
                         .is_some_and(|w| w.kind == WindowKind::Main && &w.profile_id == profile)
                     || !browser.active_tab(origin.as_str()).is_some_and(|tab| {
-                        &tab.id == active && !tab.is_incognito() && tab.shows_new_tab()
+                        &tab.id == active && !tab.is_incognito() && !tab.live.peek
                     })
                 {
                     return Err(ActionError::Invalid(

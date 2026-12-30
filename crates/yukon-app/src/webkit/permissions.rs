@@ -8,6 +8,10 @@ impl AppCoordinator {
         let Some((tab, request)) = capture_request(id) else {
             return;
         };
+        if self.accepted_for_webkit_tab(&tab, &request) {
+            resolve(&request.id, true);
+            return;
+        }
         if self.bridge.lock().prompts.permission(&tab, &request) {
             self.publish_prompts(&tab);
         }
@@ -18,20 +22,21 @@ impl AppCoordinator {
         request_id: &str,
         result: PermissionResult,
         remember: bool,
-    ) -> bool {
+    ) -> Option<bool> {
         if !request_id.starts_with(REQUEST_PREFIX) {
-            return false;
+            return None;
         }
         let allowed = result == PermissionResult::Accept;
-        if let Some((profile, origin, kinds)) = resolve(request_id, allowed)
-            && remember
-            && result != PermissionResult::Dismiss
-        {
+        let Some((profile, origin, kinds)) = resolve(request_id, allowed) else {
+            return Some(false);
+        };
+        if remember && result != PermissionResult::Dismiss {
             for kind in kinds {
+                self.forget_webkit_permission(&profile, &origin, Some(&kind));
                 self.set_webkit_answer(&profile, &origin, &kind, Some(allowed));
             }
         }
-        true
+        Some(true)
     }
 
     pub(crate) fn stop_blocked_webkit_capture(&self, tab: &TabId, kind: &str) {

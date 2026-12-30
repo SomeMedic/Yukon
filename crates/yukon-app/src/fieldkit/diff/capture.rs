@@ -84,7 +84,7 @@ impl<'a> Flight<'a> {
             tab.window_id == origin.window
                 && tab.profile_id == origin.profile
                 && !tab.is_incognito()
-                && tab.shows_new_tab()
+                && !tab.live.peek
                 && tab.page.nav_seq == self.home_navigation
         })
     }

@@ -1,7 +1,7 @@
 use std::sync::{Arc, Weak};
 
-use yukon_engine::{EngineProfileId, Services};
 use serde_json::Value;
+use yukon_engine::{EngineProfileId, Services};
 
 use crate::coordinator::{AppCoordinator, Bridge};
 use crate::reconcile::chromium_profile_folder;
@@ -76,7 +76,21 @@ impl AppCoordinator {
         SiteChange(self.weak(), Some(running))
     }
 
-    pub(crate) fn write_site_setting(
+    pub(crate) fn save_site_setting(
+        &self,
+        services: Services<'_, dyn yukon_engine::BrowserEngine>,
+        origin: &str,
+        setting: Option<(&str, &str)>,
+    ) -> impl Future<Output = yukon_engine::EngineResult<Value>> + use<> {
+        self.forget_site_permission(
+            services.profile_dir(),
+            origin,
+            setting.map(|(kind, _)| kind),
+        );
+        self.write_site_setting(services, origin, setting)
+    }
+
+    pub(super) fn write_site_setting(
         &self,
         services: Services<'_, dyn yukon_engine::BrowserEngine>,
         origin: &str,

@@ -76,6 +76,15 @@
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
     },
+    "clean-link": {
+      "title": "Copy a link without recognized tracking parameters",
+      "core": "yukon-app, yukon-ui, yukon-omnibox",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "cloud-sync": {
       "title": "Encrypted E2E sync (Spaces, Tabs, History, Bookmarks, Logins)",
       "core": "yukon-sync-merge, yukon-sync-protocol",
@@ -202,6 +211,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "json-viewer": {
+      "title": "Search and fold bounded JSON documents and copy paths",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "link-peek": {
       "title": "Link Peek overlay",
       "core": "platform-native",
@@ -265,6 +283,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "page-assets": {
+      "title": "Inspect loaded images, SVG, fonts and other page resources",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "page-highlighter": {
     "title": "Persistent text highlights in ordinary Chromium tabs",
     "core": "yukon-app, yukon-ui",
@@ -313,6 +340,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "privacy-dashboard": {
+      "title": "Local protection counts from the bundled uBlock extension",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
+    },
     "radar": {
       "title": "Local change notifications for selected text in loaded Chromium tabs",
       "core": "yukon-app, yukon-ui",
@@ -339,6 +375,15 @@
       "linux": "tracked:#11987",
       "iphone": "shared",
       "android": "shared"
+    },
+    "request-monitor": {
+      "title": "Inspect resource timing and exposed HTTP errors on demand",
+      "core": "yukon-app, yukon-ui",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
     },
     "responsive-view": {
       "title": "Three isolated WebKit viewport snapshots on explicit request",
@@ -457,6 +502,15 @@
       "windows": "shared",
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
+    "temporary-access": {
+      "title": "Review and retire temporary site grants on tab exit",
+      "core": "yukon-app, yukon-ui, yukon-webkit",
+      "macos": "implemented",
+      "linux": "tracked:#12460",
+      "windows": "tracked:#12460",
+      "iphone": "desktop-only:desktop-devtools-and-engine",
+      "android": "desktop-only:desktop-devtools-and-engine"
     },
     "text-from-image": {
     "title": "Local Vision OCR for a selected region of a captured Chromium frame",

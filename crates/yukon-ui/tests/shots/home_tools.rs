@@ -3,8 +3,9 @@ use yukon_ui::i18n::{self, Locale};
 
 pub(super) fn check_picker(shot: &mut Shot, grid: bool, count: usize) {
     let panel = drawn_now(shot, "tools-panel").unwrap();
-    for button in ["ntp-tools", "ntp-customize"] {
-        assert!(panel.bottom() < drawn_now(shot, button).unwrap().top());
+    assert!(drawn_now(shot, "ntp-tools").unwrap().bottom() < panel.top());
+    if let Some(customize) = drawn_now(shot, "ntp-customize") {
+        assert!(panel.bottom() < customize.top());
     }
     let list = drawn_now(shot, "tools-list").unwrap();
     let pixel = gpui::px(1.);

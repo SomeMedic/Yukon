@@ -39,6 +39,12 @@ impl Tool {
             Self::Environments => t("Environments"),
             Self::Responsive => t("Responsive view"),
             Self::Diff => t("Visual diff"),
+            Self::Json => t("JSON viewer"),
+            Self::Requests => t("Request monitor"),
+            Self::Assets => t("Page assets"),
+            Self::Privacy => t("Protection report"),
+            Self::Permissions => t("Temporary access"),
+            Self::Cleaner => t("Clean link"),
         }
     }
 
@@ -70,6 +76,12 @@ impl Tool {
             Self::Environments => t("Switch sites and keep the path"),
             Self::Responsive => t("Compare three screen sizes"),
             Self::Diff => t("See what changed on the page"),
+            Self::Json => t("Search values and copy JSON paths"),
+            Self::Requests => t("Review load times and errors"),
+            Self::Assets => t("Browse images, SVG and fonts"),
+            Self::Privacy => t("See what uBlock blocked"),
+            Self::Permissions => t("Manage camera, mic and location"),
+            Self::Cleaner => t("Remove tracking tags before copying"),
         }
     }
 
@@ -106,6 +118,12 @@ impl Tool {
                     }
                     Self::Responsive => include_bytes!("../../../assets/fieldkit/responsive.svg"),
                     Self::Diff => include_bytes!("../../../assets/fieldkit/diff.svg"),
+                    Self::Json => include_bytes!("../../../assets/fieldkit/json.svg"),
+                    Self::Requests => include_bytes!("../../../assets/fieldkit/requests.svg"),
+                    Self::Assets => include_bytes!("../../../assets/fieldkit/assets.svg"),
+                    Self::Privacy => include_bytes!("../../../assets/fieldkit/privacy.svg"),
+                    Self::Permissions => include_bytes!("../../../assets/fieldkit/permissions.svg"),
+                    Self::Cleaner => include_bytes!("../../../assets/fieldkit/cleaner.svg"),
                 };
                 Arc::new(Image::from_bytes(ImageFormat::Svg, bytes.to_vec()))
             })

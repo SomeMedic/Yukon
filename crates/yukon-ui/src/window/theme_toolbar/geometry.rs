@@ -25,8 +25,8 @@ impl Header {
     pub fn extension_room(&self) -> f32 {
         let available =
             self.actions.x - self.nav.right() - self.extension_padding() - 3. * space::S;
-        let minimum =
-            (available - space::HUGE).clamp(96., crate::content::toolbar::FIELD_MIN_WIDTH);
+        let pair = space::HUGE + space::XS + crate::little_yukon::small_chrome::SMALL_BAR_BUTTON;
+        let minimum = (available - pair).clamp(96., crate::content::toolbar::FIELD_MIN_WIDTH);
         (available - minimum).max(0.)
     }
 
@@ -51,7 +51,7 @@ impl Header {
         };
         let action_count = if width < 420. {
             1
-        } else if width < 480. {
+        } else if width < 480. || lagoon && width < 500. {
             2
         } else {
             3
@@ -65,7 +65,11 @@ impl Header {
             (_, true) => Rect::new(
                 if lagoon { 123. } else { 81. },
                 15.,
-                if action_count == 1 { 32. } else { 64. },
+                if action_count == 1 || lagoon && action_count == 2 {
+                    space::HUGE
+                } else {
+                    2. * space::HUGE
+                },
                 32.,
             ),
         };
@@ -129,7 +133,15 @@ mod tests {
                 let original = Header::new(theme, width, sidebar);
                 let room = original.extension_room();
                 if width >= 520. / 1.5 {
-                    assert!(room >= 28.);
+                    assert!(room >= space::HUGE);
+                }
+                if width >= 460. {
+                    assert!(
+                        room >= space::HUGE
+                            + space::XS
+                            + crate::little_yukon::small_chrome::SMALL_BAR_BUTTON,
+                        "{theme:?} at {width}"
+                    );
                 }
                 for span in [28., room] {
                     if room < span || span < 28. {

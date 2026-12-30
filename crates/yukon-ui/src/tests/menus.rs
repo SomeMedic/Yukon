@@ -1,7 +1,7 @@
+use gpui::{TestAppContext, point, px};
 use yukon_state::model::TabPin;
 use yukon_state::settings::BookmarksBar;
 use yukon_state::{Action, GroupId, TabId};
-use gpui::{TestAppContext, point, px};
 
 use super::support::{Browser, remove_default_containers, window_of};
 use crate::icon_picker::symbols::{assert_draws_own_bundled_glyph, fallback_icon};
@@ -22,6 +22,36 @@ fn submenu_titles(entries: &[MenuEntry], path: &[&str]) -> Vec<String> {
     match find(entries, path) {
         Some(MenuEntry::Submenu(sub)) => titles(&sub.children),
         other => panic!("{path:?} is not a submenu: {other:?}"),
+    }
+}
+
+#[gpui::test]
+fn the_tab_menu_keeps_an_explicit_original_only_for_cleaned_links(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    let url = "https://example.org/a?utm_source=mail&id=%2f#here";
+    let clean = "https://example.org/a?id=%2f#here";
+    let signed = "https://example.org/a?utm_source=mail&sig=123";
+    for (address, expected) in [(url, clean), (clean, clean), (signed, signed)] {
+        let tab = browser.new_tab(cx, address);
+        let state = browser.state();
+        let entries = tab_or_selection(&state, &window_of(&browser, &state), &tab);
+        let Some(MenuEntry::Item(copy)) = find(&entries, &["Copy Link"]) else {
+            panic!("missing copy action");
+        };
+        assert_eq!(copy.msgs, [Msg::Copy(expected.to_owned())]);
+        let markdown = copy.alternate.as_ref().unwrap();
+        assert!(
+            matches!(&markdown.msgs[..], [Msg::Copy(text)] if text.ends_with(&format!("({expected})")))
+        );
+        let original = find(&entries, &["Copy Original Link"]);
+        if address == expected {
+            assert!(original.is_none());
+        } else {
+            let Some(MenuEntry::Item(item)) = original else {
+                panic!("missing original link action");
+            };
+            assert_eq!(item.msgs, [Msg::Copy(address.to_owned())]);
+        }
     }
 }
 

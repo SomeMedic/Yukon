@@ -29,7 +29,7 @@ fn only_bounded_regular_web_addresses_are_accepted() {
 }
 
 #[test]
-fn home_commands_require_the_active_tab_and_its_own_ordinary_profile() {
+fn tools_require_the_active_tab_and_its_own_ordinary_profile() {
     let store = BrowserStore::in_memory(
         BrowserState::from_session(SessionData::fresh(LoadOptions::default()), 0),
         IdGen::with_launch("tools"),
@@ -44,12 +44,6 @@ fn home_commands_require_the_active_tab_and_its_own_ordinary_profile() {
         .unwrap()
         .window
         .unwrap();
-    store
-        .dispatch(Action::NewTab {
-            window: window.clone(),
-            tab: NewTab::default(),
-        })
-        .unwrap();
     let state = store.snapshot();
     let tab = state.active_tab(window.as_str()).unwrap();
     let origin = Origin {
@@ -57,6 +51,7 @@ fn home_commands_require_the_active_tab_and_its_own_ordinary_profile() {
         profile: tab.profile_id.clone(),
         tab: tab.id.clone(),
     };
+    assert!(!tab.shows_new_tab());
     assert!(valid(&state, &origin));
     assert!(!valid(
         &state,
@@ -125,13 +120,14 @@ fn ordinary_home_dispatches_every_tool_and_rejects_stale_requests() {
     );
     let home = app.fieldkit_home(&origin);
     let request = |tool| Request {
+        navigation: app.shown_state().tabs[&origin.tab].page.nav_seq,
         origin: origin.clone(),
         generation: home.generation,
         tool,
         action: String::new(),
         input: String::new(),
     };
-    let stale = t("Reopen this tool from a new tab.");
+    let stale = t("Reopen this tool from the compass.");
     for tool in [
         Tool::Timeline,
         Tool::Tiles,
@@ -156,6 +152,17 @@ fn ordinary_home_dispatches_every_tool_and_rejects_stale_requests() {
             "{tool:?}"
         );
     }
+    let mut previous = request(Tool::Json);
+    previous.navigation = previous.navigation.wrapping_add(1);
+    assert!(!app.accepts_tool(&previous));
+    assert_eq!(
+        app.fieldkit_request(previous)
+            .try_recv()
+            .unwrap()
+            .unwrap()
+            .message,
+        stale
+    );
     app.held_windows.lock().insert(origin.window.clone());
     let expect_stale = |tool| {
         let response = app
@@ -173,6 +180,12 @@ fn ordinary_home_dispatches_every_tool_and_rejects_stale_requests() {
         Tool::Environments,
         Tool::Responsive,
         Tool::Diff,
+        Tool::Json,
+        Tool::Requests,
+        Tool::Assets,
+        Tool::Privacy,
+        Tool::Permissions,
+        Tool::Cleaner,
     ];
     expect_stale(Tool::Find);
     for tool in additions {
@@ -211,6 +224,7 @@ fn parking_removes_the_same_tab_from_stack_and_branch_sources_through_the_ui_hos
     };
     let command = |tool, action: &str| {
         let request = Request {
+            navigation: app.shown_state().tabs[&origin.tab].page.nav_seq,
             origin: origin.clone(),
             generation: app.fieldkit_home(&origin).generation,
             tool,
@@ -251,6 +265,7 @@ fn parking_removes_the_same_tab_from_stack_and_branch_sources_through_the_ui_hos
     assert!(valid(&app.shown_state(), &origin));
     let _ = app
         .fieldkit_request(Request {
+            navigation: app.shown_state().tabs[&origin.tab].page.nav_seq,
             origin: origin.clone(),
             generation: app.fieldkit_home(&origin).generation,
             tool: Tool::Parking,

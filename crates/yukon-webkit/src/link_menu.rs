@@ -8,11 +8,10 @@ pub fn link_copy(address: &str) -> Option<LinkCopy> {
     if address.is_empty() {
         return None;
     }
-    let url = yukon_state::omnibox::url::clean_url(address);
-    let removed_tracker = url != address;
+    let report = yukon_state::omnibox::url::clean_url_report(address);
     Some(LinkCopy {
-        url,
-        removed_tracker,
+        url: report.url,
+        removed_tracker: report.removed > 0,
     })
 }
 
@@ -45,5 +44,18 @@ mod tests {
         assert_eq!(plain.url, "https://shop.example/item?id=7");
         assert!(!plain.removed_tracker);
         assert_eq!(link_copy(""), None);
+    }
+
+    #[test]
+    fn signed_links_and_cosmetic_changes_do_not_count_as_tracker_removals() {
+        let signed = "https://shop.example/?utm_source=news&X-Amz-Signature=a%2Bb";
+        let copy = link_copy(signed).unwrap();
+        assert_eq!(copy.url, signed);
+        assert!(!copy.removed_tracker);
+        assert!(
+            !link_copy("https://shop.example/?id=7&")
+                .unwrap()
+                .removed_tracker
+        );
     }
 }

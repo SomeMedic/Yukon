@@ -1,7 +1,7 @@
+use serde_json::Value;
 use yukon_engine::services::Services;
 use yukon_state::ProfileId;
 pub use yukon_webkit::site_answers::*;
-use serde_json::Value;
 
 use super::site_settings;
 use crate::coordinator::AppCoordinator;
@@ -111,7 +111,7 @@ impl AppCoordinator {
             Some(false) => "block",
             None => "default",
         };
-        let reply = self.write_site_setting(
+        let reply = self.save_site_setting(
             Services::new(engine.as_ref(), &dir),
             origin,
             Some((kind, value)),
@@ -189,9 +189,9 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    use yukon_ui::settings::data::SettingsCall;
     use parking_lot::Mutex;
     use serde_json::json;
+    use yukon_ui::settings::data::SettingsCall;
 
     use super::*;
 

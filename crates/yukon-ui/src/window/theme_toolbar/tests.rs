@@ -33,7 +33,9 @@ fn themed_headers_target_the_current_tab_and_keep_overflow_reachable(cx: &mut Te
         let first = browser.drawn(cx, "toolbar-action:a");
         let second = browser.drawn(cx, "toolbar-action:b");
         let share = browser.drawn(cx, "url-share");
-        assert!(first.right() <= second.left() && second.right() <= share.left());
+        let tools = browser.drawn(cx, "ntp-tools");
+        assert!(first.right() <= second.left() && second.right() <= tools.left());
+        assert!(tools.right() <= share.left());
         browser.click(cx, "toolbar-action:a");
         assert!(browser.host.calls().contains(&HostCall::Extension {
             tab: browser.active(),
@@ -48,7 +50,9 @@ fn themed_headers_target_the_current_tab_and_keep_overflow_reachable(cx: &mut Te
         );
         browser.redraw(cx);
         let overflow = browser.drawn(cx, "toolbar-extensions");
-        assert!(overflow.right() <= browser.drawn(cx, "toolbar-new-tab").left());
+        let tools = browser.drawn(cx, "ntp-tools");
+        assert!(overflow.right() <= tools.left());
+        assert!(tools.right() <= browser.drawn(cx, "toolbar-new-tab").left());
         assert!(browser.bounds(cx, "toolbar-action:7").is_none());
         browser.click(cx, "toolbar-extensions");
         browser.click(cx, "menu-extension:7");
@@ -123,6 +127,33 @@ fn compact_menus_keep_page_actions_reachable(cx: &mut TestAppContext) {
             );
         }
         assert_eq!(popover(&browser), Some(Popover::Downloads));
+    }
+}
+
+#[gpui::test]
+fn compass_stays_on_the_site_and_dismisses_on_escape_or_tab_change(cx: &mut TestAppContext) {
+    for theme in ["lagoon", "carbon", "canoe"] {
+        let browser = Browser::open_themed(cx);
+        browser.patch(cx, SettingsPatch::new().set("browserTheme", theme));
+        let active = browser.dispatch_new_tab("https://example.org/article");
+        browser.redraw(cx);
+        browser.click(cx, "ntp-tools");
+        browser.redraw(cx);
+        let compass = browser.drawn(cx, "ntp-tools");
+        assert!(compass.bottom() < browser.drawn(cx, "tools-panel").top());
+        browser.click(cx, "tools-category:4");
+        browser.drawn(cx, "tools-item-2");
+        assert_eq!(browser.active(), active);
+        browser.keys(cx, "escape");
+        browser.redraw(cx);
+        assert!(browser.bounds(cx, "tools-panel").is_none());
+        browser.click(cx, "ntp-tools");
+        browser.drawn(cx, "tools-panel");
+        let next = browser.dispatch_new_tab("https://example.org/other");
+        browser.redraw(cx);
+        assert_eq!(browser.active(), next);
+        browser.drawn(cx, "ntp-tools");
+        assert!(browser.bounds(cx, "tools-panel").is_none());
     }
 }
 

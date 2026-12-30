@@ -11,21 +11,27 @@ use yukon_ui::i18n::t;
 use crate::coordinator::AppCoordinator;
 
 mod accounts;
+mod assets;
 mod benches;
 mod branch;
 mod cite;
+mod cleaner;
 mod convert;
 mod diff;
 mod environments;
 mod find;
 mod ghost;
 mod islands;
+mod json;
 mod localhost;
 mod marker;
 mod mixer;
 mod notes;
 pub(crate) mod ocr;
 mod parking;
+mod permissions;
+mod privacy;
+mod requests;
 mod responsive;
 mod scroll;
 mod shelf;
@@ -59,6 +65,10 @@ pub(crate) struct Kit {
     environments: Mutex<environments::State>,
     responsive: Mutex<responsive::State>,
     diff: Mutex<diff::State>,
+    json: Mutex<json::State>,
+    requests: Mutex<requests::State>,
+    assets: Mutex<assets::State>,
+    cleaner: Mutex<cleaner::State>,
     mixer: Mutex<mixer::State>,
     notes: Mutex<notes::State>,
     shelf: Mutex<shelf::State>,
@@ -85,7 +95,7 @@ fn valid(state: &BrowserState, origin: &Origin) -> bool {
             tab.id == origin.tab
                 && tab.profile_id == origin.profile
                 && !tab.is_incognito()
-                && tab.shows_new_tab()
+                && !tab.live.peek
         })
 }
 
@@ -119,6 +129,10 @@ impl Kit {
         environments::clear(&mut self.environments.lock(), &remove);
         responsive::clear(&mut self.responsive.lock(), &remove);
         diff::clear(&mut self.diff.lock(), &remove);
+        json::clear(&mut self.json.lock(), &remove);
+        requests::clear(&mut self.requests.lock(), &remove);
+        assets::clear(&mut self.assets.lock(), &remove);
+        cleaner::clear(&mut self.cleaner.lock(), &remove);
         mixer::clear(&mut self.mixer.lock(), &remove);
         notes::clear(&mut self.notes.lock(), &remove);
         shelf::clear(&mut self.shelf.lock(), &remove);
@@ -133,6 +147,7 @@ impl Kit {
         let now = yukon_state::store::now_ms();
         marker::observe(app, state);
         responsive::observe(app, state);
+        json::observe(app, state);
         notes::observe(app);
         timeline::observe_timeline(&mut self.timeline.lock(), state, now);
         trail::observe_trail(&mut self.trail.lock(), state, now);
@@ -171,6 +186,7 @@ impl Kit {
             }
             marker::observe(app, state);
             responsive::observe(app, state);
+            json::observe(app, state);
         }
         if changes.progress_only || changes.page_details_only || app.holds_windows() {
             return;
@@ -211,21 +227,28 @@ impl AppCoordinator {
     }
 
     pub(crate) fn home_tools(&self, origin: &Origin) -> Home {
-        if !valid(&self.shown_state(), origin) {
+        let state = self.shown_state();
+        if !valid(&state, origin) {
             return Home::default();
         }
         Home {
             generation: self.fieldkit.generation(),
             compare: diff::resume(self, origin),
-            tiles: watch::tiles(&self.fieldkit.watch.lock(), &origin.profile),
+            tiles: if state.tabs[&origin.tab].shows_new_tab() {
+                watch::tiles(&self.fieldkit.watch.lock(), &origin.profile)
+            } else {
+                Vec::new()
+            },
         }
     }
 
     fn accepts_tool(&self, request: &Request) -> bool {
+        let state = self.shown_state();
         request.generation == self.fieldkit.generation()
             && request.action.len() <= 16384
             && request.input.len() <= 8192
-            && valid(&self.shown_state(), &request.origin)
+            && valid(&state, &request.origin)
+            && state.tabs[&request.origin.tab].page.nav_seq == request.navigation
     }
 
     pub(crate) fn run_tool(&self, request: Request) -> oneshot::Receiver<Panel> {
@@ -234,7 +257,7 @@ impl AppCoordinator {
         self.spawn(async move {
             let Some(app) = weak.upgrade() else { return };
             if sender.is_canceled() || !app.accepts_tool(&request) {
-                let _ = sender.send(Panel::new(t("Reopen this tool from a new tab.")));
+                let _ = sender.send(Panel::new(t("Reopen this tool from the compass.")));
                 return;
             }
             let tool = request.tool;
@@ -265,6 +288,12 @@ impl AppCoordinator {
                     }
                 }
                 Tool::Diff => diff::run(&app, w, p, tool, a, q).await,
+                Tool::Json => json::run(&app, w, p, tool, a, q).await,
+                Tool::Requests => requests::run(&app, w, p, tool, a, q).await,
+                Tool::Assets => assets::run(&app, w, p, tool, a, q).await,
+                Tool::Privacy => privacy::run(&app, w, p, tool, a, q).await,
+                Tool::Permissions => permissions::run(&app, w, p, tool, a, q).await,
+                Tool::Cleaner => cleaner::run(&app, w, p, tool, a, q).await,
                 Tool::Accounts => accounts::run(&app, w, p, tool, a, q).await,
                 Tool::Benches => benches::run(&app, w, p, tool, a, q).await,
                 Tool::Branch => branch::run(&app, w, p, tool, a, q).await,

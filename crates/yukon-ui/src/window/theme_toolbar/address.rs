@@ -29,7 +29,7 @@ pub(super) fn indicators(c: &Chrome, tab: &Tab, ink: ToolbarInk, width: f32) -> 
     let capture = c.host.media_access(&tab.id);
     let blocked = !crate::site::render::site_page_of(c, tab).popups.is_empty();
     let count = usize::from(capture.any()) + usize::from(blocked);
-    let compact = count > 0 && width < (3 + count) as f32 * space::HUGE + space::M;
+    let compact = width < (3 + count) as f32 * space::HUGE + space::M;
     let side = if compact { space::XXXL } else { space::HUGE };
     let buttons = div()
         .flex_none()
@@ -103,6 +103,11 @@ fn site(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk, overview: bool) 
         )
     };
     let favicon = carbon && !warning;
+    let side = if header.narrow && header.field.w < 4. * space::HUGE {
+        space::XXXL
+    } else {
+        space::HUGE
+    };
     let button = control(
         c,
         "url-site-controls",
@@ -114,6 +119,7 @@ fn site(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk, overview: bool) 
             type_size::title()
         },
     )
+    .square(side, radius::toolbar())
     .observed_control(crate::press_telemetry::dead_click::SITE_CONTROLS)
     .symbol_name(symbol)
     .color(if favicon { shade.alpha(0.) } else { shade })
@@ -122,7 +128,7 @@ fn site(c: &Chrome, tab: &Tab, header: Header, ink: ToolbarInk, overview: bool) 
     div()
         .relative()
         .flex_none()
-        .size(px(space::HUGE))
+        .size(px(side))
         .child(hover_hold::single_site_button_probe(
             c.window.id.as_str().to_owned(),
             tab.id.clone(),
@@ -269,13 +275,13 @@ pub(super) fn render(
     frame(c, header)
         .flex()
         .items_center()
-        .px(px(
-            if header.theme == BrowserTheme::Lagoon && !header.narrow {
-                space::M
-            } else {
-                space::S
-            },
-        ))
+        .px(px(if header.narrow && rect.w < 4. * space::HUGE {
+            space::XXS
+        } else if header.theme == BrowserTheme::Lagoon && !header.narrow {
+            space::M
+        } else {
+            space::S
+        }))
         .child(hover_hold::toolbar_field_probe(
             c.window.id.as_str().to_owned(),
             tab.id.clone(),

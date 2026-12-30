@@ -24,7 +24,15 @@ fn with_book<T>(run: impl FnOnce(&mut Book) -> T) -> T {
 }
 
 pub fn rule_answer(rules: &Value, kind: &str) -> Option<bool> {
-    value_answer(rules.get(kind)?.get("value")?.as_str()?)
+    let rule = rules.get(kind)?;
+    let value = rule.get("value")?.as_str()?;
+    if matches!(kind, "camera" | "microphone" | "location")
+        && value == "allow"
+        && rule.get("isDefault").and_then(Value::as_bool) != Some(false)
+    {
+        return None;
+    }
+    value_answer(value)
 }
 
 fn value_answer(value: &str) -> Option<bool> {
@@ -158,6 +166,21 @@ mod tests {
         note_saved(private, site, None);
         assert_eq!(answer(private, site, "camera"), Some(false));
         forget_profile(profile);
+    }
+
+    #[test]
+    fn chromium_temporary_devices_are_never_reused_as_webkit_profile_choices() {
+        for kind in ["camera", "microphone", "location"] {
+            let rule = |value: &str, default: bool| json!({ (kind): { "value": value, "isDefault": default } });
+            assert_eq!(rule_answer(&rule("allow", true), kind), None);
+            assert_eq!(
+                rule_answer(&json!({ (kind): { "value":"allow" } }), kind),
+                None
+            );
+            assert_eq!(rule_answer(&rule("allow", false), kind), Some(true));
+            assert_eq!(rule_answer(&rule("block", true), kind), Some(false));
+            assert_eq!(rule_answer(&rule("block", false), kind), Some(false));
+        }
     }
 
     #[test]

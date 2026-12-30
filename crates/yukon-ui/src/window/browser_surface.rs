@@ -138,6 +138,7 @@ pub(super) fn navigation(
     theme: BrowserTheme,
     home: bool,
     panel_shown: bool,
+    tools: Option<&crate::fieldkit::ToolMount>,
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
@@ -186,7 +187,7 @@ pub(super) fn navigation(
                 && !crate::sidebar::search_tabs::is_open(c.window.id.as_str()),
             |root| root.child(c.canoe_page_edge()),
         )
-        .child(super::theme_toolbar::render(c, home, window, cx))
+        .child(super::theme_toolbar::render(c, home, tools, cx))
         .children(rail)
         .into_any_element()
 }

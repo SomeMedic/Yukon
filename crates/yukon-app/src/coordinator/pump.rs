@@ -195,6 +195,7 @@ impl AppCoordinator {
 
     pub(crate) fn note_store_update(&self, update: &Update) {
         self.fieldkit.updated(self, update);
+        self.expire_tab_permissions(update);
         let changed = update.changes.topics;
         if changed.intersects(Topics::WINDOWS | Topics::CHROME | Topics::TABS | Topics::LIVE) {
             let mut bridge = self.bridge.lock();
