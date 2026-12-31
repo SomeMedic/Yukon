@@ -243,11 +243,12 @@ def build(out, work, check):
             "YukonCore cache integrity check failed. Select a fresh YUKON_BUILD_DIR.")
     saved = saved_core(key, generation) if not reuse else None
     warm = (tree / ".yukon-ci-tree.json").is_file()
-    required = 20 if reuse or saved else 35 if warm else 80
+    engine_ready = reuse or saved is not None
+    required = 20 if engine_ready else 35 if warm else 80
     release = work / "cargo/release"
     driver = release / "yukon"
-    last = read_record(out / "Yukon-build.json") if reuse else {}
-    if (reuse and last.get("engineKey") == key and last.get("generation") == generation
+    last = read_record(out / "Yukon-build.json") if engine_ready else {}
+    if (engine_ready and last.get("engineKey") == key and last.get("generation") == generation
             and (out / "Yukon.app").is_dir() and driver.resolve() == driver
             and driver.is_file() and os.access(driver, os.X_OK) and (release / "build").is_dir()):
         required = 12

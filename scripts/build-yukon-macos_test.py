@@ -135,6 +135,28 @@ class MacBuild(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Insufficient space"):
             self.make()
 
+    def test_warm_release_uses_saved_engine_without_the_chromium_tree(self):
+        self.make()
+        saved = yukon.saved_path(self.key, self.generation)
+        shutil.rmtree(self.work)
+        self.available = 12
+        self.version = "0.4.0"
+        os.environ.pop("AC_CARGO_FLOOR_GB", None)
+        with self.assertRaisesRegex(RuntimeError, "Insufficient space"):
+            self.make()
+        release = self.work / "cargo/release"
+        (release / "build").mkdir(parents=True)
+        driver = release / "yukon"
+        driver.write_text("warm executable")
+        driver.chmod(0o755)
+        self.make()
+        self.assertEqual(self.packaged, saved)
+        self.assertEqual(self.guard, "10")
+        self.assertEqual(self.receipt()["version"], self.version)
+        self.available = 11.9
+        with self.assertRaisesRegex(RuntimeError, "Insufficient space"):
+            self.make()
+
     def test_version_change_reuses_engine(self):
         self.make()
         self.assertEqual(self.calls[:3], ["seed", "warm", "scripts/agent/engine-build"])
