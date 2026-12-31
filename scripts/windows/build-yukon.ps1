@@ -37,9 +37,10 @@ try {
     $ShellDir = Join-Path $scratch "bins"
     & "$PSScriptRoot/build-shell.ps1" -Out $ShellDir
   }
-  $gitBin = Split-Path -Parent (Get-Command git.exe -CommandType Application).Source
-  $bash = Join-Path (Split-Path -Parent $gitBin) "bin/bash.exe"
-  if (-not (Test-Path -LiteralPath $bash -PathType Leaf)) { throw "Git for Windows with Bash is required" }
+  $bash = Get-Command git.exe -CommandType Application | ForEach-Object {
+    Join-Path (Split-Path -Parent (Split-Path -Parent $_.Source)) "bin/bash.exe"
+  } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+  if (-not $bash) { throw "Git for Windows with Bash is required" }
   $env:UBO_VENDOR_DIR = (Join-Path $scratch "vendor").Replace('\', '/')
   $env:UBO_LOCKED = "1"
   $env:PYTHONUTF8 = "1"

@@ -145,7 +145,7 @@ try {
   Add-VcRuntime $app "x64" $redist
   [string[]]$names = @(Get-ChildItem -LiteralPath $app -File | ForEach-Object { $_.Name.ToLowerInvariant() })
   [Array]::Sort($names, [StringComparer]::Ordinal)
-  Check "the runtime DLLs the app needs are copied in, with what they need in turn, and an unused forwarder with no target is left out" @("yukon.exe", "helper.dll", "msvcp140.dll", "msvcp140_app.dll", "resources.pak", "vcruntime140.dll") $names
+  Check "the runtime DLLs the app needs are copied in, with what they need in turn, and an unused forwarder with no target is left out" @("helper.dll", "msvcp140.dll", "msvcp140_app.dll", "resources.pak", "vcruntime140.dll", "yukon.exe") $names
   Check "after that nothing is unmet" 0 @(Find-UnmetDependencies $app @("kernel32.dll")).Count
 
   Write-Pe (Join-Path $app "vcamp140_app.dll") (New-PeBytes -Imports "VCRUNTIME140.dll" -Forwards "vcamp140.foo")

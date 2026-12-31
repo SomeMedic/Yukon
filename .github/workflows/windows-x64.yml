@@ -33,10 +33,10 @@ jobs:
           foreach ($script in @("build-yukon.ps1", "build-shell.ps1")) {
             $null = [scriptblock]::Create((Get-Content -Raw -LiteralPath "scripts/windows/$script"))
           }
-          ./scripts/windows/fetch-engine.test.ps1
-          ./scripts/windows/gpui-layout.test.ps1
-          ./scripts/windows/pe-imports.test.ps1
-          ./scripts/windows/inno-compiler.test.ps1
+          foreach ($suite in @("fetch-engine", "gpui-layout", "pe-imports", "inno-compiler")) {
+            pwsh -NoProfile -NonInteractive -File "./scripts/windows/$suite.test.ps1"
+            if ($LASTEXITCODE) { throw "$suite failed ($LASTEXITCODE)" }
+          }
       - name: Retrieve pinned YukonCore if a temporary transfer is configured
         id: transfer
         env:
