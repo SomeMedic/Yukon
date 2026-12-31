@@ -25,6 +25,24 @@ test("the importer receives only a synthetic browser profile without saved crede
     "Session_13432694400000000", "Tabs_13432694400000000"]);
 });
 
+test("Vivaldi is the only browser in its synthetic HOME and contains just the checked-in public data", t => {
+  const root = mkdtempSync(join(tmpdir(), "yu-vivaldi-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const home = join(root, "home");
+  const verify = prepareSource(home, "Vivaldi");
+  const support = join(home, "Library/Application Support");
+  assert.deepEqual(readdirSync(support), ["Vivaldi"]);
+  const browser = join(support, "Vivaldi");
+  assert.deepEqual(readdirSync(browser, { recursive: true }).sort(), [
+    "Default", "Default/AccountBookmarks", "Default/Bookmarks", "Default/History", "Default/Sessions",
+    "Default/Sessions/Session_13432694400000000", "Default/Sessions/Tabs_13432694400000000", "Local State",
+  ]);
+  assert.throws(() => prepareSource(home, "Google/Chrome"), { code: "EEXIST" });
+  verify();
+  writeFileSync(join(browser, "Default/Sessions/Session_13432694400000000"), "changed");
+  assert.throws(verify, /source changed/);
+});
+
 test("restart keeps the imported session and uses the same isolated HOME and test keychain", () => {
   for (const first of [true, false]) {
     const opts = options("/private/test/data", "/private/test/home", first);

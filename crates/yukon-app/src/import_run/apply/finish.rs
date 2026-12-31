@@ -60,6 +60,21 @@ fn count_finished_import(
     }
 }
 
+fn link_tab_totals(
+    tallies: &mut std::collections::HashMap<&'static str, Tally>,
+    linked: &[&'static str],
+) {
+    for &kind in linked {
+        if let Some((done, problems)) = tallies.get("tabs").map(|t| (t.done, t.problems.clone())) {
+            let tally = tallies.entry(kind).or_default();
+            tally.done = done;
+            if tally.problems.is_empty() {
+                tally.problems = problems;
+            }
+        }
+    }
+}
+
 fn publish_ready(
     progress: &mut yukon_ui::host_data::ImportProgress,
     tallies: &std::collections::HashMap<&'static str, Tally>,
@@ -106,18 +121,14 @@ impl AppCoordinator {
             groups,
             later,
             addresses_landed,
+            sessions,
         } = batch;
-        for kind in ["spaces", "pinnedTabs"] {
-            if !wants(plan, kind) {
-                continue;
-            }
-            if let Some(tabs) = tallies.get("tabs").map(|t| (t.done, t.problems.clone())) {
-                let tally = tallies.entry(kind).or_default();
-                tally.done = tabs.0;
-                if tally.problems.is_empty() {
-                    tally.problems = tabs.1;
-                }
-            }
+        let linked = ["spaces", "pinnedTabs"]
+            .into_iter()
+            .filter(|kind| wants(plan, kind))
+            .collect::<Vec<_>>();
+        if sessions.is_empty() {
+            link_tab_totals(&mut tallies, &linked);
         }
         if cancel.load(Ordering::Acquire) {
             return;
@@ -126,10 +137,15 @@ impl AppCoordinator {
             self.installed_extension_ids(profile)
         });
         if later.is_empty() {
+            self.restore_sessions(run, sessions, &mut tallies, &linked);
             self.finish_import(run, cancel, tallies, listing, adoption, consent);
             return;
         }
         let mut pending = std::collections::HashMap::new();
+        if !sessions.is_empty() {
+            pending.insert("tabs", 1);
+            pending.extend(linked.iter().map(|kind| (*kind, 1)));
+        }
         for kind in later.iter().filter_map(|job| job.kind) {
             *pending.entry(kind).or_default() += 1;
         }
@@ -183,9 +199,41 @@ impl AppCoordinator {
             if let Some(coordinator) = me.upgrade() {
                 let addresses = addresses_landed.get();
                 coordinator.update_import(run, |progress| progress.addresses = addresses);
+                coordinator.restore_sessions(run, sessions, &mut tallies, &linked);
                 coordinator.finish_import(run, &cancel, tallies, listing, adoption, consent);
             }
         });
+    }
+
+    fn restore_sessions(
+        &self,
+        run: u64,
+        sessions: Vec<super::super::session_tabs::Session>,
+        tallies: &mut std::collections::HashMap<&'static str, Tally>,
+        linked: &[&'static str],
+    ) {
+        if sessions.is_empty() {
+            return;
+        }
+        let mut summary = yukon_ui::host_data::ImportedSession::default();
+        let tally = tallies.entry("tabs").or_default();
+        for session in sessions {
+            if !self
+                .import_progress()
+                .is_some_and(|p| p.run == run && !p.finished)
+            {
+                return;
+            }
+            tally.done += self.import_session_windows(&session, &mut summary);
+        }
+        let lost = std::mem::take(&mut self.bridge.lock().import_tabs_lost);
+        if lost != 0 {
+            tally
+                .problems
+                .push(format!("{} couldn't be added.", plural(lost, "tab")));
+        }
+        link_tab_totals(tallies, linked);
+        self.update_import(run, |progress| progress.session = summary);
     }
 
     fn import_target_ready(&self, profile: &ProfileId, bookmarks: bool) -> Option<bool> {

@@ -2311,10 +2311,12 @@ fn onboarding_never_changes_telemetry_consent(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn onboarding_intro_search_and_theme_fade_work_end_to_end(cx: &mut TestAppContext) {
+    let _clock = SteppedClock::start();
     let mut o = Win::onboarding(cx, |_| {});
     let intro_w = o.bounds("onboarding-intro").map(|b| b.size.width);
     assert!(intro_w.is_some_and(|w| w > px(100.)));
     o.cx.simulate_keystrokes(o.handle.into(), "escape");
+    motion_clock::advance(Duration::from_millis(400));
     o.cx.executor().advance_clock(Duration::from_millis(400));
     o.cx.run_until_parked();
     o.update(|_, w, _| w.refresh());
@@ -2335,7 +2337,6 @@ fn onboarding_intro_search_and_theme_fade_work_end_to_end(cx: &mut TestAppContex
         assert_eq!(v.step(), Step::Pins);
     });
 
-    let _clock = SteppedClock::start();
     motion_clock::advance(Duration::from_secs(10));
     let mut o = Win::onboarding(cx, |_| {});
     let probe = |o: &mut Win<'_, OnboardingWindowView>| {
@@ -2429,6 +2430,26 @@ fn onboarding_at_outro_does_not_requery_official_plugins_on_every_redraw(cx: &mu
     o.update(|_, _, cx| cx.notify());
     o.settle();
     assert_eq!(o.host.official_plugins_calls(), 0);
+}
+
+#[gpui::test]
+fn onboarding_passes_a_newly_discovered_variant_to_import(cx: &mut TestAppContext) {
+    let mut o = Win::onboarding(cx, |h| h.set_import_browsers(None));
+    let mut blocked = import_browser("vivaldi", "Vivaldi", &[]);
+    blocked.needs_full_disk_access = true;
+    let snapshot = import_browser("vivaldiSnapshot", "Vivaldi Snapshot", &[("Default", true)]);
+    o.host.set_import_browsers(Some(vec![blocked, snapshot]));
+    o.cx.run_until_parked();
+    o.update(|v, _, cx| v.open_import(Source::Vivaldi, cx));
+    let pref =
+        o.cx.update(|cx| cx.try_global::<PreferredSource>().cloned());
+    assert_eq!(
+        pref,
+        Some(PreferredSource {
+            id: "vivaldiSnapshot".to_owned(),
+            name: "Vivaldi Snapshot".to_owned(),
+        })
+    );
 }
 
 #[gpui::test]

@@ -496,6 +496,8 @@ pub trait UiHost:
         Some(Vec::new())
     }
 
+    fn resume_import(&self, run: u64) -> bool;
+
     fn import_command(&self, _command: ImportCommand) {}
 
     fn safari_access(&self) -> bool {

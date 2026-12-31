@@ -96,7 +96,6 @@
     "crates/yukon-app/src/control_ops/windows.rs": ["merge_windows_into", "window_row"],
     "crates/yukon-app/src/control_tabs.rs": ["control_tabs_method", "release_holds_of", "shared_run_refusal", "window_or_focused"],
     "crates/yukon-app/src/import_run/mod.rs": ["main_window_for", "open_in_extension_profile"],
-    "crates/yukon-app/src/import_run/session_tabs.rs": ["import_chromium_windows"],
     "crates/yukon-app/src/import_run/tab_batch.rs": ["usable_import_tabs"],
     "crates/yukon-app/src/ipc.rs": ["answer_control_with_activation", "control_status", "control_tabs", "control_window"],
     "crates/yukon-app/src/launch_open.rs": ["open_relaunch_window"],

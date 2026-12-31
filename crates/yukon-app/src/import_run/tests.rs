@@ -3,6 +3,7 @@ use super::read::{arc_folder_of_plan, if_present};
 use super::*;
 use crate::import_readers::fixture;
 
+mod continuity;
 pub(crate) mod patience;
 
 fn chrome_plan(kinds: &[&str]) -> ImportPlan {
@@ -1784,12 +1785,10 @@ fn tabs_opened_while_bookmarks_are_imported_are_all_kept() {
         .window
         .unwrap();
     let store = app.store().clone();
-    let done = Arc::new(AtomicBool::new(false));
-    let stop = Arc::clone(&done);
-    let (first, opening) = std::sync::mpsc::channel();
+    let (first, opening) = std::sync::mpsc::sync_channel(0);
     let opener = std::thread::spawn(move || {
         let mut opened = Vec::new();
-        while !stop.load(Ordering::SeqCst) {
+        for index in 0..256 {
             let tab = store
                 .dispatch(yukon_state::Action::NewTab {
                     window: window.clone(),
@@ -1803,15 +1802,17 @@ fn tabs_opened_while_bookmarks_are_imported_are_all_kept() {
                 .tab
                 .unwrap();
             opened.push(tab);
-            let _ = first.send(());
+            if index == 0 {
+                first.send(()).unwrap();
+            }
             std::thread::sleep(std::time::Duration::from_micros(200));
         }
         opened
     });
     opening.recv().unwrap();
     let imported = app.merge_import(&profile, "Chrome", &tree);
-    done.store(true, Ordering::SeqCst);
     let opened = opener.join().unwrap();
+    assert_eq!(opened.len(), 256);
     assert_eq!(imported, Some(4000));
     let state = app.store().snapshot();
     let lost = opened

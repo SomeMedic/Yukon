@@ -19,6 +19,7 @@ mod inspection;
 mod link_drop;
 mod little_yukon;
 mod media_pill;
+mod migration;
 mod offline_matrix;
 mod overlay_stage;
 mod plugin_tabs;
@@ -585,6 +586,7 @@ pub fn main() {
             "extension-popup",
             site_controls::shoot_an_extension_popup_before_its_page_paints,
         ),
+        ("migration", migration::shoot),
         (
             "import-missing-data",
             settings::shoot_the_import_window_for_a_browser_without_data,

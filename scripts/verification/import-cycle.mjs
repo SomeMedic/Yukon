@@ -16,7 +16,9 @@ import { layout } from "./sync-profiles.mjs";
 
 const localTitle = "Моя закладка";
 const firefox = {
+  id: "f",
   name: "Firefox",
+  resume: "https://a.example/",
   folder: "Profiles/abcd1234.default-release",
   files: ["places.sqlite", "places.sqlite-wal", "sessionstore-backups/recovery.jsonlz4"],
   config: ["profiles.ini", "[Profile0]\nName=Yukon QA\nIsRelative=1\nPath=Profiles/abcd1234.default-release\nDefault=1\n"],
@@ -25,8 +27,8 @@ const firefox = {
     other: [["Bookmarks Menu", [["Never visited", "https://bookmarked-never-visited.example/"]]], ["WAL bookmark", "https://in-wal.example/"]],
   },
   pin: "https://www.mozilla.example/",
-  windows: [["about:blank", "https://a.example/", "https://second.example/"]],
-  group: ["Imported", ["https://a.example/", "https://second.example/"]],
+  windows: [["about:blank", "https://a.example/"], ["https://second.example/"]],
+  group: ["Shopping", "orange", false, ["https://a.example/"]],
   history: [
     ["https://in-wal.example/", "Only in WAL", 1, 1788220800000],
     ["https://developer.mozilla.example/docs", "MDN Docs", 4, 1788220750000],
@@ -36,6 +38,7 @@ const firefox = {
 };
 
 const chrome = {
+  id: "c",
   name: "Google/Chrome",
   folder: "Default",
   files: ["Bookmarks", "AccountBookmarks", "History", "Sessions/Session_13432694400000000", "Sessions/Tabs_13432694400000000"],
@@ -53,7 +56,7 @@ const chrome = {
     ["about:blank", "https://c.example.com/", "https://news.example.com/", "https://docs.example.com/"],
     ["https://second.example.com/"],
   ],
-  group: ["Research", ["https://docs.example.com/"]],
+  group: ["Research", "green", true, ["https://docs.example.com/"]],
   history: [
     ["https://newest.example/", "Newest", 42, 1788220800000],
     ...Array.from({ length: 2500 }, (_, i) => [
@@ -63,11 +66,15 @@ const chrome = {
   ],
 };
 
+const vivaldi = { ...chrome, id: "v", name: "Vivaldi", source: chrome.name };
+const fixtures = [firefox, chrome, vivaldi];
+
 export function prepareSource(home, name) {
-  const fixture = [firefox, chrome].find(item => item.name === name);
+  const fixture = fixtures.find(item => item.name === name);
   assert.ok(fixture, "Only repository fixtures are supported");
-  const profile = join("Library/Application Support", fixture.name);
-  const browser = join(home, profile);
+  const support = "Library/Application Support";
+  const browser = join(home, support, fixture.name);
+  const origin = join(import.meta.dirname, "../../packages/import/fixtures/home", support, fixture.source ?? fixture.name);
   mkdirSync(home, { mode: 0o700 });
   mkdirSync(browser, { recursive: true });
   const [file, contents] = fixture.config;
@@ -75,10 +82,9 @@ export function prepareSource(home, name) {
   writeFileSync(config, contents, { flag: "wx" });
   const inputs = [config];
   for (const entry of fixture.files) {
-    const path = join(profile, fixture.folder, entry);
-    const source = join(import.meta.dirname, "../../packages/import/fixtures/home", path);
+    const source = join(origin, fixture.folder, entry);
     assert.equal(realpathSync(source), source);
-    const to = join(home, path);
+    const to = join(browser, fixture.folder, entry);
     mkdirSync(dirname(to), { recursive: true });
     copyFileSync(source, to);
     inputs.push(to);
@@ -144,7 +150,8 @@ async function checkProfile(ctl, fixture, edited) {
   const groups = await ctl.must("tabGroups.list");
   assert.equal(groups.total, 1);
   const [group] = groups.items;
-  assert.deepEqual([group.title, group.tabs.map(t => t.url)], fixture.group);
+  assert.equal(group.windowId, windows[0]);
+  assert.deepEqual([group.title, group.color, group.collapsed, group.tabs.map(t => t.url)], fixture.group);
   assert.deepEqual(tabs.filter(t => t.group === group.id).map(t => t.id), group.tabIds);
   await checkHistory(ctl, fixture.history);
   return { tree, tabs: tabs.map(t => [t.id, t.window, t.group]).sort(), group: group.id };
@@ -177,9 +184,20 @@ async function importOnce(ctl, fixture, previous) {
     return tree.other.children.length === 2
       && (await ctl.must("history.search", { limit: 1, offset: fixture.history.length - 1 })).total === fixture.history.length;
   }, fixture.name + " bookmark and history import", 20000, 150);
-  await sleep(400);
-  await click("import", 578, 574);
+  await until(async () => {
+    const tabs = await ctl.must("tabs.list");
+    return fixture.windows.every(urls => urls.every(url => tabs.some(tab => tab.url === url)));
+  }, fixture.name + " restored window tabs", 15000, 100);
+  const resume = previous && fixture.resume;
+  await sleep(1100);
+  await click("import", resume ? 95 : 578, 574);
   await waitForWindow(ctl, "import", false);
+  if (resume) {
+    const target = (await ctl.must("tabs.list")).find(t => t.window === "w1" && t.url === resume);
+    assert.ok(target, "Expected to reuse the previously selected tab");
+    await until(async () => (await ctl.must("windows.get", { window: "w1" })).activeTab === target.id,
+      "resume the selected tab in the original window", 5000, 100);
+  }
   const state = await checkProfile(ctl, fixture, !!previous);
   if (previous) {
     const edited = structuredClone(previous);
@@ -190,7 +208,7 @@ async function importOnce(ctl, fixture, previous) {
 }
 
 async function exercise(root, open, fixture) {
-  const data = join(root, fixture === chrome ? "c" : "f");
+  const data = join(root, fixture.id);
   const home = data + "-home";
   const checkSource = prepareSource(home, fixture.name);
   mkdirSync(data, { mode: 0o700 });
@@ -243,7 +261,7 @@ if (process.argv[1] === import.meta.filename) {
     cloneTree(source, bundle);
     assert.equal(signatureProblem(signatureOf(bundle)), null);
     console.log("Yukon build", readPlist(join(bundle, "Contents/Info.plist")).CFBundleVersion);
-    for (const fixture of [firefox, chrome]) await exercise(root, open, fixture);
+    for (const fixture of fixtures) await exercise(root, open, fixture);
   }, async () => {
     assert.ok(!active || active.exited, "Test copy is still running, keeping " + root);
     const ok = !existsSync(bundle) || forgetAppsChecked([bundle]).ok;

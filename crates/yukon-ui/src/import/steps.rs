@@ -279,7 +279,7 @@ pub fn safari_body(view: &ImportWindowView, access: bool, error: Option<&str>) -
                                     crate::primitives::controls::Checkbox::new(
                                         "import-safari-cookies",
                                         view.safari_cookies,
-                                        "Cookies (stay signed in)",
+                                        "Cookies for site sessions",
                                         &p,
                                     )
                                     .on_toggle({
@@ -354,7 +354,7 @@ pub fn unlock_body(
         .debug_selector(|| "import-unlock".into())
         .child(title_block(
             "Unlock your data for import".into(),
-            Some("Yukon can securely import logins, cookies and cards from your previous browser, so you stay signed in and don't have to enter your passwords again."),
+            Some("Allow access to import the selected data. Some sites may still ask you to sign in again."),
             false,
             &p,
         ))

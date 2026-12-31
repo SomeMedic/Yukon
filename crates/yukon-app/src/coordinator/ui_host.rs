@@ -1674,6 +1674,10 @@ impl UiHost for AppCoordinator {
         self.bridge.lock().import_browsers.clone()
     }
 
+    fn resume_import(&self, run: u64) -> bool {
+        self.resume_imported_session(run)
+    }
+
     fn import_command(&self, command: yukon_ui::host::ImportCommand) {
         use yukon_ui::host::ImportCommand;
         match command {

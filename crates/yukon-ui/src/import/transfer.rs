@@ -243,7 +243,13 @@ fn banner(view: &ImportWindowView, source: &str, at: Instant, now: Instant) -> g
                                             TextRole::SupportingEmphasis
                                                 .apply(div())
                                                 .text_color(p.text_secondary)
-                                                .child(subtitle),
+                                                .min_w_0()
+                                                .truncate()
+                                                .child(if finished && !source.is_empty() {
+                                                    format!("{source} → Yukon")
+                                                } else {
+                                                    subtitle.to_owned()
+                                                }),
                                         ),
                                 ),
                         )
@@ -357,7 +363,10 @@ pub(super) fn body(
             || progress.addresses > 0
             || progress.imported() == 0)
     {
-        return panel.child(done_body(view, progress, p)).into_any_element();
+        return panel
+            .child(done_body(view, progress, p))
+            .children(continuity::details(progress, p))
+            .into_any_element();
     }
     let stages = view.progress().map_or(&[][..], |s| s.stages.as_slice());
     panel
@@ -382,6 +391,7 @@ pub(super) fn body(
                     ),
             )
         })
+        .children(done.and_then(|progress| continuity::details(progress, p)))
         .into_any_element()
 }
 

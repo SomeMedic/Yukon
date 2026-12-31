@@ -1,3 +1,5 @@
+mod import_session;
+pub use import_session::{ImportTarget, ImportedSession};
 mod relative_time;
 pub use relative_time::ago;
 
@@ -832,6 +834,7 @@ pub fn source_notes(extension: &ListedExtension, source_name: &str) -> String {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportProgress {
+    pub session: ImportedSession,
     pub run: u64,
     pub source: String,
     pub preparing: usize,
@@ -848,6 +851,7 @@ pub struct ImportProgress {
 impl ImportProgress {
     pub fn new(run: u64, source: &str, stages: Vec<ImportStage>) -> ImportProgress {
         ImportProgress {
+            session: ImportedSession::default(),
             run,
             source: source.to_owned(),
             preparing: 1,

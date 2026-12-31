@@ -50,6 +50,7 @@ impl AppCoordinator {
             groups,
             later,
             addresses_landed,
+            sessions,
         } = batch;
         let mut data_urls: Vec<String> = Vec::new();
         if let Some(Ok(tabs)) = &profile.tabs {
@@ -182,9 +183,16 @@ impl AppCoordinator {
         if let Some(tabs) = profile.tabs {
             let tally = tallies.entry("tabs").or_default();
             match tabs {
-                Ok(tabs) if family(plan) == Family::Chromium && !profile.dia.source => {
-                    tally.done +=
-                        self.import_chromium_windows(&destination, &tabs, &profile.tab_groups);
+                Ok(tabs)
+                    if matches!(family(plan), Family::Chromium | Family::Firefox)
+                        && !profile.dia.source =>
+                {
+                    sessions.push(super::super::session_tabs::Session::new(
+                        destination.clone(),
+                        tabs,
+                        profile.tab_groups,
+                        plan,
+                    ));
                 }
                 Ok(tabs) => tally.done += self.import_tabs(&destination, &tabs),
                 Err(problem) => tally.problems.push(problem),

@@ -2389,6 +2389,26 @@ impl UiHost for MockUiHost {
         self.recorded.lock().browsers.clone()
     }
 
+    fn resume_import(&self, run: u64) -> bool {
+        let Some(target) = self
+            .import_progress()
+            .filter(|p| p.finished && p.run == run)
+            .and_then(|p| p.session.resume)
+        else {
+            return false;
+        };
+        let state = self.store().snapshot();
+        if !state
+            .tabs
+            .get(&target.tab)
+            .is_some_and(|tab| tab.window_id == target.window && tab.profile_id == target.profile)
+        {
+            return false;
+        }
+        self.dispatch(yukon_state::Action::ActivateTab { tab: target.tab });
+        true
+    }
+
     fn import_command(&self, command: ImportCommand) {
         match command {
             ImportCommand::Start { source, profile } => {

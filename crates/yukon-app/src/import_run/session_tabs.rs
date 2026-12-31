@@ -1,3 +1,6 @@
+mod continuity;
+pub(super) use continuity::Session;
+
 use super::*;
 
 impl AppCoordinator {
@@ -14,24 +17,29 @@ impl AppCoordinator {
         })
     }
 
-    pub(super) fn import_chromium_windows(
+    pub(super) fn import_session_windows(
         &self,
-        profile: &ProfileId,
-        tabs: &[ImportedTab],
-        groups: &[ImportedTabGroup],
+        session: &Session,
+        summary: &mut yukon_ui::host_data::ImportedSession,
     ) -> usize {
+        use std::collections::{BTreeMap, HashMap, VecDeque};
         use yukon_state::{Action, model::TabPin, windows::WindowKind};
 
-        let state = self.store.snapshot();
-        let shared = state.settings.share_tabs_across_windows;
-        if groups.is_empty()
-            && (shared
-                || tabs
-                    .windows(2)
-                    .all(|pair| pair[0].window_index == pair[1].window_index))
+        let Session {
+            profile,
+            tabs,
+            groups,
+        } = session;
+        let state = self.shown_state();
+        if profile.is_incognito()
+            || !state.profiles.contains_key(profile)
+            || Self::private_workspace_locked_in(&state, profile)
         {
-            return self.import_tabs(profile, tabs);
+            self.count_lost_tabs(tabs.len());
+            return 0;
         }
+        let shared = state.settings.share_tabs_across_windows;
+        let mut selection = continuity::Selection::default();
         let metadata: std::collections::HashMap<_, _> = groups
             .iter()
             .map(|group| (group.id.as_str(), group))
@@ -43,7 +51,14 @@ impl AppCoordinator {
             .filter(|group| {
                 &group.profile_id == profile
                     && !group.pinned
-                    && state.windows.contains_key(&group.window_id)
+                    && state
+                        .windows
+                        .get(&group.window_id)
+                        .is_some_and(|w| w.kind == WindowKind::Main && !w.profile_id.is_incognito())
+                    && group
+                        .tab_ids
+                        .iter()
+                        .all(|id| continuity::belongs_to_session(&state, profile, id))
             })
             .filter_map(|group| Some((group.chromium_group_id()?, group)))
             .collect::<std::collections::HashMap<_, _>>();
@@ -58,43 +73,90 @@ impl AppCoordinator {
                 targets.entry(source_window(tab)).or_insert(window);
             }
         }
-        let mut existing = std::collections::HashMap::<_, usize>::new();
-        let mut pins = HashSet::new();
+        let membership: HashMap<_, _> = imported
+            .iter()
+            .flat_map(|(id, group)| group.tab_ids.iter().map(move |tab| (tab, *id)))
+            .collect();
+        let mut existing = HashMap::<_, VecDeque<_>>::new();
+        let mut pins = HashMap::new();
         let pinned = yukon_state::groups::pinned_group_members(&state.groups);
-        for tab in state.tabs.values().filter(|t| &t.profile_id == profile) {
-            if tab.pin.is_some() || pinned.contains(&tab.id) {
-                pins.insert(tab.url.as_str());
-            } else {
-                *existing.entry(tab.url.as_str()).or_default() += 1;
-            }
-        }
-        let mut selected_pins = std::collections::HashMap::new();
-        let mut windows = std::collections::BTreeMap::<_, Vec<_>>::new();
-        for tab in tabs {
-            if !crate::import_readers::is_web_url(&tab.url) {
-                continue;
-            }
-            if tab.pinned {
-                if !pins.insert(tab.url.as_str()) {
-                    if tab.active {
-                        selected_pins.insert(tab.window_index, tab.url.as_str());
-                    }
+        for window in state
+            .saved_windows()
+            .filter(|w| w.kind == WindowKind::Main && !w.profile_id.is_incognito())
+        {
+            for id in &window.tab_ids {
+                if !continuity::belongs_to_session(&state, profile, id) {
                     continue;
                 }
-            } else if let Some(count) = existing.get_mut(tab.url.as_str())
-                && *count > 0
-            {
-                *count -= 1;
+                let tab = &state.tabs[id];
+                if tab.pin.is_some() || pinned.contains(id) {
+                    pins.entry(tab.url.as_str()).or_insert(tab);
+                } else {
+                    existing
+                        .entry((tab.url.as_str(), membership.get(id).copied()))
+                        .or_default()
+                        .push_back(tab);
+                }
+            }
+        }
+        let mut seen_pins = HashSet::new();
+        let mut selected_pins = HashMap::new();
+        let mut pending = Vec::new();
+        for tab in tabs {
+            if !crate::fieldkit::safe_url(&tab.url) {
+                summary.omitted += 1;
                 continue;
             }
             let index = source_window(tab);
+            let matched = if tab.pinned {
+                if !seen_pins.insert(tab.url.as_str()) {
+                    if tab.active {
+                        selected_pins.insert(index, tab);
+                    }
+                    continue;
+                }
+                pins.get(tab.url.as_str()).copied()
+            } else {
+                let key = tab
+                    .group_id
+                    .as_deref()
+                    .filter(|id| metadata.contains_key(id) || imported.contains_key(id));
+                existing
+                    .get_mut(&(tab.url.as_str(), key))
+                    .and_then(VecDeque::pop_front)
+            };
+            if let Some(found) = matched {
+                summary.reused += 1;
+                selection.record(
+                    tab,
+                    &found.id,
+                    &found.window_id,
+                    profile,
+                    continuity::can_focus(&state, &found.id),
+                );
+                if !tab.pinned {
+                    targets.entry(index).or_insert(&found.window_id);
+                }
+            } else {
+                pending.push((index, tab));
+            }
+        }
+        let mut windows = BTreeMap::<_, Vec<_>>::new();
+        for (index, tab) in pending {
             let target = destination(tab).or_else(|| targets.get(&index).copied());
             windows.entry((index, target)).or_default().push(tab);
         }
 
         let mut total = 0;
-        let mut first = main_window_for(&state, profile)
-            .filter(|window| !windows.keys().any(|(_, target)| *target == Some(window)));
+        let mut first = main_window_for(&state, profile).filter(|window| {
+            !targets.values().any(|target| *target == window)
+                && state
+                    .windows
+                    .get(window)
+                    .is_some_and(|w| w.profile_id == *profile)
+                && self.private_lock(window).is_none()
+                && !self.holds_window(window)
+        });
         for ((index, target), source) in windows {
             let (window, blank) = if let Some(window) = target.cloned().or_else(|| first.take()) {
                 (window, None)
@@ -114,8 +176,8 @@ impl AppCoordinator {
                 };
                 (window, outcome.tab)
             };
-            let mirrored_pin = selected_pins.get(&index).and_then(|url| {
-                let snapshot = self.store.snapshot();
+            let mirrored_pin = selected_pins.get(&index).and_then(|pin| {
+                let snapshot = self.shown_state();
                 snapshot
                     .windows
                     .get(&window)?
@@ -123,18 +185,25 @@ impl AppCoordinator {
                     .iter()
                     .find(|id| {
                         snapshot.tabs.get(*id).is_some_and(|tab| {
-                            &tab.profile_id == profile && tab.is_pinned() && tab.url == *url
+                            &tab.profile_id == profile
+                                && tab.is_pinned()
+                                && tab.url == pin.url
+                                && continuity::belongs_to_session(&snapshot, profile, id)
+                                && continuity::can_focus(&snapshot, id)
                         })
                     })
                     .cloned()
             });
+            if let (Some(pin), Some(id)) = (selected_pins.get(&index), &mirrored_pin) {
+                selection.record(pin, id, &window, profile, true);
+            }
             let incoming: Vec<_> = source
                 .iter()
                 .map(|t| IncomingTab::from_tab(t, t.pinned.then_some(TabPin::TILE)))
                 .collect();
             let made = self.insert_import_tabs(
                 profile,
-                window,
+                window.clone(),
                 incoming
                     .iter()
                     .enumerate()
@@ -148,6 +217,7 @@ impl AppCoordinator {
             let mut members = std::collections::BTreeMap::<_, Vec<_>>::new();
             for (index, tab) in &made {
                 let original = source[*index];
+                selection.record(original, tab, &window, profile, true);
                 if !original.pinned
                     && let Some(id) = original.group_id.as_deref()
                 {
@@ -178,6 +248,7 @@ impl AppCoordinator {
                 }
             }
         }
+        selection.merge(summary);
         total
     }
 

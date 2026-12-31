@@ -1,3 +1,4 @@
+mod continuity;
 pub mod engine_offer;
 mod quiet;
 mod results;
@@ -48,7 +49,7 @@ pub const BROWSER_ROW: f32 = 52.0;
 pub const AVATAR: f32 = 28.0;
 pub const LOADING_TOP: f32 = 80.0;
 pub const CHOOSE_TITLE: &str = "Import from Another Browser";
-pub const CHOOSE_SUBTITLE: &str = "Import once and stay in your flow. Your tabs, passwords, bookmarks and history come with you, and you stay signed in.";
+pub const CHOOSE_SUBTITLE: &str = "Bring over tabs, bookmarks and saved passwords. Cookies can keep you signed in on supported sites.";
 pub const PROFILES_TITLE: &str = "Unlock your data for import";
 pub const PROFILES_SUBTITLE: &str = "Select the profiles you want to import.";
 pub const PROFILES_NOTE: &str = "Customize which profiles to bring over to Yukon. The first goes into your selected profile; the others become new profiles.";
@@ -711,6 +712,7 @@ impl ImportWindowView {
                     }
                     window.remove_window()
                 }
+                "import:resume" => self.resume_import(window),
                 "std:closeWindow:" | "closeTab" | "import:done" => window.remove_window(),
                 other => {
                     if let Some(id) = other.strip_prefix("import:source:") {
@@ -1725,8 +1727,19 @@ impl Render for ImportWindowView {
                     self,
                 ),
             ],
-            (Stage::Started { .. }, Some(_)) => {
-                let mut buttons = vec![div().flex_1().into_any_element()];
+            (Stage::Started { .. }, Some(progress)) => {
+                let mut buttons = Vec::new();
+                if progress.session.resume.is_some() {
+                    buttons.push(footer_button(
+                        "import-resume",
+                        "Pick up where you left off",
+                        true,
+                        false,
+                        "import:resume",
+                        self,
+                    ));
+                }
+                buttons.push(div().flex_1().into_any_element());
                 if failed {
                     buttons.push(footer_button(
                         "import-again",
@@ -1739,12 +1752,14 @@ impl Render for ImportWindowView {
                 }
                 buttons.push(footer_button(
                     "import-done",
-                    if failed {
+                    if failed && progress.session.resume.is_some() {
+                        "Close"
+                    } else if failed {
                         "Continue"
                     } else {
                         "Finish importing"
                     },
-                    true,
+                    progress.session.resume.is_none(),
                     false,
                     "import:done",
                     self,

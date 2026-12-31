@@ -238,6 +238,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "import-session-continuity": {
+      "title": "Resume the selected tab after importing browser windows, groups and pins",
+      "core": "yukon-import-readers, yukon-app, yukon-ui",
+      "macos": "shared",
+      "linux": "shared",
+      "windows": "shared",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "incognito": {
       "title": "Incognito / Private browsing",
       "core": "yukon-mobile-store",

@@ -451,6 +451,15 @@ fn entry_index(one_based: Option<i64>, count: usize) -> usize {
     index as usize - 1
 }
 
+fn ordinary_session_record(value: &Value) -> bool {
+    value
+        .get("isPrivate")
+        .is_none_or(|v| v.as_bool() == Some(false))
+        && ["userContextId", "privateBrowsingId"]
+            .iter()
+            .all(|key| value.get(*key).is_none_or(|v| v.as_u64() == Some(0)))
+}
+
 pub fn session(json: &[u8]) -> Result<OpenTabs, String> {
     let top: Value = serde_json::from_slice(json).map_err(|_| "Session store has no windows")?;
     let windows = top
@@ -460,6 +469,10 @@ pub fn session(json: &[u8]) -> Result<OpenTabs, String> {
     let mut tabs = Vec::new();
     let mut groups = Vec::new();
     for (w, window) in windows.iter().enumerate() {
+        crate::pulse::beat();
+        if !ordinary_session_record(window) {
+            continue;
+        }
         let selected = window
             .get("selected")
             .and_then(Value::as_i64)
@@ -471,23 +484,25 @@ pub fn session(json: &[u8]) -> Result<OpenTabs, String> {
             .flatten()
             .enumerate()
         {
-            if tab.get("hidden").and_then(Value::as_bool) == Some(true) {
+            crate::pulse::beat();
+            if !ordinary_session_record(tab)
+                || tab.get("hidden").and_then(Value::as_bool) == Some(true)
+            {
                 continue;
             }
-            let entries = tab
+            let Some(entries) = tab
                 .get("entries")
                 .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            if entries.is_empty() {
+                .filter(|entries| !entries.is_empty())
+            else {
                 continue;
-            }
+            };
             let entry =
                 &entries[entry_index(tab.get("index").and_then(Value::as_i64), entries.len())];
             let Some(url) = entry
                 .get("url")
                 .and_then(Value::as_str)
-                .filter(|u| !u.is_empty())
+                .filter(|u| is_web_url(u))
             else {
                 continue;
             };
@@ -518,6 +533,10 @@ pub fn session(json: &[u8]) -> Result<OpenTabs, String> {
             .into_iter()
             .flatten()
         {
+            crate::pulse::beat();
+            if !ordinary_session_record(group) {
+                continue;
+            }
             let Some(id) = group.get("id").and_then(Value::as_str) else {
                 continue;
             };
@@ -680,6 +699,71 @@ mod tests {
         assert!(tabs.tabs[1].active);
         assert_eq!(tabs.groups[0].title, "Work");
         assert!(decompress_mozlz4(b"not lz4 at all").is_err());
+    }
+
+    #[test]
+    fn only_public_tabs_keep_their_original_positions_and_group() {
+        let json = br#"{"windows":[
+            {"isPrivate":true,"tabs":[{"entries":[{"url":"https://private-window.example/"}]}],
+             "groups":[{"id":"private","name":"Secret"}]},
+            {"selected":5,"tabs":[
+                {"isPrivate":true,"entries":[{"url":"https://private-tab.example/"}]},
+                {"userContextId":2,"entries":[{"url":"https://container.example/"}]},
+                {"hidden":true,"entries":[{"url":"https://hidden.example/"}]},
+                {"entries":[]},
+                {"isPrivate":false,"userContextId":0,"entries":[{"url":"https://active.example/"}]},
+                {"groupId":"g","entries":[{"url":"https://inside.example/"}]},
+                {"entries":[{"url":"file:///local"}]},
+                {"entries":[{"url":"about:privatebrowsing"}]}
+             ],"groups":[{"id":"g","name":"Read later","color":"purple","collapsed":true}]},
+            {"selected":1,"tabs":[{"pinned":true,"entries":[{"url":"https://last.example/"}]}]}
+        ]}"#;
+        let result = session(json).unwrap();
+        assert_eq!(
+            result
+                .tabs
+                .iter()
+                .map(|tab| (tab.url.as_str(), tab.window_index, tab.active))
+                .collect::<Vec<_>>(),
+            [
+                ("https://active.example/", 1, true),
+                ("https://inside.example/", 1, false),
+                ("https://last.example/", 2, true),
+            ]
+        );
+        assert!(result.tabs[2].pinned);
+        assert_eq!(result.tabs[1].group_id.as_deref(), Some("g"));
+        assert_eq!(
+            result.groups,
+            [ImportedTabGroup {
+                id: "g".into(),
+                title: "Read later".into(),
+                color: "purple".into(),
+                collapsed: true,
+            }]
+        );
+    }
+
+    #[test]
+    fn malformed_isolation_flags_never_turn_into_public_tabs() {
+        for flag in [
+            serde_json::json!({"isPrivate": "true"}),
+            serde_json::json!({"userContextId": "2"}),
+            serde_json::json!({"privateBrowsingId": 1}),
+        ] {
+            for at_window in [false, true] {
+                let mut tab = serde_json::json!({"entries": [{"url":"https://isolated.example/"}]});
+                let mut window = serde_json::json!({});
+                let level = if at_window { &mut window } else { &mut tab };
+                level
+                    .as_object_mut()
+                    .unwrap()
+                    .extend(flag.as_object().unwrap().clone());
+                window["tabs"] = serde_json::json!([tab]);
+                let bytes = serde_json::to_vec(&serde_json::json!({"windows":[window]})).unwrap();
+                assert!(session(&bytes).unwrap().tabs.is_empty());
+            }
+        }
     }
 
     #[test]

@@ -112,6 +112,7 @@ pub struct OnboardingWindowView {
     pub(crate) pinned_keys: HashMap<(ProfileId, &'static str), pins::TrackedPinEntry>,
     pub(crate) probed_system: Option<OnboardingSystem>,
     pub(crate) tiles: Vec<source::SourceTile>,
+    detected_sources: Vec<String>,
     pub(crate) source_motion: source::SourceMotion,
     pub(crate) selected_preview: Option<mock::PreviewId>,
     pub(crate) mock: mock::MockWindow,
@@ -219,6 +220,7 @@ impl OnboardingWindowView {
             pinned_keys: HashMap::new(),
             probed_system: None,
             tiles: Vec::new(),
+            detected_sources: Vec::new(),
             source_motion: source::SourceMotion::default(),
             selected_preview: None,
             mock: mock::MockWindow::new(),
@@ -822,12 +824,17 @@ impl OnboardingWindowView {
             .import_browsers()
             .unwrap_or_default()
             .into_iter()
+            .filter(|browser| !browser.needs_full_disk_access)
             .map(|browser| browser.id)
             .collect();
+        if !self.tiles.is_empty() && detected == self.detected_sources {
+            return;
+        }
         let before = std::mem::replace(
             &mut self.tiles,
             source::source_tiles(|path| std::path::Path::new(path).exists(), &detected),
         );
+        self.detected_sources = detected;
         let reconciled = source::reconciled_source(self.flow.source, &before, &self.tiles);
         if reconciled != self.flow.source {
             self.flow.follow_tile(reconciled);
@@ -843,8 +850,7 @@ impl OnboardingWindowView {
         if topics.contains(crate::host_data::HostTopics::PLUGINS) {
             self.official_plugins = self.host.official_plugins();
         }
-        let refresh = crate::platform::capabilities(cx).async_import_refresh();
-        if refresh && topics.contains(crate::host_data::HostTopics::IMPORT) {
+        if topics.contains(crate::host_data::HostTopics::IMPORT) {
             self.refresh_tiles();
         }
         cx.notify();

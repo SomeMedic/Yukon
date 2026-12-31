@@ -1346,6 +1346,18 @@
       "detected": false
     },
     {
+      "id": "import:browser-session-tabs",
+      "source": "import",
+      "guard": "Restore public HTTP(S) tabs without embedded credentials. Exclude private and isolated Firefox records. Recheck the finished import, profile, window, tab and privacy locks before resuming an existing tab by its internal ID.",
+      "checks": [
+        "crates/yukon-import-readers/src/firefox.rs#only_public_tabs_keep_their_original_positions_and_group",
+        "crates/yukon-import-readers/src/firefox.rs#malformed_isolation_flags_never_turn_into_public_tabs",
+        "crates/yukon-app/src/import_run/tests/continuity.rs#public_sessions_exclude_local_and_non_web_entries",
+        "crates/yukon-app/src/import_run/tests/continuity.rs#resume_requires_current_run_and_selects_exact_duplicate_without_reopening_it"
+      ],
+      "detected": false
+    },
+    {
       "id": "import:chromium-bookmarks-rust",
       "source": "import",
       "guard": "Rust Chromium bookmarks parser behind libyukon_import, which the Mac reads every Chrome-family Bookmarks and AccountBookmarks file through (ChromiumBookmarks.swift, linked as libyukon_apple in YukonCoreRS.xcframework): a Bookmarks file over 64 MiB is refused before it is read, RFC JSON only with at most 200 nested containers, 64 folder levels and 250,000 nodes; titles and URLs reach the tree verbatim and scheme policy stays with import:bookmarks; the shared hostile list runs through the static library and every vector through the Swift caller",

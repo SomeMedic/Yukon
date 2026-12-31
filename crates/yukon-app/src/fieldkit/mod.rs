@@ -99,7 +99,7 @@ pub(crate) fn start_snooze(app: &AppCoordinator) {
     }
 }
 
-fn safe_url(url: &str) -> bool {
+pub(crate) fn safe_url(url: &str) -> bool {
     url.len() <= 8192
         && (url.starts_with("https://") || url.starts_with("http://"))
         && !url.contains(['\\', ' '])

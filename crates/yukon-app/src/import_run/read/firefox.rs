@@ -66,8 +66,14 @@ pub(super) fn read_firefox(
         }
         sidebar => {
             if wants(plan, "tabs") {
-                read.tabs = patience.if_there(&patience::TABS, dir, firefox_reads, |dir, _| {
-                    firefox::load_session(dir).map(|session| session.tabs)
+                let found = patience.if_there(&patience::TABS, dir, firefox_reads, |dir, _| {
+                    firefox::load_session(dir)
+                });
+                read.tabs = found.map(|found| {
+                    found.map(|session| {
+                        read.tab_groups = session.groups;
+                        session.tabs
+                    })
                 });
             }
             if let Some(Some(Err(Some(Err(problem))))) = sidebar {
@@ -114,4 +120,34 @@ pub(super) fn read_firefox(
     yukon_telemetry::counts::count("import_firefox_profiles");
     yukon_telemetry::counts::add("import_firefox_favicons", read.favicons.len() as u64);
     read
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reading_firefox_keeps_selected_tabs_and_group_details() {
+        let plan = crate::import_run::cases::plan_for(
+            "firefox",
+            "home/Library/Application Support/Firefox/Profiles/abcd1234.default-release",
+            &["tabs"],
+        );
+        let read = read_plan(&plan, None, &AtomicBool::new(false)).unwrap();
+        let tabs = read[0].tabs.as_ref().unwrap().as_ref().unwrap();
+        assert_eq!(tabs.len(), 3);
+        assert!(tabs[0].pinned);
+        assert!(tabs[1].active && tabs[2].active);
+        assert_eq!((tabs[1].window_index, tabs[2].window_index), (0, 1));
+        assert_eq!(tabs[1].group_id.as_deref(), Some("g-1"));
+        assert_eq!(
+            read[0].tab_groups,
+            [ImportedTabGroup {
+                id: "g-1".into(),
+                title: "Shopping".into(),
+                color: "orange".into(),
+                collapsed: false,
+            }]
+        );
+    }
 }

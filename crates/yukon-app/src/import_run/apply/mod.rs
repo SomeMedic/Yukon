@@ -35,6 +35,7 @@ struct ImportBatch {
     tallies: std::collections::HashMap<&'static str, Tally>,
     groups: Vec<ExtensionGroup>,
     later: Vec<Later>,
+    sessions: Vec<super::session_tabs::Session>,
     addresses_landed: std::rc::Rc<std::cell::Cell<usize>>,
 }
 

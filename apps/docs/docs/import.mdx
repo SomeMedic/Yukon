@@ -31,7 +31,7 @@ The import window lists only the browsers it finds on your computer.
 
     - **Bookmarks** and **History**
     - **Passwords**
-    - **Cookies (stay signed in)**, so you don't have to log in to every site again
+    - **Cookies**, when the source browser and system permissions allow it
     - **Addresses and cards**
     - **Tabs** (or **Spaces and tabs** for Arc), plus **Pinned tabs** and **Favorites** where the browser has them
     - **Air Traffic Control** and **Archived tabs** for Arc
@@ -43,6 +43,18 @@ The import window lists only the browsers it finds on your computer.
     Passwords and cookies are encrypted by the other browser. macOS asks for your computer password once for each selected profile. Choose **Skip Encrypted Data** if you'd rather import without them.
   </Step>
 </Steps>
+
+## Continue your session
+
+Choose **Tabs** and the source profile you want to resume. Save your work and quit the old browser first so it can write its latest session. The source browser keeps its own data.
+
+For Chrome, Vivaldi and other supported Chromium session files, and for Firefox, Yukon waits until profile data finishes importing before it restores ordinary web tabs. It keeps intentional duplicates, pins and supported tab groups. If you share tabs across windows in Yukon, they appear together. **Pick up where you left off** switches to the selected tab of the first restored profile. With several windows, Yukon prefers the most recently active selection when that information is available. You can also finish without switching away from your current tab.
+
+On a repeat import into the same profile, matching tabs already open count toward the source total. Only missing copies are added. Private windows, hidden Firefox tabs, isolated Firefox containers, local files and internal browser pages are excluded from this session restore. Back and forward stacks, unsaved forms, and in-page state may be lost.
+
+### Signing in
+
+Cookies and saved passwords are separate choices. The results count transferred items, not signed-in accounts. Cookies may keep a session open where the site allows it. A site can expire a session, bind it to a device or require a new sign-in. Saved passwords can help you sign in again. Skipping encrypted data lets you continue with the other selected items.
 
 When it finishes, Yukon shows what it imported. If you used Chrome Web Store extensions in the other browser, it lists them with **Open in Chrome Web Store** so you can add them again.
 
@@ -67,7 +79,7 @@ If the other browser used a different search engine, Yukon offers to switch to i
 </Accordion>
 
 <Accordion title="Safari">
-  Yukon can read Safari's bookmarks, history, Reading List and open tabs directly, and bring cookies so you stay signed in. To do that, it needs Full Disk Access:
+  Yukon can read Safari's bookmarks, history, Reading List and open tabs directly, and can import supported cookies. Some sites may ask you to sign in again. For direct import, Yukon needs Full Disk Access.
 
   1. In the import window, click **Open Full Disk Access Settings**.
   2. Turn on Yukon in the list.

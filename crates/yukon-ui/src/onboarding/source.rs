@@ -70,7 +70,6 @@ struct Candidate {
     app: &'static str,
     import_id: Option<&'static str>,
     only_when_found: bool,
-    listed_only: bool,
 }
 
 const fn app(source: Source, name: &'static str, app: &'static str) -> Candidate {
@@ -80,7 +79,6 @@ const fn app(source: Source, name: &'static str, app: &'static str) -> Candidate
         app,
         import_id: None,
         only_when_found: false,
-        listed_only: false,
     }
 }
 
@@ -92,7 +90,7 @@ const fn variant(
 ) -> Candidate {
     Candidate {
         import_id: Some(import_id),
-        ..app(source, name, path)
+        ..found_only(source, name, path)
     }
 }
 
@@ -100,14 +98,6 @@ const fn found_only(source: Source, name: &'static str, path: &'static str) -> C
     Candidate {
         only_when_found: true,
         ..app(source, name, path)
-    }
-}
-
-const fn listed(source: Source, name: &'static str) -> Candidate {
-    Candidate {
-        only_when_found: true,
-        listed_only: true,
-        ..app(source, name, "")
     }
 }
 
@@ -169,9 +159,29 @@ const GROUPS: &[&[Candidate]] = &[
         "Aside",
         "/Applications/Aside.app",
     )],
-    &[listed(Source::Chromium, "Chromium")],
-    &[listed(Source::Vivaldi, "Vivaldi")],
-    &[listed(Source::Opera, "Opera")],
+    &[found_only(
+        Source::Chromium,
+        "Chromium",
+        "/Applications/Chromium.app",
+    )],
+    &[
+        found_only(Source::Vivaldi, "Vivaldi", "/Applications/Vivaldi.app"),
+        variant(
+            Source::Vivaldi,
+            "Vivaldi Snapshot",
+            "/Applications/Vivaldi Snapshot.app",
+            "vivaldiSnapshot",
+        ),
+    ],
+    &[
+        found_only(Source::Opera, "Opera", "/Applications/Opera.app"),
+        variant(
+            Source::Opera,
+            "Opera GX",
+            "/Applications/Opera GX.app",
+            "operaGX",
+        ),
+    ],
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -188,7 +198,7 @@ pub(crate) fn found_by_app() -> Vec<(Source, &'static str, &'static str)> {
     GROUPS
         .iter()
         .flat_map(|group| group.iter())
-        .filter(|c| !c.app.is_empty() && !macos_only(c.source))
+        .filter(|c| !macos_only(c.source))
         .map(|c| (c.source, c.name, c.import_id.unwrap_or(c.source.key())))
         .collect()
 }
@@ -230,20 +240,17 @@ pub fn source_tiles_on(
     };
     GROUPS
         .iter()
-        .filter(|group| !group[0].listed_only)
         .filter(|group| macos || !macos_only(group[0].source))
         .filter_map(|group| {
-            let installed = group
+            let preferred = group
                 .iter()
-                .find(|c| !c.app.is_empty() && exists(c.app))
-                .map(|c| (c, Some(c.app)));
-            let with_data = || {
-                group
-                    .iter()
-                    .find(|c| !macos && detected_id(c))
-                    .map(|c| (c, None))
-            };
-            if let Some((found, app)) = installed.or_else(with_data) {
+                .filter_map(|c| {
+                    let app = exists(c.app).then_some(c.app);
+                    let detected = detected_id(c);
+                    (detected || app.is_some()).then_some((c, app, detected))
+                })
+                .min_by_key(|(_, app, detected)| (!*detected, app.is_none()));
+            if let Some((found, app, _)) = preferred {
                 return Some(SourceTile {
                     source: found.source,
                     name: found.name.to_owned(),
@@ -1240,7 +1247,8 @@ mod tests {
         assert_eq!(
             names,
             [
-                "Arc", "Dia", "Chrome", "Safari", "Firefox", "Zen", "Brave", "Helium", "Aside"
+                "Arc", "Dia", "Chrome", "Safari", "Firefox", "Zen", "Brave", "Helium", "Aside",
+                "Chromium", "Vivaldi", "Opera"
             ]
         );
         assert_eq!(
@@ -1250,7 +1258,7 @@ mod tests {
     }
 
     #[test]
-    fn off_macos_browsers_with_data_on_disk_are_found() {
+    fn browsers_with_data_on_disk_are_found_even_without_an_app() {
         let detected: Vec<String> = ["arc", "edgeBeta", "firefox", "chromeDev"]
             .map(str::to_owned)
             .to_vec();
@@ -1268,16 +1276,61 @@ mod tests {
                 ("Edge Beta", Some("edgeBeta"), None)
             ]
         );
-        assert!(
-            source_tiles_on(true, |_| false, &detected)
-                .iter()
-                .all(|t| !t.found)
+        assert_eq!(
+            found_tiles(&source_tiles_on(true, |_| false, &detected)),
+            found_tiles(&tiles)
         );
         assert!(
             source_tiles_on(false, |_| false, &[])
                 .iter()
                 .all(|t| !t.found)
         );
+    }
+
+    #[test]
+    fn optional_browsers_keep_the_exact_import_id_and_installed_app_icon() {
+        for (source, name, id) in [
+            (Source::Chromium, "Chromium", "chromium"),
+            (Source::Vivaldi, "Vivaldi", "vivaldi"),
+            (Source::Vivaldi, "Vivaldi Snapshot", "vivaldiSnapshot"),
+            (Source::Opera, "Opera", "opera"),
+            (Source::Opera, "Opera GX", "operaGX"),
+        ] {
+            let path = format!("/Applications/{name}.app");
+            let installed = source_tiles_on(true, |p| p == path, &[]);
+            let found = found_tiles(&installed);
+            assert_eq!(found.len(), 1);
+            let tile = &found[0];
+            assert_eq!(tile.source, source);
+            assert_eq!(tile.name, name);
+            assert_eq!(tile.import_id.unwrap_or(tile.source.key()), id);
+            assert_eq!(tile.app, Some(path.as_str()));
+            for macos in [false, true] {
+                let detected = source_tiles_on(macos, |_| false, &[id.to_owned()]);
+                let mut expected = tile.clone();
+                expected.app = None;
+                assert_eq!(found_tiles(&detected), [expected]);
+            }
+        }
+    }
+
+    #[test]
+    fn an_importable_variant_wins_over_an_installed_sibling_without_data() {
+        let installed = |path: &str| path.contains("Vivaldi") || path.ends_with("/Opera.app");
+        let detected = ["vivaldiSnapshot".to_owned(), "operaGX".to_owned()];
+        let found = found_tiles(&source_tiles_on(true, installed, &detected));
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].import_id, Some("vivaldiSnapshot"));
+        assert_eq!(found[0].app, Some("/Applications/Vivaldi Snapshot.app"));
+        assert_eq!(found[1].import_id, Some("operaGX"));
+        assert_eq!(found[1].app, None);
+
+        let both = ["vivaldiSnapshot".to_owned(), "vivaldi".to_owned()];
+        let tiles = source_tiles_on(true, |path| path.contains("Vivaldi"), &both);
+        let found = found_tiles(&tiles);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].app, Some("/Applications/Vivaldi.app"));
+        assert_eq!(found[0].import_id, None);
     }
 
     #[test]

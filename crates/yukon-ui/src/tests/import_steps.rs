@@ -825,3 +825,85 @@ fn a_refused_engine_offer_stays_answered_when_the_run_reports_more_progress(
         "the offer button stays gone, so the failure counts once"
     );
 }
+
+#[gpui::test]
+fn import_resume_requires_finished_progress_and_a_live_tab(cx: &mut TestAppContext) {
+    use crate::host_data::{ImportStage, ImportTarget, StageState};
+
+    let (host, handle) = open(cx, two_profiles());
+    click(cx, handle, "import-start");
+    click(cx, handle, "import-start");
+    let state = host.store().snapshot();
+    let window = &state.windows[&state.window_order[0]];
+    let mut progress = host.import_progress().unwrap();
+    let mut stage = ImportStage::new("tabs", "Tabs");
+    stage.done = 1;
+    stage.state = StageState::Done;
+    progress.stages = vec![stage];
+    progress.session.windows = 1;
+    progress.session.resume = Some(ImportTarget {
+        profile: window.profile_id.clone(),
+        window: window.id.clone(),
+        tab: yukon_state::TabId::new("closed-tab"),
+    });
+    host.set_import_progress(Some(progress.clone()));
+    cx.run_until_parked();
+    send(cx, handle, "import:resume");
+    assert!(!handle.read_view(cx, |view, _| view.showing_done()));
+    progress.finished = true;
+    host.set_import_progress(Some(progress));
+    cx.executor().advance_clock(crate::import::DONE_DELAY * 2);
+    cx.run_until_parked();
+    click(cx, handle, "import-resume");
+    let mut visual = VisualTestContext::from_window(handle.into(), cx);
+    visual.run_until_parked();
+    assert!(visual.debug_bounds("import-resume").is_none());
+    assert!(visual.debug_bounds("import-notes").is_some());
+}
+
+#[gpui::test]
+fn a_completed_import_offers_a_direct_return_to_the_selected_tab(cx: &mut TestAppContext) {
+    use crate::host_data::{ImportStage, ImportTarget, StageState};
+
+    let (host, handle) = open(cx, two_profiles());
+    click(cx, handle, "import-start");
+    click(cx, handle, "import-start");
+    let state = host.store().snapshot();
+    let window = &state.windows[&state.window_order[0]];
+    let selected = window.active_tab().unwrap().clone();
+    let mut progress = host.import_progress().unwrap();
+    progress.stages = ["tabs", "cookies", "passwords"]
+        .map(|key| {
+            let mut stage = ImportStage::new(key, key);
+            stage.state = StageState::Done;
+            stage.done = 2;
+            stage
+        })
+        .into();
+    progress.session.windows = 1;
+    progress.session.resume = Some(ImportTarget {
+        profile: window.profile_id.clone(),
+        window: window.id.clone(),
+        tab: selected.clone(),
+    });
+    progress.finished = true;
+    host.set_import_progress(Some(progress));
+    cx.executor().advance_clock(crate::import::DONE_DELAY * 2);
+    cx.run_until_parked();
+    {
+        let mut visual = VisualTestContext::from_window(handle.into(), cx);
+        visual.run_until_parked();
+        let card = visual
+            .debug_bounds("import-session")
+            .expect("session summary");
+        let done = visual.debug_bounds("import-done").expect("done button");
+        assert!(card.bottom() <= done.top());
+        assert!(visual.debug_bounds("import-resume").unwrap().right() <= done.left());
+    }
+    click(cx, handle, "import-resume");
+    assert_eq!(
+        host.store().snapshot().windows[&window.id].active_tab(),
+        Some(&selected)
+    );
+    assert!(cx.update(|cx| handle.read(cx).is_err()));
+}
