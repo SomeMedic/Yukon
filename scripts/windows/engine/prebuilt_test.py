@@ -93,7 +93,7 @@ def adding_commit(table, row):
     line = '\t'.join(row)
     if line not in read('show', f'HEAD:{table}').splitlines():
         return None
-    return read('log', '-n1', '--format=%H', '-S', line, 'HEAD', '--', table).strip() or None
+    return read('log', '--follow', '-n1', '--format=%H', '-S', line, 'HEAD', '--', table).strip() or None
 
 
 def with_test_paths(commit, blob):
@@ -207,10 +207,17 @@ class CarriedRowTest(unittest.TestCase):
     def setUpClass(cls):
         if git('cat-file', '-e', f'{CARRIED_BEFORE}^{{commit}}').returncode != 0:
             raise AssertionError(f'{CARRIED_BEFORE}, before which carried rows are not re-keyed, is not in this checkout: fetch its history (fetch-depth: 0)')
-        fetch_old_tables(TABLES, CARRIED_BEFORE)
+        paths = read('ls-tree', '-r', '--name-only', CARRIED_BEFORE, '--', 'packages').splitlines()
+        cls.old_tables = {}
+        for table in TABLES:
+            matches = [p for p in paths if os.path.basename(p) == os.path.basename(table)]
+            if len(matches) != 1:
+                raise AssertionError(f'expected one historical engine table for {table}, found {matches}')
+            cls.old_tables[table] = matches[0]
+        fetch_old_tables(cls.old_tables.values(), CARRIED_BEFORE)
 
     def before(self, table):
-        return table_at(CARRIED_BEFORE, table)
+        return table_at(CARRIED_BEFORE, self.old_tables[table])
 
     def test_each_carried_row_since_the_rule_rekeys_its_built_engines_source_to_its_key(self):
         problems = []

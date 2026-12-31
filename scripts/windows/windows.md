@@ -9,6 +9,29 @@ This development fork distributes source only. The following porting record bega
 and PR #1116. Issue numbers, early TypeScript and WebUI designs, version numbers and release tests
 describe the inherited project. Installer and update examples assume infrastructure that is inactive here.
 
+## Personal x64 build
+
+Use a Windows x64 desktop with PowerShell 7, Git for Windows including Bash, Visual Studio C++ Build Tools
+with the x64 MSVC toolchain and Windows SDK, rustup, Node.js 24 and Python 3 on PATH. The toolchain files
+select Rust. The packaging script uses the project's pinned Inno Setup compiler.
+
+Build the [Windows engine](../../spec/engine/build-windows.md) separately when its inputs change.
+Keep `yukon-chromium-win-x64.zip` outside the checkout. Compare its SHA-256 with the x64 entry in
+[`prebuilt.json`](engine/prebuilt.json) before transferring the archive. A new engine needs its actual
+source commit, Windows engine key and digest recorded there. The engine is not part of a public release.
+
+```powershell
+pwsh -NoProfile -File scripts/windows/build-yukon.ps1 -EngineArchive C:\Build\yukon-chromium-win-x64.zip
+```
+
+This checks the API headers, hashes a private copy of the archive and checks both Windows images.
+It builds the GPUI host and update verifier, matches their debug symbols, bundles uBlock Origin
+and the required Visual C++ libraries, checks dependencies and launches a test copy with its own data.
+Only after those checks does it produce `Yukon-Setup-x64.exe`, `SHA256SUMS` and `Yukon.build.json` in
+`target/windows-x64/<version>-<build>/`. Pass `-Out` with a different empty directory for a second build.
+The installer targets the current Windows user. Run `installer-check.ps1` only on a disposable Windows
+runner because it installs, upgrades and removes the app. No update feed or public release is created.
+
 ## What is shared
 
 | Layer | Shared | Language |

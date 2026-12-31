@@ -12,33 +12,64 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  shell:
+  windows:
     runs-on: windows-2025
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       CARGO_INCREMENTAL: "0"
       CARGO_TERM_COLOR: never
       CARGO_NET_RETRY: "4"
       PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Build and verify Windows host and update verifier
-        shell: pwsh
-        run: ./scripts/windows/build-shell.ps1 -Out "$env:RUNNER_TEMP/win-bins"
-      - name: Save verified Windows components for packaging
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: yukon-windows-x64-components
-          path: |
-            ${{ runner.temp }}/win-bins/yukon_app_host.dll
-            ${{ runner.temp }}/win-bins/yukon-update-verify.exe
-          if-no-files-found: error
-          retention-days: 1
       - name: Check packaging and Windows dependency handling
-        shell: pwsh
         run: |
+          foreach ($script in @("build-yukon.ps1", "build-shell.ps1")) {
+            $null = [scriptblock]::Create((Get-Content -Raw -LiteralPath "scripts/windows/$script"))
+          }
+          ./scripts/windows/fetch-engine.test.ps1
           ./scripts/windows/gpui-layout.test.ps1
           ./scripts/windows/pe-imports.test.ps1
           ./scripts/windows/inno-compiler.test.ps1
+      - name: Retrieve pinned YukonCore if a temporary transfer is configured
+        id: transfer
+        env:
+          ENGINE_URL: ${{ secrets.YUKON_WIN_X64_TRANSFER }}
+        run: |
+          if (!$env:ENGINE_URL) {
+            "Only Windows packaging tests ran. No engine was supplied." >> $env:GITHUB_STEP_SUMMARY
+            exit 0
+          }
+          $url = [uri]$env:ENGINE_URL
+          if ($url.Scheme -ne "https" -or $url.Host -ne "release-assets.githubusercontent.com") {
+            throw "Expected a temporary GitHub release asset URL"
+          }
+          $archive = "$env:RUNNER_TEMP/engine.zip"
+          try {
+            Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRedirection 0
+          } catch {
+            throw "YukonCore download failed. Renew the temporary asset URL and retry packaging."
+          }
+          $pin = Get-Content -LiteralPath scripts/windows/engine/prebuilt.json -Raw | ConvertFrom-Json
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne $pin.x64.sha256) { throw "Engine SHA-256 mismatch" }
+          "ready=true" >> $env:GITHUB_OUTPUT
+      - name: Compile the browser, check dependencies, launch in isolation and build setup
+        if: steps.transfer.outputs.ready == 'true'
+        run: ./scripts/windows/build-yukon.ps1 -EngineArchive "$env:RUNNER_TEMP/engine.zip" -Out "$env:RUNNER_TEMP/installer"
+      - name: Install, update and uninstall on the disposable runner
+        if: steps.transfer.outputs.ready == 'true'
+        run: ./scripts/windows/installer-check.ps1 -Setup "$env:RUNNER_TEMP/installer/Yukon-Setup-x64.exe"
+      - name: Save tested installer and checksum
+        if: steps.transfer.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Yukon-Setup-x64
+          path: ${{ runner.temp }}/installer
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

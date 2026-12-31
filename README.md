@@ -24,6 +24,16 @@ make
 
 The target builds YukonCore from the pinned sources, compiles Rust and GPUI, embeds the framework and checks the ad hoc signature. The output is `build/Yukon.app`. A subsequent `make` reuses a matching local engine, including the verified copy saved outside the build cache in `~/Library/Application Support/YukonBuild/YukonCore/`. Use `make check-build` for the preflight or `make YUKON_BUILD_DIR=/Volumes/SSD/Yukon` for a separate build volume. See the [build guide](spec/engine/build.md#one-command-on-apple-silicon) for disk budgets, output checks and the current verification status.
 
+## Build Yukon on Windows x64
+
+With the [Windows build tools and local YukonCore archive](scripts/windows/windows.md#personal-x64-build), run this command in PowerShell 7 from the repository root.
+
+```powershell
+pwsh -NoProfile -File scripts/windows/build-yukon.ps1 -EngineArchive C:\Build\yukon-chromium-win-x64.zip
+```
+
+The installer, SHA-256 and build identity go to `target/windows-x64/<version>-<build>/`.
+
 ## Development
 
 Use the Rust version in [rust-toolchain.toml](rust-toolchain.toml) and Node.js 24. Check the desktop app and run the focused tests from the repository root.

@@ -122,7 +122,19 @@ for repo in helium-chromium:helium helium-windows:helium-windows; do
 done
 ```
 
-Then the steps in their order, each as `flock $AC_LOCK_ROOT/ac-chromium.lockf $E/<step> --apply < /dev/null`, and for
+Create the lock folder and check the Python that runs the resource stage before you patch the checkout.
+Ubuntu 22.04's packaged Pillow 9.0.1 lacks `Image.Resampling`. Use a build-local Pillow with this API
+when using Pillow for the icon generation.
+
+```sh
+mkdir -p "$AC_LOCK_ROOT"
+python3 -c 'from PIL import Image; print(Image.Resampling.LANCZOS)'
+```
+
+Use `flock --close` so that the lock stays with the parent while the step runs and a background
+`ciopfs` process cannot retain it after the step exits.
+
+Run the steps in order, each as `flock --close "$AC_LOCK_ROOT/ac-chromium.lockf" "$E/<step>" --apply < /dev/null`, and for
 step 5 `TARGETS=chrome JOBS=16 BINDINGS_JOBS=4`. `/dev/fuse` must exist: on Linux the `win_toolchain` hook mounts the
 unpacked toolchain through Chromium's `ciopfs` (case-insensitive), because the SDK's includes are written with the case
 Windows ignores.

@@ -1,0 +1,73 @@
+param(
+  [Parameter(Mandatory = $true)][string]$EngineArchive,
+  [string]$Out = ""
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$version = & (Join-Path $PSScriptRoot "project-version.ps1")
+$buildLine = Select-String -LiteralPath (Join-Path $root "version.env") -Pattern '^YUKON_BUILD=([1-9][0-9]*)$'
+if (@($buildLine).Count -ne 1) { throw "Expected one positive YUKON_BUILD in version.env" }
+$build = [int]$buildLine.Matches[0].Groups[1].Value
+$engineApi = Get-FileHash -LiteralPath (Join-Path $PSScriptRoot "engine/inputs/EngineApi.h")
+$appApi = Get-FileHash -LiteralPath (Join-Path $root "crates/yukon-engine/include/yukon_engine_api.h")
+if ($engineApi.Hash -ne $appApi.Hash) { throw "The Windows engine and app use different API headers" }
+
+if (-not $Out) {
+  $Out = Join-Path $root "target/windows-x64/$version-$build"
+}
+$dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
+if ((Test-Path -LiteralPath $dest) -and (Get-ChildItem -LiteralPath $dest -Force | Select-Object -First 1)) {
+  throw "Use an empty output folder. Keeping the existing build in '$dest'."
+}
+
+$archive = (Resolve-Path -LiteralPath $EngineArchive).Path
+$scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("yukon-win-" + [guid]::NewGuid().ToString("N"))
+$oldVendor = $env:UBO_VENDOR_DIR
+$oldLocked = $env:UBO_LOCKED
+$oldUtf8 = $env:PYTHONUTF8
+New-Item -ItemType Directory -Path $scratch | Out-Null
+Push-Location $root
+try {
+  $engine = Join-Path $scratch "engine"
+  & "$PSScriptRoot/fetch-engine.ps1" -Cpu x64 -Archive $archive -Out $engine
+  $shellDir = Join-Path $scratch "bins"
+  & "$PSScriptRoot/build-shell.ps1" -Out $shellDir
+  $gitBin = Split-Path -Parent (Get-Command git.exe -CommandType Application).Source
+  $bash = Join-Path (Split-Path -Parent $gitBin) "bin/bash.exe"
+  if (-not (Test-Path -LiteralPath $bash -PathType Leaf)) { throw "Git for Windows with Bash is required" }
+  $env:UBO_VENDOR_DIR = (Join-Path $scratch "vendor").Replace('\', '/')
+  $env:UBO_LOCKED = "1"
+  $env:PYTHONUTF8 = "1"
+  & $bash "crates/yukon-app/resources/ubo.sh"
+  if ($LASTEXITCODE) { throw "Preparing the pinned uBlock Origin failed ($LASTEXITCODE)" }
+
+  $app = Join-Path $scratch "Yukon"
+  $assemble = @{
+    Engine = $engine
+    AppDll = Join-Path $shellDir "yukon_app_host.dll"
+    UpdateVerify = Join-Path $shellDir "yukon-update-verify.exe"
+    UboDir = Join-Path $scratch "vendor/ubo/ext"
+    Out = $app
+    Version = $version
+    Build = $build
+    Shippable = $true
+  }
+  & "$PSScriptRoot/assemble-gpui.ps1" @assemble
+  & "$PSScriptRoot/dependency-check.ps1" -App $app
+  & "$PSScriptRoot/smoke-gpui.ps1" -App $app -Out "$scratch/smoke" -ExpectedVersion $version
+  & "$PSScriptRoot/make-installer.ps1" -Cpu x64 -Source $app -Out "$scratch/setup" -Version $version
+  $setupName = "Yukon-Setup-x64.exe"
+  $hash = (Get-FileHash -LiteralPath "$scratch/setup/$setupName" -Algorithm SHA256).Hash.ToLowerInvariant()
+  New-Item -ItemType Directory -Force -Path $dest | Out-Null
+  Copy-Item -LiteralPath "$scratch/setup/$setupName" -Destination $dest
+  Copy-Item -LiteralPath "$app/Yukon.build.json" -Destination $dest
+  Set-Content -LiteralPath "$dest/SHA256SUMS" -Value "$hash  $setupName" -Encoding ascii
+  Write-Host "Yukon $version ($build) x64, $dest/$setupName, SHA-256 $hash"
+} finally {
+  $env:UBO_VENDOR_DIR = $oldVendor
+  $env:UBO_LOCKED = $oldLocked
+  $env:PYTHONUTF8 = $oldUtf8
+  Pop-Location
+  Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+}
