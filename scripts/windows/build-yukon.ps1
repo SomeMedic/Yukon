@@ -1,6 +1,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$EngineArchive,
-  [string]$Out = ""
+  [string]$Out = "",
+  [string]$ShellDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -22,6 +23,7 @@ if ((Test-Path -LiteralPath $dest) -and (Get-ChildItem -LiteralPath $dest -Force
 }
 
 $archive = (Resolve-Path -LiteralPath $EngineArchive).Path
+if ($ShellDir) { $ShellDir = (Resolve-Path -LiteralPath $ShellDir).Path }
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("yukon-win-" + [guid]::NewGuid().ToString("N"))
 $oldVendor = $env:UBO_VENDOR_DIR
 $oldLocked = $env:UBO_LOCKED
@@ -31,8 +33,10 @@ Push-Location $root
 try {
   $engine = Join-Path $scratch "engine"
   & "$PSScriptRoot/fetch-engine.ps1" -Cpu x64 -Archive $archive -Out $engine
-  $shellDir = Join-Path $scratch "bins"
-  & "$PSScriptRoot/build-shell.ps1" -Out $shellDir
+  if (-not $ShellDir) {
+    $ShellDir = Join-Path $scratch "bins"
+    & "$PSScriptRoot/build-shell.ps1" -Out $ShellDir
+  }
   $gitBin = Split-Path -Parent (Get-Command git.exe -CommandType Application).Source
   $bash = Join-Path (Split-Path -Parent $gitBin) "bin/bash.exe"
   if (-not (Test-Path -LiteralPath $bash -PathType Leaf)) { throw "Git for Windows with Bash is required" }
@@ -45,8 +49,8 @@ try {
   $app = Join-Path $scratch "Yukon"
   $assemble = @{
     Engine = $engine
-    AppDll = Join-Path $shellDir "yukon_app_host.dll"
-    UpdateVerify = Join-Path $shellDir "yukon-update-verify.exe"
+    AppDll = Join-Path $ShellDir "yukon_app_host.dll"
+    UpdateVerify = Join-Path $ShellDir "yukon-update-verify.exe"
     UboDir = Join-Path $scratch "vendor/ubo/ext"
     Out = $app
     Version = $version

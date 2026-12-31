@@ -29,6 +29,9 @@ It builds the GPUI host and update verifier, matches their debug symbols, bundle
 and the required Visual C++ libraries, checks dependencies and launches a test copy with its own data.
 Only after those checks does it produce `Yukon-Setup-x64.exe`, `SHA256SUMS` and `Yukon.build.json` in
 `target/windows-x64/<version>-<build>/`. Pass `-Out` with a different empty directory for a second build.
+The temporary Actions workflow can pass a trusted `-ShellDir` for the same source inputs. It compares
+the Git object IDs for the application, dependencies, version, toolchain and build scripts, then checks
+both downloaded files against recorded SHA-256 digests. Omit this option to compile locally.
 The installer targets the current Windows user. Run `installer-check.ps1` only on a disposable Windows
 runner because it installs, upgrades and removes the app. No update feed or public release is created.
 
