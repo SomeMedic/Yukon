@@ -58,7 +58,7 @@ function fakeGithub({ commits = [], comments = [], signed = [], fileMissing = fa
     return {
       repository: {
         signatures: blob(),
-        pullRequest: { headRefOid: "head1", headRefName: "feature", headRepository: { nameWithOwner: "alice/yukon" }, commits: page(commits, null, 100), comments: page(comments, null, 100) },
+        pullRequest: { headRefOid: "head1", headRefName: "feature", headRepository: { nameWithOwner: "alice/Yukon" }, commits: page(commits, null, 100), comments: page(comments, null, 100) },
       },
     };
   };
@@ -100,7 +100,7 @@ function pullEvent(action, extra = {}) {
   return {
     eventName: "pull_request_target",
     actor: "alice",
-    repo: { owner: "yukon-browser", repo: "yukon" },
+    repo: { owner: "SomeMedic", repo: "Yukon" },
     payload: { action, repository: { id: REPO_ID }, pull_request: { number: 77, merged: false, ...extra } },
   };
 }
@@ -109,7 +109,7 @@ function commentEvent(body, login = "alice") {
   return {
     eventName: "issue_comment",
     actor: login,
-    repo: { owner: "yukon-browser", repo: "yukon" },
+    repo: { owner: "SomeMedic", repo: "Yukon" },
     payload: { action: "created", repository: { id: REPO_ID }, issue: { number: 77, pull_request: {} }, comment: { body, user: { login } } },
   };
 }
@@ -230,7 +230,7 @@ test("signing by comment records the signature, flips the comment and re-runs th
     commits: [commitBy(users.alice), commitBy(users.owner)],
     comments: [commentBy("github-actions[bot]", NOT_SIGNED_ONE, 501, { bot: true }), commentBy("alice", SIGN, 6400000001)],
     signed: [{ name: "torztomasz", id: 93620601, comment_id: 1, created_at: "2026-10-24T11:19:19Z", repoId: REPO_ID, pullRequestNo: 72 }],
-    runs: [{ id: 555, conclusion: "failure", head_branch: "feature", head_repository: { full_name: "alice/yukon" } }],
+    runs: [{ id: 555, conclusion: "failure", head_branch: "feature", head_repository: { full_name: "alice/Yukon" } }],
   });
   const { core } = await runWith(github, commentEvent(SIGN));
   assert.equal(core.failed, null);
@@ -241,7 +241,7 @@ test("signing by comment records the signature, flips the comment and re-runs th
     "actions.listWorkflowRuns",
     "actions.reRunWorkflow",
   ]);
-  assert.deepEqual(github.named("issues.updateComment")[0].params, { owner: "yukon-browser", repo: "yukon", comment_id: 501, body: SIGNED_COMMENT });
+  assert.deepEqual(github.named("issues.updateComment")[0].params, { owner: "SomeMedic", repo: "Yukon", comment_id: 501, body: SIGNED_COMMENT });
   const put = github.named("repos.createOrUpdateFileContents")[0].params;
   assert.equal(put.branch, "cla-signatures");
   assert.equal(put.path, "signatures/cla-v1.json");
@@ -259,8 +259,8 @@ test("signing by comment records the signature, flips the comment and re-runs th
   });
   assert.equal(JSON.parse(written).signedContributors.length, 2);
   assert.deepEqual(github.named("actions.listWorkflowRuns")[0].params, {
-    owner: "yukon-browser",
-    repo: "yukon",
+    owner: "SomeMedic",
+    repo: "Yukon",
     workflow_id: "cla.yml",
     event: "pull_request_target",
     head_sha: "head1",
@@ -271,7 +271,7 @@ test("signing by comment records the signature, flips the comment and re-runs th
 });
 
 test("a recheck on a signed pull request whose last run passed re-runs nothing", async () => {
-  const github = fakeGithub({ commits: [commitBy(users.alice)], signed: [{ name: "alice", id: 2002 }], runs: [{ id: 556, conclusion: "success", head_branch: "feature", head_repository: { full_name: "alice/yukon" } }] });
+  const github = fakeGithub({ commits: [commitBy(users.alice)], signed: [{ name: "alice", id: 2002 }], runs: [{ id: 556, conclusion: "success", head_branch: "feature", head_repository: { full_name: "alice/Yukon" } }] });
   const { core } = await runWith(github, commentEvent("recheck"));
   assert.equal(core.failed, null);
   assert.deepEqual(github.names(), ["graphql.ClaPull", "actions.listWorkflowRuns"]);
@@ -321,8 +321,8 @@ test("signing re-runs this pull request's failed run, not a run of another branc
     commits: [commitBy(users.alice)],
     comments: [commentBy("github-actions[bot]", NOT_SIGNED_ONE, 501, { bot: true }), commentBy("alice", SIGN, 6400000002)],
     runs: [
-      { id: 560, conclusion: "success", head_branch: "other", head_repository: { full_name: "alice/yukon" } },
-      { id: 561, conclusion: "failure", head_branch: "feature", head_repository: { full_name: "alice/yukon" } },
+      { id: 560, conclusion: "success", head_branch: "other", head_repository: { full_name: "alice/Yukon" } },
+      { id: 561, conclusion: "failure", head_branch: "feature", head_repository: { full_name: "alice/Yukon" } },
     ],
   });
   await runWith(github, commentEvent(SIGN));
@@ -398,8 +398,15 @@ test("a merged pull request is locked; a closed one is left alone; neither reads
   assert.deepEqual(closed.names(), []);
 });
 
+test("the CLA template points contributors to the Yukon repository", () => {
+  assert.equal(cla.CONFIG.documentUrl, "https://github.com/SomeMedic/Yukon/blob/main/CLA.md");
+  assert.ok(cla.CONFIG.notSignedComment.includes(`](${cla.CONFIG.documentUrl})`));
+});
+
 test("the workflow runs the default branch's script with no pull request code and no credentials on disk", () => {
-  const text = fs.readFileSync(path.join(__dirname, "..", "workflows", "cla.yml"), "utf8");
+  const active = path.join(__dirname, "..", "workflows", "cla.yml");
+  const template = path.join(__dirname, "..", "workflow-templates", "cla.yml");
+  const text = fs.readFileSync(fs.existsSync(active) ? active : template, "utf8");
   assert.ok(!/contributor-assistant/.test(text));
   assert.match(text, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/);
   assert.match(text, /persist-credentials: false/);

@@ -260,4 +260,4 @@ Read `AGENTS.md` and the relevant area guide first. Preserve user data and work 
 
 ## License
 
-Review [NOTICE](NOTICE), the [source license](LICENSE.Apache-2.0), the [distribution license](LICENSE) and the preserved [Contributor License Agreement](CLA.md). Ask the maintainer about any required agreement before contributing. The repository contains no active signing workflow.
+Review [NOTICE](NOTICE), the [source license](LICENSE.Apache-2.0), the [distribution license](LICENSE) and the [historical contributor agreement](CLA.md#historical-agreement). Ask the maintainer about any required agreement before contributing. Yukon has no active signing workflow.

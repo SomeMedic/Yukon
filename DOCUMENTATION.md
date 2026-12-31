@@ -44,6 +44,6 @@ The following links open the sources directly. To follow internal routes such as
 
 - The [automation templates](.github/workflow-templates/) document possible checks and publishing steps. They are inactive in this checkout. A template, package recipe or runbook does not establish that a build, runner or hosted service exists. Addresses under `.invalid` are placeholders.
 - The [release archive](apps/site/src/content/README.md), past benchmark results, upstream pull request numbers and [comparative UI research](spec/dia-parity.md) describe the source project's history. Use a Yukon commit and a reproducible test to describe the fork today.
-- Keep original attribution in [NOTICE](NOTICE). See the [license overview](README.md#licensing) and the preserved [contributor agreement](CLA.md) for the source documents.
+- Keep original attribution in [NOTICE](NOTICE). See the [Yukon license overview](README.md#licensing) and the [archive of the original contributor agreement](CLA.md#historical-agreement).
 
 When a feature changes, update the relevant help page, its technical specification and the verification instructions together. For a new visual state, record its theme, color scheme, viewport and reference before changing the comparison set.

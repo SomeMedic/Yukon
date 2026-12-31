@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync, readlinkSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
@@ -7,17 +7,24 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer
 const files = git("ls-files", "-z").split("\0").filter(Boolean);
 const former = ["ard", "ia"].join("");
 const brand = new RegExp("(?<!gu)(?<!lomb)(?<!c)(?<!cle)" + former, "i");
+function containsBrand(text) {
+  if (brand.test(text)) return true;
+  if (!text.includes("%")) return false;
+  const decoded = text.replace(/%(?:25)*([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+  return brand.test(decoded);
+}
 const encoded = [former, former[0].toUpperCase() + former.slice(1), former.toUpperCase()]
   .flatMap(name => [Buffer.from(name), Buffer.from(name, "utf16le"), Buffer.from(name, "utf16le").swap16()]);
-const legal = /^(NOTICE|CLA\.md)$|\/(LICENSE|COPYRIGHT|COPYING|NOTICE)(\.md|\.txt)?$/;
 const errors = [];
 for (const path of files) {
-  if (brand.test(path)) errors.push(path);
-  if (legal.test(path) || !lstatSync(path).isFile()) continue;
+  if (containsBrand(path)) errors.push(path);
+  const stat = lstatSync(path);
+  if (stat.isSymbolicLink() && containsBrand(readlinkSync(path))) errors.push(path);
+  if (!stat.isFile()) continue;
   const bytes = readFileSync(path);
   if (bytes.subarray(0, 8192).includes(0)) {
     if (encoded.some(name => bytes.includes(name))) errors.push(path);
-  } else if (brand.test(bytes.toString("utf8"))) {
+  } else if (containsBrand(bytes.toString("utf8"))) {
     errors.push(path);
   }
 }

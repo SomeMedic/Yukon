@@ -181,9 +181,9 @@ mod tests {
         for resource in [
             "yukon_bridge/**",
             "yukon_bridge/**/*.js",
-            "%61rdia_bridge/background.js",
-            "%61rdia_bridge/*",
-            "%2561rdia_bridge/background.js",
+            "%79ukon_bridge/background.js",
+            "%79ukon_bridge/*",
+            "%2579ukon_bridge/background.js",
             "./yukon_bridge/background.js",
             "/YUKON_BRIDGE/worker.js",
             "//yukon_bridge//content.js",
@@ -191,7 +191,7 @@ mod tests {
             "????????????/background.js",
             "*",
             "*/*.js",
-            "a?dia_bridge/content.js",
+            "y?kon_bridge/content.js",
         ] {
             assert!(exposes(resource), "{resource} must be refused");
         }
@@ -214,7 +214,7 @@ mod tests {
         assert!(glob_matches("a?c", "abc"));
         assert!(!glob_matches("a?c", "ac"));
         assert!(!glob_matches("*.css", "yukon_bridge/background.js"));
-        assert_eq!(normalize_resource("%2e/%41RDIA_BRIDGE"), "yukon_bridge");
+        assert_eq!(normalize_resource("%2e/%59UKON_BRIDGE"), "yukon_bridge");
         assert_eq!(
             normalize_resource(&"%25".repeat(3)),
             normalize_resource(&"%25".repeat(3))
@@ -267,7 +267,7 @@ mod tests {
                 "yukon_bridge/background.js",
                 "./yukon_bridge/background.js",
                 "/YUKON_BRIDGE/background.js",
-                "%61rdia_bridge/background.js",
+                "%79ukon_bridge/background.js",
                 "foo/../yukon_bridge/background.js",
                 "yukon_bridge/background.js#v1",
                 "yukon_bridge/content.js",
