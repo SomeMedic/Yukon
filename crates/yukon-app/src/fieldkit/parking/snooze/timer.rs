@@ -109,7 +109,7 @@ fn arm(app: &AppCoordinator, when: Option<i64>, now: i64) {
         receiver
     };
     let weak = app.weak();
-    app.spawn_uncounted(async move {
+    app.spawn(async move {
         if let Either::Right(_) = select(cancel, Box::pin(executor.timer(delay))).await
             && let Some(app) = weak.upgrade()
         {
@@ -164,7 +164,7 @@ pub(in crate::fieldkit) fn start(app: &AppCoordinator) {
     if !timer.queued {
         timer.queued = true;
         drop(timer);
-        app.post_uncounted(check);
+        app.post(check);
     }
 }
 

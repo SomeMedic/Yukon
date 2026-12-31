@@ -273,7 +273,7 @@ pub(in crate::fieldkit) fn observe(app: &AppCoordinator, browser: &BrowserState)
             continue;
         }
         let id = id.clone();
-        app.post_uncounted(move |app| {
+        app.post(move |app| {
             let stamp = {
                 let mut state = app.fieldkit.marker.lock();
                 state.queued.remove(&id);
@@ -281,7 +281,7 @@ pub(in crate::fieldkit) fn observe(app: &AppCoordinator, browser: &BrowserState)
             };
             let Some(stamp) = stamp else { return };
             let weak = app.weak();
-            app.spawn_uncounted(async move {
+            app.spawn(async move {
                 if let Some(app) = weak.upgrade() {
                     restore(&app, &id, &stamp).await;
                 }

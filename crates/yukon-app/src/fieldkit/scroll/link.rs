@@ -150,7 +150,7 @@ impl Pair {
         );
         repaint(app, &pair.window);
         let weak = app.weak();
-        app.spawn_uncounted(async move {
+        app.spawn(async move {
             {
                 let sync = pair.sync(&weak, engine.as_ref(), &pages);
                 futures::pin_mut!(sync);

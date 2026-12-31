@@ -118,7 +118,7 @@ fn notify(app: &AppCoordinator, window: WindowId, current: Arc<Visit>, entered: 
     let Some(executor) = app.background_executor.get().cloned() else {
         return;
     };
-    app.spawn_uncounted(async move {
+    app.spawn(async move {
         executor.timer(std::time::Duration::from_millis(250)).await;
         let Some(app) = weak.upgrade() else { return };
         let stale = || {

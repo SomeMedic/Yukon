@@ -1246,7 +1246,7 @@ mod tests {
                     {
                         "name": "BlockReleaseNotes",
                         "on": "tab.opening",
-                        "match": ["*://yukon.invalid/release-notes*"],
+                        "match": ["*://github.com/SomeMedic/Yukon/releases*"],
                         "cancel": true
                     }
                 ]
@@ -1296,10 +1296,10 @@ mod tests {
                     {
                         "name": "RewriteReleaseNotes",
                         "on": "tab.opening",
-                        "match": ["*://yukon.invalid/release-notes*"],
+                        "match": ["*://github.com/SomeMedic/Yukon/releases*"],
                         "rewrite": [
                             {
-                                "match": "*://yukon.invalid/release-notes*",
+                                "match": "*://github.com/SomeMedic/Yukon/releases*",
                                 "to": "https://mirror.yukon.invalid/notes"
                             }
                         ]
@@ -1927,7 +1927,10 @@ mod tests {
                 .iter()
                 .map(|toast| toast.message.as_str())
                 .collect();
-            assert_eq!(toasts, ["Copied a clean link without trackers"]);
+            assert_eq!(
+                toasts,
+                [yukon_ui::i18n::t("Copied a clean link without trackers")]
+            );
         }
 
         #[gpui::test]

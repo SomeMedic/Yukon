@@ -125,7 +125,7 @@ fn schedule(app: &AppCoordinator, id: Uuid) {
         return;
     };
     let weak = app.weak();
-    app.spawn_uncounted(async move {
+    app.spawn(async move {
         executor.timer(RETENTION).await;
         if let Some(app) = weak.upgrade() {
             app.fieldkit.json.lock().expire(id);

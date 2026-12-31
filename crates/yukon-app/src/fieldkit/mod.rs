@@ -392,7 +392,7 @@ impl AppCoordinator {
             return;
         }
         let weak = self.weak();
-        self.spawn_uncounted(async move {
+        self.spawn(async move {
             let _running = WatchGuard(weak.clone());
             loop {
                 executor.timer(Duration::from_secs(15)).await;

@@ -1320,7 +1320,7 @@
   },
   "default": "lagoon",
   "writable": true,
-  "synced": false
+  "synced": true
  },
  {
   "key": "appearance",

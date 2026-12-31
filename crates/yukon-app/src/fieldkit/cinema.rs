@@ -101,7 +101,7 @@ impl AppCoordinator {
     pub(crate) fn cinema_video(&self, origin: Origin, navigation: u64) -> CinemaSample {
         let (mut sender, receiver) = oneshot::channel();
         let weak = self.weak();
-        self.spawn_uncounted(async move {
+        self.spawn(async move {
             let Some(app) = weak.upgrade() else { return };
             let video = match futures::future::select(
                 std::pin::pin!(sender.cancellation()),

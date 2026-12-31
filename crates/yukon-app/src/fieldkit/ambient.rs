@@ -94,7 +94,7 @@ impl AppCoordinator {
     pub(crate) fn ambient_colors(&self, origin: Origin, navigation: u64) -> AmbientSample {
         let (sender, receiver) = oneshot::channel();
         let weak = self.weak();
-        self.spawn_uncounted(async move {
+        self.spawn(async move {
             let Some(app) = weak.upgrade() else { return };
             if !sender.is_canceled() {
                 let _ = sender.send(read(&app, &origin, navigation).await);

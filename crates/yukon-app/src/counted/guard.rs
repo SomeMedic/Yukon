@@ -290,6 +290,7 @@ const REVIEWED: &[(&str, &str)] = &[
         "no-telemetry",
     ),
     ("webkit/page/macos/commands.rs find block", "no-telemetry"),
+    ("webkit/responsive/macos.rs snapshot block", "no-telemetry"),
     (
         "webkit/site_data/native.rs all_cookies block",
         "no-telemetry",
@@ -353,6 +354,10 @@ const REVIEWED_QUEUES: &[(&str, &str)] = &[
     ("coordinator.rs events_ahead", "data"),
     ("coordinator.rs jobs", "token-captured"),
     ("download_hooks.rs order", "data"),
+    ("fieldkit/environments.rs pending", "data"),
+    ("fieldkit/json.rs slots", "data"),
+    ("fieldkit/reset.rs pending", "data"),
+    ("fieldkit/timeline.rs entries", "data"),
     ("download_mover.rs record_order", "data"),
     ("events_pump.rs outer", "data"),
     ("favicons.rs order", "data"),
