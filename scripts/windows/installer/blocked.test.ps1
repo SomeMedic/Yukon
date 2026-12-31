@@ -70,7 +70,9 @@ end;
     $deadline = (Get-Date).AddSeconds($(if ($case.StaysClosed) { 3 } else { 30 }))
     while (-not (Test-Path -LiteralPath $reopened) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 100 }
     $left = (Get-ChildItem -LiteralPath $folder -Force | Sort-Object Name | ForEach-Object { $_.Name }) -join ", "
-    $expected = if ($case.StaysClosed) { "Yukon.exe, YukonApp.dll" } else { "Yukon.exe, YukonApp.dll, reopened.txt" }
+    $files = @("Yukon.exe", "YukonApp.dll")
+    if (-not $case.StaysClosed) { $files += "reopened.txt" }
+    $expected = ($files | Sort-Object) -join ", "
     if ($left -ne $expected) { throw "$($case.Name): $folder has $left" }
     if ([System.IO.File]::ReadAllText((Join-Path $folder "YukonApp.dll")) -ne "old") { throw "$($case.Name): the old version was replaced" }
     if (Test-Path -LiteralPath $entry) { throw "$($case.Name): setup registered an install" }
