@@ -1,8 +1,10 @@
 {
-  "release": "windows-engine-42cbe15e813a",
+  "release": null,
   "chromium": "159.0.8154.112",
-  "source": "50f135a332d73787ed9c82f28183a942c13b85fa",
-  "key": "42cbe15e813a8d5b629a9b2ee9a18ad7795ce924",
-  "x64": { "asset": "yukon-chromium-win-x64.zip", "sha256": "6881cc769ddf0c1e82148c8968fbdfc336e7a3d66ae3830c620a1379ebfa8b61" },
-  "arm64": { "asset": "yukon-chromium-win-arm64.zip", "sha256": "416a07d61371c55e3231ec63ef3815514360af54080c7317df89d18984af2a4c" }
+  "source": "0f8f281c7e554a443f59c5d6a5040eb21228f8c4",
+  "key": "2a67ef436d4d056d4b0e8d3aa6decf954ba39342",
+  "x64": {
+    "asset": "yukon-chromium-win-x64.zip",
+    "sha256": "f59dd4f5c2a96fbf48fcb6cd050be5d7c5cf291dc1e73767cce72d5075071603"
+  }
 }
