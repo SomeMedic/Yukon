@@ -328,7 +328,7 @@ mod tests {
         assert!(ntp_extras::save_release_notes(
             &data,
             &ntp_extras::ReleaseNotesDoc {
-                last_version: env!("CARGO_PKG_VERSION").to_owned(),
+                last_version: ntp_extras::LEGACY_CRATE_VERSION.to_owned(),
                 pending: None,
                 version_tracked: false,
             },

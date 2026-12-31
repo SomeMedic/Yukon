@@ -4,7 +4,7 @@ import test from "node:test";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { buildPath, handle, origin, reply, scenario, visits } from "./scenario.mjs";
+import { buildPath, handle, origin, reply, scenario, visits, waitFor } from "./scenario.mjs";
 
 test("штатная сессия Yukon с тремя локальными вкладками", () => {
   const state = scenario();
@@ -79,4 +79,24 @@ test("поддерживается внешний диск, установлен
   for (const folder of ["/Applications", "/System/Applications", join(homedir(), "Applications")]) {
     assert.throws(() => buildPath(folder), /тестовая сборка/);
   }
+});
+
+test("navigation waits through a transient page swap and verifies the final document", async () => {
+  const path = visits[1];
+  let attempts = 0;
+  const view = {
+    async send(method) {
+      assert.equal(method, "Page.getNavigationHistory");
+      if (++attempts === 1) throw new Error('Page.getNavigationHistory: {"code":-32000,"message":"Not attached to an active page"}');
+      return { entries: [{ url: origin + path }], currentIndex: 0 };
+    },
+    async eval() { return attempts < 3 ? origin + visits[0] : origin + path; },
+  };
+  await waitFor(view, path);
+  assert.equal(attempts, 3);
+});
+
+test("navigation propagates unexpected protocol errors immediately", async () => {
+  const error = new Error("Page.getNavigationHistory: transport disconnected");
+  await assert.rejects(waitFor({ async send() { throw error; } }, visits[0]), error);
 });

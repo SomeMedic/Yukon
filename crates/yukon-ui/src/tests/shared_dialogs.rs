@@ -137,7 +137,7 @@ fn the_new_folder_prompt_ignores_its_backdrop_and_escape_cancels_it(cx: &mut Tes
 
 #[gpui::test]
 fn escape_and_the_backdrop_close_the_bookmark_editor_without_saving(cx: &mut TestAppContext) {
-    let browser = Browser::open(cx);
+    let browser = Browser::open_themed(cx);
     edits::add_url_to_bar(
         browser.host.store(),
         &profile(&browser),

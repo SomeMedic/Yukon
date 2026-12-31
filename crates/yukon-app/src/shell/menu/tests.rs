@@ -275,7 +275,7 @@ struct NativeMenu {
     bar: yukon_engine::macos::menu::MenuBar,
     enabled: std::collections::BTreeMap<(String, Option<String>), bool>,
     installs: usize,
-    last_set: Vec<(String, bool)>,
+    last_set: Vec<yukon_engine::macos::menu::ItemEnabled>,
     refuses: bool,
 }
 
@@ -298,7 +298,7 @@ impl NativeMenu {
                 return Err(yukon_engine::EngineError::NotStarted);
             }
             for item in items {
-                self.last_set.push((item.command.clone(), item.enabled));
+                self.last_set.push(item.clone());
                 for ((command, arg), enabled) in &mut self.enabled {
                     if *command == item.command && (item.every || *arg == item.arg) {
                         *enabled = item.enabled;
@@ -321,6 +321,21 @@ impl NativeMenu {
         let _ = shell
             .wait_for_pump(&mut wakes, |shell| self.sync(shell, cx))
             .now_or_never();
+    }
+
+    fn assert_only_stop_changed(&self, loading: bool) {
+        let stops = self
+            .bar
+            .command_places()
+            .into_iter()
+            .filter(|place| place.command == "stop" && place.enabled)
+            .map(|mut place| {
+                place.enabled = loading;
+                place
+            })
+            .collect::<Vec<_>>();
+        assert!(!stops.is_empty());
+        assert_eq!(self.last_set, stops);
     }
 
     fn shows(&self, command: &str, arg: Option<&str>) -> bool {
@@ -370,7 +385,7 @@ fn a_page_load_installs_no_hosted_menu_and_greys_stop_when_asked(cx: &mut gpui::
         native.settle(&mut shell, cx);
         assert!(shell.menu_rebuilds() > syncs, "the menu was compared again");
         assert_eq!(native.installs, 1, "loading {loading} installed the bar");
-        assert_eq!(native.last_set, [("stop".to_owned(), loading)]);
+        native.assert_only_stop_changed(loading);
         assert_eq!(native.shows("stop", None), loading);
         assert_eq!(app.command_enabled("stop", None), loading);
     }
@@ -453,7 +468,7 @@ fn greying_that_failed_is_sent_again_on_the_next_sync(cx: &mut gpui::TestAppCont
     native.refuses = false;
     native.settle(&mut shell, cx);
     assert!(native.shows("stop", None), "nothing else changed");
-    assert_eq!(native.last_set, [("stop".to_owned(), true)]);
+    native.assert_only_stop_changed(true);
     assert_eq!(native.installs, 1);
     let syncs = shell.menu_rebuilds();
     native.settle(&mut shell, cx);

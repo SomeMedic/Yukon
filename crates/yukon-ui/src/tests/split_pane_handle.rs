@@ -1461,8 +1461,10 @@ fn captions_leave_the_last_panes_menu_below_the_toolbar(cx: &mut TestAppContext)
         assert!(tree.nodes.iter().any(|(_, n)| n.label() == Some(label)));
     });
     focus_first_page(&b, cx, &tabs);
-    b.click_at(cx, handle.center());
-    let forward = b.bounds(cx, "menu-forward").unwrap();
+    let focused_handle = b.drawn(cx, selector("pane-handle-split", &tabs[2]));
+    assert!(close.bottom() <= focused_handle.top());
+    b.click_at(cx, focused_handle.center());
+    let forward = b.drawn(cx, "menu-forward");
     move_to(&b, cx, forward.center(), None);
     b.keys(cx, "enter");
     assert_page_input(&b, cx, &tabs[2]);

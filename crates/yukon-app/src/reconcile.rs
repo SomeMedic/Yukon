@@ -6646,6 +6646,13 @@ mod tests {
         let _scope = crate::control_scope::ControlScope::isolated();
         let h = SlotApp::build(EngineBackend::Mac, false);
         let engine_window = h.app.engine_window(&h.window).expect("attached");
+        #[cfg(target_os = "macos")]
+        let previous = crate::global_hotkey::live_shift_layer();
+        #[cfg(target_os = "macos")]
+        {
+            use yukon_state::shortcuts::ShiftLayer;
+            crate::global_hotkey::hold_shift_layer(ShiftLayer::from_keys([('`', '~')]));
+        }
         let cmd_backtick = Shortcut::new(Key::Char('`'), ShortcutModifiers::COMMAND);
         let cmd_shift_backtick = Shortcut::new(
             Key::Char('`'),
@@ -6729,6 +6736,8 @@ mod tests {
             .expect("the rebound shortcut can be disabled");
         assert!(!pre_handle(event(50, "`", Modifiers::COMMAND)));
         assert!(h.app.take_effects().is_empty());
+        #[cfg(target_os = "macos")]
+        crate::global_hotkey::hold_shift_layer(previous);
     }
 
     #[test]

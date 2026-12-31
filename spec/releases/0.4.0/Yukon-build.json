@@ -1,0 +1,12 @@
+{
+  "build": "13800",
+  "chromium": "159.0.8154.112",
+  "commit": "e46c80f9a9b52a4039a0b61947697273a3556d97",
+  "embeddedEngineSha256": "366cd4f011dc99926f75e564387ad3ab9d772ea070da488bcd737803d310b890",
+  "engineKey": "87250b53c81afa8b86c79f3afe1009e0bb08f9d9",
+  "engineSha256": "d4debf251e430d1114902ffe18756b9c052f37345100e20749a00dc8367dc3b2",
+  "executableSha256": "5c21918c6319f6c4beb82aed932d6460fe78dc00e74d294915cdd91dd52400d8",
+  "generation": "159.0.8154.112-16ed6afda2a9",
+  "platform": "mac-arm64",
+  "version": "0.4.0"
+}

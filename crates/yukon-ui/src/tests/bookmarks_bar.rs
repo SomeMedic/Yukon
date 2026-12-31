@@ -1860,7 +1860,7 @@ fn clearing_the_name_when_bookmarking_a_page_leaves_a_favicon_only_chip(cx: &mut
 
 #[gpui::test]
 fn adding_a_bookmark_without_a_name_keeps_it_untitled(cx: &mut TestAppContext) {
-    let browser = Browser::open(cx);
+    let browser = Browser::open_themed(cx);
     let profile = profile(&browser);
     edits::add_url_to_bar(
         browser.host.store(),

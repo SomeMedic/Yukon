@@ -114,7 +114,7 @@ fn deleting_a_row_offers_undo(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_organize_menu_makes_a_new_folder(cx: &mut TestAppContext) {
-    let browser = Browser::open(cx);
+    let browser = Browser::open_themed(cx);
     seed(&browser);
     browser.new_tab(cx, "yukon://bookmarks");
     click(&browser, cx, "bookmarks-organize");

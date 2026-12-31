@@ -87,10 +87,14 @@ function serve() {
   });
 }
 
-async function waitFor(view, path) {
+export async function waitFor(view, path) {
   for (let i = 0; i < 100; i++) {
-    const { entries, currentIndex } = await view.send("Page.getNavigationHistory");
-    if (entries[currentIndex]?.url === origin + path && await view.eval("document.readyState === 'complete' && location.href") === origin + path) return;
+    try {
+      const { entries, currentIndex } = await view.send("Page.getNavigationHistory");
+      if (entries[currentIndex]?.url === origin + path && await view.eval("document.readyState === 'complete' && location.href") === origin + path) return;
+    } catch (error) {
+      if (error.message !== 'Page.getNavigationHistory: {"code":-32000,"message":"Not attached to an active page"}' || i === 99) throw error;
+    }
     await sleep(100);
   }
   throw new Error("Не загрузилась страница " + path);

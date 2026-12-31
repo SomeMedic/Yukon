@@ -263,7 +263,7 @@ pub fn landed(keyed: bool, app_in_front: bool) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::{
         AppCoordinator, BrowserState, COMMAND, Chord, Duration, Key, LANDING_CHECK,
         LAYOUT_KEY_CODES, MOD_COMMAND, MOD_OPTION, Shortcut, chord, key_code, landed,
@@ -333,7 +333,7 @@ mod tests {
         typed
     }
 
-    fn us() -> Vec<Option<String>> {
+    pub(crate) fn us() -> Vec<Option<String>> {
         layout(&[])
     }
 

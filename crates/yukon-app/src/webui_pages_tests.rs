@@ -7,7 +7,7 @@ use yukon_state::windows::WindowKind;
 use yukon_ui::UiHost;
 use yukon_ui::settings::SettingsWindowView;
 use yukon_ui::settings::rows::Pane;
-use gpui::{Render, TestAppContext};
+use gpui::TestAppContext;
 
 use crate::{AppCoordinator, CoordinatorConfig, telemetry_events, webui_pages};
 
@@ -75,15 +75,16 @@ fn the_active_settings_window_pane_reaches_native_crash_context(cx: &mut TestApp
         cx.executor().tick();
     }
     settings
-        .update(cx, |view, window, cx| {
+        .update(cx, |view, window, _| {
             assert!(
                 window.is_window_active(),
                 "Settings must be the active window"
             );
             assert_eq!(view.pane(), Pane::Appearance);
-            let _ = view.render(window, cx);
+            window.refresh();
         })
         .expect("Settings is open");
+    cx.run_until_parked();
 
     webui_pages::record();
     let report = yukon_telemetry::native_crash::Report {

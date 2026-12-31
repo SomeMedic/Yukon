@@ -212,10 +212,8 @@ fn a_personal_manifest_3_plugin_gets_its_commands_from_the_bar_shortcuts_and_the
             .map(|action| (action.id.as_str(), action.title.as_str()))
             .collect();
         assert_eq!(ours, vec![(ACTION, TITLE)], "the command bar lists it");
-        assert!(
-            !bar::actions(true, cx).is_empty(),
-            "an enabled plugin's commands also reach private windows"
-        );
+        assert!(bar::actions(true, cx).is_empty());
+        assert!(!bar::run_action(ACTION, true, cx));
         assert!(bar::run_action(ACTION, false, cx));
     });
     world.wait_until(cx, &state, ID, "command", json!("youtube-summary.active#1"));
@@ -313,9 +311,9 @@ fn a_personal_manifest_3_plugin_gets_its_commands_from_the_bar_shortcuts_and_the
         window: private.clone(),
     });
     assert_eq!(
-        run(json!({ "command": COMMAND })),
-        Ok(json!({ "ok": true, "plugin": ID })),
-        "an enabled plugin runs commands even while a private window is in front"
+        run(json!({ "command": COMMAND })).map_err(|(code, _)| code),
+        Err("refused"),
+        "a plugin without private window access must not run through the socket"
     );
     let mut forged = (*app.store().snapshot()).clone();
     let windows = Arc::make_mut(&mut forged.windows);

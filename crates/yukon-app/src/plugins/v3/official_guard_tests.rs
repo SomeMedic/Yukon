@@ -84,7 +84,7 @@ fn a_tampered_official_copy_never_starts() {
 }
 
 #[test]
-fn migration_writes_one_grant_with_every_opt_in_off() {
+fn migration_never_grants_undeclared_private_window_access() {
     let text = r#"{"manifest":3,"id":"cli","name":"Command Line","version":"1.0.0","official":true,"main":"main.js","capabilities":{"uiOverrides":true,"process":true}}"#;
     let manifest = parse(text).unwrap();
     let mut book = GrantBook::in_memory();
@@ -103,7 +103,7 @@ fn migration_writes_one_grant_with_every_opt_in_off() {
     assert!(
         grants.has(super::grants::Grant::UiOverrides)
             && grants.has(super::grants::Grant::Subprocesses)
-            && grants.has(super::grants::Grant::PrivateWindows)
+            && !grants.has(super::grants::Grant::PrivateWindows)
     );
     assert!(
         grants.has(super::grants::Grant::WindowRoot)

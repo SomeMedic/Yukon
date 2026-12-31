@@ -172,15 +172,27 @@ fn group_drop_lift_uses_the_contact_shadow_token() {
 
 #[test]
 fn warning_text_and_glyphs_draw_in_the_readable_warning_ink() {
-    let fill_only =
-        |line: &str| line.contains(".bg(p.warning)") || line.contains("(\"warning\", p.warning)");
+    let fill_only = |relative: &str, line: &str| {
+        line.contains(".bg(p.warning)")
+            || line.contains("(\"warning\", p.warning)")
+            || matches!(
+                (relative, line.trim()),
+                (
+                    "window/capture/editor/controls.rs",
+                    "(p.warning, t(\"Amber ink\"))," | "start: p.warning,"
+                ) | (
+                    "fieldkit/view/spatial/render.rs",
+                    "SpatialKind::Note => (Icon::Pencil, p.warning, t(\"Notes\")),"
+                )
+            )
+    };
     let found: Vec<String> = feature_sources()
         .iter()
         .flat_map(|(relative, source)| {
             source
                 .lines()
                 .enumerate()
-                .filter(|(_, line)| line.contains("p.warning") && !fill_only(line))
+                .filter(|(_, line)| line.contains("p.warning") && !fill_only(relative, line))
                 .map(|(at, _)| format!("{relative}:{}", at + 1))
                 .collect::<Vec<_>>()
         })

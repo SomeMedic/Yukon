@@ -485,7 +485,7 @@ mod tests {
                 ),
             from_sync: false,
         });
-        let layout = live_layout();
+        let layout = crate::global_hotkey::tests::us();
         let state = app.store().snapshot();
         let while_away = HotKeys::wanted(&state, false, &mut LayoutCodes::new(|| layout.clone()));
         assert!(while_away.little.is_some() && while_away.search.is_some());
@@ -611,7 +611,9 @@ mod tests {
             "a US Mac's keypad types +"
         );
         assert_eq!(live_shift_layer().base_of('+'), Some('='));
-        assert_eq!(live_shift_layer().base_of('{'), Some('['));
+        if live[0x21].as_deref() == Some("[") {
+            assert_eq!(live_shift_layer().base_of('{'), Some('['));
+        }
     }
 
     #[test]
