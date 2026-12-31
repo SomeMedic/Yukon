@@ -47,12 +47,16 @@ try {
   & $bash "crates/yukon-app/resources/ubo.sh"
   if ($LASTEXITCODE) { throw "Preparing the pinned uBlock Origin failed ($LASTEXITCODE)" }
 
+  $ubo = Join-Path $scratch "vendor/ubo/ext"
+  & node "$PSScriptRoot/stage-phishing.mjs" $ubo
+  if ($LASTEXITCODE) { throw "Staging the offline phishing list failed ($LASTEXITCODE)" }
+
   $app = Join-Path $scratch "Yukon"
   $assemble = @{
     Engine = $engine
     AppDll = Join-Path $ShellDir "yukon_app_host.dll"
     UpdateVerify = Join-Path $ShellDir "yukon-update-verify.exe"
-    UboDir = Join-Path $scratch "vendor/ubo/ext"
+    UboDir = $ubo
     Out = $app
     Version = $version
     Build = $build

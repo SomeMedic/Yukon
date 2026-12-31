@@ -33,6 +33,8 @@ jobs:
           foreach ($script in @("build-yukon.ps1", "build-shell.ps1")) {
             $null = [scriptblock]::Create((Get-Content -Raw -LiteralPath "scripts/windows/$script"))
           }
+          node --test scripts/windows/stage-phishing.test.mjs
+          if ($LASTEXITCODE) { throw "Offline list test failed" }
           foreach ($suite in @("fetch-engine", "gpui-layout", "pe-imports", "inno-compiler")) {
             pwsh -NoProfile -NonInteractive -File "./scripts/windows/$suite.test.ps1"
             if ($LASTEXITCODE) { throw "$suite failed ($LASTEXITCODE)" }

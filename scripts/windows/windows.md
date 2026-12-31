@@ -27,6 +27,9 @@ pwsh -NoProfile -File scripts/windows/build-yukon.ps1 -EngineArchive C:\Build\yu
 This checks the API headers, hashes a private copy of the archive and checks both Windows images.
 It builds the GPUI host and update verifier, matches their debug symbols, bundles uBlock Origin
 and the required Visual C++ libraries, checks dependencies and launches a test copy with its own data.
+The Windows build downloads a pinned Phishing URL Blocklist snapshot and verifies its SHA-256 before
+uBlock compiles the filters offline. Refresh the commit and digest together in `stage-phishing.mjs`.
+The original uBlock update URLs remain enabled for subsequent updates.
 Only after those checks does it produce `Yukon-Setup-x64.exe`, `SHA256SUMS` and `Yukon.build.json` in
 `target/windows-x64/<version>-<build>/`. Pass `-Out` with a different empty directory for a second build.
 The temporary Actions workflow can pass a trusted `-ShellDir` for the same source inputs. It compares
